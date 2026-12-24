@@ -40,9 +40,10 @@ export const ROUND_MASS = {
   ...Object.fromEntries(
     ['tank#tank', 'heli#heli'].flatMap((r) => Object.entries(munitionsOf(r))).filter(([, M]) => M.charge != null).map(([k, M]) => [k, { m: M.mass, charge: M.charge }]),
   ),
-  // the artillery (ai/artillery.js): a 120 mm mortar bomb, a 155 mm shell
-  mortars: { m: 13.6, charge: 0.9, v: 320 },
-  howitzers: { m: 43.5, charge: 12, v: 820 },
+  // the artillery (ai/artillery.js): a 120 mm mortar bomb, a 155 mm shell (artillery.rig.json's munitions, FEAT-243)
+  ...Object.fromEntries(
+    [['mortars', 'mortar'], ['howitzers', 'howitzer']].map(([k, id]) => [k, ((M) => ({ m: M.mass, charge: M.charge, v: M.v0 }))(munitionsOf('artillery#artillery')[id])]),
+  ),
 };
 
 /** One round's momentum and its gases': I (N·s) = m·v + charge·V_GAS. */

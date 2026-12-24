@@ -95,14 +95,6 @@
   "trailEvery": 0.12
  },
  "src/vehicles/ship/cannon.js#GUN": {
-  "muzzleV": {
-   "gun": 480,
-   "upper": 450
-  },
-  "charge": {
-   "gun": 2.7,
-   "upper": 1.2
-  },
   "gasV": 1100,
   "carriage": {
    "gun": 600,
@@ -594,15 +586,11 @@
   "rate": 0.6,
   "traverse": 0.35,
   "elevate": 0.18,
-  "reload": 60,
-  "muzzle": 30
+  "reload": 60
  },
  "src/sim/launchers.js#NAVAL": {
   "canisters": 4,
-  "angle": 35,
-  "boost": 45,
-  "burn": 6,
-  "energy": 2200000
+  "angle": 35
  },
  "src/sim/launchers.js#WATCH": {
   "rate": 0.2617993877991494,

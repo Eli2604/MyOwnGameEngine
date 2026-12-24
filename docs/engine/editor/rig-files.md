@@ -366,7 +366,10 @@ lock (its seeker's), and its `game`'s keys, damage → amount, fragDamage → fr
 `munition('file#rig/id')` or `munition(rig, id)` (normalized; throws when it is not there), `munitionsOf(rig)`,
 `allMunitions()` (every rig file's, by `'file#rig/id'`), `checkMunition(m)`; what the data gives: `dragArea`,
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
-c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
+c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`. Kept live (FEAT-243): `liveMunitions(ref)` and
+`liveFlight('file#rig/id')` are the same objects for as long as the page is open, set again in place by
+`remunition(ref, table)` when the munitions are edited; `setMunitionValue(table, id, path, value)` a new table with one
+value changed ('v0', 'motor.burn', 'game.he'; '' takes it out).
 
 Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js), tank.rig.json (he, apfsds:
 sim/tankGun.js `ROUNDS`), heli.rig.json (m230, m197, hmg, mg, hydra, atgm, aam: ai/heliArms.js `ROUNDS`, `ROCKETS`,
@@ -374,7 +377,16 @@ sim/tankGun.js `ROUNDS`), heli.rig.json (m230, m197, hmg, mg, hydra, atgm, aam: 
 `ROUND_MASS`) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
 pilum, axes' hand axe, polearms' spear, blowpipe.rig.json's dart with its tip; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
-ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The workbench has no Munitions section yet (a weapon's and a shield's other numbers are its Tuning).
+ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's), frigate.rig.json (ball18, ball8: her guns' round shot, each gun's
+`munition` in her layout; vehicles/ship/cannon.js `SHOT`, `shotOf`), rocket-truck.rig.json (rocket) and
+naval-launcher.rig.json (missile: sim/launchers.js `ROCKET`, `MISSILE`, their v0, motor and game.he), artillery.rig.json
+(mortar, howitzer: ai/artillery.js `SHELLS`, `shellOf`, their blast; their mass, charge and v0 sim/reaction.js
+`ROUND_MASS`; the batteries' own numbers its tuning `mortars.*`, `howitzers.*`, each naming its `shell`).
+
+The workbench's **Munitions** section (FEAT-243) lists the item's rig file's munitions, each with its numbers (calibre,
+mass, v0, charge, drag, motor, warhead radius, penetration, its game numbers) as inputs: a change is live at once (the
+ship's next broadside, the launcher's next rocket, the next shell), kept with the rig and its file on 💾; ↺ the file's
+values again. A weapon's and a shield's other numbers are its Tuning.
 
 ## Files
 
@@ -398,11 +410,11 @@ ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifl
 
 - Rig file edits made in the editor are kept in this browser (`fireSim.rigFiles`) and downloaded; they are the project's
   only once the file is put into public/examples/rigs/.
-- Munitions: the ships' round shot (the frigate's `gun.*` tuning) and the rocket truck's and naval launcher's missiles
-  (their `pod.*` and plain tuning) are tuning, not munitions; the artillery's shells (ai/artillery.js, sim/reaction.js
-  `ROUND_MASS` mortars and howitzers) are code; the
-  helicopter's armament presets and their weights (ai/heliArms.js `ARMAMENTS`, `armsMass`) and the pintle mounts'
-  bursts (ai/mountedGuns.js `MOUNTS`) are still code.
+- Munitions: the pintle mounts' bursts (ai/mountedGuns.js `MOUNTS`) are still code. The helicopter's armament presets
+  are its layout's `armaments` and their weights its tuning `armsKg.*` (FEAT-243), but the presets are read once (a
+  change plays after a reload); the helicopter's own munitions (`ROUNDS`, `ROCKETS`, `MISSILES`) and sim/reaction.js
+  `ROUND_MASS` are read once too: the workbench's Munitions edits them, live only for the ship's shot, the launchers and
+  the artillery's shells.
 - `core` is read by the physics but is not in `RIG_EDIT_KEYS`: the editor does not write it back.
 - Rigged parts (rig/rigParts.js): the world draws a double door as one leaf (its clip times only; the Rig draws both);
   the car's back doors, boot and bonnet, the van's and the tank's hatches are panels over the mesh, not cut from it.

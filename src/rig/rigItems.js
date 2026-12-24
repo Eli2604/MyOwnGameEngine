@@ -93,7 +93,7 @@ const FILE_GROUP = {
   parts: 'Vehicle parts & boarding', vehicle: 'Vehicle parts & boarding',
   boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
   doors: 'Doors & gates', door: 'Doors & gates',
-  catapult: 'Weapons', 'naval-launcher': 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons', blowpipe: 'Weapons',
+  catapult: 'Weapons', 'naval-launcher': 'Weapons', artillery: 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons', blowpipe: 'Weapons',
   // (the hand weapons and shields, WP-W: ai/gearRigs.js)
   blades: 'Weapons', axes: 'Weapons', polearms: 'Weapons', maces: 'Weapons', bows: 'Weapons', firearms: 'Weapons', shields: 'Weapons',
   cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props', tools: 'Machines & props',

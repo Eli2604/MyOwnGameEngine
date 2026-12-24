@@ -112,21 +112,39 @@
           "place": "each gun’s trunnions (her layout’s guns)"
         }
       },
+      "munitions": {
+        "ball18": {
+          "label": "18-pounder round shot",
+          "kind": "round",
+          "calibre": 0.1323015,
+          "mass": 8.2,
+          "v0": 480,
+          "charge": 2.7,
+          "drag": {
+            "cd": 0.47
+          },
+          "warhead": {
+            "type": "ball"
+          },
+          "note": "The gun deck's eighteen-pounders' ball (a solid iron sphere, its windage 3.5 % of the bore): v0 at the muzzle, charge the powder (a third of its weight). Flown by vehicles/ship/cannon.js stepBall: gravity and a sphere's drag by its Mach number (sim/projectiles.js sphereCd: cd 0.47 slow, ~0.9 past the speed of sound); its mass and charge the gun's recoil (stepGun)."
+        },
+        "ball8": {
+          "label": "8-pounder round shot",
+          "kind": "round",
+          "calibre": 0.100939,
+          "mass": 3.7,
+          "v0": 450,
+          "charge": 1.2,
+          "drag": {
+            "cd": 0.47
+          },
+          "warhead": {
+            "type": "ball"
+          },
+          "note": "The quarterdeck's and forecastle's eight-pounders' ball: as the 18-pounder's, less powder."
+        }
+      },
       "tuning": {
-        "gun.muzzleV": {
-          "value": {
-            "gun": 480,
-            "upper": 450
-          },
-          "note": "m/s at the muzzle: the gun deck's 18-pounders, the upper deck's 8-pounders"
-        },
-        "gun.charge": {
-          "value": {
-            "gun": 2.7,
-            "upper": 1.2
-          },
-          "note": "kg of powder (a third of the ball's weight; less for the 8s)"
-        },
         "gun.gasV": {
           "value": 1100,
           "unit": "m/s",
@@ -1254,7 +1272,7 @@
           "gun": {
             "calibre": 0.1371,
             "weight": 2130,
-            "shot": 8.2,
+            "munition": "ball18",
             "length": 2.75,
             "recoil": 1.4,
             "axisH": 0.82,
@@ -1282,7 +1300,7 @@
           "upper": {
             "calibre": 0.1046,
             "weight": 1100,
-            "shot": 3.7,
+            "munition": "ball8",
             "length": 2.3,
             "recoil": 1.2,
             "axisH": 0.72,

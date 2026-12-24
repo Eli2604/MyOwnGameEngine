@@ -296,7 +296,7 @@ properties (the right dock, `mountRigWorkbenchPanel({ dock })`), open all the ti
 name and health). Its tab row is the Rig's only one. The same sections in the same order for every kind
 (rig/rigWorkbench.js `RIG_SECTIONS`):
 
-**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Layout**
+**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Munitions · Layout**
 
 A section that does not apply says so; it never looks different. The workbench follows what is on the stage
 (rig/stage.js `benchItem`: `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`,
@@ -427,10 +427,12 @@ Aloft a flyer ignores the environment's buoyancy: its lift is its flight model's
 the helicopter's with its load), used for hits, weight and wind; the stage's per-kind mass table no longer lists the
 flyers.
 
-### Tuning and Layout
+### Tuning, Munitions and Layout
 
-The rig file's numbers and its layout, edited by hand: see [Rig files › tuning](rig-files.md#tuning-a-kinds-numbers)
-and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
+The rig file's numbers, what it fires and its layout, edited by hand: see
+[Rig files › tuning](rig-files.md#tuning-a-kinds-numbers), [Rig files › munitions](rig-files.md#munitions-what-it-fires-as-data)
+(each munition's calibre, mass, v0, drag, motor and game numbers as inputs, live like the tuning: the frigate's round
+shot, the launchers' rocket and missile, the artillery's shells) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
 
 ## Exporting a figure: ⤓ .glb
 
