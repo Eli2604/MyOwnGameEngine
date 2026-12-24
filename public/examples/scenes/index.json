@@ -769,11 +769,12 @@
     "kraken.scene.json"
    ],
    "start": {
-    "as": "environment"
+    "as": "movie"
    },
+   "movie": true,
    "summary": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle…",
    "showcase": "kraken",
-   "bytes": 3676
+   "bytes": 11858
   },
   {
    "id": "krakenStorm",

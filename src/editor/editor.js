@@ -76,7 +76,7 @@ import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
 import { aroundBox, bouldersAlong, surfaceStroke } from '../models/surfacePaint.js';
 import { walkHost } from '../sim/walkStart.js';
-import { FOCUS_RULES, frameSphere, liveBounds } from './focusFrame.js';
+import { FOCUS_RULES, focusView, liveBounds, boxMiddle } from './focusFrame.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -1987,9 +1987,11 @@ export class Editor {
     return true;
   }
   /**
-   * The view turned to the selected object, all of it in the view (FEAT-266): its bounds now (a ship under
-   * way where she sails, a kraken's body and arms, a creature where it went: editor/focusFrame.js), the
-   * camera outside them at the distance that fits their sphere into the field of view, looking at the middle.
+   * The view turned to the selected object, all of it in the view (FEAT-266, FEAT-310): its bounds now as drawn (a
+   * ship's frame where she sails, a kraken's body and arms, a creature where it went: editor/focusFrame.js), the
+   * camera outside them at the distance that fits their sphere into the field of view, looking at the middle; all
+   * of it under the sea (a kraken lurking): the camera under the sea too, the water's murk thinned to see it
+   * (view.murkCap). Then followed as it moves (followFocus), till another object is picked or the view leaves Edit.
    */
   focusObject() {
     const V = this.ctx.view, w = this.ctx.sim?.world, e = this.cur();
@@ -2000,23 +2002,52 @@ export class Editor {
     let B = liveBounds(w, this.sel, e.end, vox);
     if (!B && !vb.isEmpty()) B = { min: vb.min.toArray(), max: vb.max.toArray() };
     if (!B) return false;
-    // (the box's frame: the world's, or a place's set in the world of places)
+    // (framed in the box's frame, the world's: the sea's level is in it; then into the view's, a place's set in the world of places)
     const P = this.box.parent;
-    if (P) {
-      P.updateMatrixWorld();
-      const t = new THREE.Box3(new THREE.Vector3(...B.min), new THREE.Vector3(...B.max)).applyMatrix4(P.matrixWorld);
-      B = { min: t.min.toArray(), max: t.max.toArray() };
-    }
+    P?.updateMatrixWorld();
+    const toView = (p) => (P ? new THREE.Vector3(...p).applyMatrix4(P.matrixWorld).toArray() : p);
+    const fromView = (p) => (P ? P.worldToLocal(new THREE.Vector3(...p)).toArray() : p);
     const cam = V.camera;
-    const d = cam.position.clone().sub(V.controls.target);
-    const f = frameSphere(B, d.toArray(), cam.fov ?? 50, cam.aspect ?? 1);
-    V.controls.target.set(...f.target);
-    cam.position.set(...f.position);
+    const c0 = fromView(cam.position.toArray()), t0 = fromView(V.controls.target.toArray());
+    const d = [c0[0] - t0[0], c0[1] - t0[1], c0[2] - t0[2]];
+    const f = focusView(B, d, cam.fov ?? 50, cam.aspect ?? 1, { sea: w.sea?.level ?? null });
+    V.controls.target.set(...toView(f.target));
+    cam.position.set(...toView(f.position));
     // (far enough to see it all, and room to zoom out from there)
     const far = f.distance + f.radius * 2;
     if (cam.far < far) cam.far = far;
     if (V.controls.maxDistance < f.distance * FOCUS_RULES.farTimes) V.controls.maxDistance = f.distance * FOCUS_RULES.farTimes;
     cam.updateProjectionMatrix?.();
+    V.controls.update?.();
+    V.murkCap = f.murk;
+    // (what moves of it: its live bounds, followed; a thing of voxels only stays where it is)
+    this.focusOn = { sel: this.sel, end: e.end, mid: boxMiddle(liveBounds(w, this.sel, e.end)) };
+    return true;
+  }
+  /**
+   * Each frame (main.js, `on`: Edit world, not walking nor in a movie): the object focused followed as it moves (a
+   * ship as she sails, a creature as it swims): the orbit's target and the camera carried by its middle's step, so
+   * the angle and distance you take with the mouse are kept. → whether it follows (main.js then leaves its "follow
+   * the battle" off). Another object picked, or the view out of Edit: let go, the water's murk as it was.
+   */
+  followFocus(dt, on = true) {
+    const F = this.focusOn, V = this.ctx.view, w = this.ctx.sim?.world;
+    if (!F) return false;
+    const e = this.cur();
+    if (!on || !w || !V?.controls || this.sel !== F.sel || e?.end !== F.end) {
+      this.focusOn = null;
+      if (V) V.murkCap = null;
+      return false;
+    }
+    const m = F.mid ? boxMiddle(liveBounds(w, F.sel, F.end)) : null;
+    if (!m) return false;
+    const P = this.box.parent;
+    const s = [m[0] - F.mid[0], m[1] - F.mid[1], m[2] - F.mid[2]];
+    F.mid = m;
+    // (a step of the view's frame: the place's turn and scale, if it has them)
+    const v = P ? new THREE.Vector3(...s).transformDirection(P.matrixWorld).multiplyScalar(Math.hypot(...s)) : new THREE.Vector3(...s);
+    V.controls.target.add(v);
+    V.camera.position.add(v);
     V.controls.update?.();
     return true;
   }

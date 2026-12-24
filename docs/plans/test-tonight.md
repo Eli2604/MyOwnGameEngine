@@ -848,3 +848,28 @@ gravityModelled, buildingFiles, bakedObjects, srcLayout, rigTuningMoved, assista
   under it (the terrain's water path, not the wheel), or on the wheel itself.
 - `?scenario=intro` (the island's mill house on its river): its undershot wheel drawn the same way, turning.
 
+## The kraken in the editor: Focus and its film (WP-KFILM, FEAT-310, FEAT-311)
+
+Tests (node, all pass): focusFrame (2 new), krakenFilm (new), filmKinds, filmGolden (the intro's, office raid's and
+spell hall's 44 beats: none re-recorded), introMovie, introShots, filmScript, filmActions, kraken, krakenForces,
+krakenPrey, seaDisplace, shipWreck, projects, scenes, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Pages:
+[the kraken's film](../engine/editor/films.md#the-krakens-film), [Editor › right-click an object](../engine/editor/editor.md).
+
+1. **The film** (FEAT-311): `http://localhost:5174/?scenario=kraken` now plays as a film (letterboxed, a skip button):
+   the frigate cruising (a caption), the kraken coming up on her port side, the captain's "bear away", its arms on her,
+   her masts going, "Abandon ship!", the boat pulling clear, her dragged under; then the film ends on the open sea with
+   the usual orbit camera (no walk). Answer: does each shot show what its beat is about (the kraken in frame when it
+   rises, the arms when they climb her)? Which shot, if any, looks at empty sea or from inside her?
+2. **Its cameras and keys in the editor**: `http://localhost:5174/?scenario=kraken&mode=edit`, 🎬 Movie › 🗂 Film pane:
+   "The film · the kraken" with five beats (cruise, rises, arms, crew, under), each with its cues (her course
+   `cruise 90`, the kraken `hold`, at 1.8 s `attack ours port`, the captain's lines) and its shots. Click a beat: the
+   film plays from there. Change a shot (📷 From view) or the rising key's time, save, reload: kept and played so.
+3. **Focus on the ship** (FEAT-310): same page, Edit world, right-click the frigate › ⌖ Focus: all of her in view
+   (hull, masts, sails), the camera outside her, never inside the hull; let the world run: the camera stays on her as
+   she sails, at the same angle and distance (orbit and zoom with the mouse: kept). Pick something else: the camera
+   stays where it is.
+4. **Focus on the kraken under water**: right-click the kraken › ⌖ Focus before it rises (the first seconds, or with
+   the world paused): the camera goes under the sea, level with it, and the kraken (body and arms) shows through the
+   water, not a far view from above of an empty sea. Pick something else (or leave Edit world): the water as murky
+   as before.
+5. `?scenario=krakenStorm` is unchanged (no film: the kraken comes up by itself after 2 s, as before).

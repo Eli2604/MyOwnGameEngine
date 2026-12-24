@@ -229,8 +229,7 @@ export function addFrigate(sim, pr, opts = {}) {
     // cruising: on a course (degrees, as the wind's: where she goes to) until she meets someone
     const c = opts.cruise ?? cp.cruise ?? -1;
     if (c >= 0) {
-      const a = (c * Math.PI) / 180;
-      F.voyage = new Pilot(ship, { route: [[pr.p[0] + Math.cos(a) * 20000, pr.p[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+      cruiseOn(F, c, pr.p);
       // (and already making her way under her sails, not lying still at the start: a wake, a bow wave)
       // (way: m/s, -1 her cruising way for the wind, cruiseWay; 0 from rest: the kraken's scene is timed to that)
       let way = opts.way ?? cp.way ?? 0;
@@ -259,6 +258,19 @@ export function addFrigate(sim, pr, opts = {}) {
   // (her voxels as built: what the shipwrights put back, refillHoles)
   if (!atSea) takePattern(w, F);
   return F;
+}
+
+/**
+ * Cruising on a course (degrees, as the wind's: where she goes to; from: [x, y, z], where the course starts, her
+ * place by default): her sailing master steering for a mark far off along it, under sail (a scene's cruise, and a
+ * film's: cinema/vesselActions.js vessel cruise).
+ */
+export function cruiseOn(F, deg, from = F.ship.toWorld([0, 0, 0])) {
+  const a = (deg * Math.PI) / 180;
+  F.voyage = new Pilot(F.ship, { route: [[from[0] + Math.cos(a) * 20000, from[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+  // (the course she cruises on, and the voyage that keeps it: a film's key on the same course leaves it be)
+  F.cruise = { deg, voyage: F.voyage };
+  return F.voyage;
 }
 
 /** The way (m/s) a frigate makes cruising under plain sail in a wind of U m/s: ~4 kn in a light air, 7-8 in a fresh breeze. */

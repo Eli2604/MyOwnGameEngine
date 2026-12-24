@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { getUnderWay, setWay } from '../src/vehicles/ship/frigateWorld.js';
-import { liveBounds, frameSphere } from '../src/editor/focusFrame.js';
+import { liveBounds, frameSphere, focusView, frigateLocalBox, boxMiddle, FOCUS_RULES } from '../src/editor/focusFrame.js';
 
 /** The voxel box of owners [sel, end), as the editor's placeGizmo makes it (null: none). */
 function voxelBox(w, sel, end) {
@@ -101,6 +101,76 @@ test('the kraken scene: the frigate as she sails and the kraken, risen or deep, 
   for (const a of K.arms) for (let i = 0; i < a.x.length; i += 3) assert.ok(inside(KB, [a.x[i], a.x[i + 1], a.x[i + 2]]), 'each arm in the bounds');
   assert.ok(KB.max[0] - KB.min[0] > K.size, 'its arms\' reach, not a 1 m stand-in');
   assertFramed(KB, 'the kraken');
+});
+
+/** Is a point (the world) inside her drawn hull and rig: her layout's box in her own frame? */
+const inHull = (F, p) => inside(frigateLocalBox(), F.ship.toShip(p));
+
+test('FEAT-310: Focus on a ship stands outside her hull, from her drawn frame (not voxels left at her berth, not her origin), and follows her as she sails', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.kraken));
+  sim.world.eye = [-5000, 0, -5000];
+  sim.step(sim.dt);
+  const w = sim.world;
+  const [fs, fe] = range(w, 'frigate');
+  const F = w.frigates.find((q) => q.owner === fs || q.pr?.owner === fs);
+  // (voxels of hers left at her berth, far behind her: not her bounds)
+  const berth = { min: [F.berth.x - 300, 0, F.berth.z - 300], max: [F.berth.x - 299, 1, F.berth.z - 299] };
+  for (let k = 0; k < 100; k++) sim.step(sim.dt);
+  const B = liveBounds(w, fs, fe, berth);
+  assert.ok(!inside(B, berth.min), 'what is left at her berth is not her');
+  const L = frigateLocalBox();
+  for (const q of [L.min, L.max]) assert.ok(inside(B, F.ship.toWorld(q)), 'her drawn frame in the bounds');
+  for (const [fov, aspect] of [[50, 16 / 9], [75, 1]])
+    for (const dir of [[0, 0.2, 1], [1, 0.1, 0], [-0.3, 0.05, -1], [0, 0, 0]]) {
+      const f = focusView(B, dir, fov, aspect, { sea: w.sea.level });
+      assert.equal(f.under, false, 'a ship afloat: from over the sea');
+      assert.ok(!inHull(F, f.position), `the camera outside her hull (from ${dir})`);
+      assert.ok(Math.hypot(...f.position.map((v, k) => v - f.target[k])) > f.radius, 'farther off than her size');
+      for (const p of corners(B)) assert.ok(inView(f, fov, aspect, p), 'all of her in the view');
+    }
+  // (followed as she sails: the camera carried by her middle's step, editor.js followFocus)
+  const f = focusView(B, [0, 0.2, 1], 50, 16 / 9, { sea: w.sea.level });
+  let mid = boxMiddle(liveBounds(w, fs, fe));
+  const cam = f.position.slice();
+  for (let k = 0; k < 150; k++) {
+    sim.step(sim.dt);
+    const m = boxMiddle(liveBounds(w, fs, fe));
+    for (let j = 0; j < 3; j++) cam[j] += m[j] - mid[j];
+    mid = m;
+    assert.ok(!inHull(F, cam), `still outside her as she sails (${(k * sim.dt).toFixed(1)} s)`);
+  }
+  const d = Math.hypot(...cam.map((v, j) => v - mid[j]));
+  assert.ok(Math.abs(d - Math.hypot(...f.position.map((v, j) => v - f.target[j]))) < 6, `at the distance she was framed from (${d.toFixed(1)} m)`);
+});
+
+test('FEAT-310: Focus on the kraken lurking under the sea: the camera under the sea too, at the distance its size needs, the murk thin enough to see it', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.kraken));
+  sim.world.eye = [-5000, 0, -5000];
+  sim.step(sim.dt);
+  const w = sim.world;
+  const [ks, ke] = range(w, 'kraken');
+  const K = w.props.find((p) => p.type === 'kraken' && p.owner === ks).kraken;
+  const KB = liveBounds(w, ks, ke);
+  assert.ok(KB.max[1] < w.sea.level, 'all of it under the surface');
+  const U = FOCUS_RULES.underwater;
+  for (const [fov, aspect] of [[50, 16 / 9], [50, 0.6], [75, 1]])
+    for (const dir of [[0, 0.3, 1], [1, 1, 0], [0, -1, 0], [0, 0, 0]]) {
+      const f = focusView(KB, dir, fov, aspect, { sea: w.sea.level });
+      assert.ok(f.under, 'framed under the sea');
+      assert.ok(f.position[1] <= w.sea.level - U.below + 1e-9, `the camera under the surface (${f.position[1].toFixed(1)} m, the sea at ${w.sea.level})`);
+      assert.ok(!inside(KB, f.position), 'outside it');
+      for (const p of corners(KB)) assert.ok(inView(f, fov, aspect, p), 'all of it in the view');
+      assert.ok(Math.hypot(...f.position.map((v, k) => v - K.p[k])) < f.distance + f.radius, 'no farther than its size needs');
+      // (the water's murk at the far side of it lets the share of the light the rules say through: render/submarine.js)
+      const far = f.distance + f.radius;
+      assert.ok(Math.abs(1 - Math.exp(-((far * f.murk) ** 2)) - U.farFog) < 1e-9, 'the murk thinned to see its far side');
+    }
+  // risen: framed from over the sea, as before
+  K.p[1] = w.sea.level - 0.12 * K.size;
+  K.go('rise');
+  for (let k = 0; k < 40; k++) sim.step(sim.dt);
+  const RB = liveBounds(w, ks, ke);
+  if (RB.max[1] >= w.sea.level) assert.equal(focusView(RB, [0, 0.3, 1], 50, 16 / 9, { sea: w.sea.level }).under, false, 'risen: from over the sea');
 });
 
 /** The smallest example scene with an object of one of these types (the quickest to build). */
