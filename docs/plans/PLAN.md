@@ -26,7 +26,7 @@ right.
 | [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
 | [Vehicles, ships and aircraft](#area-vehicles) | · | 2 | 5 | 7 | 14 |
 | [World, terrain, water and weather](#area-world) | 2 | 1 | 3 | 5 | 11 |
-| [Simulation and physics](#area-sim) | 3 | 2 | 4 | 11 | 20 |
+| [Simulation and physics](#area-sim) | 3 | 3 | 4 | 11 | 21 |
 | [Rendering and the AAA look](#area-look) | · | 7 | 14 | 8 | 29 |
 | [Performance, loading and streaming](#area-perf) | · | 5 | 11 | 11 | 27 |
 | [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | 3 | 4 | 12 | 17 | 36 |
@@ -34,7 +34,7 @@ right.
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | 3 | 1 | 5 | 9 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 17 | 33 | 73 | 93 | 216 |
+| **all** | 17 | 34 | 73 | 93 | 217 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below · [FEAT-251](#feat-251) A group's rally point set up as a military camp or a campfire, from the terrain editor · [FEAT-259](#feat-259) No boot prints in the freezing morning's snow (a regression after WP-TRACE) · [FEAT-262](#feat-262) The arena's fighters: their bodies, their clothes and their detail levels · [FEAT-263](#feat-263) The walk-in point settable in every scene · [FEAT-264](#feat-264) The brushes work everywhere; ivy and boulders as brushes on objects.
 
@@ -71,6 +71,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257), [FEAT-262](#feat-262); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default). With the arena's fighters: clothes and detail levels ([FEAT-262](#feat-262)).
 - **19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool.
 - **20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth.
+- **21 · WP-SPLASH · big bodies moving the sea** ([FEAT-265](#feat-265); P1 · L): the kraken rising and sinking, a ship dragged under, through the one water simulation.
 
 ## How a round runs
 
@@ -267,6 +268,7 @@ One engine: the same thing done one way everywhere ([the audit](../engine/engine
 
 - <a id="eng-134"></a>**ENG-134** · P1 · M · partly done ([so far](history/done-items.md#eng-134)) — **Collisions, links and ragdolls aboard by the engine**: Done (GN): the ram's and the bed's laws, the frame ragdolls, no sim/ → ship/ imports ([the ship on the engine](../engine/physics/floating.md#the-ship-on-the-engine)). **Left:** the hulls as PhysicsWorld bodies and the links as DistanceJoints (with [ENG-135](#eng-135)).
 - <a id="feat-258"></a>**FEAT-258** · P1 · L — **Traces, next: tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool**: The user, 2026-12-24, on WP-TRACE ([FEAT-246](#feat-246)): shallower boot prints on settled snow: yes; (1) vehicles' tyres and tracks move onto the contact image (one system for every trace; their own strip stamps retired, the ruts and sinkage kept); (2) carts, balls and crates as real things in the world: a cart hitched to a horse (and pulled by it, its load on its wheels), a ball a man can kick and dribble, a crate he can push and drag, each a library object with its rig file and leaving its traces; (3) the AI assistant gets a tool to set the Rig's View › Ground soil and depth. *(From the user's answers to WP-TRACE, 2026-12-24.)*
+- <a id="feat-265"></a>**FEAT-265** · P1 · L — **The kraken and a ship dragged under moving the sea: the water simulation coupled to big bodies**: The user, 2026-12-24: "The kraken at night shows that the kraken, when getting out of and into the ocean, doesn't get physically realistic water movement, nor does the ship when getting drawn in, though the engine supports water simulation." So: big bodies moving through the sea surface (the kraken rising and sinking, its arms lashing, a ship heeled and dragged under) displace the engine's simulated water: a bulge and a ring of waves where it breaks the surface, water streaming and pouring off it as it rises, a hole and an inrush closing over it as it sinks, spray and foam where arms slap, a ship's hull pushing water and pulled down in a swirl, air bubbling up after it; through the one water simulation (its height field near the camera, its particles for spray and run-off) generically for any body by its volume and speed, not a kraken-specific effect. A test: a body pushed down through the surface raises the water round it and sends out waves; one pulled up leaves water running off it. *(From the user, 2026-12-24 (the intro's kraken at night).)*
 
 **P2**
 
