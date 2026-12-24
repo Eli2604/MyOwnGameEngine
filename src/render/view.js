@@ -1176,10 +1176,13 @@ export class View {
     this.archipelago ??= new ArchipelagoRenderer(this.root);
     this.ocean.setBathy(this.archipelago.set(world.sea && !world.vacuum ? this.archSpec : null, this.zoneOrigin, world));
     setWaterSea(world, this.sea ? this.ocean : null); // the floors under the sea see it (render/waterSurface.js)
-    // what floats on it rides the waves drawn (sim/buoyancy.js stepFloats: their height over the still sea)
-    world.waveAt = this.sea ? (x, z) => this.ocean.heightAt(x, z) : null;
-    // (the drawn waves' clock: the waves breaking on the faces in the simulation are the ones you see: sim/waveSpray.js)
-    world.waveTime = this.sea ? () => this.time : null;
+    // what floats on it rides the waves drawn (sim/buoyancy.js stepFloats: their height over the still sea),
+    // at the simulation's own time: a frame's several steps each on the sea as it is then, not on the
+    // frame's waves held still and then jumped (a launch read the jump as the water racing past it and
+    // swamped, FEAT-49), and the sea drawn on the same clock (render below), at ×40 too (FEAT-47)
+    world.waveAt = this.sea ? (x, z) => this.ocean.heightAt(x, z, world.time) : null;
+    // (the waves' clock: the waves breaking on the faces in the simulation are the ones you see: sim/waveSpray.js)
+    world.waveTime = this.sea ? () => world.time : null;
     // (one sea across the places of a world: the waves' phases from the place's origin in the world of
     // places, here and in the simulation: sim/buoyancy.js waveSpectrum; the frigate carried into the
     // next place finds the same waves under her, the sea drawn round her does not jump)
@@ -2237,7 +2240,7 @@ export class View {
     const smoothShown = smooth && this.surface.ready;
     if (this.voxels.mesh) this.voxels.mesh.visible = !smoothShown;
     this.updateSea();
-    if (this.sea) this.ocean.update(this.time);
+    if (this.sea) this.ocean.update(this.world?.time ?? this.time); // (the simulation's clock: world.waveAt)
     if (this.sea && this.controls.enabled && !this.cinema?.active) this.keepEyeOutOfSea();
     // (its fine middle under the camera: a ship a mile out sat on its coarse outer cells)
     if (this.sea) this.ocean.follow(this.cameraLocal(), this.world.sea?.slopeX ?? 0, this.world.sea?.slopeZ ?? 0);

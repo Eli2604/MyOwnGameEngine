@@ -1526,4 +1526,9 @@ export const CHECKS = {
       steps: ['Bake every place first: `node scripts/scenes.mjs bake portCity --all-places` (about 1.5 min, 157 MB), then start the dev server.', 'Open the link: no stall reading the bake (F12 › Console: `fire.bakes.stats.last.hit` true for the start place; `fire.bakes.bake.entries.size` the places unpacked so far, at most 4, of `fire.bakes.bake.meta.places.length` 132).', 'Play and walk (or take the train) into another district; then `fire.bakes.stats`: a hit for it (`last.hit` true), and `fire.bakes.bake.entries.size` never above 4.', 'Then delete public/examples/scenes/portCity/portCity.bake and run `node scripts/scenes.mjs export portCity` (the project file and the index no longer list it).'],
       answer: 'Does the Port city open from its every-place bake without a stall, and do the districts you go to start from it?', state: 'waiting' },
   ],
+  'FEAT-47': [
+    { wp: 'WP-SEABOATS', title: 'The sea battle framed from its start', link: '/?scenario=seaBattle',
+      steps: ['Open the scene and wait for it to settle.', 'The view moves in behind the Spanish frigate, ~110 m off her, the British one on the horizon ahead over her.', 'Set the speed to ×40 and watch to the fight: the view comes in to both ships as they close; zoom in on one with the wheel: it stays where you put it.'],
+      answer: 'Is the battle framed from the start (one ship near, the other ahead), and is a ship far out (3–4 km at ×40) drawn whole near the camera with the sea under her?', state: 'waiting' },
+  ],
 };

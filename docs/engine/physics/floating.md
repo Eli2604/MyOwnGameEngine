@@ -294,15 +294,27 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
   man seated at its oars or tiller is steered to the seas (a scene's `crew` boatmen are loads: they brace and
   bail, nobody steers). The rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free
   surface.
-- In the page the boats still differ from node: the moored launch in seaSpray swamps at wind 20 (5.5 m³
-  aboard, 65° by 57 s) where node on the same drawn ocean keeps it near 19°; the motor launch rolls to 38° at
-  wind 12 against 23–27° in node, and takes green water near the breakwater within its first seconds (hull
-  spray on the view's clock, or the 0.02–0.1 s frame steps).
+- The drawn sea is not sheltered (render/ocean.js and its shader: the open sea's waves in a harbour's lee): the
+  boats there ride lower waves than are drawn round them (FEAT-49). In the page the sea stands still while the
+  world is held (it is on the world's clock) and runs ×40 at ×40.
 - A boat's restamp: the hot gas and flames over it stay where they were as it moves (the fire makes new ones
   where it is); each restamp makes the world rebuild its list of solids.
 - The ship's hulls are not yet bodies in the shared PhysicsWorld and the links between ships (grapnels,
   fouled) are not joints (their laws are the engine's; ENG-135); shipFire.js's combustion is not yet the
   engine's (ENG-136).
+
+## The page and node on the same sea (FEAT-49)
+
+In the page the boats float on the sea drawn (render/view.js `world.waveAt`: render/ocean.js heightAt), and now
+at the world's own time (`world.time`; the sea drawn at it too, `ocean.update(world.time)`; `world.waveTime`
+the same clock for the hull spray, the wave impacts, the frigate). Before, it was the view's clock, set once a
+frame after the frame's steps (fixed 1/60 s steps, several a frame: sim.tick): the steps of a frame found the
+waves held still and the next frame's first one found them jumped a frame on. A boat's damping is its motion
+through the water (stepBody reads the water's rise and roll under it from one step to the next), so each jump
+read as the sea racing past it at Δη/(1/60 s): at 10 frames a second the moored launch in seaSpray at wind 20
+had 5.5 m³ aboard within 10 s and lay over at 50–130° (on its clock: under 0.1 m³, 4–37°, as node). And the
+drawn sea is the open sea's (no shelter in render/ocean.js): a boat on it is floated on it lowered by the
+shelter where it lies (sim/seaShelter.js), as on the weather's waves. test/seaBoatsPage.test.js.
 
 ## History
 
