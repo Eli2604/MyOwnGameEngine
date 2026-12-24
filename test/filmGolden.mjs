@@ -12,6 +12,10 @@
 // three: a ship sailed on by a film braced for the wind she feels after her next step (cinema/vesselActions.js sailOn,
 // Frigate trim(rate, true): she was braced aback for the last beat's wind), a gale splitting her sails and the
 // kraken's arms tearing them (FEAT-201): the same marks, the kraken's last three 2–3 s apart, the ships a few m.
+// The office's seven beats and the spell hall's spell:haste re-recorded 2026-12-24 (WP-FILM2, FEAT-242): the van's
+// men in its cab and out by their doors (arrival: out:b1–b4 marks), the fast ropes paid out first (the roof's marks
+// 2 s later), the film's men giving way to each other (creaks, the cast within a metre or so), the monitors guard on
+// his chair (heliCall), the breach's door in bits (carPark: two spills fewer), the lab's choking 0.4 s sooner.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
