@@ -361,6 +361,7 @@ export const LIBRARY_FOLDERS = {
  "buildings/city/parts": "Pieces",
  "furniture": "Furniture",
  "anatomy": "Anatomy",
+ "anatomy/heads": "Heads",
  "anatomy/teeth": "Teeth sets",
  "anatomy/tongues": "Tongue sets",
  "props": "Props",
