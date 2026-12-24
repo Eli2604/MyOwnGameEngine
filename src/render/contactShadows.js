@@ -44,7 +44,11 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
+/** The most steps the mask's loop takes (a constant count: the tier's steps under it). */
+export const CONTACT_MAX = 16;
+
 const MASK = /* glsl */ `
+#define CONTACT_MAX ${CONTACT_MAX}
 uniform sampler2D tDepth;
 uniform highp sampler2DShadow tNear;
 uniform mat4 uProj;
@@ -62,7 +66,7 @@ vec3 viewAt(vec2 uv, float d) {
 }
 void main() {
   gl_FragColor = vec4(1.0);
-  float d = texture2D(tDepth, vUv).x;
+  float d = textureLod(tDepth, vUv, 0.0).x;
   if (d >= 1.0) return;
   vec3 p = viewAt(vUv, d);
   float fade = 1.0 - smoothstep(uFade.x, uFade.y, -p.z);
@@ -71,24 +75,29 @@ void main() {
   float lit = 1.0;
   if (uNearOn > 0.5) {
     vec4 c = uNearM * vec4(p, 1.0);
-    if (c.x > uNearBox.x && c.x < uNearBox.z && c.y > uNearBox.y && c.y < uNearBox.w && c.z < 1.0) lit = texture(tNear, vec3(c.xy, c.z - 2e-5));
+    if (c.x > uNearBox.x && c.x < uNearBox.z && c.y > uNearBox.y && c.y < uNearBox.w && c.z < 1.0) lit = textureLod(tNear, vec3(c.xy, c.z - 2e-5), 0.0);
   }
   if (lit < 0.02) return;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFade.z * 5.588238, vec2(0.06711056, 0.00583715))));
   int n = int(uMarch.w);
   float bias = uMarch.z * (1.0 - p.z * 0.02);
   float occ = 0.0;
-  for (int k = 0; k < 32; k++) {
-    if (k >= n) break;
-    float t = (float(k) + j) / float(n) * uMarch.x;
-    vec3 q = p + uSun * t;
-    vec4 cq = uProj * vec4(q, 1.0);
-    vec2 uv = cq.xy / cq.w * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
-    float dz = viewAt(uv, texture2D(tDepth, uv).x).z - q.z;
-    if (dz > bias && dz < uMarch.y) {
-      occ = 1.0;
-      break;
+  // (a loop of a constant count, no break round the depth read, the depth read at its one level: D3D11 through ANGLE)
+  bool done = false;
+  for (int k = 0; k < CONTACT_MAX; k++) {
+    if (k < n && !done) {
+      float t = (float(k) + j) / float(n) * uMarch.x;
+      vec3 q = p + uSun * t;
+      vec4 cq = uProj * vec4(q, 1.0);
+      vec2 uv = cq.xy / cq.w * 0.5 + 0.5;
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) done = true;
+      else {
+        float dz = viewAt(uv, textureLod(tDepth, uv, 0.0).x).z - q.z;
+        if (dz > bias && dz < uMarch.y) {
+          occ = 1.0;
+          done = true;
+        }
+      }
     }
   }
   gl_FragColor = vec4(vec3(1.0 - uFade.w * occ * fade * lit), 1.0);
@@ -161,7 +170,7 @@ export class ContactShadowPass extends Pass {
     if (!this.on) return;
     const U = this.mask.uniforms, cam = this.renderPass?.camera;
     this.res = C.res || 1;
-    U.uMarch.value.w = Math.max(1, Math.min(32, C.steps | 0));
+    U.uMarch.value.w = Math.max(1, Math.min(CONTACT_MAX, C.steps | 0));
     U.uFade.value.w = CONTACT.strength * Math.min(1, share);
     U.uFade.value.z = taa ? (this.frame = (this.frame + 1) % 8) : 0;
     if (cam) {

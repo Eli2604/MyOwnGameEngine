@@ -166,5 +166,6 @@ second in node (~27 % less; the life itself ~0.3 ms a step). The cars' far bodie
 A GPU binds a fixed number of textures to one draw (16 on the Radeon 780M). A material's own maps, the environment, the
 DFG table and every shadowed light's shadow map count; the reef's sea asked for 17 (FEAT-280). The light rig's shadowed
 point and spot lights are cut to what still fits (render/textureUnits.js `fitLightCounts`, the numbers in
-src/files/rules/textureUnits.json), and a material still over is named once in the console. test/textureUnits.test.js
+src/files/rules/textureUnits.json; on high and ultra the sun's near-cascade atlas counts as one more, FEAT-346), and a
+material still over is named once in the console. test/textureUnits.test.js
 counts the engine's shader variants against 16.

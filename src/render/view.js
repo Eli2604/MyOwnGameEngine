@@ -385,7 +385,11 @@ export class View {
     setMaterialQuality(presetOf(this.quality.level));
     // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
     // (its shadow slots fitted to the GPU's texture units: every lit program has every shadow map, render/textureUnits.js, FEAT-280)
-    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(presetOf(this.quality.level).lights, maxTextures(this.renderer)) });
+    // (the near cascades' atlas, made at the same start tier in setQuality, is one more map in every lit program: on the
+    // 780M the terrain asked for 17 with it, FEAT-346)
+    const startP = presetOf(this.quality.level);
+    const nearMaps = !this.webgpu && CASCADES_INSTALLED && startP.cascades?.near > 0 ? 1 : 0;
+    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(startP.lights, maxTextures(this.renderer), undefined, nearMaps) });
     this.torchShadows = true;
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)

@@ -79,14 +79,16 @@ test('PCSS: the penumbra grows with the blocker\'s distance, between the PCF\'s 
   // a blocker at h m above: blocked at every step below h
   const est = (h) => blockerDistance(S, S.map((s) => (h > s ? 1 : 0)));
   assert.equal(est(0), 0, 'nothing above: no blocker');
-  const hs = [0.1, 0.5, 2, 5];
-  const pens = hs.map((h) => penumbraOf(est(h), 0.002));
-  for (let i = 1; i < pens.length; i++) assert.ok(pens[i] > pens[i - 1], `${hs[i]} m: wider than ${hs[i - 1]} m`);
-  assert.ok(pens[0] >= 0.002, 'at least the PCF');
+  // the blockers' share at each step: a low one (under the top step), part of them high, all of them high
+  const shares = [S.map((s, j) => (j ? 0 : 1)), S.map((s, j) => (j ? 0.5 : 1)), S.map(() => 1)];
+  const pens = shares.map((b) => penumbraOf(blockerDistance(S, b), 0.0005));
+  for (let i = 1; i < pens.length; i++) assert.ok(pens[i] > pens[i - 1], `${shares[i]}: wider than ${shares[i - 1]}`);
+  assert.ok(est(0.1) < est(S.at(-1) + 1), 'a blocker over the top step farther than one under it');
+  assert.ok(pens[0] >= 0.0005, 'at least the PCF');
   assert.equal(penumbraOf(1000, 0.002), PCSS.maxPenumbra, 'capped');
   // half the taps blocked at the second step: the mean between
-  const mid = blockerDistance(S, [1, 0.5, 0, 0]);
-  assert.ok(mid > S[0] && mid < S[1]);
+  const mid = blockerDistance(S, S.map((s, j) => (j ? 0.5 : 1)));
+  assert.ok(mid > S[0] && mid < S.at(-1));
 });
 
 test('the contact march finds an occluder over the point, not the open ground nor a wall far in front', () => {
@@ -243,4 +245,81 @@ test('the cards\' shadow pools: depth materials of their shapes, cast by the tie
   setCardShadows(false, S);
   assert.equal(m.castShadow, false);
   assert.equal(cardShadow(new THREE.Mesh()).castShadow, false, 'a new card: the switch as it stands');
+});
+
+test('the biggest programs with the near cascades on: at most 16 samplers a stage (D3D11 through ANGLE), the varyings within bounds', async () => {
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  const { hairCardMaterial } = await import('../src/operator/hairCardMaterial.js');
+  const { WorldSurface } = await import('../src/render/worldSurface.js');
+  const { ProbeGrid } = await import('../src/render/probeGI.js');
+  const { fitLightCounts } = await import('../src/render/textureUnits.js');
+  const skinned = (mat) => {
+    const g = new THREE.BoxGeometry();
+    const n = g.attributes.position.count;
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).fill(0.25), 4));
+    const b = new THREE.Bone();
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.add(b);
+    m.bind(new THREE.Skeleton([b]));
+    return m;
+  };
+  const op = makeOperatorMaterial();
+  const terrain = new THREE.Mesh(new THREE.BoxGeometry(), new WorldSurface(new THREE.Group()).material);
+  const families = [['the figure', skinned(op)], ['the ICT head', skinned(makeOperatorHeadMaterial(op))], ['the hair cards', skinned(hairCardMaterial())], ['the terrain', terrain], ['standard, skinned', skinned(new THREE.MeshStandardMaterial({ map: new THREE.Texture(), normalMap: new THREE.Texture(), roughnessMap: new THREE.Texture() }))]];
+  const cam = new THREE.PerspectiveCamera(50, 1.5, 0.05, 500);
+  // the ultra tier's lights: the sun and its near cascades, the rig's shadowed points and spots (2 and 3, fitted to 16 units
+  // with the near cascades' atlas counted, as the View does: unfitted the terrain asked for 17), the probes' grid, the sky's map
+  const rig = fitLightCounts({ point: 12, spot: 8, pointShadows: 2, spotShadows: 3 }, 16, undefined, 1);
+  assert.ok(rig.pointShadows + rig.spotShadows < 5, 'the near cascades\' atlas takes a rig shadow slot on a 16-unit GPU');
+  const lights = () => {
+    const out = [];
+    const sun = new THREE.DirectionalLight(0xffffff, 2);
+    sun.castShadow = true;
+    out.push(sun, sun.target);
+    const NC = new NearCascades(3, 256);
+    NC.show(true);
+    out.push(NC);
+    for (let i = 0; i < rig.pointShadows; i++) {
+      const p = new THREE.PointLight(0xffffff, 1, 10);
+      p.castShadow = true;
+      out.push(p);
+    }
+    for (let i = 0; i < rig.spotShadows; i++) {
+      const s = new THREE.SpotLight(0xffffff, 1, 10);
+      s.castShadow = true;
+      out.push(s, s.target);
+    }
+    const G = new ProbeGrid();
+    G.texture = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1);
+    out.push(G);
+    return out;
+  };
+  const samplers = (src) => {
+    let n = 0;
+    for (const m of preprocess(src).matchAll(/^\s*uniform\s+(?:(?:highp|mediump|lowp)\s+)?(?:sampler\w+|isampler\w+|usampler\w+)\s+\w+\s*(?:\[\s*(\d+)\s*\])?\s*;/gm)) n += m[1] ? +m[1] : 1;
+    return n;
+  };
+  let checked = 0;
+  for (const [label, o] of families) {
+    // (a renderer each: a program another family made already is not compiled again)
+    const { gl, sources } = glStandIn();
+    const R = new THREE.WebGLRenderer({ canvas: canvasStandIn(), context: gl });
+    R.shadowMap.enabled = true;
+    R.shadowMap.type = THREE.PCFShadowMap;
+    const S = new THREE.Scene();
+    S.environment = new THREE.Texture();
+    S.add(o, ...lights());
+    R.compile(S, cam);
+    const ps = sources.map((s) => s.src);
+    for (const src of ps) {
+      if (!/cascadeShadow|SUN_LIGHT/.test(src) && !/\bvoid\s+main/.test(src)) continue;
+      const k = samplers(src);
+      assert.ok(k <= 16, `${label}: ${k} samplers in a stage`);
+      checked++;
+    }
+    const frag = ps.find((s) => /float cascadeShadow\(/.test(s));
+    assert.ok(frag, `${label}: the near cascades read in its program`);
+  }
+  assert.ok(checked >= families.length * 2);
 });

@@ -2,8 +2,8 @@
   "_": "FEAT-346 (the AAA roadmap's A12): the sun's shadows. The sun's own map (render/view.js fitShadows, PLAN3 DK: steady, fitted round what the camera looks at, or the whole world) is the far cascade; on the tiers with near cascades a shadow-only light (render/shadowCascades.js NearCascades: three's sun-light uniforms, one atlas of tiles) carries finer maps round the camera, each fitted to a slice of the view (a bounding sphere: its size the same as the camera turns) and snapped to its own texels (no shimmer as the camera moves), blended into the next and into the far map at its edge; PCSS on the nearest; screen-space contact shadows in the post chain (render/contactShadows.js); the hair cards and the coats' cards cast a dithered (opacity) shadow (render/cardShadows.js). Docs: docs/engine/rendering/shadows.md.",
   "tiers": {
     "_": "per tier (render/quality.js TIER_SECTIONS.cascades): near (how many near cascades: 0 the sun's one map as before; built at the start tier's count, like the light pool: a tier with fewer hides them, one with more waits for a reload); splits m (the view depth each near cascade reaches, nearest first); tile texels a side of each near cascade's tile in the atlas; farEvery: frames between the far map's redraws while the near cascades carry the detail (at once on a big refit, render/view.js shadowUpdate); pcss (the nearest cascade's penumbra by the blocker's distance, else plain PCF); contact: { on, steps, res (the mask's share of the frame's size) }; cards: the hair and coat cards cast their shadow.",
-    "ultra": { "near": 3, "splits": [4, 12, 32], "tile": 2048, "farEvery": 2, "pcss": true, "contact": { "on": true, "steps": 16, "res": 1 }, "cards": true },
-    "high": { "near": 2, "splits": [6, 24], "tile": 2048, "farEvery": 3, "pcss": true, "contact": { "on": true, "steps": 12, "res": 0.5 }, "cards": true },
+    "ultra": { "near": 3, "splits": [4, 12, 32], "tile": 2048, "farEvery": 2, "pcss": true, "contact": { "on": true, "steps": 12, "res": 1 }, "cards": true },
+    "high": { "near": 2, "splits": [6, 24], "tile": 2048, "farEvery": 3, "pcss": true, "contact": { "on": true, "steps": 8, "res": 0.5 }, "cards": true },
     "medium": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false },
     "low": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false },
     "lowest": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false }
@@ -18,15 +18,15 @@
     "back": 60
   },
   "pcss": {
-    "_": "the nearest cascade's soft shadow (percentage-closer soft shadows): the blockers searched for with the map's own comparisons (depth-texture maps keep no raw depth to read) at the steps m above the surface, blockerTaps a step; their mean distance by the share still blocked at each step; the penumbra its distance × tan(sunDeg) (the sun's disc, 0.53°, widened by the sky's scatter and to read on screen), at least the PCF's, at most maxPenumbra m; filterTaps for the soft shadow.",
+    "_": "the nearest cascade's soft shadow (percentage-closer soft shadows): the blockers searched for with the map's own comparisons (depth-texture maps keep no raw depth to read) at the steps m above the surface (blockerTaps taps, each compared at every step; cut to two steps × 6 taps + 8 after a Radeon 780M lost the tab to the first version, 4 × 8 + 12); their mean distance by the share still blocked at each step; the penumbra its distance × tan(sunDeg) (the sun's disc, 0.53°, widened by the sky's scatter and to read on screen), at least the PCF's, at most maxPenumbra m; filterTaps for the soft shadow.",
     "sunDeg": 1.6,
-    "steps": [0.03, 0.3, 1.2, 4],
-    "blockerTaps": 8,
-    "filterTaps": 12,
-    "maxPenumbra": 0.12
+    "steps": [0.05, 1.5],
+    "blockerTaps": 6,
+    "filterTaps": 8,
+    "maxPenumbra": 0.08
   },
   "contact": {
-    "_": "screen-space contact shadows (render/contactShadows.js): a ray marched from each pixel towards the sun through the depth buffer, length m, a step blocked where the depth buffer's surface is in front of it by more than bias m and less than thickness m (thinner things than that: the ray passes behind them); the frame darkened by strength × the sun's share of the light where blocked, only where the near cascade has the pixel in the sun (no double shadow) and fading out between fadeFrom and far m from the camera.",
+    "_": "screen-space contact shadows (render/contactShadows.js): a ray marched from each pixel towards the sun through the depth buffer (the tier's steps, at most 16: the shader's loop is of a constant count), length m, a step blocked where the depth buffer's surface is in front of it by more than bias m and less than thickness m (thinner things than that: the ray passes behind them); the frame darkened by strength × the sun's share of the light where blocked, only where the near cascade has the pixel in the sun (no double shadow) and fading out between fadeFrom and far m from the camera.",
     "length": 0.45,
     "thickness": 0.18,
     "bias": 0.012,

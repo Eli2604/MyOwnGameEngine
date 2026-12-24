@@ -101,10 +101,20 @@ export function penumbraOf(dist, minPen = 0, P = PCSS) {
 
 /* ───────────────────────── the shaders ───────────────────────── */
 
-const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(Math.round(x * 1e6) / 1e6));
 const ST = PCSS.steps;
+const BT = PCSS.blockerTaps, FT = PCSS.filterTaps;
+// (the blocker search's lines: a tap compared at each step's height above the surface; the mean distance from the shares)
+const SEARCH = ST.slice(1).map((s, j) => `\t\t\tb${j + 1} += 1.0 - csmTap( uv, c.z - ${f(s)} / cd.z, box );`).join('\n');
+const MEAN = ST.slice(1).map((s, j) => `b${j + 1} * ${f(s - ST[j])}`).join(' + ') || '0.0';
 
-/** Appended to three's shadowmap_pars_fragment: the near cascades' lookup (and DIR_SHADOW, which three's lights chunk now calls). */
+/**
+ * Appended to three's shadowmap_pars_fragment: the near cascades' lookup (and DIR_SHADOW, which three's lights chunk now
+ * calls). Kept cheap and plain for D3D11 through ANGLE (WP-SHADOWS' GPU check: a Radeon 780M lost the tab on the first
+ * version): every loop of a constant count, no break or continue round a texture read, the map read at its one level
+ * (textureLod: no gradients in the branches), the cascade chosen first (math only) and read at most twice (it, and the
+ * next or the far map in its edge's fade), PCSS on the nearest only (`blockerTaps` × the steps, then `filterTaps`).
+ */
 export const CASCADE_GLSL = /* glsl */ `
 // FEAT-346 (AAA A12): the sun's near cascades (render/shadowCascades.js)
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_SUN_LIGHT_SHADOWS > 0 && NUM_DIR_LIGHT_SHADOWS > 0
@@ -114,15 +124,15 @@ export const CASCADE_GLSL = /* glsl */ `
 
 	float csmTap( vec2 uv, float z, vec4 box ) {
 
-		return texture( sunShadowMap[ 0 ], vec3( clamp( uv, box.xy, box.zw ), z ) );
+		return textureLod( sunShadowMap[ 0 ], vec3( clamp( uv, box.xy, box.zw ), z ), 0.0 );
 
 	}
 
-	float csmPcf( vec3 c, vec4 box, vec2 rad, float phi, int n ) {
+	float csmPcf5( vec3 c, vec4 box, vec2 rad, float phi ) {
 
 		float s = 0.0;
-		for ( int k = 0; k < n; k ++ ) s += csmTap( c.xy + vogelDiskSample( k, n, phi ) * rad, c.z, box );
-		return s / float( n );
+		for ( int k = 0; k < 5; k ++ ) s += csmTap( c.xy + vogelDiskSample( k, 5, phi ) * rad, c.z, box );
+		return s * 0.2;
 
 	}
 
@@ -130,65 +140,86 @@ export const CASCADE_GLSL = /* glsl */ `
 	float csmPcss( vec3 c, vec4 box, vec4 cd, vec2 uvPerM, float minPen, float phi ) {
 
 		vec2 rs = CSM_MAXPEN * uvPerM;
+		// (first the lowest step alone: nothing above it within the search, the point is lit: ${BT} taps)
 		float b0 = 0.0;
-		for ( int k = 0; k < ${PCSS.blockerTaps}; k ++ ) b0 += 1.0 - csmTap( c.xy + vogelDiskSample( k, ${PCSS.blockerTaps}, phi ) * rs, c.z - ${f(ST[0])} / cd.z, box );
-		if ( b0 < 0.01 ) return csmPcf( c, box, minPen * uvPerM, phi, 5 );
-		float b1 = 0.0, b2 = 0.0, b3 = 0.0;
-		for ( int k = 0; k < ${PCSS.blockerTaps}; k ++ ) {
+		for ( int k = 0; k < ${BT}; k ++ ) b0 += 1.0 - csmTap( c.xy + vogelDiskSample( k, ${BT}, phi ) * rs, c.z - ${f(ST[0])} / cd.z, box );
+		if ( b0 < 0.01 ) return 1.0;
+		${ST.slice(1).map((s, j) => `float b${j + 1} = 0.0;`).join(' ')}
+		for ( int k = 0; k < ${BT}; k ++ ) {
 
-			vec2 uv = c.xy + vogelDiskSample( k, ${PCSS.blockerTaps}, phi ) * rs;
-			b1 += 1.0 - csmTap( uv, c.z - ${f(ST[1])} / cd.z, box );
-			b2 += 1.0 - csmTap( uv, c.z - ${f(ST[2])} / cd.z, box );
-			b3 += 1.0 - csmTap( uv, c.z - ${f(ST[3])} / cd.z, box );
+			vec2 uv = c.xy + vogelDiskSample( k, ${BT}, phi ) * rs;
+${SEARCH}
 
 		}
-		float e = ${f(ST[0])} + ( b1 * ${f(ST[1] - ST[0])} + b2 * ${f(ST[2] - ST[1])} + b3 * ${f(ST[3] - ST[2])} ) / b0;
+		float e = ${f(ST[0])} + ( ${MEAN} ) / b0;
 		float pen = clamp( e * cd.w, minPen, CSM_MAXPEN );
-		return csmPcf( c, box, pen * uvPerM, phi, ${PCSS.filterTaps} );
+		vec2 rad = pen * uvPerM;
+		float s = 0.0;
+		for ( int k = 0; k < ${FT}; k ++ ) s += csmTap( c.xy + vogelDiskSample( k, ${FT}, phi ) * rad, c.z, box );
+		return s / ${f(FT)};
 
 	}
 
-	// the first directional light's (the sun's) shadow: the near cascades where they cover the point, the sun's own map past them
+	// cascade i's coordinate of this point, and its weight w (1 inside, fading to 0 over its edge)
+	vec4 csmCoord( const in int i, out float w ) {
+
+		// ( inset share, texel m, depth range m, tan of the sun's size for PCSS or 0 )
+		vec4 cd = sunShadowCascade[ i ];
+		vec4 c = sunShadowMatrix[ i ] * vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * ( cd.y * sunLightShadows[ 0 ].shadowNormalBias ), 1.0 );
+		float sc = 1.0 - 2.0 * cd.x;
+		vec2 l = vec2( ( c.x * float( SUN_LIGHT_CASCADES ) - float( i ) - cd.x ) / sc, ( c.y - cd.x ) / sc );
+		vec2 e = min( l, 1.0 - l );
+		w = smoothstep( 0.0, CSM_BLEND, min( e.x, e.y ) );
+		return c;
+
+	}
+
+	// cascade i's shadow at c: PCSS where the tier has it on this cascade (pcss), else a 5-tap PCF
+	float csmShadow( const in int i, vec4 c, float phi, const in bool pcss ) {
+
+		if ( c.z > 1.0 ) return 1.0;
+		SunLightShadow ss = sunLightShadows[ 0 ];
+		vec4 cd = sunShadowCascade[ i ];
+		float n = float( SUN_LIGHT_CASCADES );
+		vec4 box = vec4( ( float( i ) + cd.x ) / n, cd.x, ( float( i ) + 1.0 - cd.x ) / n, 1.0 - cd.x );
+		vec3 cz = vec3( c.xy, c.z - ss.shadowBias / cd.z );
+		vec2 uvPerM = 1.0 / ( cd.y * ss.shadowMapSize );
+		float minPen = ss.shadowRadius * cd.y;
+		float sh = ( pcss && cd.w > 0.0 ) ? csmPcss( cz, box, cd, uvPerM, minPen, phi ) : csmPcf5( cz, box, minPen * uvPerM, phi );
+		return mix( 1.0, sh, ss.shadowIntensity );
+
+	}
+
+	// the first directional light's (the sun's) shadow: the finest near cascade that covers the point, faded over its edge
+	// into the next one or the sun's own map past the last
 	float cascadeShadow( const in int k, sampler2DShadow farMap, DirectionalLightShadow ds, vec4 farCoord ) {
 
-		if ( k == 0 && sunLightShadows[ 0 ].shadowIntensity > 0.0 ) {
+		if ( k != 0 || sunLightShadows[ 0 ].shadowIntensity <= 0.0 ) return getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
+		int sel = SUN_LIGHT_CASCADES;
+		float ws = 0.0;
+		vec4 cs = vec4( 0.0 );
+		for ( int i = SUN_LIGHT_CASCADES - 1; i >= 0; i -- ) {
 
-			SunLightShadow ss = sunLightShadows[ 0 ];
-			float n = float( SUN_LIGHT_CASCADES );
-			float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
-			float acc = 0.0;
-			float rem = 1.0;
-			for ( int i = 0; i < SUN_LIGHT_CASCADES; i ++ ) {
+			float w;
+			vec4 c = csmCoord( i, w );
+			if ( w > 0.0 ) {
 
-				// ( inset share, texel m, depth range m, tan of the sun's size for PCSS or 0 )
-				vec4 cd = sunShadowCascade[ i ];
-				vec4 c = sunShadowMatrix[ i ] * vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * ( cd.y * ss.shadowNormalBias ), 1.0 );
-				float sc = 1.0 - 2.0 * cd.x;
-				vec2 l = vec2( ( c.x * n - float( i ) - cd.x ) / sc, ( c.y - cd.x ) / sc );
-				vec2 e = min( l, 1.0 - l );
-				float w = smoothstep( 0.0, CSM_BLEND, min( e.x, e.y ) );
-				if ( w <= 0.0 ) continue;
-				float sh = 1.0;
-				if ( c.z <= 1.0 ) {
-
-					vec4 box = vec4( ( float( i ) + cd.x ) / n, cd.x, ( float( i ) + 1.0 - cd.x ) / n, 1.0 - cd.x );
-					vec3 cz = vec3( c.xy, c.z - ss.shadowBias / cd.z );
-					vec2 uvPerM = 1.0 / ( cd.y * ss.shadowMapSize );
-					float minPen = ss.shadowRadius * cd.y;
-					sh = cd.w > 0.0 ? csmPcss( cz, box, cd, uvPerM, minPen, phi ) : csmPcf( cz, box, minPen * uvPerM, phi, 5 );
-					sh = mix( 1.0, sh, ss.shadowIntensity );
-
-				}
-				acc += rem * w * sh;
-				rem *= 1.0 - w;
-				if ( rem <= 0.001 ) break;
+				sel = i;
+				ws = w;
+				cs = c;
 
 			}
-			if ( rem > 0.001 ) acc += rem * getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
-			return acc;
 
 		}
-		return getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
+		if ( sel == SUN_LIGHT_CASCADES ) return getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
+		float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+		float s = csmShadow( sel, cs, phi, sel == 0 );
+		if ( ws >= 1.0 ) return s;
+		float w2 = 0.0;
+		vec4 c2 = vec4( 0.0 );
+		if ( sel + 1 < SUN_LIGHT_CASCADES ) c2 = csmCoord( sel + 1, w2 );
+		float s2 = w2 > 0.0 ? csmShadow( sel + 1, c2, phi, false ) : getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
+		return mix( s2, s, ws );
 
 	}
 
