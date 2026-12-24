@@ -5,7 +5,7 @@ import { liftPlaces } from '../src/models/composite.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_OWNER, SURFACE_RULES, rayVoxels, coveredCol, floorRow, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke } from '../src/models/surfacePaint.js';
 import { coveredFloorHeight, enclosedPlace } from '../src/editor/surfaceBrush.js';
-import { walkHost } from '../src/editor/walkStart.js';
+import { walkHost } from '../src/sim/walkStart.js';
 import { TOOLS, TOOL_GROUPS } from '../src/editor/terrainMode.js';
 
 // FEAT-264 (WP-BRUSH): every brush paints on whatever surface the cursor is on (an open terrain, the catacombs,

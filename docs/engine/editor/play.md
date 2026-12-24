@@ -44,7 +44,7 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
   switches to the *Set fire start* tool: click the spot (Shift+click adds more) and the scene restarts with the fire
   there. You can return to the scenario's own start, or start without any fire (the tool then switches to the lighter).
 - **Walk-in start**: a green marker with an arrow shows where *Walk through as a firefighter* puts you and which way you
-  face. *Set the walk-in start*: click a spot, and you will face the way the camera looks. Any floor takes it (FEAT-263, `editor/walkStart.js`): the
+  face. *Set the walk-in start*: click a spot, and you will face the way the camera looks. Any floor takes it (FEAT-263, `sim/walkStart.js`): the
   ground, a deck, a floor indoors, a mesh drawn only; a wall clicked puts it at its foot, a ceiling seen from under it on the
   floor under it, and in a place underground or indoors the roof clicked from above (the catacombs' rock) on the floor
   under it (or the nearest covered floor within 4 m). It is kept in the place you are in (a world of places: its zone),

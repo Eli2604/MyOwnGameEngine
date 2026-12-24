@@ -74,7 +74,7 @@ import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
 import { aroundBox, bouldersAlong, surfaceStroke } from '../models/surfacePaint.js';
-import { walkHost } from './walkStart.js';
+import { walkHost } from '../sim/walkStart.js';
 import { FOCUS_RULES, frameSphere, liveBounds } from './focusFrame.js';
 
 const STORE = 'fireEditor.scenes';

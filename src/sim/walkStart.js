@@ -16,7 +16,7 @@
  * No DOM, no three.js: test/walkStart.test.js.
  */
 import RULES from '../files/rules/surfaceBrushes.json' with { type: 'json' };
-import { MAT } from '../sim/materials.js';
+import { MAT } from './materials.js';
 
 export const WALK = RULES.walkIn;
 

@@ -1,7 +1,7 @@
 {
  "format": "fireSim.surfaceBrushes",
  "version": 1,
- "note": "FEAT-263/264 (WP-BRUSH): the walk-in start on any floor (editor/walkStart.js), the brushes on whatever surface the cursor is on (models/surfacePaint.js: underground, indoors, on a deck, a roof, a wall), and the object brushes (ivy grown over an object's surface, boulders scattered against and on it). Lengths in metres, temperatures in °C.",
+ "note": "FEAT-263/264 (WP-BRUSH): the walk-in start on any floor (sim/walkStart.js), the brushes on whatever surface the cursor is on (models/surfacePaint.js: underground, indoors, on a deck, a roof, a wall), and the object brushes (ivy grown over an object's surface, boulders scattered against and on it). Lengths in metres, temperatures in °C.",
  "walkIn": {
   "headroom": 1.7,
   "wallStep": 0.45,

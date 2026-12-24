@@ -12,12 +12,12 @@
  *    renderer's clipping plane) and the pointer goes through it, so the floors under the roof are seen and
  *    painted. On by itself there, at the place's commonest covered floor plus 1.6 m (the numbers:
  *    src/files/rules/surfaceBrushes.json).
- *  - 📍 Walk-in start: a click on a floor sets where the walk-through starts (editor/walkStart.js, main.js
+ *  - 📍 Walk-in start: a click on a floor sets where the walk-through starts (sim/walkStart.js, main.js
  *    setWalkStartAt), through the cut-away too.
  */
 import * as THREE from 'three';
 import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_RULES, rayVoxels, floorCells, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke, coveredCol, applySurfaceStroke } from '../models/surfacePaint.js';
-import { walkHost } from './walkStart.js';
+import { walkHost } from '../sim/walkStart.js';
 import { exposureOf } from '../sim/weather.js';
 import { MODELS } from '../models/index.js';
 import { notify } from '../ui/dialogs.js';

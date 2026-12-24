@@ -48,7 +48,7 @@ import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
-import { walkStartFromHit, setWalkStart, walkStartMessage } from './editor/walkStart.js';
+import { walkStartFromHit, setWalkStart, walkStartMessage } from './sim/walkStart.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
@@ -1588,7 +1588,7 @@ canvas.addEventListener('pointerleave', stopSpray);
 
 /**
  * The walk-in start where a click hit (FEAT-263): the floor there, under the roof clicked in a place
- * underground or indoors, at a wall's foot (editor/walkStart.js); kept in the place (its zone), saved with
+ * underground or indoors, at a wall's foot (sim/walkStart.js); kept in the place (its zone), saved with
  * the scene; you face the way the camera looks. Also the Terrain mode's 📍 tool (editor/terrainMode.js).
  */
 function setWalkStartAt(hit) {
@@ -1659,7 +1659,7 @@ canvas.addEventListener('pointerup', (e) => {
     toggleDoor(sim, hit.thing.k);
     return;
   }
-  // the walk-in start: on any floor, a deck drawn only too (editor/walkStart.js, FEAT-263)
+  // the walk-in start: on any floor, a deck drawn only too (sim/walkStart.js, FEAT-263)
   if (state.tool === 'walkstart') return void setWalkStartAt(hit);
   if (hit.voxel < 0) return;
   const w = sim.world;
