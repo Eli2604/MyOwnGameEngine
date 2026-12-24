@@ -67,6 +67,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-hair",
+   "label": "hair",
+   "date": "2026-12-24",
+   "commit": "a9abb693",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 1
+  },
+  {
    "dir": "2026-12-24-revert-taa-check",
    "label": "revert-taa-check",
    "date": "2026-12-24",

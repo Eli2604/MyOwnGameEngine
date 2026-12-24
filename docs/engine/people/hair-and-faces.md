@@ -175,6 +175,90 @@ face or the body's capsules, how each hangs; the ICT beard's regions, the lips' 
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects)
 
+### Hair cards from the groom (FEAT-342)
+
+The AAA roadmap's step A7 ([the plan](../../plans/history/AAA-plan.md)). The bench's rig-face (Ines: long hair,
+bare-headed, framed close, high) showed the hair as a see-through brownish haze of thin lines round the head, on the
+scalp a dithered, patchy cap that read as bald with fuzz, and the brows as painted dark bands.
+
+**What there was** (2026-12-24, before):
+
+| A7 asks for | Before FEAT-342 |
+|---|---|
+| Strands | No strand geometry. The styles that hang were 1800–3000 **fine cards** (2.2–2.6 mm wide, 3–4 procedural strands drawn on each, `hairStrands.js`): a few strands a card over a lot of empty card, so close up a haze of thin lines with the head between them |
+| Cards | The groom's **locks** (`hairBuild.js` cardArrays, 720 ribbons of 14 procedural strands) for long hair grown with the brushes; the fine cards above for the styles |
+| Dithering | The **shells** (4–12 instanced layers over the scalp, `shellMaterial`) cut each strand cell out with `discard` (a hash a cell): the patchy, dithered cap; nothing opaque under them but the skin's painted scalp. Alpha to coverage on both (FEAT-284), and without samples a fragment drawn wherever its coverage was over 2 % |
+| The groom's guides | The **lock guides** inside `strandArrays` (one path a lock, walked over the skull field and the body's capsules, 6–8 fine cards drawn in to each): used only to place the fine cards, never drawn |
+| Shading | `furShade.js` FUR_FRAG_LIGHT: two Kajiya-Kay lobes (a shifted normal, not an angle), the backlight scatter; no self-shadow |
+| Brows, lashes | Brows: the skin's painted band and the groom's brow shells (a few mm, fuzz); lashes: already cards on the ICT head (`ictHead.js` lash cards, FEAT-233/254) |
+
+**What it is now** (`src/operator/hairCards.js`, pure; `src/operator/hairCardMaterial.js`, the material; numbers in
+`src/files/rules/hairCards.json`; the step by tier in render/quality.js `figureLadder.hairCards`):
+- **Cards from the guides**: each lock guide (`strandArrays(…, { guides: true })`) becomes 1–3 ribbons along its path,
+  as wide as the lock (`card.width` 1.4 cm at the root, narrower to the tip by the style's clump), facing out from the
+  head (across the clump), each moved across its lock (`spread`) and curled round its line (`curlK` × the style's curl),
+  **layered**: the first at the guide's own layer, the second nearer the scalp, the third over them as the outer shell
+  (`layerStep` 4 mm), kept off the skull and the body as the guides are. One geometry for every level: the index is the
+  cap, then each guide's first card, its second, its third, and a level draws a prefix. A tied style (a guide a card)
+  keeps every so many guides (`maxGuides` 450).
+- **The scalp's cap** (the dense scalp layer): the scalp's own triangles where the groom has hair (≥ `cap.minLen`),
+  lifted 1.2 mm off the skin, opaque inside the hairline (`cap.edge` on the scalp mask: soft at it), strands combed along
+  it about a millimetre apart, in the hair's root colour: no skin shows through where hair grows. Every style with
+  scalp hair has it (short hair: the cap under its shells).
+- **The strand atlas** (`bakeStrandAtlas`): 8 card pictures of 22 strands each, drawn from strands (each its own length,
+  width root to tip, a sideways wave and drift, drawn in at the tip, fading at it) into a 256 × 512 RGBA8 picture: R the
+  coverage, G the depth of the front strand, B where along it, A its id. Made once at load in JS (20 ms, 512 kB, mipmapped
+  on the GPU; deterministic): no file in the repo, no asset licence. Alpha × (1 + `mipBoost` × its mip level) so the
+  strands do not thin away far off.
+- **Two lobes** (Marschner-style, per directional light): R (white, shifted `shiftR` −4° towards the root, `betaR`) and
+  TRT (tinted by the hair's colour, shifted `shiftTRT` +6° towards the tip, twice as wide), Gaussians in the longitudinal
+  half angle along the strand's tangent; R by cos(φ/2) round the strand, TRT towards the light's side; the library's own
+  direct specular removed; the backlight scatter kept. Wet sharpens them (as before).
+- **Self-shadow**: a fragment's depth in the hair (its card's layer, and behind the atlas's front strand) in strands of
+  opacity (`self.layer`, `self.strand`), less where the light reaches the hair's outside (the card's outward normal
+  towards the light, `self.lit`): exp(−depth) on the direct light; the indirect light darker in the inner layers (`ao`).
+- **Edges**: alpha to coverage where the target has samples (the editor stage's 4× MSAA HDR target on high and ultra
+  since WP-SKIN, an antialiased canvas: `cardMsaa`, checked before each draw), else a still dither (interleaved gradient
+  noise) against the alpha. TAA (FEAT-339) is not needed for it; its reactive mask can be added later.
+- **Brow cards** (`browCardArrays`, on the ICT head): 70 (high) or 110 (ultra) a side, rooted in the brows' arch on the
+  ICT head's own skin (`browMask`), laid up at the inner end, out along the brow and down at its tail, 6–9.5 mm, tilted
+  off the skin and curving back to it; each vertex hung on the skin vertex nearest its root (anchor + offset, as
+  MakeHuman's are) and skinned as it, so they follow his identity and his brows' shapes. Drawn at the close rung on high
+  and ultra over the painted band (the band stays as their roots' shade).
+- **One material**: the material library's `organic` (`matUnique`, patched as `hairCards:card`): no hand-made lit
+  material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
+  as on the old cards.
+
+**By tier** (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
+shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segments a card):
+
+| Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
+|---|---|---|---|---|---|---|---|
+| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 110 a side | 35 % (910 cards) | shells, cards, strands, brows |
+| high | 2 | 2 | 742 + the cap | 23.4 k | 70 a side | none | shells, cards, brows |
+| medium | 1 | 1 (× 1.45 wide) | 371 + the cap | 13 k | none | none | shells, cards (2) |
+| low, lowest | 0 | — | the hair as before (painted, long hair's eighth of fine cards) | | | | |
+
+The far rungs keep the cheap shell: past the strands' reach (hairNear) high and ultra draw level 1; past the shells'
+reach the painted scalp and long hair's silhouette cards. **Cost** (node): the cards and cap 50–110 ms to build the first
+time a head and a look meet (curly, 22 segments: 110 ms), 2.9–6.4 MB of attributes; the brows 12 ms and 1760 vertices
+for 110 a side; per pixel one atlas fetch and two Gaussians a light.
+
+**Bench** (rig-face, rig-garment, every tier): ultra and high should show full, opaque hair with layers and a sheen that
+slides along the strands (R) and a warmer one under it (TRT), darker inside, no scalp showing through, brows as hairs;
+medium a single layer of wider cards over the cap, no brow cards; low and lowest unchanged. On rig-garment the long
+hair lies over the shoulders as cards.
+
+**Left**: strands as geometry on ultra (a share of the fine strand cards stands for them); the far-face bake does not
+read the cards; the shadow pass does not draw hair (as before); MakeHuman's Hair 01 is not used (our groom's guides
+instead); TAA's reactive mask for the cards (FEAT-339's); the lashes kept as they were (already cards).
+
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/files/rules/hairCards.json`,
+`src/operator/hairGroom.js` (`ensureClump`, `fitBrows`, the level in `update`), `src/operator/hairStrands.js`
+(`guides`), `src/operator/traceFig.js`, `src/render/quality.js` (`figureLadder.hairCards`). **Tests:**
+test/hairCards.test.js (the levels and the tier table, the cards from the guides, the cap over the scalp, the atlas, the
+brow cards, the material), test/groomFigure.test.js, test/ictHair.test.js.
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,

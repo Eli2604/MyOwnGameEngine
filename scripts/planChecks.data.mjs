@@ -1334,4 +1334,15 @@ export const CHECKS = {
       steps: ['Edit world: Add › Vehicles › Car into a pond where it is about a metre deep, and another where it is shallow (under half a metre).', 'Play: the deep one lifts off its wheels, rides nose or tail down and turns or drifts; the shallow one stays on its wheels.', 'Breach the bank near the deep one: it is carried towards the gap.'],
       answer: 'Does the car float off in deep water and stay parked in shallow?', state: 'waiting' },
   ],
+  'FEAT-342': [
+    { wp: 'WP-HAIR', title: 'Hair at every tier', link: '/?bench=rig-face&tier=ultra',
+      steps: ['The bench\'s rig-face shot (Ines, long hair, bare-headed) at tier=ultra, high, medium, low and lowest (change tier= in the link).', 'Ultra and high: the hair full and opaque, in layers, no scalp skin showing through on top; a white sheen sliding along the strands and a warmer one under it; darker inside the hair than on its outside.', 'Medium: one layer of wider cards over the scalp\'s cap; low and lowest as before.', 'Close up: the cards\' edges fine, not jagged, not a hard ribbon; no shimmer as the head turns.'],
+      answer: 'Does her hair read as hair (not a haze, not a helmet, not bald with fuzz) at each tier; any card edges or ribbons showing?', state: 'waiting' },
+    { wp: 'WP-HAIR', title: 'Long hair over the shoulders', link: '/?bench=rig-garment&tier=high',
+      steps: ['The bench\'s rig-garment shot (Ines, chest up) at tier=high and ultra.', 'The long hair lies on the shoulders and back of the jacket as hair, nothing through the jacket or the neck.'],
+      answer: 'Does the hair rest on her shoulders as hair, nothing through the body?', state: 'waiting' },
+    { wp: 'WP-HAIR', title: 'Brows as hairs', link: '/?bench=rig-face&tier=ultra',
+      steps: ['The rig-face shot at ultra and high: the brows short hairs over the painted band, rising at the inner end, lying outwards, down at the tail.', 'In the Rig, an expression that lifts the brows (surprise): the brow hairs go up with them.'],
+      answer: 'Do the brows read as hair, not as painted bands, and move with the face?', state: 'waiting' },
+  ],
 };
