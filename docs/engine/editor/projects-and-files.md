@@ -29,6 +29,15 @@ shared page. Back to the [index](../editor-and-tools.md).
   as becomes a project of one's own (no `showcase`, no `uses`: the whole scene in its file, a variant's base applied).
 - **Export scene file…**: the scene file alone (the save dialog, else a download).
 - **Bake / Bake every place / Save bake as…**: [below](#bake).
+- **Scenes · <project>** (when a project is open, FEAT-9): its scene files, the one open marked (● ; *(start)* after
+  the start scene, • after one changed and not saved): click one to open it (the scene open is kept with the project,
+  its changes too, till Save: switching does not lose them). **+ Add scene…** (a name asked: an empty piece of ground,
+  a new scene file `<name>.scene.json`), **Duplicate this scene** (a copy as it is now, "<name> copy"), **Rename this
+  scene…** (its name and its file's), **Delete this scene** (not the last; the start moves to the first left). All are
+  written on **Save**: the project file, the scene open, every scene changed or added; the files of the scenes deleted
+  or renamed away removed from its folder. The project's start stays its start (saving another scene does not make it
+  the start; *Starts as* sets how the start scene starts when it is the one open). Save as… copies every scene into the
+  new folder.
 - **Starts as**: how the file starts when opened: *played as a place* (Play; tick *Walking in it* to start walking),
   *its movie played* (a film, or the place's 🎬 Movie of camera clips), *opened to edit* (Edit world). ▶ beside each
   plays it that way now.
@@ -55,11 +64,25 @@ my-range/
   models.json             the imported models its scenes place (models/modelLibrary.js's library file, their
                           files inside as base64): taken into the browser's model library when it is opened
   range.bake              its start scene's bake (below)
-  thumbnail.svg | .png    its picture in the Open dialog
+  sounds/bang.wav         a clip's imported audio, a sound file each (FEAT-9; library.json names it)
+  thumbnail.png | .svg    its picture in the Open dialog (the start scene's); <id>.thumb.png another scene's
 ```
 
-- `start`: the scene it opens with and how (`as`, `walk`); `scenes`: its scene files (a project may hold several; one
-  is opened by `?project=<id>&scene=<a scene's id>`).
+- `start`: the scene it opens with and how (`as`, `walk`); `scenes`: its scene files (a project may hold several:
+  File › *Scenes* adds, opens, renames, duplicates and deletes them; an example's other scene is opened by
+  `?project=<id>&scene=<a scene's id>`).
+- `thumbnail`: the project's picture; `thumbnails`: each scene's (`{ "<scene file>": "<picture>" }`, FEAT-9). On Save
+  the scene saved is pictured from the editor's view (the world's canvas after the next frame, cropped to 320 × 200,
+  PNG: `fileMenu.js` `viewPicture`): `thumbnail.png` for the start scene (the project's picture), `<id>.thumb.png`
+  for another. Where there is no view to take (node, the Rig's stage up) and the project has no picture yet, the plan
+  drawn from the scene (`sceneThumbnail`, `thumbnail.svg`) is written instead. The examples keep their drawn plans
+  (`scenes.mjs export` has no renderer; no headless browser in the tests).
+- **Sounds** (FEAT-9): a clip's imported audio is saved as a sound file beside the project, `sounds/<name>.<ext>`
+  (`project.js` `soundsToFiles`: the same sound once over every scene saved; its type from the data URL: mp3, ogg,
+  wav, webm, m4a, aac, flac, opus), and the library (library.json and the scene files' `library`) names the file
+  instead of holding the data URL. Opened, the files are read back into the clips (`soundsFromFiles`: what the clips
+  play from; a file missing leaves its cue silent). An older project, its data URLs inside library.json, opens as
+  before and is migrated on its next Save. A scene file exported alone (*Export scene file…*) keeps its data URLs.
 - `uses`: the example projects its scenes build on (a variant's `base`): referenced, not copied. A variant's base is
   looked up in the project's own folder first, then among the examples.
 - A folder without a project.json opens as a project of the scene files in it (the one named like the folder, else
@@ -98,15 +121,15 @@ Version 1:
   the same name replaced).
 - An older Export JSON (a bare scene description) opens as a version-1 file.
 - One file, not a folder or a zip: a scene has no assets of its own (models are the engine's; imported models are in
-  the model library, and in its project's models.json; a clip's audio is a data URL in its clip). Its bake, being
-  binary, large and made again from the file, goes beside it.
+  the model library, and in its project's models.json; a clip's audio is a data URL in its clip, or in a project the
+  path of its sound file, `sounds/…`). Its bake, being binary, large and made again from the file, goes beside it.
 
 ## The examples
 
 `public/examples/` (its README.md says the same) holds:
 
 - `scenes/`: the example projects, one per built-in scene and per old scenario key that is now a place of a world
-  (115 in `scenes/index.json` on 2026-12-23). Each has `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn
+  (129 in `scenes/index.json` on 2026-12-24). Each has `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn
   from the scene by `sceneThumbnail`: its start place from above, the ground, the objects as marks coloured by kind; a
   few kB each). `index.json` (`fireSim.examples`: the categories in the showcase's order, and per project its title,
   category, summary, thumbnail, start, scene file, base and zone, places, movie, showcase card, size) is what the Open
@@ -186,8 +209,37 @@ beside the scene file.
   each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`… : [Play › deep
   links](play.md#deep-links-and-the-information-pane)); the films (`?scenario=intro`, `officeMovie`, `spellHall`) open
   that way as pages of their own.
+
+### The links that were a scene and parameters (FEAT-9)
+
+The showcase's and the help's `?scenario=` links were audited on 2026-12-24. Those that were a plain scene and a
+camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `editor/sceneKeys.js`, written by
+`scenes.mjs export`; the city's night a named weather, `CITY_NIGHT` in `src/files/rules/weathers.json`):
+`castle` (`&zone=castle`), `greatForestTrunks`, `frigateGunDeck`, `frigateUpperDeck`, `frigateQuay`,
+`frigateShipyard`, `cityStation`, `cityTrain`, `cityAvenue`, `railwayLine` (`&cam=…&look=…`: `at.view`),
+`cityNight` (`&time=23:00`: `at.weather`). What stays `?scenario=` and why:
+
+| Link | Why it stays |
+| --- | --- |
+| `intro`, `officeMovie`, `spellHall` | films: a page of their own, their player started with the page (its warm-up, its loading held); `?project=intro` plays the movie too, but the showcase's frame and the film goldens open them as pages |
+| `intro&beat=…`, `spellHall&beat=…` | a beat of a running film to jump to (`FilmPlayer.jump`): not a scene's state |
+| `seaSpray&wind=…&cam=…` (3) | the scene has no places: a variant's `at` applies to a place (`applyAt`); the wind is the live weather's |
+| `portCity&deploy=harbour` | put down walking at a place's deploy point: an action after the load |
+| `city&walk=1&riot=60`, `fantasy&zone=island&wind=8&erupt=1` | a riot, an eruption: events started after the load |
+| `rainyYard&walk=1&advance=900` | the world run on 15 minutes after the load |
+| `city&walk=1&at=…`, `campIsland&walk=1&dryGale=1&at=…` | a stance (x, y, z, yaw, pitch) and walking: a variant's `walkStart` has no pitch; left as links |
 - The showcase's cards link to the projects (`./?project=<id>`, `&walk=1`, `&as=movie|edit`), opened in its frame by
   `ui/showcaseHost.js` as the editor opens them.
+
+## A project's scenes in the scene lists
+
+The game menu's scene list (Play › Scene, Quit to the scene list: `ui/gameMenu.js`, the host's `scenes` a getter in
+main.js) and the Story editor's scene fields (a scene node's *Scenario*, an edge's *Then load scenario*) list the open
+project's scenes first, keyed `@<scene id>` and titled "<project> › <scene>", then the examples (`fileMenu.js`
+`sceneChoices`; `project.js` `projectSceneChoices`, `withProjectScenes`). A project of one's own lists its scenes; an
+example only when it holds more than one (or scenes were added to it). Chosen, or loaded by a story's node, a `@` key
+opens that scene of the open project (`openSceneKey`); with no project open it names nothing (a story that names one
+is meant to be played in its project).
 
 ## Library files: an agent, a group, an object, a story as a file
 
@@ -275,7 +327,7 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 - `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
 - `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
-- Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,
+- Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/projectScenes.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,
   `test/libraryFileMenu.test.js`
 
 ## Limits
@@ -284,6 +336,10 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
   Save as (a download).
 - Bakes are not kept in git; a served bake is used only while it still fits.
 - Undo is whole-scene, 60 steps (Edit world and the Terrain mode).
+- A project's library.json is the library of the scene saved (each scene file keeps its own too, and they merge when
+  opened); the sound files a later save no longer names stay in sounds/ (not swept).
+- The rendered picture is taken as the view is at Save (in Edit world, the editor's camera); the examples' pictures are
+  the drawn plans till a capture script pictures them (a headless browser: the integration's).
 
 ## History
 

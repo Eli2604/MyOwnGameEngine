@@ -1386,6 +1386,204 @@
    "bytes": 230
   },
   {
+   "id": "castle",
+   "title": "Fantasy world – Castle",
+   "category": "The world",
+   "thumbnail": "castle/thumbnail.svg",
+   "scene": "castle.scene.json",
+   "scenes": [
+    "castle.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "castle",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "fantasy",
+   "bytes": 190
+  },
+  {
+   "id": "greatForestTrunks",
+   "title": "Fantasy world – Great forest (among the trunks)",
+   "category": "The world",
+   "thumbnail": "greatForestTrunks/thumbnail.svg",
+   "scene": "greatForestTrunks.scene.json",
+   "scenes": [
+    "greatForestTrunks.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "greatForest",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "greatForest",
+   "bytes": 363
+  },
+  {
+   "id": "frigateGunDeck",
+   "title": "Fantasy world – Frigate (at the docks) (the gun deck)",
+   "category": "The world",
+   "thumbnail": "frigateGunDeck/thumbnail.svg",
+   "scene": "frigateGunDeck.scene.json",
+   "scenes": [
+    "frigateGunDeck.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 359
+  },
+  {
+   "id": "frigateUpperDeck",
+   "title": "Fantasy world – Frigate (at the docks) (the upper deck)",
+   "category": "The world",
+   "thumbnail": "frigateUpperDeck/thumbnail.svg",
+   "scene": "frigateUpperDeck.scene.json",
+   "scenes": [
+    "frigateUpperDeck.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 366
+  },
+  {
+   "id": "frigateQuay",
+   "title": "Fantasy world – Frigate (at the docks) (from the quay)",
+   "category": "The world",
+   "thumbnail": "frigateQuay/thumbnail.svg",
+   "scene": "frigateQuay.scene.json",
+   "scenes": [
+    "frigateQuay.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 359
+  },
+  {
+   "id": "frigateShipyard",
+   "title": "Fantasy world – Frigate (at the docks) (the shipyard)",
+   "category": "The world",
+   "thumbnail": "frigateShipyard/thumbnail.svg",
+   "scene": "frigateShipyard.scene.json",
+   "scenes": [
+    "frigateShipyard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 363
+  },
+  {
+   "id": "cityStation",
+   "title": "Port city – City (the station)",
+   "category": "The world",
+   "thumbnail": "cityStation/thumbnail.svg",
+   "scene": "cityStation.scene.json",
+   "scenes": [
+    "cityStation.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 325
+  },
+  {
+   "id": "cityTrain",
+   "title": "Port city – City (in the train)",
+   "category": "The world",
+   "thumbnail": "cityTrain/thumbnail.svg",
+   "scene": "cityTrain.scene.json",
+   "scenes": [
+    "cityTrain.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 333
+  },
+  {
+   "id": "cityAvenue",
+   "title": "Port city – City (down the avenue)",
+   "category": "The world",
+   "thumbnail": "cityAvenue/thumbnail.svg",
+   "scene": "cityAvenue.scene.json",
+   "scenes": [
+    "cityAvenue.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "city",
+   "bytes": 333
+  },
+  {
+   "id": "cityNight",
+   "title": "Port city – City (at night)",
+   "category": "The world",
+   "thumbnail": "cityNight/thumbnail.svg",
+   "scene": "cityNight.scene.json",
+   "scenes": [
+    "cityNight.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "city",
+   "bytes": 231
+  },
+  {
+   "id": "railwayLine",
+   "title": "Port city – Railway (to Eastgate) (the line)",
+   "category": "The world",
+   "thumbnail": "railwayLine/thumbnail.svg",
+   "scene": "railwayLine.scene.json",
+   "scenes": [
+    "railwayLine.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "railway",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 341
+  },
+  {
    "id": "hailstorm",
    "title": "Hailstorm: golf balls on a yard (PLAN3 BQ)",
    "category": "Weather, ground and water",

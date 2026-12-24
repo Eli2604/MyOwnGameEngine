@@ -610,13 +610,18 @@ export class Editor {
             const { mountStory } = await import('../story/storyPage.js');
             // (the scenes of their own in the examples' index: public/examples/scenes/, PLAN3 HE)
             const own = await pageScenes().scenes();
+            const ed = this;
             return mountStory(box, {
               // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
               toolbar: this.topBar.tools('story'),
               storyId: this.storyId,
               files: this.libraryFiles,
               onStory: (S) => this.setStory(S, true),
-              scenes: own.filter((e) => !e.page).map((e) => [e.id, e.title]),
+              // (the open project's own scenes first, `@<id>`, as they are when the field is drawn: editor/fileMenu.js sceneChoices, FEAT-9)
+              get scenes() {
+                const list = own.filter((e) => !e.page).map((e) => [e.id, e.title]);
+                return ed.files ? ed.files.sceneChoices(list) : list;
+              },
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
               play: async (S, at = null) => {
                 const R = this.ctx.story;
