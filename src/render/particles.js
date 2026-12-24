@@ -4,6 +4,7 @@ import { requestLight } from './lightRig.js';
 import { tiersOf } from './quality.js';
 import { FLAME_SAT, FLAME_MAX_SIZE } from './flameLook.js';
 import { cullDynamic } from './culling.js';
+import { prevTime } from './velocity.js';
 
 /**
  * One particle system (PLAN3 EB; docs/engine/engine-audit.md §5). Every effect that throws particles
@@ -106,6 +107,7 @@ const VERT = /* glsl */ `
   attribute vec4 a5; // T0, T1 (°C; T0 <= 0: lit), stretch, fadeIn
   attribute vec4 a6; // soft (m), g, seed, breakup
   uniform float uTime;
+  uniform float uTimePrev; // (the velocity: render/velocity.js prevTime)
   uniform vec3 uWind;
   varying vec2 vUv;
   varying vec4 vCol;     // rgb albedo or tint, a alpha (envelope in)
@@ -132,6 +134,18 @@ const VERT = /* glsl */ `
       p = a0.xyz + vT * t + (a1.xyz - vT) * (1.0 - e) / k;
       v = vT + (a1.xyz - vT) * e;
     }
+#ifdef VEL_ON
+    // (the velocity target, FEAT-339: where it was at the last frame's time, by the same motion)
+    vec3 velPp;
+    {
+      float tp = max(0.0, t - (uTime - uTimePrev));
+      if (k < 1e-3) velPp = a0.xyz + (a1.xyz + drift) * tp + 0.5 * acc * tp * tp;
+      else {
+        vec3 vT = drift + acc / k;
+        velPp = a0.xyz + vT * tp + (a1.xyz - vT) * (1.0 - exp(-k * tp)) / k;
+      }
+    }
+#endif
     float g = 1.0 - (1.0 - u) * (1.0 - u);
     float size = mix(a2.x, a2.y, g);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -157,6 +171,12 @@ const VERT = /* glsl */ `
     vSoft = a6.x;
     vView = mv.xyz;
     gl_Position = projectionMatrix * mv;
+#ifdef VEL_ON
+    vVelCur = gl_Position;
+    vec4 velMv = modelViewMatrix * vec4(velPp, 1.0);
+    velMv.xy += off;
+    vVelPrev = projectionMatrix * velMv;
+#endif
   }
 `;
 
@@ -525,6 +545,7 @@ export class ParticleSystem {
     this.emitted = 0;
     this.uniforms = {
       uTime: { value: 0 },
+      uTimePrev: null, // (the velocity's: prevTime(uTime), below)
       uWind: { value: new THREE.Vector3() },
       uDepth: { value: null },
       uUseDepth: { value: 0 },
@@ -541,6 +562,7 @@ export class ParticleSystem {
       uFogDensity: { value: 0 },
       uNoise: { value: noise() },
     };
+    this.uniforms.uTimePrev = prevTime(this.uniforms.uTime);
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,

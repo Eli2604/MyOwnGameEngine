@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
+import { installVelocity, velocityFrame } from './velocity.js';
 import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
 import { seaEyeStep } from './seaEye.js';
@@ -308,6 +309,15 @@ export class View {
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', label: '' };
     this.nodes = this.webgpu ? opts.nodes : null;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // the velocity target every program writes beside its colour, for the temporal AA (render/velocity.js, render/taa.js;
+    // FEAT-339): the WebGL path's; ?taa=0 leaves the TAA off (the tier's SMAA/FXAA), the velocity still written
+    // (not where the renderer cannot draw it: no float colour buffers; the TAA then off, render/post.js taaWhyNot)
+    if (!this.webgpu) installVelocity(this.renderer);
+    const qs = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+    this.taaUrlOff = qs.get('taa') === '0';
+    // (the look bench's page, ?bench=: the TAA's history the average of one jitter cycle after the view stops, then held)
+    this.taaBench = qs.has('bench');
+    this.taaOff = this.taaUrlOff;
     this.renderer.shadowMap.enabled = true;
     // (PCF: its radius, set by the quality, softens the shadows; PCFSoft's kernel is fixed)
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -826,7 +836,38 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.post?.setSize(w, h, this.renderer.getPixelRatio());
+    this.fitCanvas();
+  }
+
+  /**
+   * The chain's size, and TAAU's canvas (FEAT-339): where the tier upscales (render/quality.js taa.upscale) the canvas
+   * holds the device's pixels (quality.base) while the renderer, its size and every target stay at the tier's scale;
+   * the TAA's last pass resolves up into the whole canvas (render/taa.js TAAPass). Otherwise the canvas is the
+   * renderer's, stretched by the page as before.
+   */
+  fitCanvas() {
+    const c = this.renderer.domElement;
+    const w = c.clientWidth || window.innerWidth;
+    const h = c.clientHeight || window.innerHeight;
+    const r = this.renderer.getPixelRatio();
+    const P = this.preset;
+    const base = this.quality?.base ?? r;
+    const up = !this.webgpu && !!P?.post && !!P?.taa?.on && !!P.taa.upscale && !this.taaOff && !this.post?.taaWhyNot && !this.post?.taaBroken && base > r + 1e-3;
+    if (up) {
+      c.width = Math.round(w * base);
+      c.height = Math.round(h * base);
+    } else if (this.taauOn) this.renderer.setSize(w, h, false);
+    this.taauOn = up;
+    this.post?.setSize(w, h, r, up ? base : 0);
+  }
+
+  /** TAA off where it cannot hold (?taa=0; the cinema's and Play's look passes draw over the screen after the chain). */
+  syncTaa() {
+    const off = this.taaUrlOff || !!this.taaFailed || !!this.cinema?.active || !!(this.playLook && (this.playLook.look || this.playLook.flare || this.playLook.motionBlur || this.playLook.dof));
+    if (off === this.taaOff) return;
+    this.taaOff = off;
+    this.post?.configure({ ...this.preset, ao: this.preset.ao && this.aoOn, taaOff: off });
+    this.fitCanvas();
   }
 
   /**
@@ -840,7 +881,7 @@ export class View {
     if (this.webgpu) {
       // the WebGPU path's chain: three's node post-processing (render/nodePost.js)
       this.post = new this.nodes.NodePost(this.renderer, this.scene, this.camera);
-      this.post.configure({ ...this.preset, ao: false });
+      this.post.configure({ ...this.preset, ao: false, taaOff: this.taaOff });
       const c = this.renderer.domElement;
       this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
       return;
@@ -852,9 +893,14 @@ export class View {
     this.composer = this.post.composer;
     this.ao = this.post.ao;
     this.post.beforeOverlay = (depth) => this.overlayDepth(depth);
-    this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn });
-    const c = this.renderer.domElement;
-    this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
+    this.post.temporal.bench = this.taaBench;
+    // (the TAA given up by the chain (render/post.js taaFail): off from now, TAAU's canvas back to the renderer's)
+    this.post.onTaaFail = () => {
+      this.taaFailed = true;
+      this.syncTaa();
+    };
+    this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn, taaOff: this.taaOff });
+    this.fitCanvas();
     // (the passes' programs compiling in the background from now: render/post.js precompile)
     if (this.asyncCompile?.stats.on) this.post.precompile();
   }
@@ -1948,7 +1994,7 @@ export class View {
       this.sun.shadow.map = null;
     }
     this.sun.shadow.radius = P.softness;
-    this.post?.configure({ ...P, ao: P.ao && this.aoOn });
+    this.post?.configure({ ...P, ao: P.ao && this.aoOn, taaOff: this.taaOff });
     this.waterMirror.every = P.mirrorEvery ?? 1; // (the water's mirror drawn every so many frames: render/waterMirror.js mirrorDue)
     // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
     this.clouds?.configure(P);
@@ -1961,7 +2007,8 @@ export class View {
     const w = c.clientWidth || c.width;
     const h = c.clientHeight || c.height;
     this.renderer.setSize(w, h, false);
-    this.post?.setSize(w, h, r);
+    // (and TAAU's canvas at the device's pixels: fitCanvas)
+    this.fitCanvas();
     // the shadows: off in the settings, really off (once: every lit shader recompiles); stepped down
     // by the frame time, only no longer drawn (the shadow pass skipped, its darkening at nothing):
     // a light's castShadow changed at run time recompiled every lit shader in the scene, twice
@@ -2103,6 +2150,8 @@ export class View {
 
   render(dt, sim) {
     if (this.sweepLater && --this.sweepLater.frames <= 0) this.sweepNow();
+    // (the velocity's previous frame: the skeletons' bones and the patches' times as they were last frame; render/velocity.js)
+    if (!this.webgpu) velocityFrame();
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
     // (a program over the GPU's texture units named once in the console, when the programs change: render/textureUnits.js)
@@ -2462,7 +2511,18 @@ export class View {
         r.setRenderTarget(this.composer.readBuffer);
         r.render(this.scene, this.camera);
         r.setRenderTarget(null);
-      } else this.post.render();
+      } else {
+        // the TAA (render/taa.js): the cut test, the matrices, the projection's sub-pixel jitter for this frame's draw
+        this.syncTaa();
+        const T = this.post.temporal;
+        const db = r.getDrawingBufferSize((this._taaRes ??= new THREE.Vector2()));
+        T.beginFrame(this.camera, db.x, db.y);
+        try {
+          this.post.render();
+        } finally {
+          T.endFrame();
+        }
+      }
       overlayDone = true;
     } else r.render(this.scene, this.camera);
     if (!this.webgpu) this.waterMirror.finish();

@@ -6756,7 +6756,7 @@ export class OperatorFigure {
     }
     const D = ictHeadReady();
     if (!D) {
-      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch(() => (ICT_LOAD.failed = true));
+      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
       return false;
     }
     if (lv === 2) this.attachIct(D);

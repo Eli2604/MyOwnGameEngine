@@ -112,6 +112,17 @@ export async function runBench(B, ctx) {
       if (!(await until(() => dressedNow(fig()), S.timeoutSec))) throw new Error(`${B.figure} not dressed in ${S.timeoutSec} s: ${JSON.stringify(fig()?.cloth?.stats?.() ?? null)}`);
       // (what the shot shows of his garments: the lead's check that they are drawn)
       out.figure = { cloth: fig()?.cloth?.stats?.() ?? null, scanned: FABRIC_SCAN_STATS.garments };
+      // (his head as it will be drawn: the ICT head (operator/rig.js ictStep) read, fitted and shown, not the sculpted head
+      // drawn meanwhile. Shot before, rig-face caught the sculpted head (its painted brows, no lash or brow cards: those
+      // show only with the ICT head, mhBrowsLashes.js) and read as a bent face; WP-TAA2. Not in time: no picture, and why)
+      const { ICT_LOAD } = await import('../operator/rig.js');
+      const { ictHeadReady } = await import('../operator/ictHead.js');
+      const { faceView } = await import('../operator/faceAnim.js');
+      const wantsIct = () => fig()?.headModelNow?.() === 'ict' && fig()?.detail !== false;
+      await until(() => !fig() || !wantsIct() || fig().ictOn || ICT_LOAD.failed, S.timeoutSec);
+      const f = fig();
+      out.figure.head = f ? { model: f.headModelNow?.() ?? null, detail: f.detail, ictOn: !!f.ictOn, read: !!ictHeadReady(), load: { ...ICT_LOAD }, rung: f.rung ?? null, faceLevel: f.faceLevel ?? null, faceView: { ...faceView } } : null;
+      if (f && wantsIct() && !f.ictOn) throw new Error(`${B.figure}'s ICT head not shown in ${S.timeoutSec} s: ${JSON.stringify(out.figure.head)}`);
       // (the docks hidden: the picture not shifted over to the room between them, the figure in its middle)
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
@@ -136,6 +147,17 @@ export async function runBench(B, ctx) {
       canvas = view.renderer.domElement;
       await frames(S.frames);
       await sleep(S.ms);
+      // (the TAA on the bench (render/taa.js TemporalAA.bench) holds the plain average of one jitter cycle from the last
+      // change of the view: started again here, from the settled frame, once every program queued since the camera
+      // moved is in (the figures' own too, not their stand-ins). Held from the camera's move, it kept what was drawn
+      // then: the herds and the grass round the new view not built yet, the stand-ins of programs still compiling; WP-TAA2)
+      const T = view.post?.temporal;
+      if (T?.bench && T.on) {
+        const ac = view.asyncCompile;
+        if (ac?.stats?.on) await until(() => ac.stats.pending === 0 && ac.idle(500), S.timeoutSec);
+        T.reset();
+        await frames((T.seq?.length ?? 8) + 4);
+      }
     }
     const r = canvas.getBoundingClientRect();
     Object.assign(out, {

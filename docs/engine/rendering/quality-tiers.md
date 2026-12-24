@@ -12,7 +12,8 @@ its numbers per tier, each better or equal a tier up (test/qualityTiers.test.js)
 features were tuned to on the integrated GPU; high and ultra get more detail, distance and samples.
 
 - **The frame**: resolution (`scale`), shadows (`shadows`, `shadowMap` size, `softness`, `shadowEvery`), AO
-  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
+  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none; under `taa` the fallback only: [temporal AA](temporal-aa.md),
+  TAAU on medium and low), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
   (`lights`: [the light rig](renderer-core.md#the-light-rig-renderlightrigjs)).
 - **The surface**: textures (`tex` 1024 on high and ultra, 512 medium, 256 below; `aniso`), hex tiling (`hex`,
   `hexGround`), triplanar (`tri`), large-scale variation (`macro`), the ground's ramp (`groundRamp`), LOD distance
