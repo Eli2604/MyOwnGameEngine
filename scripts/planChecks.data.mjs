@@ -1407,6 +1407,17 @@ export const CHECKS = {
       steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
   ],
+  'FEAT-346': [
+    { wp: 'WP-SHADOWS', title: 'Feet on the ground, close up', link: '/?bench=teaser-feet&tier=high',
+      steps: ['The bench\'s new teaser-feet shot (the team\'s feet in the evening sun) at tier=high, then ultra and medium (change tier= in the link).', 'High and ultra: the shadows at the soles soft-edged and fine (no blocky steps), a dark line where each sole meets the ground (the contact shadow), the legs\' shadows sharp near the feet and softer farther out (PCSS).', 'Medium: as before (one map, PCF): coarser, no contact line.'],
+      answer: 'Do the feet sit on the ground (no floating, no blocky edges), with no dark halo or doubled shadow round them?', state: 'waiting' },
+    { wp: 'WP-SHADOWS', title: 'No shimmer as the camera moves', link: '/?bench=teaser-yard&tier=high',
+      steps: ['From the yard shot, orbit and dolly the camera slowly round the team (mouse), then walk the player through the yard.', 'Watch the shadow edges on the ground and the walls near the camera and where the near cascades end (about 6 and 24 m on high, 4, 12 and 32 m on ultra): they hold still, no crawling or flicker, no visible seam where one cascade hands over to the next.', 'With the TAA on (the default on high and ultra), stand still: the shadows stay put (no swimming).'],
+      answer: 'Are the shadows steady while the camera moves, with no seams at the cascades\' edges?', state: 'waiting' },
+    { wp: 'WP-SHADOWS', title: 'Hair and coats in the sun', link: '/?bench=rig-face&tier=high',
+      steps: ['The bench\'s rig-face (Ines, long hair) at tier=high and ultra: under her hair on the neck and shoulders a soft darker pool where the hair shades the key light.', 'The coats shot (/?bench=coats&tier=high): the wolves\' bodies a little darker under their coats in the sun; no speckled or noisy shadow from the cards.', 'Medium: the cards cast nothing (as before).'],
+      answer: 'Do the hair and the coats cast a soft believable shade, with no noise or dots?', state: 'waiting' },
+  ],
   'FEAT-24': [
     { wp: 'WP-JIGGLE', title: 'The shirt moving with his belly', link: '/?mode=rig',
       steps: ['The Rig, a person; Body: Start from the heavy man; 👕 Clothes cut for this body…: a T-shirt and trousers (the Cloth tab\'s templates).', 'The sculpt mode\'s See him move: run, then jump, close up (quality high or ultra).', 'His belly, chest, seat and thighs swing under the shirt and trousers, the cloth swinging with them (it used to stay still while the flesh barely moved); nothing of his skin through the cloth.'],
@@ -1484,5 +1495,14 @@ export const CHECKS = {
     { wp: 'WP-FLEETS', title: 'A fleet placed from the Groups', link: '/?mode=edit',
       steps: ['In 👥 Groups, ⇪ Import a group file with a fleet: { "kind": "fleet", "name": "Spanish squadron", "faction": "spain", "members": [{ "vessel": "frigate", "name": "San Felipe" }, { "vessel": "frigate", "name": "Santa Rosa" }] }.', 'Open the Sea battle scene in Edit world and place the fleet at sea from the 👥 list, away from the two frigates already there; ▶ Play.', 'The two Spanish frigates sail in line ahead, the second closing up on her station about 220 m astern of the first; when the British frigate comes in sight they beat to quarters and engage her.'],
       answer: 'Does the fleet place as two frigates in line, and do they sail as a line and then fight? (Anything wrong in the Groups panel with a fleet selected: its members are not agents.)', state: 'waiting' },
+  ],
+  'FEAT-46': [
+    { wp: 'WP-HARBOUR', title: 'The harbour\'s water calm on the quay', link: '/?scene=tavernInside',
+      steps: ['Walk through (the walk-in start is on the quay by the landing stage, 1 m from its edge).', 'Stand a minute at the start and along the quay: the waves in the harbour a small chop; no "A wave breaks over you!", no water over the street.'],
+      answer: 'Is the quay dry and the harbour\'s water small in the default weather?', state: 'waiting' },
+    { wp: 'WP-HARBOUR', title: 'A gale over the open quay', link: '/?scene=tavernInside',
+      steps: ['Weather: wind 20 m/s from the south (wind direction 270).', 'Walk along the quay\'s open end and watch the spray on the quay\'s face.', 'Some crests throw water over it (the surge round your legs, "A wave breaks over you!").'],
+      answer: 'Does a gale still put water over the open quay?', state: 'waiting',
+      note: 'The drawn sea is still the open sea\'s (the shelter is the simulation\'s: the impacts, the surge, the spray, the boats with no view); the waves drawn in the harbour are not yet lower.' },
   ],
 };

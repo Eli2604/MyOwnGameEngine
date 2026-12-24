@@ -62,14 +62,18 @@ test('every engine variant within the heaviest the rules count on; the sea the h
 
 test('the light rig fitted to 16 units: the heaviest material, the sun and the shadows within 16 at every tier', () => {
   for (const [i, L] of QUALITY_LEVELS.entries()) {
-    const c = fitLightCounts(presetOf(i).lights, 16);
-    const units = TEXTURE_UNITS.heaviestOwn + TEXTURE_UNITS.directionalShadows + c.pointShadows + c.spotShadows;
+    // (the sun's near cascades' atlas one more on the tiers with them, FEAT-346: the View fits the rig with it counted)
+    const near = presetOf(i).cascades?.near > 0 ? 1 : 0;
+    const c = fitLightCounts(presetOf(i).lights, 16, undefined, near);
+    const units = TEXTURE_UNITS.heaviestOwn + TEXTURE_UNITS.directionalShadows + near + c.pointShadows + c.spotShadows;
     assert.ok(units <= 16, `${L}: ${units}`);
     assert.equal(c.point, presetOf(i).lights.point);
     assert.equal(c.spot, presetOf(i).lights.spot);
   }
   // high on the 780M: a point light's shadow given up, the spots' kept
   assert.deepEqual(fitLightCounts({ point: 12, spot: 8, pointShadows: 2, spotShadows: 3 }, 16), { point: 12, spot: 8, pointShadows: 1, spotShadows: 3 });
+  // with the near cascades' atlas (high and ultra): both points' shadows given up
+  assert.deepEqual(fitLightCounts({ point: 12, spot: 8, pointShadows: 2, spotShadows: 3 }, 16, undefined, 1), { point: 12, spot: 8, pointShadows: 0, spotShadows: 3 });
   // a GPU with more (32): as they were; no renderer: as they were
   assert.deepEqual(fitLightCounts({ point: 12, spot: 8, pointShadows: 2, spotShadows: 3 }, 32), { point: 12, spot: 8, pointShadows: 2, spotShadows: 3 });
   assert.deepEqual(fitLightCounts({ point: 12, spot: 8, pointShadows: 2, spotShadows: 3 }, undefined), { point: 12, spot: 8, pointShadows: 2, spotShadows: 3 });

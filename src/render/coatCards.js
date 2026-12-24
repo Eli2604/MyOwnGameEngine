@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { matUnique } from './materials.js';
 import { patchShader } from './shaderPatch.js';
+import { coatCardDepth, cardShadow } from './cardShadows.js';
 import { furCardLayout, leanDir, regionOfBone, regionOfPart, vertexRegion, pickCoatCards, coatTier, COAT_RULES } from '../sim/coatCards.js';
 import { resolveGroom } from '../sim/groom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
@@ -139,6 +140,9 @@ export function regionsByPart(rest, regions) {
 
 const MATS = new Map();
 const STRANDS = COAT_RULES.card.strands.toFixed(1);
+let DEPTH = null;
+/** (FEAT-346) the cards' depth material for their shadow, shared (render/cardShadows.js). */
+const coatDepth = () => (DEPTH ??= coatCardDepth(COAT_RULES.card.strands));
 /**
  * The cards' material: the library's 'organic' (render/materials.js), its colours by vertex, the card cut into
  * `strands` tapering strands (each its own length), darker at the root (in the coat's shade); pattern 1 or 2: a
@@ -222,8 +226,10 @@ export function attachCoatCards(F, geo, skeleton, material, bind = IDENTITY, par
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.name = 'coatCards';
   mesh.bind(skeleton, bind);
-  mesh.castShadow = false;
   mesh.receiveShadow = true;
+  // (FEAT-346, AAA A12: its opacity shadow, the pool on the body under the coat, on the tiers with the near cascades: render/cardShadows.js)
+  mesh.customDepthMaterial = coatDepth();
+  cardShadow(mesh);
   mesh.visible = false;
   mesh.frustumCulled = false; // (its body's culling decides: the cards drawn only with it, near)
   mesh.userData.shared = !!geo.userData.shared;

@@ -15,7 +15,9 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   voxel; a 160 m valley of 1 m voxels on a 2048 map), else sized in steps of √2 round what the camera looks at, with
   room either way (grow at once, shrink only when well past a step); its centre held to whole texels (no shimmer); PCF
   with the quality's radius (`softness`). Drawn every frame on high and ultra, every other frame on medium and below
-  (`shadowEvery`; at once when its fit moves by a tenth).
+  (`shadowEvery`; at once when its fit moves by a tenth). On high and ultra it is the far cascade: near cascades round
+  the camera (texel-snapped, blended into it), PCSS on the nearest, contact shadows and the cards' shadow pools:
+  [shadows.md](shadows.md) (AAA A12).
 - **Post-processing**, in order: GTAO (from the scene's own depth, normals reconstructed: no second scene draw), the
   overlay's flames and spray (before the bloom, so fire glows), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
@@ -88,7 +90,9 @@ What the engine depends on in r187:
 
 **On WebGL, its hook used**: the light-probe grid three hands every lit program (`NUM_LIGHT_PROBE_GRIDS`) carries our
 voxel irradiance probes ([probe-gi.md](probe-gi.md), AAA A4; three's own `LightProbeGridWebGL` bake, a cube capture per
-probe, not used). **On WebGL, not yet used**: `SunLight` (an addon sun with two shadow cascades, read by WebGLLights: A12),
+probe, not used). **On WebGL, its uniforms used**: the sun light's (`isSunLight`: `sunShadowMap`, `sunShadowMatrix[]`,
+`sunShadowCascade[]`) carry our near cascades' atlas ([shadows.md](shadows.md), AAA A12; three's addon `SunLight` and its
+view-depth fit not used). **On WebGL, not yet used**:
 `renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass, GTAOPass).
 **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the LightMapper, VXGI; and
 `WebGPURenderer` does not run `onBeforeCompile` patches (the look's roadmap step A15). See [the plan: the look](../../plans/PLAN.md#area-look).
