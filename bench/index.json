@@ -247,6 +247,32 @@
    "renderer": "webgl",
    "shots": 12,
    "failed": 0
+  },
+  {
+   "dir": "2026-12-24-wgpu2-gl",
+   "label": "wgpu2-gl",
+   "date": "2026-12-24",
+   "commit": "abc345e2",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-wgpu2-gpu",
+   "label": "wgpu2-gpu",
+   "date": "2026-12-24",
+   "commit": "abc345e2",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgpu",
+   "shots": 1,
+   "failed": 1
   }
  ]
 }

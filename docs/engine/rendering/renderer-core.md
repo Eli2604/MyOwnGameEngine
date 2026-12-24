@@ -130,7 +130,7 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
 
 ## The WebGPU path
 
-AAA roadmap [A15](../../plans/history/AAA-plan.md) stage 1 (FEAT-332): a second renderer, three r187's
+AAA roadmap [A15](../../plans/history/AAA-plan.md) stages 1 and 2 (FEAT-332): a second renderer, three r187's
 `WebGPURenderer` (`three/webgpu`, `three/tsl`; no new dependency, both in scripts/serve.mjs's import map). **WebGL2
 stays the default and draws as it always has**: test/webgpuPath.test.js holds every core material's type, fields,
 shader patches, program key and uniforms to the round's base (test/fixtures/webglMaterials.json, made with
@@ -156,17 +156,40 @@ material's own uniforms (`materialReference` on its `userData`), so the code tha
 | `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash |
 | `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
 | `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel |
-| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, lightning's flash |
+| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash |
+| `hairCards:card` (operator/hairCardMaterial.js) | `tsl:hair` | stage 2: the strand atlas or the cap's combed strands, the tips' fade, an alpha test against a still dither, the card's width before skinning and the wind's bend, wet, snow, rime; R and TRT lobes along the strand (its tangent from the card's v on the screen), the self-shadow, the scatter, the inner layers' indirect |
+| `coatCards:card` (render/coatCards.js) | `tsl:coat` | stage 2: tapering strands, darker at the root, a Holstein's patches, a dapple grey's dapples |
+| `mhEye:a6` (operator/skinA6.js) | `tsl:eye` | stage 2: the cornea shell left out, the iris refracted through the cornea, the limbal ring, the cornea's gloss |
+| the particles (tag `particles`, render/particles.js) | `tsl:particles` | stage 2: every pool's motion in the vertex stage, the puff and its broken edge, the blackbody or the lit kinds; the overlay is drawn inside the scene's pass on this path (render/view.js) |
+| the moon (tag `moon`) | `tsl:moon` | stage 2: maria, highlands, rays, phase, the Earth's shadow |
+| the air grid's smoke (tag `smoke`, render/smoke.js) | `tsl:smoke` | stage 2: its `THREE.Points` drawn as instanced sprites from the same buffers (render/tslFx.js `pointsAsSprites`, the renderer's object hook: WebGPU points are one pixel) |
 
 The PBR layers are baked as before by a hidden WebGL2 renderer (`view.pbrRenderer`, so `bakePBR`/`pbrTick` and the
 bake's GL calls in render/pbr.js run on WebGL only) and copied into array textures (`pbrContext`, at most 512 px,
-refreshed every 400 ms while layers come in). **Not ported** (each with its reason and fallback in gpuPath.json
-`notPorted`): the other ~120 `onBeforeCompile` patches (hair, fur, snow cover, decals, the road's ice, cloud shadows,
-the shore, …) are drawn as three's node material under them; ShaderMaterials and RawShaderMaterials (flames, smoke,
-particles, the moon, volume clouds, the bake) are not drawn (an invisible node material, no white shapes); the PBR
-weathering, macro variation, decals and roof; the voxel char, glow and crust; the figure's procedural surface and
-vertex shader (the stand-in's flat colours instead); the garment's weave; the sea's shore, foam, wakes and mirror;
-the sky's Milky Way, eclipse and clouds; the editor's stage stays on WebGL2 on both paths.
+refreshed every 400 ms while layers come in).
+
+**Stage 2: the shared layers** (render/tslLook.js; gpuPath.json `shared`): what the GLSL patches lay over many
+materials, as TSL helpers the ports call. `settleCover` (render/settleCover.js: dust, sand, snow on what faces up) on the
+library, the PBR sets and the voxel surface (with the live patches' areas); `pbrDecal` (grime, damp, algae, soot, moss
+from render/decals.js's maps, swapped textures followed) on the PBR sets and the voxel surface; and `litWith`, the
+shared light: it wraps a node material's lighting model so the clouds' shadow (`cloudSunAt`, sim/clouds.js's field)
+cuts the directional lights where the WebGL patch calls addCloudShadow (gpuPath.json `cloudShadow`), the irradiance
+probes (`probeGI`, render/probeGI.js's atlas read as a 3D texture, its header decoded on the CPU once a frame) scale the
+indirect light of every lit material, ours and three's own conversions (the view hands the grid over with
+`setProbeGrid` and keeps it out of the scene there: three's node lights would take it for a light), a skin's wrap is
+added per channel (gpuPath.json `look.skin`), and a card's own direct light replaces three's (the hair's lobes). The
+figure's stand-in gets the bare skin's pores (one average of the face's regions, gpuPath.json `look.pores`) as a
+relief by the screen derivatives. TAA was already three's TRAANode with the velocity in stage 1.
+
+**Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
+patches (the fur shells, feathers, scales, grooms, the road's ice, the dust layer, …) are drawn as three's node material
+under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
+the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
+macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
+skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
+wakes and mirror; the sky's Milky Way, eclipse, rain shafts and the volume clouds' march (the flat layer stands in); the
+aerial perspective and LUT sky (FEAT-345: not on stage 2's base); the particles' soft depth fade; the editor's stage
+stays on WebGL2 on both paths.
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
@@ -196,7 +219,8 @@ mirror and the reflection probes (switched off on this path).
 
 **Look at it**: `/?scenario=pasture&gpu=webgpu` in Edge or Chrome. The bench:
 `node scripts/lookBench.mjs --label <x> --webgpu` puts `gpu=webgpu` on every shot's link (and records the renderer
-each picture was drawn with); compare with the same shots with `--gpu`.
+each picture was drawn with); compare with the same shots with `--gpu`. Stage 2's shots to compare: the rig group
+(rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
 
 ## Shapes from library files
 

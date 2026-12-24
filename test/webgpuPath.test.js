@@ -336,9 +336,9 @@ test('the voxel surface, the figure, its stand-in, the cloth, the sea and the sk
   const so = onWebGPU(sky.dome.material);
   assert.equal(so.via, 'tsl:sky');
   assert.deepEqual(so.errors, []);
-  // (the moon, a ShaderMaterial with no port: not drawn on WebGPU, listed)
-  assert.equal(portOf(sky.moon.material).via, 'hidden');
-  assert.equal(nodeMaterialFor(sky.moon.material).colorWrite, false);
+  // (the moon, a ShaderMaterial: its TSL port since stage 2, test/webgpuStage2.test.js; a ShaderMaterial with none is not drawn)
+  assert.equal(portOf(sky.moon.material).via, 'tsl:moon');
+  assert.equal(nodeMaterialFor(new THREE.ShaderMaterial()).colorWrite, false);
 });
 
 test('what has no port: three\'s node material (patches lost, listed), ShaderMaterials hidden, node materials as they are', () => {
