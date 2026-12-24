@@ -56,6 +56,7 @@ import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.j
 import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
+import { stampAirportStation } from '../models/transitRoutes.js';
 import { lookedId } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
@@ -1082,6 +1083,8 @@ export class Editor {
     // (rigged: an animal with it as its body, objects/rigFit.js; else, or in another look, an imported object: its id '<id>#<look>')
     const rig = lookedId(L, look) === L.id ? rigAnimalParams(L) : null;
     const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
+    stampAirportStation(node, C.scene.objects);
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');

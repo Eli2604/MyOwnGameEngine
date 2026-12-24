@@ -13,9 +13,13 @@ import { serviceVehicles } from '../world/transport/routes/service.js';
  * Airports and flights drawn (FEAT-238 RT5; world/transport/air/): each airport of the scene's air routes laid out on
  * the ground (its runway with its threshold bars, its taxiways, its apron and stands, its terminal: air/layout.js), each
  * air route as a dashed line at its cruising height, and the service's flights (world/transport/routes/service.js; their
- * phases air/flights.js): near, each its library aircraft (the rules file's object for its kind: the jet, the
+ * phases air/flights.js): near, each its library aircraft (the rules file's object for its kind: the airliner, the
  * helicopter; its file's coarsest level, its own size) turned to its heading and pitched; far (beyond `near` m), an
  * arrow icon of a constant size on the screen, pointing its way (the far LOD of the routes' traffic).
+ * The ground is drawn in layers (apron, stands, taxiway edges, taxiways, runways, marks), each a mesh of its own over
+ * the one below by its polygon offset; the taxiways rounded where they join and carried across to the runway's centre
+ * line at its exits and holding points (WP-AIR2). A placed 📦 airport (models/transitRoutes.js placedAirportRoutes) is
+ * drawn on the ground as any; its buildings are its object's, so no terminal box, and its route no dashed line.
  *
  *   const R = new AirportsRenderer(root);  R.update(world, camLocal);  R.dispose()
  */
@@ -31,6 +35,23 @@ function quad(pos, col, P, y, hex) {
     col.push(c.r, c.g, c.b);
   }
 }
+/** A disc of radius r round c ([x, z]) at height y (a fan of n triangles): where taxiway lines join, rounded. */
+function disc(pos, col, c, r, y, hex, n = 16) {
+  const k = new THREE.Color(hex);
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    // (wound as quad's: counter-clockwise seen from above, its face up)
+    pos.push(c[0], y, c[1], c[0] + Math.cos(a1) * r, y, c[1] + Math.sin(a1) * r, c[0] + Math.cos(a0) * r, y, c[1] + Math.sin(a0) * r);
+    for (let j = 0; j < 3; j++) col.push(k.r, k.g, k.b);
+  }
+}
+/**
+ * The ground's layers, bottom to top: each its own mesh, drawn in this order and lifted over the one below by its
+ * polygon offset (not by a few millimetres of height, which the depth buffer cannot tell apart from afar: the
+ * taxiways' edges and surfaces were blotchy where they met).
+ */
+const LAYERS = ['apron', 'stand', 'edge', 'taxiway', 'runway', 'mark'];
+
 /** A strip of width w from a to b ([x, z]) as four corners. */
 function strip(a, b, w) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -97,64 +118,98 @@ export class AirportsRenderer {
     if (key === this.key) return;
     this.key = key;
     this.clearStatics();
-    const pos = [], col = [];
+    const G = Object.fromEntries(LAYERS.map((k) => [k, { pos: [], col: [] }]));
     for (const r of routes) {
-      // the route at its height, dashed
+      // the route at its height, dashed (a placed 📦 airport's own route is only its place: not drawn)
+      if (r.placed) {
+        this.airportsOf(world, r, G);
+        continue;
+      }
       const pts = r.points.map(([x, z]) => new THREE.Vector3(x, r.altitude, z));
       if (r.loop) pts.push(pts[0].clone());
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: ROUTE_COLOUR, dashSize: 120, gapSize: 80, transparent: true, opacity: 0.7 }));
       line.computeLineDistances();
       line.frustumCulled = false;
       this.add(line);
-      for (const q of routeStops(r)) {
-        if (q.kind !== 'airport') continue;
-        let AP;
-        try {
-          AP = airportLayout(q, r);
-        } catch (e) {
-          console.warn('airport layout', q.name, e?.message ?? e);
-          continue;
-        }
-        const gy = routeGroundY(world, AP.place[0], AP.place[1], AP.elev) + 0.06;
-        // apron, stands, taxiways (their yellow edge under them), runway and its threshold bars
-        quad(pos, col, AP.apron, gy, GROUND.apron);
-        for (const g of AP.gates) quad(pos, col, strip(g.pushTo, g.at, 30), gy + 0.01, GROUND.stand);
-        for (const [a, b] of AP.taxi.edges) {
-          const A = AP.taxi.nodes[a], B = AP.taxi.nodes[b];
-          quad(pos, col, strip(A, B, 21), gy + 0.015, GROUND.edge);
-          quad(pos, col, strip(A, B, 18), gy + 0.02, GROUND.taxiway);
-        }
-        for (const rw of AP.runways) {
-          quad(pos, col, strip(rw.start, rw.end, rw.width), gy + 0.03, GROUND.runway);
-          for (const [end, sgn] of [[rw.start, 1], [rw.end, -1]]) {
-            const a = [end[0] + rw.dir[0] * sgn * 8, end[1] + rw.dir[1] * sgn * 8], b = [end[0] + rw.dir[0] * sgn * 38, end[1] + rw.dir[1] * sgn * 38];
-            quad(pos, col, strip(a, b, rw.width * 0.8), gy + 0.04, GROUND.bar);
-          }
-          // the centre line's dashes
-          for (let s = 60; s < rw.length - 60; s += 60) {
-            const a = [rw.start[0] + rw.dir[0] * s, rw.start[1] + rw.dir[1] * s], b = [a[0] + rw.dir[0] * 30, a[1] + rw.dir[1] * 30];
-            quad(pos, col, strip(a, b, 0.9), gy + 0.045, GROUND.bar);
-          }
-        }
-        // the terminal: a box over its footprint
-        const T = AP.terminal;
-        const cx = (T[0][0] + T[2][0]) / 2, cz = (T[0][1] + T[2][1]) / 2;
-        const len = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]), dep = Math.hypot(T[2][0] - T[1][0], T[2][1] - T[1][1]);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(len, 14, dep).translate(0, 7, 0), mat('paint', { color: 0xb8c4cc, rough: 0.3, metal: 0.4 }));
-        box.position.set(cx, gy - 0.06, cz);
-        box.rotation.y = -AP.heading;
-        box.castShadow = box.receiveShadow = true;
-        this.add(box);
-      }
+      this.airportsOf(world, r, G);
     }
-    if (pos.length) {
+    LAYERS.forEach((k, i) => {
+      const { pos, col } = G[k];
+      if (!pos.length) return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mat('concrete', { color: 0xffffff, vertexColors: true, maps: false, rough: 0.9, metal: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const m = new THREE.Mesh(g, mat('concrete', { color: 0xffffff, vertexColors: true, maps: false, rough: 0.9, metal: 0, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 * (i + 1) }));
+      m.name = `airport ${k}`;
+      m.renderOrder = i;
       m.receiveShadow = true;
       this.add(m);
+    });
+  }
+
+  /** A route's airports on the ground, into the layers G (their terminal a box, unless a placed 📦 airport's own buildings stand there). */
+  airportsOf(world, r, G) {
+    for (const q of routeStops(r)) {
+      if (q.kind !== 'airport') continue;
+      let AP;
+      try {
+        AP = airportLayout(q, r);
+      } catch (e) {
+        console.warn('airport layout', q.name, e?.message ?? e);
+        continue;
+      }
+      const gy = routeGroundY(world, AP.place[0], AP.place[1], AP.elev) + 0.06;
+      const L = (k) => G[k];
+      // apron, stands, taxiways (their yellow edge under them, rounded where they join), runway and its marks
+      quad(L('apron').pos, L('apron').col, AP.apron, gy, GROUND.apron);
+      for (const g of AP.gates) quad(L('stand').pos, L('stand').col, strip(g.pushTo, g.at, 30), gy + 0.01, GROUND.stand);
+      const used = new Set();
+      const taxi = (A, B) => {
+        quad(L('edge').pos, L('edge').col, strip(A, B, 21), gy + 0.015, GROUND.edge);
+        quad(L('taxiway').pos, L('taxiway').col, strip(A, B, 18), gy + 0.02, GROUND.taxiway);
+      };
+      for (const [a, b] of AP.taxi.edges) {
+        taxi(AP.taxi.nodes[a], AP.taxi.nodes[b]);
+        used.add(a).add(b);
+      }
+      // (each runway's exits and holding points joined to it: a taxiway across to its centre line)
+      for (const rw of AP.runways) {
+        for (const n of new Set([...rw.exits.map((e) => e.node), rw.ends?.start, rw.ends?.end].filter(Boolean))) {
+          const p = AP.taxi.nodes[n];
+          if (!p) continue;
+          const u = Math.max(0, Math.min(rw.length, (p[0] - rw.start[0]) * rw.dir[0] + (p[1] - rw.start[1]) * rw.dir[1]));
+          taxi(p, [rw.start[0] + rw.dir[0] * u, rw.start[1] + rw.dir[1] * u]);
+          used.add(n);
+        }
+      }
+      for (const n of used) {
+        const p = AP.taxi.nodes[n];
+        disc(L('edge').pos, L('edge').col, p, 10.5, gy + 0.015, GROUND.edge);
+        disc(L('taxiway').pos, L('taxiway').col, p, 9, gy + 0.02, GROUND.taxiway);
+      }
+      for (const rw of AP.runways) {
+        quad(L('runway').pos, L('runway').col, strip(rw.start, rw.end, rw.width), gy + 0.03, GROUND.runway);
+        for (const [end, sgn] of [[rw.start, 1], [rw.end, -1]]) {
+          const a = [end[0] + rw.dir[0] * sgn * 8, end[1] + rw.dir[1] * sgn * 8], b = [end[0] + rw.dir[0] * sgn * 38, end[1] + rw.dir[1] * sgn * 38];
+          quad(L('mark').pos, L('mark').col, strip(a, b, rw.width * 0.8), gy + 0.04, GROUND.bar);
+        }
+        // the centre line's dashes
+        for (let s = 60; s < rw.length - 60; s += 60) {
+          const a = [rw.start[0] + rw.dir[0] * s, rw.start[1] + rw.dir[1] * s], b = [a[0] + rw.dir[0] * 30, a[1] + rw.dir[1] * 30];
+          quad(L('mark').pos, L('mark').col, strip(a, b, 0.9), gy + 0.045, GROUND.bar);
+        }
+      }
+      // the terminal: a box over its footprint (a placed 📦 airport's are its object's own buildings)
+      if (AP.layout?.object) continue;
+      const T = AP.terminal;
+      const cx = (T[0][0] + T[2][0]) / 2, cz = (T[0][1] + T[2][1]) / 2;
+      const len = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]), dep = Math.hypot(T[2][0] - T[1][0], T[2][1] - T[1][1]);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(len, 14, dep).translate(0, 7, 0), mat('paint', { color: 0xb8c4cc, rough: 0.3, metal: 0.4 }));
+      box.position.set(cx, gy - 0.06, cz);
+      box.rotation.y = -AP.heading;
+      box.castShadow = box.receiveShadow = true;
+      this.add(box);
     }
   }
 

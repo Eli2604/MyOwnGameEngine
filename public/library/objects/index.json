@@ -37,6 +37,17 @@
    ]
   },
   {
+   "id": "vehicles/air/airliner",
+   "name": "Airliner (regional jet)",
+   "rev": 9,
+   "savedAt": "2026-12-24T07:45:59.056Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/city/alarm-bell",
    "name": "Alarm (bell)",
    "rev": 4,
@@ -5651,6 +5662,17 @@
    ]
   },
   {
+   "id": "anatomy/heads/ict-face",
+   "name": "Head: ICT-FaceKit (real proportions; 55 expression shapes, 32 identity modes)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": [
+    "head.json",
+    "head.bin",
+    "LICENSE.txt"
+   ]
+  },
+  {
    "id": "generated/hqBuilding/3bd316e5-h50",
    "name": "Headquarters building (its corridor a place inside) (width 1",
    "rev": 6,
@@ -6849,6 +6871,17 @@
    ]
   },
   {
+   "id": "buildings/airport/regional-airport",
+   "name": "Regional airport",
+   "rev": 3,
+   "savedAt": "2026-12-24T07:40:18.720Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/water/reservoir",
    "name": "Reservoir (stone walls, its floor, a yard before it)",
    "rev": 1,
@@ -7973,17 +8006,6 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
-  },
-  {
-   "id": "anatomy/heads/ict-face",
-   "name": "Head: ICT-FaceKit (real proportions; 55 expression shapes, 32 identity modes)",
-   "rev": 0,
-   "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": [
-    "head.json",
-    "head.bin",
-    "LICENSE.txt"
    ]
   },
   {
