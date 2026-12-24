@@ -18,6 +18,10 @@ import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { installSkinSSS } from './skinSSS.js';
+// (FEAT-346, AAA A12: the sun's near cascades, the contact shadows, the cards' shadow pools)
+import { NearCascades, CASCADES_INSTALLED } from './shadowCascades.js';
+import { installContactShadows } from './contactShadows.js';
+import { setCardShadows } from './cardShadows.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -381,7 +385,11 @@ export class View {
     setMaterialQuality(presetOf(this.quality.level));
     // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
     // (its shadow slots fitted to the GPU's texture units: every lit program has every shadow map, render/textureUnits.js, FEAT-280)
-    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(presetOf(this.quality.level).lights, maxTextures(this.renderer)) });
+    // (the near cascades' atlas, made at the same start tier in setQuality, is one more map in every lit program: on the
+    // 780M the terrain asked for 17 with it, FEAT-346)
+    const startP = presetOf(this.quality.level);
+    const nearMaps = !this.webgpu && CASCADES_INSTALLED && startP.cascades?.near > 0 ? 1 : 0;
+    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(startP.lights, maxTextures(this.renderer), undefined, nearMaps) });
     this.torchShadows = true;
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
@@ -827,8 +835,19 @@ export class View {
     // fit moved by a tenth of its size: a cut, a fast pan. Between, the map and its matrix are the
     // last drawn, together: a moving thing's shadow a frame behind. The shadow pass was 5-6 % of
     // the frame's CPU, its 2-4 million triangles the GPU's)
-    S.autoUpdate = shadowUpdate(this._shadowFit ??= {}, S.intensity > 0, this.preset?.shadowEvery ?? 1, centre, R);
+    // (FEAT-346, AAA A12: the near cascades round the camera, render/shadowCascades.js; while they carry the detail this
+    // map, the far cascade, is drawn every farEvery frames)
+    const NC = this.nearCascades, CT = this.cascadeTier;
+    if (NC) {
+      const want = !!this.nearWanted && S.intensity > 0 && this.sun.intensity > 0;
+      if (want !== NC.on) NC.show(want);
+    }
+    const nearOn = !!NC?.fit(this.camera, sd, this.diag, CT);
+    const every = nearOn ? Math.max(this.preset?.shadowEvery ?? 1, CT?.farEvery ?? 1) : (this.preset?.shadowEvery ?? 1);
+    S.autoUpdate = shadowUpdate(this._shadowFit ??= {}, S.intensity > 0, every, centre, R);
     if (S.autoUpdate) S.needsUpdate = true;
+    // (the screen-space contact shadows: the sun's share of the light by its intensity, render/contactShadows.js)
+    this.post?.contact?.set(CT, sd, S.intensity > 0 ? Math.min(1, this.sun.intensity / 2.4) : 0, nearOn ? NC : null, !!this.post.taaOn);
   }
 
   resize() {
@@ -892,6 +911,8 @@ export class View {
     this.post = new PostFX(this.renderer, this.scene, this.camera, this.overlay);
     // (FEAT-341, AAA A6: the skin's separable SSS right after the scene, on high and ultra by the tier: render/skinSSS.js)
     installSkinSSS(this.post);
+    // (FEAT-346, AAA A12: the screen-space contact shadows after it, on high and ultra by the tier: render/contactShadows.js)
+    installContactShadows(this.post);
     this.composer = this.post.composer;
     this.ao = this.post.ao;
     this.post.beforeOverlay = (depth) => this.overlayDepth(depth);
@@ -2030,6 +2051,21 @@ export class View {
     this.sun.castShadow = !this.forceNoShadows;
     showShadow(this.sun, shadows);
     this.qualityNoShadows = !shadows;
+    // the sun's near cascades (FEAT-346, AAA A12: render/shadowCascades.js): made at the start tier's count (a light added
+    // later would recompile every lit program; none on the tiers without: their programs as before), hidden on a tier
+    // without them; the cards' shadow pools with them (render/cardShadows.js)
+    const C = (this.cascadeTier = P.cascades);
+    if (this.nearCascades === undefined) {
+      this.nearCascades = null;
+      if (!this.webgpu && CASCADES_INSTALLED && C?.near > 0) {
+        this.nearCascades = new NearCascades(C.near, C.tile);
+        this.scene.add(this.nearCascades);
+      }
+    }
+    this.nearCascades?.setTile(C?.tile);
+    this.nearWanted = shadows && C?.near > 0 && !!this.nearCascades;
+    if (!this.nearWanted) this.nearCascades?.show(false);
+    setCardShadows(shadows && !!C?.cards && !!this.nearCascades, this.scene);
   }
 
   /**

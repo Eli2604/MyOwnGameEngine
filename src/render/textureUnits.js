@@ -11,7 +11,8 @@ import RULES from '../files/rules/textureUnits.json' with { type: 'json' };
  * again). On the Radeon 780M (16) the sea (render/ocean.js: nine of its own, the environment and
  * three's dfgLUT) with the sun's and the rig's five (two point, three spot at `high`) asked for 17.
  *
- *   fitLightCounts(counts, maxTextures)  // the rig's counts with its shadow slots fitted to the GPU
+ *   fitLightCounts(counts, maxTextures, rules, sunMaps)  // the rig's counts with its shadow slots fitted to the GPU
+ *                                        // (sunMaps: the sun's maps beyond its own, 1 with the near cascades' atlas, FEAT-346)
  *   programUnits(program)                // the units a compiled program takes (its sampler uniforms)
  *   overBudget(renderer)                 // the programs over the GPU's units: [{ name, units, samplers }]
  */
@@ -26,10 +27,10 @@ export const TEXTURE_UNITS = RULES;
  * material and the sun's map leave (RULES), the point lights' shadows given up first, then the spots'.
  * Unknown units (node, no renderer): the counts as they are.
  */
-export function fitLightCounts(counts, maxTextures, rules = RULES) {
+export function fitLightCounts(counts, maxTextures, rules = RULES, sunMaps = 0) {
   const out = { ...counts };
   if (!(maxTextures > 0)) return out;
-  let room = Math.max(0, maxTextures - rules.heaviestOwn - rules.directionalShadows);
+  let room = Math.max(0, maxTextures - rules.heaviestOwn - rules.directionalShadows - sunMaps);
   let used = (out.pointShadows ?? 0) + (out.spotShadows ?? 0);
   for (const k of rules.dropFirst) {
     while (used > room && out[k] > 0) {

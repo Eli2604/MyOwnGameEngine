@@ -16,6 +16,7 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `teaser-yard` | the movie's Cam 1, the yard (32 mm) | 33, 2.2, 47 → 26.5, 1.8, 37; 41.1° | 17:12 |
 | `teaser-door` | the movie's Cam 2, the door (45 mm) | 29.6, 1.6, 38.2 → 26.8, 1.9, 33.4; 29.9° | 17:12 |
 | `teaser-hall` | the movie's Cam 3, the hall (28 mm) | 27.6, 1.6, 36.2 → 25.4, 2.6, 31.4; 46.4° | 17:12 |
+| `teaser-feet` | the team's feet on the ground close up (teaser-p05's shadow edges; FEAT-346, A12: the near cascades, PCSS, the contact shadows) | 27.4, 2.5, 42.2 → 26.2, 1.9, 37; 30° (the team where the movie's first beat leaves them by the house) | 17:12 |
 | `rig-face` | Ines's face in the Rig, bare-headed (04-groom-01-face; A6, A7) | the Rig's `face` framing, turned 25°; 36° | — |
 | `rig-hands` | Jonas's right hand, bare (no gloves in his clothes) | the Rig's `hands` framing; 36° | — |
 | `rig-garment` | Ines's red jacket over her t-shirt, chest up, bare-headed (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |

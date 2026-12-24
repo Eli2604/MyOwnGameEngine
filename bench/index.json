@@ -158,6 +158,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-shadows2",
+   "label": "shadows2",
+   "date": "2026-12-24",
+   "commit": "fbde720b",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-shorefix",
    "label": "shorefix",
    "date": "2026-12-24",
