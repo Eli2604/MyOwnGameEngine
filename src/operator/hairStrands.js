@@ -154,7 +154,7 @@ export function insideCapsules(p, caps) {
 
 /* ---------- the cards ---------- */
 /** The comb at a root (head-local, before it is laid on the skin): away from the parting and down; the fringe off the face. */
-function combAt(S, h) {
+export function combAt(S, h) {
   const P = S.cards.parting ?? { kind: 'centre', x: 0 };
   if (P.kind === 'back') return [-0.25 * h[0], -0.35, -1];
   const dx = h[0] - (P.x ?? 0), s = dx >= 0 ? 1 : -1;
@@ -168,7 +168,7 @@ function combAt(S, h) {
  * The cards' arrays. src: { P, N (figure space), I (index), tri(a, b, c) → how much of the triangle is scalp (0..1), H (its
  * head-local positions; else toHead of P), skull (skullField), caps (bodyCapsules), bones { head, neck, chest } (the
  * skeleton's indices) }; G the groom (its scalp's length, density, colours and brushes); style a strandStyle's name.
- * o: { seed, count }. → { attrs (position, normal, aSide, aCard, skinIndex, skinWeight, aRoot, aTip), index, userData:
+ * o: { seed, count, guides (FEAT-342: → { guides, collide, style, tris, rnd }, the lock guides alone for operator/hairCards.js) }. → { attrs (position, normal, aSide, aCard, skinIndex, skinWeight, aRoot, aTip), index, userData:
  * { cards, perCard, strands } } or null.
  */
 export function strandArrays(src, G, style, o = {}) {
@@ -305,6 +305,8 @@ export function strandArrays(src, G, style, o = {}) {
     const pad = pad0 + (pad1 - pad0) * clamp(crown * 0.8 + rnd() * 0.3);
     guides.push({ r, len, pad, pts: walk(r, len, pad), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len });
   }
+  // (FEAT-342, AAA A7: the guides alone, for the clump cards of operator/hairCards.js: head-local paths, the style, how a point is kept off the head and body)
+  if (o.guides) return { guides, collide, style: S, tris, rnd };
   const nv = full * perV;
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), sideA = new Float32Array(nv * 3), card = new Float32Array(nv * 4);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), c0 = new Uint8Array(nv * 3), c1 = new Uint8Array(nv * 3);

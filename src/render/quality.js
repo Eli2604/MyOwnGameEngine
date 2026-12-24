@@ -390,11 +390,15 @@ export const TIER_SECTIONS = {
     // (two 8-tap cell patterns a face pixel); eyeShade 1 the cornea's highlight and the limbal ring by angle, 2 + the iris
     // refracted (a few derivatives an eye pixel), the lids' occlusion on its reflections, the wet line; sss: the separable
     // SSS's kernel samples (render/skinSSS.js: two full-screen passes, sss taps a skin pixel each; 0 off))
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0 },
+    // (hairCards: FEAT-342, AAA A7, operator/hairCards.js, src/files/rules/hairCards.json: the hair as cards from the groom's guides over
+    // a dense scalp cap where the groom draws strands (1 at most in its shells' reach): 1 a card a guide, wider (~370 for long hair,
+    // one draw); 2 two a guide, layered, and 70 brow cards a side at the close rung (~740, two draws); 3 three a guide, the fine
+    // strand cards over them (35 %) and 110 brow cards a side (~1110 + ~900, three draws); 0 the hair as before (shells, painted))
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 3 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 2 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 1 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 0 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)

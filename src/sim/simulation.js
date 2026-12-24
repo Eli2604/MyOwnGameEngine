@@ -16,7 +16,8 @@ import { stepZoneModelled } from './zoneModelled.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
 import { stepZoneWater } from './zoneWater.js';
-import { stepWaterForce } from './waterForce.js';
+import { stepWaterForce, carsInWater } from './waterForce.js';
+import { stepVoxelFlow, VOXEL_FLOW } from './voxelFlow.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
@@ -125,7 +126,7 @@ import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
 import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
-import { stepWallMoves } from './wallMoves.js';
+import { stepWallMoves, wallGrip, failWall } from './wallMoves.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { stepFallingThroughTrees } from './trees.js';
 import { passDrag } from './passThrough.js';
@@ -568,6 +569,13 @@ export class Simulation {
     if (w.waterDrops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
     lap('structure (collapse)');
     this.structure(dt);
+    // the voxel water's own flow on its columns: a breach floods with a front, the current pushes what is in it (sim/voxelFlow.js, FEAT-26)
+    if (this.movers.length || w.voxelFlow?.awake) stepVoxelFlow(this, dt, this.movers);
+    // (the cars standing in it: their hulls' lift, a parked one woken to float off: sim/waterForce.js carsInWater)
+    if (w.cars?.length && w.voxelFlow?.stats.wet > 0 && (w._carsWetAcc = (w._carsWetAcc ?? 0) + dt) >= VOXEL_FLOW.car.check) {
+      w._carsWetAcc = 0;
+      carsInWater(this);
+    }
     lap('debris, rigid bodies, furniture');
     // (what moves in a gravity zone moves as a modelled thing, before the voxels' debris fly: loose things as bodies, debris as
     // fragments, a basin's water across the pull: sim/zoneModelled.js, FEAT-261)
@@ -2386,6 +2394,9 @@ export class Simulation {
       squadSkills: squad[0]?.squadSkills ?? null,
       // rock faces a climber can go up (models/climbRock.js; ai/climbAI.js), and a fall off one
       climbRocks: () => w.climbRocks ?? [],
+      // a wall's grip (its material, wet: sim/wallMoves.js) and a wall move that failed (down as a body: failWall)
+      wallMu: (x, y, z) => wallGrip(this, x, y, z),
+      wallFail: (m) => failWall(this, m),
       fallen: (m, h) => {
         if (h > 2) this.ai?.damage(m, (h - 2) * 13);
         bodyLanding(this, m, { height: h });

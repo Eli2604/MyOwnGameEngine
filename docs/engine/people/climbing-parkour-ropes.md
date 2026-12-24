@@ -356,6 +356,71 @@ Events: `wallMove` `{ kind, ok (null: started or declined), odds, mu, why }`.
 **Tests:** test/moves.test.js.
 History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
 
+### The wall moves on the squads' routes, walls that are not straight, hands and feet on the wall (FEAT-27)
+
+Every number is in `src/files/rules/wallMoves.json` (`links`, `cost`, `flip`, `curve`, `contacts`).
+
+**Links of the route grid** (`ai/wallLinks.js`, used by ai/squad.js `route`). Beside the vaults,
+climbs and drops of `buildParkour`, the grid gets wall links: a **wall run** along a wall over a gap,
+a **tic-tac** off a wall up to a ledge too high for a jump climb, a **cat leap** across a gap to a
+ledge. They are found in the voxels (the host's `solid`) when a member who has one of those nodes in
+his own tree first routes after the grid was built (`buildWallLinks`; built again after each rebuild
+of the grid): from each cell, each of 8 ways, where the ground a few cells ahead stops being a plain
+step, cheap looks first (a wall beside him, a gap, a ledge over a jump climb's height) and then
+`planWall` for the ablest man at the run-up's speed (5 m/s); a link ends on a cell he can stand on.
+A wall top higher than a jump climb's ground (up to 3.3 m) becomes a cell to stand on (`sq.wallTop`)
+with its drops down. A link costs a man its time at a run (3.4 m/s) + 1 m of effort + (1 − his odds)
+× 12 m (`wallLinkCost`; his odds are `planWall`'s for his own skill, kept on the link per skill); he
+does not take one below odds 0.6. So he takes it where it is shorter or the only way; on wet steel
+or as a recruit he goes round. **Who:** only a man whose own tree (`m.skills`) holds the node, whole
+and not overloaded (the tic-tac and the cat leap need his jump climb); a man with no tree, or a
+tree without it, keeps today's routes, and in a scene where no one knows a wall move nothing is
+built. On his route the point where it lands carries `move` and `wall`; at its start
+(`SquadAI.wallFrom`) the move is planned again from where he stands (his skill, the wall's grip now:
+`host.wallMu`, sim/wallMoves.js `wallGrip`) and begun in `m.trav` (`wall: true`, so everything that
+waits for a move waits for it) with `m.wallMove`; it fails by its odds (`host.rand`), and he falls as
+a body (`host.wallFail`: sim/wallMoves.js `failWall`), his route given up.
+
+**The wall flip as an evade** (`pickWallFlip`, from `SquadAI.dodge`): a man running at a wall (at
+the flip's 2.6 m/s or more) with the danger ahead of him and the flip in his tree flips off the wall
+(odds 0.5 or better) instead of rolling; then not again for 2.5 s.
+
+**Walls that are not straight** (`wallFace`): the wall run samples the face every 0.2 m along the
+run; from one sample to the next it may come nearer or go further by 0.1 m (a gentle curve, an
+angle up to some 27°), no further than 1.6 m from his line; a straight wall gives the same plan as
+before. The plan keeps the samples (`geo.bend`); `wallRoot` keeps the root `BODY` off the face
+where he is and turns his heading with it (`faceAt`: the face's distance and slope).
+
+**Hands and feet on the wall** (`wallContacts(kind, u, geo)` → `[{ end, w, at, n }]`, a point of the
+surface and its normal in the move's frame; `contactPoint` puts it in the world): the wall run's
+steps (`stepLen` apart, the first with the foot by the wall, each set down at its step's middle and
+held where it was set down), the near hand brushing the wall; the flip's two steps on the wall
+ahead; the tic-tac's foot on the wall beside him, then the hands on the ledge's edge and the feet on
+its face; the cat leap's hands on the edge and feet on the face. The phases are the clips' contact
+phases, set to when the root path has him at the wall, each hold ending before the limb could no
+longer reach it. The figure (operator/rig.js `fitWall`, `wallFit` = his `m.wallMove`, set by
+render/enemies.js) solves each limb onto its contact with the two-bone IK (`solveLimb`), the ankle
+or wrist off the surface by 8 or 5 cm, weighed in by the contact's weight; the bones are put back
+the next frame (`pkBent`). The runners of a course get the same.
+
+**Costs** (node, this machine; medians of three): building the wall links on a 20 m grid (50×50)
+10.8 ms (2 links), on a 60 m town of walls, crates and pits (150×150) 33.7 ms (485 plans tried, 12
+links), on a 100 m one (250×250) 75.9 ms (1450 tried, 52 links): about what rebuilding the grid
+itself costs (7, 41, 71 ms), once per rebuild and only with a member who knows a wall move. A route
+with them: 0.72 against 0.39 ms on the small grid, 13.1 against 13.2 ms on the 100 m one. A scene
+with no one who knows them: one tree test per route.
+
+**Files:** `src/ai/wallLinks.js`, `src/ai/wallMoves.js` (`wallFace`, `faceAt`, `wallContacts`,
+`contactPoint`, `pickWallFlip`), `src/ai/squad.js` (`route`, `wallFrom`, `startWallMove`,
+`wallFell`, `parkourLinksAt`), `src/operator/rig.js` (`fitWall`), `src/files/rules/wallMoves.json`.
+**Tests:** test/wallLinks.test.js (the links found on a test wall and what they cost; a man with the
+wall run across a trench and men without it round it; a tic-tac up to a 2.6 m ledge; a curved wall
+followed; the contacts on the wall's surface; the figure's limbs on them; the flip as an evade).
+**Limits:** a link is planned at one run-up speed and does not check that he has the run-up; the
+links are found again after each rebuild of the grid (every 8 s in action) when someone who knows
+them routes; a sharp corner or a wall that bends more than 0.1 m in 0.2 m ends the run there; the
+clips' own poses are as they were (the IK moves the limbs onto the wall over them).
+
 ## Ropes and cables: rappelling, fast-roping, the zipline
 
 `ai/rope.js` (pure logic) takes a man down a rope or along a cable; while he is on it (`m.rope =
