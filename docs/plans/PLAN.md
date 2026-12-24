@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 181 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 183 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -793,7 +793,19 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Select the red deer and play its Gallop; then select another object: the deer stop.
    - ↶ Undo stays as it was before you played them (no undo step made).
    - **Answer:** Do the gaits play plainly named, at the speed set, and does Stop put them back with nothing changed in the scene?
-181. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+181. <a id="check-feat-225-1"></a>**The weapon panel and switching weapons** · [FEAT-225](#feat-225) · WP-HUD — [http://localhost:5174/?project=ambushValley](http://localhost:5174/?project=ambushValley)
+   - Walk in. Bottom right: the weapon panel, the weapon in your hands with its key, and a button per weapon you carry (1 Hose … 7 Rifle … 0 Spear, Minus Pistol: this scene gives you a pistol).
+   - Press 7: the rifle, `30/30 · 3 mags`. Fire a few rounds: the count goes down; under a quarter of a magazine it turns amber.
+   - Press Minus (the key right of 0): the pistol, `15/15 · 2 mags`; fire two, then R: the reload's bar fills. Press 7 before it is done, then Minus again: the pistol's rounds are as they were, the rifle's too.
+   - Free the mouse (Esc) and click a button on the panel: that weapon is in your hands.
+   - **Answer:** Does the panel show the weapon in hand, its rounds and the reload, and does each gun keep its own rounds when you switch?
+182. <a id="check-feat-225-2"></a>**The editor's 🎯 Your weapons page** · [FEAT-225](#feat-225) · WP-HUD — [http://localhost:5174/?project=ambushValley](http://localhost:5174/?project=ambushValley)
+   - Edit › 🚗 Vehicles: at the top of the list, On foot › 🎯 Your weapons.
+   - Click the Bow's key and press Y: the Bow shows Y; the preview's Bow button too.
+   - Align left, Size 16, Text colour #9f9: the preview follows. Walk in: the panel in the game looks the same, and Y puts the bow in your hands.
+   - Reset HUD and Reset keys: back to the file's (src/files/rules/playerHud.json).
+   - **Answer:** Do the keys and the style set on the page hold in the game?
+183. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The archer at x 34, z 29.5.
    - The full draw to the anchor under the jaw.
    - **Answer:** Does he draw fully to the anchor?
@@ -865,7 +877,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **52 · WP-FREAD · Files ready for the simulation, parameters from the file** ([FEAT-226](#feat-226), [FEAT-227](#feat-227); P1 · M): a reader that has the kinds' files in before a world builds, unblocking furniture pieces and agentKit's tables in library files; the editor's and the assistant's parameter controls read from the object file's `params`. **Started 2026-12-24.**
 - **53 · WP-CLOSE · The airfield close up in real materials and library objects** ([FEAT-302](#feat-302); P1 · M): the paved ground in the library's scanned asphalt and concrete with markings; the vehicles and props drawn from their library objects at the right rung. **Started 2026-12-24.**
 - **54 · WP-QUIET · No 404s, and the faces page's FPS** ([FEAT-296](#feat-296), [FEAT-293](#feat-293); P2 · S): files that may be absent asked for only when listed; faces.html shows its FPS, frame time, triangles and draw calls. **Started 2026-12-24.**
-- **55 · WP-HUD · The player's weapons on the HUD** ([FEAT-225](#feat-225); P2 · M): the current weapon and its ammunition, a weapon list to switch from, reload state; the HUD layout in a file; the editor's page. **Started 2026-12-24.**
+- **55 · WP-HUD · The player's weapons on the HUD** ([FEAT-225](#feat-225); P2 · M): the current weapon and its ammunition, a weapon list to switch from, reload state; the HUD layout in a file; the editor's page. **Started 2026-12-24.** **Done on its branch** (2026-12-24): all of it, tested (test/playerHud.test.js); the browser checks in [the user checks](PLAN.md#user-checks).
 - **56 · WP-GHOME · A group's home as a place in the world** ([FEAT-232](#feat-232); P2 · M): one area kind for agents (a group's home, a patrol, the terrain's areas) placed in the world, not moving with the group. **Started 2026-12-24.**
 
 ## How a round runs
@@ -1369,7 +1381,7 @@ Next to Godot: the gaps that stop someone shipping a game. Now: [game logic](../
 - <a id="feat-153"></a>**FEAT-153** · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen later).
 - <a id="feat-154"></a>**FEAT-154** · P2 · L — **Multiplayer**: players in one world over WebRTC/WebSocket (a host, or a small relay server of the user's own), the simulation's authority and what is sent (inputs and events, not voxels), players' agents drawn; co-op first.
 - <a id="feat-155"></a>**FEAT-155** · P2 · M — **A UI designer for game screens**: HUDs and menus built in the editor (panels, text, bars bound to a player's health, ammo, objectives; buttons bound to the logic of [FEAT-152](#feat-152)), themed.
-- <a id="feat-225"></a>**FEAT-225** · P2 · M — **The player's weapons on the HUD**: The player's current weapon and its ammunition on the HUD; a weapon list to switch from (keys 1…n and on-screen buttons); reload state and ammo per weapon carried; a HUD layout entry for the player like the vehicles' (align, bottom, size, colours; `fireSim.playerHud`); the editor page lists the weapons, maps keys per weapon and previews the HUD; rides and the walk read the mapped keys and the HUD style. *(From leftover-plan §9.)*
+- <a id="feat-225"></a>**FEAT-225** · P2 · M · partly done ([so far](history/done-items.md#feat-225)) — **The player's weapons on the HUD**: Done on its branch (WP-HUD, 2026-12-24; [the walk-through › the weapon panel](../engine/walk-through.md)): (1) the weapon panel (src/player/weaponHud.js, bottom right): the weapon in your hands with its key, its rounds and spare magazines (amber when low, red empty), the reload as a bar; a button per weapon you carry with its key (a click switches); hidden riding, in a civilian's place, downed; (2) the weapon list from your kit (src/player/playerHud.js weaponList: the firefighter's tools, the kit's primary and its sidearm, the extinguisher and reel when the scene gives them), keys 1…0 and − by default, mapped per weapon; the walker reads them (player/walk.js selectWeapon: the same key again still the next grenade, the launcher, the machete); (3) each gun keeps its rounds, magazines and reload across switches (player/arms.js: a gun per slot, select; a reload broken off by a switch); a crossbow's reload read as its spanning (ai/crossbow.js xbowPhase); (4) the list, its keys, the panel's style, colours and limits in src/files/rules/playerHud.json, a player's own keys and style in localStorage `fireSim.playerHud`; (5) the editor: 🚗 Vehicles › On foot › 🎯 Your weapons (src/editor/weaponPage.js): the weapons with their keys (click, press: swapped with the one that had it), the panel's align, bottom, size and colours, a preview; (6) a scene or place may give the player a kit (`playerKit`, main.js hooks.playerKit): the ambush valley gives a pistol; the sidearm's key in the game's Controls (ui/settings.js toolSidearm). test/playerHud.test.js. **Left:** the browser checks ([the user checks](PLAN.md#user-checks)); the player cannot carry a crossbow yet (a kit's crossbow is a rifle in his hands, as before); grenades are not counted (the kit's frag count is not spent). *(From leftover-plan §9.)*
 
 **P3**
 

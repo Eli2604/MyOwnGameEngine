@@ -40,6 +40,8 @@ const A = [
   ['tool8', 'Bare hands', ['Digit8'], 13, 'Tools'],
   ['tool9', 'Laser cutter', ['Digit9'], null, 'Tools'],
   ['tool0', 'Spear (again: machete)', ['Digit0'], 14, 'Tools'],
+  // (your sidearm, where your kit has one: player/playerHud.js, src/files/rules/playerHud.json)
+  ['toolSidearm', 'Sidearm (a pistol, a compact carbine)', ['Minus'], null, 'Tools'],
   ['mask', 'Mask off / on', ['KeyM'], null, 'Gear'],
   ['thermal', 'Thermal camera', ['KeyT'], null, 'Gear'],
   ['lamp', 'Helmet lamp', ['KeyL'], 15, 'Gear'],

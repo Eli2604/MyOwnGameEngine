@@ -982,4 +982,18 @@ export const CHECKS = {
         'Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait\'s stride is longer than the leg\'s sweep: see FEAT-323).'],
       answer: 'Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?', state: 'waiting' },
   ],
+  'FEAT-225': [
+    { wp: 'WP-HUD', title: 'The weapon panel and switching weapons', link: '/?project=ambushValley',
+      steps: ['Walk in. Bottom right: the weapon panel, the weapon in your hands with its key, and a button per weapon you carry (1 Hose … 7 Rifle … 0 Spear, Minus Pistol: this scene gives you a pistol).',
+        'Press 7: the rifle, `30/30 · 3 mags`. Fire a few rounds: the count goes down; under a quarter of a magazine it turns amber.',
+        'Press Minus (the key right of 0): the pistol, `15/15 · 2 mags`; fire two, then R: the reload\'s bar fills. Press 7 before it is done, then Minus again: the pistol\'s rounds are as they were, the rifle\'s too.',
+        'Free the mouse (Esc) and click a button on the panel: that weapon is in your hands.'],
+      answer: 'Does the panel show the weapon in hand, its rounds and the reload, and does each gun keep its own rounds when you switch?', state: 'waiting' },
+    { wp: 'WP-HUD', title: 'The editor\'s 🎯 Your weapons page', link: '/?project=ambushValley',
+      steps: ['Edit › 🚗 Vehicles: at the top of the list, On foot › 🎯 Your weapons.',
+        'Click the Bow\'s key and press Y: the Bow shows Y; the preview\'s Bow button too.',
+        'Align left, Size 16, Text colour #9f9: the preview follows. Walk in: the panel in the game looks the same, and Y puts the bow in your hands.',
+        'Reset HUD and Reset keys: back to the file\'s (src/files/rules/playerHud.json).'],
+      answer: 'Do the keys and the style set on the page hold in the game?', state: 'waiting' },
+  ],
 };
