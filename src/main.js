@@ -48,6 +48,7 @@ import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
+import { walkStartFromHit, setWalkStart, walkStartMessage } from './editor/walkStart.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
@@ -224,7 +225,7 @@ function zoneDesc(name) {
   // corridor voxelised again on the main thread as you went in)
   const weather = settingsOf(zd);
   const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, within: zd.within, zone: name, zones: { [name]: zone } };
 }
 
 /** Where you are: the current zone, or the scene. */
@@ -1537,7 +1538,7 @@ const HINTS = {
   ignite: 'Click to set fire to combustible material',
   torch: 'Hold the left mouse button to play a fire torch on a spot (right-drag rotates)',
   firestart: 'Click where the fire should start (Shift+click adds another); the scene restarts',
-  walkstart: 'Click where the walk-through should start; you will face the way the camera looks',
+  walkstart: 'Click the floor where the walk-through should start (the ground, a deck, a floor indoors; underground the roof over the galleries puts it on their floor; a wall: at its foot); you will face the way the camera looks',
   place: 'Click where the new object should go (choose its type under Scene objects › Add object); the scene restarts',
   grenade: 'Click to throw a hand grenade at a spot (it goes off after 2.5 s)',
   squadThreat: 'Click where the threat is: the fire teams report it on the radio and advance on it',
@@ -1585,6 +1586,26 @@ const stopSpray = () => {
 };
 canvas.addEventListener('pointerleave', stopSpray);
 
+/**
+ * The walk-in start where a click hit (FEAT-263): the floor there, under the roof clicked in a place
+ * underground or indoors, at a wall's foot (editor/walkStart.js); kept in the place (its zone), saved with
+ * the scene; you face the way the camera looks. Also the Terrain mode's 📍 tool (editor/terrainMode.js).
+ */
+function setWalkStartAt(hit) {
+  const w = sim.world;
+  const zd = scene.zones?.[scene.zone];
+  const cam = view.root.worldToLocal(view.camera.position.clone());
+  const r = walkStartFromHit(w, hit, [cam.x, cam.y, cam.z], { enclosed: exposureOf(zd ?? scene) !== 'outdoor' || !!zd?.interior });
+  notify(walkStartMessage(r), { key: 'walk-start', ms: 4500, error: !!r.refused });
+  if (r.refused) return null;
+  const start = setWalkStart(scene, r);
+  sim.spawn = { p: start.p.slice(), yaw: start.yaw };
+  sim.markers = [...sim.markers.filter((m) => m.kind !== 'walk'), walkMarker(sim)];
+  view.markers.setMarkers(sim.markers, w);
+  editor.files?.changed?.();
+  return start;
+}
+
 /** Point the extinguisher: the nozzle stands back from the target, up to the agent's range. */
 function aim(e) {
   const hit = view.pick(e.clientX, e.clientY);
@@ -1618,8 +1639,9 @@ canvas.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
   down = null;
   if (moved > 5) return;
-  // a place of the world (its box or its name): go there (Edit world: editor.js asks pickPlace)
-  if (editor.mode === 'play') {
+  // a place of the world (its box or its name): go there (Edit world: editor.js asks pickPlace); not while
+  // setting the walk-in start (a click past the catacombs' rock went to the island over them, FEAT-263)
+  if (editor.mode === 'play' && state.tool !== 'walkstart') {
     const pl = placeAt(e);
     if (pl) return goToPlace(pl);
   }
@@ -1637,6 +1659,8 @@ canvas.addEventListener('pointerup', (e) => {
     toggleDoor(sim, hit.thing.k);
     return;
   }
+  // the walk-in start: on any floor, a deck drawn only too (editor/walkStart.js, FEAT-263)
+  if (state.tool === 'walkstart') return void setWalkStartAt(hit);
   if (hit.voxel < 0) return;
   const w = sim.world;
   const [x, y, z] = w.coords(hit.voxel);
@@ -1653,17 +1677,6 @@ canvas.addEventListener('pointerup', (e) => {
     case 'ignite':
       sim.ignite(c, state.toolRadius);
       break;
-    case 'walkstart': {
-      // you face the way the camera looks
-      const d = [hit.point[0] - view.camera.position.x, hit.point[2] - view.camera.position.z];
-      const start = { p: hit.point.slice(), yaw: Math.atan2(d[1], d[0]) };
-      if (scene.zones) scene.zones[scene.zone].walkStart = start;
-      else scene.walkStart = start;
-      sim.spawn = start;
-      sim.markers = [...sim.markers.filter((m) => m.kind !== 'walk'), walkMarker(sim)];
-      view.markers.setMarkers(sim.markers, w);
-      break;
-    }
     case 'place': {
       const o = { type: addState.type, params: defaultParams(addState.type), x: hit.point[0], z: hit.point[2], rotation: 0, ignite: false };
       // on a deck, a roof or a hill: stand on what you clicked
@@ -1874,6 +1887,8 @@ const editor = new Editor({
   activateZone,
   goToPlace,
   deploy,
+  // (the walk-in start on the floor a click hit: the Terrain mode's 📍 tool too, FEAT-263)
+  setWalkStartAt: (hit) => setWalkStartAt(hit),
   pickPlace: (e) => {
     const pl = placeAt(e);
     if (pl) goToPlace(pl);
