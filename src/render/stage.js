@@ -75,7 +75,9 @@ class EditorStage {
     r.shadowMap.type = THREE.PCFShadowMap;
     // (the textured library's looks: the baked layers are the world renderer's, which this context cannot read; every
     // render/pbr.js material it draws, whoever made it, drawn with the stage's copies, read back as asked for: PLAN3 HL)
-    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.renderer ?? null);
+    // (the world's PBR layers are read back from the renderer that bakes them: the view's own, or on the WebGPU path its
+    // hidden WebGL2 baker, render/view.js pbrRenderer; FEAT-332)
+    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.pbrRenderer ?? globalThis.window?.fire?.view?.renderer ?? null);
     this.views = new Set();
     this.drawn = 0;
     this.thumbs = 0;

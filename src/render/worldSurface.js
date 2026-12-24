@@ -115,6 +115,8 @@ export class WorldSurface {
     this.roadIceQ = 2; // (quality presets: roadIce)
     pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    // (the WebGPU path's port reads the surface's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
+    Object.defineProperty(this.material.userData, 'surfaceU', { value: this.uniforms });
     patchShader(this.material, 'worldSurface:116', (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader

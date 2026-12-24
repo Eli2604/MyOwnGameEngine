@@ -919,6 +919,8 @@ export class Ocean {
   makeMaterial() {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.0, transparent: true, side: THREE.DoubleSide, depthWrite: true });
     const U = this.uniforms;
+    // (the WebGPU path's port reads the sea's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
+    Object.defineProperty(m.userData, 'seaU', { value: U });
     patchShader(m, 'ocean:805', (shader) => {
       Object.assign(shader.uniforms, U, WATER_UNIFORMS);
       const common = /* glsl */ `

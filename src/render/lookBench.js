@@ -11,6 +11,7 @@
  *   parseBench('?bench=pasture&tier=high')   -> { shot, tier, camera, target, fov, time, weather, … } | { error } | null
  *   pageQuery('?bench=pasture&tier=high')    -> URLSearchParams with the shot's page parameters
  *   benchUrl('http://localhost:5173', shot, 'high') -> the full link the script opens
+ *   benchUrl(base, shot, 'high', { gpu: 'webgpu' })  -> the same on the WebGPU path (render/gpuPath.js; FEAT-332)
  *   shotTiers(shot)                          -> the tiers it is shot at
  *
  * Pure: no DOM, no three.js (node's tests and the script import it).
@@ -54,9 +55,12 @@ export function pageParams(shot, tier) {
   return p;
 }
 
-/** The link that opens a shot at a tier: base (the dev server's address) + index.html + its parameters + bench and tier. */
-export function benchUrl(base, shot, tier) {
-  const q = new URLSearchParams({ ...pageParams(shot, tier), bench: shot.id, tier });
+/**
+ * The link that opens a shot at a tier: base (the dev server's address) + index.html + its parameters + bench and tier.
+ * extra: more page parameters passed through as they are ({ gpu: 'webgpu' }: the WebGPU path, render/gpuPath.js).
+ */
+export function benchUrl(base, shot, tier, extra = {}) {
+  const q = new URLSearchParams({ ...pageParams(shot, tier), ...extra, bench: shot.id, tier });
   return `${String(base).replace(/\/+$/, '')}/index.html?${q}`;
 }
 

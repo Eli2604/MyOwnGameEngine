@@ -338,6 +338,8 @@ export class SkyRenderer {
       new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: domeVert, fragmentShader: domeFrag, side: THREE.BackSide, depthWrite: false, fog: false }),
     );
     dome.renderOrder = -3;
+    // (the WebGPU path draws it with its TSL port: render/tslMaterials.js skyMaterial; not enumerable, nothing else sees it)
+    Object.defineProperty(dome.material.userData, 'tsl', { value: 'sky' });
     // the clouds as a volume (render/clouds.js CloudRenderer, set by the view: this.clouds): its
     // picture is of the view's own camera, so only that draw reads it; the environment map's and
     // the water's mirror's draws look up through the flat layer

@@ -14,6 +14,8 @@ import { carryFrigate, shipPlaceAt } from './vehicles/ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
+import { openRenderer } from './render/gpuPath.js';
+import { setWebGPUModule } from './render/gpuAdapter.js';
 // (the scenes are their files, public/examples/scenes/: opened by key here, read once each; PLAN3 HE)
 import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './editor/sceneKeys.js';
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
@@ -125,7 +127,19 @@ let pendingRiot = null;
 const shipCam = { on: false }; // ("follow the battle": src/render/followShips.js)
 
 const $ = (id) => document.getElementById(id);
-const view = new View($('view'));
+// the renderer's path (render/gpuPath.js, FEAT-332): WebGL2 as ever, or three's WebGPURenderer behind ?gpu=webgpu or
+// Graphics › Renderer, falling back to WebGL2 where there is no WebGPU. Its node materials and post-processing loaded
+// only on that path (render/tslMaterials.js, render/nodePost.js)
+const gpuOpen = await openRenderer($('view'), { antialias: true }, {
+  setting: loadSettings().graphics.renderer,
+  onWebGPU: (r, W) => setWebGPUModule(W),
+});
+if (gpuOpen.want === 'webgpu' && gpuOpen.path !== 'webgpu') console.warn('WebGPU asked for, WebGL2 drawn:', gpuOpen.reason);
+const gpuNodes =
+  gpuOpen.path === 'webgpu'
+    ? await Promise.all([import('./render/tslMaterials.js'), import('./render/nodePost.js'), import('./render/pbr.js'), import('./render/gpuPath.js')]).then(([T, P, B, G]) => ({ ...T, NodePost: P.NodePost, pbrContext: B.pbrContext, pbrContextFill: B.pbrContextFill, PBR_NAMES: B.PBR_NAMES, RULES: G.GPU_RULES }))
+    : null;
+const view = new View($('view'), { renderer: gpuOpen.renderer, gpu: gpuOpen, nodes: gpuNodes });
 view.playerMageFound = () => sim?.playerMage ?? null;
 view.spellFx.meFound = () => sim?.playerMage ?? null;
 view.proxies = new ProxyRenderer(view.scene);
@@ -2007,7 +2021,7 @@ const editor = new Editor({
     if (walk.active) walk.exit();
     await loading.run(t('load.scene', { name: name ?? desc.name ?? '' }), [
       [t('load.world'), () => editor.open(desc, key), 4],
-      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+      [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
       [t('load.settle'), () => settleScene(), 2],
     ]);
   },
@@ -2135,6 +2149,8 @@ function playStoryMovie(m, done) {
 }
 const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
 const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
+// (the renderer drawing, named at the readout's head: WebGL2 or WebGPU and the GPU; FEAT-332)
+profiler.renderer = () => view.gpu.label + (view.gpu.want === 'webgpu' && view.gpu.path !== 'webgpu' ? ` (WebGPU asked for: ${view.gpu.reason})` : '');
 function applySettings(s) {
   // language and accessibility (ui/i18n.js; style.css: the palette's colours, the interface's size)
   const A = s.access;
@@ -2195,7 +2211,7 @@ const gameMenu = new GameMenu({
     loading
       .run(t('load.scene', { name: SCENE_LIST.find((e) => e.id === k)?.title ?? k }), [
         [t('load.world'), async () => editor.open((await SCENES.open(k)).scene, k), 4],
-        [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex), 1],
+        [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex), 1],
         [t('load.settle'), () => settleScene(), 2],
       ])
       .catch((e) => toast(String(e?.message ?? e)));
@@ -2341,7 +2357,7 @@ const saves = {
         reboard(meta.ride);
         subtitles.world = null;
       }, 2],
-      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex)],
+      [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex)],
       [t('load.settle'), () => settleScene()],
     ]);
     if (walk.active) {
@@ -2678,7 +2694,7 @@ requestAnimationFrame(frame);
 // the background meanwhile, render/asyncCompile.js; at most SETTLE_MAX_S)
 loading
   .run(t('load.title'), [
-    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}).then(() => loadMark('bake')), 1],
+    [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}).then(() => loadMark('bake')), 1],
     [t('load.settle'), () => settleScene(), 3],
   ])
   .catch(() => loading.hide());
@@ -2846,7 +2862,7 @@ async function openPage(search) {
   loadReset(); // (its own load measured: ui/loadTimes.js)
   await loading.run(t('load.scene', { name: S.name }), [
     [t('load.world'), async () => editor.open(await sceneOfQuery(q), asked.base ?? asked.id), 4],
-    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+    [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
     [t('load.settle'), () => settleScene(), 2],
   ]);
   await applyQuery(q);

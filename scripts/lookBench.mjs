@@ -11,6 +11,8 @@
  *        [--url http://localhost:5173]  a dev server already running (else one is started on a free port: Vite)
  *        [--browser <path to msedge.exe or chrome>]  [--gpu]  (the machine's GPU; else software WebGL, as the thumbs)
  *        [--out bench]  [--date 2026-12-24]
+ *        [--webgpu]  the WebGPU path (?gpu=webgpu, render/gpuPath.js; FEAT-332): implies --gpu; each picture's run.json
+ *                    entry says which renderer drew it (WebGL2 where the browser had no WebGPU)
  *   node scripts/lookBench.mjs --dry [--label x] [...]   print the links it would open and the files it would write
  *   node scripts/lookBench.mjs --help
  *
@@ -26,9 +28,9 @@ import { BENCH, benchUrl, shotTiers } from '../src/render/lookBench.js';
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_URL = 'http://localhost:5173';
 
-/** The command line → { label, only, group, tiers, url, browser, gpu, out, date, dry, help }. */
+/** The command line → { label, only, group, tiers, url, browser, gpu, webgpu, out, date, dry, help }. */
 export function parseArgs(argv) {
-  const o = { label: null, only: null, group: null, tiers: null, url: null, browser: null, gpu: false, out: 'bench', date: null, dry: false, help: false };
+  const o = { label: null, only: null, group: null, tiers: null, url: null, browser: null, gpu: false, webgpu: false, out: 'bench', date: null, dry: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -44,6 +46,7 @@ export function parseArgs(argv) {
     else if (a === '--url') o.url = val().replace(/\/+$/, '');
     else if (a === '--browser') o.browser = val();
     else if (a === '--gpu') o.gpu = true;
+    else if (a === '--webgpu') o.webgpu = o.gpu = true;
     else if (a === '--out') o.out = val();
     else if (a === '--date') o.date = val();
     else if (a === '--dry' || a === '--list') o.dry = true;
@@ -78,7 +81,7 @@ export function planRun(o, rules = BENCH) {
     if (o.group && s.group !== o.group) continue;
     for (const tier of shotTiers(s, rules)) {
       if (o.tiers && !o.tiers.includes(tier)) continue;
-      out.push({ shot: s.id, group: s.group, tier, url: benchUrl(o.url ?? DEFAULT_URL, s, tier), file: `${s.id}-${tier}.png` });
+      out.push({ shot: s.id, group: s.group, tier, url: benchUrl(o.url ?? DEFAULT_URL, s, tier, o.webgpu ? { gpu: 'webgpu' } : {}), file: `${s.id}-${tier}.png` });
     }
   }
   return out;
@@ -106,7 +109,9 @@ async function shoot(O, todo, dir, log) {
   const T = await import('./objectThumbs.mjs');
   const server = O.url ? null : await T.startServer(await T.freePort());
   const url = O.url ?? server.url;
-  const args = O.gpu ? (p, port) => T.browserArgs(p, port).filter((a) => !/swiftshader/.test(a)) : T.browserArgs;
+  const gpuArgs = O.gpu ? (p, port) => T.browserArgs(p, port).filter((a) => !/swiftshader/.test(a)) : T.browserArgs;
+  // (WebGPU in a headless browser: asked for by the flag)
+  const args = O.webgpu ? (p, port) => [...gpuArgs(p, port), '--enable-unsafe-webgpu'] : gpuArgs;
   const B = await T.startBrowser(T.findBrowser(O.browser), args);
   const stopAll = async () => {
     await B.stop().catch((e) => console.warn('the browser:', e.message));
@@ -139,7 +144,9 @@ async function shoot(O, todo, dir, log) {
       const clip = r && r.width > 0 && r.height > 0 ? { clip: { x: r.x, y: r.y, width: r.width, height: r.height, scale: 1 } } : {};
       const pic = await tab.send('Page.captureScreenshot', { format: 'png', ...clip });
       fs.writeFileSync(path.join(dir, t.file), Buffer.from(pic.result.data, 'base64'));
-      shots.push({ shot: t.shot, group: t.group, tier: t.tier, file: t.file, camera: st.camera, fov: st.fov });
+      // (which renderer drew it: render/gpuPath.js; WebGL2 where WebGPU was asked for and the browser had none)
+      const renderer = await tab.evaluate('window.__fs?.view?.gpu?.path ?? null', 10e3).catch(() => null);
+      shots.push({ shot: t.shot, group: t.group, tier: t.tier, file: t.file, camera: st.camera, fov: st.fov, renderer });
       log(t.file);
     }
     tab.close();
@@ -166,7 +173,7 @@ async function main(argv) {
   const T0 = Date.now();
   const log = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(0).padStart(5)}s`, ...a);
   const { shots, failed } = await shoot(O, todo, dir, log);
-  const run = { dir: dirName, label: O.label, date, commit: commit(), size: BENCH.size, shots: shots.length, failed: failed.length };
+  const run = { dir: dirName, label: O.label, date, commit: commit(), size: BENCH.size, renderer: O.webgpu ? 'webgpu' : 'webgl', shots: shots.length, failed: failed.length };
   write(path.join(dir, 'run.json'), { ...run, pictures: shots, failures: failed });
   const ip = path.join(outRoot, 'index.json');
   const was = fs.existsSync(ip) ? JSON.parse(fs.readFileSync(ip, 'utf8')) : null;

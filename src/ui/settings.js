@@ -69,6 +69,8 @@ export const QUALITY = ['auto', 'ultra', 'high', 'medium', 'low', 'lowest'];
 export const WORLD_SURFACES = ['smooth', 'cubes'];
 /** Water reflections (render/waterMirror.js): the sky's colour only and nothing seen through, the bed seen bent through it, and the scene mirrored too. */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
+/** The renderer (render/gpuPath.js, FEAT-332): WebGL2, or three's WebGPURenderer (WebGL2 where the browser has no WebGPU); taken at the next load. */
+export const RENDERERS = ['webgl', 'webgpu'];
 
 /** Colour palettes (style.css body.palette-*; render/colors.js): normal, safe for red–green and for blue–yellow colour blindness. */
 export const PALETTES = ['normal', 'deutan', 'tritan'];
@@ -85,7 +87,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', look: '', flare: false, motionBlur: false, dof: false },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: 'webgl', look: '', flare: false, motionBlur: false, dof: false },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
@@ -130,6 +132,7 @@ export function load(storage = globalThis.localStorage) {
       fov: clamp(g.fov, 50, 110, 72),
       viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
+      renderer: RENDERERS.includes(g.renderer) ? g.renderer : D.graphics.renderer,
       look: LOOK_NAMES.includes(g.look) ? g.look : '',
       flare: !!g.flare,
       motionBlur: !!g.motionBlur,
