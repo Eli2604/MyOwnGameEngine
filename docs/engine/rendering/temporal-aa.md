@@ -60,6 +60,12 @@ stand-in that records `shaderSource` (test/helpers/glStandIn.mjs, with a preproc
 skinned, three's standard skinned, morphed and instanced, a ShaderMaterial): each new declaration once, one main and
 one wrap, the two outputs, the varyings well inside D3D11's 30; and without the hook, nothing of it in the text. The
 same text compiled and linked with Khronos' glslang (ES 3.00) by hand for WP-TAA2: no error the hook brings.
+test/taaIctHead.test.js draws the Rig's figure with his skinned ICT head through three's renderer on the stand-in
+(its `active` mode: the programs report the uniforms their text declares, each draw's samplers, units and bound
+textures recorded): a renderer without the hook (the editor stage) gets the same program texts and the same textures
+on the same units before and after the velocity is installed on another renderer (the setValue wrap is on three's
+shared prototype); the hooked one binds `boneTexture` and `velPrevBoneTexture` (the bones, the previous bones) on
+units of their own.
 
 The moving programs:
 
@@ -142,9 +148,16 @@ alpha: TAAU's display pixels far from a frame's samples take little of it) and h
 frames the bench waits. The bench (src/ui/lookBench.js) starts it again just before the shot, once the scene has
 settled and every program queued since the camera moved is compiled (WP-TAA2): held from the camera's move, it kept
 what was drawn then, the herds and the grass round the new view not yet built and the stand-ins of programs still
-compiling (the pasture without its animals, grass blades or bark, the shore's water smeared). Shots that should change: every tier; less shimmer on the grass, the crowns, the hair and
+compiling (the pasture without its animals, grass blades or bark). (The shore's smeared sand band and the streaks in
+its water are not the TAA's: the same with WP-GI merged and no TAA, every tier.) Shots that should change: every tier; less shimmer on the grass, the crowns, the hair and
 the fur and feather cards; medium and low sharper (TAAU: the screenshot's pixels are the display's, not the tier's
 stretched).
+
+The Rig's shots (`rig-*`) wait, after the figure is dressed, until his ICT head is shown (`ictOn`; or its files could
+not be read) and record its state in the shot's result (`figure.head`: the model, detail, shown, read, `ICT_LOAD`, the
+rung, the face's level, the face view): with TAA's code in, the third GPU check's rig-face showed the sculpted head
+(the fallback drawn till the ICT head shows: its painted brows, no lash or brow cards) and read as a bent face. Not
+shown in time: no picture, and the state in the error.
 
 ## The WebGPU path
 

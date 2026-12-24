@@ -44,10 +44,64 @@ const PARAMS = {
   IMPLEMENTATION_COLOR_READ_TYPE: 'UNSIGNED_BYTE',
 };
 
-export function glStandIn({ extensions = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'KHR_parallel_shader_compile'] } = {}) {
+// (GLSL ES types → the GL enums getActiveUniform reports: three picks its setters by them)
+const GL_TYPES = { float: 0x1406, vec2: 0x8b50, vec3: 0x8b51, vec4: 0x8b52, int: 0x1404, ivec2: 0x8b53, ivec3: 0x8b54, ivec4: 0x8b55, uint: 0x1405, bool: 0x8b56, mat2: 0x8b5a, mat3: 0x8b5b, mat4: 0x8b5c, sampler2D: 0x8b5e, sampler3D: 0x8b5f, samplerCube: 0x8b60, sampler2DShadow: 0x8b62, sampler2DArray: 0x8dc1, isampler2D: 0x8dca, usampler2D: 0x8dd2 };
+
+/** The uniforms a linked program's active texts declare at global scope, as getActiveUniform gives them ({ name, type, size }; structs left out). */
+export function activeUniforms(texts) {
+  const seen = new Map();
+  for (const t of texts) {
+    let depth = 0;
+    for (const line of preprocess(t).split('\n')) {
+      if (depth === 0) {
+        const m = line.match(/^\s*uniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;/);
+        if (m && GL_TYPES[m[1]] && !seen.has(m[2])) seen.set(m[2], { name: m[3] ? `${m[2]}[0]` : m[2], type: GL_TYPES[m[1]], size: m[3] ? +m[3] : 1 });
+      }
+      depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+    }
+  }
+  return [...seen.values()];
+}
+
+/**
+ * The stand-in. extensions: what it has. active: its programs report the uniforms their texts declare (activeUniforms) and
+ * every draw is recorded in `draws`: { program (its texts), samplers: { name: { unit, texture } } } (the texture: the GL
+ * object bound to that unit's 2D target at the draw; three's texture by renderer.properties.get(t).__webglTexture).
+ */
+export function glStandIn({ extensions = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'KHR_parallel_shader_compile'], active = false } = {}) {
   globalThis.WebGL2RenderingContext ??= class WebGL2RenderingContext {};
   const sources = [];
+  const draws = [];
   const base = Object.create(globalThis.WebGL2RenderingContext.prototype);
+  let unit = 0, used = null, texN = 0;
+  const bound = new Map(); // unit → texture
+  const drawNow = () => {
+    if (!active || !used) return;
+    const samplers = {};
+    for (const [name, v] of used.ints) if (used.samplers.has(name)) samplers[name] = { unit: v, texture: bound.get(v) ?? null };
+    draws.push({ program: used, samplers });
+  };
+  const live = active
+    ? {
+        attachShader: (pr, sh) => (pr.shaders ??= []).push(sh),
+        linkProgram(pr) {
+          pr.uniforms = activeUniforms((pr.shaders ?? []).map((s) => s.src ?? ''));
+          pr.samplers = new Set(pr.uniforms.filter((u) => [0x8b5e, 0x8b5f, 0x8b60, 0x8b62, 0x8dc1, 0x8dca, 0x8dd2].includes(u.type)).map((u) => u.name));
+          pr.ints = new Map();
+        },
+        getActiveUniform: (pr, i) => pr.uniforms?.[i] ?? null,
+        getUniformLocation: (pr, name) => ({ pr, name }),
+        useProgram: (pr) => (used = pr),
+        activeTexture: (u) => (unit = u - num('TEXTURE0')),
+        bindTexture: (target, t) => target === num('TEXTURE_2D') && bound.set(unit, t),
+        uniform1i: (loc, v) => loc?.pr.ints.set(loc.name, v),
+        drawElements: drawNow,
+        drawArrays: drawNow,
+        drawElementsInstanced: drawNow,
+        drawArraysInstanced: drawNow,
+        createTexture: () => ({ id: ++texN }),
+      }
+    : {};
   const fns = {
     getParameter(p) {
       const v = PARAMS[NAMES.get(p)];
@@ -68,7 +122,7 @@ export function glStandIn({ extensions = ['EXT_color_buffer_float', 'EXT_color_b
     getShaderInfoLog: () => '',
     getShaderSource: (sh) => sh.src,
     createProgram: () => ({}),
-    getProgramParameter: (pr, p) => (p === num('ACTIVE_UNIFORMS') || p === num('ACTIVE_ATTRIBUTES') ? 0 : true),
+    getProgramParameter: (pr, p) => (p === num('ACTIVE_UNIFORMS') ? (active ? pr.uniforms?.length ?? 0 : 0) : p === num('ACTIVE_ATTRIBUTES') ? 0 : true),
     getProgramInfoLog: () => '',
     checkFramebufferStatus: () => num('FRAMEBUFFER_COMPLETE'),
     getError: () => 0,
@@ -81,6 +135,7 @@ export function glStandIn({ extensions = ['EXT_color_buffer_float', 'EXT_color_b
     createVertexArray: () => ({}),
     fenceSync: () => ({}),
     clientWaitSync: () => num('ALREADY_SIGNALED'),
+    ...live,
   };
   const gl = new Proxy(base, {
     get(t, k) {
@@ -98,7 +153,7 @@ export function glStandIn({ extensions = ['EXT_color_buffer_float', 'EXT_color_b
     },
   });
   NAMES.set(0, 'NONE');
-  return { gl, sources };
+  return { gl, sources, draws };
 }
 
 /** A canvas for the renderer (no DOM). */

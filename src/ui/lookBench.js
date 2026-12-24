@@ -112,6 +112,17 @@ export async function runBench(B, ctx) {
       if (!(await until(() => dressedNow(fig()), S.timeoutSec))) throw new Error(`${B.figure} not dressed in ${S.timeoutSec} s: ${JSON.stringify(fig()?.cloth?.stats?.() ?? null)}`);
       // (what the shot shows of his garments: the lead's check that they are drawn)
       out.figure = { cloth: fig()?.cloth?.stats?.() ?? null, scanned: FABRIC_SCAN_STATS.garments };
+      // (his head as it will be drawn: the ICT head (operator/rig.js ictStep) read, fitted and shown, not the sculpted head
+      // drawn meanwhile. Shot before, rig-face caught the sculpted head (its painted brows, no lash or brow cards: those
+      // show only with the ICT head, mhBrowsLashes.js) and read as a bent face; WP-TAA2. Not in time: no picture, and why)
+      const { ICT_LOAD } = await import('../operator/rig.js');
+      const { ictHeadReady } = await import('../operator/ictHead.js');
+      const { faceView } = await import('../operator/faceAnim.js');
+      const wantsIct = () => fig()?.headModelNow?.() === 'ict' && fig()?.detail !== false;
+      await until(() => !fig() || !wantsIct() || fig().ictOn || ICT_LOAD.failed, S.timeoutSec);
+      const f = fig();
+      out.figure.head = f ? { model: f.headModelNow?.() ?? null, detail: f.detail, ictOn: !!f.ictOn, read: !!ictHeadReady(), load: { ...ICT_LOAD }, rung: f.rung ?? null, faceLevel: f.faceLevel ?? null, faceView: { ...faceView } } : null;
+      if (f && wantsIct() && !f.ictOn) throw new Error(`${B.figure}'s ICT head not shown in ${S.timeoutSec} s: ${JSON.stringify(out.figure.head)}`);
       // (the docks hidden: the picture not shifted over to the room between them, the figure in its middle)
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
