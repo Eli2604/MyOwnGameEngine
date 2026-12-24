@@ -498,10 +498,11 @@
         <h4>What it does</h4>
         <p>Edit world › + Add › 📦 Model library: drop a .glb, a .gltf with its .bin and textures, or an .obj with its .mtl on it. The object editor opens on it: turn it about in a preview, give it its real height (or a scale), its up axis and quarter turns, its pivot at its base; choose what holds it in the world (a box, its convex hull, or voxels of a size you set, shown over it) and what every part is made of (guessed from the parts' names and colours: wood, steel, glass, fabric, plastic…). Placed, it is simulated as voxels of those materials under its own mesh: its wooden seat burns, its steel leg does not.</p>
         <p>The library shows your models and the project's own as pictures (rendered on import), searched by name, tag or material and filtered by source; it goes out as one JSON file with the files inside and comes back in. A scene keeps only the library id: without the model a magenta and black cube stands there.</p>
+        <p><b>Online sources</b>, under the grid: search Poly Haven, ambientCG, Sketchfab, BlendKit or Blend Swap and import a pick; only CC0 is imported (the rest is greyed out with the reason), with its licence file and its line in the credits. Sketchfab, BlendKit and Blend Swap take your own key or token, kept in this browser only. Drop a Kenney or Quaternius pack zip on the library to pick its models. Textures become sets of the material library, HDRIs go with the others. Writing into the project needs the dev server (<code>npm run dev</code>). See <a href="docs/engine/free-asset-sources.md">free asset sources</a>.</p>
         <h4>Open it</h4>
         <div class="links"><a href="./?mode=edit">Edit world</a><a href="./showcase.html#editor-models">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">editor/modelLibraryUi.js · editor/modelStore.js · models/meshTools.js · models/modelLibrary.js · models/imported.js</p>
+        <p class="src">editor/modelLibraryUi.js · editor/onlineSourcesUi.js · objects/sources/ · editor/modelStore.js · models/meshTools.js · models/modelLibrary.js · models/imported.js</p>
       </article>
       <article class="topic" id="editor-story">
         <h3>Story: storylines and conversations</h3>
