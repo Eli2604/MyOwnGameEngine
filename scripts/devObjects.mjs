@@ -13,6 +13,7 @@
  */
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { normalizeEntry } from '../src/models/modelLibrary.js';
 
 export const LIBRARY_DIR = ['public', 'library', 'objects'];
@@ -35,6 +36,12 @@ export function safeId(s) {
   if (parts.length > 4) throw new Error(`id: "${v}" is too deep a path`);
   for (const p of parts) safeName(p, 'id');
   return v;
+}
+
+/** The picture file an entry's thumb URL names in its own folder (…/library/objects/<id>/thumb.webp → thumb.webp), or null. */
+export function keptThumbFile(url, id) {
+  const m = /(?:^|\/)library\/objects\/(.+)\/(thumb\.(?:webp|png|jpg))$/.exec(decodeURIComponent(String(url).split(/[?#]/)[0]));
+  return m && m[1] === id ? m[2] : null;
 }
 
 /** The index as it is (none yet: empty). */
@@ -76,7 +83,17 @@ export async function writeObject(root, { entry, files = [], compact = false }) 
       const tn = `thumb.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
       await writeFile(join(dir, tn), Buffer.from(m[2], 'base64'));
       E.thumbFile = tn;
+      // (the rev it shows: an object saved again with a newer rev and no new picture is redone by the bake, FEAT-270)
+      E.thumbRev = E.rev ?? 0;
       written.push(`${LIBRARY_DIR.join('/')}/${id}/${tn}`);
+    }
+  } else if (typeof thumb === 'string') {
+    // (its picture file's URL, as the editor loaded it, objects/projectLibrary.js: that file kept, and the rev it showed)
+    const tn = keptThumbFile(thumb, id);
+    if (tn && existsSync(join(dir, tn))) {
+      E.thumbFile = tn;
+      const was = await readFile(join(dir, 'entry.json'), 'utf8').then(JSON.parse, () => null);
+      if (Number.isFinite(was?.thumbRev)) E.thumbRev = was.thumbRev;
     }
   }
   await writeFile(join(dir, 'entry.json'), (compact ? JSON.stringify(E) : JSON.stringify(E, null, 1)) + '\n');
