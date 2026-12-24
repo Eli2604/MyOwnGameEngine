@@ -1,8 +1,9 @@
 /**
  * The head of real proportions (AAA-1, step A5, WP-HEAD): the ICT-FaceKit light model (USC ICT, MIT: its licence with the
- * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head at the close rung, on a figure
- * that asks for it (OperatorFigure.setHeadModel('ict'); faces.html `head=ict`, the Rig's `head=ict`). The sculpted head
- * stays at the other rungs and on every other figure.
+ * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head: every figure's default since
+ * FEAT-248 (human.rig.json tuning head.model; OperatorFigure.setHeadModel('sculpted') the old one, faces.html and the Rig
+ * `head=sculpted`): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung
+ * (ictRest), the sculpted head on his far meshes and wherever the files cannot be read.
  *
  * The data (tools/authoring/ictHead.mjs wrote it, already fitted to the rig's head: head-local metres, the eyeballs'
  * middles on faceRig.js FC.E, the mouth's line on FC.MY): the neutral, 53 expression shapes (ARKit-style names, sparse,
@@ -33,6 +34,18 @@
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { faceValue } from '../sim/faceSculpt.js';
+import { tuned } from '../rig/rigTuning.js';
+
+/**
+ * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
+ * 'ict' every figure's default head ('sculpted' the old one); the jaw line (head-local m: jawFront under the chin, jawBack
+ * under the ears, between jawZ0 and jawZ1 a straight line) above which the head turns and is skinned whole; twist and
+ * skinFade, the lengths down the neck over which it turns to the body's frame and its skin to the neck bone; ownKeep (s) a
+ * figure's own moving face kept after the close rung; nearCopy 1: the near rung wears a shared still copy.
+ */
+export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1 }, { group: 'head' });
+/** The jaw line's height (head-local y) at head-local z: jawBack behind jawZ0, jawFront ahead of jawZ1, a line between. */
+export const jawLine = (z, H = HEAD) => H.jawBack + (H.jawFront - H.jawBack) * clamp((z - H.jawZ0) / (H.jawZ1 - H.jawZ0));
 
 /** Where it is (the library: an anatomy object of data, like the teeth sets). */
 export const ICT_URL = 'library/objects/anatomy/heads/ict-face/';
@@ -227,15 +240,19 @@ function frameAt(t, o = {}) {
   o.z = [sy, -sx * cy, cx * cy];
   return o;
 }
-/** How much of the head's turn a vertex at head-local y keeps: all above the jaw, none at the neck's foot. */
-export const neckTurn = (y) => 1 - sm01((-0.07 - y) / 0.08);
+/**
+ * How much of the head's turn a vertex at head-local (y, z) keeps: all above the jaw line (the chin and the jaw's underside
+ * whole with the face: FEAT-254, the chin was sheared when the turn began at a flat height through it), none a twist's
+ * length down the neck.
+ */
+export const neckTurn = (y, z = 0) => 1 - sm01((jawLine(z) - y) / HEAD.twist);
 
 /** Head-local positions to the figure's bind space: the head's frame (sculpt.js P.H), turned back to the body's down the neck. */
 export function headToFigure(H, n, out = new Float32Array(n * 3)) {
   const O = SC.P.H.o, F = {};
   for (let i = 0; i < n; i++) {
     const x = H[i * 3], y = H[i * 3 + 1], z = H[i * 3 + 2];
-    frameAt(neckTurn(y), F);
+    frameAt(neckTurn(y, z), F);
     for (let k = 0; k < 3; k++) out[i * 3 + k] = O[k] + F.x[k] * x + F.y[k] * y + F.z[k] * z;
   }
   return out;
@@ -287,12 +304,18 @@ export function fitNeckToBody(P, skinEnd, prof) {
   return moved;
 }
 
-/** Skin weights (bind space y): the head above the jaw's line, the neck down it, the chest at its foot (as the body's neck, rig.js skinWeights). */
-export function ictSkin(P, n, BI) {
+/**
+ * Skin weights: the head bone whole above the jaw line (H head-local positions: the chin moves with the head, FEAT-254),
+ * the neck a skinFade's length down it, the chest at the neck's foot (bind space y, as the body's neck, rig.js skinWeights).
+ * No H: the jaw line's flat height under the ears (the old way, by bind space y).
+ */
+export function ictSkin(P, n, BI, H = null) {
   const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+  const y0 = SC.P.H.o[1];
   for (let i = 0; i < n; i++) {
     const y = P[i * 3 + 1];
-    const t = sm01((1.555 - y) / 0.05), wC = t * sm01((1.5 - y) / 0.06), wN = t - wC;
+    const below = H ? jawLine(H[i * 3 + 2]) - H[i * 3 + 1] : y0 + HEAD.jawBack - y;
+    const t = sm01(below / HEAD.skinFade), wC = t * sm01((1.5 - y) / 0.06), wN = t - wC;
     const w = [['head', 1 - t], ['neck', wN], ['chest', wC]].filter((a) => a[1] > 1e-4).sort((a, b) => b[1] - a[1]);
     const s = w.reduce((a, b) => a + b[1], 0);
     w.forEach(([b, v], k) => ((SI[i * 4 + k] = BI[b]), (SW[i * 4 + k] = v / s)));
@@ -337,54 +360,114 @@ function figureDeltas(D) {
   return (D.fig = D.exprs.map((e) => ({ idx: e.idx, d: rot(e.d, 0, new Float32Array(e.d.length)), nIdx: e.nIdx, nd: rot(e.nd, 0, new Float32Array(e.nd.length)) })));
 }
 
+/** The parts the near rung's still copy leaves out (the mouth shut at rest: its inside, gums and teeth unseen). */
+export const ICT_NEAR_OUT = ['mouth', 'gums', 'teeth'];
+/** The triangles of D's index whose corners are all outside the named parts (Uint32Array). */
+export function ictIndexWithout(D, names) {
+  const out = new Uint8Array(D.n);
+  for (const p of D.parts) if (names.includes(p.name)) out.fill(1, p.s, p.s + p.c);
+  const I = D.idx, keep = [];
+  for (let t = 0; t < I.length; t += 3) if (!out[I[t]] && !out[I[t + 1]] && !out[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
+  return Uint32Array.from(keep);
+}
+
 /**
- * The head on one figure. new IctHead(D, { BI (rig.js bone indices), bodyPos (his body's bind positions: the neck's fit),
- * face, ctx }) → .geometry (position, normal, aId, aUV, aAO, aG, skinIndex, skinWeight, index); setFace(face, ctx) the
- * identity again; pose(F) the expression shapes mixed in (→ whether anything changed); weights the last mix.
+ * The head built at rest for a face on a body, shared (FEAT-248: every figure's head): one per identity and body, kept
+ * while some figure wears it (ictRest acquires, release lets go). → { key, P0, N0 (rest positions and normals), geometry
+ * (the whole head at rest), near (the same attributes, the near rung's index: ICT_NEAR_OUT left out), users, moved }.
+ */
+const RESTS = new Map();
+const BODY_IDS = new WeakMap();
+let BODY_N = 0;
+export const ictRests = () => RESTS;
+export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, ctx = {} } = {}) {
+  const c = ictCoeffs(D, face, ctx);
+  let bid = 0;
+  if (bodyPos) {
+    if (!BODY_IDS.has(bodyPos)) BODY_IDS.set(bodyPos, ++BODY_N);
+    bid = BODY_IDS.get(bodyPos);
+  }
+  const key = bid + ':' + Array.from(c, (v) => v.toFixed(4)).join(',');
+  let R = RESTS.get(key);
+  if (!R) {
+    const n = D.n, H = ictShape(D, c);
+    const P = headToFigure(H, n);
+    const moved = bodyPos ? fitNeckToBody(P, skinEndOf(D), bodyProfile(bodyPos, { keep: bodyKeep })) : 0;
+    const g = new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(D.idx, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    const A = ictAttributes(D, D.pos);
+    g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
+    g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
+    g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
+    g.computeVertexNormals();
+    const G = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) (G[i * 2] = 3), (G[i * 2 + 1] = P[i * 3 + 1]);
+    g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
+    const { SI, SW } = ictSkin(P, n, BI, H);
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+    g.computeBoundingSphere();
+    const near = new THREE.BufferGeometry();
+    for (const [k, v] of Object.entries(g.attributes)) near.setAttribute(k, v);
+    near.setIndex(new THREE.BufferAttribute((D.nearIdx ??= ictIndexWithout(D, ICT_NEAR_OUT)), 1));
+    near.boundingSphere = g.boundingSphere;
+    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved };
+    RESTS.set(key, R);
+  }
+  R.users++;
+  return R;
+}
+/** A figure lets go of a rest head; nobody wearing it: freed (its geometries disposed). */
+export function ictRelease(R) {
+  if (!R || --R.users > 0) return;
+  RESTS.delete(R.key);
+  R.near.dispose();
+  R.geometry.dispose();
+}
+
+/**
+ * The head on one figure, his own (the close rung: its expressions mixed into his own copy of the positions and normals;
+ * the rest of its attributes the shared rest head's). new IctHead(D, { BI (rig.js bone indices), bodyPos (his body's bind
+ * positions: the neck's fit), bodyKeep, face, ctx }) → .geometry (position, normal own; aId, aUV, aAO, aG, skinIndex,
+ * skinWeight, index shared), .rest (ictRest's); setFace(face, ctx) the identity again; pose(F) the expression shapes mixed
+ * in (→ whether anything changed); weights the last mix; dispose() his own freed, the rest let go.
  */
 export class IctHead {
   constructor(D, { BI, bodyPos = null, bodyKeep = null, face = null, ctx = {} } = {}) {
     this.D = D;
     this.BI = BI;
-    this.prof = bodyPos ? bodyProfile(bodyPos, { keep: bodyKeep }) : null;
+    this.bodyPos = bodyPos;
+    this.bodyKeep = bodyKeep;
     this.skinEnd = skinEndOf(D);
-    this.c = new Float32Array(D.identity.K);
-    this.H = new Float32Array(D.n * 3);
     this.weights = new Float32Array(D.exprs.length);
     this.next = new Float32Array(D.exprs.length);
     this.mixes = 0;
     this.dz = figureDeltas(D);
-    const g = (this.geometry = new THREE.BufferGeometry());
-    g.setIndex(new THREE.BufferAttribute(D.idx, 1));
-    this.build(face, ctx, true);
+    this.geometry = new THREE.BufferGeometry();
+    this.build(face, ctx);
   }
-  /** The identity for a face: the neutral by the modes, to the figure, the neck's foot fitted, normals, skin weights. */
-  build(face, ctx = {}, first = false) {
-    const D = this.D, n = D.n, g = this.geometry;
-    ictCoeffs(D, face, ctx, this.c);
-    ictShape(D, this.c, this.H);
-    const P = headToFigure(this.H, n);
-    this.moved = this.prof ? fitNeckToBody(P, this.skinEnd, this.prof) : 0;
-    this.P0 = P;
-    const pos = first ? new THREE.BufferAttribute(P.slice(), 3) : g.getAttribute('position');
-    if (!first) pos.array.set(P);
-    pos.needsUpdate = true;
-    if (first) {
-      g.setAttribute('position', pos);
-      const A = ictAttributes(D, D.pos);
-      g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
-      g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
-      g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
+  /** The identity for a face: the shared rest head for it (built once: the neutral by the modes, to the figure, the neck's foot fitted, normals, skin weights), his own positions and normals from it. */
+  build(face, ctx = {}) {
+    const old = this.rest;
+    const R = (this.rest = ictRest(this.D, { BI: this.BI, bodyPos: this.bodyPos, bodyKeep: this.bodyKeep, face, ctx }));
+    ictRelease(old);
+    const g = this.geometry;
+    this.c = R.c;
+    this.H = R.H;
+    this.P0 = R.P0;
+    this.N0 = R.N0;
+    this.moved = R.moved;
+    for (const [k, v] of Object.entries(R.geometry.attributes)) {
+      if (k === 'position' || k === 'normal') {
+        const A = g.getAttribute(k);
+        if (A && A.array.length === v.array.length) A.array.set(v.array);
+        else g.setAttribute(k, new THREE.BufferAttribute(v.array.slice(), 3));
+        g.getAttribute(k).needsUpdate = true;
+      } else g.setAttribute(k, v);
     }
-    g.computeVertexNormals();
-    this.N0 = g.getAttribute('normal').array.slice();
-    const G = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) (G[i * 2] = 3), (G[i * 2 + 1] = P[i * 3 + 1]);
-    g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
-    const { SI, SW } = ictSkin(P, n, this.BI);
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
-    g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
-    g.computeBoundingSphere();
+    g.setIndex(R.geometry.index);
+    g.boundingSphere = R.geometry.boundingSphere;
     this.weights.fill(0);
     this.mixes = 0;
     this.faceKey = JSON.stringify([face ?? null, !!ctx.woman]);
@@ -394,6 +477,15 @@ export class IctHead {
   setFace(face, ctx = {}) {
     if (JSON.stringify([face ?? null, !!ctx.woman]) !== this.faceKey) this.build(face, ctx);
     return this;
+  }
+  /** His own copy freed (only its own position and normal: the shared attributes stay the rest head's), the rest head let go. */
+  dispose() {
+    const g = this.geometry;
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.setIndex(null);
+    g.dispose();
+    ictRelease(this.rest);
+    this.rest = null;
   }
   /** The face's pose (faceAnim.js FaceAnim: A, B, G, T, R) on the mesh: → true when the mesh changed. */
   pose(F) {

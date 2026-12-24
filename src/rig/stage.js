@@ -1045,8 +1045,8 @@ export function mountRig(root, opts = {}) {
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
       if (this.body) f.setBody(this.body), (this.d.body = this.body);
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
-      // (the head of real proportions at the close rung, AAA-1 A5 behind its switch: rig.html?head=ict, operator/ictHead.js)
-      if (qs.get('head') === 'ict') f.setHeadModel('ict').catch((e) => console.warn('the ICT head', e));
+      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
       // what he carries of the 📦 Objects library (objects/carry.js: on a socket as the kit, his grip)

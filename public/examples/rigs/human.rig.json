@@ -8,6 +8,17 @@
    "label": "Human: what he wears and where",
    "object": null,
    "driver": "operator/rig.js",
+   "tuning": {
+    "head.model": {"value": "ict", "note": "Every figure's head (FEAT-248): 'ict' the head of real proportions (operator/ictHead.js, the library's anatomy/heads/ict-face), 'sculpted' the old sculpted head; the sculpted head stays the fallback wherever the ICT files cannot be read"},
+    "head.jawFront": {"value": -0.105, "unit": "m", "min": -0.14, "max": -0.07, "step": 0.001, "note": "The jaw's underside under the chin (head-local y, the head's frame): above the jaw line the head is turned and skinned whole, so the chin moves with the head"},
+    "head.jawBack": {"value": -0.07, "unit": "m", "min": -0.12, "max": -0.03, "step": 0.001, "note": "The jaw line under the ears and at the back of the skull (head-local y)"},
+    "head.jawZ0": {"value": -0.02, "unit": "m", "min": -0.1, "max": 0.06, "step": 0.005, "note": "Behind this (head-local z) the jaw line is at jawBack"},
+    "head.jawZ1": {"value": 0.1, "unit": "m", "min": 0.04, "max": 0.14, "step": 0.005, "note": "In front of this (head-local z, the chin) the jaw line is at jawFront; between, a straight line"},
+    "head.twist": {"value": 0.08, "unit": "m", "min": 0.02, "max": 0.15, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the neck turns from the head's frame to the body's"},
+    "head.skinFade": {"value": 0.05, "unit": "m", "min": 0.02, "max": 0.1, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the skin goes from the head bone to the neck bone"},
+    "head.ownKeep": {"value": 30, "unit": "s", "min": 0, "max": 600, "step": 5, "note": "A figure's own moving face (the close rung) kept this long after he leaves the close rung, then freed (he wears the shared still copy)"},
+    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"}
+   },
    "animations": [],
    "events": [],
    "ragdoll": {

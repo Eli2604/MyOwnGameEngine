@@ -50,7 +50,7 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
-import { IctHead, loadIctHead, ictCarries, ICT_SLIDERS } from './ictHead.js';
+import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
@@ -5798,6 +5798,9 @@ export function jewelMeshes(kinds, metal = 'gold') {
   return jewelParts(kinds, metal);
 }
 
+/** The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: the sculpted head stays. */
+export const ICT_LOAD = { tried: false, failed: false };
+
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
     this.A = A;
@@ -6526,6 +6529,9 @@ export class OperatorFigure {
   applyFace(rebuild = true, face = undefined) {
     const f = face !== undefined ? face : this.looks?.face ?? null;
     const ctx = { woman: this.body?.preset === 'woman' };
+    // (what the ICT head is built for: his face as shown, the Rig's live one too)
+    this.faceNow = f;
+    this.faceCtxNow = ctx;
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
@@ -6543,28 +6549,25 @@ export class OperatorFigure {
     if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
     if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
     // (his ICT head, AAA-1 A5: its identity by his sliders; its own copy of them, the ones the identity carries zeroed)
-    if (this.ictHead) {
-      this.ictHead.setFace(f, ctx);
-      const X = this.ictMat.userData.uFX.value;
+    this.ictHead?.setFace(f, ctx);
+    if (this.ictMat) {
+      const X = this.ictMat.userData.uFX.value, D = ictHeadReady();
       X.set(this.faceFX);
-      for (const [k, slot] of Object.entries(ICT_SLIDERS)) if (ictCarries(this.ictHead.D, k)) X[slot] = 0;
+      if (D) for (const [k, slot] of Object.entries(ICT_SLIDERS)) if (ictCarries(D, k)) X[slot] = 0;
     }
     return this;
   }
   /**
-   * His head (AAA-1 step A5, WP-HEAD): 'ict' the ICT-FaceKit head of real proportions in place of the sculpted one at the
-   * close rung (operator/ictHead.js: loaded once, built for his body and his face's sliders, moved by his face's pose);
-   * null the sculpted head at every rung (the default). → a Promise of the head (null: none).
+   * His head (AAA-1 step A5, WP-HEAD; FEAT-248 every figure's default: human.rig.json tuning head.model): 'ict' the
+   * ICT-FaceKit head of real proportions (operator/ictHead.js) in place of the sculpted one wherever he is drawn whole (the
+   * close rung his own moving copy, the near rung a still copy shared by every figure of his face; his far meshes the
+   * sculpted head's); 'sculpted' (or null) the sculpted head at every rung. The ICT files loaded once for all; not to be
+   * read (a node test, a page without the library): the sculpted head, the fallback. → a Promise of the head (null: none).
    */
   setHeadModel(kind = null) {
-    this.headModel = kind === 'ict' ? 'ict' : null;
-    if (!this.headModel) {
-      if (this.ictMesh) {
-        this.showIct(false);
-        this.ictMesh.parent?.remove(this.ictMesh);
-        this.ictMesh.geometry.dispose();
-        this.ictHead = this.ictMesh = this.ictMat = null;
-      }
+    this.headModel = kind === 'ict' ? 'ict' : 'sculpted';
+    if (this.headModel !== 'ict') {
+      this.dropIct();
       return Promise.resolve(null);
     }
     return loadIctHead().then((D) => {
@@ -6572,22 +6575,93 @@ export class OperatorFigure {
       return this.ictHead;
     });
   }
-  /** (setHeadModel's) the ICT head built for him: his body's bind positions for the neck's fit, his skeleton, a sibling of his material. */
-  attachIct(D) {
+  /** (setHeadModel's, dispose's) the ICT head off him: his own copy freed, the shared one let go, the sculpted head shown. */
+  dropIct() {
+    if (this.ictMesh) {
+      this.showIct(false);
+      this.ictMesh.parent?.remove(this.ictMesh);
+    }
+    this.ictHead?.dispose();
+    ictRelease(this.ictNear);
+    this.ictHead = this.ictNear = this.ictMesh = this.ictMat = null;
+  }
+  /** His head's model now: his own (setHeadModel) or the default (human.rig.json head.model). */
+  headModelNow() {
+    return this.headModel ?? (ICT_USE.model === 'ict' ? 'ict' : 'sculpted');
+  }
+  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms'), his face. */
+  ictSpec() {
     const body = this.A.person?.[0], G = body?.getAttribute('aG')?.array;
-    // (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms')
-    this.ictHead = new IctHead(D, { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null });
-    this.ictMat = makeOperatorHeadMaterial(this.mat);
-    const m = (this.ictMesh = new THREE.SkinnedMesh(this.ictHead.geometry, this.ictMat));
-    m.name = 'ictHead';
-    m.frustumCulled = false;
-    m.castShadow = m.receiveShadow = true;
-    m.visible = false;
-    this.group.getObjectByName('person').add(m);
-    m.bind(this.skel, BIND_I);
-    this.ictOn = false;
+    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
+  }
+  /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
+  attachIct(D) {
+    this.ictOwnIdle = 0;
+    // (his body changed since his own was built: the neck fitted again)
+    if (this.ictHead && this.ictHead.bodyPos !== (this.A.person?.[0]?.getAttribute('position')?.array ?? null)) {
+      this.ictHead.dispose();
+      this.ictHead = null;
+    }
+    if (this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) return this.ictHead;
+    if (!this.ictHead) this.ictHead = new IctHead(D, this.ictSpec());
+    this.ictMeshOn(this.ictHead.geometry);
     this.applyFace(false);
     return this.ictHead;
+  }
+  /** (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. */
+  ictMeshOn(geo) {
+    if (!this.ictMesh) {
+      this.ictMat = makeOperatorHeadMaterial(this.mat);
+      const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
+      m.name = 'ictHead';
+      m.frustumCulled = false;
+      m.castShadow = m.receiveShadow = true;
+      m.visible = false;
+      this.group.getObjectByName('person').add(m);
+      m.bind(this.skel, BIND_I);
+      this.ictOn = false;
+    } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+  }
+  /**
+   * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
+   * whole (else his far meshes: the sculpted head); the files read once for every figure, the sculpted head meanwhile and
+   * where they cannot be read. → whether the ICT head shows.
+   */
+  ictStep(lv, dt) {
+    if (this.headModelNow() !== 'ict' || !this.detail) {
+      if (this.ictOn) this.showIct(false);
+      return false;
+    }
+    const D = ictHeadReady();
+    if (!D) {
+      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch(() => (ICT_LOAD.failed = true));
+      return false;
+    }
+    if (lv === 2) this.attachIct(D);
+    else {
+      // (his own kept a while after the close rung, then freed; meanwhile, or without it, the shared still copy)
+      if (this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep) {
+        this.ictHead.dispose();
+        this.ictHead = null;
+      }
+      if (this.ictHead) this.ictMeshOn(this.ictHead.geometry);
+      else if (ICT_USE.nearCopy) {
+        const key = this.faceKeyNow + '|' + (this.A.person?.[0]?.uuid ?? '');
+        if (!this.ictNear || this.ictNearKey !== key) {
+          const old = this.ictNear;
+          this.ictNear = ictRest(D, this.ictSpec());
+          this.ictNearKey = key;
+          ictRelease(old);
+          this.ictMeshOn(this.ictNear.near);
+          this.applyFace(false);
+        } else this.ictMeshOn(this.ictNear.near);
+      } else {
+        if (this.ictOn) this.showIct(false);
+        return false;
+      }
+    }
+    if (!this.ictOn) this.showIct(true);
+    return true;
   }
   /** The ICT head shown (the sculpted head's mesh hidden) or the sculpted one. */
   showIct(on) {
@@ -7580,12 +7654,9 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
-    // (his ICT head, AAA-1 A5: at the close rung only, its shapes by the face's pose; the sculpted head below it)
-    if (this.ictHead) {
-      const on = lv === 2;
-      if (on !== this.ictOn) this.showIct(on);
-      if (on) this.ictHead.pose(F);
-    }
+    // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
+    // the near rung; his far meshes' sculpted head beyond)
+    if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
@@ -9396,6 +9467,7 @@ export class OperatorFigure {
   }
   dispose() {
     this.gone = true;
+    this.dropIct();
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);
     this.drone.parent?.remove(this.drone);
