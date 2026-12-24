@@ -7366,7 +7366,11 @@ export class OperatorFigure {
     if (!lo || hi === this.detail) return false;
     this.detail = hi;
     const src = hi ? this.A : lo;
-    for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
+    for (const [m, k, i] of this.lod) {
+      // (a set without this piece, e.g. a far set with no carrier: keep the one he has, never none)
+      const g = i < 0 ? src[k] : src[k]?.[i];
+      if (g) m.geometry = g;
+    }
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
     if (this.beardMesh) this.beardMesh.visible = hi;

@@ -824,7 +824,8 @@ export class ClothRig {
   carrier(force = false) {
     const fig = this.fig;
     const c = fig.lod?.find(([, k]) => k === 'carrier')?.[0];
-    if (!c) return;
+    // (a carrier worn as a library object is a group, not one mesh: nothing of its own to push out)
+    if (!c?.geometry) return;
     // (near, and far over his bare low body under the same garments)
     const want = this.bare && this.on && (fig.detail || fig.A?.lo?.clothLo) ? this.kit : 0;
     const base = c.geometry.userData.clothBase ?? c.geometry;
