@@ -111,6 +111,15 @@ export const CHECKS = {
       steps: ['None floating at 16.5 m.', 'Terrain › Lower/Raise under an auto tree (apeGlade, riverBank).'],
       answer: 'Any tree floating or sunk after the ground changes?', state: 'passed', date: '2026-12-24',
       said: 'pass; "the terrain procedural generated ones seem to be capped in height still"', followUp: 'FEAT-295' },
+    { wp: 'WP-TREES2', title: 'Lower/Raise under an auto tree, on a slope too', link: '/?scenario=apeGlade',
+      steps: ['Edit world › Terrain: Lower with a big brush under a tree put down \'auto\' (one of the glade\'s own): it sinks with the ground, its trunk on it.', 'Raise under another: it rises with the ground, not buried.', 'A tree on a steep bank (riverBank, `?scenario=riverBank`): walk round its trunk; the downhill side stands on the ground, no gap of a voxel or two under it.'],
+      answer: 'Any tree floating or sunk after the stroke, or standing up off a slope\'s downhill side?', state: 'waiting' },
+  ],
+  'FEAT-295': [
+    { wp: 'WP-TREES2', title: 'The pasture\'s wood to its species\' heights', link: '/?project=pasture',
+      steps: ['Look at the wood along the north (the far side from the start): oaks, maples, birches and planes, the planes and birches the tallest (to ~21 m).', 'Their tops are round and at different heights: none cut flat at one height (the world\'s top is ~16 m: the crowns above it are drawn, not simulated).', 'The hand-placed oaks and birch in the pasture as before.'],
+      answer: 'Do the wood\'s trees stand at their own heights, none capped or cut flat? Any leaves floating apart above a crown?', state: 'waiting',
+      note: 'A crown past the world\'s top burns only with the top of the crown under it (those leaves are not voxels).' },
   ],
   'FEAT-218': [
     { wp: null, title: 'Boot prints in the winter morning', link: '/?scenario=winterMorning',
