@@ -21,10 +21,11 @@ import { tuned } from '../rig/rigTuning.js';
  *  - **The body under them**: the bare anatomical body (operator/rig.js loadAnatAssets, made once in
  *    workers when the first clothed man is seen, or ahead with the scene's figures: prefetchAnat; till
  *    then, and for whoever has no pattern, his old clothes painted on the soldier's body): his person's
- *    meshes (`fig.A`) swapped for the bare ones near the camera; his far ('low') meshes keep the old
- *    painted clothes, and past the detail distance (render/people.js level 1) his loose garments (LOOSE:
- *    a robe, a coat, a cloak, a hood…) stay on over them, baked, so a robe is a robe at any distance a
- *    full figure is drawn (it was the outfit's low-poly cone); the close-fitting ones are not drawn there.
+ *    meshes (`fig.A`) swapped for the bare ones near the camera, and his far ('low') meshes for the bare
+ *    body at the low spacing (FEAT-262): past the detail distance (render/people.js level 1) every garment
+ *    stays on, baked, the same drape, so he is the same figure at either rung (the old painted clothes there
+ *    were another shape and colour: a samurai's hakama came and went at the switch). Till his bare low body
+ *    is in, his old painted low meshes with his loose garments (LOOSE: a robe, a coat, a cloak…) over them.
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
@@ -545,12 +546,13 @@ const EMPTY = (() => {
   return g;
 })();
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _hp = new THREE.Vector3();
-/** (the anatomical body for whoever wears patterns: loaded once, shared) */
-let ANAT = null, ANAT_P = null;
+/** (the anatomical body for whoever wears patterns: loaded once, shared; and its low meshes, for the figure rung) */
+let ANAT = null, ANAT_P = null, ANAT_LO = null, ANAT_LO_P = null;
 /**
  * The garments that make his silhouette (a robe, a coat, a cloak, a hood, a skirt, a tabard, an apron, a smock): past the
- * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes; the close-fitting
- * ones (a shirt, trousers, boots) are what the painted clothes already show there (each another draw, and its shadow's).
+ * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes, until his bare low
+ * body is in; then every garment he wears stays on there, over it (FEAT-262: the painted clothes were another shape and
+ * colour, a samurai's wide hakama gone at the switch).
  */
 export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard', 'apron', 'smock']);
 /**
@@ -560,10 +562,12 @@ export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard
 export function prefetchAnat(loadAnat, lod = 'game') {
   if (!ANAT_P && loadAnat) {
     ANAT_P = Promise.resolve(loadAnat({ lod, sync: typeof Worker === 'undefined' })).then((A) => (ANAT = A));
+    // (his bare body at the low meshes' spacing too: his far meshes under the same garments, FEAT-262)
+    ANAT_LO_P = lod === 'low' ? ANAT_P.then((A) => (ANAT_LO = A)) : Promise.resolve(loadAnat({ lod: 'low', sync: typeof Worker === 'undefined' })).then((A) => (ANAT_LO = A));
   }
-  return ANAT_P;
+  return ANAT_P.then(() => ANAT_LO_P);
 }
-export const anatReady = () => !!ANAT;
+export const anatReady = () => !!ANAT && !!ANAT_LO;
 
 /**
  * A figure's clothes by patterns (fig.cloth). set(looks.cloth, body), update(dt) each frame (after
@@ -692,9 +696,12 @@ export class ClothRig {
       ANAT_P?.then(() => this.items.length && this.bareOn());
       return;
     }
+    if (!ANAT_LO) ANAT_LO_P?.then(() => this.items.length && this.bare && !fig.A.lo?.clothLo && this.bareOn());
     const A0 = fig.A.clothBase ?? fig.A;
-    // (far, his low meshes: his old painted ones, the loose garments over them: update)
-    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], clothBase: A0 };
+    // far, his low meshes: his bare low body under the same garments (FEAT-262: one figure at every rung); till it is in,
+    // his old painted ones with the loose garments over them (update)
+    const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true } : A0.lo;
+    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 };
     this.retake();
   }
   bareOff() {
@@ -772,7 +779,8 @@ export class ClothRig {
     const fig = this.fig;
     const c = fig.lod?.find(([, k]) => k === 'carrier')?.[0];
     if (!c) return;
-    const want = this.bare && this.on && fig.detail ? this.kit : 0;
+    // (near, and far over his bare low body under the same garments)
+    const want = this.bare && this.on && (fig.detail || fig.A?.lo?.clothLo) ? this.kit : 0;
     const base = c.geometry.userData.clothBase ?? c.geometry;
     if (!force && (c.geometry.userData.clothKit ?? 0) === want && (c.geometry.userData.clothBase ?? c.geometry) === base) return;
     c.geometry = want > 0 ? inflated(base, want) : base;
@@ -829,7 +837,9 @@ export class ClothRig {
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
     const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
-    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    const loBare = !!fig.A?.lo?.clothLo;
+    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (loBare || this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    this.loBare = loBare;
     if (mode !== this.mode) {
       this.mode = mode;
       for (const it of this.items) {
@@ -842,7 +852,7 @@ export class ClothRig {
         }
         if (mode === 'live' && it.ease != null && it.liveMesh?.visible) continue;
         it.ease = null;
-        it.mesh.visible = mode === 'baked' || (mode === 'far' && LOOSE.has(it.g.t)) || (mode === 'live' && !it.liveMesh?.visible);
+        it.mesh.visible = mode === 'baked' || (mode === 'far' && (loBare || LOOSE.has(it.g.t))) || (mode === 'live' && !it.liveMesh?.visible);
         if (it.liveMesh) it.liveMesh.visible = false;
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }

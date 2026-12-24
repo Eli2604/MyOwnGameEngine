@@ -25,7 +25,7 @@ const { clearDrapes, bodyMaps, CLOTH_STATS } = await import('../src/operator/clo
 const { normalizeAgent } = await import('../src/ai/agents.js');
 const { openSculpt } = await import('../src/rig/sculptPanel.js');
 const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
-await loadAnatAssets({ lod: 'low', sync: true });
+const ANAT = await loadAnatAssets({ lod: 'low', sync: true });
 
 const tier = (name) => {
   const was = { cloth: LIVE.cloth, clothNear: LIVE.clothNear };
@@ -41,7 +41,7 @@ const settle = async (f) => {
   }
 };
 
-test('his garments over his bare body: skinned with his body’s inverses, his old painted clothes far off (a robe over them: PLAN3 ED), put back without them', async () => {
+test('his garments over his bare body: skinned with his body’s inverses, far off over his bare low body (FEAT-262; a robe among them: PLAN3 ED), put back without them', async () => {
   // (his far meshes: the low assets' own, as a figure from the game's assets has them)
   const f = new OperatorFigure({ ...A, lo: A });
   const inv = f.skel.boneInverses.map((m) => m.clone());
@@ -67,21 +67,22 @@ test('his garments over his bare body: skinned with his body’s inverses, his o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
   assert.ok(f.cloth.items.every((it) => it.mesh.visible));
-  // far: his low meshes, the old painted clothes, no close-fitting garments
+  // far: his low meshes, his bare low body under every garment he wears (FEAT-262: the painted clothes were another
+  // shape and colour; one figure at every rung: test/figureRungs.test.js)
   f.setDetail(false);
   f.update(1 / 30);
-  assert.equal(f.cloth.stats().mode, 'painted');
-  assert.ok(f.cloth.items.every((it) => !it.mesh.visible), 'not drawn far off');
-  assert.equal(body.geometry, A.person[0], 'his old body far off');
-  // a robe (a loose garment: render/people.js level 1) stays on far off, over the painted clothes, the rest not
+  assert.equal(f.cloth.stats().mode, 'far');
+  assert.ok(f.cloth.items.every((it) => it.mesh.visible), 'every garment drawn far off');
+  assert.equal(body.geometry, ANAT[0], 'his bare low body far off');
+  // a robe (a loose garment: render/people.js level 1) stays on far off, the rest with it over his bare low body
   f.setDetail(true);
   f.setLooks({ cloth: { g: [templateGarment('tshirt'), templateGarment('dress'), templateGarment('boots')] } });
   await settle(f);
   f.setDetail(false);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'far');
-  assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['dress']);
-  assert.equal(body.geometry, A.person[0], 'over his old body');
+  assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['tshirt', 'dress', 'boots']);
+  assert.equal(body.geometry, ANAT[0], 'over his bare low body');
   f.setDetail(true);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
@@ -356,7 +357,7 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
     dressed.cloth.force = 60;
     dressed.setDetail(false);
     const far = best(dressed);
-    assert.equal(dressed.cloth.stats().mode, 'painted');
+    assert.equal(dressed.cloth.stats().mode, 'far');
     dressed.setDetail(true);
     // near, a coat's tails live at medium
     const coat = new OperatorFigure(A);
