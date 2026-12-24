@@ -498,6 +498,27 @@ since FEAT-248 (2026-12-24).
   out behind it by up to 4.2 cm ("from behind you see it's put on the body"). `fitNeckToBody` now also pulls the
   neck in to the body's rim (its outline `head.neckRim` below its top) for `head.neckBlend` above the top, eased back
   to the head's own shape: at most 0.8 cm past the rim, never inside it (no gap).
+- **Joined on every figure** (FEAT-307, "the head gets stitched weird on some agents"): the seam measured on every body
+  the engine draws under it (test/neckSeam.test.js): the seaman's bare body and its builds, a woman's and the people's
+  looks by seed, the soldier's with his shemagh, the bare body under clothes (every outfit's wearer: the climbers, the
+  city's people, the armoury's men). Three faults, three fixes:
+  - **Its foot skinned as the body** (`seamSkin`): the neck's foot was three quarters the neck bone's where the body's
+    rim is the chest's, so on any build but the average man's (the bones' maps: a woman's neckW 0.8, a heavy man's 1.25)
+    the two were 0.4-0.8 cm apart at rest, and on every figure 0.8-1.4 cm when he nodded or turned his head. Below the
+    body's top (by angle: higher where the body goes on up round the neck) each vertex of the foot now takes the body's
+    nearest vertex's weights, eased back to its own over `head.seamSkin` above it (the head bone's own share kept: the
+    chin whole). Now under 0.1 cm at rest and under 0.05 cm as he moves.
+  - **Fitted to the body he is drawn with** (operator/rig.js `ictBody`): his build's bake of muscle and fat (a woman's,
+    a heavy man's, the armoury's), not his assets' unbaked body (a woman soldier's foot came 1 cm through his shoulders).
+  - **The bare body's own neck covered**: the body under clothes (operator/rig.js `loadAnatAssets`) has a neck to 1.56 m;
+    it showed through the head's behind and at the sides, 2-7 cm above the shoulders (to 1.54 m behind), and it was
+    rigid with the chest (3-4 cm through the head's neck as he turned). The head's neck now covers it up to
+    `head.coverUp` (`head.cover` outside its skin, the body's skin only, material id 1: a shirt's or a shemagh's collar is
+    left over the neck; not where it is `head.coverMax` wider: the trapezius, which meets the neck at the sides, 1.52 m),
+    and that neck is skinned up the neck and under the skull as the face's neck is (tuning group `anatNeck`).
+  - Over the body's top the neck stands out past the rim by at most `head.neckSlope` of its height there (an older man's
+    neck flared 2.7 cm past it 2 cm up; now 0.45 cm), only below the jaw line (the chin's underside, 3-5 cm over the top
+    in front, had been pulled in with it).
 - **The mouth inside** (FEAT-286): the ICT gums and tongue are one mesh with no shape that puts the tongue out; its
   tongue (`ictTongue`: the vertices in `ictTongue`'s box of src/files/rules/face.json) is moved on the CPU by the rig's
   tongue and its sets (`ictTongueOn`), kept `clear` over the lower lip as the mesh has it (0 mm through it; human tip

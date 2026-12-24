@@ -117,6 +117,12 @@ export const sm01 = (t) => {
 };
 
 /* ================= skeleton ================= */
+/**
+ * The bare body's neck skinned (skinRange 'anat', FEAT-307; human.rig.json tuning, group anatNeck): above y0 (m, bind) its
+ * trunk within r of the neck's axis (z its middle; fading out over fade further) goes from the chest to the neck bone over
+ * rise, and to the head's from head over headFade (as the sculpted face's neck: skinRange 'face').
+ */
+export const ANAT_NECK = tuned('human#human', { y0: 1.47, rise: 0.06, head: 1.505, headFade: 0.05, r: 0.08, fade: 0.04, z: 0.005 }, { group: 'anatNeck' });
 export const MGRAB = V3(P.rw([0.452, -0.175, 0]));
 const FG0 = V3(P.rw([0.56, -0.046, 0]));
 export const BONES = [
@@ -224,6 +230,13 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       } else if (l === 5) {
         const t = sm01((p.y - 1.47) / 0.06) * 0.7;
         w = [['chest', 1 - t], ['neck', t]];
+      } else if (name === 'anat' && p.y > ANAT_NECK.y0) {
+        // the bare body's own neck (sculpt.js anat: to 1.56 m, under the head's): with the neck bone up it and the head's
+        // under the skull, as the heads' necks are (the face's, ictHead.js ictSkin), not rigid with the chest (FEAT-307: it
+        // came through the head's neck when he turned or nodded)
+        const N = ANAT_NECK, k = 1 - sm01((Math.hypot(p.x, p.z - N.z) - N.r) / N.fade);
+        const tN = sm01((p.y - N.y0) / N.rise) * k, tH = sm01((p.y - N.head) / N.headFade) * k;
+        w = [['chest', 1 - tN], ['neck', tN - tH], ['head', tH]];
       } else w = trunk(p.y);
     }
     w = w.filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -4799,9 +4812,9 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
     // (the body's weights a slice a frame, then its geometry on a frame of its own)
-    const bw = sync ? null : await skinWeightsLater('body', R.anat.pos, R.anat.lb);
+    const bw = sync ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
     if (!sync) await nextFrame();
-    const body = geometryOf(R.anat, null, 'body', bw);
+    const body = geometryOf(R.anat, null, 'anat', bw);
     if (!sync) await nextFrame();
     const face = geometryOf(R.faceBare, null, 'face');
     if (!sync) await nextFrame();
@@ -6537,16 +6550,24 @@ export class OperatorFigure {
   headModelNow() {
     return this.headModel ?? (ICT_USE.model === 'ict' ? 'ict' : 'sculpted');
   }
-  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms'), his face. */
+  /**
+   * The body his ICT head goes into: the mesh he is drawn with close up (his bake of his build's muscle and fat, the bare
+   * body under his clothes: FEAT-307, the neck was fitted to the unbaked body), else his assets' own.
+   */
+  ictBody() {
+    const m = this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
+    return this.detail && m?.geometry?.getAttribute('aG') ? m.geometry : this.A.person?.[0] ?? null;
+  }
+  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
   ictSpec() {
-    const body = this.A.person?.[0], G = body?.getAttribute('aG')?.array;
-    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
+    const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
+    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
   }
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
   attachIct(D) {
     this.ictOwnIdle = 0;
     // (his body changed since his own was built: the neck fitted again)
-    if (this.ictHead && this.ictHead.bodyPos !== (this.A.person?.[0]?.getAttribute('position')?.array ?? null)) {
+    if (this.ictHead && this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null)) {
       this.ictHead.dispose();
       this.ictHead = null;
     }
@@ -6592,7 +6613,7 @@ export class OperatorFigure {
       const expired = this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep;
       if (this.ictHead && !expired) this.ictMeshOn(this.ictHead.geometry);
       else if (ICT_USE.nearCopy) {
-        const key = ictFaceKey(this.faceNow, this.faceCtxNow) + '|' + (this.A.person?.[0]?.uuid ?? '');
+        const key = ictFaceKey(this.faceNow, this.faceCtxNow) + '|' + (this.ictBody()?.uuid ?? '');
         if (!this.ictNear || this.ictNearKey !== key) {
           const old = this.ictNear;
           this.ictNear = ictRest(D, this.ictSpec());
