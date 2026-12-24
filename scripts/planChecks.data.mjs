@@ -1379,4 +1379,18 @@ export const CHECKS = {
       steps: ['The heavy man in a T-shirt and trousers as above, standing: at the trousers\' top his flesh pressed in a little under the band, bulging over it under the shirt (about 1 cm; a lean man\'s barely).', 'Play the clip sitChair (Animations): over a quarter of a second his seat and the backs of his thighs flatten, the flesh out at their sides; standing up it comes back.'],
       answer: 'Do the waistband and the seat press his flesh believably (not a dent, not a crease through the cloth)?', state: 'waiting', note: 'The live cloth close up (a skirt, a cape) does not follow the jiggle yet: test with trousers and a T-shirt.' },
   ],
+  'FEAT-7': [
+    { wp: 'WP-ASSISTRIG', title: 'Rig this', link: '/?mode=objects',
+      steps: ['📦 Objects: open a person-shaped object (one made from a photo, or a figure from the library) and the Assistant pane (Ollama running, a model that can use tools).', 'Ask "rig this". The answer names a person (or a four-legged animal for a horse-shaped one), its bones and its check (all bones inside it, weights summing to 1), and the Rig opens on it.', 'In the Rig play a walk: the mesh follows its bones, nothing torn or left behind.'],
+      answer: 'Was the right template fitted, and does it move with the Rig\'s clips?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'A wave keyed from a sentence', link: '/?mode=rig',
+      steps: ['The Rig, a person; the Assistant pane: "make a clip Wave of 2 s and wave the right hand twice over it" (apply the previews).', 'Play the clip Wave: the right arm up, the hand waving twice; nothing bent past what a person can.', 'Ask for an impossible key ("turn his head 150° to the left at 1 s"): the answer says it was clamped to its limit.'],
+      answer: 'Does the wave look like a wave, and are the impossible turns clamped?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'The camera moved by the assistant', link: '/?scenario=reef',
+      steps: ['Edit world; the Assistant pane: "orbit the camera 90° round what it looks at over 3 seconds", then "dolly in 5 m", then select an object and "frame it".', 'Each move goes smoothly (the orbit swings round, the dolly goes straight in, the frame shows the object whole); a new move started during one takes over.'],
+      answer: 'Do the moves go where asked, smoothly?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'The reply as it comes, and Stop', link: '/?mode=edit',
+      steps: ['The Assistant pane: ask something with a long answer ("describe the scene in detail").', 'The words appear as the model writes them, in one bubble.', 'Ask again and press ■ Stop half-way: the words so far stay, "Stopped." under them, the model stops at once.'],
+      answer: 'Does the reply stream in, and does Stop stop it at once keeping what came?', state: 'waiting' },
+  ],
 };

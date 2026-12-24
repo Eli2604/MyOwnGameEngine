@@ -42,6 +42,7 @@ import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTo
 import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
 import { lipSyncMethods } from './assistantLipsync.js';
+import { rigToolMethods } from './assistantRigTools.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { paramSpecs, setParam } from '../objects/fileParams.js';
 import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
@@ -1247,6 +1248,8 @@ Object.assign(AssistantApi.prototype, generateMethods);
 Object.assign(AssistantApi.prototype, worldMethods);
 // the lip sync / face capture tools (rig/faceMocapRun.js): done when called
 Object.assign(AssistantApi.prototype, lipSyncMethods);
+// FEAT-7: "rig this" (rigModel) and the camera moved (moveCamera): editor/assistantRigTools.js, done when called
+Object.assign(AssistantApi.prototype, rigToolMethods);
 /** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
 AssistantApi.prototype.placeLibraryObject = function (a, T) {
   // (one of its looks: look, or '<id>#<look>', PLAN3 HL: objects/objectLooks.js)

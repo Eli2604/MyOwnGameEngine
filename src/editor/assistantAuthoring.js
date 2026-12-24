@@ -554,6 +554,7 @@ export const authoringPlans = {
   },
   async keyClip(a, T) {
     const { normalizeClip } = await import('../ai/customAnims.js');
+    const CK = await import('../rig/clipKeys.js');
     const lib = T.clips;
     const c = lib.clips[a.clip] ?? Object.values(lib.clips).find((q) => q.name === a.clip || q.label === a.clip);
     if (!c) throw new Error(`No clip of your own "${a.clip}" (makeClip makes one; listClips lists them).`);
@@ -568,16 +569,33 @@ export const authoringPlans = {
       if (!BONES.includes(a.bone)) throw new Error(`bone: one of ${BONES.join(', ')}`);
       return (c.bones[a.bone] ??= { amp: 1, keys: [] });
     };
-    let what;
+    let what, clamped = null;
     switch (a.op) {
       case 'setKey': {
         const B = boneOf();
         if (!Array.isArray(a.rot) || a.rot.length !== 3) throw new Error('rot: [x°, y°, z°] over the base pose.');
-        const k = [u(a.t), ...a.rot.map((d) => d * DEG)];
+        // (FEAT-7: the turn within the joint's limits, rig/clipKeys.js)
+        const { rot, over } = CK.clampRot(a.rot, CK.CLIP_LIMITS[a.bone]);
+        const k = [u(a.t), ...rot.map((d) => d * DEG)];
         const j = near(B.keys, k[0]);
         j >= 0 ? (B.keys[j] = k) : B.keys.push(k);
         if (a.amp !== undefined) B.amp = a.amp;
-        what = `${a.bone} at ${a.t} s: ${a.rot.join('°, ')}°`;
+        what = `${a.bone} at ${a.t} s: ${rot.join('°, ')}°${over.length ? ` (clamped to its limits: ${over.map((o) => `${o.axis} ${o.from}° → ${o.to}°`).join(', ')})` : ''}`;
+        break;
+      }
+      case 'setKeys': {
+        // (FEAT-7: a pose sequence at once, from a description the model turned into keys: unknown bones refused,
+        // turns clamped to the joints' limits; one undo step)
+        const R = CK.checkKeys(a.keys, { length: L });
+        for (const q of R.keys) {
+          const B = (c.bones[q.bone] ??= { amp: 1, keys: [] });
+          const k = [q.u, ...q.rot.map((d) => d * DEG)];
+          const j = near(B.keys, k[0]);
+          j >= 0 ? (B.keys[j] = k) : B.keys.push(k);
+        }
+        const bones = [...new Set(R.keys.map((q) => q.bone))];
+        what = `${R.keys.length} keys on ${bones.join(', ')}${R.clamped.length ? `; clamped to the joints' limits: ${R.clamped.map((o) => `${o.bone} ${o.axis} at ${o.t} s ${o.from}° → ${o.to}°`).join('; ')}` : ''}`;
+        clamped = R.clamped;
         break;
       }
       case 'deleteKey':
@@ -652,7 +670,7 @@ export const authoringPlans = {
     const n = normalizeClip(c);
     if (a.op === 'addEvent' && n.events.length !== c.events.length) throw new Error('That event is not one a clip takes (type: sound, hit, release, footstep).');
     lib.clips[c.id] = n;
-    return { summary: `Clip ${c.label ?? c.id}: ${what}`, result: { clipId: c.id } };
+    return { summary: `Clip ${c.label ?? c.id}: ${what}`, result: { clipId: c.id, ...(clamped?.length ? { clamped } : {}) } };
   },
   async editGroup(a, T) {
     const G = await import('../ai/groups.js');
