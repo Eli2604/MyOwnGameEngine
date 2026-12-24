@@ -36,6 +36,7 @@
  *   drapeGarment(g, opts) → D: { pos, nrm, idx, uv, panel, si, sw, live, depth, edges, rest, …, stats }
  *   drapeCloth(cloth, opts) → [D…] in layer order (each over the ones under it)
  *   panelMesh(panel, h, ease) / placePanel(panel, M, ease) / bodyDistance(p, grow)
+ *   coverOfDrapes([{ g, D }], o) → what his garments cover of his skin all round (FEAT-257: cut away under them)
  *   LiveCloth(D, { all }), clothLod(tier, dist, near), BONE_NAMES, bodyCapsules(L)
  */
 import { SC } from '../operator/sculpt.js';
@@ -744,6 +745,9 @@ export function drapeGarment(g, opts = {}) {
   const fr = mat.friction;
   const gdt = O.gravity * O.dt * O.dt * (0.8 + 0.4 * Math.min(1, mat.weight));
   const kit = O.kit;
+  // (the carrier holds in what is on his trunk: not a sleeve hanging against his side, FEAT-257: it pulled the smock's
+  // sleeves into his chest and left his arms bare)
+  const onTrunk = g.panels.map((P) => P.part === 'torso' || P.part === 'neck');
   const touch = new Uint8Array(n);
   // the garments under it (simple): out over their nearest vertex's face, by its own thickness
   const under = layerPush(O.under, pos, pin, (g.thick ?? mat.thick) / 2000 + 0.003);
@@ -837,7 +841,7 @@ export function drapeGarment(g, opts = {}) {
             pos[o] -= (vx - vn * nrm[0]) * k;
             pos[o + 1] -= (vy - vn * nrm[1]) * k;
             pos[o + 2] -= (vz - vn * nrm[2]) * k;
-          } else if (kit && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) {
+          } else if (kit && onTrunk[panel[i]] && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) {
             // (only where the skin under it is his trunk's: not a forearm held across his belly)
             // under the plate carrier: held within its cap of the skin
             const o = i * 3;
@@ -894,7 +898,7 @@ export function drapeGarment(g, opts = {}) {
       const p = getP(i);
       const d = dist(p, nrm) - off;
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
-      else if (kit && pass < 3 && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
+      else if (kit && pass < 3 && onTrunk[panel[i]] && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
     }
   return finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
 }
@@ -1570,12 +1574,14 @@ export class LiveCloth {
     pos.set(skinned);
     if (!pts.length) return pos;
     const x = N.x, px = N.px, home = N.home;
+    const press = o.press ?? -Infinity;
     for (let q = 0; q < pts.length; q++) {
       const v3 = pts[q] * 3, q3 = q * 3;
       home[q3] = skinned[v3];
       home[q3 + 1] = skinned[v3 + 1];
       home[q3 + 2] = skinned[v3 + 2];
-      if (!(L[pts[q]] > 0)) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
+      // (and, lying, what is under him: pressed to the ground by his weight, held where his skin carries it; o.press: the height)
+      if (!(L[pts[q]] > 0) || home[q3 + 1] < press) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
     }
     // the wind where he is (sheltered by him: a share of it), its gusts, a flutter across the cloth
     const t = this.t;
@@ -1593,6 +1599,8 @@ export class LiveCloth {
       return out;
     };
     env.g = -(o.g ?? -9.8);
+    // (the ground under him where he lies (a ragdoll on it: ClothRig.late): his cloak spreads on it, not through it)
+    env.floor = o.floor ?? -Infinity;
     N.wetNow = (o.wet ?? 0) * 0.6;
     N.sub = Math.max(2, Math.min(6, Math.round(iters * sub * 0.6)));
     N.asleep = false;
@@ -1705,3 +1713,102 @@ export class LiveCloth {
 }
 /** The share of the wind a man's clothes feel on their faces (he shelters them; the old solver's gentle pull kept). */
 const LIVE_WIND = 0.3;
+
+/* ---------- what his garments cover all round (FEAT-257) ---------- */
+/**
+ * What his garments cover of his bare skin all round, in his bind pose: the shader cuts his skin away there
+ * (operator/shader.js coverCut, uSkC), so no foot comes through a boot nor a knee through his trousers however the
+ * coarser cloth's flat triangles lie over the finer body. From each drape's still vertices only (the live ones move;
+ * the caller leaves out a garment a blade has cut): each 2 cm band of his legs and trunk (by height) and of his arms
+ * (by their place, shoulder 0, elbow 1, wrist 2, as the body's own aG) is covered where cloth lies at every bearing
+ * round it (all but one of o.bearings); the longest such run, less o.margin inside its ends; his feet below his
+ * boots' tops less the margin. Both sides must be covered (the lesser of the two).
+ *   list: [{ g (normalized garment), D (its drape) }]; o: { margin (m), bearings, band (m), armBand (of the arm's place) }
+ *   → { legs: [y0, y1], arms: [t0, t1], trunk: [y0, y1], feet: y } (a span with y0 ≥ y1, or feet 0: nothing there)
+ */
+const SAMPLE = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]];
+export function coverOfDrapes(list, o = {}) {
+  const margin = o.margin ?? 0.03, NB = o.bearings ?? 12, band = o.band ?? 0.02, armBand = o.armBand ?? 0.05;
+  const NY = Math.ceil(1.6 / band), NA = Math.ceil(2.2 / armBand);
+  const bins = { legL: new Uint16Array(NY), legR: new Uint16Array(NY), trunk: new Uint16Array(NY), armL: new Uint16Array(NA), armR: new Uint16Array(NA) };
+  let feet = 0;
+  const mark = (B, k, a) => {
+    if (k < 0 || k >= B.length) return;
+    const b = ((Math.floor(((a + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+    B[k] |= 1 << b;
+  };
+  for (const { g, D } of list) {
+    if (!D) continue;
+    if (g.shell === 'feet') {
+      feet = Math.max(feet, 0.1 + (g.h ?? 0.24) - margin);
+      continue;
+    }
+    if (g.shell) continue;
+    // (each still triangle sampled at its corners, its edges' middles and its middle: the cloth's 2.5 cm grid is
+    // coarser than the bands)
+    const I = D.idx, Pp = D.pos;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2];
+      if (D.live?.[a] > 0 || D.live?.[b] > 0 || D.live?.[c] > 0) continue;
+      const part = g.panels[D.panel[a]]?.part;
+      for (const w of SAMPLE) {
+        const p = [0, 1, 2].map((k) => Pp[a * 3 + k] * w[0] + Pp[b * 3 + k] * w[1] + Pp[c * 3 + k] * w[2]);
+      const ky = Math.floor(p[1] / band);
+      if (part === 'torso' || part === 'legL' || part === 'legR') mark(bins.trunk, ky, Math.atan2(p[2], p[0]));
+      if (part === 'legL' || part === 'legR') {
+        const L = LEG[part === 'legL' ? 1 : 0];
+        const s = p[1] >= L.knee[1] ? clamp((L.hip[1] - p[1]) / (L.hip[1] - L.knee[1]), 0, 1) : clamp((L.knee[1] - p[1]) / (L.knee[1] - L.ank[1]), 0, 1);
+        const a = p[1] >= L.knee[1] ? L.hip : L.knee, b = p[1] >= L.knee[1] ? L.knee : L.ank;
+        mark(bins[part], ky, Math.atan2(p[2] - (a[2] + (b[2] - a[2]) * s), p[0] - (a[0] + (b[0] - a[0]) * s)));
+      } else if (part === 'armL' || part === 'armR') {
+        const A = ARM[part === 'armL' ? 1 : 0], C = SC.ARMS[part === 'armL' ? 1 : 0].C ?? A.W;
+        const u = segParam(p, A.S, A.E), v = segParam(p, A.E, C);
+        const fore = v.d < u.d, a0 = fore ? A.E : A.S, a1 = fore ? C : A.E, tt = fore ? 1 + v.t : u.t;
+        const ax = nrmz(sub(a1, a0)), tc = clamp(fore ? v.t : u.t, 0, 1);
+        const r = sub(p, [a0[0] + (a1[0] - a0[0]) * tc, a0[1] + (a1[1] - a0[1]) * tc, a0[2] + (a1[2] - a0[2]) * tc]);
+        const X = nrmz(cross(ax, Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), Y = cross(ax, X);
+        mark(bins[part], Math.floor(tt / armBand), Math.atan2(dot(r, Y), dot(r, X)));
+      }
+      }
+    }
+  }
+  const count = (m) => {
+    let c = 0;
+    for (let b = 0; b < NB; b++) if (m & (1 << b)) c++;
+    return c;
+  };
+  // (a short stretch between two covered ones, still half round, counts: the inside of his bent elbow in the bind
+  // pose, where the cloth's bearings round the arm's two bones cross; o.gap bands at most)
+  const gap = o.gap ?? 8;
+  const filled = (B) => {
+    const F = Array.from(B, (m) => count(m) >= NB - 1);
+    for (let k = 0; k < F.length; k++) {
+      if (F[k] || !k || !F[k - 1]) continue;
+      let e = k;
+      while (e < F.length && !F[e] && e - k < gap) e++;
+      if (e < F.length && F[e] && [...B.slice(k, e)].every((m) => count(m) >= NB / 2)) for (let j = k; j < e; j++) F[j] = true;
+    }
+    return F;
+  };
+  // the longest run of bands covered all round, in the units of its band, less the margin (in those units: mU)
+  const run = (B0, unit, mU) => {
+    const B = filled(B0);
+    let best = [0, 0], s = -1;
+    for (let k = 0; k <= B.length; k++) {
+      if (k < B.length && B[k]) {
+        if (s < 0) s = k;
+      } else if (s >= 0) {
+        if (k - s > best[1] - best[0]) best = [s, k];
+        s = -1;
+      }
+    }
+    return best[1] > best[0] ? [best[0] * unit + mU, best[1] * unit - mU] : [0, 0];
+  };
+  const both = (a, b) => [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
+  const legs = both(run(bins.legL, band, margin), run(bins.legR, band, margin));
+  // (an arm's place: its upper arm ~0.29 m to one, its forearm ~0.27)
+  const arms = both(run(bins.armL, armBand, margin / 0.28), run(bins.armR, armBand, margin / 0.28));
+  const trunk = run(bins.trunk, band, margin);
+  const ok = (s) => (s[1] > s[0] ? s : [0, 0]);
+  return { legs: ok(legs), arms: ok(arms), trunk: ok(trunk), feet };
+}

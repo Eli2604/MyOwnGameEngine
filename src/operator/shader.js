@@ -66,9 +66,14 @@ export function makeOperatorMaterial() {
   // uCov2 x..y his uniform under a coat, its sleeves too (0: nothing covered)
   U.cov = { value: new THREE.Vector4() };
   U.cov2 = { value: new THREE.Vector4() };
+  // what his clothes by patterns cover of his bare skin all round (operator/clothFigure.js skinCover; FEAT-257): his skin
+  // cut away there: uSkC x..y his legs (m, bind pose), z..w his arms (their place: shoulder 0, elbow 1, wrist 2);
+  // uSkC2 x..y his trunk, z his feet below it (his boots' tops), w on
+  U.skc = { value: new THREE.Vector4() };
+  U.skc2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v21';
+  m.customProgramCacheKey = () => 'operator-v22';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -82,6 +87,8 @@ export function makeOperatorMaterial() {
   m.userData[MUS_UNIFORM] = U[MUS_UNIFORM];
   m.userData.uCover = U.cov;
   m.userData.uCover2 = U.cov2;
+  m.userData.uSkinCover = U.skc;
+  m.userData.uSkinCover2 = U.skc2;
   // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
   m.userData.standIn = makeOperatorLite(U);
   m.userData.U = U;
@@ -104,7 +111,7 @@ export function makeOperatorHeadMaterial(base) {
   // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v21';
+  m.customProgramCacheKey = () => 'operator-v22';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, head: true });
   m.userData.standIn = makeOperatorLite(U);
   return m;
@@ -124,7 +131,7 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-6';
+  m.customProgramCacheKey = () => 'operator-lite-7';
   m.userData.isStandIn = true;
   return m;
 }
@@ -139,6 +146,8 @@ function operatorLiteShader(sh, U) {
   sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
+  sh.uniforms.uSkC = U.skc;
+  sh.uniforms.uSkC2 = U.skc2;
   operatorVertex(sh);
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
@@ -201,22 +210,29 @@ function operatorVertex(sh) {
  * (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part; his
  * skinned meshes only (vSk): what hangs on a bone (his pack, rifle, helmet) is in that bone's frame, not cut)
  */
-const COVER_FRAG = `uniform vec4 uCov,uCov2;varying float vSk;
+const COVER_FRAG = `uniform vec4 uCov,uCov2,uSkC,uSkC2;varying float vSk;
 void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
  if(uCov.x>0.&&vObj.y<uCov.x)discard;
  if(uCov.z>0.&&vObj.y>uCov.y&&vObj.y<uCov.z&&abs(vObj.x)<.3&&cid!=1&&cid!=20)discard;
  if(uCov2.y>0.&&vObj.y>uCov2.x&&vObj.y<uCov2.y&&(cid==0||cid==17||cid==18))discard;
+ // (his bare skin under his clothes by patterns, all round: uSkC; clothFigure.js skinCovered is the same in JS)
+ if(cid==1&&uSkC2.w>.5&&vG.x<2.5){
+  if(vG.x>1.5){if(vObj.y<uSkC2.z||(vObj.y>uSkC.x&&vObj.y<uSkC.y))discard;}
+  else if(vG.x>.5){if(vG.y>uSkC.z&&vG.y<uSkC.w)discard;}
+  else if(vObj.y>uSkC2.x&&vObj.y<uSkC2.y)discard;}
 }`;
 function operatorShader(sh, U) {
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
+  sh.uniforms.uSkC = U.skc;
+  sh.uniforms.uSkC2 = U.skc2;
   sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
-${COVER_FRAG}
 ${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}
+${COVER_FRAG}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
 // noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster)

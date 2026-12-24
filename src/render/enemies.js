@@ -99,6 +99,8 @@ export const peopleState = (e) => {
 export function splitFar(list, dist, fullOnes) {
   const full = [];
   const far = [];
+  // (everyone of this frame known first: the cut-offs over all of them, FEAT-262)
+  if (dist) people.plan('enemies', list.map(dist));
   for (const e of list) {
     const st = peopleState(e);
     if (!dist) {
@@ -464,6 +466,16 @@ const C = {
   metal: 0x808589,
   gun: 0x222427,
 };
+
+const SCULPTED = new WeakMap();
+/** His own (or his side's) looks over his sculpt's clothes and groom: one object per dress and looks (a figure's looks change only when they do). */
+function sculptedOver(D, own) {
+  const c = SCULPTED.get(D);
+  if (c && c.own === own) return c.looks;
+  const looks = { ...D.looks, ...(own ?? {}), cloth: D.looks.cloth, groom: own?.groom ?? D.looks.groom };
+  SCULPTED.set(D, { own, looks });
+  return looks;
+}
 
 export class EnemyRenderer {
   constructor(scene, flames) {
@@ -921,7 +933,9 @@ export class EnemyRenderer {
     // (no looks, outfit or archetype of his own and no soldier: dressed as the scene casts him, render/people.js dressOf)
     const D = dressOf(e, world);
     const cast = D.source === 'civilian' || D.source === 'seaman' ? D : null;
-    const looks = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    const own = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    // (a soldier without clothes of his own: built from scratch, his sculpt's clothes by patterns under his own or his side's looks, render/people.js dressOf)
+    const looks = !cast && D.source === 'soldier' && D.looks?.cloth && !own?.cloth ? sculptedOver(D, own) : own;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
       // (his face his own: seeded by who he is, garment.js faceOf)

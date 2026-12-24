@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey } from '../sim/clothPattern.js';
-import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes } from '../sim/clothDrape.js';
+import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -13,6 +13,7 @@ import { rigLayout, REST } from './rig.js';
 import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -20,10 +21,11 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
  *  - **The body under them**: the bare anatomical body (operator/rig.js loadAnatAssets, made once in
  *    workers when the first clothed man is seen, or ahead with the scene's figures: prefetchAnat; till
  *    then, and for whoever has no pattern, his old clothes painted on the soldier's body): his person's
- *    meshes (`fig.A`) swapped for the bare ones near the camera; his far ('low') meshes keep the old
- *    painted clothes, and past the detail distance (render/people.js level 1) his loose garments (LOOSE:
- *    a robe, a coat, a cloak, a hood…) stay on over them, baked, so a robe is a robe at any distance a
- *    full figure is drawn (it was the outfit's low-poly cone); the close-fitting ones are not drawn there.
+ *    meshes (`fig.A`) swapped for the bare ones near the camera, and his far ('low') meshes for the bare
+ *    body at the low spacing (FEAT-262): past the detail distance (render/people.js level 1) every garment
+ *    stays on, baked, the same drape, so he is the same figure at either rung (the old painted clothes there
+ *    were another shape and colour: a samurai's hakama came and went at the switch). Till his bare low body
+ *    is in, his old painted low meshes with his loose garments (LOOSE: a robe, a coat, a cloak…) over them.
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
@@ -57,6 +59,37 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
  *   CLOTH_STATS               what was built (for the cost scripts)
  */
 
+/**
+ * The cloth across the ladder's rungs (human.rig.json tuning, group cloth; FEAT-262): out, the seconds the live cloth
+ * takes to ease back onto the baked drape when he leaves the live distance; floor, how far under his figure's ground
+ * the floor his live cloth lies on is while a ragdoll has him (m); press, how high over that floor his cloth is under him,
+ * pressed to the ground by his weight and held where his skin carries it (m).
+ */
+export const CLOTH_EASE = tuned('human#human', { out: 0.4, floor: 0.03, press: 0.08 }, { group: 'cloth' });
+/**
+ * What his garments cover of his bare skin (FEAT-257; human.rig.json tuning, group cover): margin, how far inside a
+ * garment's covered span his skin is cut away from (m); bearings, the bearings round a limb or his trunk the cloth must
+ * lie at (all but one); band, the bands' height (m); armBand, along an arm (its place, an upper arm or forearm 1); gap,
+ * the most bands between two covered ones still half covered that count (the inside of a bent elbow).
+ */
+export const COVER = tuned('human#human', { margin: 0.03, bearings: 12, band: 0.02, armBand: 0.05, gap: 8 }, { group: 'cover' });
+/**
+ * What his garments cover of his bare skin now (sim/clothDrape.js coverOfDrapes: { legs, arms, trunk, feet }), cut away
+ * by the shader's coverCut: null where none is (no garments by patterns, his old painted clothes, the Rig's sculpt
+ * with them put away, every garment pulled live).
+ */
+export function skinCover(fig) {
+  const R = fig?.cloth;
+  if (!R?.cover || !R.bare || !R.on || R.pull || !R.mode || R.mode === 'painted') return null;
+  return R.cover;
+}
+/** Whether his bare skin at this place is cut away under his clothes (the shader's coverCut in JS: rg, t his aG, y his bind pose's). */
+export function skinCovered(C, rg, t, y) {
+  if (!C || rg > 2.5) return false;
+  if (rg > 1.5) return y < C.feet || (y > C.legs[0] && y < C.legs[1]);
+  if (rg > 0.5) return t > C.arms[0] && t < C.arms[1];
+  return y > C.trunk[0] && y < C.trunk[1];
+}
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
@@ -537,12 +570,13 @@ const EMPTY = (() => {
   return g;
 })();
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _hp = new THREE.Vector3();
-/** (the anatomical body for whoever wears patterns: loaded once, shared) */
-let ANAT = null, ANAT_P = null;
+/** (the anatomical body for whoever wears patterns: loaded once, shared; and its low meshes, for the figure rung) */
+let ANAT = null, ANAT_P = null, ANAT_LO = null, ANAT_LO_P = null;
 /**
  * The garments that make his silhouette (a robe, a coat, a cloak, a hood, a skirt, a tabard, an apron, a smock): past the
- * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes; the close-fitting
- * ones (a shirt, trousers, boots) are what the painted clothes already show there (each another draw, and its shadow's).
+ * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes, until his bare low
+ * body is in; then every garment he wears stays on there, over it (FEAT-262: the painted clothes were another shape and
+ * colour, a samurai's wide hakama gone at the switch).
  */
 export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard', 'apron', 'smock']);
 /**
@@ -552,10 +586,12 @@ export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard
 export function prefetchAnat(loadAnat, lod = 'game') {
   if (!ANAT_P && loadAnat) {
     ANAT_P = Promise.resolve(loadAnat({ lod, sync: typeof Worker === 'undefined' })).then((A) => (ANAT = A));
+    // (his bare body at the low meshes' spacing too: his far meshes under the same garments, FEAT-262)
+    ANAT_LO_P = lod === 'low' ? ANAT_P.then((A) => (ANAT_LO = A)) : Promise.resolve(loadAnat({ lod: 'low', sync: typeof Worker === 'undefined' })).then((A) => (ANAT_LO = A));
   }
-  return ANAT_P;
+  return ANAT_P.then(() => ANAT_LO_P);
 }
-export const anatReady = () => !!ANAT;
+export const anatReady = () => !!ANAT && !!ANAT_LO;
 
 /**
  * A figure's clothes by patterns (fig.cloth). set(looks.cloth, body), update(dt) each frame (after
@@ -577,6 +613,7 @@ export class ClothRig {
     this.pull = false; // (the Rig's ✋ Pull the cloth: every garment live, close up)
     this.tier = null; // (a fixed rung of the cloth's ladder: the Rig's pull; else the quality's)
     this.grabbed = null;
+    this.lateDt = null; // (a frame's live step waiting for his late pose: late)
   }
   /** Every garment live close up, to be pulled at (the Rig), or back to the quality's ladder. */
   setPull(on) {
@@ -590,6 +627,7 @@ export class ClothRig {
       if (it.liveMesh) it.liveMesh.visible = false;
       it.sim = it.cutter ?? (it.D.live.some((x) => x > 0) || (on && !it.g.shell) ? null : false);
       it.simOn = false;
+      it.ease = null;
     }
     this.mode = null;
     return this;
@@ -665,6 +703,7 @@ export class ClothRig {
     });
     this.V = V;
     this.fitOn = null;
+    this.coverNow();
     this.bareOn();
     this.mode = null;
     this.update(0);
@@ -682,9 +721,12 @@ export class ClothRig {
       ANAT_P?.then(() => this.items.length && this.bareOn());
       return;
     }
+    if (!ANAT_LO) ANAT_LO_P?.then(() => this.items.length && this.bare && !fig.A.lo?.clothLo && this.bareOn());
     const A0 = fig.A.clothBase ?? fig.A;
-    // (far, his low meshes: his old painted ones, the loose garments over them: update)
-    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], clothBase: A0 };
+    // far, his low meshes: his bare low body under the same garments (FEAT-262: one figure at every rung); till it is in,
+    // his old painted ones with the loose garments over them (update)
+    const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true } : A0.lo;
+    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 };
     this.retake();
   }
   bareOff() {
@@ -736,6 +778,7 @@ export class ClothRig {
     this.fitStamp = stamp;
     if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
     const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    let refit = false;
     for (const it of this.items) {
       const D = F.D[it.i];
       if (!D || D === it.D || it.cutter) continue;
@@ -743,14 +786,34 @@ export class ClothRig {
       if (!g) F.geo.set(it.i, (g = drapeGeometry(D, fig.skel)));
       it.D = D;
       it.mesh.geometry = g;
+      refit = true;
       // (its live cloth made again from the fitted drape, its plain mesh's attributes the fitted geometry's)
       if (it.sim) it.sim = null;
+      it.ease = null;
       if (it.liveMesh) {
         it.liveMesh.parent?.remove(it.liveMesh);
         it.liveMesh.geometry.dispose();
         it.liveMesh = null;
       }
     }
+    if (refit) this.coverNow();
+  }
+  /** What his garments cover of his bare skin (skinCover), from their drapes as they are now: not one a blade has cut. */
+  coverNow() {
+    this.cover = this.items.length ? coverOfDrapes(this.items.filter((it) => !it.cutter).map((it) => ({ g: it.g, D: it.D })), COVER) : null;
+    this.coverKey = null;
+  }
+  /** His skin's cover on his material (the shader's uSkC), when it changed. */
+  coverSet() {
+    const U = this.fig.mat?.userData;
+    if (!U?.uSkinCover) return;
+    const C = skinCover(this.fig);
+    const key = C ? C : null;
+    if (key === this.coverKey && U.uSkinCover2.value.w === (C ? 1 : 0)) return;
+    this.coverKey = key;
+    if (!C) return U.uSkinCover2.value.set(0, 0, 0, 0);
+    U.uSkinCover.value.set(C.legs[0], C.legs[1], C.arms[0], C.arms[1]);
+    U.uSkinCover2.value.set(C.trunk[0], C.trunk[1], C.feet, 1);
   }
   /** Whether he is drawn bare under his garments now. */
   get bare() {
@@ -761,7 +824,8 @@ export class ClothRig {
     const fig = this.fig;
     const c = fig.lod?.find(([, k]) => k === 'carrier')?.[0];
     if (!c) return;
-    const want = this.bare && this.on && fig.detail ? this.kit : 0;
+    // (near, and far over his bare low body under the same garments)
+    const want = this.bare && this.on && (fig.detail || fig.A?.lo?.clothLo) ? this.kit : 0;
     const base = c.geometry.userData.clothBase ?? c.geometry;
     if (!force && (c.geometry.userData.clothKit ?? 0) === want && (c.geometry.userData.clothBase ?? c.geometry) === base) return;
     c.geometry = want > 0 ? inflated(base, want) : base;
@@ -781,6 +845,8 @@ export class ClothRig {
     }
     this.items = [];
     this.cloth = null;
+    this.cover = null;
+    this.coverSet();
   }
   dispose() {
     this.clear();
@@ -806,6 +872,8 @@ export class ClothRig {
     if (!this.items.length) return;
     const fig = this.fig;
     const bare = this.bare;
+    // (posed late last frame (a ragdoll) but nothing came for its step: let go of him; his cloth steps here again)
+    if (this.lateDt != null) (fig.lateBones = false), (this.lateDt = null);
     // (his meshes put back by someone else while he is bare (the sculpt mode closing, a bake): taken again)
     if (bare && fig.detail && !fig.fleshLive) {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
@@ -816,12 +884,22 @@ export class ClothRig {
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
     const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
-    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    const loBare = !!fig.A?.lo?.clothLo;
+    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (loBare || this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    this.loBare = loBare;
     if (mode !== this.mode) {
       this.mode = mode;
       for (const it of this.items) {
-        it.mesh.visible = mode === 'baked' || (mode === 'far' && LOOSE.has(it.g.t)) || (mode === 'live' && !it.liveMesh?.visible);
         it.mesh.castShadow = mode !== 'far'; // (far off: the painted body's shadow is his, the robe's skirt a draw more for little)
+        // (simulated a moment ago and baked now, on the same body (the near rung): eased back onto the drape over
+        // CLOTH_EASE.out, not snapped; FEAT-262. Live again meanwhile: it goes on from where it is drawn)
+        if (mode === 'baked' && it.simOn && it.liveMesh?.visible && CLOTH_EASE.out > 0) {
+          if (it.ease == null) this.easeFrom(it);
+          continue;
+        }
+        if (mode === 'live' && it.ease != null && it.liveMesh?.visible) continue;
+        it.ease = null;
+        it.mesh.visible = mode === 'baked' || (mode === 'far' && (loBare || LOOSE.has(it.g.t))) || (mode === 'live' && !it.liveMesh?.visible);
         if (it.liveMesh) it.liveMesh.visible = false;
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }
@@ -830,6 +908,8 @@ export class ClothRig {
       const P = fig.outfitParts?.[fig.outfitKey];
       if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
     }
+    // (his skin cut away under what covers it all round: FEAT-257)
+    this.coverSet();
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
       // the weather over the regions it covers (the most of each: its weight and cling), and his masks
@@ -847,7 +927,95 @@ export class ClothRig {
         // (close up, his trace map's wet over what it covers: operator/traceFig.js stepTraces)
         it.wet = Math.max(wet, it.traceWet ?? 0);
       }
-      if (mode === 'live' && it.sim !== false && dt > 0) this.stepLive(it, dt, L);
+    }
+    // the live cloth and what is easing back onto the drape, stepped on his bones as they are now; where something
+    // poses him after his update (a ragdoll: operator/ragdoll.js applyBones), on those (late), not on his clip's
+    if (dt > 0) {
+      if (fig.lateBones) (this.lateDt = dt), (this.lateL = L);
+      else this.step(dt, L);
+    }
+  }
+  /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
+  step(dt, L) {
+    for (const it of this.items) {
+      if (this.mode === 'live' && it.sim !== false) this.stepLive(it, dt, L);
+      else if (it.ease != null) this.easeStep(it, dt);
+    }
+  }
+  /**
+   * Posed again after his update (a ragdoll laid his bones on the ground: operator/ragdoll.js applyBones): his live
+   * cloth stepped now, on these bones, not on the clip's under them (a dead man's cloak floated where his clip
+   * stood him: FEAT-262). Until a frame comes with no late pose, his cloth waits for it each frame.
+   */
+  late() {
+    this.fig.lateBones = true;
+    const dt = this.lateDt;
+    if (dt == null) return;
+    this.lateDt = null;
+    this.step(dt, this.lateL);
+  }
+  /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
+  skinNow(it) {
+    const fig = this.fig, D = it.D;
+    if (!it.skinned || it.skinned.length !== D.n * 3) it.skinned = new Float32Array(D.n * 3);
+    fig.skel.update();
+    const bm = fig.skel.boneMatrices;
+    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
+    for (let i = 0; i < D.n; i++) {
+      let x = 0, y = 0, z = 0;
+      const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+      for (let k = 0; k < 4; k++) {
+        const w = sw[i * 4 + k];
+        if (w <= 0) continue;
+        const o = si[i * 4 + k] * 16;
+        x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
+        y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
+        z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
+      }
+      S[i * 3] = x;
+      S[i * 3 + 1] = y;
+      S[i * 3 + 2] = z;
+    }
+    return S;
+  }
+  /** A garment's live mesh drawn at pos (world). */
+  drawLive(it, pos) {
+    const m = it.liveMesh, D = it.D;
+    _inv.copy(m.parent.matrixWorld).invert();
+    const pa = m.geometry.attributes.position;
+    const e = _inv.elements;
+    for (let i = 0; i < D.n; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      pa.array[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      pa.array[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      pa.array[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    pa.needsUpdate = true;
+    m.geometry.computeVertexNormals();
+    m.matrix.identity();
+    m.updateMatrixWorld(true);
+    m.visible = true;
+    it.mesh.visible = false;
+  }
+  /** Easing back onto the drape begins: how far the cloth stands off where his skin carried it at its last step. */
+  easeFrom(it) {
+    const P = it.sim.pos, S = it.skinned;
+    it.easeOff = Float32Array.from(P, (v, i) => v - S[i]);
+    it.ease = 0;
+  }
+  /** One step of a garment easing back onto the drape: his skin's place now plus what is left of its offset. */
+  easeStep(it, dt) {
+    const S = this.skinNow(it), O = it.easeOff;
+    it.ease = Math.min(1, it.ease + dt / CLOTH_EASE.out);
+    const k = 1 - it.ease * it.ease * (3 - 2 * it.ease);
+    const E = (it.eased ??= new Float32Array(it.D.n * 3));
+    for (let i = 0; i < E.length; i++) E[i] = S[i] + O[i] * k;
+    this.drawLive(it, E);
+    if (it.ease >= 1) {
+      it.ease = null;
+      it.liveMesh.visible = false;
+      it.mesh.visible = this.mode === 'baked';
+      it.simOn = false;
     }
   }
   /** A garment's live cloth for this frame: its skinned place on the CPU, the simulation, drawn by its plain mesh. */
@@ -872,27 +1040,16 @@ export class ClothRig {
       m.matrixAutoUpdate = false;
       it.mesh.parent.add(m);
       it.liveMesh = m;
-      it.skinned = new Float32Array(D.n * 3);
     }
-    fig.skel.update();
-    const bm = fig.skel.boneMatrices;
     // his skin's place for every vertex (world): the skinned mesh's own sum
-    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
-    for (let i = 0; i < D.n; i++) {
-      let x = 0, y = 0, z = 0;
-      const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-      for (let k = 0; k < 4; k++) {
-        const w = sw[i * 4 + k];
-        if (w <= 0) continue;
-        const o = si[i * 4 + k] * 16;
-        x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
-        y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
-        z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
-      }
-      S[i * 3] = x;
-      S[i * 3 + 1] = y;
-      S[i * 3 + 2] = z;
-    }
+    const S = this.skinNow(it);
+    const bm = fig.skel.boneMatrices;
+    // (come live from the baked drape: from where the drape is on him as he is posed now, not from where it was last
+    // simulated (he stood there, then: a dead man's cloak floated over him); from where it is drawn, if it was easing
+    // back onto the drape. FEAT-262)
+    if (!it.simOn) it.sim.reset(S);
+    else if (it.ease != null) it.sim.reset(it.eased);
+    it.ease = null;
     // his limbs' capsules where they are now (the bind pose's through the bones' matrices)
     const caps = (this.caps ??= bodyCapsules(fig.flesh?.B?.layers ?? null).map((c) => ({ ...c, bi: fig.skel.bones.findIndex((b) => b.name === c.bone), A: c.a, B: c.b, a: [0, 0, 0], b: [0, 0, 0] })));
     for (const c of caps) {
@@ -903,24 +1060,11 @@ export class ClothRig {
     }
     // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
     const Wd = fig.windLocal ?? FUR_WIND.value;
-    const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0 });
+    // (lying where a ragdoll laid him: the ground under him a floor his cloth spreads on)
+    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : undefined;
+    const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0, floor, press: floor + CLOTH_EASE.press });
     // into the mesh's space (its parent's), its normals
-    const m = it.liveMesh;
-    _inv.copy(m.parent.matrixWorld).invert();
-    const pa = m.geometry.attributes.position;
-    const e = _inv.elements;
-    for (let i = 0; i < D.n; i++) {
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-      pa.array[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
-      pa.array[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
-      pa.array[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-    }
-    pa.needsUpdate = true;
-    m.geometry.computeVertexNormals();
-    m.matrix.identity();
-    m.updateMatrixWorld(true);
-    m.visible = true;
-    it.mesh.visible = false;
+    this.drawLive(it, pos);
     it.simOn = true;
   }
   /** What is drawn now: { mode, garments, live (simulated garments), verts, bare }. */
@@ -1069,5 +1213,7 @@ export function applyClothCuts(fig, e) {
     });
   }
   fig.clothCutGarments = (fig.clothCutGarments ?? 0) + cut;
+  // (his skin no longer cut away under a garment a blade went through: the gash shows him)
+  if (cut) fig.cloth?.coverNow();
   return cut;
 }

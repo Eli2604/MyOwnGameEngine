@@ -7426,6 +7426,8 @@ export class OperatorFigure {
     if (this.flesh) fleshDetail(this, hi);
     if (this.beardMesh) this.beardMesh.visible = hi;
     this.cloth?.carrier();
+    // (his clothes' state for the rung he is on now, not at his next posing: far off that can be frames away, FEAT-262)
+    this.cloth?.update(0);
     return true;
   }
   /**

@@ -550,11 +550,11 @@ costs: [performance: one way of drawing people](../rendering/people-drawn.md#one
 frigate's `crew`, the yard's `yard`), render/cityLife.js (the city's far crowd, counted: `city`), render/submarine.js (her
 crew, counted: `submarine`).
 
-**Pattern clothes far off.** Past the detail distance a figure keeps the garments that make his silhouette
-(operator/clothFigure.js `LOOSE`: robe, dress, coat, cloak, hood, skirt, tabard, apron, smock), baked (no per-frame work),
-over his painted low meshes; the close-fitting ones (shirt, trousers, boots) are what the painted clothes show there and
-are not drawn (each would cost a draw and its shadow's: the gym's 22 people in T-shirts and trousers would cost 300 more
-draws). The bare body is sculpted ahead with the scene's figures when anyone wears patterns (`prefetchAnat`;
+**Pattern clothes far off.** Past the detail distance a figure is the same man (WP-FIT, FEAT-262): his bare body
+at the low sculpt (`loadAnat({ lod: 'low' })`, `fig.A.lo.clothLo`) and every garment he wears, baked (no per-frame work;
+the cloth mode `far`), not the soldier's painted low meshes with the loose garments over them, which changed his
+shape and clothes at the switch (a knight 2.4 cm, a samurai's hakama up to 20 cm; now 0.1 cm mean, test/figureRungs.test.js).
+It costs a draw and a shadow per garment at the figure rung; the crowd rung beyond is unchanged. The bare body is sculpted ahead with the scene's figures when anyone wears patterns (`prefetchAnat`;
 render/enemies.js `anatNeeded`), the garments' program compiled with the figures' (`warmUp`), and the scene is not ready
 until it is in (main.js `figuresStatus`: `people.anat`).
 

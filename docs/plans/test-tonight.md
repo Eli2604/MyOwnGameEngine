@@ -319,3 +319,19 @@ Tests (node, all pass): objectThumbs (9), projectLibrary, focusFrame, editorStag
 - Before the bake (or for an object without a picture file): its tile shows the drawn stand-in, then its picture a
   moment after it comes into view; close and open again: shown at once.
 - 📦 Objects: change an object and Save to the project: its `thumb.webp` is written again, the whole object in it.
+
+## A figure in one piece, the same at every rung (WP-FIT, FEAT-257, FEAT-262)
+
+- Tests: `figureOnePiece`, `figureRungs`, `clothRungs`, `rungSteady`, `clothFigure`.
+- 👥 Groups › the fire team, the sniper team, the pike square, the cohort: walk the camera round each man close up: no
+  toe or heel through his boots, no knee through his trousers, the skin not showing in a seam at the waist or the neck.
+  The rifleman wears clothes (cargo trousers, a smock, boots), not the old painted soldier. Expect still: a forearm
+  showing through a sleeve where it bends (left in FEAT-257), the helmet's rim and the carrier's plates a little in.
+- `?scenario=arena`: walk one fighter from far to near and back: his shape, proportions and clothes do not change at
+  the switches (the knight's tabard, the samurai's hakama stay as they are); a cape in the wind does not snap when he
+  goes out of the near rung (it settles over half a second). Kill one, walk away, come back close: his cloth lies on
+  him, not floating above him, and settles on the ground round him.
+- `?scenario=armoury`: watch the first minute from the default camera and then held still at a few distances: no
+  figure flickers between looks; the soldier-archetype sitters (the miner, the reveller, the riot officer, the climber,
+  the veteran) wear their own clothes and only the kit their file lists, no headset or boots of the soldier's.
+  (Weapons through shields and the staff and gun grips are WP-ARMS'.)
