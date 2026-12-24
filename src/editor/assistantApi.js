@@ -43,6 +43,7 @@ import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
 import { lipSyncMethods } from './assistantLipsync.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { paramSpecs, setParam } from '../objects/fileParams.js';
 import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { stampAirportStation } from '../models/transitRoutes.js';
@@ -508,13 +509,14 @@ export class AssistantApi {
     const e = this.entry(id);
     const n = e.node;
     const M = MODELS[n.type];
-    const p = resolveParams(M ?? { params: {} }, n.params ?? {});
     const params = {};
-    for (const [k, spec] of Object.entries(M?.params ?? {})) {
-      const f = { value: p[k] };
+    // (its model's, then an object from a file its file's: FEAT-227, objects/fileParams.js; file: its role)
+    for (const { key: k, spec, from, role, value } of paramSpecs(n, M, n.type === 'imported' ? getEntry(n.params?.id) : null)) {
+      const f = { value };
       if (spec.label) f.label = spec.label;
       if (spec.options) f.options = spec.options;
       if (spec.min !== undefined) (f.min = spec.min), (f.max = spec.max);
+      if (from === 'file') f.file = role;
       params[k] = f;
     }
     const rec = this.rec(e.id);
@@ -855,7 +857,12 @@ AssistantApi.prototype.plans = {
     for (const [k, v] of Object.entries(a.params ?? {})) {
       const s = M?.params?.[k];
       if (!s) {
-        bad.push(`${k} (no such parameter)`);
+        // (an object from a file: its file's pose and place parameters kept in the scene; a shape one makes a new file, the editor's panel writes it)
+        const E = n.type === 'imported' ? getEntry(n.params?.id) : null;
+        const F = E ? paramSpecs(n, null, E).find((q) => q.key === k) : null;
+        const r = !F ? { error: 'no such parameter' } : F.role === 'shape' ? { error: 'a shape parameter: a new file (the editor’s panel writes it)' } : setParam(n, k, v, null, E);
+        if (r.error) bad.push(r.error === 'no such parameter' ? `${k} (no such parameter)` : `${k}: ${r.error}`);
+        else set.push(`${k} = ${JSON.stringify(r.value)}`);
         continue;
       }
       if (s.options && !s.options.includes(v)) {

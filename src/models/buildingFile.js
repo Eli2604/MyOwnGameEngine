@@ -36,7 +36,7 @@
  *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
  *           furniture files exist: models/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
- *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture);
+ *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: files/furniturePieces.js; buildingFurniture);
  *           or a shape ({ shape: 'box' | 'cylinder' | 'wedge', …, material, color }: sized by the ctx's numbers, laid as
  *           the voxelizer's prims after the rest: src/rig/rigLayout.js layoutShapes; FEAT-235 W2, models/layoutModel.js).
  *           An entry of data only (`main` null, no files: its shapes and pieces are it) is read with no mesh of its own
@@ -64,7 +64,7 @@ import { readGlbMesh } from '../objects/glbRead.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 import { layoutParts, layoutPoints, readParts, layoutHolds, layoutShapes } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
-import { placed as placedPiece } from './furniturePieces.js';
+import { placed as placedPiece } from '../files/furniturePieces.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { PRIM_FILES } from './generatedFiles.js';
 
@@ -429,7 +429,7 @@ const optOf = (v, ctx) => {
 
 /**
  * Its furniture, laid in by its layout's parts { model: 'piece', kind, at, yaw (°), o (its options: "$name" the ctx's),
- * when }: each a piece of models/furniturePieces.js placed as a body (sim/furniture.js), what stands on it with it; in
+ * when }: each a piece of files/furniturePieces.js placed as a body (sim/furniture.js), what stands on it with it; in
  * its maker's frame. [] when it has none.
  */
 export function buildingFurniture(id, ctx = {}) {

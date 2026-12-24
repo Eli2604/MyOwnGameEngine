@@ -372,7 +372,7 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   voxels: dual carriageway, median, sodium lantern masts, a gantry, oncoming cars) and the office
   (56 × 48 m, 0.25 m: `models/officeBlock.js`, a two-storey block with a lab wing, a security room, a server
   room, 37 tempered windows, six cameras and two cabinets, nine guards). The lab's things are furniture
-  bodies (`models/furniturePieces.js`: flasks, beakers, reagent bottles that spill, monitors that crack,
+  bodies (`files/furniturePieces.js`: flasks, beakers, reagent bottles that spill, monitors that crack,
   benches, a chemicals shelf). Finishes are drawn over its voxels (`render/officeDress.js`: facade panels,
   reveals, the roof's membrane and plant room, plaster, ceilings with light panels on the power, floors,
   door frames).

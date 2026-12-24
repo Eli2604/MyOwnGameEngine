@@ -563,6 +563,110 @@
    }
   ]
  },
+ "params": {
+  "gauge": {
+   "value": 26,
+   "min": 10,
+   "max": 40,
+   "step": 0.5,
+   "label": "Rail gauge (m, across the quay)",
+   "role": "shape"
+  },
+  "span": {
+   "value": 16,
+   "min": 8,
+   "max": 30,
+   "step": 0.5,
+   "label": "Legs apart along the quay (m)",
+   "role": "shape"
+  },
+  "height": {
+   "value": 30,
+   "min": 12,
+   "max": 50,
+   "step": 0.5,
+   "label": "Boom height (m)",
+   "role": "shape"
+  },
+  "outreach": {
+   "value": 36,
+   "min": 10,
+   "max": 70,
+   "step": 0.5,
+   "label": "Outreach past the waterside rail (m)",
+   "role": "shape"
+  },
+  "backreach": {
+   "value": 12,
+   "min": 4,
+   "max": 30,
+   "step": 0.5,
+   "label": "Backreach behind the landside rail (m)",
+   "role": "shape"
+  },
+  "liftFloor": {
+   "value": 6,
+   "min": -10,
+   "max": 30,
+   "step": 0.5,
+   "label": "Lowest the spreader goes (m above the quay)",
+   "role": "shape"
+  },
+  "load": {
+   "value": true,
+   "label": "A container on the spreader",
+   "role": "shape"
+  },
+  "color": {
+   "value": "#3d78c2",
+   "color": true,
+   "label": "Colour",
+   "role": "shape"
+  },
+  "boom": {
+   "value": 0,
+   "min": 0,
+   "max": 1.4,
+   "step": 0.01,
+   "label": "Boom raised (rad, to clear the ship)",
+   "role": "pose",
+   "pivot": "boom"
+  },
+  "trolley": {
+   "value": 22,
+   "min": -20,
+   "max": 70,
+   "step": 0.5,
+   "label": "Trolley position (m past the waterside rail)",
+   "role": "pose",
+   "slide": [
+    0,
+    0,
+    1
+   ],
+   "pieces": [
+    "Trolley",
+    "Spreader"
+   ]
+  },
+  "lift": {
+   "value": 0.55,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Spreader height (0 low … 1 at the boom)",
+   "role": "pose",
+   "slide": [
+    0,
+    1,
+    0
+   ],
+   "per": "=$height - 4 - $liftFloor",
+   "pieces": [
+    "Spreader"
+   ]
+  }
+ },
  "kind": "thing",
  "motion": {
   "model": "creature",

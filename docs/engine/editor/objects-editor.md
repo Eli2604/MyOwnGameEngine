@@ -127,6 +127,31 @@ and the places and big things whose models laid prims (the catacombs, the castle
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel), which also lists what is
 not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files).
 
+### A file's parameters
+
+An object file may keep the parameters it was made with (FEAT-227; the user's decision of 2026-12-19: geometry from
+parameters is computed once, by the editor or a maker, and stored as an object file that keeps their values): its entry's
+`params`, `{ <name>: { value, min, max, step, label, options, color, role } }`. `objects/fileParams.js` reads them for the
+editor's panel (a placed 📦 object's properties: the folder **Its file’s parameters**, `editor/fileParamsPanel.js`) and
+the assistant (`describe` lists them with their role, `setParams` sets the pose and place ones); an object made in code
+keeps its `MODELS[type].params`. A parameter's `role`:
+
+- **shape**: its value is the file's; a new value is a new file (`shapeFile`: the entry with that value, its own id, the same
+  values the same id, `design: { from: 'params', of, params }`), written to this browser's library and the project, the
+  placement naming it. Only a file laid from its parameters (a layout's "=…") changes there; a mesh its maker made
+  (tools/authoring) shows the value greyed: its maker makes the new file.
+- **pose**: moves its pieces (`posePieces` → a matrix per piece): `slide: [x, y, z]` (`per` metres a unit, a number or
+  "=…" of the file's values) or `pivot: '<rig pivot>'` (turned about the entry's `rig.pivots` one, its parts) or
+  `turn: { at, axis }`, `pieces` the ones it moves; listed outer to inner. Its value is the placement's,
+  `node.params.fileParams` in the scene.
+- **place**: the placement's (a seed, a layout file's size laid where it stands: the bronze brazier's); the default
+  for a file with a layout, else shape.
+
+The ship-to-shore crane (`machines/harbour/sts-crane`) has its maker's parameters: gauge, span, height, outreach,
+backreach, the spreader's lowest height, its load and colour (shape), and the boom raised about its hinge, the trolley
+along the boom and the spreader on its ropes (pose). Left: the placed object's drawing (`render/statue.js`) does not move
+its pieces by the pose yet.
+
 ## Creatures as objects
 
 File › **Open…** › *yours* (and the picker's **🐾 Creatures: dogs, animals, a human…**) lists, after your objects
