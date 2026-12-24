@@ -324,7 +324,9 @@ test('the service’s vehicles drawn from the library: the bus and the train by 
   assert.deepEqual(Object.keys(TRANSIT_LOOKS).sort(), Object.keys(VEHICLE_KINDS).sort(), 'a look for every kind');
   assert.equal(TRANSIT_LOOKS.bus, 'bus');
   assert.equal(TRANSIT_LOOKS.train, 'train');
-  assert.equal(TRANSIT_LOOKS.ferry, 'plain', 'no ferry in the library yet');
+  assert.equal(TRANSIT_LOOKS.ferry, 'ferry', 'the library’s ferry (WP-TR2)');
+  assert.equal(TRANSIT_LOOKS.tram, 'tram');
+  assert.equal(TRANSIT_LOOKS.ship, 'plain', 'no ship of the service’s in the library yet');
   assert.equal(trainCars('train'), 3);
   assert.equal(trainCars('metro'), 4);
 });

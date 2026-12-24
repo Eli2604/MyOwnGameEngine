@@ -3,6 +3,7 @@ import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
 import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
+import { timetableBus, busTimetableOf } from '../transport/routes/cityBus.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from '../transport/routes/traffic.js';
 import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
 import { toggleDoor } from '../../sim/doors.js';
@@ -325,7 +326,10 @@ function populate(city) {
   }
   if (o.buses && S.edges.length > 8) {
     const b1 = addBus(city, 0);
-    if (b1 && S.nodes.length > 12) addBus(city, Math.floor(S.nodes.length / 2));
+    const b2 = b1 && S.nodes.length > 12 ? addBus(city, Math.floor(S.nodes.length / 2)) : null;
+    // (a timetable from the scene: `buses: { every, first, last }` (the Port city's: hourly), WP-TR2: cityBus.js)
+    const tt = busTimetableOf(o.buses);
+    if (tt) for (const b of [b1, b2]) if (b) timetableBus(b, tt);
   }
   // their stops (the residents ride them: byBus)
   city.busStops = city.cars.filter((c) => c.kind === 'bus' && c.stops).flatMap((c) => c.stops);
@@ -804,7 +808,7 @@ function byBus(city, r, from, to, dist) {
       if (db > BUS.reach || db + da > dist) continue;
       const ride = (((B.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen;
       if (ride > dist * 2.5 + 150) continue;
-      const tt = ((da + db) * 1.25) / r.speed + Math.max(0, busEta(c, A) - (da * 1.25) / r.speed) + ride / BUS.ride + 20 * c.stops.filter((q) => q !== A && (((q.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen < ride).length;
+      const tt = ((da + db) * 1.25) / r.speed + Math.max(0, busEta(c, A, city.t) - (da * 1.25) / r.speed) + ride / BUS.ride + 20 * c.stops.filter((q) => q !== A && (((q.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen < ride).length;
       if (tt < bt) {
         bt = tt;
         best = { A, B };

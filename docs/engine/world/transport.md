@@ -11,7 +11,9 @@ code; a bus, a tram or a metro on a drawn route runs on the service itself.
 Code (no three.js, no DOM): `src/world/transport/routes/routes.js` (the route record, its stops, geometry along it, snapping),
 `src/world/transport/routes/schedule.js` (lines and schedules), `src/world/transport/routes/service.js` (the runtime),
 `src/world/transport/routes/routing.js` (what the routing pane and the assistant read: the network, timetables, the
-time–distance graph, the preview of a time of day, departure boards, live counts; RT4).
+time–distance graph, the preview of a time of day, departure boards, live counts; RT4),
+`src/world/transport/routes/network.js` (the way over the route network between two routes), `ferryVoyages.js` (a ferry
+line sailed by the voyages' boats) and `boards.js` (departure boards as signs) (WP-TR2).
 
 ## The route record
 
@@ -74,7 +76,11 @@ rail route's stations are drawn by `render/routeProps.js` (a bus shelter, a stat
 ## Lines and schedules
 
 A **line** (`world/transport/routes/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
-with it and undone and redone with it; an old scene has none.
+with it and undone and redone with it; an old scene has none. **The first day by the calendar** (WP-TR2): with no
+`firstWeekday` of its own (null) a scene's weekdays and weekends are the calendar's for the world's year (the sky's
+`year`: `calendarFirstWeekday(year)`, 1 January 2026 a Thursday; `firstWeekdayOf(T, year)`), in the service, the
+routing pane's table and preview, the assistant's boards and a ferry voyage's timetable; a number 0 (Monday) … 6 is
+the scene's own.
 
 ```js
 { id, name, mode,                          // rail | road | sea | air
@@ -83,7 +89,7 @@ with it and undone and redone with it; an old scene has none.
   pattern,                                 // 'there-and-back' (from both ends at the times), 'loop', 'one-way'
   schedules: [                             // its departures from its first station (and its last, there-and-back)
     { days, every, first, last },          // every `every` minutes from first to last ('hh:mm', '24:30' past midnight)
-    { days, times: ['hh:mm', …] } ],       // or a list; days: daily | weekday | weekend (firstWeekday: the year's first day)
+    { days, times: ['hh:mm', …] } ],       // or a list; days: daily | weekday | weekend (by the calendar, above)
   fleet,                                   // its vehicles (0: as many as the timetable needs)
   demand }                                 // passengers an hour arriving at each station (0: none)
 ```
@@ -102,7 +108,7 @@ at its time; one in late leaves as soon as its least dwell is over.
 the year's first midnight), `stepService(svc, dt)`. For each day it lays out the trips of each line (a there-and-back
 line: from both ends at each scheduled time); a trip is given a vehicle of its line standing at its first station, or a
 new one (up to its fleet); the vehicle runs each leg along the route between the two stations' places (a loop route:
-on round; stations on two routes: straight from one to the other), speeding up and braking at its mode's rates, stands
+on round; stations on two routes: along the routes that join them, below), speeding up and braking at its mode's rates, stands
 its dwell at each station and leaves at its time; late, it runs up to 12 % faster until it is back on time. Each
 leg's scheduled run is its time at cruise with the time to speed up and slow down, plus 6 % recovery, rounded up to the
 half minute. Passengers arrive at each station (the line's `demand`), each for another station of the line, board the
@@ -112,15 +118,24 @@ next vehicle going their way while it has room and leave it at theirs.
   `boardAt(svc, stationId)`: a departure board (line, time, expected, destination); `holdVehicle(svc, id, s)`: a
   vehicle stopped where it is (a red signal, a blocked road); `svc.log`: departures and arrivals with how late;
   `svc.stats`: trips, boarded, alighted, wait, greatest load, greatest lateness.
+- **The way between two routes** (WP-TR2, `network.js`): a leg between stations on two routes runs over the network of
+  the line's mode (a tram also the rail routes): the routes joined where their lines cross (a junction on each, a link of
+  no length) and where a route's end lies within 12 m of another's line (a road drawn up to another: linked by the
+  gap); Dijkstra from the first station along its route to a junction, on through the network, along the last route to
+  the station (`routeNetwork(routes, { mode })`, `networkWay(net, a, b)`). Routes that never meet: straight across, as
+  before. The leg's length (and so its scheduled run) is the way's.
 - **In Play**: `models/voxelizer.js` gives a world whose scene has lines its `world.transit` (its routes in the world's
   frame: `models/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
   at most ten minutes a step, begun again when the clock is set back, or when the routing pane's preview was showing);
   `render/transit.js` draws each vehicle on the ground, on the sea or at an air route's height, from the library where
-  its kind has an object (`TRANSIT_LOOKS`): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
+  its kind has an object (`TRANSIT_LOOKS`; a ferry line the voyages' boats run is theirs, below): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
   `render/carBodies.js`, instanced, its paint the line's colour, scaled to the kind's size); a train or a metro is the
   Port city railway's unit (`render/railTrain.js buildTrain`, 3 or 4 cars by the kind's length, each car on the line
-  behind the one before, round the curves); a tram, a ferry, a boat, a ship, a plane and a helicopter (no library
-  object yet), and any kind while its files are read, are a plain body of the kind's length in the line's colour.
+  behind the one before, round the curves); a tram is three sections of the library's tram (`vehicles/rail/tram`), each on
+  the line behind the one before; a ferry the library's ferry (`ships/ships/ferry`), its keel its draught under the sea
+  (WP-TR2: their numbers in `public/examples/rigs/transit.rig.json`, rigs `tram` and `ferry`; the objects made by
+  `tools/authoring/makeTransitFiles.mjs`, own geometry); a boat, a ship, a plane and a helicopter (no library object
+  yet), and any kind while its files are read, are a plain body of the kind's length in the line's colour.
 
 ### Its users: the railway, the voyages, the city's bus
 
@@ -128,12 +143,28 @@ next vehicle going their way while it has room and leave it at theirs.
   (`rail/timetable.js RAIL_SCHEDULES`: the same departures and slots as before), its slots `depAt` and `slotAt` this
   model's, and a unit in at a terminus leaves by `keepToTime`. Its own route, signals, dynamics and riders stay its own.
 - **The boats' voyages** ([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)): a voyage may carry a
-  `timetable` (`{ schedules, firstWeekday }`): a ferry leaves its first stop at its times by the clock and keeps to
-  them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's `stay` its dwell. A voyage with
-  none goes round as before. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
+  `timetable` (`{ schedules, firstWeekday, ends, group }`): a ferry leaves its first stop (or each of its `ends`) at its
+  times by the clock and keeps to them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's
+  `stay` its dwell. A voyage with none goes round as before.
+- **A ferry line sailed by the voyages' boats** (WP-TR2, `ferryVoyages.js`): in a world built from a scene (not a
+  world of places, whose voyages are its file's), each line of mode `sea` with departures is given boats of the voyages
+  (`models/voxelizer.js` puts their specs in `world.voyageSpecs`, `world.transit.voyageLines` names the lines): its stops
+  the line's stations where they stand on their routes (a port or pier a pier, a landing stage a stage, a beach, an
+  anchorage), its way the drawn sea route they are on (there and back, or round on a loop line), else the sea planner's;
+  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `models/rowBoat.js`); its timetable the line's, kept
+  at both ends of a there-and-back line, each boat leaving the end it is at at the next time no other boat of the line
+  has taken there. A there-and-back line has two boats, one at each end (its `fleet` if given), a loop or one-way line
+  one. The service lays the line's trips out for the boards, runs no vehicle of its own on it (`makeService({
+  voyageLines })`) and shows the voyages' boats in their place (`svc.voyageBoats`: `serviceVehicles` with `voyage`
+  set; `render/voyages.js` draws them). The routing pane's preview in the editor (no voyages there) runs the line on the
+  service's arithmetic, drawn as the library ferry. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
   cruise.)
-- **The city's bus** (`world/transport/routes/traffic.js`): `world/transport/routes/cityBus.js timetableBus(c, { every, t0 })` gives a bus
-  departures from each of its stops; at a stop it keeps to them by `keepToTime` (with none, its 20 s as before).
+- **The city's bus** (`world/transport/routes/traffic.js`): `world/transport/routes/cityBus.js timetableBus(c, { every, t0,
+  first, last })` gives a bus departures from each of its stops (its first and last of a day: none at night); at a stop it
+  keeps to them by `keepToTime` (with none, its 20 s as before). A city's scene data sets it (WP-TR2): `city.buses: {
+  every, first, last }` (`busTimetableOf`; `true` as before: no timetable); **the Port city's buses run hourly**, 06:00 to
+  23:00 from each bus's first stop (public/examples/scenes/portCity: `zones.city.city.buses`, `zones.city2.city.buses`).
+  A resident's choice of the bus counts the wait for its next departure (`busEta(c, st, t)`, `nextBusAt`).
 
 ## The routing pane
 
@@ -176,6 +207,14 @@ expected time is the service's (`boardAt`) or later by how far behind its timeta
 at a signal shows late before it comes in). `stationBoards(svc, t, n)` gives every station's board with its place
 (`{ station, name, kind, x, z, heading, rows }`, the world's frame): the data for a sign in the world (a station's
 display, a bus stop's board). The routing pane shows a picked station's board, live in Play.
+
+**Signs in the world** (WP-TR2, `boards.js`, drawn by `render/transit.js`): while a service runs (Play, or the pane's
+preview) each station but an airport gets the library's departure board (`props/signs/departure-board`: two posts, a
+housing, a screen each side) beside its route, `setback` m out on the side its stop stands (a sea route's twice as far,
+on the quay; past the route's half width) and `along` m on, its screens facing across the route (`boardPlaces`). Every
+`refresh` s its screens are drawn again from `stationBoards`: the station's name and the clock, then its next `rows`
+departures (time, line, where to, on time / +n min in red) (`boardText`, `paintBoard`, a canvas each side). Its numbers
+are the rig `departureBoard` of `transit.rig.json`.
 
 ## The assistant's tools
 
@@ -279,6 +318,10 @@ a road, a railway, an air and a sea route with stations, making lines, its error
 `test/transportService.test.js` (schedules and day kinds, the railway's timetable as a schedule, a bus every 10 minutes
 in its slots, a late bus recovering, a train and a ferry by the same code, passengers, the scene's lines saved and
 loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable);
+`test/transportServices.test.js` (WP-TR2: the first day by the calendar, the way over the network between two roads
+that cross, a road drawn up to another, two that never meet and round a loop; the city's bus hourly from the Port
+city's file; a ferry line's two boats leaving their ends on the hour off stage, no slot taken twice; the service with a
+voyage-run line; the boards' places and text; the tram, the ferry and the board from the library and the rig file);
 `test/airports.test.js` (the local model's helpers, an airport's layout, a flight A → B through all its phases, a
 helicopter, the runway's bookings, a timetabled flight on time to a free gate with its passengers, two flights on one
 runway kept apart, a late landing going around or holding, an airport and an air line saved and loaded, the airfield
@@ -286,11 +329,16 @@ example run).
 
 ## Limits
 
-- Between stations on two different routes a vehicle goes straight from one to the other: the way over the route
-  network between them is still to do. Vehicles of the service do not see each other (no queue behind a bus at a stop, no
+- Between stations on two routes that never meet (no crossing, no end within 12 m of the other) a vehicle still goes
+  straight across. A junction is a point: no turning radius, no lights or give-way for the service's vehicles. Vehicles
+  of the service do not see each other (no queue behind a bus at a stop, no
   block signals): the railway's own trains keep theirs.
-- No tram and no ferry in the library: those kinds are drawn as plain bodies. The boards are data; no sign in the world
-  draws them yet. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).
+- A ferry line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js` boats are 7 m at most): the
+  40 m library ferry is what the service draws when it runs the line itself (the editor's preview, a world of places).
+  The voyages carry no passengers of the line (the service's demand is not boarded on them) and the boards show their
+  scheduled times (not a late boat's expected one). A one-way ferry line sails back to its first station through its
+  stops. A tram's sections are drawn on the leg's line; standing, straight back. The boards are drawn near and far (no
+  distance cut) and only while a service runs. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).
 - Airports (WP-RT5): one runway in a layout laid out by parameters (a layout of its own may have more); both ends of
   it used, the end chosen by the flight's way (no wind). The aircraft on the taxiways do not see each other (only the
   runway and the gates are taken one at a time). A runway shorter than an aircraft's take-off roll is not refused: it

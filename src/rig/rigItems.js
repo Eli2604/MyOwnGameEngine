@@ -101,7 +101,7 @@ const FILE_GROUP = {
   kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',
   'palm-tree': 'Plants', human: 'People',
 };
-const RIG_GROUP = { 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
+const RIG_GROUP = { 'transit#tram': 'Vehicles', 'transit#ferry': 'Ships & boats', 'transit#departureBoard': 'Machines & props', 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
 export const OTHER_RIGS = 'Other rigs';
 /** The group a rig is listed in (by what it is). */
 export const rigGroupOf = (R) => RIG_GROUP[`${R.file}#${R.id}`] ?? FILE_GROUP[R.file] ?? OTHER_RIGS;

@@ -23,6 +23,7 @@ import { swarmsToWorld } from './swarmPaint.js';
 import { linkPlaces } from '../ai/placeAreas.js';
 import { followPaths } from './pathStructures.js';
 import { transitOf } from './transitRoutes.js';
+import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -378,6 +379,15 @@ export function buildScene(scene) {
   linkPlaces(world);
   // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
+  // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
+  // world of places, whose voyages are its file's: scene.voyages)
+  if (world.transit && !scene.voyages?.length) {
+    const F = ferryVoyages(world.transit);
+    if (F.specs.length) {
+      world.transit.voyageLines = F.lines;
+      (world.voyageSpecs ??= []).push(...F.specs);
+    }
+  }
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };

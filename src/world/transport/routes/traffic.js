@@ -5,7 +5,7 @@ import { routePathEdges } from '../../../models/routeNet.js';
 import { surfaceGrip } from '../../../sim/groundContact.js';
 import { windHeading } from '../../../sim/wind.js';
 // (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/routes/cityBus.js)
-import { busDue, BUS_DWELL } from './cityBus.js';
+import { busDue, nextBusAt, BUS_DWELL } from './cityBus.js';
 import { keepToTime } from './schedule.js';
 // (the road traffic's model: the far cars as flow, MOBIL near; its numbers the rules file's: WP-TRAFFIC2)
 import { farSpeed, queueOf } from './flow.js';
@@ -806,11 +806,16 @@ export function addBus(city, n0 = 0) {
 export function busAt(c) {
   return (c.loopCum?.[c.loopI] ?? 0) + Math.max(0, c.s);
 }
-/** Seconds until bus c is at its stop st (round its loop at ~6 m/s, 20 s at each stop between). */
-export function busEta(c, st) {
+/**
+ * Seconds until bus c is at its stop st (round its loop at ~6 m/s, 20 s at each stop between); a bus on a timetable not
+ * before its next scheduled departure from there less its dwell (t: the city's clock; WP-TR2: an hourly bus waits).
+ */
+export function busEta(c, st, t = null) {
   const d = (((st.at - busAt(c)) % c.loopLen) + c.loopLen) % c.loopLen;
   const between = c.stops.filter((q) => q !== st && (((q.at - busAt(c)) % c.loopLen) + c.loopLen) % c.loopLen < d).length;
-  return d / 6 + between * 20;
+  const run = d / 6 + between * 20;
+  const due = t == null ? null : nextBusAt(c, st, t + run);
+  return due == null ? run : Math.max(run, due - BUS_DWELL - t);
 }
 /** Is bus c standing at its stop st now (its doors open)? */
 export const busAtStop = (c, st) => c.state === 'stop' && c.stopAt === st;

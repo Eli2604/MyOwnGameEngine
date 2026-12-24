@@ -7,10 +7,11 @@
  *                                           there), lines (their stations' names, vehicle, timetable in words)
  *   lineTable(routes, transport, lineId, o) a line's timetable for one day: its stations with their distance along it,
  *                                           and each direction's trips, each station's arrival and departure (s)
- *                                           o: { day (the day's index: its midnight day × 86400), dayKind }
+ *                                           o: { day (the day's index: its midnight day × 86400), dayKind, year (the
+ *                                           world's: its first weekday by the calendar unless the scene sets one) }
  *   timeDistance(table)                     the time–distance graph's series: [{ trip, dir, points: [[t, d], …] }]
  *   graphPaths(td, { w, h, t0, t1 })        the graph drawn in a box: SVG paths a trip, the stations' rows, the hours
- *   previewService(routes, transport, t)    a service run up to clock t (what is on the way then: its vehicles placed)
+ *   previewService(routes, transport, t, year)   a service run up to clock t (what is on the way then: its vehicles placed)
  *   departures(svc, station, t, n)          a station's departure board: [{ line, to, time, expected, delay, vehicle }]
  *   stationBoards(svc, t, n)                every station's board with its place (a sign in the world reads it)
  *   liveCounts(svc, window)                 vehicles (running, at a station), on-time share and average delay of the
@@ -22,7 +23,7 @@
  * Times are clock seconds (since the year's first midnight); clock text by schedule.js hhmm.
  */
 import { stationsOf, routeStops, polyline, pointAt, MODE_OF_KIND, TRANSPORT_MODES, STOP_KINDS, VEHICLE_KINDS } from './routes.js';
-import { normalizeSceneTransport, dayKindOf, hhmm, DAY } from './schedule.js';
+import { normalizeSceneTransport, dayKindOf, firstWeekdayOf, hhmm, DAY } from './schedule.js';
 import { makeService, stepService, boardAt, SERVICE } from './service.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -82,10 +83,12 @@ export function lineTable(routes = [], transport = {}, lineId, o = {}) {
   const T = normalizeSceneTransport(transport);
   const line = T.lines.find((l) => l.id === lineId || l.name === lineId);
   if (!line) return null;
-  const day = Number.isFinite(+o.day) && o.day !== null && o.day !== '' ? Math.max(0, Math.floor(+o.day)) : dayOfKind(o.dayKind, T.firstWeekday);
-  const svc = makeService({ routes, transport: { ...T, lines: [line] }, t: day * DAY });
+  // (the year's first weekday: the scene's, else the calendar's for o.year, WP-TR2)
+  const fw = firstWeekdayOf(T, o.year);
+  const day = Number.isFinite(+o.day) && o.day !== null && o.day !== '' ? Math.max(0, Math.floor(+o.day)) : dayOfKind(o.dayKind, fw);
+  const svc = makeService({ routes, transport: { ...T, lines: [line] }, t: day * DAY, year: o.year });
   const L = svc.lines[0];
-  const out = { line: line.name, id: line.id, day, dayKind: dayKindOf(day * DAY + 1, T.firstWeekday), length: 0, stations: [], dirs: [], errors: svc.errors.slice() };
+  const out = { line: line.name, id: line.id, day, dayKind: dayKindOf(day * DAY + 1, fw), length: 0, stations: [], dirs: [], errors: svc.errors.slice() };
   if (!L) return out;
   // (the distance along the line of each station, its first direction's legs)
   const d = [0];
@@ -130,12 +133,12 @@ export function timeDistance(table) {
  * A service run up to clock t from far enough before it that every vehicle on the way at t is (its longest trip and
  * half an hour, at most four hours): the preview of a time of day. → svc (svc.preview true).
  */
-export function previewService(routes = [], transport = {}, t = 8 * 3600) {
+export function previewService(routes = [], transport = {}, t = 8 * 3600, year = 2026) {
   let longest = 0;
-  const probe = makeService({ routes, transport, t: Math.floor(t / DAY) * DAY });
+  const probe = makeService({ routes, transport, t: Math.floor(t / DAY) * DAY, year });
   for (const L of probe.lines) for (const legs of L.legs) longest = Math.max(longest, legs.reduce((s, g) => s + g.run, 0) + L.st.reduce((s, q) => s + q.dwell, 0));
   const back = Math.min(4 * 3600, longest + 1800);
-  const svc = makeService({ routes, transport, t: Math.max(0, t - back) });
+  const svc = makeService({ routes, transport, t: Math.max(0, t - back), year });
   stepService(svc, t - svc.t);
   svc.preview = true;
   return svc;

@@ -159,13 +159,13 @@ test('the scene’s lines: kept clean, saved and loaded as they were; an old sce
   assert.deepEqual(T.lines[1].stops, [{ station: 'stop-3', dwell: 40 }, { station: 'stop-0' }]);
   const back = normalizeSceneTransport(JSON.parse(JSON.stringify(T)));
   assert.deepEqual(back, T, 'saved and loaded: the same');
-  assert.deepEqual(normalizeSceneTransport(undefined), { lines: [], firstWeekday: 0 });
+  assert.deepEqual(normalizeSceneTransport(undefined), { lines: [], firstWeekday: null }, 'no first weekday of its own: the calendar’s');
   const svc = makeService({ routes: [busRoute()], transport: { lines: [{ name: 'Ghost', stops: ['stop-0', 'nowhere'], schedules: [{ times: ['08:00'] }] }] } });
   assert.equal(svc.lines.length, 0);
   assert.ok(svc.errors.some((e) => /nowhere/.test(e)));
   stepService(svc, 60);
   // a weekend-only line runs on a Saturday, not on a Monday
-  const wk = { lines: [bus10({ schedules: [{ days: 'weekend', times: ['08:00'] }], pattern: 'one-way' })] };
+  const wk = { lines: [bus10({ schedules: [{ days: 'weekend', times: ['08:00'] }], pattern: 'one-way' })], firstWeekday: 0 };
   const mon = makeService({ routes: [busRoute()], transport: wk, t: 7.9 * H });
   stepService(mon, 30 * 60);
   assert.equal(mon.log.length, 0);
