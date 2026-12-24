@@ -172,7 +172,18 @@ The same hull and physics, driven differently (`sim/boats.js`, the model's *kind
 - **Canoe**: paddled, a stroke on the side that turns it.
 
 Drawn: the sail cambered as it fills and flogging as it luffs, the boom swinging, the outboard turning with
-the tiller (tilted up when off), its wash; the paddle; the oars.
+the tiller (tilted up when off), its wash; the paddle; the oars. The hull (`render/rowBoatMesh.js`
+`hullShellGeometry`) is the shape it floats by, drawn once outside and once inside; the stripe and the rubbing
+strake are a band down each side (FEAT-276: they were one sheet across the boat).
+
+**Their library objects** (`ships/boats/rowboat`, `motorboat`, `sailing-dinghy`, `canoe`; FEAT-276) are made
+from this very boat by `tools/authoring/makeBoatFiles.mjs` (its numbers in `tools/authoring/boatFiles.json`):
+each kind's preset built by `buildRowBoatMesh`, its hull a closed solid (`closedHullGeometry`: the planking
+outside and its inside the hull material's thickness in, the gunwale's top, the transom), its stripe, strake,
+floorboards, thwarts, rowlocks and its own fittings each a piece in the world's materials (the motor boat also a
+small cuddy cabin and windscreen), its levels of detail the same at fewer stations. `test/boatHulls.test.js`
+holds each hull one closed piece of its model's length, beam and depth. (Before, they were baked by a builder
+that drew each station's section as a flat sheet: a dozen loose slivers, no hull.)
 
 ### Boat sounds (audio/boatSound.js, audio/boatVoices.js)
 

@@ -358,3 +358,20 @@ riggedObjects, rigWorkbenchItems, agentPresetsMoved, srcLayout, rigTuningMoved, 
 - **😀 Face…** opens the sculpt mode on the Face tab: Skin and age at the top; change his skin to dark and his age to
   0.8: shown on him at once, and kept when the Rig is opened again. **✂ Groom…**: Hair colour beside the hairstyle and
   beard; a new colour shown on his hair and kept.
+
+## The small boats' hulls in the library (WP-HULLS, FEAT-276)
+
+Tests (node, all pass): boatHulls (5), boatKinds, inspectVehicles, rigCore, shipLooks, libraryThumbs, srcLayout,
+rigTuningMoved. First rebake their pictures (`node scripts/objectThumbs.mjs --only ships/boats/rowboat,ships/boats/motorboat,ships/boats/sailing-dinghy,ships/boats/canoe`).
+
+- 📦 Objects, open the Rowing boat, the Motor boat, the Sailing dinghy and the Canoe: each a whole smooth hull (red
+  wooden rowing boat, grey aluminium motor boat, white dinghy, green canoe), its stripe and strake along the sides,
+  floorboards and thwarts inside, no saw-toothed slivers; seen from below and from the stern closed (the transom; the
+  canoe pointed both ends). The motor boat's outboard on the transom and a small cabin with its windscreen forward;
+  the dinghy's mast, boom and sail, its tiller; the rowing boat's oars along the thwarts; the canoe's paddle across.
+- Zoom out on each: the far levels still a whole hull (no holes, no slivers).
+- The Rig › Vehicles › Row boat (and Boat): the boat drawn whole. In the island or the harbour scene, a rowing boat,
+  a motor boat, a dinghy and a canoe on the water: no pale sheet across the boat at the gunwale (the stripe and the
+  strake now a band down each side), the inside of the hull visible from above.
+- Their pivots in the Objects editor's rig: the oars, the outboard, the sail (with the boom) and the tiller, the
+  paddle each turns its piece about the right place.
