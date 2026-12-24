@@ -281,7 +281,8 @@
  "layout": {
   "points": {
    "deck40": {
-    "p": [
+    "type": "mount",
+    "at": [
      0,
      1.35,
      0
@@ -289,7 +290,8 @@
     "note": "a 40 ft box’s middle on its deck"
    },
    "deck20a": {
-    "p": [
+    "type": "mount",
+    "at": [
      -3.53,
      1.35,
      0
@@ -297,7 +299,8 @@
     "note": "the first 20 ft box"
    },
    "deck20b": {
-    "p": [
+    "type": "mount",
+    "at": [
      3.73,
      1.35,
      0

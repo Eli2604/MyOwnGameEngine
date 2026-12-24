@@ -85,12 +85,12 @@ B['ships/ships/container-ship'] = () => {
   for (const [k, x] of S.bays.entries()) {
     b.box('Hatches', [x - 0.3, D, -Bm + 1], [x + FT40 + 0.3, D + 0.8, Bm - 1]);
     for (const xe of [x - 0.25, x + FT40 + 0.05]) for (const z of zs) b.box('Guides', [xe, D + 0.8, z - 0.1], [xe + 0.2, top, z + 0.1]);
-    points[`bay${k + 1}`] = { p: [r2(x + FT40 / 2), r2(S.floor), 0], note: `bay ${k + 1}: the middle of its first tier's floor` };
+    points[`bay${k + 1}`] = { type: 'mount', at: [r2(x + FT40 / 2), r2(S.floor), 0], note: `bay ${k + 1}: the middle of its first tier's floor` };
   }
   // her bollards on deck (fore and aft, each side) where her lines go to the quay
   for (const x of [L - bow - 4, L - bow - 10, -L + 4, -L + 10]) for (const s of [-1, 1]) b.cylinder('Guides', [x, D, s * (Bm - 0.8)], [x, D + 0.8, s * (Bm - 0.8)], 0.3, 0.3, 10);
-  points.keel = { p: [0, 0, 0], note: 'amidships on her keel: her origin' };
-  points.gangway = { p: [-L + 24, D, -Bm], note: 'the gangway’s head at her port side (to the quay)' };
+  points.keel = { type: 'mount', at: [0, 0, 0], note: 'amidships on her keel: her origin' };
+  points.gangway = { type: 'door', at: [-L + 24, D, -Bm], note: 'the gangway’s head at her port side (to the quay)' };
   return {
     b, kg: 18000000, hp: 2000000, zones: 6, kind: 'vehicle', category: 'Vehicles', physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0.3 }, levels: true,
     layout: { points },
@@ -114,7 +114,7 @@ B['vehicles/rail/container-wagon'] = () => {
   for (const s of [-1, 1]) b.box('Bogies', [s > 0 ? x0 + W : x0 - 0.4, 0.9, -0.9], [s > 0 ? x0 + W + 0.4 : x0, 1.15, 0.9]);
   return {
     b, kg: 22000, hp: 8000, zones: 2, kind: 'vehicle', category: 'Vehicles', levels: true,
-    layout: { points: { deck40: { p: [0, 1.35, 0], note: 'a 40 ft box’s middle on its deck' }, deck20a: { p: [r2(-3.53), 1.35, 0], note: 'the first 20 ft box' }, deck20b: { p: [r2(3.73), 1.35, 0], note: 'the second 20 ft box' } } },
+    layout: { points: { deck40: { type: 'mount', at: [0, 1.35, 0], note: 'a 40 ft box’s middle on its deck' }, deck20a: { type: 'mount', at: [r2(-3.53), 1.35, 0], note: 'the first 20 ft box' }, deck20b: { type: 'mount', at: [r2(3.73), 1.35, 0], note: 'the second 20 ft box' } } },
     name: 'Container wagon (flat)', tags: ['rail', 'wagon', 'container', 'freight', 'port'],
     notes: 'A flat container wagon (14.5 m, its deck 1.35 m over the rail), its file its source (tools/authoring/makePortFiles.mjs, own geometry): its frame and deck (Frame), its two bogies, wheels and buffers (Bogies). A 40 ft box or two 20 ft stand on it as the container objects (props/containers/container-40, -20) at its named points. Frame: x along it from its middle, y up from the rail.',
   };
@@ -156,7 +156,7 @@ B['props/lights/yard-light-mast'] = () => {
   for (const [x, z] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) b.box('Lamps', [x - 0.5, H - 1.2, z - 0.5], [x + 0.5, H - 0.4, z + 0.5]);
   return {
     b, kg: 4000, hp: 3000, zones: 1, kind: 'thing', category: 'Props', levels: true,
-    layout: { points: { lamps: { p: [0, H - 0.8, 0], note: 'the floodlights’ middle' } } },
+    layout: { points: { lamps: { type: 'light', at: [0, H - 0.8, 0], note: 'the floodlights’ middle' } } },
     name: 'Light mast (yard)', tags: ['light', 'mast', 'port', 'yard', 'prop'],
     notes: 'A container terminal yard’s light mast (28 m), its file its source (tools/authoring/makePortFiles.mjs, own geometry): the tapering pole (Mast), its head (Head), four floodlights (Lamps). Placed in the Port city’s harbour in place of the voxel model of models/port.js lightMast.',
   };

@@ -422,7 +422,8 @@
  "layout": {
   "points": {
    "lamps": {
-    "p": [
+    "type": "light",
+    "at": [
      0,
      27.2,
      0
