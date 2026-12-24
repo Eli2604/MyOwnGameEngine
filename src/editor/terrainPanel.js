@@ -12,7 +12,7 @@
  */
 import { VEG_KEYS, FORESTS } from '../models/vegetation.js';
 import * as THREE from 'three';
-import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt } from '../models/terrain.js';
+import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt, PLACE_AREA } from '../models/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
 import { rotationMatrix } from '../models/composite.js';
 import { norm360 } from './gizmoPose.js';
@@ -40,8 +40,8 @@ const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);
 
 
-/** A place for agents (a home, a patrol area): changes nothing of the ground. */
-export const PLACE_PRESET = { name: 'Place', shape: 'polygon', width: 16, depth: 16, height: 0, slope: 0, noise: 0, surface: 'keep', points: [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]] };
+/** A place for agents (a home, a patrol area): changes nothing of the ground (models/terrain.js PLACE_AREA). */
+export const PLACE_PRESET = PLACE_AREA;
 
 /** New areas from the panel's buttons (centred where the view looks). */
 const PRESETS = {

@@ -130,6 +130,8 @@ export const resolveArea = (a) => ({ ...AREA_DEFAULTS, ...a });
  * area, ai/placeAreas.js, FEAT-232). An older area has none: it is named by its name.
  */
 export const newAreaId = () => `area-${Math.random().toString(36).slice(2, 8)}`;
+/** A place for agents (a home, a patrol area): changes nothing of the ground (the Areas tool's + Place, ai/placeConvert.js). */
+export const PLACE_AREA = { name: 'Place', shape: 'polygon', width: 16, depth: 16, height: 0, slope: 0, noise: 0, surface: 'keep', points: [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]] };
 
 /** What a new terrain has: a grassy hill with a rocky top, a sandy shore and a pond dug into it. */
 export const DEFAULT_AREAS = [

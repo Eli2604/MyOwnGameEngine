@@ -47,6 +47,7 @@ import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } f
 import { TerrainEditing } from './terrainPanel.js';
 import { TerrainMode } from './terrainMode.js';
 import { sceneAreaList } from '../ai/placeAreas.js';
+import { toWorldAreas } from '../ai/placeConvert.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
@@ -1130,6 +1131,8 @@ export class Editor {
     this.select(-1);
     this.undo.length = this.redo.length = 0;
     this.syncUndo?.();
+    // (an old scene's in-frame homes and patrol areas: places in the world from the start, FEAT-232)
+    if (desc?.objects) toWorldAreas(desc);
     C.load(desc);
     if (this.mode === 'edit' || this.mode === 'terrain') C.state.running = false;
     // (opened from the code, this browser's store, a story's next scene: no file of its own; File › Open sets its own)
@@ -1895,6 +1898,9 @@ export class Editor {
     // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
     // worker builds: their gizmo, their saved place; FEAT-235 W2)
     if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
+    // (a group's home round it and a patrol area drawn in its frame made places in the world, so saved: FEAT-232,
+    // ai/placeConvert.js; not the patrol area being drawn now, editor/patrolPanel.js: made one when it is done)
+    if (C.scene?.objects) toWorldAreas(C.scene, { skip: (node) => this.patrol?.drawingArea?.(node) });
     C.restart();
     C.state.running = this.mode === 'play';
     this.select(this.sel);

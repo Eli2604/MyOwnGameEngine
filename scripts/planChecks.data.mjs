@@ -1000,4 +1000,18 @@ export const CHECKS = {
       steps: ['Open the faces page.', 'Top right corner: a dark box reading `FPS … · … ms · △ … · … draws`, updated a few times a second.', 'Try `/faces.html?n=4&quality=ultra`: the triangles and draws go up, the FPS may go down.'],
       answer: 'Is the readout there, readable, and do its numbers change with the page\'s load?', state: 'waiting' },
   ],
+  'FEAT-232': [
+    { wp: 'WP-GHOME', title: 'A herd placed: its home a place that stays', link: '/?scenario=riverBank&mode=edit',
+      steps: ['Edit world › + Add › 👥 a group: place the Red deer herd on the ground.',
+              'Its Patrol folder: Home shows *Red deer’s home* (◩, the terrain), and a green dashed outline round the herd on the ground.',
+              'Move the herd 20 m with the gizmo: the green outline stays where it was.',
+              'Play: the deer walk back to it and graze inside it.'],
+      answer: 'Does the home stay put when the herd is moved, and do the deer keep to it?', state: 'waiting' },
+    { wp: 'WP-GHOME', title: 'A drawn patrol area becomes a place', link: '/?scenario=riverBank&mode=edit',
+      steps: ['Select the guard post; Patrol folder › ✎ Draw area; click 4 corners on the ground; Enter.',
+              'The drawn corners turn into the green outline of a place (Home: *‹name›’s patrol*); the Terrain mode’s ◩ Areas tool lists it and moves its corners.',
+              'Move the guard post: the area stays. Play: the guard walks inside it.',
+              'Pick the same place as Home for a second object (a squad): both keep to it.'],
+      answer: 'Does the drawn area become a place that stays, can it be shaped in the Areas tool, and can two posts share it?', state: 'waiting' },
+  ],
 };

@@ -100,9 +100,23 @@ on it); the linked area is drawn green and dashed on the ground while the object
 (the param, and the areas' ids in the terrain's params), undone and redone as any change. The assistant:
 `placeGroup { home }` (a terrain area's name); a squad or guard post: `homeArea` in its params.
 
+**Old in-frame areas made places** (round 56, src/ai/placeConvert.js `toWorldAreas`): a placed group of animals
+(a herd, a flock; no men) with no home named keeps its definition's radius or polygon round where it stands, and a
+squad's, a guard post's or a camp patrol's **drawn patrol area** (`patrolArea`, in its own frame) moved with the
+object. The editor now makes each of them a Place area (height 0, the ground kept; models/terrain.js `PLACE_AREA`)
+on the terrain the object stands on (else the nearest), at the same world polygon, named *‹name›’s home* or
+*‹name›’s patrol*, its id `area-home-‹k›` / `area-patrol-‹k›` in the object's `homeArea` (the drawn area cleared):
+when a scene is opened and at every rebuild, so it is saved so. From then on the place stays where it is when the
+group or the post is moved, and is shaped in the Terrain mode's ◩ Areas tool like any area. A patrol area being
+drawn (✎ Draw area) stays in the object's frame till the drawing is done (Enter / Esc), then becomes a place. A
+scene with no terrain keeps its in-frame areas (they work as before). In the game an old scene needs nothing: the
+in-frame area and the place it would become are the same ground. Every reader goes through ai/placeAreas.js
+(`worldPlaces`, `findPlace`, `linkPlaces`); test/placeConvert.test.js.
+
 **Left** (FEAT-232): the apes' troop, a school of fish and a pack's dogs still keep to their range round where the
-group stands; birds in flight use the place's middle and reach (a circle), not its outline; the Groups stage does
-not draw the linked place (it has no scene).
+group stands (a pack of dogs only, and a group with both men and animals, are not converted); birds in flight use
+the place's middle and reach (a circle), not its outline; the Groups stage does not draw the linked place (it has no
+scene); a scene with no terrain keeps its in-frame areas.
 
 ### Home set up round its rally point: a campfire, a military camp
 
