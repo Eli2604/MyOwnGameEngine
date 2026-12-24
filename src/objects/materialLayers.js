@@ -99,6 +99,12 @@ export function normalizeLayer(l) {
     opacity: num(l.opacity, 0, 1, P.opacity),
     mask: normalizeMask(l.mask, kind),
   };
+  // (a coating's layer, FEAT-309: its kind, seed and the dabs' normals beside the mask's strokes; models/coatings.js)
+  if (l.coat && typeof l.coat === 'object' && (l.coat.kind === 'ivy' || l.coat.kind === 'boulders')) {
+    const n = (Array.isArray(l.coat.n) ? l.coat.n : []).map((q) => vec3(q, [0, 0, 1]));
+    const len = out.mask.strokes?.length ?? 0;
+    out.coat = { kind: l.coat.kind, seed: Math.round(num(l.coat.seed, 1, 9999, 1)), n: n.slice(Math.max(0, n.length - len)) };
+  }
   if (out.mask.src === 'decal' || kind === 'decal') {
     const d = l.decal && typeof l.decal === 'object' ? l.decal : {};
     const D = P.decal ?? LAYER_PRESETS.decal.decal;
@@ -340,8 +346,8 @@ function segGrid(segs, h) {
     },
   };
 }
-/** The painted dabs in a grid (their sum at a point: + paint, − erase). */
-function strokeGrid(strokes) {
+/** The painted dabs in a grid (their sum at a point: + paint, − erase). normals: a coating's dabs' normals (FEAT-326: a dab paints only the side it was put on, not through a thin wall). */
+function strokeGrid(strokes, normals = null) {
   if (!strokes?.length) return null;
   const h = Math.max(0.005, Math.max(...strokes.map((s) => s[3])));
   const cells = new Map();
@@ -351,7 +357,7 @@ function strokeGrid(strokes) {
     L ? L.push(i) : cells.set(k, [i]);
   });
   return {
-    at(px, py, pz) {
+    at(px, py, pz, nx = 0, ny = 0, nz = 0) {
       const cx = Math.floor(px / h), cy = Math.floor(py / h), cz = Math.floor(pz / h);
       let add = 0, cut = 0;
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
@@ -361,6 +367,8 @@ function strokeGrid(strokes) {
           const s = strokes[i];
           const d2 = ((px - s[0]) ** 2 + (py - s[1]) ** 2 + (pz - s[2]) ** 2) / (s[3] * s[3]);
           if (d2 >= 1) continue;
+          const q = normals?.[i];
+          if (q && q[0] * nx + q[1] * ny + q[2] * nz < 0) continue;
           const f = (1 - d2) * (1 - d2);
           if (s[4] > 0) add += f * s[4];
           else cut -= f * s[4];
@@ -377,7 +385,7 @@ function maskReader(L, G) {
   const w = M.width;
   const conv = M.src === 'edge' ? segGrid(G.convex, Math.max(w, 1e-3)) : null;
   const conc = M.src === 'cavity' ? segGrid(G.concave, Math.max(w, 1e-3)) : null;
-  const strokes = strokeGrid(M.strokes);
+  const strokes = strokeGrid(M.strokes, L.coat?.n ?? null);
   const ys = G.max[1] - G.min[1] || 1;
   // a decal's frame
   let dec = null;
@@ -448,7 +456,7 @@ function maskReader(L, G) {
       let m = raw < 0 ? 0 : shape(raw, px, py, pz);
       if (M.invert && M.src !== 'paint') m = 1 - m;
       if (strokes) {
-        const [add, cut] = strokes.at(px, py, pz);
+        const [add, cut] = strokes.at(px, py, pz, nx, ny, nz);
         if (add > 0) m = Math.max(m, shape(Math.min(1.2, add), px, py, pz) * Math.min(1, add * 4));
         if (cut > 0) m *= 1 - shape(Math.min(1.2, cut), px, py, pz) * Math.min(1, cut * 4);
       }

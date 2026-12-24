@@ -17,6 +17,7 @@
 import { MAT } from './materials.js';
 import { riverCurrent, onSill } from './river.js';
 import { groundAt } from './ground.js';
+import { voxelFlowAt } from './voxelFlow.js';
 
 const TAU = Math.PI * 2;
 const LO = 1.256; // Lamb-Oseen: the peak of (1 - e^(-a x²)) / x is at x = 1 for this a
@@ -164,12 +165,15 @@ export function airStirAt(w, p, out = [0, 0, 0]) {
 /**
  * The surface current at (x, z): [vx, vz] (m/s): the rivers' (sim/river.js), the whirlpools', and the
  * water running over the ground (the rain's and a flood's sheet, sim/runoff.js: its own discharge over
- * its depth, the shallow-water flow's momentum; PLAN3 FL, sim/waterForce.js). The one current every
+ * its depth, the shallow-water flow's momentum; PLAN3 FL, sim/waterForce.js), the voxel water's own flow (sim/voxelFlow.js,
+ * FEAT-26). The one current every
  * floating, wading or dragged thing reads.
  */
 export function waterStirAt(w, x, z, out = [0, 0]) {
   out[0] = out[1] = 0;
   if (w.rivers?.length) riverCurrent(w, x, z, out);
+  // (the voxel water's own flow: a breach's flood, a pond running out, FEAT-26: sim/voxelFlow.js)
+  if (w.voxelFlow?.awake) voxelFlowAt(w, x, z, out);
   const P = w.puddles;
   if (P?.vx && P.total > 0) {
     const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
@@ -188,6 +192,12 @@ export function waterStirAt(w, x, z, out = [0, 0]) {
   const t = [0, 0];
   for (const s of w.stirrers ?? []) {
     if (s.kind !== 'vortex') continue;
+    vortexCurrent(s, x, z, t);
+    out[0] += t[0];
+    out[1] += t[1];
+  }
+  // (the swirl where something big went down: sim/seaDisplace.js, FEAT-265; no funnel drawn)
+  for (const s of w.seaSwirls ?? []) {
     vortexCurrent(s, x, z, t);
     out[0] += t[0];
     out[1] += t[1];

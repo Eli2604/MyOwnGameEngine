@@ -477,5 +477,7 @@
    "tags": []
   }
  ],
- "notes": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js)."
+ "notes": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

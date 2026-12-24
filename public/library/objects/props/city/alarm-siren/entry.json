@@ -604,5 +604,7 @@
    "tags": []
   }
  ],
- "notes": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon."
+ "notes": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

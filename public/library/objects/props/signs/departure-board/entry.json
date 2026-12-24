@@ -1,0 +1,374 @@
+{
+ "id": "props/signs/departure-board",
+ "name": "Departure board",
+ "tags": [
+  "sign",
+  "transit",
+  "station",
+  "board",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6392
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 4352
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2124
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Posts",
+   "color": "#5d6268",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Housing",
+   "color": "#2d3135",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Screen",
+   "color": "#05080a",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 120,
+ "shape": {
+  "min": [
+   -0.1599999964237213,
+   0,
+   -0.949999988079071
+  ],
+  "max": [
+   0.1599999964237213,
+   2.6700000762939453,
+   0.949999988079071
+  ],
+  "size": [
+   0.3199999928474426,
+   2.6700000762939453,
+   1.899999976158142
+  ],
+  "cell": 0.08,
+  "origin": [
+   -0.16,
+   -0.02499996185302744,
+   -0.96
+  ],
+  "n": [
+   4,
+   34,
+   24
+  ],
+  "cells": "YAAoAgEAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQEAAQICAQICAgECAgIDAgICAwICAgMCAgIDAgICAwICAgMJAgEAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQEAAQICAQICAgECAgIDAgICAwICAgMCAgIDAgICAwICAgMJAgEAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQEAAQICAQICAgECAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCYAAFAgIDAgICAwICAgMCAgIDAgICAwICAgMCAgIDCQJgAAUCAgMCAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCYAAFAgIDAgICAwICAgMCAgIDAgICAwICAgMCAgIDCQJgAAUCAgMCAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCYAAFAgIDAgICAwICAgMCAgIDAgICAwICAgMCAgIDCQJgAAUCAgMCAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCYAAFAgIDAgICAwICAgMCAgIDAgICAwICAgMCAgIDCQJgAAUCAgMCAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCYAAFAgIDAgICAwICAgMCAgIDAgICAwICAgMCAgIDCQJgAAUCAgMCAgIDAgICAwICAgMCAgIDAgICAwICAgMJAmAABQICAwICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCAQACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAQABAgIBAgICAQICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCAQACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAQABAgIBAgICAQICAgMCAgIDAgICAwICAgMCAgIDAgICAwkCAQACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAgACAQIAAgECAAIBAQABAgIBAgICASECYAAoAg==",
+  "count": 1248,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    2.67
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.95
+   ],
+   [
+    1,
+    0,
+    0,
+    0.16
+   ],
+   [
+    0.99912,
+    -0.04195,
+    0,
+    0.04996
+   ],
+   [
+    0,
+    -0.05716,
+    -0.99837,
+    0.79869
+   ],
+   [
+    -0.99912,
+    -0.04195,
+    0,
+    0.04996
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.16
+   ],
+   [
+    0,
+    -0.05716,
+    0.99837,
+    0.79869
+   ],
+   [
+    0,
+    0,
+    1,
+    0.95
+   ]
+  ],
+  "tris": 72
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-23T22:42:56.183Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Posts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Housing",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Screen",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-housing",
+   "name": "Housing",
+   "shape": "box",
+   "center": [
+    0,
+    2.285,
+    0
+   ],
+   "size": [
+    0.32,
+    0.77,
+    1.9
+   ],
+   "multiplier": 1,
+   "hp": 300,
+   "effect": "break",
+   "linkedPart": "Housing"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 28,
+    "vertices": 26,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 8,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-posts",
+   "name": "Posts",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-housing",
+   "name": "Housing",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-screen",
+   "name": "Screen",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

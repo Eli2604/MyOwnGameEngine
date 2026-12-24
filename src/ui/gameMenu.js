@@ -1,5 +1,5 @@
 import { LOOK_MENU } from '../cinema/filmLook.js';
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
@@ -373,11 +373,15 @@ export class GameMenu {
     this.slider(body, t('g.fov'), G, 'fov', 50, 110, 1, (v) => `${v}°`);
     this.slider(body, t('g.viewDistance'), G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
     this.select(body, t('g.water'), G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
+    // the renderer (render/gpuPath.js, FEAT-332): taken at the next load; ?gpu=webgpu in the link does the same for one visit
+    this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, { webgl: 'WebGL2 (as ever)', webgpu: 'WebGPU (WebGL2 where the browser has none)' }[q]]));
     // a film look over your view and the lens's effects (cinema/director.js renderPlay; the techniques of a film are left out)
     this.select(body, t('g.look'), G, 'look', [['', 'None'], ...LOOK_MENU.filter(([g]) => g !== 'Technique').flatMap(([g, names]) => names.map((n) => [n, `${g}: ${n}`]))]);
     this.check(body, t('g.flare'), G, 'flare');
     this.check(body, t('g.motionBlur'), G, 'motionBlur');
     this.check(body, t('g.dof'), G, 'dof');
+    // how people move close by (operator/motionMatch.js, FEAT-340): matched to where they go, their feet held where they are down
+    this.select(body, t('g.motionMatching'), G, 'motionMatching', MOTION_MATCHING.map((q) => [q, { auto: 'Auto (matched on high and ultra; feet held from medium)', on: 'On (matched, feet held)', off: 'Off (the clips as they are)' }[q]]));
   }
 
   render_sound(body) {

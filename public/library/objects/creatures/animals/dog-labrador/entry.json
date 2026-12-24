@@ -3538,5 +3538,100 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.440Z",
- "notes": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (creatures/animals/dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS)."
+ "notes": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (creatures/animals/dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "dog",
+ "coats": {
+  "labrador": {
+   "label": "Dog — Labrador (black)",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#454545",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.009,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#494949",
+      "tip": "#454545",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#454545",
+      "tip": "#424242",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3f3f3f",
+      "tip": "#414141",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0045,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#3f3f3f",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3f3f3f",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#505050",
+      "tip": "#505050",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "coat",
+   "harness",
+   "blanket"
+  ],
+  "bags": [
+   "pack",
+   "pouches"
+  ]
+ }
 }

@@ -313,6 +313,14 @@
           "unit": "of the stride",
           "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
         },
+        "bareBelow": {
+          "value": 0.002,
+          "unit": "m",
+          "min": 0,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "A coat whose groom (its creature's library entry) is all shorter than this, or of no density, is a bare hide: drawn without fur shells at any distance (an elephant's; render/beasts.js coatIsBare, FEAT-322)"
+        },
         "walkDuty": {
           "value": 0.62,
           "unit": "of the stride",
@@ -570,6 +578,30 @@
           "max": 12,
           "step": 0.1,
           "note": "From this it gallops"
+        },
+        "speed.walk": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "note": "Its walk on the ground (sim/dogs.js GAITS: a pet padding round its yard, at heel; its legs a walk under the trot's speed, trotFrom)"
+        },
+        "speed.trot": {
+          "value": 3.6,
+          "unit": "m/s",
+          "min": 1.5,
+          "max": 6,
+          "step": 0.05,
+          "note": "Its trot (going to you, after a cat, to its corner, on a scent): between trotFrom and gallopFrom, its legs a trot"
+        },
+        "speed.gallop": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 4,
+          "max": 16,
+          "step": 0.1,
+          "note": "Its gallop (catching up with its handler, the hunt): over gallopFrom, its legs a gallop"
         },
         "strideWalk": {
           "value": 0.75,

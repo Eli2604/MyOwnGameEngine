@@ -15,6 +15,7 @@ import { FRESH, crushCells } from './batteries.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
 import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
 import { DASH } from '../models/car.js';
+import { cabSeat } from './carShape.js';
 import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
@@ -98,11 +99,14 @@ export function carSeats(S) {
   // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
   const y = S.dyn === 'multibody' ? 0.6 : 0.48;
   // (the front seats far enough back for a seated man's feet in the footwell, under the dashboard and
-  // short of the firewall: models/car.js; the SUV's cabin is its own)
-  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cx1 - DASH.seatBack;
+  // short of the firewall: models/car.js; the SUV's cabin is its own; a van's and a truck's in its cab, seen
+  // through its windscreen: sim/carShape.js cabSeat)
+  const cab = S.dyn === 'multibody' || S.dyn === 'tracked' ? null : cabSeat(S, DASH.seatBack);
+  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cab ? cab.x : cx1 - DASH.seatBack;
+  const fy = cab ? cab.y : y;
   return [
-    { role: 'driver', label: 'Driver', at: [fx, y, -z], drive: true, who: null },
-    { role: 'passenger', label: 'Front passenger', at: [fx, y, z], drive: false, who: null },
+    { role: 'driver', label: 'Driver', at: [fx, fy, -z], drive: true, who: null },
+    { role: 'passenger', label: 'Front passenger', at: [fx, fy, z], drive: false, who: null },
     { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, y, -z], drive: false, who: null },
     { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, y, z], drive: false, who: null },
   ];
@@ -1027,7 +1031,8 @@ export function placeAboard(c) {
     m.yaw = c.yaw + Math.PI / 2;
     m.moving = false;
     m.speed = 0;
-    if (!m.dead && !m.vehFiring) {
+    // (not while his getting-in or -out clip plays: pulling the door shut, pushing it open, FEAT-260 sim/occupants.js)
+    if (!m.dead && !m.vehFiring && !m.boarding && !m.alighting) {
       m.anim = m.down ? 'woundedDown' : s.drive ? 'carDrive' : 'carSit';
       m.animPhase = m.anim === 'carDrive' ? wheelPhase(c.wheelAngle ?? 0) : null;
     }

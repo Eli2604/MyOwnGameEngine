@@ -18,15 +18,49 @@ puts one in the world: click where it goes, as with the palette. An imported mod
 an `.obj` with its `.mtl` (and textures); an `.fbx`, `.stl` or `.ply` (a PLY of points only is a point cloud: 📦
 Objects meshes it), picked or dropped together. They are read with three.js's loaders (`models/meshTools.js`
 `parseModel`: the files the model names are found among those given) and the original files kept in the browser's
-IndexedDB (`editor/modelStore.js`; localStorage is too small). A picture (128 px) is rendered by the editor's one
+IndexedDB (`editor/modelStore.js`; localStorage is too small). A picture (256 × 192, the whole model framed: `editor/objectThumb.js`) is rendered by the editor's one
 stage (`render/stage.js`: its studio light, the world's exposure and grade), queued one a frame, and kept with the
-entry. A model taller than 30 m is taken to be in centimetres. A rigged `.glb` written by this engine is read back
+entry ([the library objects' pictures](projects-and-files.md#the-library-objects-pictures)). A model taller than 30 m is taken to be in centimetres. A rigged `.glb` written by this engine is read back
 with its rig ([objects-rigging.md](objects-rigging.md#the-rigged-glb-export-and-import)).
 
 **Export library** writes the whole library as one JSON file (`fireSim.modelLibrary`, version 1): the entries with
 their original files inside as base64; **Import library…** reads one back (an entry of the same id is replaced).
-The **Online sources** area is empty: Poly Haven and Sketchfab need an account or an API key; until one is given,
-download a model there and drop its files in.
+### Online sources
+
+The **Online sources** pane under the grid (FEAT-336, `editor/onlineSourcesUi.js`) searches the free asset
+sites and imports a pick. Each source's licence, API and terms: [free asset sources](../free-asset-sources.md).
+
+- **The controls:** a source (Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap, Kenney, Quaternius, FreePBR),
+  a type (models, textures, HDRIs: what the source has), a search box, and **all licences**. Unticked, only what
+  may be imported is asked for; ticked, the rest is shown too, greyed out with the reason. Then a grid of results
+  with their pictures, licences (green: importable; red: not) and authors, a link to each one's page, and
+  **Import**.
+- **The licence gate:** only CC0 is imported (`src/files/rules/assetSources.json` `allowedLicences`). The
+  repo is redistributed and has no credits screen.
+- **What the sources ask:** Sketchfab's results show their author and licence, and the pane says "Models
+  provided by Sketchfab"; Poly Haven's says "Powered by Poly Haven".
+- **Keys:** Sketchfab (for downloads), BlendKit (optional) and Blend Swap (for everything) need the user's own key
+  or token. It is pasted into the field the source shows and kept in this browser's localStorage only. It is
+  sent only to that source, through the dev server's proxy (`scripts/assetProxy.mjs`).
+- **A model** is fetched through the proxy and made one GLB: a glTF is packed with its .bin and maps; an FBX or
+  OBJ is read by three's loaders and written by GLTFExporter; a .blend goes through Blender if the dev server was
+  started with `BLENDER=<path>`, else it is refused with that message.
+  - It goes into this browser's library at once, so it can be placed.
+  - The dev server writes it into the repo: `public/library/objects/<category>/<source>-<id>/`. The category is
+    the small field on the card, default `imported`. The folder gets `object.glb`, `LICENSE.txt`, and
+    `entry.json` with `design`: the source, id, URL, author, licence and date.
+  - `assets/CREDITS.md` is written again, and `scripts/optimizeModels.mjs --only <id>` runs when the branch has it.
+- **A texture** (Poly Haven, ambientCG) is packed as the material library's sets are (`albedo.jpg`, `nh.jpg`,
+  `arm.jpg`, its mean colour) into `assets/textures/imported/<source>-<id>/`. With a layer name in the card's
+  field (rock, brick…), it replaces that layer of the material library and is used at the next bake.
+- **An HDRI** goes to `assets/hdri/`, listed in its manifest.
+- **A pack zip** (Kenney, Quaternius; downloaded by the user in their browser) is dropped on the library, or opened
+  with the source chosen. Its models are listed with checkboxes, one per name in the best format (GLB, glTF,
+  FBX, OBJ) with the files it needs, and the chosen ones are imported as above with the licence CC0 and the
+  pack's name.
+- **FreePBR** is a link only: its terms (non-commercial, no redistribution) do not fit the repo.
+- **Writing into the repo** needs `npm run dev`, or `npm run serve -- --dev-save`. Otherwise the pane says so,
+  and models go into the browser's library only.
 
 ## The object editor
 
@@ -81,12 +115,13 @@ from that shape without the mesh, so scenes with imported models build in node t
 `src/models/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
 `registerEntries`), `src/models/meshTools.js` (`parseModel`, `computeShape`, `voxelizeTriangles`),
 `src/models/imported.js`, `src/models/scannedProp.js`, `src/render/statue.js`, `src/render/stage.js`.
-Tests: `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by
+Tests: `test/assetSources.test.js` (the online sources: adapters, gate, proxy, zip, import; no network) and `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by
 `test/fixtures/makeModelFixtures.mjs`).
 
 ## Limits
 
-- No online source yet (Poly Haven, Sketchfab need an account or an API key; the Online sources area waits for one).
+- Online sources: CC0 only; Blend Swap's answers and Sketchfab's download with an API token are not checked
+  against a real account yet ([free asset sources](../free-asset-sources.md)).
 - A box or a hull collision is all of the one material most of the model is (voxelised keeps each part's).
 - A model is one object: its parts do not come apart as objects of their own, only as its voxels' pieces.
 - Its shape is at most 64 cells along its longest side.

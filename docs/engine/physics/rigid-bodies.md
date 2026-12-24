@@ -126,7 +126,7 @@ off; the tests and headless runs keep the voxel-by-voxel fall unless they ask.
 
 ## Furniture as bodies (sim/furniture.js)
 
-A model's `built.furniture` (the catalogue `models/furniturePieces.js`; one piece a scene object:
+A model's `built.furniture` (the catalogue `files/furniturePieces.js`, its pieces a file: `public/library/tables/furniture-pieces.json`, each piece's options and defaults, its parts as boxes, cylinders and legs of "=…" numbers, read before a world builds by `files/simFiles.js`, FEAT-226; one piece a scene object:
 `furniturePiece`; a whole house: `furnishedHouse`; the city's flats: `world/gen/city/furnish.js` with `bodies`) is a
 list of pieces `{ kind, def, p, yaw }`, each a few boxes of its materials in its own frame (origin on the
 floor under its middle, front at +z). `createSimulation` makes them bodies of the simulation's rigid world
@@ -295,7 +295,11 @@ from its rest pose in its frame).
 
 `createRagdoll(world, spec, { pose, velocity })`: capsules on the bones of a rig, ball joints with swing cones
 and twist limits (spine, neck, shoulders, hips) and hinges with angle limits (elbows, knees), built in the
-rest pose (so the limits are the body's) and then moved to the pose he is in when he goes limp. The human's
+rest pose (so the limits are the body's) and then moved to the pose he is in when he goes limp. Posed with
+a part's axis deeper in the collider's solid than its radius (a limb in a floor or a wall), the whole body is
+moved the least way out first (`unstick`: up to `UNSTICK.up` 0.6 m up and `UNSTICK.side` 0.4 m aside): a
+limb caught in the voxels fought its joints for ever, the dead body twitching and crawling, never at rest,
+or pushed out through the floor's far side. One only touching the floor is left as it is. The human's
 (human.rig.json, `rigRagdoll('human')`) maps the operator rig (`operator/rig.js` BONES): pelvis, torso,
 head, upper and fore arms, thighs and shins, 80 kg.
 

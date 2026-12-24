@@ -406,5 +406,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.197Z",
- "notes": "A power upgrade pickup: pieces Cell and Cap. Its rig event (public/examples/rigs/power-up.rig.json): on E the agent uses it, the cell disappears and its power goes up by 15 (capped by maxPower)."
+ "notes": "A power upgrade pickup: pieces Cell and Cap. Its rig event (public/examples/rigs/power-up.rig.json): on E the agent uses it, the cell disappears and its power goes up by 15 (capped by maxPower).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

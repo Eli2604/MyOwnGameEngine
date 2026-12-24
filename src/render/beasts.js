@@ -8,6 +8,8 @@ import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
+import { groomBare } from '../sim/groom.js';
+import { gaitNums, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -57,6 +59,27 @@ export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox',
 
 const FIGURES = new Map(); // species → its figure read | a Promise of it | Error (asked again after RETRY_MS)
 const RETRY_MS = 5000;
+const ENTRY_FILE = 'entry.json';
+/** A library entry's bytes read (null: none, or not JSON). */
+function entryOf(bytes) {
+  if (!bytes) return null;
+  try {
+    return JSON.parse(typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+/**
+ * Whether a species' coat has no fur to draw in shells (FEAT-322: "The elephtan up close starts to gain fur?"): its
+ * groom in the creature's library entry (its coat's, else its first coat's) all shorter than the rig's bareBelow
+ * (rigs/animals.rig.json hoofed) or of no density: a bare hide, drawn once at every level of detail.
+ */
+export function coatIsBare(entry, coatName) {
+  const C = entry?.coats;
+  if (!C || typeof C !== 'object') return false;
+  const c = C[coatName] ?? Object.values(C)[0];
+  return groomBare(c?.groom, HT.bareBelow ?? 0);
+}
 /** A species' figure file read (objects/figureFile.js), or null while it is coming (asked for here). */
 export function beastFigure(sp) {
   const f = FIGURES.get(sp);
@@ -68,14 +91,17 @@ export function beastFigure(sp) {
     const now = figureFileNow(id, FIGURE_FILE);
     if (now) {
       const r = readFigure(now);
+      r.entry = entryOf(figureFileNow(id, ENTRY_FILE));
       FIGURES.set(sp, r);
       return r;
     }
     FIGURES.set(
       sp,
-      figureFile(id, FIGURE_FILE)
-        .then((b) => {
+      // (its library entry with it: its coats' grooms, whether a coat has fur to draw in shells, FEAT-322)
+      Promise.all([figureFile(id, FIGURE_FILE), figureFile(id, ENTRY_FILE).catch(() => null)])
+        .then(([b, e]) => {
           const r = readFigure(b);
+          r.entry = entryOf(e);
           FIGURES.set(sp, r);
           return r;
         })
@@ -140,9 +166,11 @@ function template(sp, coatName, male, tack) {
     Object.entries(H.attributes).map(([n, a]) => [n, shared(a, () => (n === 'skinIndex' ? new THREE.Uint16BufferAttribute(a.array, a.itemSize) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)))]),
   );
   const hideIndex = shared(H.index, () => new THREE.BufferAttribute(H.index.array, 1));
-  const shells = look.shells ?? 4;
+  // (a coat with no fur, an elephant's hide: one shell, the hide itself, at every level; FEAT-322)
+  const bare = coatIsBare(fig.entry, coatName);
+  const shells = bare ? 1 : look.shells ?? 4;
   const aShell = new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, k) => k / Math.max(1, shells - 1)), 1);
-  const lods = [shells, Math.max(2, Math.ceil(shells / 2)), 1].map((n) => {
+  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
     for (const [k, v] of Object.entries(hideAttrs)) g.setAttribute(k, v);
     g.setAttribute('aShell', aShell);
@@ -169,6 +197,7 @@ function template(sp, coatName, male, tack) {
     belly: V.belly,
     width: V.width,
     variant: vk,
+    bare,
   };
   TEMPLATES.set(key, T);
   return T;
@@ -401,27 +430,19 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
  */
 const HT = tuned('animals#hoofed');
 const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble'];
-const gaitNums = (g) => ({ off: HT.phases[g], duty: HT[`${g}Duty`], A: HT[`${g}Swing`], fold: HT[`${g}Fold`] });
 
 function legCycle(F, id, p, G, k = 1) {
   const front = id[1] === 'F';
   const b = F.b;
-  let th, f = 0;
-  if (p < G.duty) th = G.A * (1 - (2 * p) / G.duty);
-  else {
-    const u = (p - G.duty) / (1 - G.duty);
-    const e = u * u * (3 - 2 * u);
-    th = G.A * (-1 + 2 * e);
-    f = Math.sin(Math.PI * u);
-  }
+  // (the swing and the fold as the simulation has them: sim/hoofGait.js, its prints made where this hoof lands)
+  const { th, f } = legSwing(p, G);
   const fk = G.fold * f * k * (F.T.B.fold ?? 1);
+  b[id + 0].rotation.x = legTurn(id, th);
   if (front) {
-    b[id + 0].rotation.x = -th;
     b[id + 1].rotation.x = -0.3 * fk;
     b[id + 2].rotation.x = 1.45 * fk;
     b[id + 3].rotation.x = 0.7 * fk;
   } else {
-    b[id + 0].rotation.x = -th * 0.9;
     b[id + 1].rotation.x = 0.55 * fk;
     b[id + 2].rotation.x = -1.0 * fk;
     b[id + 3].rotation.x = 0.85 * fk;
@@ -506,7 +527,11 @@ export function poseBeast(F, a, t, dt) {
   const anim = a.anim ?? 'stand';
   const gait = gaitOf(sp, v);
   const moving = gait !== 'stand' && anim !== 'jump' && anim !== 'pounce';
-  if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
+  F.downOn = false;
+  // (its stride's phase the simulation's where it keeps one, so its prints are made where and when its hooves land:
+  // sim/hoofGait.js, FEAT-323; else its own, moved on by its speed)
+  if (Number.isFinite(a.gaitPh)) F.phase = a.gaitPh;
+  else if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
   const ph = TAU * F.phase;
   const seed = a.seed ?? 0;
   const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar';
@@ -528,8 +553,15 @@ export function poseBeast(F, a, t, dt) {
   b.earL.rotation.z = 0.3 * flick;
   b.earR.rotation.z = -0.3 * Math.max(0, Math.sin(t * 0.6 + seed * 7)) ** 8;
   if (moving) {
-    const G = gaitNums(GAIT_NAMES.includes(gait) ? gait : 'walk');
-    for (const id of LEGS) legCycle(F, id, (F.phase + G.off[id]) % 1, G, anim === 'stalk' ? 0.6 : 1);
+    const gn = GAIT_NAMES.includes(gait) ? gait : 'walk', G = gaitNums(gn);
+    // (each hoof on the ground or not by its gait: its foot held there from when it lands, rig/beastClips.js footLock)
+    const down = hoofFeetOf(sp) ? (F.down ??= {}) : null;
+    for (const id of LEGS) {
+      const p = (F.phase + G.off[id]) % 1;
+      legCycle(F, id, p, G, anim === 'stalk' ? 0.6 : 1);
+      if (down) down[id] = hoofDown(sp, gn, id, p);
+    }
+    F.downOn = !!down;
     if (gait === 'walk') {
       b.body.position.y -= 0.01 * s * Math.abs(Math.cos(2 * ph));
       b.neck.rotation.x += 0.06 * Math.sin(2 * ph);

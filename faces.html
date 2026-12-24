@@ -23,7 +23,20 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
-  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
+    &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
+              default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
+              hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    &lashes=own|mh&brows=own|mh   the ICT head's lashes and brows to compare (FEAT-268 (1)): own (the default) its lash
+              cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
+              mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
+              (with brows=mh the skin's painted brow line stays under them)
+    &mhEyes=1&mhTeeth=1   MakeHuman's CC0 eyes (high-poly, brown) and teeth (teeth_base) fitted to the ICT head in place of
+              its own (FEAT-337: operator/mhEyesTeeth.js; their files and licence in the same mh/ folder); the eyes turn with
+              his gaze, the lower teeth with his jaw
+  &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
+              click back to the start (FEAT-254)
+  window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), tongueSet(id), tongueMotion(name, loop), quality(name), cost() }
   (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
 -->
@@ -37,6 +50,12 @@ import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage } from './src/render/stage.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
+import { loadIctHead } from './src/operator/ictHead.js';
+import { TONGUE_TE } from './src/operator/faceTeeth.js';
+import { personOf } from './src/sim/personLooks.js';
+import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
+import { loadMhEyesTeeth, MhEyesTeethOnFigure } from './src/operator/mhEyesTeeth.js';
+import { PerfReadout } from './src/ui/perfReadout.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -65,6 +84,15 @@ lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
+// (FEAT-268 (1): MakeHuman's lashes and brows, or the head's own; the head read without its own lashes before any figure reads it)
+const mhWant = { lashes: qs.get('lashes') === 'mh', brows: qs.get('brows') === 'mh' };
+const MH = mhWant.lashes || mhWant.brows ? await loadMhBrowsLashes() : null;
+// (FEAT-337: MakeHuman's eyes and teeth in place of the head's own: the head read without them)
+const etWant = { eyes: qs.get('mhEyes') === '1', teeth: qs.get('mhTeeth') === '1' };
+const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
+const hide = ET ? Object.keys(etWant).filter((k) => etWant[k]) : [];
+if ((mhWant.lashes && MH) || hide.length) await loadIctHead({ lashes: mhWant.lashes && MH ? 'off' : true, hide }).catch(() => {});
+lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
@@ -74,22 +102,67 @@ for (let i = 0; i < n; i++) {
   if (who !== 'soldier') {
     stripKit(fig, A);
     fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
+    // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
+    const seed = 7 + i * 13, person = qs.has('person') ? qs.get('person') === '1' : n > 1;
+    if (person) {
+      const P = personOf(seed, undefined, { sex: qs.get('sex') ?? undefined });
+      if (P.body) fig.setBody(P.body);
+      fig.setLooks({ person: true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
+    } else fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
   }
+  // (MakeHuman's brows instead of his groomed ones: those not grown)
+  if (mhWant.brows && MH) {
+    const L = fig.looks ?? {}, g = L.groom ?? { v: 1 };
+    fig.setLooks({ ...L, groom: { ...g, regions: { ...(g.regions ?? {}), brows: { ...(g.regions?.brows ?? {}), dens: 0 } } } });
+  }
+  if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
+  if (ET) fig.mhET = new MhEyesTeethOnFigure(fig, ET, etWant);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
+lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
+if (qs.get('head')) await lab.head(qs.get('head'));
+// (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
+// sculpted head stood in for the ICT one that came in after them)
+if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
+/**
+ * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
+ * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
+ * Further out the view looks lower, at his chest and then his middle, so the whole figure is seen.
+ */
+const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
+const orbit = (lab.view = { ...view0 });
 const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);
-  const d = num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62), yaw = (num('yaw', 12) * Math.PI) / 180;
-  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035), 0));
-  camera.position.set(c.x + Math.sin(yaw) * d, c.y + 0.02, c.z + Math.cos(yaw) * d);
+  const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
+  const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
+  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
   camera.lookAt(c);
 };
+{
+  const el = renderer.domElement;
+  let drag = null;
+  el.addEventListener('pointerdown', (e) => ((drag = { x: e.clientX, y: e.clientY }), el.setPointerCapture(e.pointerId)));
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    orbit.yaw -= (e.clientX - drag.x) * 0.35;
+    orbit.pitch = Math.max(-70, Math.min(70, orbit.pitch + (e.clientY - drag.y) * 0.25));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('pointerup', () => (drag = null));
+  el.addEventListener('wheel', (e) => (e.preventDefault(), (orbit.dist = Math.max(0.25, Math.min(8, orbit.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))))), { passive: false });
+  el.addEventListener('dblclick', () => Object.assign(orbit, view0));
+}
+/** The figures turned about their feet (degrees). */
+lab.turn = (deg) => lab.figs.forEach((f) => (f.group.rotation.y = (deg * Math.PI) / 180));
+if (qs.has('turn')) lab.turn(num('turn', 0));
 if (qs.has('clay')) clayUniform.value = num('clay', 0); // (1 the bare sculpt, 2 its material ids in colours)
 faceView.on = false; // (no view here: every face fully animated)
 let manual = null;
@@ -119,6 +192,8 @@ const applyManual = () => {
     F.T[3] = o.press ?? 0;
     F.R[0] = o.rollU ?? 0;
     F.R[1] = o.rollL ?? 0;
+    // (the ICT head's shapes and tongue by the held pose: also once the figures are still, &still=1)
+    if (f.ictOn && f.ictHead && f.faceLevel === 2) f.ictHead.pose(F, f.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
   }
 };
 /** A teeth set on every face (anatomy/teeth/<id>, models/teethSet.js; null: his own), his other looks kept. */
@@ -178,19 +253,38 @@ inp.value = 'Good evening to you, Captain. Is it your ship that sails on the eve
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
-if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
+// (the figures turned: FEAT-254)
+const turnL = document.createElement('label');
+turnL.textContent = 'Turn ';
+turnL.title = 'The figure turned about his feet; drag the view to orbit it, the wheel to come nearer, a double click to start again';
+const turn = Object.assign(document.createElement('input'), { type: 'range', min: -180, max: 180, step: 1, value: num('turn', 0) });
+turn.dataset.id = 'faceTurn';
+turn.oninput = () => lab.turn(+turn.value);
+turnL.append(turn);
+bar.append(turnL);
+// (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
+const perf = new PerfReadout();
+if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
-let frames = 0;
+let frames = 0, fpsT = performance.now(), fps = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
-  const dt = Math.min(0.05, clock.getDelta());
-  if (qs.get('still') !== '1' || frames < 3) for (const f of lab.figs) f.update(dt);
+  const raw = clock.getDelta();
+  const dt = Math.min(0.05, raw);
+  if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
   frame();
   renderer.render(scene, camera);
+  perf.update(raw, renderer);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) {
+    const now = performance.now();
+    fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
+    fpsT = now;
+  }
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

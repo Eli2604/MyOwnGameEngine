@@ -79,9 +79,8 @@ sim/clothDrape.js, pure JS (node, a worker, the page):
 operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`; `fig.cloth`):
 - *His bare body under them*: the anatomical body (operator/rig.js `loadAnatAssets`, made once in workers when the first
   clothed man is seen; until then his painted clothes) in place of his person's meshes near the camera (`fig.A` swapped,
-  `clothBase` the original), his flesh baked on it; the soldier's legs' mesh (trousers and boots) not drawn. His far
-  ('low') meshes keep the painted clothes; only the loose garments are drawn there
-  ([one way of drawing people](hair-and-faces.md#one-way-of-drawing-people), `LOOSE`).
+  `clothBase` the original), his flesh baked on it; the soldier's legs' mesh (trousers and boots) not drawn. Far off his bare
+  body's low sculpt and every garment, baked ([in one piece](#in-one-piece-and-across-the-rungs)).
 - *Baked* most of the time: each garment a skinned mesh bound with his body's inverses (the bone maps carry it), nothing
   per frame.
 - *Live close up* (sim/clothDrape.js `clothLod`, quality.js `cloth`, `clothNear`): the panels marked live are simulated on
@@ -107,14 +106,107 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   fabric by cloth (`FABRICS`: plain cotton, denim twill with gold topstitching, wool twill or knit, canvas, nylon
   ripstop, silk satin, leather grain): the weave's relief as a bump in the pattern's metres, the yarn's streaks, a soft
   crumple, and a fold and welt along every panel edge with a row of stitches (`seamNearness`), each band-limited to
-  the pixel and off on low/lowest. Every garment is still opaque: no sheer cloth (voile, organza, chiffon).
+  the pixel and off on low/lowest.
+- *Fabric scans* (AAA A3, WP-GARMENTS; `src/files/rules/garments.json` `scans`): each fabric's CC0 scan from the
+  material library's sets (assets/textures/: `fabricCotton` Poly Haven stretch_poplin, `fabricDenim` denim_fabric_04,
+  `fabricWool` poly_wool_herringbone, `fabricKnit` knitted_fleece, `fabricNylon` bi_stretch, `fabricSilk`
+  crepe_satin, `fabricLeather` leather_white, `fabricSheer` crepe_georgette; canvas the library's `burlap`; fetched by
+  scripts/fetch-textures.mjs, 5.4 MB, credited in assets/CREDITS.md) drawn in the pattern's metres at its real size
+  (~0.27 m a tile) in place of the procedural weave: its light and dark over its mean (the garment keeps its colour)
+  and its normal's slope; the crumple, the seams and the stitching stay procedural. Loaded once a set
+  (`fabricScan`, render/pbrScans.js `loadScans`), shared by every garment of the fabric; the procedural weave meanwhile,
+  in node, with `?scans=0`. Medium and up (the library's detail); low and lowest neither. Cost: two texture reads a
+  fragment, fewer instructions than the procedural weave it replaces; GPU memory ~5.6 MB a set (albedo and nh, mips).
+  `fabricScansLoading()` counts the sets still coming; `dressedNow(fig)` says whether a figure is dressed as he will be
+  drawn (no garments, or all in: drapes made, his bare body under them, drawn, not his painted clothes, the scans in):
+  the look bench waits for it before a Rig close-up (WP-BENCHFIX2: the rig-garment shot had been taken while Ines's
+  drapes were still in the worker, her painted outfit and no garment).
+- *Wrinkles from the strain* (`garments.json` `wrinkle`): each drape vertex's squeeze (sim/clothDrape.js
+  `clothStrain`: the pattern's metres to the drape's, the least stretch and its way, or a pull the other way) in the
+  attribute `aStr`; the shader lays ridges across that way, their spacing by the cloth's stiffness (1.2 cm for silk to
+  4 cm for leather), wandering, in and out along their length, faded under ~2 pixels, off on low/lowest. Baked, the
+  drape's own (made once a design, under a millisecond); live, taken again from where the simulated cloth lies every
+  0.25 s (`liveStrain`): the posed creases where the cloth is simulated. A shell (the boots) has none.
+- *Sheer cloths* (`garments.json` `sheer`): voile, organza, chiffon and gauze (sim/clothPattern.js `CLOTH_MATERIALS`,
+  `clothOpen`; in the Rig's cloth picker and the assistant's), each with its openness: the material blended over what is
+  under it (his skin, the garments under it), `open ^ (1 / cos)` of the light through it (opaque edge on), more when
+  wet. His skin is not cut under a sheer cloth. Light through the weave (the cloth lit from behind) is not drawn.
 
-### Period garments
+### The soft skin under them
 
-operator/rig.js `buildOutfit`: the tavern keeper's long apron, a village woman's long skirt and the knight's tabard (front
-and back sewn at the shoulders, draped over his breastplate to his knees, a cross on it) are draped patterns (`clothPiece`,
-operator/clothFigure.js `drapedPiece`: once per design, over the painted clothes). The felt, round and tarred hats sit on
-the head (their band where the head is as wide as the crown).
+The garments fitted to his bare body (AAA-9's fit, above) follow the flesh under them (FEAT-24, WP-JIGGLE; the numbers in
+`src/files/rules/softSkin.json`; the body's side: [the flesh pressed](body.md#the-flesh-pressed)).
+- **The jiggle**: the fit keeps where each garment vertex lies over his body (sim/clothDrape.js `fitDrapes` `near`: its
+  nearest triangle and barycentrics, how far out); operator/jiggleShader.js `clothSoftAttrs` blends the body's own lump
+  weights there (`lumpWeights`: the shader's, from the body mesh's `aG`, bind position and normal) into two lumps a
+  vertex (the attribute `aJig`: their weights and indices), faded out over 5 cm past the garment's offset from the skin
+  (`follow.reach`) and where it is live; about 1 ms for 2000 vertices, once a fit. The cloth's vertex stage
+  (`CLOTH_SOFT_VERT`, skinned only) moves it by the figure's own `uJig`: along his skin by its cloth's bend (`soft` 1
+  for a cloth of no bend, `stiff` 0.55 for leather; `uFol`), out of it whole (nothing of the flesh through it). So the
+  lumps under them swing whole (`follow.underCloth`; a quarter before).
+- **The press**: a tight waistband (trousers, breeches, a skirt, an apron's tie: `band.garments`; ClothRig `band`)
+  presses his flesh in under it with the bulge above and below, by the soft tissue at his belly; a clip that sits him
+  flattens his buttocks and the backs of his thighs, the flesh out at their sides. His garments lying on him take the
+  same press (the attribute `aPr`: the band's share, the seat's in and out, from the body's `pressWeights`), so the
+  bulge over the band stays under his shirt.
+- ClothRig `follows`: 0 (not fitted, far), `'live'` (a garment simulated close up), 1; operator/rig.js `jiggleStep`
+  reads it for how far the lumps under his garments swing.
+
+**Limits:** the live cloth close up (a skirt, a cape, the pulled cloth) is simulated where it is and does not follow
+the lumps or the press; the kit's garments (`drapedPiece`: a mantle, a tabard over armour) are not fitted, and do not
+follow; one band (the tightest garment's), no belt by pattern, no strap; the seat a press by the clip, not the seat's
+plane; the WebGPU path's cloth (render/tslMaterials.js) has no vertex stage of its own (neither).
+
+### In one piece and across the rungs
+
+WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
+- *His skin under what covers it*: the drapes say what they cover (sim/clothDrape.js `coverOfDrapes`: the longest run
+  of each leg, the trunk and each arm covered all round, by 2 cm bands and 12 bearings, gaps to 8 bands bridged, less a
+  3 cm margin; the feet under boots); the operator shader drops the bare skin there (`uSkinCover`, `uSkinCover2`, as the
+  library garments' `coverCut`), so no foot comes through a boot (clothFigure.js `skinCover`, `coverNow`; numbers in
+  human.rig.json `cover.*`). The kit-wearer's cap (`kit`) pulls only the torso's and neck's panels in, not the sleeves.
+- *Built from scratch*: a soldier with no clothes of his own wears his sculpt's (ai/archetypes.js SCULPTS, by his role),
+  not the painted soldier's boots, headset and gloves (render/people.js `dressOf`, render/enemies.js `driveOperator`).
+- *The same at every rung*: his far figure is his bare low body and all his garments (
+  [one ladder](hair-and-faces.md#one-ladder-for-a-human)).
+- *The switch*: live cloth handed to the baked eases from where the simulation left it over `cloth.out` (0.4 s); baked to
+  live starts from the drape. A man on a ragdoll has his cloth stepped after his bones are posed (operator/ragdoll.js
+  `applyBones` → `cloth.late()`), against the floor (`cloth.floor`) and held at his skin where he lies on it
+  (`cloth.press`): a dead man's cloak lies on him when the camera comes close.
+- *No flicker while things settle*: the rungs' cut-offs are planned from this frame's own asks (render/people.js `plan`)
+  before a figure picks his rung, and the cloth is told at once when his meshes switch (`setDetail` → `cloth.update(0)`).
+- *The joins* (AAA-9, A3; `garments.json` `skinMask`, sim/clothDrape.js `joinCover`): a covered run stops short where
+  two limbs meet (trousers' legs fail all round at the crotch, a sleeve under the armhole), so the skin of the join was
+  drawn and a deep posed crease (a buttock on the thigh in a crouch, the armpit in an aim) came through the cloth. Where
+  the trunk is covered over the join, the leg's skin is cut up to the trunk's top and the arm's from the shoulder; along
+  an arm a bend half covered for up to 12 bands (`armGap`) counts as covered (a shirt over trousers stood off the inside
+  of the elbow: its whole upper arm was drawn). The same spans the shader reads: nothing per frame, every rung that cuts.
+- *The boots* (A3): the shell drawn onto his build's feet and calves (opts.L, as the patterns'), its place in metres
+  round and down (the leather's grain at its size), its edges kept so the fit (`fitDrapes`) takes it too: pushed out of
+  his sculpted feet as drawn (the Rig's sculpt) and skinned as his skin, against his body only (not over the trousers).
+- Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
+  test/garmentsA3.test.js.
+
+### Outfits as files
+
+Every outfit is a 📦 library object (WP-KITS, FEAT-274): a data-only entry
+`public/library/objects/kit/outfits/<name>/entry.json` (the soldier, civilian, knight, king, magician, kung fu, samurai,
+ninja, legionary, phalangite, horse archer, police, riot police, rioter, seaman, pirate, period, gentleman, royal,
+jester), its `outfit` block what it is made of: cloth garments by patterns on the bare body (`wear`: each its slot,
+its template, its library garment, its colour, `$key` one of the outfit's `colours`; `if` worn only when the figure's
+outfit has that field), the kit's objects (`gear`, `gearIf`: a great helm, plate, a staff, a hat), the drill's props
+(`props`: the scutum, the aspis and sarissa) and what it still lacks (`wants`: library objects not made yet). A new
+outfit is a new entry, no code. src/people/kit/outfits.js reads them at start (every kit/outfits/ entry of the
+library's index) and `outfitDress(outfit)` turns a figure's outfit into what it wears; operator/rig.js `setOutfit`
+drapes those garments (`wearOutfitCloth`: operator/clothFigure.js `attachCloth`, unless his looks have clothes of
+their own) and wears that gear under his own (`withOutfitGear`: his kit's own pieces win). The code that drew the
+outfits (`buildOutfit`, the painted tabards, hats, breastplates, skirts) is gone; far off the figure is still painted
+in its outfit's colours (`setGarment`).
+
+**What a creature can wear**: a creature's entry lists the outfits it can wear (`outfits`: their entry ids; the human,
+`creatures/humans/human`, a data-only entry of the bare body, every outfit; `creatureOutfits(entry)` → their ids), an
+animal's the animal gear it takes (`wears: { cloth, bags }`, the agent's `ANIMAL_CLOTH` and `ANIMAL_BAGS`: the dogs, the
+horse, the elephant). An agent is a creature with an outfit (or garments of his own), his gear and his head.
 
 ### Cut cloth
 
@@ -158,7 +250,7 @@ design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's gri
 **Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
 capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
 `src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/rig/clothPanel.js` (the Cloth
-tab), `src/operator/rig.js` (`buildOutfit`, the cloth clips).
+tab), `src/people/kit/outfits.js` (the outfits' files), `src/operator/rig.js` (`setOutfit`, `wearOutfitCloth`, the cloth clips).
 **Tests:** test/clothPattern.test.js (templates cut and sewn, a closed garment, settled without passing through the body
 on three builds, a heavier build stretching the same pattern, materials' drape, live cloth LOD, tether and wind, save and
 load, the kit's cap), test/clothFigure.test.js (garments on the bare body and painted clothes far off, two builds, a cape
@@ -166,9 +258,10 @@ live in the wind, saved with the agent, the carrier over the cloth, period garme
 cost per frame).
 
 **Limits:**
-- Posed, the deep creases where the body meets itself (the buttock on the thigh, the armpit in a crouch or an aim) can
-  still show the skin through a garment; at rest the fit keeps every garment outside the body. In sculpt mode the
-  gloves are his bare hands.
+- Posed, a deep crease where the body meets itself is cut at the joins under one closed cloth (above); where no cloth
+  runs over the join (a crop top over low trousers, a sleeveless top's armhole) the skin can still come through, and a
+  garment can still pass through another in a crease. Baked cloth's wrinkles are the drape's at rest (live cloth's
+  follow the pose). In sculpt mode the gloves are his bare hands.
 - A garment is not ripped by a pull or a snag; a piece cut right off does not fall (it stays within its tether).
 - The period figures without patterns (operator/garment.js: clothes drawn on the skinned body, faces painted) are still
   the soldier's sculpt underneath: a seaman's or gentleman's legs keep a trace of the combat trousers' thigh pockets and
@@ -241,14 +334,14 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his
   climbing and his two-handed grip (a two-handed weapon strikes × 0.6); both legs: he crawls. Applied on `m.paceK` and
   `m.mob`, so every AI that moves him by them follows.
-- **Tools**: a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through (`m.pry`),
+- **Tools** (each a group of public/examples/rigs/tools.rig.json's tuning: label, kg, use, long; live): a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through (`m.pry`),
   a pickaxe or a shovel sets `m.dig`, a gas mask worn `m.maskOn`; a wand's or a staff's focus (`m.spellFocus`).
 
 ### How it is drawn
 
 operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per design.
 - **From the kit's library objects**: the hand weapons (`weaponModel`, `WEAPON_OBJECTS`: `kit/weapons/<id>`; the crossbow's
-  string a piece of its file, a banner spear's banner its own object, kit/weapons/banner, its cloth in the gear's colour), the shields (`shieldModel`, `SHIELD_OBJECTS`:
+  string a piece of its file, drawn through the shot by operator/crossbowRig.js, a banner spear's banner its own object, kit/weapons/banner, its cloth in the gear's colour), the shields (`shieldModel`, `SHIELD_OBJECTS`:
   `kit/shields/<kind>`, the face painted by `shieldTexture` with its design or the chosen picture over its field, scuffs
   and a darker rim; the riot shield clear polycarbonate; the rim iron or rawhide), the armour, headgear, the gas mask, the
   tools and the wands (`toolModel`, `wandModel`) are each their 📦 object's file (public/library/objects/kit/…, drawn by
@@ -280,23 +373,24 @@ rung (his looks' jewellery: [worn objects](#worn-objects-at-attach-points)); the
 helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon). The kit's pose
 (shield grip, a dead arm) is done near the camera only (`fig.detail`); far off only the blade's place.
 
-**The kit presets** are files: `public/examples/kits/<id>.kit.json` (`{ kind: 'fireSim.kitPreset', id, name,
-archetype, kit, looks }`: the crusader, viking, two-sword samurai, halberdier, Flemish militiaman, crossbowman, riot
-officer, miner, wizard, veteran, reveller, shaman, raider, standard-bearer, climber, ninja), listed in order by that
-folder's `index.json`; ai/kitPresets.js reads them at start (`KIT_PRESETS`, through files/publicFiles.js
-`readPublicJson`, which reads a file under public/ in the page and in node alike, as rig/rigFiles.js reads the rig
-files) for the agents' library (ai/agents.js: the kitted examples), the portrait's *Kitted as* and so the
-armoury. A new preset is a file and a line in the index, no code.
+**No kits: the kitted people are agents** (WP-KITS, FEAT-274). The kit presets (public/examples/kits/) are gone as a
+kind: each is an agent of `public/examples/agents/` built from scratch (his own body and head, his clothes as cloth
+garments, his loadout and gear; none of the soldier's headset, scarf or sunglasses): the crusader, viking, two-sword
+samurai, halberdier, Flemish militiaman, crossbowman, riot officer, miner, wizard, veteran, carnival reveller, shaman,
+raider, standard-bearer, climber, ninja. The figures baked with their clothes (📦 creatures/humans guard, pirate, jet
+pilot) are agents built the same way (`guard`, `pirate`, `jet-pilot`); their models stay as a reference, their entries
+naming the agent (`agent`). An old file that names a kit still loads: src/files/rules/kitAgents.json maps each kit id
+to its agent, ai/kitAgents.js `exampleAgent(ref)` finds an example agent by id, name or old kit id.
 
-**The showcase** `armoury` (its scene file; models/portrait.js `kit`: a sitter kitted as one of the kit presets): twelve
-sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
+**The showcase** `armoury` (its scene file; models/portrait.js `agent`: a sitter as one of the example agents, an old
+file's `kit` read as its agent): twelve sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
 Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 
 **API:** ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
 `ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`, `MARK_SPOTS`,
 `SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`, `headPen`, `limbEffects`,
-`applyGear`, `shieldStrike`, `scarAt`; ai/gearRigs.js `HAND_WEAPONS_RIGS`, `SHIELD_RIGS`, `SHIELD_MAT_RIGS`, `GEAR_MUNITIONS`, `gearMunition`, `munitionE`; ai/kitPresets.js `KIT_PRESETS`, `loadKitPresets`, `readKitPreset`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
+`applyGear`, `shieldStrike`, `scarAt`; ai/gearRigs.js `HAND_WEAPONS_RIGS`, `SHIELD_RIGS`, `SHIELD_MAT_RIGS`, `GEAR_MUNITIONS`, `gearMunition`, `munitionE`; ai/kitAgents.js `KIT_AGENTS`, `exampleAgent`, `AGENT_EXAMPLE_IDS`; people/kit/outfits.js `outfitDress`, `withOutfitGear`, `creatureOutfits`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
 `kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`, `weaponModel`, `shieldModel`, `shieldTexture`,
 `toolModel`, `wandModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
 **Files:** `src/ai/agentKit.js` (choices, tables, effects), `src/ai/loadout.js` (`gear` in the kit, `applyKit`),
@@ -308,7 +402,7 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
   and a pike are thrust as a spear); a thrown blade is the arrow's projectile (it does not tumble, it is gone after); the
   crossbow is held as a sword and loosed from the aim clip.
 - The shield is the chest's (it does not swing out to meet a blow; its block is a chance), and the left hand reaches for
-  its grip over whatever the clip does with it.
+  its grip over whatever the clip does with it; what the right hand holds is kept clear of it ([below](#weapons-held-clear-and-by-their-grips)).
 - Barefoot and sandals do not take off a sculpted soldier's boots (the pattern clothes' bare feet do).
 - Tattoos project flat (a large one round a thin limb stretches at its sides) and the spots are the average man's (a heavy
   build's skin stands a little off them); the scars' slots are four (shared with bruises).
@@ -316,6 +410,39 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 
 History: [PLAN3 phase EV](../../plans/history/plan3-eo-ez.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit),
 [PLAN3 phase HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+
+### Weapons held: clear and by their grips
+
+Over the kit's pose, each frame near the camera (`fig.detail`), operator/heldItems.js puts what he holds where a man
+holds it ([FEAT-271](../../plans/PLAN.md#feat-271), WP-ARMS):
+
+- **Never through his shield or his body** (`clearHeld`): the shield's board is taken from its own vertices (a grid of
+  its outline and thickness, a dished or curved board as it is), his body is the human rig file's ragdoll capsules
+  (public/examples/rigs/human.rig.json `ragdoll.parts`). A point of the weapon in the board, past it on a line through
+  it, or in his legs or head, is turned out: the arm at the wrist (within its limit), else at the shoulder, about the way
+  the points in the way push it, the least turn that clears it. With a shield on his left arm the weapon hand is held off
+  to his right of the clip's two-handed place, its point leaning out (`SHIELD_SIDE`): beside the shield, not across it.
+  A second hand weapon with a shield hangs on his belt (kitGear.js `OFF_BELT`). Over every armed clip of the armoury's
+  people and the groups with shields, the worst point through: 24.5 cm before, 1.6 cm after (test/heldClear.test.js).
+- **A long shaft by its rig file's grips** (`gripShafts`; public/examples/rigs/polearms.rig.json, tuning group `grip`,
+  for the spear, banner spear, pike, halberd, goedendag and the staff): `grip.main` where the main hand closes,
+  `grip.off` where the other hand closes fighting, `grip.across` the shaft across the fist (not along the forearm as a
+  knife's grip), `grip.stand*` upright at his side standing (`standOff`: the other hand on it too, the staff),
+  `grip.march*` pitched forward under the forearm on the march, `grip.fightX` the shaft moved out to the main hand's side
+  fighting (the hands spread along it, slid until both reach). Crouched, the carry heights drop with his shoulder.
+- **The wrists within a man's limits**: `ragdoll.wrists` in human.rig.json (swing 1.2 rad, twist 1.75 rad); a twist over
+  is taken by the forearm (the hand stays on its grip), a bend over brought back. A firearm's left hand under the
+  fore-end aiming was bent 1.4–2.0 rad by its clip: `easeWrists` moves the elbow round to where the forearm runs as the
+  hand points. test/heldGrips.test.js: hands within 1.5 cm of their grip points through the clips, the wrists within
+  their limits, the stock 11.4 cm from the shoulder's joint aiming.
+
+**API:** operator/heldItems.js `clearHeld`, `easeWrists`, `gripShafts`, `gripSpec`, `gripMode`, `shaftGrip`,
+`heldPoints`, `shieldShape`, `shieldDepth`, `bodyCapsules`, `wristSwing`, `clampWrist`, `WRISTS`,
+`HELD_CLEAR`, `SHIELD_SIDE`. **Tests:** test/heldClear.test.js, test/heldGrips.test.js.
+
+**Limits:** the firearms' grip points are still operator/rig.js's (`WEAPON_STYLE`, `gunPoints`), not a rig file's;
+the fingers are the hand's closed pose, not wrapped to each grip's size; a swing that meets the shield is turned aside
+(it does not stop at it); a one-armed man (the veteran) holds his crutch and his pistol in the same hand.
 
 ## Worn objects at attach points
 
@@ -411,10 +538,18 @@ test/wornGearRestGolden.json).
 **Limits:**
 - The looks' necklace, earrings and rings are the kit's objects (a pendant and a ring's stone the code's had not), a
   centimetre at most from where the code put them; the ritual mask's wood shows plain where no canvas paints it (node).
-- The crossbow's string is a cord in the file (it does not draw back with the shot); a spear's banner is stiff (its
-  little wave in the file), not simulated cloth.
-- The period outfits' own pieces (operator/rig.js `buildOutfit`: the pirate's earring, a queen's circlet) are still
-  drawn in code.
+- A spear's banner is **live cloth** (FEAT-243, operator/bannerCloth.js): a net of the one line simulation
+  (sim/lines.js `makeCloth`, `stepNet`) laid over the banner's sheet as its file has it, its hoist (the edge by the
+  pole) pinned down the pole as the man carries it; it hangs limp in still air, flies out in the wind where he stands
+  (his `windLocal`, else the view's) and swings as he runs and turns; laid again after a jump (a cut). The file's own
+  mesh (its swallowtail) is kept, each vertex moved bilinear in the net's points (its own copy of the geometry).
+  Stepped by the figure each frame he holds it (operator/rig.js `bannerStep`). Its numbers in polearms.rig.json
+  (`banner.*`: the cloth, the net's spacing, damping, steps, the wind's and the gusts' share, the little wave it is
+  laid with, the jump that lays it again). Not torn or burnt yet (the world's hanging cloth is). (The crossbow's string
+  is drawn through the shot: [the crossbow's string](combat-and-weapons.md#the-crossbows-string), WP-XBOW.)
+- The outfits' hard pieces not made yet (each outfit's `wants`: a crown, a kabuto, a galea, a headband, a jester's cap
+  with bells, a quiver) are left off; the drill's scutum, aspis and sarissa are still made in code
+  (operator/rig.js `makeDrillProps`).
 - A worn object is placed rigid on one bone (a necklace does not drape).
 - The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
   metal).

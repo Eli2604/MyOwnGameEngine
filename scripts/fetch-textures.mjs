@@ -56,6 +56,15 @@ export const SETS = {
   roofTiles: { src: 'ph:clay_roof_tiles' },
   gravel: { src: 'ph:gravel' },
   rope: { src: 'acg:Rope001', tile: 0.25 },
+  // the garments' fabrics (AAA-4, A3: operator/clothFigure.js FABRICS' scan; canvas the burlap's): fine weaves at their real size
+  fabricCotton: { src: 'ph:stretch_poplin' },
+  fabricDenim: { src: 'ph:denim_fabric_04' },
+  fabricWool: { src: 'ph:poly_wool_herringbone' },
+  fabricKnit: { src: 'ph:knitted_fleece' },
+  fabricNylon: { src: 'ph:bi_stretch' },
+  fabricSilk: { src: 'ph:crepe_satin' },
+  fabricLeather: { src: 'ph:leather_white' },
+  fabricSheer: { src: 'ph:crepe_georgette' },
 };
 
 const UA = { 'User-Agent': 'texture-fetch' };
@@ -115,6 +124,9 @@ async function maps(src) {
   return { m, size: 2, url: `https://ambientcg.com/view?id=${id}`, author: 'ambientCG (Lennart Demes)' };
 }
 
+// the licence check (AAA A0, decision D3: CC0 only): every set from a CC0-only source, Poly Haven (ph:) or ambientCG
+// (acg:), before anything is fetched; the manifest notes it and assets/CREDITS.md lists it (node scripts/credits.mjs)
+for (const [layer, set] of Object.entries(SETS)) if (!/^(ph|acg):[\w-]+$/.test(set.src)) throw new Error(`${layer}: ${set.src} is not a CC0 source (ph: Poly Haven, acg: ambientCG)`);
 const want = process.argv.slice(2);
 const manPath = resolve(out, 'manifest.json');
 const manifest = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')) : {};

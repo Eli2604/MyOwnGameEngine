@@ -1,7 +1,9 @@
 import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
 import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
 import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
+import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
+import { LOOKS } from '../ai/agents.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -20,8 +22,10 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
  * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).
  *
- * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face),
- *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box) }.
+ * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face), looks() and
+ *   setLook(key, value) (his skin and age: on the head, FEAT-273),
+ *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box),
+ *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)) }.
  */
 export function faceTab(env) {
   let face = normalizeFace(env.stored?.()) ?? null;
@@ -97,6 +101,23 @@ export function faceTab(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
+  // (a head preset, FEAT-248, objects/headPreset.js: the realistic head to start from, the sliders on top; drawn again once it is read)
+  const headPick = () => {
+    const s = el('select');
+    s.dataset.id = 'faceHeadPreset';
+    s.add(new Option('The default man', ''));
+    for (const id of HEAD_PRESET_IDS) if (!id.endsWith('/male')) s.add(new Option(id.split('/').pop(), id));
+    s.value = face?.head ?? '';
+    s.title = 'The head to start from (the ICT head\'s identity): a man, a woman, older, younger, broader, leaner; the sliders lie on top';
+    s.addEventListener('change', () => {
+      const { head: _h, ...rest } = face ?? {};
+      const next = s.value ? { ...rest, head: s.value } : rest;
+      // (a preset with a body of its own brings it too, FEAT-268 (3): the woman's head the woman's body; still adjustable)
+      if (s.value) loadHeadPreset(s.value).then((P) => (P?.body && env.bodyFrom?.(P.body), set(next, true, true)), () => {});
+      else set(next, true, true);
+    });
+    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Head' }), s);
+  };
   // (a tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and motions; drawn again once it is read)
   const tonguePick = () => {
     const s = el('select');
@@ -125,7 +146,19 @@ export function faceTab(env) {
     whole.addEventListener('change', () => whole.value && set(applyFacePreset(face, whole.value), true, true));
     const parts = el('div', { className: 'row' });
     for (const k of FACE_PRESET_KEYS) if (FACE_PRESETS[k].part) parts.append(btn(FACE_PRESETS[k].label, () => set(applyFacePreset(face, k), true, true), 'Laid over his face', false, 'preset-' + k));
-    b.append(P, el('label', { className: 'sl ag' }, el('span', { textContent: 'Face' }), whole), parts);
+    b.append(headPick(), P, el('label', { className: 'sl ag' }, el('span', { textContent: 'Face' }), whole), parts);
+    // (FEAT-273: his skin and age made on the head, here: no longer loose looks in the Rig; kept in his looks)
+    if (env.looks && env.setLook) {
+      const L = env.looks() ?? {};
+      const sk = el('select');
+      sk.dataset.id = 'faceSkin';
+      for (const k of LOOKS.skin.options) sk.add(new Option(k, k, false, k === (L.skin ?? LOOKS.skin.value)));
+      sk.value = L.skin ?? LOOKS.skin.value;
+      sk.addEventListener('change', () => env.setLook('skin', sk.value));
+      const A = LOOKS.age;
+      b.append(el('div', { className: 'lab', textContent: 'Skin and age' }), el('label', { className: 'sl ag' }, el('span', { textContent: LOOKS.skin.label }), sk),
+        rangeRow(A.label, { value: L.age ?? A.value, min: A.min, max: A.max, step: A.step, show: (v) => v.toFixed(2), rowId: 'faceAge', commit: true }, (v, done) => done && env.setLook('age', v)));
+    }
     // preview
     const pv = el('div', { className: 'row' });
     pv.append(

@@ -394,5 +394,7 @@
   }
  ],
  "notes": "A swallow-tailed banner on its bar, hung below a spear’s head (the spear with a banner, HAND_WEAPONS bannerSpear): in the spear’s grip frame (the fist at the origin, the head up +y). Its cloth (Banner) in the colour the kit chooses (gear.banner), stiff with a little wave; its Bar of ash.",
- "savedAt": "2026-12-23T18:03:02.440Z"
+ "savedAt": "2026-12-23T18:03:02.440Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

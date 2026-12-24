@@ -138,8 +138,8 @@ export function reach(upper, fore, hand, T, pole) {
   turnWorld(fore, W1.sub(E2), _c.copy(T).sub(E2));
 }
 
-/** (an arm's hand to a world point, the elbow out and down) */
-function armTo(fig, s, T) {
+/** (an arm's hand to a world point, the elbow out and down; the Rig's objects on the bench too: rig/benchPropsStage.js) */
+export function armTo(fig, s, T) {
   const B = fig.bones, g = fig.group;
   const up = B['upperArm' + s], fo = B['foreArm' + s], ha = B['hand' + s];
   if (!up || !fo || !ha) return;

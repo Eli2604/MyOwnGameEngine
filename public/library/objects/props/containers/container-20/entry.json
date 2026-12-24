@@ -239,5 +239,156 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.347Z"
+ "savedAt": "2026-12-17T07:09:54.347Z",
+ "looks": {
+  "default": "blue",
+  "note": "A box's colours and markings (FEAT-243): a line's colour each (its owner code and ISO size type: the markings, not yet painted on its doors), the reefers white. The Port city's stacks and the terminal's boxes take their colours from these (models/port.js LINE_COLOURS).",
+  "variants": {
+   "blue": {
+    "name": "Blue (Scheldt Box Line)",
+    "line": true,
+    "colors": {
+     "Container": "#2f6fb0"
+    },
+    "marking": {
+     "owner": "SBLU",
+     "size": "22G1"
+    }
+   },
+   "red": {
+    "name": "Red (Ostend Freight)",
+    "line": true,
+    "colors": {
+     "Container": "#c43c2c"
+    },
+    "marking": {
+     "owner": "OFRU",
+     "size": "22G1"
+    }
+   },
+   "yellow": {
+    "name": "Yellow (Delta Carriers)",
+    "line": true,
+    "colors": {
+     "Container": "#d9a21b"
+    },
+    "marking": {
+     "owner": "DCRU",
+     "size": "22G1"
+    }
+   },
+   "green": {
+    "name": "Green (Kempen Shipping)",
+    "line": true,
+    "colors": {
+     "Container": "#2e7d4f"
+    },
+    "marking": {
+     "owner": "KSPU",
+     "size": "22G1"
+    }
+   },
+   "grey": {
+    "name": "Grey (leasing pool)",
+    "line": true,
+    "colors": {
+     "Container": "#8c8f93"
+    },
+    "marking": {
+     "owner": "LPGU",
+     "size": "22G1"
+    }
+   },
+   "orange": {
+    "name": "Orange (Polder Lines)",
+    "line": true,
+    "colors": {
+     "Container": "#e06a1f"
+    },
+    "marking": {
+     "owner": "PLNU",
+     "size": "22G1"
+    }
+   },
+   "navy": {
+    "name": "Navy (North Sea Container)",
+    "line": true,
+    "colors": {
+     "Container": "#1d3f6e"
+    },
+    "marking": {
+     "owner": "NSCU",
+     "size": "22G1"
+    }
+   },
+   "maroon": {
+    "name": "Maroon (Brabant Box)",
+    "line": true,
+    "colors": {
+     "Container": "#7a2e2a"
+    },
+    "marking": {
+     "owner": "BBXU",
+     "size": "22G1"
+    }
+   },
+   "sky": {
+    "name": "Sky blue (Estuary Lines)",
+    "line": true,
+    "colors": {
+     "Container": "#5b8fbf"
+    },
+    "marking": {
+     "owner": "ESLU",
+     "size": "22G1"
+    }
+   },
+   "cream": {
+    "name": "Cream (Dune Freight)",
+    "line": true,
+    "colors": {
+     "Container": "#d8d4c8"
+    },
+    "marking": {
+     "owner": "DNFU",
+     "size": "22G1"
+    }
+   },
+   "olive": {
+    "name": "Olive (Meuse Transport)",
+    "line": true,
+    "colors": {
+     "Container": "#3f5f3a"
+    },
+    "marking": {
+     "owner": "MTRU",
+     "size": "22G1"
+    }
+   },
+   "magenta": {
+    "name": "Magenta (Harbour Star)",
+    "line": true,
+    "colors": {
+     "Container": "#b85c8a"
+    },
+    "marking": {
+     "owner": "HSTU",
+     "size": "22G1"
+    }
+   },
+   "reefer": {
+    "name": "Reefer (white, its machinery end)",
+    "reefer": true,
+    "colors": {
+     "Container": "#e8eaec"
+    },
+    "marking": {
+     "owner": "RFCU",
+     "size": "22R1"
+    }
+   }
+  }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

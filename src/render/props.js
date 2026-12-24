@@ -6,6 +6,7 @@ import { loadPolyHavenModel } from './assets.js';
 import { ChurchDrawing } from './church.js';
 import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
+import { groundPropsDrawing } from './groundProps.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
 import { CityDrawing } from './cityDrawing.js';
@@ -524,6 +525,12 @@ export class PropsRenderer {
       case 'droneCamp': {
         // the camp island's turbine, solar park and camp, with their power (render/campPower.js)
         const d = campPowerDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'groundProp': {
+        // a cart behind its horse, a ball, a crate: drawn from their 📦 objects where the sim has them (render/groundProps.js, FEAT-258)
+        const d = groundPropsDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }

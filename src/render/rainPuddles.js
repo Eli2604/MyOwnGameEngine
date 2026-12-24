@@ -7,6 +7,8 @@ import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
 import { LIVE } from './quality.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import { useSmallWater } from './smallWater.js';
+import SHEET from '../files/rules/waterSheet.json' with { type: 'json' };
 
 const MAX = 80000;
 // s the depth drawn takes to fall to 1/e of what it was (RainPuddleRenderer.update)
@@ -72,32 +74,11 @@ pr += wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js
 diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vPK.z, 2.0, vec3(1.0));
 float pn = (wNoise(vPW.xz * 3.0 + uWTime * 0.3) - 0.5) * 0.04;
 pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));
-// running water: ripples carried along at its speed (two layers, half a period apart, so the
-// pattern never stretches), rougher and with streaks of foam the faster it runs
-float pv = length(vPF.xy);
-pwFoam = 0.0;
-if (pv > 0.02) {
-  vec2 fd = vPF.xy / pv;
-  vec2 fs = vec2(-fd.y, fd.x);
-  vec2 uv = vec2(dot(vPW.xz, fd), dot(vPW.xz, fs));
-  float ph = fract(uWTime * 0.5);
-  float spd = min(pv, 2.5);
-  vec2 o1 = vec2(-spd * ph * 2.0, 0.0), o2 = vec2(-spd * fract(ph + 0.5) * 2.0, 0.0);
-  float bl = abs(ph * 2.0 - 1.0);
-  float e = 0.03;
-  float n1 = wNoise((uv + o1) * vec2(5.0, 11.0)), n2 = wNoise((uv + o2) * vec2(5.0, 11.0) + 7.3);
-  float n1x = wNoise((uv + o1 + vec2(e, 0.0)) * vec2(5.0, 11.0)), n2x = wNoise((uv + o2 + vec2(e, 0.0)) * vec2(5.0, 11.0) + 7.3);
-  float n1y = wNoise((uv + o1 + vec2(0.0, e)) * vec2(5.0, 11.0)), n2y = wNoise((uv + o2 + vec2(0.0, e)) * vec2(5.0, 11.0) + 7.3);
-  float gx = mix(n1x - n1, n2x - n2, bl) / e, gy = mix(n1y - n1, n2y - n2, bl) / e;
-  float amp = 0.05 * smoothstep(0.02, 0.6, pv);
-  vec2 g = (fd * gx + fs * gy) * amp;
-  pwN = normalize(pwN + vec3(-g.x, 0.0, -g.y));
-  // (the foam in streaks drawn out along the flow, a metre long and a few centimetres across: as flecks
-  // the size of the ripples a fast sheet read as gravel)
-  float s1 = wNoise((uv + o1) * vec2(1.1, 9.0) + 3.1), s2 = wNoise((uv + o2) * vec2(1.1, 9.0) + 11.7);
-  float streak = mix(s1, s2, bl);
-  pwFoam = smoothstep(0.7, 0.95, streak) * smoothstep(0.5, 1.8, pv) * smoothstep(0.004, 0.02, vPD) * 0.8;
-}
+// running water: ripples carried along at its speed, rougher and with streaks of foam the faster it runs (the one
+// small-water shader's, render/smallWater.js swFlow: as the ponds', streams' and races')
+vec4 pwF = swFlow(vPW.xz, vPF.xy, uWTime, vPD);
+pwN = normalize(pwN + vec3(pwF.x, 0.0, pwF.y));
+pwFoam = pwF.z;
 // mud: the earth it carries. Water thick with it (sim/runoff.js: a mudflow from RUNOFF.mudConc on) is muddy water,
 // brown by its turbidity (below), its surface still water's: ripples, the sky in it, its foam; only near the most a flow carries
 // (RUNOFF.maxConc), earth more than water, it is drawn as wet earth, opaque (the water works' surge, a fifth earth by volume, was
@@ -156,6 +137,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.23, 0.14), pm);`,
 #include <opaque_fragment>`,
         );
     });
+    useSmallWater(mat, patchShader); // (the one small-water shader: render/smallWater.js)
     mat.customProgramCacheKey = () => 'rain-puddles-v8';
     this.mesh = new THREE.Mesh(geo, mat);
     cullDynamic(this.mesh, { pad: 0.3 }); // (the sheets written as the water runs; a wake's rise in the shader)
@@ -190,7 +172,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.23, 0.14), pm);`,
       this.waves.update(renderer, eye, ground, WATER_UNIFORMS.uWRain.value, LIVE.puddleWaves ?? 0, dt);
     }
     this.t = (this.t ?? 0) + dt;
-    if (P.version === this.seen || this.t < 0.5) return;
+    // (running water drawn anew at each of its steps, still water every redrawStill s: FEAT-298)
+    if (P.version === this.seen || (!P.running && this.t < SHEET.redrawStill)) return;
     const step = this.t;
     this.t = 0;
     this.seen = P.version;

@@ -39,13 +39,20 @@ import { cullDynamic } from './culling.js';
 const M4 = new THREE.Matrix4();
 const V3 = new THREE.Vector3();
 
-export function driveFrigate(d, dt) {
+/**
+ * Her hull's drawing tied to her voxels only while she is berthed over them: under way they are taken up
+ * (src/vehicles/ship/frigateWorld.js getUnderWay), and it stops following them, keeping its look; berthed
+ * again, it follows them again. Called before the hull's drawing is brought up to its voxels (render/frigate.js
+ * update): FEAT-241, called after it, the frame she cast off found a fifth of her parts' voxels gone and took
+ * those parts away for good (her planking at the bow and stern as she sailed out).
+ */
+const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion();
+
+export function hullFollowsBerth(d) {
   const w = d.world;
   const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
-  if (!F) return;
-  const ship = F.ship;
-  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
-  if (d.hull) {
+  if (!F || !d.hull) return;
+  {
     const free = F.mode && F.mode !== 'berth';
     if (free && d.hull.bound) {
       d._hullBound = true;
@@ -59,6 +66,15 @@ export function driveFrigate(d, dt) {
       d.hull.bind();
     }
   }
+}
+
+export function driveFrigate(d, dt) {
+  const w = d.world;
+  const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
+  if (!F) return;
+  const ship = F.ship;
+  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
+  hullFollowsBerth(d);
   // her colours: hauled down when she strikes (src/ai/commanders/battle.js)
   {
     const want = F.struck ? 0 : 1;
@@ -100,7 +116,8 @@ export function driveFrigate(d, dt) {
     // left at render/frigate.js's default they always streamed aft
     d.flagWind = ship.flagWind(d.flagWind ?? [0, 0, 0]);
   }
-  const launchOut = F.abandoned?.boats?.some((B) => B.afloat && B.id === 'launch');
+  // (off her booms from when it is hoisted out: FEAT-312, drawn where it is from then on)
+  const launchOut = F.abandoned?.boats?.some((B) => (B.afloat || B.hoist > 0) && B.id === 'launch');
   if (!!launchOut !== !!d.launchAway) setLaunchAway(d, launchOut);
   // the yards and spars
   for (const Y of Object.values(ship.yards)) {
@@ -449,21 +466,25 @@ function fx(d, ship, F, dt, S) {
   let nb = 0;
   let launchShown = false;
   for (const Bt of AB?.boats ?? []) {
-    if (!Bt.afloat || nb >= 4) continue;
+    if (!(Bt.afloat || Bt.hoist > 0) || !Bt.pose || nb >= 4) continue;
     // (her launch: the boat as built, off her booms (render/frigateDamage.js); another boat: a bowl)
     const LM = Bt.id === 'launch' ? launchModel(d) : null;
+    // (where it is: hoisted out of her booms, or riding the waves as a floating body: src/sim/shipWreck.js, FEAT-312)
+    const Q = Bt.pose;
+    _bx.set(Q.x[0], Q.x[1], Q.x[2]);
+    _by.set(Q.y[0], Q.y[1], Q.y[2]);
+    _bz.set(Q.z[0], Q.z[1], Q.z[2]);
+    _bq.setFromRotationMatrix(_bm.makeBasis(_bx, _by, _bz));
     if (LM) {
       if (LM.parent !== X.root) X.root.add(LM);
-      // (riding the sea: its level and a slow roll and pitch of its own)
-      const t = d.time ?? 0;
-      LM.position.set(Bt.p[0], Bt.p[1], Bt.p[2]);
-      LM.rotation.set(0.04 * Math.sin(t * 1.3), Bt.yaw, 0.025 * Math.sin(t * 0.9 + 1), 'YXZ');
+      LM.position.set(Q.p[0], Q.p[1], Q.p[2]);
+      LM.quaternion.copy(_bq);
       LM.visible = true;
       boatOars(LM, Bt);
       launchShown = true;
       continue;
     }
-    X.boats.setMatrixAt(nb++, new THREE.Matrix4().compose(new THREE.Vector3(Bt.p[0], Bt.p[1] + 0.35, Bt.p[2]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Bt.yaw), new THREE.Vector3(Bt.length / 2, 0.75, Bt.beam / 2)));
+    X.boats.setMatrixAt(nb++, new THREE.Matrix4().compose(new THREE.Vector3(Q.p[0] + Q.y[0] * 0.35, Q.p[1] + Q.y[1] * 0.35, Q.p[2] + Q.y[2] * 0.35), _bq, new THREE.Vector3(Bt.length / 2, 0.75, Bt.beam / 2)));
   }
   if (!launchShown && d._launchModel) d._launchModel.visible = false;
   X.boats.count = nb;

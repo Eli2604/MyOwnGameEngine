@@ -1022,5 +1022,7 @@
    "tags": []
   }
  ],
- "notes": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js)."
+ "notes": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 8
 }

@@ -6,7 +6,7 @@ fallen as ragdolls on a moving deck. The ship itself: [frigate.md](frigate.md); 
 [ship-crew-and-voyages.md](ship-crew-and-voyages.md).
 
 Main files: src/ai/commanders/battle.js, src/ai/commanders/naval.js, src/vehicles/ship/damage.js, src/ai/nations.js,
-src/vehicles/ship/fire.js, src/vehicles/core/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
+src/vehicles/ship/fire.js (on src/vehicles/core/damage.js, fire.js: any vehicle's), src/vehicles/core/aboard.js, src/vehicles/ship/aboard.js, physics/hullContact.js, render/frigateDamage.js,
 render/frigateSail.js, render/frigateCrew.js.
 
 ## Where it happens
@@ -21,9 +21,11 @@ bay; they sight each other some twenty minutes on. A follow camera can watch the
 
 **Flags** (src/ai/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic, pirates; the
 frigate model's `nation`): each its ensign at the gaff's peak and its colours (a long pennant) at the main
-topgallant's truck, as colour functions over the cloth (the flags are data: frigate.rig.json's tuning `nation.<id>`,
-`flag.colours`, `flag.patterns`, painted by src/ai/flagPaint.js; [rig files](../editor/rig-files.md#tuning-a-kinds-numbers)) (render/frigate.js `buildFlags`, streaming downwind
-and flapping). Ships of the same flag are friends (`friends`).
+topgallant's truck, as colour functions over the cloth (the flags are data: the shared factions file
+src/files/rules/factions.json, its factions of kind `nation`, its `colours` and `patterns`, painted by
+src/ai/flagPaint.js; [rig files](../editor/rig-files.md#tuning-a-kinds-numbers)) (render/frigate.js `buildFlags`, streaming downwind
+and flapping). Ships not at war are friends (`friends`: the same flag, or two the file's `relations.pairs` or a story's
+`relation` action make allied or neutral, ai/factions.js `relationOf`; by default every two flags fight).
 
 **Pirates** (`pirates`, `piratical`): black colours with a white skull over crossed bones, a black
 pennant; hostile to every flag (friends only of pirates). A pirate captain closes to board (within 900 m,
@@ -267,7 +269,7 @@ it under all plain sail).
 
 ## The fallen: ragdolls on her deck
 
-(src/vehicles/core/deckRagdoll.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
+(src/vehicles/core/aboard.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
 a boarding, thrown down by a ram) falls as a ragdoll (physics/ragdoll.js, the operator rig's body:
 sim/bodyRagdoll.js `BODY_SPEC`, as a crash victim's), not into the wounded pose: in the engine's physics
 world of a moving frame (sim/bodyRagdoll.js `makeFrameWorld`, `stepFrameWorld`) of the ship he falls on, in
@@ -297,11 +299,21 @@ sail shot away, holes, torn sails and tatters drawn, the launch off her booms), 
 (clips, crossing, cutlass and pistol, the fallen as ragdolls, prisoners, pirates' clothes),
 test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the spring).
 
+## Fleets
+
+(FEAT-193, src/ai/commanders/fleet.js.) Frigates in a fleet (a group of kind `fleet`: its vessels and squadrons) sail
+and fight under its orders: line ahead (each on her station astern of the ship ahead), close (the weather gauge),
+engage (raking), board, break off. A ship's morale (her men down, shot striking her, outnumbered; struck: broken)
+rolls up to her squadron and fleet; a fleet that breaks orders all its ships off (each captain flees) and one whose
+ships stand boards ship for ship. See [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets).
+
 ## Limits
 
 - Not yet seen in the browser (node tests only): the drawn damage, the boarding clips, the prisoners, the
   pirates' clothes, the ragdolls and the wad fires.
-- A ship fights one enemy (the first her lookout saw); no squadrons.
+- A ship fights one enemy (the first her lookout saw, or the one her fleet sets her on: FEAT-193,
+  [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets)); a fleet's ships keep
+  station only in line ahead, and only until they engage.
 - Off her place's grid a ship grounds on the world of places' land, not on another place's voxels (piers).
 - Shot holes are drawn over her side (decals standing a few centimetres out of it), not cut through it (no
   light through them, nothing seen inside). Sail tears are cut in the shader but not in the sails' shadow

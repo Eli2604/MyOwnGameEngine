@@ -140,6 +140,251 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "draw.latch": {
+          "value": 0.2,
+          "unit": "m",
+          "min": 0.1,
+          "max": 0.35,
+          "step": 0.005,
+          "note": "The latch (the nut): how far up the stock from the grip the spanned string is caught; the bolt laid with its nock there (ai/crossbow.js, operator/crossbowRig.js)"
+        },
+        "draw.bend": {
+          "value": 0.015,
+          "unit": "m",
+          "min": 0,
+          "max": 0.06,
+          "step": 0.001,
+          "note": "How far each tip of the steel prod comes back towards the latch when spanned (at rest, braced: straight)"
+        },
+        "draw.loose": {
+          "value": 0.04,
+          "unit": "s",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.005,
+          "note": "The shot: the string off the latch snapping forward to the tips’ line, the bolt away"
+        },
+        "draw.quiver": {
+          "value": 0.012,
+          "unit": "m",
+          "min": 0,
+          "max": 0.05,
+          "step": 0.001,
+          "note": "The string’s quiver after the snap (its first swing; it dies away as the bow’s)"
+        },
+        "draw.spanAfter": {
+          "value": 0.8,
+          "unit": "s",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "After the shot, braced and empty, until he starts spanning it again"
+        },
+        "span.by": {
+          "value": "stirrup",
+          "note": "How this kind is spanned (FEAT-249, operator/rig.js xbowSpanPose): \"stirrup\", his front foot in the stirrup at its nose, bent over it, the string drawn up to the latch with both hands; \"lever\", the stock braced at his right hip and the string drawn back by a goat’s-foot lever on its pegs"
+        },
+        "span.brace": {
+          "value": 0.55,
+          "unit": "s",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.05,
+          "note": "The crossbow set down nose first with the stirrup over the toes of his front foot (or braced at his hip)"
+        },
+        "span.hook": {
+          "value": 0.4,
+          "unit": "s",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.05,
+          "note": "Bent to the string: his hands on it either side of the stock (or the lever on its pegs, its claws on the string)"
+        },
+        "span.draw": {
+          "value": 1.1,
+          "unit": "s",
+          "min": 0.2,
+          "max": 6,
+          "step": 0.05,
+          "note": "The string drawn to the latch by his hands (or the lever’s handle pulled back): the string follows them, the prod bending"
+        },
+        "span.fetch": {
+          "value": 0.5,
+          "unit": "s",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.05,
+          "note": "His right hand to the quiver for a bolt"
+        },
+        "span.lay": {
+          "value": 0.5,
+          "unit": "s",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.05,
+          "note": "The bolt laid in the groove, its nock against the string"
+        },
+        "span.lift": {
+          "value": 0.55,
+          "unit": "s",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.05,
+          "note": "The crossbow lifted back into his hand, cocked"
+        },
+        "span.grab": {
+          "value": 0.55,
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "note": "When in the fetch his hand closes on a bolt (a share of it): from then the bolt is in his hand"
+        },
+        "span.stirrup": {
+          "value": [
+            0,
+            0.56,
+            0
+          ],
+          "unit": "m",
+          "note": "The stirrup on the crossbow (its frame: up the stock from the grip, the deck +z): its nose, where his foot goes"
+        },
+        "span.toe": {
+          "value": [
+            0,
+            -0.07,
+            0.15
+          ],
+          "unit": "m",
+          "note": "The stirrup over his front foot’s toes: from that ankle as he stands with the crossbow (figure space, +z ahead), on the ground"
+        },
+        "span.lean": {
+          "value": 0.12,
+          "unit": "rad",
+          "min": -0.4,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "The stock set nose down in the stirrup, leant this far from upright, the butt away from him"
+        },
+        "span.hook0": {
+          "value": [
+            0.07,
+            0.4,
+            0.03
+          ],
+          "unit": "m",
+          "note": "Where each hand takes the braced string (the crossbow’s frame; the right hand at −x): on the prod’s tips’ line, beside the stock"
+        },
+        "span.hook1": {
+          "value": [
+            0.07,
+            0.24,
+            0.03
+          ],
+          "unit": "m",
+          "note": "Where each hand has the string at the latch (draw.latch up the stock): the string’s V beside the nut"
+        },
+        "span.groove": {
+          "value": [
+            0,
+            0.3,
+            0.06
+          ],
+          "unit": "m",
+          "note": "Where his hand lays the bolt (the crossbow’s frame): over the groove, the bolt then slid back to the string"
+        },
+        "span.steady": {
+          "value": [
+            0.03,
+            -0.15,
+            -0.02
+          ],
+          "unit": "m",
+          "note": "Where his left hand steadies the crossbow in the stirrup once the string is on the latch (the crossbow’s frame): by the butt, as his right hand fetches and lays the bolt"
+        },
+        "span.quiver": {
+          "value": [
+            -0.25,
+            0.92,
+            0
+          ],
+          "unit": "m",
+          "note": "The quiver at his right hip (figure space): where his hand takes a bolt"
+        },
+        "span.hip": {
+          "value": [
+            -0.08,
+            0.98,
+            0.2
+          ],
+          "unit": "m",
+          "note": "The lever’s way: the crossbow’s grip braced here before his right hip (figure space)"
+        },
+        "span.pitch": {
+          "value": 0.7,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "The lever’s way: the stock braced nose down this far from level, the deck up"
+        },
+        "span.hold": {
+          "value": [
+            0,
+            0.24,
+            -0.05
+          ],
+          "unit": "m",
+          "note": "The lever’s way: his left hand under the fore-end (the crossbow’s frame)"
+        },
+        "span.pegs": {
+          "value": [
+            0,
+            0.16,
+            0.05
+          ],
+          "unit": "m",
+          "note": "The goat’s foot’s pegs on the stock, its fulcrum (the crossbow’s frame)"
+        },
+        "span.crank": {
+          "value": 0.106,
+          "unit": "m",
+          "min": 0.03,
+          "max": 0.3,
+          "step": 0.002,
+          "note": "The goat’s foot: from its fulcrum to the joint of the claw arm"
+        },
+        "span.link": {
+          "value": 0.15,
+          "unit": "m",
+          "min": 0.05,
+          "max": 0.4,
+          "step": 0.005,
+          "note": "The goat’s foot: the claw arm, from that joint to the claws on the string"
+        },
+        "span.handle": {
+          "value": 0.3,
+          "unit": "m",
+          "min": 0.1,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "The goat’s foot: its handle, from the fulcrum to his hand"
+        },
+        "span.swing": {
+          "value": [
+            0.35,
+            2.6
+          ],
+          "unit": "rad",
+          "note": "The goat’s foot’s handle from (claws on the braced string) to (the string at the latch): its angle from the stock’s fore end towards the deck’s side"
+        },
+        "draw.every": {
+          "value": 6,
+          "unit": "s",
+          "min": 1,
+          "max": 30,
+          "step": 0.5,
+          "note": "A shot at most this often (ai/soldier.js: loosed, spanned, loaded and aimed again); at least the loose, the wait and the spanning clip (span.*)"
         }
       },
       "munitions": {

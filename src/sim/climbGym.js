@@ -1,7 +1,7 @@
 import { readRoute, startAIClimb, stepAIClimb, lowerOff } from '../ai/climbAI.js';
 import { PLAN } from '../ai/climbPlan.js';
 import { rockFrame } from '../ai/climb.js';
-import { clearOut } from './climbers.js';
+import { clearOut, standClear } from './climbers.js';
 import { dressedAs } from '../ai/archetypes.js';
 import { timeOf } from './clock.js';
 import { LIVE } from '../render/quality.js';
@@ -11,6 +11,8 @@ import { simRandom, mulberryOn } from './rng.js';
 import { search } from './navSearch.js';
 import { toggleDoor } from './doors.js';
 import { tuned } from '../rig/rigTuning.js';
+import { exampleAgent } from '../ai/kitAgents.js';
+import PEOPLE from '../files/rules/climbGym.json' with { type: 'json' };
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -51,6 +53,8 @@ import { tuned } from '../rig/rigTuning.js';
 // the Rig workbench's Tuning): cap, open, close, walk, arriveEvery, stay, checkin, change, warm, chalk, read, climbMax,
 // rest, hang, campus, drinkFor, collectAt
 export const GYM = tuned('climb-gym#climbGym', {}, { group: 'gym' });
+// its people's rules (FEAT-306): src/files/rules/climbGym.json: agent, tries, ropeRest, lower, propPad, personal, belay
+export const GYM_PEOPLE = Object.fromEntries(Object.entries(PEOPLE).filter(([k]) => !k.startsWith('_')));
 /** The drinks of the bar: what it is, how long it takes, where he makes it, its price (the rig's tuning 'drinks.*'). */
 export const DRINKS = tuned('climb-gym#climbGym', {}, { group: 'drinks' });
 /** What they order ([drink, weight]: drinkMix) and how busy it is by the hour ([hour, 0 closed … 1 packed]: busy): 'day.*'. */
@@ -124,6 +128,8 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
             if (bx >= r[0] && bx <= r[2] && bz >= r[1] && bz <= r[3]) { onMat = true; break; }
           }
           if (onMat) continue;
+          // (nor in a prop: a bench, a table, the counter)
+          if ((g.props ?? []).some((q) => bx > q.r[0] - 0.5 && bx < q.r[2] + 0.5 && bz > q.r[1] - 0.5 && bz < q.r[3] + 0.5)) continue;
           const p = toWorld(bx, 0, bz);
           out.push({ s: [p[0], p[1], p[2], 0, 1], via: null });
         }
@@ -132,6 +138,9 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
     })(),
     train: { hang: g.train.hang.map((q) => ({ s: S(q.s), bar: P(q.bar), via: q.via })), campus: { s: S(g.train.campus.s), via: g.train.campus.via } },
     mats: g.mats.map((M) => ({ r: rect(M.r), h: M.h })),
+    // (what stands on the floor that no one walks through: their paths round them, aroundProps)
+    props: (g.props ?? []).map((q) => ({ k: q.k, r: rect(q.r) })),
+    floors: (g.floors ?? []).map((M) => ({ r: rect(M.r), h: M.h })),
     bar: {
       staff: S(g.bar.staff), order: S(g.bar.order), pickup: S(g.bar.pickup), queue: g.bar.queue.map(S),
       coffee: S(g.bar.coffee), tap: S(g.bar.tap), fridge: S(g.bar.fridge), sink: S(g.bar.sink), via: g.bar.via, staffVia: g.bar.staffVia,
@@ -145,10 +154,10 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
 
 /* ------------------------------------------------------------------ ways */
 
-/** The floor's top at (x, z): the hall's floor, the mats' tops. */
+/** The floor's top at (x, z): the hall's floors as drawn (concrete, rubber, oak, the street's pavement), the mats' tops. */
 export function floorAt(G, x, z) {
   let y = G.floorY;
-  for (const M of G.mats) if (x >= M.r[0] && x <= M.r[2] && z >= M.r[1] && z <= M.r[3]) y = Math.max(y, G.floorY + M.h);
+  for (const L of [G.mats, G.floors ?? []]) for (const M of L) if (x >= M.r[0] && x <= M.r[2] && z >= M.r[1] && z <= M.r[3]) y = Math.max(y, G.floorY + M.h);
   return y;
 }
 function graphOf(G) {
@@ -164,7 +173,11 @@ function graphOf(G) {
 /** The nearest way-point to p (its name). */
 function nearestNode(G, p) {
   let best = null, bd = Infinity;
+  // (on his side of the hall's front: from the changing room by the front wall the street's end was nearer, and he
+  // walked into the wall to it)
+  const out = G.box ? p[2] > G.box[3] : null;
   for (const [k, q] of Object.entries(G.nodes)) {
+    if (out != null && q[2] > G.box[3] !== out) continue;
     const d = hyp(q[0] - p[0], q[2] - p[2]);
     if (d < bd) (bd = d), (best = k);
   }
@@ -179,21 +192,122 @@ export function nodePath(G, a, b) {
   if (!R.found) return [a, b];
   return R.path(b);
 }
-/** His way from where he is to a spot (by its way-point `via`). */
-function wayTo(G, p, spot, via) {
+/**
+ * His way from where he is to a spot (by its way-point `via`), round the props (aroundProps). `approach` (m): a seat
+ * or a bench is come to from a point that far along its facing (+: in front of it, a bench; −: behind it, a chair at a
+ * table), not across its neighbours.
+ */
+function wayTo(G, p, spot, via, approach = 0) {
   const from = nearestNode(G, p);
   const pts = nodePath(G, from, via ?? nearestNode(G, spot)).map((k) => G.nodes[k]);
   // (the first way-point left out when the second is nearer to him than it is: no going back to it)
   if (pts.length > 1 && hyp(pts[1][0] - p[0], pts[1][2] - p[2]) < hyp(pts[1][0] - pts[0][0], pts[1][2] - pts[0][2])) pts.shift();
-  return [...pts.map((q) => [q[0], q[2]]), [spot[0], spot[2]]];
+  const way = pts.map((q) => [q[0], q[2]]);
+  if (approach && spot[3] != null) way.push([spot[0] + spot[3] * approach, spot[2] + spot[4] * approach]);
+  way.push([spot[0], spot[2]]);
+  return aroundProps(G, [p[0], p[2]], way);
+}
+
+/**
+ * Does the segment a→b pass through the inside of the box r [x0, z0, x1, z1]? (Liang–Barsky: its clipped part longer
+ * than nothing; along an edge or through a corner only: no.)
+ */
+export function segHitsRect(ax, az, bx, bz, r) {
+  const dx = bx - ax, dz = bz - az;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, ax - r[0]], [dx, r[2] - ax], [-dz, az - r[1]], [dz, r[3] - az]]) {
+    if (Math.abs(p) < 1e-12) {
+      if (q <= 1e-9) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t1 - t0 <= 1e-9) return false;
+  }
+  return t1 - t0 > 1e-9;
+}
+const inRect = (x, z, r) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
+const padRect = (r, d) => [r[0] - d, r[1] - d, r[2] + d, r[3] + d];
+/** The props' boxes kept off (G.props, padded by GYM_PEOPLE.propPad: his body's room). */
+function propBoxes(G) {
+  const pad = GYM_PEOPLE.propPad ?? 0.3;
+  if (G.propBox?.pad === pad && G.propBox.n === (G.props?.length ?? 0)) return G.propBox.list;
+  const list = (G.props ?? []).map((q) => padRect(q.r, pad));
+  G.propBox = { pad, n: G.props?.length ?? 0, list };
+  return list;
+}
+/**
+ * A walk's points (from `from`, [x, z]) round the props (FEAT-306: they walked through the benches, the desk, the
+ * counter): each leg that passes through a prop's padded box (one he starts in or goes to left out: his seat, his
+ * table) goes round it by its corners, the shorter way that he can walk; the legs checked again, a few rounds at most.
+ * Pure: G's props and walkable().
+ */
+export function aroundProps(G, from, way) {
+  const boxes = propBoxes(G);
+  if (!boxes.length || !way?.length) return way;
+  const out = way.map((q) => q.slice());
+  const eps = 0.03;
+  // (out of a box he is in, a bench he sat on, by its nearest side; into the one he goes to by its nearest side to him)
+  const side = (p, r) => {
+    const d = [p[0] - r[0], r[2] - p[0], p[1] - r[1], r[3] - p[1]];
+    const k = d.indexOf(Math.min(...d));
+    return k === 0 ? [r[0] - eps, p[1]] : k === 1 ? [r[2] + eps, p[1]] : k === 2 ? [p[0], r[1] - eps] : [p[0], r[3] + eps];
+  };
+  const startIn = boxes.find((r) => inRect(from[0], from[1], r));
+  if (startIn && !inRect(out[0][0], out[0][1], startIn)) out.unshift(side(from, startIn));
+  const end = out[out.length - 1];
+  const endIn = boxes.find((r) => inRect(end[0], end[1], r));
+  const before = out.length > 1 ? out[out.length - 2] : from;
+  if (endIn && endIn !== startIn && !inRect(before[0], before[1], endIn)) out.splice(out.length - 1, 0, side(end, endIn));
+  let a = from;
+  for (let i = 0, guard = 0; i < out.length && guard < 60; guard++) {
+    const b = out[i];
+    // (a way-point within a box's room but not in the prop, the changing room's door by the desk: the prop itself kept off)
+    const raw = (G.props ?? []).map((q) => padRect(q.r, eps));
+    const hit = boxes.map((r, k) => (inRect(a[0], a[1], r) || inRect(b[0], b[1], r) ? raw[k] : r)).find((r) => !inRect(a[0], a[1], r) && !inRect(b[0], b[1], r) && segHitsRect(a[0], a[1], b[0], b[1], r));
+    if (!hit) {
+      a = b;
+      i++;
+      continue;
+    }
+    // its corners (just outside it), in turn round it
+    const C = [[hit[0] - eps, hit[1] - eps], [hit[2] + eps, hit[1] - eps], [hit[2] + eps, hit[3] + eps], [hit[0] - eps, hit[3] + eps]];
+    const sees = (p, q) => !segHitsRect(p[0], p[1], q[0], q[1], hit);
+    let best = null;
+    for (let s = 0; s < 4; s++) {
+      if (!sees(a, C[s])) continue;
+      for (const dir of [1, 3]) {
+        const path = [C[s]];
+        let k = s, len = hyp(C[s][0] - a[0], C[s][1] - a[1]);
+        for (let n = 0; n < 3 && !sees(path[path.length - 1], b); n++) {
+          const k2 = (k + dir) % 4;
+          len += hyp(C[k2][0] - C[k][0], C[k2][1] - C[k][1]);
+          path.push(C[k2]);
+          k = k2;
+        }
+        if (!sees(path[path.length - 1], b)) continue;
+        if (!path.every((q) => walkable(G, q[0], q[1]))) continue;
+        len += hyp(b[0] - path[path.length - 1][0], b[1] - path[path.length - 1][1]);
+        if (!best || len < best.len) best = { len, path };
+      }
+    }
+    if (!best) {
+      a = b;
+      i++;
+      continue;
+    }
+    out.splice(i, 0, ...best.path);
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ people */
 
 const person = (name, p, look, o = {}) => ({
   p: p.slice(0, 3), yaw: 0, side: 'neutral', civilian: true, actTask: 'gym', guardCtl: true, anim: 'idle', moving: false, speed: 0,
-  health: 100, name, looks: look.looks, outfit: look.outfit, kitGiven: true, kit: { ...KIT }, loadout: 'unarmed', armour: false, helmet: false,
-  mass: 70, kitKg: 0, careful: true, gym: true, ...o,
+  health: 100, name, looks: look.looks, outfit: look.outfit, kitGiven: true, kit: { ...KIT, gear: { headset: false, scarf: false, face: 'none' } }, loadout: 'unarmed', armour: false, helmet: false,
+  mass: 70, kitKg: 0, careful: true, gym: true, sculpt: 'civilian', ...o,
 });
 
 function rngOf(G) {
@@ -213,7 +327,12 @@ function newMember(G, R, o = {}) {
   const climb = dressedAs('climber', v);
   // (the same face, hair and skin in both: only the clothes change)
   const same = { hair: street.looks.hair, beard: street.looks.beard, hairColour: street.looks.hairColour, skin: street.looks.skin, age: street.looks.age, groom: street.looks.groom };
-  climb.looks = { ...climb.looks, ...same, ...(woman ? { beard: 'clean' } : {}) };
+  // (the gym's climber agent's looks under his own: his clothes varied, his face, hair and skin his own)
+  const X = exampleAgent(GYM_PEOPLE.agent ?? 'climber');
+  const base = X?.looks ? JSON.parse(JSON.stringify(X.looks)) : {};
+  delete base.jewellery;
+  delete base.freckles;
+  climb.looks = { ...base, ...climb.looks, ...same, ...(woman ? { beard: 'clean' } : {}) };
   street.looks = { ...street.looks, ...(woman ? { beard: 'clean' } : {}) };
   return {
     id: k, name, woman, level, kind, room: woman ? 'w' : 'm',
@@ -284,11 +403,29 @@ function releaseAll(G, P) {
 const take = (G, key, P) => (G.taken.has(key) && G.taken.get(key) !== P ? false : (G.taken.set(key, P), true));
 const free = (G, key, P) => G.taken.get(key) === P && G.taken.delete(key);
 
+/**
+ * His kit, as the gym's climber agent (GYM_PEOPLE.agent: public/examples/agents/climber.agent.json, WP-KITS) carries it: none of
+ * the soldier's (no headset, no scarf, no boots: his climbing shoes, the 📦 kit/garments/climbing-shoes; a chalk bag; a
+ * harness when he is on the ropes, the rope at his belt when he leads); in his street clothes his own shoes and nothing.
+ * FEAT-306: they climbed in the soldier's body, his boots and his shemagh (the kit without its gear: all of it on).
+ */
+export function gymKit(P, climbing) {
+  if (!climbing) return { ...KIT, gear: { headset: false, scarf: false, face: 'none' } };
+  const X = exampleAgent(GYM_PEOPLE.agent ?? 'climber');
+  const gear = JSON.parse(JSON.stringify(X?.kit?.gear ?? {}));
+  const rope = P.kind === 'rope';
+  gear.acc = [...new Set([...(gear.acc ?? []), 'chalkBag', 'harness'])].filter((a) => a !== 'harness' || rope);
+  gear.tools = rope && P.lead ? (gear.tools ?? []).filter((t) => t.id === 'rope') : [];
+  Object.assign(gear, { feet: 'climbing', headset: false, scarf: false });
+  if (!gear.face || gear.face === 'auto') gear.face = 'none';
+  return { ...KIT, ...(X?.kit ?? {}), primary: 'none', sidearm: 'none', gear };
+}
 /** His clothes: the street's or the climbing ones (his gear with them: shoes, a chalk bag, a harness for the ropes). */
 function dress(P, climbing) {
   const L = climbing ? P.climb : P.street;
   P.e.looks = L.looks;
   P.e.outfit = L.outfit;
+  P.e.kit = gymKit(P, climbing);
   P.e.gear = climbing ? { shoes: true, chalkBag: true, harness: P.kind === 'rope', chalk: 0 } : null;
   P.dressed = climbing;
 }
@@ -354,8 +491,19 @@ function walkOn(G, P, dt) {
       e.anim = 'idle';
       e.moving = false;
       e.speed = 0;
+      // (blocked a while: his way found again from where he is, by the nearest way-point, round the props)
+      P.blocked = (P.blocked ?? 0) + dt;
+      if (P.blocked > 1.5) {
+        P.blocked = 0;
+        const end = P.way[P.way.length - 1];
+        const q = [end[0], e.p[1], end[1]];
+        const from = nearestNode(G, e.p);
+        const pts = nodePath(G, from, nearestNode(G, q)).map((k) => [G.nodes[k][0], G.nodes[k][2]]);
+        P.way = aroundProps(G, [e.p[0], e.p[2]], [...pts, [end[0], end[1]]]);
+      }
       return false;
     }
+    P.blocked = 0;
     e.p[0] = nx;
     e.p[2] = nz;
     e.yaw = Math.atan2(dx, dz);
@@ -698,9 +846,19 @@ function stepClimb(sim, G, P, T, dt, R, done) {
     if (r === 'fell') {
       P.falls++;
       G.stats.falls++;
+      // (where he lands: out of the wall's foot, on the mats' top)
+      standClear(wallsOf(w, G).all, e.p);
+      e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
       w.events.push({ type: 'matLand', pos: e.p.slice(), h: e.climbFall?.from ?? 1, time: w.time });
     }
-    if (r === 'up' || r === 'dead' || P.t > GYM.climbMax) return endClimb(G, P, T, done);
+    if (r === 'up' || r === 'dead') return endClimb(G, P, T, done);
+    // (too long on it: he lets go and drops to the mats from where he is, not put on the floor; FEAT-306)
+    if (P.t > GYM.climbMax && e.onRock && !e.onRock.fall && !e.onRock.topOut) {
+      T.state = 'top';
+      P.t = 0.9;
+      return;
+    }
+    if (P.t > GYM.climbMax * 1.5) return endClimb(G, P, T, done);
     return;
   }
   if (T.state === 'top') {
@@ -723,6 +881,8 @@ function stepClimb(sim, G, P, T, dt, R, done) {
     e.p[0] += D.out[0] * dt;
     e.p[2] += D.out[1] * dt;
     e.anim = 'jump';
+    // (down past the wall's foot: off a slab he would drop into it; kept out of it, along its face, FEAT-267)
+    standClear(wallsOf(w, G).all, e.p);
     if (e.p[1] <= floorAt(G, e.p[0], e.p[2])) {
       e.p[1] = floorAt(G, e.p[0], e.p[2]);
       w.events.push({ type: 'matLand', pos: e.p.slice(), h: D.from, time: w.time });
@@ -872,7 +1032,8 @@ function stepRopePair(sim, G, P, T, dt, R, done) {
     lookUp(be, ce);
     const C = ce.onRock;
     if (C?.rope && T.clips) leadRope(w, T, C, ce, be);
-    if (C?.rope) C.rope.belayer = [be.p[0], be.p[1] + 1.05, be.p[2]];
+    if (C) C.lowerV = GYM_PEOPLE.lower;
+    belayOn(T, ce, be, dt);
     maybeFall(climber, T, ce, R);
     const r = climbStep(ce, dt);
     if (r === 'topHold') {
@@ -891,17 +1052,27 @@ function stepRopePair(sim, G, P, T, dt, R, done) {
       G.stats.falls++;
       G.stats.catches++;
       say(w, G, be, 'Got you!', T.chat);
+      ropeTry(w, G, T, ce, R, be);
     }
-    if (r === 'up' || r === 'dead' || P.t > GYM.climbMax * 1.6) T.state = 'swap';
-    else if (r === 'lowering') T.state = 'lower';
+    if (r === 'up' || r === 'dead') T.state = 'swap';
+    else if (r === 'lowering') {
+      T.state = 'lower';
+      P.t = 0;
+    } else if (P.t > GYM.climbMax * 1.6 && takeOff(ce)) {
+      // (too long on it: "Take!", lowered off where he is; never put on the floor at once, FEAT-306)
+      say(w, G, ce, 'Take!', T.chat);
+      T.state = 'lower';
+      P.t = 0;
+    } else if (P.t > GYM.climbMax * 1.6) T.state = 'swap';
     return;
   }
   if (T.state === 'lower') {
     be.anim = 'belay';
     lookUp(be, ce);
-    if (ce.onRock?.rope) ce.onRock.rope.belayer = [be.p[0], be.p[1] + 1.05, be.p[2]];
+    belayOn(T, ce, be, dt);
     const r = climbStep(ce, dt);
-    if (r === 'up' || !ce.onRock || P.t > 40) T.state = 'swap';
+    // (down at the lowering's pace, the time it takes: a stuck one only after far longer than that, FEAT-306)
+    if (r === 'up' || !ce.onRock || P.t > T.rec.spec.h / Math.max(0.1, GYM_PEOPLE.lower) + 60) T.state = 'swap';
     return;
   }
   if (T.state === 'swap') {
@@ -912,19 +1083,43 @@ function stepRopePair(sim, G, P, T, dt, R, done) {
     if (ce.gear) ce.gear.tied = false;
     climber.climbing = false;
     be.belaying = null;
+    be.belayHands = null;
     ce.p[1] = floorAt(G, ce.p[0], ce.p[2]);
     T.turn++;
+    T.tries = 0;
     if (T.turn >= 2) return endRope(G, T, A, B, done);
-    // the other climbs: they swap places at the wall's foot
-    T.state = 'tie';
+    // the other climbs: they swap places at the wall's foot, walking (not put there)
+    T.state = 'go';
     P.t = 0;
     T.saidOn = T.saidBelay = false;
-    const nc = belayer.e, nb = climber.e;
-    nc.p = [T.foot[0], floorAt(G, T.foot[0], T.foot[2]), T.foot[2]];
-    nb.p = [T.belay[0], floorAt(G, T.belay[0], T.belay[2]), T.belay[2]];
-    face(nc, T.foot);
-    face(nb, T.belay);
+    belayer.way = [[T.foot[0], T.foot[2]]];
+    climber.way = [[T.belay[0], T.belay[2]]];
   }
+}
+/** Off the rope where he is ("Take!"): lowered, if he is on one and not on his way down already. */
+function takeOff(ce) {
+  const C = ce.onRock;
+  if (!C?.rope) return false;
+  if (C.fall?.lowering) return true;
+  if (C.fall) return (C.giveUp = true);
+  return lowerOff(ce);
+}
+/**
+ * Caught on the rope: a try spent (FEAT-306). He hangs and rests a while (GYM_PEOPLE.ropeRest), then tries again where he
+ * hangs; after GYM_PEOPLE.tries he gives up on it ("Take!") and is lowered (ai/climbAI.js stepRope: C.giveUp, at C.lowerV).
+ */
+function ropeTry(w, G, T, ce, R, be = null) {
+  const C = ce.onRock;
+  if (!C?.fall) return;
+  T.tries = (T.tries ?? 0) + 1;
+  C.lowerV = GYM_PEOPLE.lower;
+  const [a, b] = GYM_PEOPLE.ropeRest ?? [4, 9];
+  C.fall.restT = a + R() * (b - a);
+  if (T.tries >= (GYM_PEOPLE.tries ?? 3)) {
+    C.giveUp = true;
+    say(w, G, ce, 'Take! I\'m done with it.', T.chat);
+    if (be) say(w, G, be, 'Got you. Lowering.', T.chat);
+  } else if (T.tries > 1) say(w, G, ce, pickOf(['One more go.', 'Again!', 'Watch me!'], T.tries), T.chat);
 }
 function endRope(G, T, A, B, done) {
   free(G, T.key, A);
@@ -933,10 +1128,63 @@ function endRope(G, T, A, B, done) {
     Q.e.climbPlan = null;
     Q.e.route = null;
     Q.e.anim = 'idle';
+    Q.e.belayHands = null;
     Q.climbing = false;
     Q.belaying = false;
   }
   done();
+}
+
+/**
+ * The belayer's hands on the rope (FEAT-306: the rope did not go through them): the belay device on his belay loop
+ * (GYM_PEOPLE.belay.device: forward of his hips, their height), the climber's strand from it up to the anchor (on lead the
+ * lowest clip), his guide hand (left) on that strand, his brake hand (right) on the slack strand below the device, the
+ * slack from it to a pile by his right foot. Taking in, his hands pull the rope through a stroke (GYM_PEOPLE.belay.stroke of
+ * rope: the guide hand down the strand to the device, the brake hand down and away), then slide back; paying out,
+ * the other way. `phase` (strokes, rope through / stroke) → { device, guide, brake, tail, L, R } (world). Pure.
+ */
+export function belayHands(p, yaw, up, phase = 0, B = GYM_PEOPLE.belay) {
+  const f = [Math.sin(yaw), 0, Math.cos(yaw)], left = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const [fw, hy] = B?.device ?? [0.17, 0.95];
+  const device = [p[0] + f[0] * fw, p[1] + hy, p[2] + f[2] * fw];
+  let u = [up[0] - device[0], up[1] - device[1], up[2] - device[2]];
+  const n = hyp(...u) || 1;
+  u = u.map((v) => v / n);
+  // (a stroke: pulled through for 0.8 of it, slid back in the last 0.2)
+  const k = ((phase % 1) + 1) % 1;
+  const s = k < 0.8 ? k / 0.8 : 1 - (k - 0.8) / 0.2;
+  const [g0, g1] = B?.guide ?? [0.22, 0.42], [b0, b1] = B?.brake ?? [0.08, 0.2];
+  const gd = g1 - (g1 - g0) * s, bd = b0 + (b1 - b0) * s;
+  const side = B?.side ?? 0.07;
+  const guide = device.map((v, i) => v + u[i] * gd);
+  // (the brake strand: down from the device, a little to his right and forward)
+  const bdir = [-left[0] * 0.6 + f[0] * 0.1, -1, -left[2] * 0.6 + f[2] * 0.1];
+  const bn = hyp(...bdir);
+  const brake = device.map((v, i) => v + (bdir[i] / bn) * bd - left[i] * side);
+  const tail = [p[0] - left[0] * 0.35 + f[0] * 0.25, p[1] + 0.03, p[2] - left[2] * 0.35 + f[2] * 0.25];
+  return { device, guide, brake, tail, L: guide, R: brake };
+}
+/** The belayer at work: his hands on the rope as it is taken in or paid out (belayHands), the rope through them. */
+function belayOn(T, ce, be, dt) {
+  const C = ce.onRock;
+  if (!C?.rope || C.rope.auto) {
+    be.belayHands = null;
+    return;
+  }
+  const hips = C.pose?.hips ?? [ce.p[0], ce.p[1] + 0.97, ce.p[2]];
+  const via = C.rope.via?.length ? C.rope.via[0] : C.rope.anchor;
+  const up = C.frame.toWorld(via);
+  const A = C.frame.toWorld(C.rope.anchor);
+  // (the rope out: from the anchor to his harness; taken in as he climbs, paid out as he is lowered)
+  const out = hyp(A[0] - hips[0], A[1] - hips[1], A[2] - hips[2]);
+  const d = T.ropeOut == null ? 0 : out - T.ropeOut;
+  T.ropeOut = out;
+  // (taken in: the strokes forward; paid out: back; a fall's jerk is no stroke)
+  if (Math.abs(d) < 0.5) T.belayPhase = (T.belayPhase ?? 0) - d / Math.max(0.05, GYM_PEOPLE.belay?.stroke ?? 0.4);
+  const H = belayHands(be.p, be.yaw, up, T.belayPhase ?? 0);
+  C.rope.belayer = H.device;
+  C.rope.hands = H;
+  be.belayHands = { L: H.L, R: H.R, w: 1 };
 }
 /** On lead: the rope through the quickdraws he has clipped (each as his hands pass it), its anchor the last one. */
 function leadRope(w, T, C, ce, be) {
@@ -999,20 +1247,34 @@ function stepAutoBelay(sim, G, P, T, dt, R, done) {
     G.stats.climbs++;
   }
   if (T.state === 'on' || T.state === 'lower') {
+    if (e.onRock) e.onRock.lowerV = GYM_PEOPLE.lower;
     const r = climbStep(e, dt);
     if (r === 'topHold' && T.state === 'on') {
       P.sends++;
       G.stats.sends++;
       if (!lowerOff(e)) return endClimb(G, P, T, done);
       T.state = 'lower';
+      P.t = 0;
       return;
     }
     if (r === 'caught') {
       P.falls++;
       G.stats.falls++;
       G.stats.catches++;
+      ropeTry(w, G, T, e, R);
     }
-    if (r === 'up' || r === 'dead' || P.t > GYM.climbMax * 1.6) return endClimb(G, P, T, done);
+    if (r === 'lowering' && T.state === 'on') {
+      T.state = 'lower';
+      P.t = 0;
+    }
+    if (r === 'up' || r === 'dead') return endClimb(G, P, T, done);
+    // (too long on it: let down by the auto-belay where he is, not put on the floor; FEAT-306)
+    if (T.state === 'on' && P.t > GYM.climbMax * 1.6) {
+      if (!takeOff(e)) return endClimb(G, P, T, done);
+      T.state = 'lower';
+      P.t = 0;
+    }
+    if (T.state === 'lower' && P.t > T.rec.spec.h / Math.max(0.1, GYM_PEOPLE.lower) + 60) return endClimb(G, P, T, done);
   }
 }
 
@@ -1085,7 +1347,7 @@ function stepRest(sim, G, P, T, dt, R, done) {
       take(G, `bench:${i}`, P);
       T.key = `bench:${i}`;
       T.spot = b.s;
-      P.way = wayTo(G, e.p, b.s, b.via);
+      P.way = wayTo(G, e.p, b.s, b.via, 0.6);
     } else {
       // (no bench free: take a standing spot on the floor so he is not on top of anyone)
       const si = freeSpot(G, G.stand, 'stand', P, R);
@@ -1170,7 +1432,7 @@ function stepBar(sim, G, P, T, dt, R, done) {
       T.qi = i;
       const s = i === 0 ? G.bar.order : G.bar.queue[Math.min(i - 1, G.bar.queue.length - 1)];
       T.spot = s;
-      P.way = T.queued ? [[s[0], s[2]]] : wayTo(G, e.p, s, G.bar.via);
+      P.way = T.queued ? aroundProps(G, [e.p[0], e.p[2]], [[s[0], s[2]]]) : wayTo(G, e.p, s, G.bar.via);
       T.queued = true;
     }
     if (walkOn(G, P, dt)) {
@@ -1202,7 +1464,7 @@ function stepBar(sim, G, P, T, dt, R, done) {
       // paid: out of the queue to the pick-up end
       G.queue.splice(G.queue.indexOf(P), 1);
       T.state = 'wait';
-      P.way = [[G.bar.pickup[0] - 0.8 * simRandom(), G.bar.pickup[2] + 0.3]];
+      P.way = aroundProps(G, [e.p[0], e.p[2]], [[G.bar.pickup[0] - 0.8 * simRandom(), G.bar.pickup[2] + 0.3]]);
     }
     return;
   }
@@ -1234,7 +1496,7 @@ function stepBar(sim, G, P, T, dt, R, done) {
       const [ti, si] = from[Math.floor(R() * from.length)];
       take(G, `seat:${ti}:${si}`, P);
       T.seat = { ti, si, s: G.tables[ti].seats[si] };
-      P.way = wayTo(G, e.p, T.seat.s, G.tables[ti].via);
+      P.way = wayTo(G, e.p, T.seat.s, G.tables[ti].via, -0.75);
       T.state = 'carry';
     }
     return;
@@ -1300,7 +1562,7 @@ function stepBarman(sim, G, dt) {
   const e = B.e;
   B.t = (B.t ?? 0) + dt;
   const walkTo = (s, via = null) => {
-    if (!B.way) B.way = via ? wayTo(G, e.p, s, via) : [[s[0], s[2]]];
+    if (!B.way) B.way = via ? wayTo(G, e.p, s, via) : aroundProps(G, [e.p[0], e.p[2]], [[s[0], s[2]]]);
     const P = { e, walk: 1.2, way: B.way };
     const ok = walkOn(G, P, dt);
     if (ok) {
@@ -1498,6 +1760,45 @@ function arrive(w, G, R, already = false) {
   return P;
 }
 
+/** Standing still where he is (off the walls, not seated, not walking): one who steps aside for another. */
+const STANDS = new Set(['idle', 'chalkUp', 'tieIn', 'belay', 'stretch', 'talk', 'crouch', 'shakeOut', 'payCard']);
+/**
+ * Room between those standing (FEAT-306: knots of people at the rope walls' feet): two standing nearer than
+ * GYM_PEOPLE.personal each step half the shortfall apart (one at his place for a task, a belayer or one tying in at the
+ * route's foot, the other one steps), a little a step, onto walkable floor only, out of the props. → how many moved.
+ */
+export function spreadOut(G, dt) {
+  const room = GYM_PEOPLE.personal ?? 0.75;
+  if (!(room > 0)) return 0;
+  const S = G.people.filter((P) => !P.e.onRock && !P.e.dead && !P.e.moving && STANDS.has(P.e.anim) && !(P.way?.length) && P.tasks[0]?.do !== 'walk');
+  let moved = 0;
+  const fixed = (P) => P.e.anim === 'belay' || P.e.anim === 'tieIn' || P.tasks[0]?.do === 'checkin' || P.tasks[0]?.state === 'queue' || P.tasks[0]?.state === 'order';
+  for (let i = 0; i < S.length; i++)
+    for (let j = i + 1; j < S.length; j++) {
+      const a = S[i].e, b = S[j].e;
+      const dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2];
+      const d = hyp(dx, dz);
+      if (d >= room) continue;
+      const [ux, uz] = d > 1e-4 ? [dx / d, dz / d] : [Math.cos(S[j].id ?? j), Math.sin(S[j].id ?? j)];
+      const fa = fixed(S[i]), fb = fixed(S[j]);
+      if (fa && fb) continue;
+      const push = Math.min(room - d, 1.2 * dt);
+      const ka = fa ? 0 : fb ? 1 : 0.5, kb = 1 - ka;
+      const step = (e, k, sgn) => {
+        const nx = e.p[0] + sgn * ux * push * k, nz = e.p[2] + sgn * uz * push * k;
+        // (not through the hall's front: the street's side and the hall's are kept)
+        if (!k || !walkable(G, nx, nz) || nz > G.box[3] !== e.p[2] > G.box[3] || propBoxes(G).some((r) => inRect(nx, nz, r))) return;
+        e.p[0] = nx;
+        e.p[2] = nz;
+        e.p[1] = floorAt(G, nx, nz);
+        moved++;
+      };
+      step(a, ka, -1);
+      step(b, kb, 1);
+    }
+  return moved;
+}
+
 /** The climbers' detail: near the focus (the player, else the camera: render/climbGym.js sets G.focus) the nearest few every step, the rest every 2nd or 3rd. */
 export const CLIMB_LOD = { full: 3, near: 14, mid: 26 };
 function climbLod(sim, G) {
@@ -1547,6 +1848,18 @@ export function stepClimbGyms(sim, dt) {
     if (G.closed) for (const P of G.people) P.stay = 0;
     climbLod(sim, G);
     for (const P of G.people.slice()) stepPerson(sim, G, P, dt, R);
+    spreadOut(G, dt);
+    // (no one off the walls stands in one: off the foot of a slab he dropped from, under an overhang, after a fall or a
+    // lowering: out along its face's normal, onto the floor there; FEAT-267)
+    const walls = wallsOf(w, G).all;
+    for (const P of G.people) {
+      const e = P.e;
+      // (one who fell and lies where he landed: on the floor's top there, the mats' or the rubber's, not the wall's foot)
+      if (e.onRock?.fall?.landed) e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
+      if (e.onRock) continue;
+      standClear(walls, e.p);
+      e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
+    }
     stepBarman(sim, G, dt);
     // the front door: opens when someone (a member or the player) is near, closes again behind them
     G.doorsOpened ??= [];

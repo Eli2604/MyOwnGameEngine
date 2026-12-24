@@ -94,6 +94,50 @@ under the land (a cave: [the cenote](land-water.md#a-cenote)). sim/seaLife.js an
   stepping 6 s after the last one moved and is let go after 30). Live, ~0.25–0.3 ms a step (node,
   test/waterWake.test.js), ~0.4 MB; its depths read again ~5 ms (every 4 s or 6 m of the eye).
 
+## Big bodies moving the sea (FEAT-265)
+
+[sim/seaDisplace.js](../../../src/sim/seaDisplace.js), numbers in
+[files/rules/seaDisplace.json](../../../src/files/rules/seaDisplace.json); test/seaDisplace.test.js.
+
+Anything big that goes into, out of or through the sea's surface moves the same water simulation, by its
+volume and its speed, not by what it is. A body is a few balls `[x, y, z, r]` (`seaBody(w, b, dt)`: the
+kraken's head, middle and mantle; a ship going down, balls along her keel; a boat sinking):
+
+- **The near field** (`wakeSource`): a ball through the surface pushes out the water it takes the place of,
+  Q = dV/dt (its submerged volume's change, `capVolume`), onto a ring round its section (`sectionRadius`):
+  going in, the sea bulges round it; coming out, the water runs in under it. A ball under the surface rising
+  lifts a dome over it (`domeHeight`: dome × v²/2g, less the deeper its top, at most a share of its radius);
+  sinking, a hole is drawn down after it. Let go, the wave equation makes them rings; the hole over a sunk body
+  fills from the sides and rings out. While a big body is near (radius ≥ `field.big`), the field takes a
+  coarser cell (`wakeCellFor`: the window at least `span` × its radius; 0.25 → 0.5, 1 or 2 m), deep water's
+  wave speed and the waves' own loss going with it (`wakeScaleOf`), and goes back to 0.25 m `keep` s after.
+- **The swell** (what floats rides, sim/swells.js; far off drawn by render/ocean.js `setSwells`): a body's
+  `swell` object kept as the dome over it coming up (the kraken's `K.swell`).
+- **White water, columns, rings**: the boil over it nearing the surface, the columns and the rings
+  (sim/cetaceans.js `splashAt`) and the crack of it where it breaks through or goes under.
+- **Run-off**: the skin that comes out of the sea carries a film (`runoff.film` m: 2πr per metre risen, each
+  ball) that runs off it over `drain` s: sheets falling off round its waterline (spray parcels `runoff: true`,
+  render/waveSpray.js), white where they fall, dripping on after it stops rising.
+- **A slender part** (`partWater`, `partWake`: the kraken's arms): spray lifted off it coming up, a wall of spray,
+  rings and foam slapped down, white water round it standing in it; its points push the field too (a segment's
+  breadth × its way down).
+- **Going down for good** (`air`: `stepSeaBodies` presses in the frigates foundered, `D.sunk`, and the boats
+  sunk): her air bubbling up after her (sim/waterBody.js `releaseAir`: plumes, the patches they boil up in), the
+  water swirling where she went (`w.seaSwirls`, a Lamb–Oseen vortex in sim/stirrers.js `waterStirAt`: what floats
+  is carried round; none for a body under `sink.swirlMin` m), white water going round on it.
+
+## No sea inside an open hull (FEAT-320)
+
+[sim/hullMask.js](../../../src/sim/hullMask.js), render/waterOptics.js `DRY_GLSL`, render/waterFx.js `setDry`;
+test/hullMask.test.js. A boat dipping on the waves has the sea's surface above its bottom boards; that surface
+is cut away inside every hull near the eye by the same path for every boat and ship: the hull's own shape
+(`hull.half(x, y)`, the shape sim/buoyancy.js floats it by) sampled into a mask (`hullMask`: 12 stations × 4
+heights, the heights closer low where the bilge turns, a vec4 a station), the nearest `max` hulls within
+`range` m (the floats, the boats a crew took to, the frigates), the world into each one's frame; the sea's and
+inland water's fragment shaders discard a fragment in a dry inside (`wDry`: uniforms only, no texture). Water
+comes in only where it is let in: holed or green water, the water aboard's level (`wetLevel`) shows the sea
+inside up to there; swamped, sunk or past `swamp` of its inside full, no mask.
+
 ## Blood in the water
 
 [sim/bloodWater.js](../../../src/sim/bloodWater.js).
@@ -207,7 +251,11 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   the water's own colour in front; under a pond's surface its water voxels are not drawn, the bed is. The sea's
   floor is tinted for its depth already (addUnderwater) and is only bent. Something nearer than the water at the
   point looked up (a leg in front) is not taken for the bed. Puddles are a few centimetres deep: the bend is less
-  than a pixel, the ground under them is drawn as it is.
+  than a pixel, the ground under them is drawn as it is. Where the bent ray's point falls off the copy (the
+  water at the screen's bottom edge looking down to a bed below it), the point is mirrored back in across that
+  edge (`wRefrUv`, `refrUv` in JS; FEAT-344): each pixel reads its own place a little inside, the bed's
+  continuation. It was clamped axis by axis, which read the copy's edge row for every such pixel and drew vertical
+  streaks up the water's bottom ~40 px.
 - **Cost**: the mirror only covers the part of the screen the water does (the mirrored camera's view narrowed to
   it), is not drawn when no water is in view, and does not draw the shadows again; the copy is a blit. The
   refraction is taken where the scene is drawn into a texture in linear light (with ambient occlusion or

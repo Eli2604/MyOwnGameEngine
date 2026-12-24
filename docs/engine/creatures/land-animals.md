@@ -84,7 +84,16 @@ covers everything (`SCENT_SMOKE`). Where the trail is lost the dog casts round a
 it up beyond: across a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
 (`smellRange`'s `air`; gustiness measured in `w.scentAir`).
 
-**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`.
+Since FEAT-338 this scent logic is the tracking core's (`sim/tracking.js`), and any agent can use it. Its numbers are in
+`src/files/rules/tracking.json` (`scent`, `cast`), with the same values as before. A dog's *tracking* skill is its
+scent skill there. Men read scent through the skill tree's Tracking discipline, weakly. See
+[senses-and-intel.md](../people/senses-and-intel.md#tracking-following-anothers-path). The beasts' scent in the air
+(`sim/animals.js` `smellRange`) is the core's `airReach` × the species' nose.
+
+Its gaits' speeds (walk 1.4, trot 3.6, gallop 9 m/s) and the speeds its legs change gait at are the dog's rig file's
+(`animals.rig.json` `dog`: `speed.*`, `walkFrom`, `trotFrom`, `gallopFrom`; `sim/dogs.js` `GAITS`, FEAT-305).
+
+**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`, `?scenario=petYard`.
 **Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
 History: [PLAN3 phase BZ](../../plans/history/plan3-ba-bz.md#phase-bz--the-dogs-scent-what-fades-it)
 
@@ -163,7 +172,9 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   (a deer's pale rump patch and belly and darker neck; a horse's black points, mane and tail, blaze and socks; a
   Hereford's white face; a fox's white bib, black stockings and white brush tip; a sheep's face), a Holstein's patches
   and a dapple grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a boar,
-  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). The plain parts are one more draw: hooves,
+  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). A bare hide (an elephant's: its groom in its
+  library entry all shorter than the hoofed rig's `bareBelow`, rigs/animals.rig.json) has no shells at any distance, only
+  the hide itself (FEAT-322, render/beasts.js `coatIsBare`); near the camera guard-hair cards over the shells, by region from the species' coat in its library entry (FEAT-334, [the guard-hair cards](../people/hair-and-faces.md#grooming-hair-and-a-creatures-coat)), and none on a bare hide. The plain parts are one more draw: hooves,
   eyes, noses (nostrils, a cow's wet nose, a boar's disc), antlers (beam and tines), horns, a ram's spiral, tusks, a
   horse's saddle cloth, saddle, girth, stirrups, bridle, bit and reins.
 - **Look**: a physical coat with a sheen (short hair catching the light along it), a bump from the muscle's swell, the
@@ -453,3 +464,22 @@ school and its bait ball: `hunt=1`).
 `render/creatureSculpt.worker.js`, `scripts/creatureFigures/`.
 History: [PLAN3 phase BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-animals-apes-schools-of-fish),
 [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures)
+
+## Riders seated as the world is made
+
+Riders are linked to their mounts and placed in their saddles and howdahs when the simulation is made (sim/mounts.js
+`seatRiders`), so the Edit world (not stepped) shows them riding (FEAT-297). A ridden mount is drawn as far as its rider.
+
+## Riders astride
+
+A man in a saddle sits astride it (FEAT-321): his hip joints' middle over the saddle, his feet in its stirrups down
+either side by the horse's girth, his knees bent out round its barrel, clear of its body (its ragdoll's capsules in
+rigs/horse.rig.json). The seat is the mount's rig's tuning, group *seat* (rigs/horse.rig.json: `seat.hips`,
+`seat.stirrup` across and ahead at size 1 and its height under his hips, `seat.knee` the knee's way, `seat.thigh`
+the stand-ins' thighs, `seat.clear` the tests' least gap); sim/mounts.js `astrideOn` gives it in the world, and
+render/enemies.js puts his figure on it by IK over his riding clip (`mountIK`: in Play and in the Edit world alike).
+His stand-ins sit astride too: the far crowd's figure with its legs apart round the barrel (render/crowdFigures.js,
+add's `splay`) and the plain guard, not seated with their legs through the horse. An elephant has no saddle in its
+rig: its king and archers stand in the howdah, over its back. A rider is drawn at the rungs a walker is at the same
+distance (render/people.js): his full sculpt close up, his low figure farther off, never the far crowd (a rider has
+no far form). Tests: test/rideAstride.test.js.

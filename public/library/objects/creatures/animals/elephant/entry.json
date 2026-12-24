@@ -3984,5 +3984,98 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z"
+ "savedAt": "2026-12-23T15:00:00.000Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3,
+ "species": "elephant",
+ "coats": {
+  "elephant": {
+   "label": "Elephant — elephant",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.0015,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c5752",
+      "tip": "#66523d",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.00075,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c5752",
+      "tip": "#66523d",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0009,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c5752",
+      "tip": "#66523d",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0015,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c5752",
+      "tip": "#4d4742",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.00038,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#4d4a47",
+      "tip": "#66523d",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.0015,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#4d4742",
+      "tip": "#4d4742",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0009,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#4d4a47",
+      "tip": "#66523d",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "blanket",
+   "harness"
+  ],
+  "bags": [
+   "pack"
+  ]
+ }
 }

@@ -12,6 +12,8 @@ import { creatureMotion } from '../models/tongueSet.js';
 import { cullStatic } from './culling.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './partFigures.js';
 import { tuned } from '../rig/rigTuning.js';
+import { CoatCardRung, buildMergedCards, creatureRegions, coatsRead } from './coatCards.js';
+import { COAT_RULES } from '../sim/coatCards.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -350,6 +352,12 @@ export class DogRenderer {
   constructor(parent) {
     this.parent = parent;
     this.figs = new Map();
+    // their coats' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
+    this.coatCards = new CoatCardRung(COAT_RULES.share.dogs);
+  }
+  /** The tier's cards (src/files/rules/coats.json). */
+  setTier(name) {
+    this.coatCards.setTier(name);
   }
   /** The scene ready once the dogs' figure is in (render/sceneReady.js: a page fetches it). */
   filesReady(world) {
@@ -359,6 +367,7 @@ export class DogRenderer {
     const D = world?.dogs ?? [];
     const seen = new Set();
     const T = LIVE.animalLife ?? { mood: 40, twitch: 10, hackles: 20, face: 8 };
+    const furred = [];
     for (const d of D) {
       let F = this.figs.get(d);
       if (!F) {
@@ -372,14 +381,19 @@ export class DogRenderer {
       F.root.visible = !d.dead || true;
       F.root.position.set(d.p[0], d.p[1], d.p[2]);
       F.root.rotation.set(d.dead ? Math.PI / 2 : 0, d.yaw ?? 0, 0, 'YXZ');
-      poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, time, dt);
+      // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
+      const pv = d.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
+      poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, pt, pdt);
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
       const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);
       updateCreatureFur(F, dt, d.wx);
+      furred.push({ F, dog: d, d: dist, size: d.size ?? 1, length: 1.2 * (d.size ?? 1) });
     }
+    // (the near ones' coat cards: by its breed's coat in its entry, FEAT-334)
+    this.coatStats = this.coatCards.apply(furred, (F, e) => coatsRead() && buildMergedCards(F, creatureRegions('dog', { species: 'dog', breed: e.dog.breed, coat: e.dog.breed, size: e.dog.size }, e.dog.groom ?? null, { BREEDS: DOG_BREEDS }), 31));
     for (const [d, F] of this.figs)
       if (!seen.has(d)) {
         this.parent.remove(F.root);

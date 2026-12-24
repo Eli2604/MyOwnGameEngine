@@ -4,8 +4,10 @@ import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
 import { patchShader } from './shaderPatch.js';
+import { maxAnisotropy } from './gpuAdapter.js';
 import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
 import { openDb } from '../ui/store.js';
+import { HEIGHT_BLEND, layerBias, pomSteps, pomDepth, POM } from './groundBlend.js';
 
 /**
  * The procedural PBR material library: textured, lit surfaces with no image files.
@@ -54,7 +56,8 @@ import { openDb } from '../ui/store.js';
  *   bakePBR(renderer, size)   bake the textures (render/view.js does, once; again for another size):
  *                             a Promise; the programs compile in parallel and the page keeps
  *                             running meanwhile (until then every surface shows its mean colour)
- *   setPBRQuality({ hex, tri, macro, hexGround })  hex tiling (or only the ground's), full triplanar, the large-scale variation
+ *   setPBRQuality({ hex, tri, macro, hexGround, name })  hex tiling (or only the ground's), full triplanar, the large-scale
+ *                             variation; the tier's name: parallax occlusion's steps on paths and paving (render/groundBlend.js)
  *   PBR_UNIFORMS              the shared uniforms (textures, per-layer tables, quality, moss amount,
  *                             the decals' map: render/decals.js sets it)
  *   pbrMacro(u, v, tile)      the large-scale variation at a point of a face's plane (metres): the
@@ -140,7 +143,8 @@ export const PBR_LAYERS = [
   L('glass', 1, [0.42, 0.48, 0.52], { relief: 0.0005, dirt: 0.3, sharp: 1, tw: 1, hex: 1 }),
   L('cloth', 0.25, [0.6, 0.55, 0.48], { relief: 0.002, dirt: 0.3, sharp: 0.5, tw: 1 }),
   L('rock', 4, [0.48, 0.46, 0.42], { relief: 0.15, moss: 0.6, dirt: 0.5, sharp: 0.2, tw: 0.35, hex: 1 }),
-  L('concrete', 2, [0.6, 0.59, 0.56], { relief: 0.005, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.6, hex: 1, flat: 1, calm: 0.6 }),
+  // (concrete and asphalt hex 2: an apron's, a runway's, a car park's acres seen from afar on every tier that hex-tiles the ground, FEAT-302)
+  L('concrete', 2, [0.6, 0.59, 0.56], { relief: 0.005, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.6, hex: 2, flat: 1, calm: 0.6 }),
   L('waterEdge', 2, [0.33, 0.28, 0.22], { relief: 0.025, tw: 0.3, hex: 1 }),
   L('char', 1, [0.07, 0.065, 0.06], { relief: 0.02, sharp: 0.5, tw: 0, hex: 1 }),
   L('ash', 1, [0.5, 0.49, 0.47], { relief: 0.006, tw: 0.5, hex: 1 }),
@@ -158,7 +162,7 @@ export const PBR_LAYERS = [
   L('barkPine', 1, [0.47, 0.35, 0.26], { relief: 0.04, moss: 0.4, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   // the city's streets (phase AV): its carriageways and its pavements, drawn over its concrete
   // voxels by their colour and lie (render/worldSurface.js cityLayer)
-  L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 1 }),
+  L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 2 }),
   L('paving', 2, [0.6, 0.58, 0.55], { relief: 0.008, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.3 }),
   // the other scenes (phase AV): the carrier's flight deck (its deckSteel: a non-skid coat, not bare
   // polished metal), painted steel (a ship's hull and island, the camp's doors and plant: a prim's
@@ -257,6 +261,13 @@ export const PBR_UNIFORMS = {
   uPbrMacro: { value: 1 },
   uPbrMoss: { value: 1 }, // the world's moss (less in a dry place)
   uPbrDecalL: { value: PBR_LAYERS.map((l) => l.decal) },
+  // (FEAT-335) where two layers meet, how high each sits over the others (render/groundBlend.js layerBias: sand
+  // low in the stones' cracks, grass up over earth); parallax occlusion on paths and paving: each layer's depth in
+  // its tile's units (0: none), the steps a pixel (the tier's: setPBRQuality), the footprint it fades out over
+  uPbrHB: { value: PBR_LAYERS.map((l) => layerBias(l.name)) },
+  uPbrPomL: { value: PBR_LAYERS.map((l) => pomDepth(l.name, l.relief, l.tile)) },
+  uPbrPomN: { value: 0 },
+  uPbrPomFade: { value: new THREE.Vector2(...POM.fade) },
   // the decals' map (render/decals.js; none: an empty one, off)
   uDecE1: { value: emptyMap() },
   uDecE2: { value: emptyMap() },
@@ -270,7 +281,7 @@ export const PBR_UNIFORMS = {
 // six tables at every textured draw, most of a frame's uniform traffic. They are the same for every
 // material of the library, so each program is given them only when they have changed since it last
 // had them (pbrTrackPrograms: the program in use, from the context's useProgram).
-const PBR_TABLES = ['uPbrLRdy', 'uPbrTile', 'uPbrInfo', 'uPbrBase', 'uPbrHexL', 'uPbrDecalL'];
+const PBR_TABLES = ['uPbrLRdy', 'uPbrTile', 'uPbrInfo', 'uPbrBase', 'uPbrHexL', 'uPbrDecalL', 'uPbrHB', 'uPbrPomL'];
 const TABLES = { version: 1, program: null, tracked: false, had: new WeakMap() };
 /** The tables were changed (a bake, new arrays): every program is given them again. */
 export function pbrTablesChanged() {
@@ -311,7 +322,8 @@ function emptyMap() {
  * Quality: hex tiling (3 taps a projection), full triplanar (else the dominant axis), the large-scale
  * variation; hexGround: without hex, the layers marked hex 2 (the beach's sand) hex-tiled still.
  */
-export function setPBRQuality({ hex = true, tri = true, macro = true, hexGround = false } = {}) {
+export function setPBRQuality({ hex = true, tri = true, macro = true, hexGround = false, name = null } = {}) {
+  PBR_UNIFORMS.uPbrPomN.value = pomSteps(name);
   PBR_UNIFORMS.uPbrHex.value = hex ? 1 : hexGround ? 0.5 : 0;
   PBR_UNIFORMS.uPbrTri.value = tri ? 1 : 0;
   PBR_UNIFORMS.uPbrMacro.value = macro ? 1 : 0;
@@ -351,7 +363,7 @@ function make(renderer, size) {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     // (mipmapped from the start: storage allocated without levels cannot take them later)
     t.generateMipmaps = true;
-    t.anisotropy = Math.min(ANISO, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(ANISO, maxAnisotropy(renderer));
     return rt;
   };
   const A = mk();
@@ -418,7 +430,7 @@ function setAniso(renderer, n) {
   ANISO = n;
   const gl = renderer.getContext();
   const ext = renderer.extensions?.get?.('EXT_texture_filter_anisotropic');
-  const v = Math.min(n, renderer.capabilities.getMaxAnisotropy());
+  const v = Math.min(n, maxAnisotropy(renderer));
   for (const a of [arrays, next]) {
     if (!a) continue;
     for (const rt of [a.A, a.B]) {
@@ -746,6 +758,10 @@ uniform vec4 uPbrInfo[PBR_N];
 uniform vec3 uPbrBase[PBR_N];
 uniform float uPbrHexL[PBR_N];
 uniform float uPbrDecalL[PBR_N];
+uniform float uPbrHB[PBR_N];
+uniform float uPbrPomL[PBR_N];
+uniform float uPbrPomN;
+uniform vec2 uPbrPomFade;
 uniform highp sampler2D uDecE1;
 uniform highp sampler2D uDecE2;
 uniform vec4 uDecMap;
@@ -756,6 +772,8 @@ struct PbrS { vec3 a; float h; vec3 n; float r; float m; };
 // face's own where the smoothed normal leans far from it, as on what is left of a terrace's riser,
 // which the top projection stretched into streaks); zero: the shading normal
 vec3 pbrWN = vec3(0.0);
+// towards the eye (world space), where the surface is in the world's frame: parallax occlusion on (zero: off)
+vec3 pbrEye = vec3(0.0);
 
 vec2 pbrH22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
 float pbrVN(vec2 p) {
@@ -798,6 +816,53 @@ void pbrTap(vec2 uv, vec2 dx, vec2 dy, float L, out vec4 A, out vec4 B) {
     ks += k;
   }
   A /= max(ks, 1e-12); B /= max(ks, 1e-12);
+}
+
+// the hex tap that shows most at uv (pbrTap's: its random offset), for the parallax's trace through it
+vec2 pbrHexO(vec2 uv, float L) {
+  float hexL = uPbrHexL[int(L + 0.5)];
+  if (!(hexL > 0.5 && uPbrHex * hexL > 0.75)) return vec2(0.0);
+  vec2 s = uv * 2.0;
+  vec2 sk = vec2(s.x, -0.57735027 * s.x + 1.15470054 * s.y) * 1.7320508;
+  vec2 bs = floor(sk);
+  vec3 t = vec3(fract(sk), 0.0);
+  t.z = 1.0 - t.x - t.y;
+  float sg = step(0.0, -t.z);
+  float s2 = 2.0 * sg - 1.0;
+  vec3 w = vec3(-t.z * s2, sg - t.y * s2, sg - t.x * s2);
+  return pbrH22(bs + (w.x >= w.y && w.x >= w.z ? vec2(sg) : w.y >= w.z ? vec2(sg, 1.0 - sg) : vec2(1.0 - sg, sg)));
+}
+
+// parallax occlusion on paths and paving (FEAT-335; render/groundBlend.js pomSteps, pomDepth): the top projection's
+// uv moved to where the eye's ray (V: towards the eye, world space) meets the layer's height map, stepped down in
+// uPbrPomN steps (a run-time bound: one copy of the body compiled) and refined between the last two; faded out where
+// a texel is under a pixel (dx, dy: uv's footprint). A layer's depth in its tile's units (its relief over its tile)
+vec2 pbrPom(vec2 uv, vec2 dx, vec2 dy, float L, vec3 V) {
+  float depth = uPbrPomL[int(L + 0.5)];
+  int n = int(uPbrPomN + 0.5);
+  if (n < 1 || depth <= 0.0 || V.y <= 0.05) return vec2(0.0);
+  depth *= 1.0 - smoothstep(uPbrPomFade.x, uPbrPomFade.y, max(length(dx), length(dy)));
+  if (depth <= 1e-5) return vec2(0.0);
+  vec2 o = pbrHexO(uv, L);
+  vec2 dir = -V.xz / max(V.y, 0.25) * depth;
+  float stepD = 1.0 / float(n);
+  float d = 0.0, prevD = 0.0, prevGap = 0.0;
+  for (int i = 0; i <= n; i++) {
+    float gap = (1.0 - textureGrad(uPbrA, vec3(uv + o + dir * d, L), dx, dy).a) - d;
+    if (gap <= 0.0) {
+      d = i == 0 ? 0.0 : mix(prevD, d, prevGap / max(prevGap - gap, 1e-5));
+      break;
+    }
+    prevD = d; prevGap = gap;
+    d = min(1.0, d + stepD);
+  }
+  return dir * d;
+}
+
+// where the triangle's layers meet (FEAT-335; render/groundBlend.js heightBlendK is its twin): a corner's layer by
+// its weight and its height map there, biased by how high the layer sits: the higher wins over a narrow band
+float pbrHB(float w, float h, float L) {
+  return w > 0.0 ? pow(w, ${HEIGHT_BLEND.power.toFixed(1)}) * exp2(${HEIGHT_BLEND.sharp.toFixed(2)} * (h + uPbrHB[int(L + 0.5)])) : 0.0;
 }
 
 // the large scale (pbrMacro in render/pbr.js is its twin on the CPU), over the face's plane in
@@ -863,11 +928,14 @@ PbrS pbrSampleD(float L, vec3 p, vec3 dpx, vec3 dpy, vec3 n, float scale) {
   vec4 A = vec4(0.0), B = vec4(0.0);
   vec3 nn = vec3(0.0);
   float tw = 0.0;
+  // (parallax occlusion on what faces up, paths and paving: the top projection's uv moved, pbrPom)
+  vec2 pom = vec2(0.0);
+  if (uPbrPomN > 0.5 && uPbrPomL[li] > 0.0 && n.y > 0.5 && w.y > 0.03 && dot(pbrEye, pbrEye) > 0.5) pom = pbrPom(q.xz, dqx.xz, dqy.xz, L, pbrEye);
   for (int ax = 0; ax < uPbr3; ax++) {
     float wa = w[ax];
     if (wa <= 0.03) continue;
     // (the plane's two axes: x zy, y xz, z xy; f flips u on the far faces)
-    vec2 uv = ax == 0 ? q.zy : ax == 1 ? q.xz : q.xy;
+    vec2 uv = ax == 0 ? q.zy : ax == 1 ? q.xz + pom : q.xy;
     vec2 gx = ax == 0 ? dqx.zy : ax == 1 ? dqx.xz : dqx.xy;
     vec2 gy = ax == 0 ? dqy.zy : ax == 1 ? dqy.xz : dqy.xy;
     vec2 np = ax == 0 ? n.zy : ax == 1 ? n.xz : n.xy;
@@ -1029,6 +1097,7 @@ PbrS pbrMain(vec3 nw) {
   }
   PbrS s;
   if (uPbrOn < 0.5) { s.a = vec3(1.0); s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; return s; }
+  pbrEye = normalize(cameraPosition - vPbrP); // (the world's frame: parallax occlusion on paths and paving)
   // the triangle's layers (each once: a corner of the same layer adds its weight to the first),
   // blended by weight and height, and the char: one loop over them, so pbrSampleD is compiled once
   vec3 lw;
@@ -1055,9 +1124,10 @@ PbrS pbrMain(vec3 nw) {
     // (×4: the same ratios, kept clear of underflow at the 32nd power)
     // (a pane by the corners' weights alone, not the wall's relief: by the brick's mortar and pits
     // the glass's edge wandered out past the window frames as irregular blue blotches)
-    float k = lw[i] * (glass ? 1.25 : t.h + 0.25) * 4.0;
-    k = k * k; k = k * k;
-    if (glass) { k = k * k; k = k * k; k = k * k; }
+    // (the ground's layers by their height maps where they meet: pbrHB, FEAT-335)
+    float k = lw[i] * 5.0;
+    if (glass) { k = k * k; k = k * k; k = k * k; k = k * k; k = k * k; }
+    else k = pbrHB(lw[i], t.h, L);
     s.a += t.a * k; s.h += t.h * k; s.r += t.r * k; s.m += t.m * k; s.n += t.n * k;
     ks += k;
     if (k > kTop) { kTop = k; Ltop = L; }
@@ -1120,7 +1190,7 @@ PbrS pbrMain(vec3 nw) {
       T = cross(Bt, nw);
       s.n = normalize(T * tn.x + Bt * tn.y + nw * tn.z);
     }
-  }` : 's = pbrSample(uPbrLayer, vPbrP, nw, uPbrScale);'}
+  }` : `${objSpace ? '' : 'pbrEye = normalize(cameraPosition - vPbrP);'}\ns = pbrSample(uPbrLayer, vPbrP, nw, uPbrScale);`}
   s.n = normalize(mix(nw, s.n, uPbrNrm));
   vec3 pw = ${scaled ? '(modelMatrix * vec4(vPbrP / vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)), 1.0)).xyz' : objSpace ? '(modelMatrix * vec4(vPbrP, 1.0)).xyz' : 'vPbrP'};
   vec3 nWorld = ${objSpace ? 'normalize(mat3(modelMatrix) * nw)' : 'nw'};

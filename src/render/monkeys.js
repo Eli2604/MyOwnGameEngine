@@ -3,7 +3,9 @@ import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, mon
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
-import { skinGeometry, coatMaterial, dressFur, keyedOver } from './apes.js';
+import { skinGeometry, coatMaterial, dressFur, keyedOver, apeRegions } from './apes.js';
+import { CoatCardRung, buildSculptCards, coatsRead } from './coatCards.js';
+import { COAT_RULES } from '../sim/coatCards.js';
 import { ApeFace } from './apeFace.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
@@ -80,13 +82,13 @@ function buildMonkey(m, tier) {
   const inv = T.rest.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208, render/apes.js keyedOver)
   const R = flatRig(MBONES.map(([n]) => n), (n) => MBONES[MBI[n]][1]);
-  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
+  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, ape: true, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
 }
 
 function skinMonkey(F, l) {
   const g = F.T.geometry(l);
   if (!F.mesh) {
-    F.mesh = new THREE.SkinnedMesh(g, coatMaterial(DENSITY));
+    F.mesh = new THREE.SkinnedMesh(g, F.coatMat ?? coatMaterial(DENSITY));
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
     F.root.add(F.mesh);
@@ -95,6 +97,8 @@ function skinMonkey(F, l) {
   F.lod = l;
   F.mesh.castShadow = l < 2;
 }
+
+const MONKEY_BONE_NAMES = MBONES.map((b) => b[0]);
 
 export class MonkeyRenderer {
   constructor(parent) {
@@ -106,6 +110,13 @@ export class MonkeyRenderer {
     this.tier = MONKEY_TIERS.high;
     this.world = null;
     this.stats = { monkeys: 0, drawn: 0, calls: 0, triangles: 0, ms: 0, sculptMs: 0, waiting: 0, faces: 0 };
+    // their coats' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
+    this.coatCards = new CoatCardRung(COAT_RULES.share.monkeys);
+  }
+
+  /** The tier's coat cards (src/files/rules/coats.json). */
+  setCoatTier(name) {
+    this.coatCards.setTier(name);
   }
 
   setQuality(preset) {
@@ -176,6 +187,7 @@ export class MonkeyRenderer {
       }
     const k = Math.min(1, Math.max(0, dt || 0.016) * 9);
     let sculpted = false;
+    const coatNear = [];
     for (const m of list) {
       const d = dist(m);
       let F = this.figs.get(m);
@@ -236,10 +248,13 @@ export class MonkeyRenderer {
       }
       keyedOver(F, m, time);
       st.drawn++;
+      coatNear.push({ F, m, d, size: 1, length: 0.6 });
       const furT = dressFur(F, coatMaterial(DENSITY));
       st.calls += 1 + (furT ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
+    // (the near ones' coat cards over the coarsest sculpt: by its species' coat in its entry, FEAT-334)
+    this.coatStats = this.coatCards.apply(coatNear, (F, e) => coatsRead() && buildSculptCards(F, F.T, F.T.data[2], MONKEY_BONE_NAMES, apeRegions(e.m.species ?? 'macaque')));
     st.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
   }
 

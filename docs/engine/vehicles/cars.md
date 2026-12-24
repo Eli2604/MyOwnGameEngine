@@ -117,7 +117,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
 - **Drivers** (`ai/carDriver.js roadSense`): they see the grip (snow, slush, frost, a glaze, a wet road),
   not black ice until it bites (then slower for 30 s); ~6 + 30·μ m/s on it; bends and braking by μ, slower
   down a slippery slope and in a side wind, the wheel held into it. The city's traffic
-  (`world/life/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
+  (`world/transport/routes/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
 
 ### Exhaust and the car in winter
 
@@ -192,7 +192,9 @@ file's, public/examples/rigs/suv.rig.json's tuning (`body.*`, `susp.*`, `tyre.*`
   automatic, the rear driven and the front through a clutch coupling that takes more as the rear slips,
   open differentials (a light wheel spins).
 - **Aids**: ABS (each wheel held at the tyre's peak slip), traction control (the engine trimmed), ESP (the
-  outer front braked when it oversteers, the inner rear when it pushes wide).
+  outer front braked when it oversteers, the inner rear when it pushes wide). Their thresholds and rates, the shift
+  points, the converter's lock-up, the starter and the idle governor are suv.rig.json's tuning (abs, traction, esp,
+  shift, converter, start, governor: [tuning](../editor/rig-files.md#tuning-a-kinds-numbers)), live in the Rig.
 - **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g on a 40 m
   skid pad, understeering.
 - **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind it: it
@@ -364,7 +366,7 @@ that each vehicle's own dynamics reads (the axle model of `sim/carPhysics.js` an
 - **What holes it**, through the engine's shared paths: a round along its ray (`sim/wounds.js shoot` →
   `tyreShot`, the nearest tyre on the ray as a cylinder about its axle; the round stops in the wheel); a
   shell or a vehicle gun's round (`sim/ordnance.js carHit`: the SUV's corners and a car's `'tyres'` zone,
-  through `sim/vehicleParts.js`: holed, a heavy one bursts it); a crash that breaks the wheel
+  through `vehicles/core/damage.js`: holed, a heavy one bursts it); a crash that breaks the wheel
   (`sim/suvParts.js crashDamage`'s flag); lying glass (`sim/windows.js shardsNear`, the one grid of lying
   shards `sim/glassHurt.js` reads for feet: a float shard or stained piece under the patch cuts it by
   chance, ~1.5 % for a shard of 8 cm, by size; tempered cubes do not; the crash's glass and the mirrors'

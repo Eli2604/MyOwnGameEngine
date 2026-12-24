@@ -20,6 +20,23 @@ Story; see the [editor and tools index](../editor-and-tools.md). How the terrain
   Fit and Wind are also in the top bar's **▦ View** menu while the mode is on. The film and the movie
   timeline are not Terrain panes.
 
+## Baking a placed city into the scene
+
+A city placed in the world (Edit world › add › *City streets*: models/cityStreets.js, laid out from its seed as the
+scene opens) is offered **🏙 Bake city into the scene** in the ⛰ Terrain panel (editor/cityBakeTools.js; FEAT-269): the
+generator runs once and its city is written into the scene, as the Port city's is
+([the Port city](../world/port-city.md#the-city-its-layout-its-buildings-their-insides)): its ground a terrain with its
+streets as road routes and its railway as rail routes with the station's stops (the 🚆 Routing pane lists them), its
+blocks and park as the terrain's areas, its trees and buildings placed objects where the streets object stood, the
+place's `city` its layout (what its people and traffic read). One undo step; saving the scene keeps it, and nothing is
+generated as it opens. Its buildings' insides are not made there (tools/authoring/makeCity.mjs scene makes a scene
+file's).
+
+**✈ Convert the airport into objects** (the same panel; offered while a procedural airport stands on the place's
+terrains) makes each one the scene's own: its layout its own, its ground paved, its terminal and parking tower placed
+library objects, a landside road and a rail link with their stops
+([Airports and flights](../world/transport.md#airports-and-flights-wp-rt5)). One undo step.
+
 ## Taking over a ground built in code
 
 Most built-in scenes (the intro's docks, the city, the great forest, the office…) lay their ground in
@@ -92,7 +109,7 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 
 | Tool | What it does |
 | --- | --- |
-| **◩ Areas** (1) | The terrain's areas as in Edit world: the list, + Hill / Pit-lake / Plateau / Patch / Polygon and the presets below, the picked one's fields, its vegetation. In the view their outlines and the picked one's handles: drag the centre (or anywhere inside) to move, blue side handles to size, the green one beyond its edge to turn, a polygon's corners; Shift + click on a polygon's edge adds a corner, Ctrl + click on a corner removes it; Del, Ctrl+D, Esc as in Edit world. **+ Place**: an area that changes nothing of the ground (height 0, its surface kept), a home or patrol area agents keep to ([Groups › a place in the world](groups.md#a-place-in-the-world-home-and-patrol-areas)); every new area has an `id` (kept as it is renamed) that groups and patrols name it by. |
+| **◩ Areas** (1) | The terrain's areas as in Edit world: the list, + Hill / Pit-lake / Plateau / Patch / Polygon and the presets below, the picked one's fields, its vegetation. In the view their outlines and the picked one's handles: drag the centre (or anywhere inside) to move, blue side handles to size, the green one beyond its edge to turn, a polygon's corners; Shift + click on a polygon's edge adds a corner, Ctrl + click on a corner removes it; Del, Ctrl+D, Esc as in Edit world. **+ Place**: an area that changes nothing of the ground (height 0, its surface kept), a home or patrol area agents keep to ([Groups › a place in the world](groups.md#a-place-in-the-world-home-and-patrol-areas)); every new area has an `id` (kept as it is renamed) that groups and patrols name it by. The picked area's **Home set-up** folder sets it up round its rally point as a campfire or a military camp the group lives in (library objects fitted to the ground; the rally point drawn as an orange ring and cross): [Groups › home set up round its rally point](groups.md#home-set-up-round-its-rally-point-a-campfire-a-military-camp). |
 | **▲ Raise**, **▼ Lower** (2, 3) | By the strength, in metres. |
 | **≈ Smooth** (4) | Strength 1: fully. |
 | **▬ Flatten** (5) | At the height where the stroke begins, or a height you give. |
@@ -108,11 +125,31 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **⛴ Sea route** | Polyline over the water: a boats' route, each point snapped into water deep enough for the vessel's draught, the line green where deep enough and red over land or shallows as it is drawn ([sea routes](#sea-routes)). |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
 | **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
-| **🌿 Ivy** | Climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; on a steep cliff the ivy makes a climbable rock face. |
+| **📍 Walk-in start** | At the panel's top, beside ✂ Cut away. The pointer becomes a pin (a CSS cursor image, `editor/surfaceBrush.js` `PIN_CURSOR`, its tip the point clicked) and no brush ring: a green marker (a circle on the floor and a post to the eye's height) shows the spot under it. Click any floor (ground, a gallery underground, a room, a deck) to set where the player walks in; kept in the scene (or the place) as `walkStart`. |
+
+**🌿 Ivy and 🪨 Boulders are not Terrain brushes** (FEAT-309): they are coatings of an object, painted in
+📦 Objects › Materials › Coatings ([the Objects editor](objects-editor.md#coatings)). In Edit world an object's
+menu (**🌿 Ivy brush on it…**, **🪨 Boulders brush on it…**) makes that brush work on it right there, only where it
+passes (FEAT-326, `editor/coatBrush.js`), kept with the scene's copy of the object (a code-built one too); a
+library object's own coatings (every copy) are painted in Objects (**📦 Coat it in Objects (every copy)…**). Ivy and boulders painted before (a place's
+`surfacePaint` ivy strokes, boulder objects, a terrain's ivy cells and their climb faces) load and build as they
+did: nothing to migrate.
 | **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |
 | **❄ Snow field** | Paints snow on the ground. |
 | **❄ Avalanche slope** | A snow-covered slope with an avalanche potential. |
 | **🦋 Swarm** | A region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water; refused on land): density and species mix, laid out only near the eye, posed in the GPU (`models/swarmPaint.js`, `render/swarms.js`; kept in the layer's `swarms`). |
+
+**Brushes on any surface** (FEAT-264): in a place without a height-field terrain (the catacombs, an
+interior, a gallery under rock) the brushes paint on the surface the cursor is on: raise, lower,
+flatten, smooth, noise, paint (fluids and snow too), lava stream, snow field and swarm are kept in the
+place's `surfacePaint` list and rebuilt with it (`models/surfacePaint.js`, `editor/surfaceBrush.js`).
+**✂ Cut away** (FEAT-308; at the top of the panel, its own line saying what it does): a section view,
+everything above a height hidden (the renderer's clipping plane) so the floors under a roof can be seen and
+painted; the pointer, the brushes and the walk-in start go through what is hidden. On by itself underground and
+indoors (at the commonest covered floor plus `cutaway.aboveFloor` of `surfaceBrushes.json`; the line says so);
+its **Hide above** slider sets the height; the button reads *✂ Cut away: on (section view)* or *off*. A brush that cannot apply says why in the panel (vegetation and reefs need open ground, fish need
+water, lowering stops at the world's bottom, and so on: the texts are in `surfaceBrushes.json` under
+`refusals`).
 
 **Brush settings**: a radius (**[** **]**), a strength and a falloff (0: a hard edge). The stroke is
 previewed over the ground as you draw (its cells, coloured by the tool) and applied when you let go: one
@@ -192,7 +229,10 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   water behind it at its crest and spills over it. A lock's walls and gates are as high as the upper reach's banks;
   with **Its keeper works it** (`cycle` s) it empties its chamber to the lower level, opens its lower gate, shuts it,
   fills by its upper paddles to the upper level, opens its upper gate, and so on. An undershot wheel is turned by
-  the path's flow at its axle; an overshot one by its flume, its tail water the path. Details:
+  the path's flow at its axle; an overshot one by its flume, its tail water the path; its flume's head at the end of
+  another path (a leat on its bank) carries that path's flow. A **flume** (*+ Add › Water*) with its head at a path's
+  end carries the path's water to its lip, up to its own flow: the waterWorks pond is fed so (FEAT-325,
+  [where the water comes from](../weather/land-water.md#where-the-water-works-water-comes-from)). Details:
   [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 - The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
   its structures where they stood, their link kept (it holds again if a path of that id comes back).
@@ -210,7 +250,7 @@ stations (🚏 Station) and the lines that run on it; a sea or an air route chan
 
 The routes become one waypoint network: two routes that cross at different heights pass over and under
 (no junction). The network drives the AI's routing (`ai/carDriver.js` `planRouteNet`), the city's traffic
-(`world/life/life.js` `routeNetFromCityLayout`, `world/life/traffic.js` `planRoute`) and the HUD's mini map
+(`world/life/life.js` `routeNetFromCityLayout`, `world/transport/routes/traffic.js` `planRoute`) and the HUD's mini map
 (`ui/routeMinimap.js`, each showcase object marked in its kind's colour). Its objects are real meshes
 (`render/routeProps.js`, library files: [shapes from library files](../rendering/renderer-core.md#shapes-from-library-files)): streetlight poles with lit lanterns, bus shelters and stop signs, train platforms
 with a canopy, building and named sign, crossing and roundabout signs, and the showcase object by name

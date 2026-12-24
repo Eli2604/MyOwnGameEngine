@@ -51,6 +51,47 @@ and redo by stroke.
   geometry is cached per face mesh and groom (16 a mesh, shared by every man of the same looks); cards are built only
   when first drawn.
 
+**Hair that hangs as hair** (FEAT-289, WP-HAIR; operator/hairStrands.js, its numbers in
+`src/files/rules/hairStyles.json`). The styles that hang, **long** (loose, centre parting), **longWoman** (to the shoulder
+blades, side parting), **bob** (to the chin), **curly** (ringlets to the shoulders) and **ponytail** (tied back), are
+many fine cards, not the groom's wide locks ("a neanderthaler with straw on his head"):
+- 1800–3000 cards a head, 2.2–2.6 mm wide at the root and 0.8–1.2 at the tip, 3 or 4 strands drawn on each (each its own
+  length, thinning to its tip); in locks (a guide and 6–8 cards drawn in to it towards the tips, `clump`), a curl about
+  the lock's line (`curl.amp`, `wave` turns a metre); each card's length ± `lenJitter`.
+- **Grown on the head he wears**: on the ICT head, its own skin within a hairline (`scalpMask`: the hairline's height by
+  the angle round the head, a gap round each ear), not the sculpted head's cards moved radially onto it; on the
+  sculpted head, its scalp (id 19). Kept with the ICT rest head (`R.hairStrands`, freed with it).
+- **Over the skull**: a field of the head's own radius by direction (`skullField`, 64 × 32 bins, holes filled, each the
+  largest of its neighbours: the skin never between two bins); each card in its layer (`layers`: the crown's on top,
+  the nape's underneath, a few mm apart), so the hair is close on the head, not a helmet round it.
+- **Off the face**: the front's cards swept to the sides (`fringe`), and in front of the cheeks below the brows kept to
+  the face's sides (`collide.face`).
+- **On the body** (FEAT-289 (2)): the ragdoll's capsules (public/examples/rigs/human.rig.json `ragdoll.parts`: the torso,
+  the upper arms, the neck: each × its `collide.parts` scale, `collide.pad` off them): every point of a card is pushed
+  out of them (and the skull and the face's guard again, three passes), so it rests on the shoulders and back. Below
+  `collide.skullBelow` the ICT head's neck is not the skull (its foot flares into the shoulders).
+- **Skinned** to the head above `skin.head`, the chest below `skin.chest`, the neck between (figure height in bind).
+- A **tied** style goes over the scalp to its tie (`tie`, head-local) and hangs from it.
+- Chosen as any hairstyle (looks `hair`; the Groom tab and the Agent's Looks list them; sim/groom.js `HAIR_STYLES` reads
+  their base from the file; sim/personLooks.js picks among them by `personLooks.json` `hair`: a woman longWoman,
+  ponytail, bob, curly, long or short).
+
+**The beard on the ICT head** (FEAT-289 (3)): shells over the ICT head's own vertices where it grows
+(`ictBeardMask`, head-local at rest: below its top line by |x| (the moustache under the nose, the cheeks, the
+sideburns), out of the lips' ellipse (`beard.lips`: its middle, half width, heights above and below the mouth's line, a
+`clear` gap), in front of the sideburn's line by the ears (`beard.ears`), down under the jaw line by `neck.under`), its
+geometry sharing the drawn head's positions and normals, so it opens with the jaw and moves with every shape. By the
+lips a hair is at most 0.7 of its way to them; none on them. The sculpted head's beard is left out of the shells moved
+onto the ICT head (`withoutBeard`), and its jaw shell (rig.js `beardMesh`) is hidden while the ICT head shows.
+
+**Sharp strands** (FEAT-284 (2)): the cards' and the shells' strands are drawn by how much of the pixel they cover
+(`alphaToCoverage` with the renderer's MSAA): sharp edges close up, thinner (not a flat slab, not shimmering) when finer
+than a pixel. A render target without samples draws a fragment where its coverage is over 2 %.
+
+**Cost** (node, 2026-12-24): a style's cards 95–160 ms to build the first time a head and a look meet (on the main
+thread), 1800 × 30 to 3000 × 34 vertices (long: 2600 cards, 78 k vertices, ~6 MB of attributes), drawn as a prefix
+by the level of detail as before (high 60 %); the beard's fields 0.8 MB a rest head and groom, its triangles 3154.
+
 **Dogs' and animals' coats** (render/furGroom.js): their merged fur (render/animals.js `mergeCreature`, one instanced draw
 of every shell) keeps each vertex's place in the creature's rest frame, its part and the part's frame;
 `applyCreatureGroom` sets per vertex the length (× the part's own: 1 where the breed's coat is kept), density, clump,
@@ -59,16 +100,38 @@ DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (an e
 hoofed beasts and the fox (render/beasts.js, skinned, shared per species) and the apes and monkeys (render/apes.js) keep
 their own coats (weather only).
 
-**Species presets** (sim/groomPresets.js): each species and coat a groom as data in
-public/library/grooms/species.groom.json (`fireSim.groomPresets`: 41 presets, the coat's colours at each region's root
-and tip, markings as pattern and `patCol`).
+**Guard-hair cards over the shells** (FEAT-334, WP-COATS; src/sim/coatCards.js, src/render/coatCards.js, the numbers in
+`src/files/rules/coats.json`): every furred creature (the beasts, the merged dogs, cats and fox, the apes and monkeys)
+keeps its shells, and the nearest few get one more draw of cards over them: each card 4 vertices and 2 triangles, a few
+strands cut out of it, rooted on a skin vertex and skinned to its bone, laid along the comb (`leanDir`) and lifted off
+the skin. Its region (trunk, leg, head, tail, muzzle, mane, pale) comes from its bone (`regions.bones`, patterns) or its
+part; the region's groom from the creature's coat in its library entry gives the length, how many (density × √length) and
+the root and tip colours, its markings (spots, stripes, brindle, saddle, tipped; a Holstein's patches and a dapple grey's
+dapples in the card's shader). A region shorter than `card.minLen` (2 mm) has none, so a bare hide (the elephant) has
+no cards. The rungs by distance × √size: **near** (within `near` m) the cards, **mid** (to `mid` m) the shells alone,
+**far** the far level's coat baked into the body's colour (the hide's colour, the fewest shells): no cards.
+- Per tier (`tiers`: near m, mid m, creatures carded, cards a creature, budget a frame): ultra 10, 34, 8, 1600, 9000;
+  high 8, 28, 5, 1100, 4500; medium 5, 20, 2, 500, 1000; low and lowest none. The budget is shared out by renderer
+  (`share`: animals 0.5, dogs 0.3, apes 0.12, monkeys 0.08), each creature's cards by its coat's length against
+  `refLength` (never under `minShare`). One draw a carded creature; the geometry is built once a creature and drawn
+  as a prefix (cards in random order).
+- The material `coatCards:card` (the material library's organic, vertex colours, double-sided), one per pattern.
+
+**Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
+(FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
+groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
+tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
+(async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
 - The Groom tab on an animal: **Use the preset** (its regions into the groom, to brush over), **Save as species preset**
-  (`keepGroomPreset`, kept in this browser) and **Forget**.
+  (`keepGroomPreset`, kept in this browser, and written into the creature's entry: `saveCoatToEntry`, this browser's
+  library then the dev server's object save, as 📦 Objects' Save to project) and **Forget**.
+- 📦 Objects shows a creature's coats as its looks (the **Coat** row, objects/objectLooks.js `objectCoats`): picked,
+  the stage tints its parts with the coat's colours; **Place** puts the animal of the coat's species in it.
 - AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
   (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
   groom's six patterns only approximate their markings).
-- `groomPresetsFile` writes the project's presets with the kept ones over them; the Rig workbench's **Apply coat preset**
-  (`speciesGroomPreset`) reads the same data.
+- The Rig workbench's **Apply coat preset** (`speciesGroomPreset`) reads the same data.
 
 **Shading** (render/furShade.js, shared): an anisotropic highlight along the strand in two lobes (Kajiya-Kay, the second
 shifted to the root and tinted, as in Marschner) per directional light, and backlight scatter at the tips.
@@ -101,23 +164,112 @@ most two draws for his hair. A dog's groom applies in ~2 ms; its fur +72 kB of a
 one draw.
 
 **Files:** `src/sim/groom.js` (the groom, brushes, LOD), `src/sim/groomPresets.js` (species presets),
-`src/operator/hairGroom.js` (a man's shells and cards), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
-(strand shading), `src/rig/groomPanel.js` (the Groom tab), `public/library/grooms/species.groom.json`.
+`src/operator/hairGroom.js` (a man's shells and cards), `src/operator/hairStrands.js` and `src/files/rules/hairStyles.json`
+(the styles that hang as strands, the ICT head's beard), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
+(strand shading), `src/rig/groomPanel.js` (the Groom tab), `src/files/creatureCoats.js` (the coats in the creatures' entries), `src/sim/coatCards.js` and `src/render/coatCards.js` (guard-hair cards).
 **Tests:** test/groom.test.js (brush fields, symmetry, undo, save/load with the agent, LOD by tier and distance, a breed's
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog
-groomed on a stand-in).
+groomed on a stand-in), test/hairStrands.test.js (each style's cards rooted on the ICT scalp, none through the head, the
+face or the body's capsules, how each hangs; the ICT beard's regions, the lips' clearance, the ears), test/ictHair.test.js.
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects)
 
+### Hair cards from the groom (FEAT-342)
+
+The AAA roadmap's step A7 ([the plan](../../plans/history/AAA-plan.md)). The bench's rig-face (Ines: long hair,
+bare-headed, framed close, high) showed the hair as a see-through brownish haze of thin lines round the head, on the
+scalp a dithered, patchy cap that read as bald with fuzz, and the brows as painted dark bands.
+
+**What there was** (2026-12-24, before):
+
+| A7 asks for | Before FEAT-342 |
+|---|---|
+| Strands | No strand geometry. The styles that hang were 1800–3000 **fine cards** (2.2–2.6 mm wide, 3–4 procedural strands drawn on each, `hairStrands.js`): a few strands a card over a lot of empty card, so close up a haze of thin lines with the head between them |
+| Cards | The groom's **locks** (`hairBuild.js` cardArrays, 720 ribbons of 14 procedural strands) for long hair grown with the brushes; the fine cards above for the styles |
+| Dithering | The **shells** (4–12 instanced layers over the scalp, `shellMaterial`) cut each strand cell out with `discard` (a hash a cell): the patchy, dithered cap; nothing opaque under them but the skin's painted scalp. Alpha to coverage on both (FEAT-284), and without samples a fragment drawn wherever its coverage was over 2 % |
+| The groom's guides | The **lock guides** inside `strandArrays` (one path a lock, walked over the skull field and the body's capsules, 6–8 fine cards drawn in to each): used only to place the fine cards, never drawn |
+| Shading | `furShade.js` FUR_FRAG_LIGHT: two Kajiya-Kay lobes (a shifted normal, not an angle), the backlight scatter; no self-shadow |
+| Brows, lashes | Brows: the skin's painted band and the groom's brow shells (a few mm, fuzz); lashes: already cards on the ICT head (`ictHead.js` lash cards, FEAT-233/254) |
+
+**What it is now** (`src/operator/hairCards.js`, pure; `src/operator/hairCardMaterial.js`, the material; numbers in
+`src/files/rules/hairCards.json`; the step by tier in render/quality.js `figureLadder.hairCards`):
+- **Cards from the guides**: each lock guide (`strandArrays(…, { guides: true })`) becomes 1–3 ribbons along its path,
+  as wide as the lock (`card.width` 1.4 cm at the root, narrower to the tip by the style's clump), facing out from the
+  head (across the clump), each moved across its lock (`spread`) and curled round its line (`curlK` × the style's curl),
+  **layered**: the first at the guide's own layer, the second nearer the scalp, the third over them as the outer shell
+  (`layerStep` 4 mm), kept off the skull and the body as the guides are. One geometry for every level: the index is the
+  cap, then each guide's first card, its second, its third, and a level draws a prefix. A tied style (a guide a card)
+  keeps every so many guides (`maxGuides` 450).
+- **The scalp's cap** (the dense scalp layer): the scalp's own triangles where the groom has hair (≥ `cap.minLen`),
+  lifted 1.2 mm off the skin, opaque inside the hairline (`cap.edge` on the scalp mask: soft at it), strands combed along
+  it about a millimetre apart, in the hair's root colour: no skin shows through where hair grows. Every style with
+  scalp hair has it (short hair: the cap under its shells).
+- **The strand atlas** (`bakeStrandAtlas`): 8 card pictures of 22 strands each, drawn from strands (each its own length,
+  width root to tip, a sideways wave and drift, drawn in at the tip, fading at it) into a 256 × 512 RGBA8 picture: R the
+  coverage, G the depth of the front strand, B where along it, A its id. Made once at load in JS (20 ms, 512 kB, mipmapped
+  on the GPU; deterministic): no file in the repo, no asset licence. Alpha × (1 + `mipBoost` × its mip level) so the
+  strands do not thin away far off.
+- **Two lobes** (Marschner-style, per directional light): R (white, shifted `shiftR` −4° towards the root, `betaR`) and
+  TRT (tinted by the hair's colour, shifted `shiftTRT` +6° towards the tip, twice as wide), Gaussians in the longitudinal
+  half angle along the strand's tangent; R by cos(φ/2) round the strand, TRT towards the light's side; the library's own
+  direct specular removed; the backlight scatter kept. Wet sharpens them (as before).
+- **Self-shadow**: a fragment's depth in the hair (its card's layer, and behind the atlas's front strand) in strands of
+  opacity (`self.layer`, `self.strand`), less where the light reaches the hair's outside (the card's outward normal
+  towards the light, `self.lit`): exp(−depth) on the direct light; the indirect light darker in the inner layers (`ao`).
+- **Edges**: alpha to coverage where the target has samples (the editor stage's 4× MSAA HDR target on high and ultra
+  since WP-SKIN, an antialiased canvas: `cardMsaa`, checked before each draw), else a still dither (interleaved gradient
+  noise) against the alpha. TAA (FEAT-339) is not needed for it; its reactive mask can be added later.
+- **Brow cards** (`browCardArrays`, on the ICT head): 70 (high) or 110 (ultra) a side, rooted in the brows' arch on the
+  ICT head's own skin (`browMask`), laid up at the inner end, out along the brow and down at its tail, 6–9.5 mm, tilted
+  off the skin and curving back to it; each vertex hung on the skin vertex nearest its root (anchor + offset, as
+  MakeHuman's are) and skinned as it, so they follow his identity and his brows' shapes. Drawn at the close rung on high
+  and ultra over the painted band (the band stays as their roots' shade).
+- **One material**: the material library's `organic` (`matUnique`, patched as `hairCards:card`): no hand-made lit
+  material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
+  as on the old cards.
+
+**By tier** (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
+shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segments a card):
+
+| Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
+|---|---|---|---|---|---|---|---|
+| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 110 a side | 35 % (910 cards) | shells, cards, strands, brows |
+| high | 2 | 2 | 742 + the cap | 23.4 k | 70 a side | none | shells, cards, brows |
+| medium | 1 | 1 (× 1.45 wide) | 371 + the cap | 13 k | none | none | shells, cards (2) |
+| low, lowest | 0 | — | the hair as before (painted, long hair's eighth of fine cards) | | | | |
+
+The far rungs keep the cheap shell: past the strands' reach (hairNear) high and ultra draw level 1; past the shells'
+reach the painted scalp and long hair's silhouette cards. **Cost** (node): the cards and cap 50–110 ms to build the first
+time a head and a look meet (curly, 22 segments: 110 ms), 2.9–6.4 MB of attributes; the brows 12 ms and 1760 vertices
+for 110 a side; per pixel one atlas fetch and two Gaussians a light.
+
+**Bench** (rig-face, rig-garment, every tier): ultra and high should show full, opaque hair with layers and a sheen that
+slides along the strands (R) and a warmer one under it (TRT), darker inside, no scalp showing through, brows as hairs;
+medium a single layer of wider cards over the cap, no brow cards; low and lowest unchanged. On rig-garment the long
+hair lies over the shoulders as cards.
+
+**Left**: strands as geometry on ultra (a share of the fine strand cards stands for them); the far-face bake does not
+read the cards; the shadow pass does not draw hair (as before); MakeHuman's Hair 01 is not used (our groom's guides
+instead); TAA's reactive mask for the cards (FEAT-339's); the lashes kept as they were (already cards).
+
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/files/rules/hairCards.json`,
+`src/operator/hairGroom.js` (`ensureClump`, `fitBrows`, the level in `update`), `src/operator/hairStrands.js`
+(`guides`), `src/operator/traceFig.js`, `src/render/quality.js` (`figureLadder.hairCards`). **Tests:**
+test/hairCards.test.js (the levels and the tier table, the cards from the guides, the cap over the scalp, the atlas, the
+brow cards, the material), test/groomFigure.test.js, test/ictHair.test.js.
+
 ## Faces that move
 
-The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` shows a sailor and a
+The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,
+triangles and draw calls in the top right corner: ui/perfReadout.js, FEAT-293) shows a sailor and a
 soldier close up (`hair=beard`, `clay=1|2`, `cy=`; `quality=ultra|high|...` the tier's numbers for people as the game's
 view sets them, none given: medium's; `eyes=2|1` the close eye forced; `jaw=0.8`, `teeth=pirate`, `tongue=up,out` the mouth
 held open with a teeth set; `tongueSet=snake&tongueMotion=flick` a tongue set and one of its motions looped;
 `faceLab.pose({ jaw, tUp, tOut, press, ... })` lets the lips' press and rolls go unless given, so a held jaw opens the
-lips; `faceLab.teeth(id)`, `faceLab.tongueSet(id)`, `faceLab.tongueMotion(name)`).
+lips; `faceLab.teeth(id)`, `faceLab.tongueSet(id)`, `faceLab.tongueMotion(name)`). The view is orbited with the mouse (drag round and up and down, the wheel nearer or further,
+a double click back to the start) and the figure turned by the **Turn** slider (`turn=`, `pitch=`; `faceLab.view`,
+`faceLab.turn(deg)`); further out it looks lower, at his chest and middle (FEAT-254).
 
 - **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
   gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
@@ -385,6 +537,245 @@ changes.
   the creatures' tongue meshes' shapes from their sets (only the motions, and the dragon's colour); a chameleon or
   frog creature (the sets are there for one).
 
+## The head of real proportions (ICT-FaceKit)
+
+AAA-1 step A5 (WP-HEAD, WP-HEADP): a head of real proportions in place of the sculpted one, every figure's default
+since FEAT-248 (2026-12-24).
+
+- **The source:** the ICT Face Model Light (USC Institute for Creative Technologies, github.com/USC-ICT/ICT-FaceKit,
+  MIT; its licence in `LICENSE.txt` beside the files). Not a scan of one person: a neutral, 53 expression shapes
+  (ARKit-style names) and 100 identity modes from light-stage scans.
+- **The files:** `public/library/objects/anatomy/heads/ict-face/` (head.json, head.bin 5.9 MB, LICENSE.txt,
+  entry.json): 25 959 vertices, 50 996 triangles (face, back of the head and neck, mouth and eye sockets, gums and
+  tongue, 32 teeth, the eyeballs, the lashes), 55 expression shapes as sparse deltas with their normals' deltas, 32
+  identity modes. Written by `node tools/authoring/ictHead.mjs [--cache <dir>]` (fetches the OBJs at a pinned commit
+  into a cache outside the repo, about 45 s).
+- **The fit:** a sphere fitted to each sclera puts the eyeballs' middles on the rig's eyes (FC.E), the eyes' spacing
+  sets the scale; below the eyes the face is stretched a little in y so the mouth's line lands on FC.MY. The neck
+  is turned with the body (`neckTurn`), and its foot is pulled inside the bare trunk's profile (`fitNeckToBody`,
+  the trunk's radius per centimetre and angle), so there is no gap at the shoulders. The head is whole above a **jaw
+  line** (`jawLine`: under the chin at the front, under the ears at the back): above it the head's turn and the head
+  bone's skin are whole, below it the neck turns to the body's frame and its skin goes to the neck and chest bones
+  (FEAT-254: the turn and the skin had begun at a flat height through the chin, so the chin was sheared and moved with
+  the neck: "the chin deformed at dist=3"). The jaw line, the twist's and the skin's lengths are human.rig.json's
+  tuning, group `head`.
+- **The controls on its shapes** (`ictWeights`): jaw → jawOpen; lids → eyeBlink / eyeWide; squint → eyeSquint and
+  cheekSquint; the brows → browInnerUp, browDown, browOuterUp; the corners → mouthSmile / mouthFrown; the upper lip →
+  mouthUpperUp and noseSneer; wide → mouthStretch / mouthPucker; press → mouthPress and mouthClose; funnel, rolls; the
+  gaze → the eyeLook shapes on the lids (the eyeballs turned by the vertex shader as before). A captured face by its
+  ARKit names: `ictWeightsFromArkit`. Visemes and expressions reach it through the same face pose.
+- **Identity:** the default man's look is a fit of the modes to a list of moves (LOOK_TARGETS: a strong brow ridge,
+  high cheekbones, deep-set eyes, lean cheeks, a defined jaw and chin, a muscular neck). Seven face sliders move it
+  through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face) by the
+  mapping in `src/files/rules/faceIdentity.json` ([below](#the-face-sliders-behind-the-identity)); the
+  four other nose sliders and the cheekbones stay the shader's fields (the modes explain too little of them).
+- **Drawn:** a skinned mesh in the figure, with a sibling of the operator material (same program key, no new program
+  to compile; its vertices marked `aG.x` 3.25 so the shader leaves the sculpted face's moves off them: FEAT-286, they
+  share the body's face uniforms again, so the tongue and the mouth's light reach both). At the close rung his
+  own copy, its shapes mixed on the CPU by delta (about 0.17 ms a frame when the face moves, nothing when still); at
+  the near rung a **still copy shared** by every figure of the same face and body (`ictRest`: built once, the
+  mouth's inside, gums and teeth left out of its index), so there is no pop between the rungs; his own freed
+  `head.ownKeep` s after he leaves the close rung. His far meshes keep the sculpted head (a few pixels there).
+- **Every figure's default** (FEAT-248): human.rig.json `head.model` 'ict'. Every OperatorFigure wears it (the
+  scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the first figure that wants them;
+  until they are in, and wherever they cannot be read (a node test, a page without the library), the sculpted head.
+  `figure.setHeadModel('sculpted')`, `faces.html?head=sculpted`, `rig.html?head=sculpted` for the old head.
+- **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
+  ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
+  difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
+  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`).
+- **Lashes** (FEAT-254, FEAT-283): lash cards (`ictLashes`: 64 upper and 16 lower a lid, tapered, two-sided, curling
+  up or down and ahead of the lid), each rooted on the lid's own skin (the skin vertex nearest the eye's middle at the
+  lash's angle, `lash.lift` out from it: at most 0.3 mm off the skin, they stood up to 9 mm off it on the source's
+  strips: "floating over the skin") and following that vertex's identity modes and expression deltas, so a blink takes
+  them with the lid. The lower ones fewer, shorter and finer (`lash.lowerLen`, `lash.lowerWidth`: they read as
+  mascara). The source's strips (a painted band) are no longer drawn (`lash.strip` 0). Their numbers: tuning group
+  `lash`. MakeHuman's CC0 eyes, brows and lashes are not vendored: these and the groom's brows stand for them.
+- **Still where it should be** (FEAT-283): the scans' shapes pulled the ears with the face (a smile, the jaw: up to 2.4
+  mm); on the ears their deltas are cut to `head.earMove` (0.2: now at most 0.6 mm in a shape, 0.1-0.5 mm in the
+  expressions). The cheeks' jiggle (operator/jiggleShader.js uJig[7]) lay in bind space, the head turned in it, so the
+  nose tip and one ear were in its band and shook as he moved: on the ICT head it is now in the head's frame, on the
+  cheeks only (`cheekJiggle`, tuning group `cheek`). The nose moves only by its own shapes (a sneer, the lips' funnel:
+  up to 2.6 mm).
+- **The neck on the body** (FEAT-285): the ICT neck's foot flares into the trapezius, and above the body's top it stood
+  out behind it by up to 4.2 cm ("from behind you see it's put on the body"). `fitNeckToBody` now also pulls the
+  neck in to the body's rim (its outline `head.neckRim` below its top) for `head.neckBlend` above the top, eased back
+  to the head's own shape: at most 0.8 cm past the rim, never inside it (no gap).
+- **Joined on every figure** (FEAT-307, "the head gets stitched weird on some agents"): the seam measured on every body
+  the engine draws under it (test/neckSeam.test.js): the seaman's bare body and its builds, a woman's and the people's
+  looks by seed, the soldier's with his shemagh, the bare body under clothes (every outfit's wearer: the climbers, the
+  city's people, the armoury's men). Three faults, three fixes:
+  - **Its foot skinned as the body** (`seamSkin`): the neck's foot was three quarters the neck bone's where the body's
+    rim is the chest's, so on any build but the average man's (the bones' maps: a woman's neckW 0.8, a heavy man's 1.25)
+    the two were 0.4-0.8 cm apart at rest, and on every figure 0.8-1.4 cm when he nodded or turned his head. Below the
+    body's top (by angle: higher where the body goes on up round the neck) each vertex of the foot now takes the body's
+    nearest vertex's weights, eased back to its own over `head.seamSkin` above it (the head bone's own share kept: the
+    chin whole). Now under 0.1 cm at rest and under 0.05 cm as he moves.
+  - **Fitted to the body he is drawn with** (operator/rig.js `ictBody`): his build's bake of muscle and fat (a woman's,
+    a heavy man's, the armoury's), not his assets' unbaked body (a woman soldier's foot came 1 cm through his shoulders).
+  - **The bare body's own neck covered**: the body under clothes (operator/rig.js `loadAnatAssets`) has a neck to 1.56 m;
+    it showed through the head's behind and at the sides, 2-7 cm above the shoulders (to 1.54 m behind), and it was
+    rigid with the chest (3-4 cm through the head's neck as he turned). The head's neck now covers it up to
+    `head.coverUp` (`head.cover` outside its skin, the body's skin only, material id 1: a shirt's or a shemagh's collar is
+    left over the neck; not where it is `head.coverMax` wider: the trapezius, which meets the neck at the sides, 1.52 m),
+    and that neck is skinned up the neck and under the skull as the face's neck is (tuning group `anatNeck`).
+  - Over the body's top the neck stands out past the rim by at most `head.neckSlope` of its height there (an older man's
+    neck flared 2.7 cm past it 2 cm up; now 0.45 cm), only below the jaw line (the chin's underside, 3-5 cm over the top
+    in front, had been pulled in with it).
+- **The mouth inside** (FEAT-286): the ICT gums and tongue are one mesh with no shape that puts the tongue out; its
+  tongue (`ictTongue`: the vertices in `ictTongue`'s box of src/files/rules/face.json) is moved on the CPU by the rig's
+  tongue and its sets (`ictTongueOn`), kept `clear` over the lower lip as the mesh has it (0 mm through it; human tip
+  11.7 cm ahead of the head's middle, snake 15.5, dragon 17.4). The sculpted head's tongue is lifted over its lower lip
+  too (`tongueLift`, face.json `tongue`: it went 3.5 mm through it, a snake's 5.7, a dragon's 6.6). Inside, the ICT
+  mouth, gums and teeth are dimmed by depth (`ictMouthAO`, face.json `mouthLight.ictAO`) instead of black throughout,
+  and the sculpted mouth's normals turn towards the opening (`mouthNormal`).
+- **Painted at rest** (FEAT-287, FEAT-288): the skin's painting (the lips' colour, the brows, the wrinkles: garment.js
+  skinSurf) reads the ICT head's place at rest (its geometry's `aRest`, shader.js `vObj`), so it moves with the skin:
+  in a hoot the lips went 2 cm out and half their colour stayed behind. The **wrinkles** (operator/faceWrinkles.js,
+  face.json `wrinkles`): the forehead's lines, the crow's feet, the nasolabial folds and the frown, each a mask at rest
+  kept off the eyes and lids (`eyeClear`) and a weight from its expression (the brows up, a smile and the squint, the
+  upper lip, the brows down), faint at rest by age: the forehead at rest a quarter of what it was (FEAT-290).
+- **A person's head** (FEAT-290): the scans' head is mirror-symmetric to the vertex. A figure with a looks seed or
+  name wears one of `irregular.variants` irregular heads (`ictIrregular`: a few smooth lumps and flats on the skull,
+  less on the face, none by the eyes or the mouth; the nose a little to one side, one ear higher and further out):
+  0.37 mm out of mirror on average, 2.3 mm at most. A figure without either keeps the plain head (shared).
+- **Every figure a person** (FEAT-291): `looks.person` true (src/sim/personLooks.js, src/files/rules/personLooks.json):
+  his seed picks one of 48 people: man or woman (a woman's body preset and head), a head preset, the face sliders, 12
+  ICT identity modes, a hair style of those that exist, its colour, a beard, skin, age, freckles, piercings and a
+  tattoo by chance; what his looks set themselves wins. faces.html gives each figure one when n > 1.
+- **The face at rest** (FEAT-254): still but for its blinks, one slow breath and a small saccade now and then (the
+  idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
+  groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
+- **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
+  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's brows, lashes, eyes and teeth on
+  a figure's looks (only faces.html wears them: [below](#makehumans-brows-and-lashes-to-compare)); moles,
+  scars and the scalp's stubble; every figure a person by default (now `looks.person`). MakeHuman's eyes and teeth:
+  [below](#makehumans-eyes-and-teeth-feat-337). Long hair, a woman's styles and
+  the beard grow on the ICT head's own skin since WP-HAIR ([hair that hangs as hair](#grooming-hair-and-a-creatures-coat)).
+
+### Head presets
+
+FEAT-248: a realistic head to start from, chosen from six: **male** (the default man's own look), **female**,
+**older**, **younger**, **broader**, **leaner**. Each a 📦 library object of data only
+(`public/library/objects/anatomy/heads/<id>/entry.json`, its `headPreset`: the 32 identity coefficients, its fit),
+written by `node tools/authoring/headPresets.mjs`: a base (the default man's look, the scans' mean, or half the look)
+and moves at named places (the woman: a flatter brow ridge, a narrower jaw with its angle higher, a smaller chin and
+nose, fuller lips, a slimmer neck; older: jowls down, hooded lids, a longer nose, looser under the chin; …), the modes
+fitted to them within the scans' variance. A face names one (`looks.face.head`, objects/headPreset.js); the face sliders
+lie on top of it (`ictCoeffs`). Chosen in the Agent tab's **Looks · Head**, the sculpt mode's 😀 Face **Head**, and by
+the assistant (`setAgentLooks { looks: { face: { head: 'female' } } }`; `listLooks` names them).
+
+A preset may bring a matching body (FEAT-268 (3)): its `headPreset.body` names a build (sim/bodyLayers.js
+`LAYER_PRESETS`, its skeleton with it); the woman's head brings the woman's body. Chosen in the sculpt mode's 😀 Face
+**Head**, the body is started from that build as the 🗿 Body tab's **Start from** would (his scars and brush sculpt
+kept), and stays adjustable there; the assistant's `setAgentLooks` gives it with the head (said in its summary;
+`designBody` adjusts it after; `listLooks` lists each preset's body). Choosing the same head again leaves the body as it is.
+
+### MakeHuman's brows and lashes, to compare
+
+FEAT-268 (1): beside the head's own lashes (its lash cards) and brows (his groomed brows), MakeHuman's CC0
+`eyebrow001` and `eyelashes02` fitted to the ICT head, chosen in faces.html with `brows=own|mh` and `lashes=own|mh`
+(own the default) so the two can be compared. Their files as MakeHuman ships them (`.obj`, `.png`, `.mhmat`, `.mhclo`)
+with their licence in `public/library/objects/anatomy/heads/ict-face/mh/` (`LICENSE.txt`: CC0 1.0, from MakeHuman's
+system assets pack). `node tools/authoring/mhBrowsLashes.mjs` fits them (its numbers `mh/fit.json`: the unit, each
+set's scale, offset, the brows' lift off the skin, how far an anchor is looked for, the material's alpha test, tint and
+roughness) into `mh/fitted.json`: the MakeHuman eyes found from its lash rings and set on the ICT head's own lid strips;
+the brows moved with the eyes and laid on the skin; per vertex the ICT skin vertex it hangs on and its offset.
+`src/operator/mhBrowsLashes.js` draws each set as a mesh beside the figure's ICT head, on his skeleton, each vertex
+skinned as its anchor and placed at the anchor's place as drawn now plus its offset: they follow his head's identity,
+expressions and blinks; drawn with the texture's alpha (the asset's own material, two-sided, no shadow). With
+`lashes=mh` the head is read with `lashes: 'off'` (`parseIctHead`: neither its cards nor the source's strips); with
+`brows=mh` his groomed brows are not grown (the skin's painted brow line stays under them). Only faces.html wears them
+for now: a figure's looks do not name a set yet.
+
+**Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`, `ictStep`), `src/operator/shader.js`
+(`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/objects/headPreset.js`,
+`tools/authoring/ictHead.mjs`, `tools/authoring/headPresets.mjs`, `test/ictHead.test.js`, `test/ictHeadDefault.test.js`,
+`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`; FEAT-268: `src/operator/mhBrowsLashes.js`,
+`tools/authoring/mhBrowsLashes.mjs`, `test/mhBrowsLashes.test.js`; WP-FACE: `src/operator/faceWrinkles.js`,
+`src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
+`src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
+
+### A5 against the code (FEAT-337)
+
+The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
+
+| A5 asks for | Before FEAT-337 | FEAT-337 |
+|---|---|---|
+| The ICT head on our rig | Done (WP-HEAD, WP-HEADP): fitted, skinned, every figure's default, shared near copy | Kept |
+| Identity modes behind the face sliders, the assistant's `setAgentLooks` face | 7 of 11 sliders through the modes, their combinations inside head.json; the assistant only set the values | One rules file (`faceIdentity.json`): which slider moves which modes, by how much, a limit; the head and the assistant read it |
+| 100 identity modes | 32 kept (ictHead.mjs `--modes 32`, 5.9 MB) | Kept at 32 (the first 32 carry most of the scans' spread) |
+| The 53 shapes as the face's life | The pose drove 40 of them through code (`ictWeights`); visemes, emotions and the blink's timing in code | One table (`faceLife.json`): the pose's rows, the visemes' and emotions' own shapes (the lower lip, the shrugs, dimples, cheek raise, jaw forward: 13 more of the shapes), the blink's timing and shapes; a sad face |
+| MakeHuman CC0 brows and lashes | Done (WP-ANS, faces.html `brows=mh`, `lashes=mh`) | Kept |
+| MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted, drawn in place of the head's own in faces.html (`mhEyes=1`, `mhTeeth=1`) |
+| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it yet |
+
+### The face sliders behind the identity
+
+`src/files/rules/faceIdentity.json` (written by `node tools/authoring/faceIdentity.mjs` from the head's own fit,
+head.json `sliders`; tune a slider's `gain` or a mode's weight by hand): per face slider its `fit` (how much of the
+slider's field on the sculpted head the modes explain), `gain` and `modes` (`{ "<mode>": weight }` at the slider's +1, in
+the scans' standard deviations; `null`: the shader's field, as for the nose's width, bridge and tip and the
+cheekbones), and `limit`: no identity coefficient past 3 standard deviations whatever the preset, his own identity
+(`face.ident`) and the sliders add (no caricature). `src/sim/faceIdentity.js` reads it: `ictCoeffs` (the head),
+the assistant's `listLooks` (`face.identity`: the sliders it carries, their modes and fit, the limit) and
+`setAgentLooks` (its summary says what each slider set does to the head: "the head's identity: jaw 0.4 (27 modes)").
+`slidersFromIdentity` goes back from a move of the identity to the slider values (least squares).
+
+### The face's life on its 53 shapes
+
+One table, `src/files/rules/faceLife.json`, read by `operator/faceAnim.js` (what the face does) and
+`operator/faceShapes.js` (the ICT shapes' weights for it: `ictWeights`):
+
+- **pose**: each shape's weight from the face's pose channels (the jaw, each lid, the width, the brows, the corners, the
+  upper lip, the squint, the gaze, the funnel, press and rolls): a sum of channel × factor plus a bias, or the least of
+  two (`mouthClose`); `sides` for the _L and _R pair;
+- **visemes**: the mouth's 17 shapes of speech (`mouth`: the channels; `w`: how long it is held) and `shapes`, the
+  ICT shapes the channels do not reach, crossfaded between the two visemes the mouth is between (`mouthAt`'s `va`,
+  `vb`, `u`);
+- **emotions**: the expressions (calm, strain, fear, pain, anger, shout, dead, asleep, joy, surprise, disgust, **sad**
+  (new: the inner brows up, the corners down, the chin raised) and the apes' threat, hoot, alert, content): their
+  `pose`, `life` (the nostrils' flare, the flush) and `shapes` (joy the cheeks raised and dimples, disgust and pain the
+  nose's sneer, fear the mouth stretched, anger the jaw forward), each by its share of the face as it eases in and out
+  (`FaceAnim.ew`);
+- **blink**: its timing (closing 70 ms, shut 35 ms, opening 130 ms; a double blink by chance; sooner in fear and pain;
+  how often at rest stays human.rig.json's tuning, group `face`) and the shapes at its height besides the lids (a
+  little cheek squint and brow down).
+
+### MakeHuman's eyes and teeth (FEAT-337)
+
+Beside its brows and lashes ([above](#makehumans-brows-and-lashes-to-compare)), in the same folder
+(`public/library/objects/anatomy/heads/ict-face/mh/`, CC0: `LICENSE.txt`, listed by `node scripts/credits.mjs`):
+the high-poly eyes with their brown material and texture (`eyes-high-poly.obj`, `eyes-brown.mhmat`,
+`eyes-brown.png`: github.com/makehumancommunity/makehuman at commit a8bc2d54, makehuman/data/eyes/) and
+`teeth_base.obj`, `teeth.mhmat` (read by HTTP ranges out of MakeHuman's 280 MB system assets pack, each file's CRC-32
+pinned). `node tools/authoring/mhEyesTeeth.mjs [--fetch]` fetches them and fits them into `mh/eyesTeeth.json` (its
+numbers `mh/fit.json` `eyes`, `teeth`):
+
+- **the eyes**: the stray small parts left out, each eye (an eyeball and a cornea over it) moved so the sphere fitted to
+  it has the ICT eyeball's middle and radius; kept as offsets from that middle, turned by his gaze as the shader turns
+  the head's own (`operator/mhEyesTeeth.js` `eyeVertices`); the cornea's front within 1 mm of the ICT eyeball's;
+- **the teeth**: MakeHuman's gums left out (the ICT head keeps its own), the 32 teeth's box onto the ICT teeth's, then
+  each tooth matched to the nearest ICT tooth and moved onto its middle, each vertex hung on that tooth's vertices
+  (the lower row goes with the jaw); behind each lip at rest and with the jaw open (test/headA5.test.js). Their colour
+  is fit.json's (the face's teeth shade, gaps and missing teeth are not painted on them yet).
+
+faces.html `mhEyes=1`, `mhTeeth=1` draws them and reads the head without its own eyeballs or teeth
+(`parseIctHead` `hide`). A figure's looks do not name them yet.
+
+### The far-face bake
+
+`node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
+shaped by its identity, seen from the front and drawn in node (no browser): its shape's light, the eyes, lips and
+brows at its landmarks on a neutral skin, into a 64 × 64 picture (`public/library/objects/anatomy/heads/ict-face/far/
+<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. **Left:** the far
+meshes reading it (their face's colour from it, tinted by his skin); a bake per person (his sliders and colours) rather
+than per preset.
+
+**Files (FEAT-337):** `src/files/rules/faceIdentity.json`, `src/sim/faceIdentity.js`, `tools/authoring/faceIdentity.mjs`,
+`src/files/rules/faceLife.json`, `src/operator/faceShapes.js`, `src/operator/mhEyesTeeth.js`,
+`tools/authoring/mhEyesTeeth.mjs`, `scripts/farFaceBake.mjs`, `src/files/rules/farFace.json`, `test/headA5.test.js`
+
 ## Face sculpt
 
 Sliders, presets and the body's brushes in the sculpt mode's **😀 Face** tab (sim/faceSculpt.js, rig/facePanel.js), kept in
@@ -476,11 +867,11 @@ costs: [performance: one way of drawing people](../rendering/people-drawn.md#one
 frigate's `crew`, the yard's `yard`), render/cityLife.js (the city's far crowd, counted: `city`), render/submarine.js (her
 crew, counted: `submarine`).
 
-**Pattern clothes far off.** Past the detail distance a figure keeps the garments that make his silhouette
-(operator/clothFigure.js `LOOSE`: robe, dress, coat, cloak, hood, skirt, tabard, apron, smock), baked (no per-frame work),
-over his painted low meshes; the close-fitting ones (shirt, trousers, boots) are what the painted clothes show there and
-are not drawn (each would cost a draw and its shadow's: the gym's 22 people in T-shirts and trousers would cost 300 more
-draws). The bare body is sculpted ahead with the scene's figures when anyone wears patterns (`prefetchAnat`;
+**Pattern clothes far off.** Past the detail distance a figure is the same man (WP-FIT, FEAT-262): his bare body
+at the low sculpt (`loadAnat({ lod: 'low' })`, `fig.A.lo.clothLo`) and every garment he wears, baked (no per-frame work;
+the cloth mode `far`), not the soldier's painted low meshes with the loose garments over them, which changed his
+shape and clothes at the switch (a knight 2.4 cm, a samurai's hakama up to 20 cm; now 0.1 cm mean, test/figureRungs.test.js).
+It costs a draw and a shadow per garment at the figure rung; the crowd rung beyond is unchanged. The bare body is sculpted ahead with the scene's figures when anyone wears patterns (`prefetchAnat`;
 render/enemies.js `anatNeeded`), the garments' program compiled with the figures' (`warmUp`), and the scene is not ready
 until it is in (main.js `figuresStatus`: `people.anat`).
 
@@ -546,13 +937,64 @@ Light on skin (operator/shader.js, every rung and tier, a few instructions a lig
 direct diffuse is wrapped round the terminator per channel, red the furthest (the shape of pre-integrated scattering
 without its table), its red lit by the normal before the relief, and the ambient occlusion is warmer on skin. At the
 close rung the pores are small pits (larger on the nose and cheeks, rougher and darker in them) with the skin's
-criss-cross of fine lines, the highlight broader where they are too fine to see.
+criss-cross of fine lines, the highlight broader where they are too fine to see. A6 replaced the wrap with a
+pre-integrated table and added two specular lobes, pores by region and the separable SSS: [skin and eyes](#skin-and-eyes-feat-341).
 - **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
   minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
   age). The slots are four, shared with scars.
 - **Goosebumps**: his chill (sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, wind chill and wet
   skin colder, less his warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in
   small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the sheen); close rung only.
+
+### Skin and eyes (FEAT-341)
+
+The AAA roadmap's step A6 ([the plan](../../plans/history/AAA-plan.md)), on the ICT head and the figure's skin, in the
+operator's one program (no new material: `src/operator/skinA6.js` splices its chunks into `operator/shader.js`'s and
+`operator/garment.js`'s at named anchors, and a missing anchor throws in `test/skinA6.test.js`). Its numbers:
+`src/files/rules/skin.json`; its switches by tier: render/quality.js `figureLadder` `skinShade`, `eyeShade`, `sss`,
+read at run time through one shared uniform (`uA6`: a tier change is a number, never a shader). Procedural only (the
+plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the paper, no code of its authors').
+
+**The audit (2026-12-24), before A6:**
+
+| A6 asks for | Before FEAT-341 | FEAT-341 |
+|---|---|---|
+| Pre-integrated diffuse | The GJ wrap (shader.js `SKIN_LIGHT`): the direct diffuse wrapped round the terminator per channel, red the furthest, red lit by the normal before the relief; no table, no curvature | A table made in JS from the skin's diffusion profile (Penner: by N.L and curvature, 64 × 32, 8 KB), each ICT head vertex's curvature baked from the mesh (`aCurv`, 1/m; 14/m on a mesh without it); red still the normal before the relief. The wrap kept at `skinShade` 0 |
+| Dual-lobe specular | One GGX lobe | Two on skin: the skin's roughness × 0.78 and × 1.45, mixed 82/18 |
+| Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
+| Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | Also by the ICT head's own expression shapes as mixed (`wrinkleFromShapes`: browInnerUp/OuterUp, mouthSmile/cheekSquint/eyeSquint, noseSneer/mouthUpperUp, browDown; the larger of the two): an emotion's or a viseme's shapes the pose's channels do not carry still crease the skin |
+| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html draws without either, so no SSS there), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
+| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
+| MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
+
+**By tier** (`figureLadder`):
+
+| tier | skinShade | eyeShade | sss | what it adds | its cost (estimated; measured on the GPU by the lead) |
+|---|---|---|---|---|---|
+| ultra | 3 | 2 | 25 | all of it; SSS 25 taps | two full-screen passes (a pixel off the skin one tap each; a skin pixel 25), ~0.6–1 ms at 1440p with a face filling the frame |
+| high | 3 | 2 | 17 | all of it; SSS 17 taps | the same, 17 taps: ~0.4–0.7 ms at 1080p close up |
+| medium | 3 | 2 | 0 | pre-integrated, two lobes, pores by region, the eye's refraction; no SSS | a table lookup (two taps) and one GGX more a light a skin pixel; two 8-tap cell patterns a face pixel at the close rung; a few derivatives an eye pixel |
+| low | 2 | 1 | 0 | pre-integrated, two lobes; the eye's highlight and ring | as medium without the pores and the refraction (the close rung's skin is colours only at low) |
+| lowest | 1 | 0 | 0 | pre-integrated only | a table lookup a light a skin pixel (the wrap's cost, about) |
+
+The program grows by the A6 functions and, per light, the second lobe and the table's two taps: its compile on D3D
+(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v24`).
+
+**The bench** (rig-face, Ines bare-headed, every tier): ultra and high softer skin at the shadow's edge and under the
+nose, the light's red bleed at the jaw and ears, pores by region on the forehead, nose and cheeks, a sharper highlight on
+the eyes with the iris seen through the cornea, a wet line on the lower lids; medium the same without the SSS's softness
+(the shadow's edge from the table only); low the table and two lobes (no pores at its close rung, the eyes' highlight
+and ring); lowest the table alone, nearly as before.
+
+**Not done here:** the SSS blurs the skin's light as drawn, its highlight too (the chain has one colour target: a
+separate specular would need a second); the body's skin takes a fallback curvature (only the ICT head's is baked); the
+ears' and nostrils' transmission; the stand-in shown while the program compiles draws none of it; the WebGPU path
+(`render/tslMaterials.js`) has none of it.
+
+**Files:** `src/operator/skinA6.js`, `src/render/skinSSS.js`, `src/files/rules/skin.json`, `test/skinA6.test.js`; touched:
+`src/operator/shader.js` (the splices, `aCurv`, the uniforms), `src/operator/ictHead.js` (the curvature bake, the
+wrinkles' weights), `src/operator/rig.js` (`ictMeshOn`: the head's `uWrk`), `src/operator/mhEyesTeeth.js`,
+`src/render/view.js` (`installSkinSSS`), `src/render/stage.js` (`draw`: `stageSkinSSS`), `src/render/quality.js` (`figureLadder`).
 
 ### Jewellery and the sitter
 

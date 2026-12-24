@@ -1,0 +1,793 @@
+{
+ "id": "buildings/airport/parking-tower",
+ "name": "Parking tower (five decks)",
+ "tags": [
+  "airport",
+  "parking",
+  "car park",
+  "building",
+  "transit"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 28168
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 13828
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2892
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Decks",
+   "color": "#a8a49c",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Columns",
+   "color": "#8e8a84",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Parapets",
+   "color": "#c8c4bc",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Core",
+   "color": "#6f6a66",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Signs",
+   "color": "#2f6fb0",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 12000000,
+ "shape": {
+  "min": [
+   -30,
+   0,
+   -16
+  ],
+  "max": [
+   30,
+   16.5,
+   16
+  ],
+  "size": [
+   60,
+   16.500000005960466,
+   32
+  ],
+  "cell": 0.9375,
+  "origin": [
+   -30,
+   -0.1875,
+   -16.40625
+  ],
+  "n": [
+   64,
+   18,
+   35
+  ],
+  "cells": "QAEIAAECBwACAgcAAQIHAAICBwABAg0ABwEJAAECBwACAgcAAQIHAAICBwABAggABwEGADUBCwAIAwECBwMCAgcDAQIHAwICBwMBAgcDFgABAgcAAgIHAAECBwACAgcAAQIVADIBDQABAQgDAQIHAwICBwMBAgcDAgIHAwECBwMIAAYBCAABAgcAAgIHAAECBwACAgcAAQIKAAcBBAA3AQkAMgEWAAECBwACAgcAAQIHAAICBwABAhUABAEDAAMBAQABAQIAAgEBAgIBAQACAQIAAgEBAAUBAQAEAQEAAQEBAAMBAwACARAAMgEOADIDzgEAQAEIAAECBwACAgcAAQIHAAICBwABAg0ABwEJAAECBwACAgcAAQIHAAICBwABAggABwEGADUBEwABAgcAAgIHAAECBwACAgcAAQIdAAECBwACAgcAAQIHAAICBwABAhUAMgENAAEBCAABAgcAAgIHAAECBwACAgcAAQIPAAYBCAABAgcAAgIHAAECBwACAgcAAQIKAAcBBAA3AQkAMgEWAAECBwACAgcAAQIHAAICBwABAhUACgEBAAUBAQIDAQEAAQEBAAMBBwABAgIBBAADAQMABAEOADIBjgIAQAE4AAcBNAAHAQYANQGLAQAyAQ0AAQE6AAYBNQAHAQQANwEJADIBTgABAQEACAEBAAcBAQACAQEABgEDAAIBAgAEAQMAAwEDAAIBDgAyAY4CAEABOAAHATQABwEGADUBiwEAMgENAAEBOgAGATUABwEEADcBCQAyAVIABgEBAAUBAgAFAQEABQECAAQBAwADAQMAAQETADIBjgIAQAE4AAcBNAAHAQYANQGLAQAyAQ0AAQE6AAYBNQAHAQQANwEJADIBVAAEAQMAAwEBAAEBAgACAQEAAgEBAAIBAQACAQkAAwEDAAIBEAAyAY4CAEABOAAHATQABwEGADUBiwEAMgENAAEBOgAGATUABwEEADcBCQAyAU4AAQEBAAEBAwAEAQEAAQECAAIBAQABAQEAAgECAAMBAQABAQIAAgEIAAMBAwAEAQ4AMgGOAgBAATgABwE0AAcBBgA1AYsBADIBDQABAToABgE1AAcBBAA3AQkAMgFOAAEBAQABAQEAAQEBAAEBAQACAQEAAQEBAAMBAQABAQEAAgEBAAUBAgABAQEAAwEDAAIBAwACAQQAAgEOADIBjgIAQAE4AAcBNAAHAQYANQGLAQAyAQ0AAQE6AAYBNQAHAQQANwEJADIBWAAGAQEABAEBAAEBAQAFAQEABQEEAAIBAwADAREAMgGOAgBAATgABwE0AAcBBgA1AYsBADIBDQABAToABgE1AAcBBAA3AQkAMgFaAAMBBAACAQIAAQECAAEBAgABAQIAAQECAAEBHAAyAY4CAEABOAAHATQABwEGADUBiwEAMgENAAEBOgAGATUABwEEADcBCQAyAU4AAQEBAAEBAQABAQEAAQEDAAEBAgABATIAMgGOAgBAATgABwE0AAcBBgA1AYsBADIBDQABAToABgE1AAcBBAA3AQkAMgFOAAEBAQADAQEAAQEBAAEBAQABAQMABAEBAAIBAQAFAQIAAQEBAAIBAgABAQEAAgEIAAMBDgAyAY4CAEABOAAHATQABwEGADUBiwEAMgENAAEBOgAGATUABwEEADcBCQAyAU4AAQEBAAMBAQABAQEAAQEBAAEBAwABAQEAAQEDAAEBAgACAQIAAQECAAEBAgABAQIAAQECAAIBFwAyAY4CAEABOAAHATQABwEGADUBiwEAMgENAAEBOgAGATUABwEEADcBCQAyAU4AAQESAAEBAgACAQEAAgEEAAEBAgACAQEAAgEBAAIBFgAyAY4CAEABBwQxAAcBAQAHBCwABwEGADUBCwAHBDkABwQ5ADIBDQABAQcEMwAGAQcELgAHAQQANwEJADIBDgAHBDkAAQEBBAEBAQQBAQIEAQABAQEAAQE1ADIBDgAHBDkABwQ5AAcEOQAHBDkAQAEHBDEABwEBAAcELAAHAQYANQELAAcEOQAHBDkAMgENAAEBBwQzAAYBBwQuAAcBBAA3AQkAMgEOAAcEOQABAQEEAQEBBAEBAgQBAAEBAQABAQsAAgEoADIBDgAHBDkABwQ5AAcEOQAHBDkAQAEHBDEABwEBAAcELAAHAQYANQELAAcEOQAHBDkAMgENAAEBBwQzAAYBBwQuAAcBBAA3AQkAMgEOAAcEOQABAQMEAQECBDkAMgEOAAcEOQAHBDkABwQ5AAcEOQBAAQcEMQAHAQEABwQsAAcBBgA1AQsABwQ5AAcEOQAyAQ0AAQEHBDMABgEHBC4ABwEEADcBCQAyAQ4ABwQ5AAcEEgABAQUAAgEBAAEBAgACAQEAAgEBAAIBAQACARAAMgEOAAcEOQAHBDkABwQ5AAcEOQBAAQcEAQABAgcAAgIHAAECBwACAgcAAQIVAAcEAQABAgcAAgIHAAECBwACAgcAAQIVADIBDgAHBAEAAQIHAAICBwABAgcAAgIHAAECFQAHBAEAAQIHAAICBwABAgcAAgIHAAECFQAyAQ4ABwQBAAECBwACAgcAAQIHAAICBwABAhUABwQBAAECBwACAgcAAQIHAAICBwABAhUAMgEOADIBDgAHBAEAAQIHAAICBwABAgcAAgIHAAECFQAMAQIABAEEAAIBAQABAgcAAgIHAAECFQAyAQ4ABwQ5AAcEOQAHBDkABwQ5AEABBwQ5AAcEOQAyAQwAAgEHBDIABwEHBC0ABwEFADYBCgAHBDkABwQ5ADIBDgAyAQkABQEHBC8ABwEDAAwBAgAEAQQAAgEZAAcBCAAzAQ0ABwQ5AAcEOQAHBDkABwQ5AEABBwQ5AAcEOQAyAQwAAgEHBDIABwEHBC0ABwEFADYBCgAHBDkABwQ5ADIBDgAyAQkABQEHBC8ABwEDAAIEAQEBBAEBAgQDAAEBJgAHAQgAMwENAAcEOQAHBDkABwQ5AAcEOQBAAQcEOQAHBDkAMgEMAAIBBwQyAAcBBwQtAAcBBQA2AQoABwQ5AAcEOQAyAQ4AMgEJAAUBBwQvAAcBAwABAQEEBQEBAAQBAgAEAQQAAgEEAAEBAgABAQUAAgEBAAEBAQADAQEAAgEBAAcBCAAzAQ0ABwQ5AAcEOQAHBDkABwQ5AEABBwQ5AAcEOQAyAQwAAgEHBDIABwEHBC0ABwEFADYBCgAHBDkABwQ5ADIBDgAyAQkABQEHBC8ABwEDAAEBAQQBAQQEGQABAQUAAQECAAEBAgABAQIAAQEBAAcBCAAzAQ0ABwQ5AAcEOQAHBDkABwQ5AEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAMBAQAIAQEABQEEAAIBBAACARMABwEIADMBjQIAQAGAAQAyAQwAAgE5AAcBNAAHAQUANgGKAQAyAQ4AMgEJAAUBNgAHAQUAAQEBAAEBAwABAQEAAQEXAAIBAQAEAQEABAEBAAkBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAEBAQABAQEAAwEBAAQBAgAEAQQAAgEEAAIBAwAEAQEACQEBAAgBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEFAAEBAwABASUAAQECAAEBAQAHAQgAMwGNAgBAAYABADIBDAACATkABwE0AAcBBQA2AYoBADIBDgAyAQkABQE2AAcBAwADAQEABQEBAAIBAQADAQYAAgEEAAIBAwADAQ0ABwEIADMBjQIAQAGAAQAyAQwAAgE5AAcBNAAHAQUANgGKAQAyAQ4AMgEJAAUBNgAHAQMAAQEBAAEBAQABAQEAAQEBAAMBAwABARIAAgEOAAcBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAEBAQABAQEAAwEBAAEBAQACAQIABAEEAAIBBAACAQMAAwEDABEBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAEBAQABAQEAAwEBAAQBAwABAREAAgEEAAIBAQABAQMAAgEBAAcBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAEBAQABAQUAAQEFAAEBAgABAQ8AAgEEAAQBBgAHAQgAMwGNAgBAAYABADIBDAACATkABwE0AAcBBQA2AYoBADIBDgAyAQkABQE2AAcBAwABAQEAAQEBAAEBAQABAQEAAwEEAAEBEQACAQQAAgEIAAcBCAAzAY0CAEABgAEAMgEMAAIBOQAHATQABwEFADYBigEAMgEOADIBCQAFATYABwEDAAEBAQABAQEAAwEBAAEBAQADAQEAAQEBAAIBAgABAQEAAgEEAAIBAwACAQQAAgEEAAsBCAAzAY0CAEABCAABAgcAAgIHAAECBwACAgcAAQIdAAECBwACAgcAAQIHAAICBwABAhUAMgEMAAIBCAABAgcAAgIHAAECBwACAgcAAQIOAAcBCAABAgcAAgIHAAECBwACAgcAAQIJAAcBBQA2ARIAAQIHAAICBwABAgcAAgIHAAECHQABAgcAAgIHAAECBwACAgcAAQIVADIBDgAyAQkABQEIAAECBwACAgcAAQIHAAICBwABAgsABwEDAAMBAQAMAQICBwABAgcAAgEEAAQBAgALAQgAMwGNAgBAAQgAAQIHAAICBwABAgcAAgIHAAECHQABAgcAAgIHAAECBwACAgcAAQIVADIBDAACAQgDAQIHAwICBwMBAgcDAgIHAwECBwMHAAcBCAABAgcAAgIHAAECBwACAgcAAQIJAAcBBQA2AQoACAMBAgcDAgIHAwECBwMCAgcDAQIHAxYAAQIHAAICBwABAgcAAgIHAAECFQAyAQ4AMgEJAAUBCAABAgcAAgIHAAECBwACAgcAAQILAAcBAwABAQEAAQEFAAEBAQABAQMAAQEBAAICBwABAgcAAgIHAAECBgAHAQgAMwENADIDzgEA",
+  "count": 14162,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    30
+   ],
+   [
+    0,
+    0,
+    1,
+    16
+   ],
+   [
+    0,
+    0,
+    -1,
+    16
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    30
+   ],
+   [
+    0,
+    0.96213,
+    0.2726,
+    16.9655
+   ],
+   [
+    0.08469,
+    0.99641,
+    0,
+    14.40804
+   ],
+   [
+    0.43278,
+    0.88606,
+    -0.16614,
+    21.18999
+   ],
+   [
+    0.25096,
+    0.968,
+    0,
+    16.69615
+   ],
+   [
+    0,
+    0.96213,
+    -0.2726,
+    16.9655
+   ],
+   [
+    0.99856,
+    0.05369,
+    0,
+    29.97284
+   ],
+   [
+    0.05155,
+    0.05638,
+    0.99708,
+    17.51652
+   ],
+   [
+    0.99666,
+    0.08029,
+    -0.01506,
+    30.1647
+   ],
+   [
+    0.07772,
+    0.08501,
+    -0.99334,
+    18.25059
+   ],
+   [
+    0,
+    1,
+    0,
+    16.5
+   ]
+  ],
+  "tris": 420
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:16:31.298Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "entry": {
+    "type": "door",
+    "at": [
+     26,
+     0.3,
+     -16
+    ],
+    "note": "the way in for cars (from the landside road)"
+   },
+   "exit": {
+    "type": "door",
+    "at": [
+     20,
+     0.3,
+     -16
+    ],
+    "note": "the way out for cars"
+   },
+   "lift0": {
+    "type": "door",
+    "at": [
+     -24,
+     0.3,
+     0
+    ],
+    "storey": 0,
+    "note": "the lifts and stairs at deck 0"
+   },
+   "lift1": {
+    "type": "door",
+    "at": [
+     -24,
+     3.3,
+     0
+    ],
+    "storey": 1,
+    "note": "the lifts and stairs at deck 1"
+   },
+   "lift2": {
+    "type": "door",
+    "at": [
+     -24,
+     6.3,
+     0
+    ],
+    "storey": 2,
+    "note": "the lifts and stairs at deck 2"
+   },
+   "lift3": {
+    "type": "door",
+    "at": [
+     -24,
+     9.3,
+     0
+    ],
+    "storey": 3,
+    "note": "the lifts and stairs at deck 3"
+   },
+   "lift4": {
+    "type": "door",
+    "at": [
+     -24,
+     12.3,
+     0
+    ],
+    "storey": 4,
+    "note": "the lifts and stairs at deck 4"
+   },
+   "pedestrians": {
+    "type": "door",
+    "at": [
+     -30,
+     0.3,
+     0
+    ],
+    "note": "the way out on foot (to the terminal)"
+   }
+  },
+  "boxes": {
+   "ramp1": {
+    "type": "ramp",
+    "min": [
+     16,
+     0.3,
+     -15.5
+    ],
+    "max": [
+     29.5,
+     3.3,
+     -0.5
+    ],
+    "note": "the ramp from deck 0 up to deck 1 (rising west)"
+   },
+   "deck0": {
+    "type": "floor",
+    "min": [
+     -24,
+     0.3,
+     -15.8
+    ],
+    "max": [
+     16,
+     0.3,
+     15.8
+    ],
+    "storey": 0,
+    "note": "deck 0: its bays"
+   },
+   "ramp2": {
+    "type": "ramp",
+    "min": [
+     16,
+     3.3,
+     0.5
+    ],
+    "max": [
+     29.5,
+     6.3,
+     15.5
+    ],
+    "note": "the ramp from deck 1 up to deck 2 (rising west)"
+   },
+   "deck1": {
+    "type": "floor",
+    "min": [
+     -24,
+     3.3,
+     -15.8
+    ],
+    "max": [
+     16,
+     3.3,
+     15.8
+    ],
+    "storey": 1,
+    "note": "deck 1: its bays"
+   },
+   "ramp3": {
+    "type": "ramp",
+    "min": [
+     16,
+     6.3,
+     -15.5
+    ],
+    "max": [
+     29.5,
+     9.3,
+     -0.5
+    ],
+    "note": "the ramp from deck 2 up to deck 3 (rising west)"
+   },
+   "deck2": {
+    "type": "floor",
+    "min": [
+     -24,
+     6.3,
+     -15.8
+    ],
+    "max": [
+     16,
+     6.3,
+     15.8
+    ],
+    "storey": 2,
+    "note": "deck 2: its bays"
+   },
+   "ramp4": {
+    "type": "ramp",
+    "min": [
+     16,
+     9.3,
+     0.5
+    ],
+    "max": [
+     29.5,
+     12.3,
+     15.5
+    ],
+    "note": "the ramp from deck 3 up to deck 4 (rising west)"
+   },
+   "deck3": {
+    "type": "floor",
+    "min": [
+     -24,
+     9.3,
+     -15.8
+    ],
+    "max": [
+     16,
+     9.3,
+     15.8
+    ],
+    "storey": 3,
+    "note": "deck 3: its bays"
+   },
+   "deck4": {
+    "type": "floor",
+    "min": [
+     -24,
+     12.3,
+     -15.8
+    ],
+    "max": [
+     16,
+     12.3,
+     15.8
+    ],
+    "storey": 4,
+    "note": "deck 4: its bays"
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Decks",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Columns",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Parapets",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Core",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Signs",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-decks",
+   "name": "Decks",
+   "shape": "box",
+   "center": [
+    0,
+    6.15,
+    0
+   ],
+   "size": [
+    60,
+    12.3,
+    32
+   ],
+   "multiplier": 1,
+   "hp": 900000,
+   "effect": "break",
+   "linkedPart": "Decks"
+  },
+  {
+   "id": "zone-parapets",
+   "name": "Parapets",
+   "shape": "box",
+   "center": [
+    -7,
+    8.2,
+    0
+   ],
+   "size": [
+    46,
+    9.8,
+    32
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Parapets"
+  },
+  {
+   "id": "zone-columns",
+   "name": "Columns",
+   "shape": "box",
+   "center": [
+    -6,
+    6,
+    0
+   ],
+   "size": [
+    32.5,
+    12,
+    31.9
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Columns"
+  },
+  {
+   "id": "zone-core",
+   "name": "Core",
+   "shape": "box",
+   "center": [
+    -27,
+    8.25,
+    0
+   ],
+   "size": [
+    6,
+    16.5,
+    8
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Core"
+  },
+  {
+   "id": "zone-signs",
+   "name": "Signs",
+   "shape": "box",
+   "center": [
+    -27,
+    14.6,
+    -4.05
+   ],
+   "size": [
+    4,
+    1.2,
+    0.1
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Signs"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 168,
+    "vertices": 134,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 44,
+    "vertices": 11,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-decks",
+   "name": "Decks",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-columns",
+   "name": "Columns",
+   "regions": [
+    1
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-parapets",
+   "name": "Parapets",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-core",
+   "name": "Core",
+   "regions": [
+    3
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-signs",
+   "name": "Signs",
+   "regions": [
+    4
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

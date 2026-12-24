@@ -127,6 +127,31 @@ and the places and big things whose models laid prims (the catacombs, the castle
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel), which also lists what is
 not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files).
 
+### A file's parameters
+
+An object file may keep the parameters it was made with (FEAT-227; the user's decision of 2026-12-19: geometry from
+parameters is computed once, by the editor or a maker, and stored as an object file that keeps their values): its entry's
+`params`, `{ <name>: { value, min, max, step, label, options, color, role } }`. `objects/fileParams.js` reads them for the
+editor's panel (a placed 📦 object's properties: the folder **Its file’s parameters**, `editor/fileParamsPanel.js`) and
+the assistant (`describe` lists them with their role, `setParams` sets the pose and place ones); an object made in code
+keeps its `MODELS[type].params`. A parameter's `role`:
+
+- **shape**: its value is the file's; a new value is a new file (`shapeFile`: the entry with that value, its own id, the same
+  values the same id, `design: { from: 'params', of, params }`), written to this browser's library and the project, the
+  placement naming it. Only a file laid from its parameters (a layout's "=…") changes there; a mesh its maker made
+  (tools/authoring) shows the value greyed: its maker makes the new file.
+- **pose**: moves its pieces (`posePieces` → a matrix per piece): `slide: [x, y, z]` (`per` metres a unit, a number or
+  "=…" of the file's values) or `pivot: '<rig pivot>'` (turned about the entry's `rig.pivots` one, its parts) or
+  `turn: { at, axis }`, `pieces` the ones it moves; listed outer to inner. Its value is the placement's,
+  `node.params.fileParams` in the scene.
+- **place**: the placement's (a seed, a layout file's size laid where it stands: the bronze brazier's); the default
+  for a file with a layout, else shape.
+
+The ship-to-shore crane (`machines/harbour/sts-crane`) has its maker's parameters: gauge, span, height, outreach,
+backreach, the spreader's lowest height, its load and colour (shape), and the boom raised about its hinge, the trolley
+along the boom and the spreader on its ropes (pose). Left: the placed object's drawing (`render/statue.js`) does not move
+its pieces by the pose yet.
+
 ## Creatures as objects
 
 File › **Open…** › *yours* (and the picker's **🐾 Creatures: dogs, animals, a human…**) lists, after your objects
@@ -298,6 +323,56 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
   metalness images); the stack is kept with the region (`region.layers`: the entry's part, the `.glb`'s extras, the
   `.object.json`). The region's **sim material stays as it was**: a layer changes what it shows, not what burns.
 
+#### Coatings
+
+**Coatings** (FEAT-309, FEAT-326; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
+`src/files/rules/coatings.json`): **🌿 Ivy** and **🪨 Boulders** are brushes of this editor, not of the Terrain
+mode (the user: *"brushes in the object editor on objects which kind of applies a procedural material with specific
+code behind it to make the climbing work"*). Materials › Coatings: 🌿 Ivy, 🪨 Boulders, ⌫ Erase, the brush's size,
+and per coating a line (its dabs, its climbable wall patches or its boulders) with ✕ to take it off. A stroke is one
+step of the undo.
+
+**A brush over part of the object, not the whole object** (FEAT-326; the user: *"It's really a brush that we can
+use to go over the area of the object to apply it to a certain surface."*): each stroke stamps the brush's
+footprint (a disc of the **Brush size** radius, its own, not the sculpt brush's; at most a quarter of the object's
+size, the rules' `brush.objects`) on the surface under the cursor, and the coating is only there: its look, its
+climb faces, its leaves and its boulders. Nothing is grown over the rest of the object.
+
+- **The look**: a material layer of the region painted (above), made from a built-in look of the material browser
+  (the rules' `look`: ivy **Moss**, boulders **Rock**; no material of its own), masked to the dabs painted (a dab paints only the side it was put on, not through a thin wall: the coat's
+  normals in `objects/materialLayers.js` `strokeGrid`). The layer
+  carries `coat: { kind, seed, n }`, the dabs' normals beside its mask's strokes; the object is unwrapped first if
+  it has no uv (as the first layer is).
+- **The behaviour**, kept in the entry as `coatings` (`[{ kind, seed, dabs: [[x, y, z, nx, ny, nz, r]] }]`, made
+  from the layers when it is saved: `coatingsFromRegions`; the scene's copy of a small object carries it too) and
+  read when the object is built (`models/imported.js` → `coatingBuild`), so every copy has it:
+  - ivy: **climbable**. The dabs on near-vertical faces are grouped by the way they face and their plane
+    (`wallPatches`); each group's dabs are laid on a grid of the wall (`climb.cell` m: a cell is painted when its
+    middle is inside a dab's disc) and the painted cells are cut into filled rectangles (`bestRect`, the largest
+    first, `climb.maxFaces` at most): a rectangle at least 0.8 m wide and 1.2 m high becomes a climb face (`models/climbRock.js`
+    `rockSpec`, easy, `coating: 'ivy'`, a little out from the wall) in `world.climbRocks`: its holds are found
+    by the existing hold interface (`extractHolds`, `ai/climbAI.js` `holdsOf`, `climbLanes`, the squads'
+    climb links); `render/climbRock.js` draws no rock for it (the wall is the object's own). Two strokes apart on a
+    wall are two faces, not one over the wall between them. The ivy itself (`ivyGrowth`, the rules' `ivy.growth`):
+    a stem along each run of a stroke's dabs and leaves scattered in each dab's disc, at most one per `step` m cell,
+    handed to the world as the built object's `ivy` (`world.ivy`, drawn by `render/ivy.js`); none off the dabs.
+  - boulders: **collision and cover**. Along the dabs, a boulder (`models/boulder.js`'s lumps, a rock of the
+    rules) every `every` m, where it was painted: on a painted top; against a wall painted low down (within
+    `footReach` m of the foot) on the ground in front of it; higher up a wall, set into the wall at the dab. Stone
+    voxels of the placed object.
+- **In Edit world** (FEAT-326): right-click a placed object › **🌿 Ivy brush on it…** / **🪨 Boulders brush on it…**
+  makes the brush work on it right there (`editor/coatBrush.js`): a bar over the view with the same row (🌿 Ivy,
+  🪨 Boulders, ⌫ Erase, Brush size: `coatBrushRow`; the rules' `brush.world`), the ring the brush's footprint on
+  the object under the cursor, a mark per dab; a press off the object still turns the view. When the stroke ends,
+  its dabs are put in the object's frame and kept with the scene's copy of the object (its `coatings`:
+  `coatStroke`), one undo step, and the scene is built again (the voxelizer adds them: `withCoatings`). This works on
+  an object built in code (a house generator, a wall) as on a library object's copy; Esc or ✓ Done stops it.
+  **📦 Coat it in Objects (every copy)…** (a library object) opens it here with the 🌿 Ivy brush
+  (`coatInObjects`, the panel's `startCoating`): coatings painted here are the entry's, so every copy has them.
+  The old fallback (ivy grown all round the object's box, boulders all round its foot: `objectBrush`) is gone.
+- What was painted before (a place's `surfacePaint` ivy strokes, boulder objects, a terrain's ivy and its climb
+  faces) loads and builds as it did.
+
 ### Hair and Head
 
 - **Hair** (`objects/hairGroom.js`, FEAT-212): a hair piece (physics role `hair`, tag `hair`, or its name: hair,
@@ -373,6 +448,10 @@ drop the levels: once saved, they are made again a moment later. The library obj
 Library files carry the entry's LOD data and files.
 
 ### Import/Export
+
+**⤒ Import…** opens a dialog of its own (objects/panel.js `openImport`: the 3D files, a point cloud, a photo), shut
+when the import is done; the panel's section keeps the button and the exports. The **New** dialog is compact (the
+overlay's `compact` option: as high as its content, only its place remembered) (FEAT-256).
 
 - **3D files** (glTF / GLB with its .bin and textures, OBJ with its .mtl, FBX, STL, PLY: `models/meshTools.js` with
   three.js's loaders); photogrammetry meshes from Meshroom, RealityCapture or Polycam come in this way, textured.
@@ -452,7 +531,7 @@ Into the scene where Edit world's view looks.
   `objects/quadRemesh.js`, `objects/decimate.js`, `objects/bake.js`, `objects/meshQuery.js`, `objects/weld.js`,
   `objects/mcTables.js`, `objects/modifiers.js`, `objects/modifierPanel.js`, `objects/meshBuild.js`.
 - Looks and textures: `objects/looks.js`, `objects/objectLooks.js`, `objects/materialLayers.js` (+ `.worker.js`),
-  `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
+  `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
   `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
@@ -475,7 +554,10 @@ Into the scene where Edit world's view looks.
   `test/fakeDom.js`: sections, the module lifecycle, booleans, autosave, regions, exports, Place, layers, crease, the
   layout at 1280×720 and 1920×1080), `test/materialLayers.test.js`, `test/objectsEditMore.test.js` (edge bevels, knife,
   bridge, edge loops, slot tiling, packed roughness/metalness, ghost sized on one axis), `test/assistantObjects.test.js`,
-  `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`.
+  `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`, `test/coatings.test.js` (a coating's
+  layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone; FEAT-326: a stroke
+  over part of a wall coats only that part, its holds, ivy and boulders there; a stroke on a code-built wall in a
+  scene kept with the scene and covering only the stroke).
 
 ## Limits
 

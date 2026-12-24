@@ -1184,5 +1184,132 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.284Z",
- "notes": "The buzzard, its file its source (FEAT-200): a simple stand-in of the buzzard at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the buzzard from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
+ "notes": "The buzzard, its file its source (FEAT-200): a simple stand-in of the buzzard at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the buzzard from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "buzzard",
+ "coats": {
+  "buzzard": {
+   "label": "Buzzard — buzzard",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#543b26",
+      "tip": "#1f140d",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#543b26",
+      "tip": "#1f140d",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#543b26",
+      "tip": "#1f140d",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#543b26",
+      "tip": "#e6d9bd",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#d9c7a8",
+      "tip": "#1f140d",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#e6d9bd",
+      "tip": "#e6d9bd",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d9c7a8",
+      "tip": "#1f140d",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#9b846c",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#d5cab8",
+   "bars": 4
+  },
+  "coverts": {
+   "count": 19,
+   "len": 0.164,
+   "width": 0.05,
+   "colour": "#9b846c",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.403,
+   "width": 0.116,
+   "colour": "#947e67",
+   "bars": 8
+  },
+  "secondaries": {
+   "count": 14,
+   "len": 0.369,
+   "width": 0.069,
+   "colour": "#947e67",
+   "bars": 8
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.395,
+   "width": 0.019,
+   "colour": "#a28a71",
+   "bars": 6
+  }
+ }
 }

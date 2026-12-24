@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, DRY_GLSL, DRY_MAX, DRY_NX, DRY_NY, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
 import { SWASH_GLSL } from './oceanShore.js';
 import { patchShader } from './shaderPatch.js';
+import { smallWaterFlow, useSmallWater } from './smallWater.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -12,8 +13,9 @@ import { patchShader } from './shaderPatch.js';
  *
  *  - addUnderwater(shader, P): a floor under the sea (the island group's, the voxels) seen
  *    through the water: red going first, the deep water's colour in front, caustics in the shallows.
- *  - InlandWaterRenderer: the surface of ponds, lakes and canals (voxel water): the colour of
- *    the water over its bed per column (waterColour), ripples, the scene or the sky mirrored
+ *  - InlandWaterRenderer: the surface of ponds, lakes, streams, rivers, canals and races (voxel water; the one
+ *    small-water shader, render/smallWater.js, with the ground's sheet): the colour of the water over its bed per
+ *    column (waterColour), ripples, carried along its water path's flow where it runs, the scene or the sky mirrored
  *    (Fresnel, render/waterMirror.js), the bed seen bent through it (Snell's law) where the
  *    scene behind the water is there to be seen, the sun's glitter, an oil film's rainbow sheen.
  */
@@ -35,6 +37,11 @@ export const WATER_UNIFORMS = {
   uWWakeBox: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWBlood: { value: null },
   uWBloodBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // no sea inside an open hull (FEAT-320, sim/hullMask.js; render/waterOptics.js DRY_GLSL): render/waterFx.js sets them
+  uWDry: { value: Array.from({ length: DRY_MAX }, () => new THREE.Matrix4()) },
+  uWDryBox: { value: Array.from({ length: DRY_MAX }, () => new THREE.Vector4()) },
+  uWDryHalf: { value: new Float32Array(DRY_MAX * DRY_NX * DRY_NY) },
+  uWDryN: { value: 0 },
   // splashes (sim/cetaceans.js: a dolphin's leap, a whale's breach): their rings and their foam (render/cetaceans.js sets them)
   uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
@@ -331,15 +338,18 @@ export function smoothWaterColumns(cols, nx, r) {
  * stand a voxel higher or lie under the coping), so its surface is not drawn column by column but
  * as one round sheet at its level, inside its ring. Each: { c: [x, z], r (the water's radius),
  * out (the ring's outer radius: the columns within it are the basin's), level (its surface, m),
- * depth (m), floor (its bed's colour) }. The level: the top of the water voxels most of its
- * columns end at (not one standing higher), never over its brim (the ground round it).
+ * depth (m), floor (its bed's colour), tilt? ([dy/dx, dy/dz]: in a gravity zone its surface lies across the pull,
+ * sim/zoneModelled.js; brim: how far its stone stands over the water, the most it climbs) }. The level: the top of the
+ * water voxels most of its columns end at (not one standing higher), never over its brim (the ground round it).
+ * A garden fountain's basin (models/waterJet.js, w.waterJets' basin) is one too (FEAT-261: its disc of water voxels was
+ * drawn column by column, a stair-stepped edge).
  */
 export function basinsOf(w) {
   const out = [];
   const { nx, nz, ny, h, mat } = w;
   const water = MAT.water;
-  for (const F of w.fountains ?? []) {
-    const P = F.pond;
+  const ponds = [...(w.fountains ?? []).map((F) => F.pond), ...(w.waterJets ?? []).map((J) => (J.basin?.depth ? { ...J.basin, tilt: J.tilt } : null))];
+  for (const P of ponds) {
     if (!P) continue;
     const tops = new Map();
     let floor = null, n = 0;
@@ -364,7 +374,7 @@ export function basinsOf(w) {
     let top = -1, most = 0;
     for (const [y, k] of tops) if (k > most || (k === most && y < top)) (top = y), (most = k);
     const level = Math.max(P.c[1] - P.depth + 0.05, Math.min((top + 1) * h + 0.004, P.c[1] + 0.006));
-    out.push({ c: [P.c[0], P.c[2]], r: P.r, out: P.r + (P.lining ?? 0.45) + h, level, depth: Math.max(0.05, Math.min(P.depth, level - (P.c[1] - P.depth))), floor: floor.map((v) => v * 0.9) });
+    out.push({ c: [P.c[0], P.c[2]], r: P.r, out: P.r + (P.lining ?? 0.45) + h, level, depth: Math.max(0.05, Math.min(P.depth, level - (P.c[1] - P.depth))), floor: floor.map((v) => v * 0.9), tilt: P.tilt ?? null, brim: P.brim ?? 0 });
   }
   return out;
 }
@@ -374,15 +384,19 @@ export const basinAt = (basins, x, z, y) => basins.find((B) => Math.hypot(x - B.
 
 /**
  * A basin's surface: a round sheet at its level, n sides (a fan round its middle, rings in between
- * so the ripples' light has vertices to lie on). Returns { pos: [x, y, z, ...], idx }.
+ * so the ripples' light has vertices to lie on); tilted (B.tilt) it is the plane across the pull through its middle,
+ * held between its bed and its brim. Returns { pos: [x, y, z, ...], idx }.
  */
 export function basinSheet(B, n = 40, rings = 3) {
+  const t = B.tilt;
+  const yAt = t ? (dx, dz) => B.level + Math.max(-(B.depth - 0.02), Math.min(B.brim ?? 0, t[0] * dx + t[1] * dz)) : () => B.level;
   const pos = [B.c[0], B.level, B.c[1]];
   const idx = [];
   for (let r = 1; r <= rings; r++)
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2;
-      pos.push(B.c[0] + (Math.sin(a) * B.r * r) / rings, B.level, B.c[1] + (Math.cos(a) * B.r * r) / rings);
+      const dx = (Math.sin(a) * B.r * r) / rings, dz = (Math.cos(a) * B.r * r) / rings;
+      pos.push(B.c[0] + dx, yAt(dx, dz), B.c[1] + dz);
     }
   for (let k = 0; k < n; k++) idx.push(0, 1 + k, 1 + ((k + 1) % n));
   for (let r = 1; r < rings; r++)
@@ -424,18 +438,20 @@ export class InlandWaterRenderer {
     patchShader(this.material, 'waterSurface:329', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\n${WAKE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\nattribute vec2 aIWF;\nvarying vec2 vIWF;\n${WAKE_GLSL}`)
         // (the waves of bodies moving through it: a real height on the surface, sim/waterWake.js; their
         // slope and the blood in it read here, handed on: the fragment shader takes no more textures)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIWK = wWakeVary(transformed.xz);\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;\nvIWF = aIWF;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nvarying vec2 vIWF;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${DRY_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 // (past its outline, the columns' coverage under a half: the water's edge rounded off the voxels' steps)
 if (vIWE > 1.0) discard;
+// (no water inside a boat's open hull: FEAT-320, render/waterOptics.js DRY_GLSL)
+if (wDry(vIW)) discard;
 iwSlick = wSlick(vIW.xz);
 // ripples: the wind's, choppier when stirred, calmed by an oil film
 float iwRip = (0.03 + 0.012 * min(uWWind, 12.0)) * (1.0 + 2.5 * uWTurb) * (1.0 - 0.85 * iwSlick);
@@ -448,8 +464,12 @@ float irz = wNoise(iq1 + vec2(0.0, ie)) + 0.5 * wNoise(iq2 + vec2(0.0, ie));
 vec3 iwBub = wBubblePatch(vIWL); // (a breath's bubbles boiling up: PLAN3 EO)
 vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL) + wSplashRings(vIWL) + vIWK.xy + iwBub.yz; // (and the waves of bodies moving through it: sim/waterWake.js)
 iwN = normalize(vec3(-(irx - ir0) / ie * iwRip + iwRing.x, 1.0, -(irz - ir0) / ie * iwRip + iwRing.y));
+// running water (a stream, a river, a race): ripples carried along its water path's flow, streaks of foam the faster
+// it runs (the one small-water shader's, render/smallWater.js swFlow; a pond's flow none)
+vec4 iwF = swFlow(vIW.xz, vIWF, uWTime, vIWD);
+iwN = normalize(iwN + vec3(iwF.x, 0.0, iwF.y) * (1.0 - 0.85 * iwSlick));
 // stirred-up water: flecks of foam
-float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3) * (1.0 - 0.7 * iwSlick);
+float iwFoam = max(uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3), iwF.z) * (1.0 - 0.7 * iwSlick);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);
 // a splash's white water (sim/cetaceans.js), lacy
 float iwSp = wSplashFoam(vIWL) * smoothstep(0.35, 0.75, wNoise(vIW.xz * 4.0 + uWTime * 0.2) * 0.6 + wNoise(vIW.xz * 13.0) * 0.4 + 0.2);
@@ -492,7 +512,8 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
 #include <opaque_fragment>`,
         );
     });
-    this.material.customProgramCacheKey = () => 'inland-water-v8';
+    useSmallWater(this.material, patchShader); // (the one small-water shader: render/smallWater.js)
+    this.material.customProgramCacheKey = () => 'inland-water-v9';
   }
 
   setWorld(world) {
@@ -525,9 +546,9 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     this.t = 0;
     const s = waterSettings(weather ?? {});
     const vort = (w.stirrers ?? []).filter((q) => q.kind === 'vortex');
-    // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea)
+    // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea; a fountain basin's tilt in a gravity zone as it eases)
     const sl = drownedBySea(w, 0);
-    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20)].join('|');
+    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20), (w.waterJets ?? []).map((J) => (J.tilt ? Math.round(J.tilt[0] * 40) + ',' + Math.round(J.tilt[1] * 40) : '')).join(';')].join('|');
     if (key === this.key) return;
     this.key = key;
     this.build(s, vort);
@@ -542,6 +563,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     const idx = [];
     const dep = [];
     const edg = []; // (1 at a corner on the water's edge: aIWE)
+    const flo = []; // (the flow drawn, m/s in x and z: aIWF, along its water path; render/smallWater.js)
     const levels = {};
     const ice = w.ice;
     let n = 0;
@@ -617,6 +639,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
       if (!V) {
         V = corner(cx, cz, y);
         V.rgb = waterColour(V.depth, V.floor, s);
+        V.flow = smallWaterFlow(w, cx * h, cz * h, [0, 0]);
         corners.set(key, V);
       }
       return V;
@@ -644,6 +667,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
           for (let q = 0; q < 3; q++) col.push(rgbQ[0][q] * a + rgbQ[1][q] * b + rgbQ[2][q] * c + rgbQ[3][q] * e);
           dep.push(Q[0].depth * a + Q[1].depth * b + Q[2].depth * c + Q[3].depth * e);
           edg.push(Q[0].edge * a + Q[1].edge * b + Q[2].edge * c + Q[3].edge * e);
+          for (let q = 0; q < 2; q++) flo.push(Q[0].flow[q] * a + Q[1].flow[q] * b + Q[2].flow[q] * c + Q[3].flow[q] * e);
         }
       for (let j = 0; j < S; j++)
         for (let i = 0; i < S; i++) {
@@ -672,6 +696,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         col.push(rgb[0], rgb[1], rgb[2]);
         dep.push(B.depth);
         edg.push(0);
+        flo.push(0, 0);
       }
       for (const q of S.idx) idx.push(vn + q);
       vn += S.pos.length / 3;
@@ -686,6 +711,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('aIWD', new THREE.Float32BufferAttribute(dep, 1)); // the depth down to the bed (m)
     g.setAttribute('aIWE', new THREE.Float32BufferAttribute(edg, 1)); // its edge (1 at a corner on the bank)
+    g.setAttribute('aIWF', new THREE.Float32BufferAttribute(flo, 2)); // its flow (m/s in x and z: render/smallWater.js)
     g.setIndex(idx);
     g.computeBoundingSphere();
     this.mesh = new THREE.Mesh(g, this.material);

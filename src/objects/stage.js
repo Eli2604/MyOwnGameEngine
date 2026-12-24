@@ -35,10 +35,11 @@ import { editorStage } from '../render/stage.js';
 import { stageTools } from './stageTools.js';
 import { regionLook, lookMaterial } from './looks.js';
 import { hasLayers } from './materialLayers.js';
+import { COAT_BRUSH } from './coatingPanel.js';
 import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
-import { objectLooks, lookedId } from './objectLooks.js';
+import { objectLooks, lookedId, coatColors } from './objectLooks.js';
 import { objectSplat } from './splatTool.js';
 
 const CSS = `
@@ -243,7 +244,15 @@ export function mountObjects(root, opts = {}) {
    * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
    * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
    */
-  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0 };
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {} };
+  /** One of a creature's coats shown (FEAT-275): its parts tinted with the coat's colours (objects/objectLooks.js coatColors). */
+  async function setCoat(E, key) {
+    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key ? coatColors(E, key) : {} });
+    const D = panel?.doc?.();
+    if (D?.mesh) await redraw(D, 'regions');
+    return look.coat;
+  }
+  const coatColor = (r) => (look.coatId && panel?.doc?.()?.entry?.id === look.coatId ? look.coatColors[partOf(r)] : undefined);
   const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
   async function setLook(E, key) {
     const seq = ++look.seq;
@@ -318,7 +327,7 @@ export function mountObjects(root, opts = {}) {
         const lm = look.maps.get(partOf(r));
         const own = (lm ?? r.map)?.data && m.uv ? slotTex(r, lm ?? r.map, true, 'map') : null;
         const map = own ?? texture;
-        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
+        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? coatColor(r) ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
@@ -687,14 +696,14 @@ export function mountObjects(root, opts = {}) {
       R.scale.setScalar(B.radius);
     };
     place(ring, h.p, h.n);
-    if (B.mirror && Math.abs(h.p[0]) > 1e-4) place(mirrorRing, [-h.p[0], h.p[1], h.p[2]], [-h.n[0], h.n[1], h.n[2]]);
+    if (B.mirror && !COAT_BRUSH.includes(B.kind) && Math.abs(h.p[0]) > 1e-4) place(mirrorRing, [-h.p[0], h.p[1], h.p[2]], [-h.n[0], h.n[1], h.n[2]]);
     else mirrorRing.visible = false;
     const lay = LAYER_BRUSH.includes(B.kind) ? panel.layerCtx && pickedLayer(panel.doc().mesh?.regions[B.region], B.region) : null;
-    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' ? '#ff5a5a' : lay ? lay.color : '#ff9a4a');
+    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' || B.kind === 'coatErase' ? '#ff5a5a' : B.kind === 'coatIvy' ? '#4f8a2c' : B.kind === 'coatBoulders' ? '#a09888' : lay ? lay.color : '#ff9a4a');
   }
   let stroking = null, grooming = false;
   // (the material layers' brushes, PLAN3 GE: the picked layer's mask painted, erased; its decal placed)
-  const LAYER_BRUSH = ['layer', 'layerErase', 'decal'];
+  const LAYER_BRUSH = ['layer', 'layerErase', 'decal', ...COAT_BRUSH];
   const brushNow = (e) => {
     const B = { ...panel.brush };
     if (e.shiftKey && B.kind !== 'paint' && !LAYER_BRUSH.includes(B.kind)) B.kind = 'smooth';
@@ -736,6 +745,8 @@ export function mountObjects(root, opts = {}) {
   function dab(e, h) {
     const D = panel.doc();
     const B = brushNow(e);
+    // (a coating's brush, FEAT-309: objects/coatingPanel.js)
+    if (COAT_BRUSH.includes(B.kind)) return void (panel.coatDab?.(B, h) && layerRedraw(D));
     if (LAYER_BRUSH.includes(B.kind)) return void (panel.layerDab(B, h) && layerRedraw(D));
     const changed = D.sculpt.stroke(B, h);
     if (changed.size) redraw(D, B.kind === 'paint' ? 'regions' : B.kind === 'mask' || B.kind === 'unmask' ? 'mask' : 'dab');
@@ -878,6 +889,8 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
     // (one of its looks picked in the panel: shown here, PLAN3 HL)
     onLook: (E, key) => void (look.pending = setLook(E, key)),
+    // (one of a creature's coats picked: its parts tinted so here, FEAT-275)
+    onCoat: (E, key) => void (look.pending = setCoat(E, key)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);

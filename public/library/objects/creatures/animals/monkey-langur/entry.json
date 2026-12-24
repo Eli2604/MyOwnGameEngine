@@ -4721,5 +4721,88 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.525Z"
+ "savedAt": "2026-12-17T07:09:53.525Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "langur",
+ "coats": {
+  "langur": {
+   "label": "Langur (grey)",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.035,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#8c8a86",
+      "tip": "#b5b2aa",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#8c8a86",
+      "tip": "#a8a59e",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#c9c5bb",
+      "tip": "#d8d4ca",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.035,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#8c8a86",
+      "tip": "#b5b2aa",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#8c8a86",
+      "tip": "#8c8a86",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.04,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#a8a59e",
+      "tip": "#c9c5bb",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.025,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#cfcbc0",
+      "tip": "#ddd9cf",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

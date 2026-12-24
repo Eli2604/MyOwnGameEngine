@@ -5,6 +5,8 @@ import { frostCrystals } from './frostCrystals.js';
 import { patchShader } from './shaderPatch.js';
 import { ParticleSystem, particlesFor } from './particles.js';
 import { mat } from './materials.js';
+import { DOOR_GLSL, MAX_DOORS, doorSplit, doorUniform } from './carShape.js';
+import { carDoors, doorOpenness } from '../sim/carDoors.js';
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -51,14 +53,16 @@ function voxelProud(w, c, g) {
  *    lose; the cold air holds them down. At most `plume` of them (the tier's).
  */
 
+// (a sheet on a door's side glass goes with the door as it swings: FEAT-260, render/carShape.js DOOR_GLSL)
 const PANE_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vView;
+  ${DOOR_GLSL}
   void main() {
     vUv = uv;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vN = normalize(mat3(modelMatrix) * normal);
+    vec4 wp = modelMatrix * vec4(carDoorMove(position, false), 1.0);
+    vN = normalize(mat3(modelMatrix) * carDoorMove(normal, true));
     vView = cameraPosition - wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -289,7 +293,10 @@ function buildCar(c, P, q, world) {
     const S = W.panes[id];
     const g = P[id];
     // (a plain car's shaped glass: its voxels hidden under it; else off the voxels standing out)
-    const geo = paneSheet(g, 0.012 + (shaped ? 0 : voxelProud(world, c, g)));
+    let geo = paneSheet(g, 0.012 + (shaped ? 0 : voxelProud(world, c, g)));
+    // (a side window's sheet over a door: each part of it on its door, FEAT-260)
+    const doors = shaped && (id === 'sideL' || id === 'sideR') ? carDoors(c) : null;
+    if (doors) geo = doorSplit(geo, doors, (D, x, y, z) => Math.sign(z) === D.side && x > D.x0 && x < D.x1);
     const data = new Uint8Array(S.nu * S.nv * 4), data2 = new Uint8Array(S.nu * S.nv * 4);
     const tex = new THREE.DataTexture(data, S.nu, S.nv, THREE.RGBAFormat);
     const tex2 = new THREE.DataTexture(data2, S.nu, S.nv, THREE.RGBAFormat);
@@ -303,8 +310,10 @@ function buildCar(c, P, q, world) {
       uniforms: {
         uState: { value: tex }, uState2: { value: tex2 }, uCrys: { value: cry }, uSize: { value: new THREE.Vector2(g.w, g.h) }, uCells: { value: new THREE.Vector2(S.nu, S.nv) },
         uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 }, uTile: { value: 1.1 }, uSun: { value: new THREE.Vector3(0.4, 0.3, 0.2) },
+        uDoor: { value: Array.from({ length: MAX_DOORS }, () => new THREE.Vector4()) },
       },
     });
+    if (doors) mat.userData.doors = (geo.userData.doors ?? []).map((k) => doors[k]);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 3;
     group.add(mesh);
@@ -503,6 +512,9 @@ export class CarWinterRenderer {
       const U = R.mesh.material.uniforms;
       U.uLight.value = this.light;
       if (sun) U.uSun.value.set(sun[0], sun[1], sun[2]);
+      // (its doors as the sim has them open: the sheet on a door's glass with it)
+      const DS = R.mesh.material.userData.doors;
+      if (DS) DS.forEach((D, k) => doorUniform(D, doorOpenness(c, D.id), U.uDoor.value[k]));
       if (R.seen === S.version) continue;
       R.seen = S.version;
       const d = R.data, d2 = R.data2;

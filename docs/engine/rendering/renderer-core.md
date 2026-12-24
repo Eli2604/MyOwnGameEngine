@@ -128,6 +128,76 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
 
+## The WebGPU path
+
+AAA roadmap [A15](../../plans/history/AAA-plan.md) stage 1 (FEAT-332): a second renderer, three r187's
+`WebGPURenderer` (`three/webgpu`, `three/tsl`; no new dependency, both in scripts/serve.mjs's import map). **WebGL2
+stays the default and draws as it always has**: test/webgpuPath.test.js holds every core material's type, fields,
+shader patches, program key and uniforms to the round's base (test/fixtures/webglMaterials.json, made with
+test/webglMaterialsSnap.mjs).
+
+**The switch** (render/gpuPath.js, its numbers in src/files/rules/gpuPath.json): the link's `?gpu=webgpu` (or
+`webgl`; aliases `wgpu`, `webgl2`, `gl`) first, then Graphics › Renderer (ui/settings.js `graphics.renderer`, after a
+reload), else WebGL2. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
+back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
+backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
+canvas keeps its first context type). The F3 readout's first line names the renderer and the GPU
+(`view.gpu`: `path`, `want`, `from`, `reason`, `label`); the reason for a fallback is warned in the console.
+
+**Materials** (render/tslMaterials.js): WebGPURenderer converts each classic material into its node version itself
+and ignores `onBeforeCompile`; we hook its `library.fromMaterial`. Ported to TSL, each port reading the WebGL
+material's own uniforms (`materialReference` on its `userData`), so the code that drives them is the same:
+
+| Patch | Via | What the port carries |
+|---|---|---|
+| `mat` (render/materials.js) | `tsl:mat` | colour and roughness wandering, wear, dirt, the scene's and the material's wetness |
+| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out |
+| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights, the voxel's colour, the wet sheen |
+| `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash |
+| `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
+| `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel |
+| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, lightning's flash |
+
+The PBR layers are baked as before by a hidden WebGL2 renderer (`view.pbrRenderer`, so `bakePBR`/`pbrTick` and the
+bake's GL calls in render/pbr.js run on WebGL only) and copied into array textures (`pbrContext`, at most 512 px,
+refreshed every 400 ms while layers come in). **Not ported** (each with its reason and fallback in gpuPath.json
+`notPorted`): the other ~120 `onBeforeCompile` patches (hair, fur, snow cover, decals, the road's ice, cloud shadows,
+the shore, …) are drawn as three's node material under them; ShaderMaterials and RawShaderMaterials (flames, smoke,
+particles, the moon, volume clouds, the bake) are not drawn (an invisible node material, no white shapes); the PBR
+weathering, macro variation, decals and roof; the voxel char, glow and crust; the figure's procedural surface and
+vertex shader (the stand-in's flat colours instead); the garment's weave; the sea's shore, foam, wakes and mirror;
+the sky's Milky Way, eclipse and clouds; the editor's stage stays on WebGL2 on both paths.
+
+**Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
+with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
+(`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
+three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)). Left
+(gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
+the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
+mirror and the reflection probes (switched off on this path).
+
+**The adapter** (render/gpuAdapter.js): what the code read from the WebGL renderer, asked of either. Anything not a
+`WebGPURenderer` answers as before. The places:
+
+| Place | Reads | On WebGPU |
+|---|---|---|
+| render/view.js GPU class | `WEBGL_debug_renderer_info` | `gpuInfo`: the adapter's vendor, architecture and type (`gpuClassFrom`) |
+| render/view.js light counts | `capabilities.maxTextures` | `maxTextures`: the device's sampled textures per stage |
+| render/view.js, render/asyncCompile.js | `KHR_parallel_shader_compile` | `parallelCompile` false: no async compile manager, no polling |
+| render/view.js fluid pass | the program's `isReady` | `programReady` true |
+| render/view.js environment | `THREE.PMREMGenerator` | `makePMREM`: three/webgpu's |
+| render/view.js render | clouds, water mirror, reflection probes, media, volume, overlay, cinema (GL targets) | skipped |
+| render/rendererSet.js | `instanceof THREE.WebGLRenderer` | `isRendererObject` (either renderer) |
+| render/pbr.js | `capabilities.getMaxAnisotropy`, the bake's GL calls | `maxAnisotropy`; the bake runs on the hidden WebGL2 baker |
+| render/stage.js, objects/layerTextures.js | the view's renderer for PBR pictures | `view.pbrRenderer` (the baker) |
+| objects/stageTools.js | the view's renderer for a ball picture | none (the stage's own) |
+| render/snow.js | `capabilities.isWebGL2` | its own guard: snow cover off |
+| render/textureUnits.js | `capabilities` | returns early (no budget read) |
+
+**Look at it**: `/?scenario=pasture&gpu=webgpu` in Edge or Chrome. The bench:
+`node scripts/lookBench.mjs --label <x> --webgpu` puts `gpu=webgpu` on every shot's link (and records the renderer
+each picture was drawn with); compare with the same shots with `--gpu`.
+
 ## Shapes from library files
 
 What the renderers drew from code, geometry by geometry, is library objects now (public/library/objects/<id>/), each

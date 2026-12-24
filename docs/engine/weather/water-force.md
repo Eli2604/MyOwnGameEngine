@@ -42,12 +42,13 @@ History: [PLAN3 FL](../../plans/history/plan3-fa-fn.md#phase-fl--water-with-weig
   `JET.knock` (180 N) knocks him over (sim/flung.js `fling`, cause 'push'), wet through. A hose of 12 kg/s at
   24 m/s pushes ~290 N.
 - **Waking**: every `WAKE_DT` (0.25 s) the furniture asleep in running sheet water (over 3 cm, over 0.15 m/s) is
-  woken; a car standing in water deeper than 12 cm gets `carWater` (its chassis is not buoyant: the lift of its
-  sealed lower body up to 0.5 m, 85 %; the current's drag on its side or its end) and is woken in a current.
+  woken; a car standing in water (the sheet's or the voxel water's: `carsInWater`) gets `carWater` (its chassis is
+  not buoyant: the lift of its hull's volume under the water, FEAT-26; the current's drag on its side or its end) and
+  is woken when the water would lift half its weight or runs by it. See [the voxel water's own flow](land-water.md#the-voxel-waters-own-flow-feat-26).
 
 ## Containers (a bucket, a water butt, a tipping trough)
 
-A furniture piece whose def has `holds` (models/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
+A furniture piece whose def has `holds` (files/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
 `y0`, a `hinge`): sim/waterForce.js keeps `P.container` = { V m³, kg, held, s (the slosh), pour, caught, rain,
 poured }.
 
@@ -151,12 +152,12 @@ budgets (render/quality.js) are not touched.
 
 ## Limits
 
-- The voxel water has no velocity (a pond's voxels push nothing; a breach floods cellularly): what pushes is the
-  sheet, the rivers and the whirlpools.
+- The voxel water's own velocity is stage 1 of FEAT-26 ([land-water.md](land-water.md#the-voxel-waters-own-flow-feat-26)):
+  a column flow on its voxels, so a breach floods with a front and the flow pushes; not a 3-D flow.
 - The sheet is 2.5-D (a beam or a bridge over a column is its floor).
 - Containers are furniture bodies (no voxel tubs; their hollow's lift not counted).
 - No turbine; a wheel's work drives nothing.
-- A parked car is shoved, not floated off.
+- A parked car floats off on its hull's lift (FEAT-26); its cabin fills over minutes (no doors or windows let it in faster).
 - Hydrostatic pressure on sluice leaves only.
 - A path's reach has one level (no slope along it while held, no wave down it when a gate opens: the levels move
   together, the voxels a layer at a time). A dam of rubble across a path no longer stops the flow below it when

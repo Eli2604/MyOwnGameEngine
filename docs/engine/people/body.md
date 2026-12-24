@@ -135,6 +135,8 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
   from the bare body's skin (`skinDepth`, worked out as it is sculpted: geometry `userData.skinDepth`) and reads his
   sculpt and his muscles' shares there (sim/bodySculpt.js `anchorsOf`), so the clothes follow the body he was
   sculpted as.
+- **The ICT head on the bare body** (behind its switch): its neck's foot is pulled inside the trunk's profile at the
+  shoulders, so no gap shows where the head meets the body ([the head of real proportions](hair-and-faces.md#the-head-of-real-proportions-ict-facekit)).
 
 **Files:** `src/operator/sculpt.js`, `src/operator/rig.js` (`loadAnatAssets`), `src/sim/bodySculpt.js` (`anchorsOf`)
 
@@ -251,7 +253,7 @@ trainers); the showcase `bodyParade` sets seven designs and some random builds s
 
 **Tests:** test/bodyDesign.test.js
 
-**Limits:** clothes by patterns do not move with the jiggle; the crowd rung has no build; no posture in the anatomy or
+**Limits:** the crowd rung has no build; no posture in the anatomy or
 the ragdoll.
 
 History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
@@ -275,9 +277,11 @@ What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, s
 
 - A limb's lumps (thighs, upper arms) are firmer for their thickness and reach less far (`kRef` 900, `reach` 0.3 and
   0.35 of the tissue): bound round the bone, and the limb's own swing is fast.
-- **Under clothes by patterns** (operator/clothFigure.js: their meshes are their own and do not swing) what a garment
-  covers swings a quarter as far (a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and
-  thighs), so no skin comes through the cloth.
+- **Under clothes by patterns** they swing whole, and the garments swing with them (FEAT-24:
+  [the soft skin under them](clothes-and-kit.md#the-soft-skin-under-them)): each garment fitted to his bare body takes
+  the lumps of the body's surface nearest it. Where his garments do not follow (not yet fitted, far) what they cover
+  swings a quarter as far (a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and thighs),
+  and as far (`softSkin.json` `follow.underLive`, 0.25) while a garment is simulated live close up.
 
 **On the figure** (`OperatorFigure.jiggleStep(dt)`, called from `update` after the ladder's step): each lump's place
 in the world (its bone's matrix of the last frame drawn × its offset on the bone) differenced twice gives its
@@ -299,11 +303,32 @@ and crowd rungs nothing is stepped and the uniform holds age's sag alone, writte
 muscle and fat bake gives them (the full bake near, the coarse one on the low meshes). Cost: 1.6–1.9 µs a figure a
 frame in node; 10–60 µs in the browser, 0.03–0.06 ms a frame for the figures on the rung.
 
-**Files:** `src/sim/bodyDesign.js` (`JIG_LUMPS`, `jiggleSpec`), `src/sim/softBodies.js` (`jiggle`),
-`src/operator/rig.js` (`jiggleStep`, `jigKick`, `JIGGLE_COST`), `src/operator/jiggleShader.js`, `src/render/people.js`,
+### The flesh pressed
+
+A tight waistband and a seat press his flesh (FEAT-24, WP-JIGGLE; `OperatorFigure.pressStep(dt)` after `jiggleStep`,
+the numbers in `src/files/rules/softSkin.json`, sim/softSkin.js): his material's `uPress` (2 × vec4), drawn by
+operator/jiggleShader.js `PRESS_VERT` after the jiggle, along the bind normal, on the body's own materials.
+- **The band**: the tightest garment with a waistband among his clothes by patterns (trousers, cargo trousers,
+  breeches, a skirt, an apron's tie: `band.garments`, each with how tight), while they are fitted to his bare body;
+  its middle 1.8 cm under the garment's top edge (`bandOf`). It presses in by 0.22 of the soft tissue at his belly
+  (`jiggleSpec`'s `t`; 12 mm at most), the flesh out above and below it by 0.7 of that in a dome 3.5 cm wide: his
+  trunk and the top of his legs. The heavy man's 12 mm in and 8 mm out; the lean man's 3 mm. His garments on him take
+  the same press (`CLOTH_SOFT_VERT`), so the bulge does not come through his shirt.
+- **The seat**: a clip that sits him (`sit.clips`: sitChair, eatSit, sitGround, eatGround, the boat's, the car's, the
+  desk's, the king's) flattens his buttocks and the backs of his thighs (what faces back in the bind pose) in by 0.45
+  of the tissue there (3 cm at most), the flesh out at their sides by 0.45 of that, eased in and out over 0.25 s.
+- Every rung (8 numbers a frame, under a microsecond); with neither, one branch a vertex.
+
+**Files:** `src/sim/bodyDesign.js` (`JIG_LUMPS`, `jiggleSpec`), `src/sim/softBodies.js` (`jiggle`), `src/sim/softSkin.js`,
+`src/files/rules/softSkin.json`,
+`src/operator/rig.js` (`jiggleStep`, `jigKick`, `JIGGLE_COST`, `pressStep`), `src/operator/jiggleShader.js`, `src/render/people.js`,
 `src/render/quality.js` (`figureLadder`)
 
-**Limits:** clothes by patterns do not swing with it (what they cover swings a quarter as far instead).
+**Tests:** test/bodyDesign.test.js, test/softSkin.test.js
+
+**Limits:** the live cloth close up does not follow the lumps (what it covers swings a quarter as far); the seat is a
+press by the clip, not the seat's own plane (a chair's height or a saddle's shape not read); one band (a belt and a
+strap, the kit's belt and the carrier's straps press nothing); no flesh pressed by a hand or another body.
 
 History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
@@ -320,7 +345,8 @@ thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in
   pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
 - `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
   limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
-  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`.
+  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`. The hand at rest is `relaxed`: the
+  fingers curled a little more from the index to the little finger, the thumb by the index (FEAT-254).
 - `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque over
   its maximum (`jointTorque(joint, parts, g, forces)`, `muscleLoad`), from the segments' masses as posed, what the hands
   carry, the ground's answer and the clip's force tracks (FEAT-201); the human's nine: biceps (60 N·m), forearms (14),
@@ -342,6 +368,17 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
 | near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
 | figure, crowd | the skeleton's own bones | nothing |
 
+- **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
+  vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
+  out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
+  they stayed on the hand bone and stretched back to the grip, "a crippled man" on faces.html at dist 1); a finger's
+  skin begins `before` of its first segment behind its knuckle. The triangles joining two digits (the gloved sculpt
+  blends the thumb's tip into the finger it rests on, and the fingers side by side) are folded (`apartDigits`, a vertex
+  a digit's own past `apart` of its bones), the weights smoothed `smooth` passes over the mesh. The right index's
+  joints are placed along its straight trigger finger at the other fingers' proportions (scripts/rigDigits.mjs: 3.7 /
+  3.5 / 3.0 cm; they were the sculpt's 6.5 / 1.85 / 1.85). A fist at game lod: the worst 1 % of the hand's edges ×24.5
+  → ×2.0 of their sculpted length, the worst ×73 → under ×9 (test/handFingers.test.js: the digits' proportions, the
+  joints' bends and the stretch at the close and the near rung).
 - **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
   bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
   the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens the jiggle's lumps over

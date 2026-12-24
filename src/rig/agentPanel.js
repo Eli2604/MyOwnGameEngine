@@ -1,4 +1,4 @@
-import { LOOKS, LOOK_GROUPS, MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor } from '../ai/agents.js';
+import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -11,6 +11,8 @@ import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
 import { fail } from '../ui/dialogs.js';
+import { RIG_NAV } from './rigWorkbench.js';
+import { wearsOf, headOf, oldLooksOff } from './rigReferences.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -20,9 +22,10 @@ import { fail } from '../ui/dialogs.js';
  *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer;
  *            a human's voice (audio/voice.js: sex, pitch, timbre, age, breath, rasp, loudness, rate, the
  *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own)
- *   Looks    a human's clothing (colour, how much over the camouflage, a period garment: operator/garment.js),
- *            hair (style, colour, beard), skin and age, tattoos, chains, ropes, shown on him as they are set;
- *            a dog's breed, size and markings; an animal's species, coat, size, markings; a vehicle's type and paint
+ *   Looks    a human's: references only (FEAT-273, rig/rigReferences.js): what he wears (his kit's garments and objects,
+ *            each with 📦 Open in Objects; his older looks' clothing, still drawn, with ✕ Take off) and his head as set
+ *            (preset, face, hair, beard, skin, age, groom) with 😀 Face… and ✂ Groom… (made on the head); then the
+ *            kit's skin marks and limbs; a dog's breed, size and markings; an animal's species, coat, size, markings; a vehicle's type and paint
  *   Body     a human's skeleton (rig/bodyPanel.js) and 🗿 Sculpt…
  *   Skills   a human's tree (the stage's own section); a dog's tracking, hunting, guarding, search; an animal's hunting
  *
@@ -32,7 +35,8 @@ import { fail } from '../ui/dialogs.js';
  * (o.applyAgent: tree, gear, looks, body, clips his way, the clips added to his tree).
  *
  * mountAgentPanel(el, { panes: { looks, body, skills } (the sections' elements; else all in el),
- *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B),
+ *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B), openObject(id) (📦 Objects),
+ *   openFace(A) (the sculpt mode's Face tab), openTab(t),
  *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), openGroups(A) (the 👥 Groups
  *   module: the squad designer's place now), onAgent(A) (the selection
  *   changed: the top bar's label, the sections for its kind), storage, delay (ms; 0: at once) })
@@ -41,6 +45,9 @@ import { fail } from '../ui/dialogs.js';
 export function mountAgentPanel(el, o) {
   const storage = o.storage ?? globalThis.localStorage;
   const lib = ensureLibrary(storage);
+  // (the names it has read or written: one in the kept library that is not among them was put there elsewhere since, the
+  // assistant's newAgent, the look bench's agent (editor.js benchFigure); an autosave of this copy keeps it, not writes over it)
+  let known = new Set(lib.map((a) => a.name));
   const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el };
   const split = !!o.panes;
   let current = null; // (its name in the library)
@@ -118,6 +125,10 @@ export function mountAgentPanel(el, o) {
     else putAgent(lib, next);
     current = next.name;
     seen = JSON.stringify(next);
+    // (the agents put in the library elsewhere since this copy was read: kept, not written over by it; the look bench's
+    // agent was lost so, an autosave of the agent shown at the page's start landing between its save and its pick)
+    for (const a of loadLibrary(storage)) if (!known.has(a.name) && !lib.some((q) => q.name === a.name)) lib.push(a);
+    known = new Set(lib.map((a) => a.name));
     state = saveLibrary(lib, storage) ? 'saved' : 'failed';
     saveRigAgent(current, storage);
     drawStatus();
@@ -214,6 +225,8 @@ export function mountAgentPanel(el, o) {
     el.append(statusEl);
     const row = mk('div', 'row');
     if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
+    // (FEAT-247 (2): kept as a preset of the user's, offered when a new agent is made: ai/agents.js saveAsPreset)
+    row.append(btn('⭐ Save as preset', () => { const n = saveAsPreset(A); statusEl.textContent = n ? `⭐ Saved as the preset “${n}”: New agent offers it` : '⚠ Not saved: this browser would not keep it'; }, 'Kept as a preset of yours: 🦴 Rig ▾ New agent offers it to start from', '', 'agentSavePreset'));
     if (A.kind !== 'human') row.append(btn('🎬 Its clips', animsOf, 'What it does in the world', ''));
     // (the squad designer moved to the 👥 Groups module: its members, formation, tactics; in the editor this opens it there)
     row.append(btn(o.openGroups ? '👥 New group with it…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? `A new squad in 👥 Groups with ${A.name || 'it'} its first member (members, formation, tactics), placed in the world` : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
@@ -335,19 +348,41 @@ export function mountAgentPanel(el, o) {
     }
     const ch = () => touch();
     if (A.kind === 'human') {
-      for (const [g, keys] of LOOK_GROUPS) {
-        head(to, `Looks · ${g}`);
-        for (const k of keys) {
-          const F = LOOKS[k];
-          const v = A.looks[k];
-          const set = (x) => ((A.looks[k] = x), show(), ch());
-          const input = F.options ? sel(F.options, v, set) : typeof F.value === 'boolean' ? inp('checkbox', v, set) : typeof F.value === 'number' ? Object.assign(inp('range', v, set), { min: F.min, max: F.max, step: F.step }) : inp('color', v, set);
-          input.dataset.look = k;
-          to.append(field(F.label, input));
-        }
+      // FEAT-273: what he wears and how his head looks, shown as references to where each is made (never edited in two
+      // places): his garments and kit are 📦 objects (made in Objects, chosen and fitted in Gear & loadout); his face,
+      // hair, beard, skin and age are made on the head (😀 Face, ✂ Groom). His older looks are kept and still drawn.
+      const TX = RIG_NAV.text;
+      head(to, TX.wearsHead);
+      const wl = mk('div', 'rigRefs');
+      wl.dataset.id = 'rigWears';
+      for (const [i, w] of wearsOf(A).entries()) {
+        const row = mk('div', 'row');
+        row.dataset.wear = String(i);
+        row.append(mk('span', w.old ? 'muted' : null, w.old ? `${w.label} (${TX.oldLooks})` : w.label));
+        if (w.object && o.openObject) row.append(btn(TX.openObjects, () => o.openObject(w.object), `${w.object}: its cloth, colour and pattern, made in Objects`, '', 'openObject'));
+        if (w.old) row.append(btn(TX.takeOff, () => ((A.looks = oldLooksOff(A.looks, w.old)), show(), ch(), drawLooks(to)), 'Off him (back to what he is deployed as wears)', '', 'takeOff-' + w.old));
+        wl.append(row);
       }
+      to.append(wl);
+      if (o.openTab) {
+        const gb = mk('div', 'row');
+        gb.append(btn(TX.openGear, () => o.openTab('gear'), 'His garments, armour and kit: chosen and fitted on him', '', 'openGear'));
+        to.append(gb);
+      }
+      head(to, TX.headHead);
+      const hl = mk('div', 'rigRefs');
+      hl.dataset.id = 'rigHead';
+      for (const r of headOf(A)) {
+        const row = mk('div', 'row');
+        row.dataset.head = r.key;
+        row.append(mk('span', null, `${r.label}: ${r.value}`));
+        hl.append(row);
+      }
+      to.append(hl);
+      const hb = mk('div', 'row');
+      if (o.openFace) hb.append(btn(TX.openFace, () => o.openFace(A), 'His head preset, face, skin and age: the sculpt mode’s Face tab', '', 'openFace'));
+      to.append(hb);
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
-      head(to, 'Looks · Hair & fur');
       groomButton(to);
       if (split) mountKit(to, 'looks');
     } else if (A.kind === 'dog' || A.kind === 'animal') {
@@ -470,6 +505,7 @@ export function mountAgentPanel(el, o) {
     reload() {
       const L = ensureLibrary(storage);
       lib.splice(0, lib.length, ...L);
+      known = new Set(lib.map((a) => a.name));
       if (current && !lib.some((a) => a.name === current)) (current = null), (state = 'none');
       else if (current) {
         // (the agent edited here changed elsewhere, the assistant's tools: taken again, so that a later autosave of the
@@ -492,7 +528,9 @@ export function mountAgentPanel(el, o) {
      */
     setGroom(g, base = null) {
       if (A.kind === 'human') {
-        A.looks = { ...A.looks, ...(base?.hair ? { hair: base.hair } : {}), ...(base?.beard ? { beard: base.beard } : {}), groom: g ?? undefined };
+        // (his head's looks made on the head, FEAT-273: the Groom's style, hair colour; the Face tab's skin and age)
+        const hd = Object.fromEntries(RIG_NAV.looks.head.filter((k) => base?.[k] != null).map((k) => [k, base[k]]));
+        A.looks = { ...A.looks, ...hd, groom: g ?? undefined };
         if (!g) delete A.looks.groom;
         // (his face as sculpted, the sculpt mode's 😀 Face tab: sim/faceSculpt.js; none: the base face)
         if (base && 'face' in base) {

@@ -1,0 +1,65 @@
+/**
+ * What a person wears and how his head looks, as the Rig shows them (FEAT-273): references to where each is made,
+ * never edited twice. His garments and kit are 📦 library objects (made and changed in Objects: their cloth, colour,
+ * pattern), chosen and fitted on him in Gear & loadout; his face, hair, beard, skin and age are made on the head (its
+ * preset, the 😀 Face, the ✂ Groom). His older looks (ai/agents.js LOOKS: a clothing colour, a period garment, chains,
+ * a rope; src/files/rules/rigLayout.json looks.wears) are kept and still drawn, shown here as they are.
+ * Pure: no three.js, no DOM.
+ *
+ *   wearsOf(agent)  → [{ label, object (a library id, or null), old (a key of his older looks, or null), value }]
+ *   headOf(agent)   → [{ key, label, value }]   (his head as set: the head preset, face, hair, beard, skin, age, groom)
+ *   oldLooksOff(looks, key) → his looks with that older one back to its default (taken off)
+ */
+import { LOOKS } from '../ai/agents.js';
+import { ARCHETYPES } from '../ai/archetypes.js';
+import { normalizeGear, KIT_OBJECTS, KIT_GARMENTS, HEADGEAR, FACEGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR, ACCESSORIES } from '../ai/agentKit.js';
+import { RIG_NAV } from './rigWorkbench.js';
+
+const lab = (T, k) => T?.[k]?.label ?? k;
+
+/** His garments and worn kit, each with its library object where it has one; then his older looks' clothing. */
+export function wearsOf(A) {
+  const out = [];
+  const G = normalizeGear(A?.kit?.gear ?? null) ?? {};
+  const arch = ARCHETYPES[A?.archetype ?? 'soldier'];
+  out.push({ label: `What he is deployed as wears (${arch?.label ?? A?.archetype ?? 'soldier'})`, object: null, old: null, value: arch?.outfit?.id ?? null });
+  const add = (label, object) => out.push({ label, object: object ?? null, old: null, value: null });
+  if (G.head && G.head !== 'auto' && G.head !== 'none') add(lab(HEADGEAR, G.head), KIT_OBJECTS.head[G.head]?.object ?? KIT_GARMENTS.head[G.head] ?? (G.head === 'military' ? KIT_GARMENTS.helmet : null));
+  if (G.face && G.face !== 'auto' && G.face !== 'none') add(lab(FACEGEAR, G.face), (KIT_OBJECTS.face[G.face] ?? KIT_OBJECTS.mask[G.face])?.object);
+  for (const a of G.armour ?? []) add(lab(ARMOUR_LAYERS, a), KIT_OBJECTS.armour[a]?.object);
+  if (G.over) add(lab(OVER, G.over), ((G.armour ?? []).includes('breastplate') ? KIT_GARMENTS.overPlate : KIT_GARMENTS.over)[G.over]);
+  if (G.feet && G.feet !== 'auto') add(lab(FOOTWEAR, G.feet), KIT_OBJECTS.feet[G.feet]?.object);
+  for (const a of G.acc ?? []) add(lab(ACCESSORIES, a), KIT_OBJECTS.acc[a]?.object);
+  for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, w.object);
+  for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, w.object);
+  // (his older looks' clothing, still drawn: shown, and taken off here; changed by choosing garments)
+  const L = A?.looks ?? {};
+  if ((L.outfitAmount ?? 0) > 0) out.push({ label: `${LOOKS.outfit.label}: ${L.outfit ?? LOOKS.outfit.value}, ${Math.round(L.outfitAmount * 100)}%`, object: null, old: 'outfitAmount', value: L.outfit });
+  if (L.garment && L.garment !== 'none') out.push({ label: `Period garment: ${L.garment}${L.garmentColour ? `, ${L.garmentColour}` : ''}`, object: null, old: 'garment', value: L.garment });
+  for (const k of ['chains', 'ropes', 'tattoos']) if (L[k] === true) out.push({ label: LOOKS[k].label, object: null, old: k, value: true });
+  return out;
+}
+
+/** His head as set (made on the head: the preset and 😀 Face, the ✂ Groom; his skin and age on the Face tab). */
+export function headOf(A) {
+  const L = A?.looks ?? {};
+  const v = (k) => L[k] ?? LOOKS[k]?.value;
+  const rows = [{ key: 'head', label: 'Head', value: L.face?.head ? L.face.head.split('/').pop() : 'the default man' }];
+  const sculpted = L.face && Object.keys(L.face).some((k) => k !== 'head');
+  rows.push({ key: 'face', label: 'Face', value: sculpted ? 'sculpted' : 'his base face' });
+  for (const k of RIG_NAV.looks.head) {
+    const x = v(k);
+    rows.push({ key: k, label: LOOKS[k]?.label?.replace(/ \(.*\)$/, '') ?? k, value: typeof x === 'number' ? x.toFixed(2) : String(x) });
+  }
+  rows.push({ key: 'groom', label: 'Groom', value: L.groom ? (L.groom.cells ? 'brushed' : 'by regions') : 'his style’s' });
+  return rows;
+}
+
+/** His looks with one of the older ones taken off (back to its default: no period garment, no chains, the camouflage). */
+export function oldLooksOff(looks, key) {
+  const L = { ...(looks ?? {}) };
+  if (key === 'outfitAmount') L.outfitAmount = 0;
+  else if (key === 'garment') L.garment = 'none';
+  else if (key in LOOKS) L[key] = LOOKS[key].value;
+  return L;
+}

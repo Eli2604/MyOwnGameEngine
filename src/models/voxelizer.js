@@ -1,4 +1,5 @@
-import { spotsOf } from './furniturePieces.js';
+import { spotsOf } from '../files/furniturePieces.js';
+import { groundPropsToWorld } from '../sim/groundProps.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
@@ -20,9 +21,14 @@ import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
+import { applySurfacePaint } from './surfacePaint.js';
+import { withCoatings } from './coatings.js';
 import { linkPlaces } from '../ai/placeAreas.js';
+import { expandSetups, linkCamps } from './homeSetups.js';
 import { followPaths } from './pathStructures.js';
+import { footGround } from './treeFoot.js';
 import { transitOf } from './transitRoutes.js';
+import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -268,7 +274,9 @@ export function expandVegetation(objects = [], h = 0.25) {
 }
 
 /**
- * The world's top is the one real limit on a tree's height (a crown past it is cut there, anchorCutTrees).
+ * The world's top is the limit of what of a tree is simulated: its crown past it is drawn there all the same
+ * (overTop, FEAT-295: the leaves above it are not voxels, they do not burn on their own), its wood there anchored
+ * (anchorCutTrees).
  * TREE_ROOM: how far the world is raised for its trees (FEAT-217): to the tallest tree's top and
  * `pad` m over it, but to at most `maxTop` m and `maxAdd` voxels more than the scene asked for (each
  * voxel, air too, is ~95 bytes of the world's fields: 2.5 M ~240 MB). What is still past it:
@@ -284,7 +292,16 @@ export const TREE_ROOM = { pad: 1, maxTop: 64, maxAdd: 2.5e6 };
  */
 export function treeRoom(ws, objects = []) {
   const h = ws.h, size = ws.size.slice();
-  const trees = objects.filter((o) => o?.type === 'tree');
+  // (the trees in composite objects too, FEAT-217: each its record in the world, models/composite.js resolveTree;
+  // under a parent put down with y 'auto', on the ground under that parent)
+  const all = resolveTree(objects, { h, size });
+  const trees = [];
+  for (const e of all) {
+    if (e.node?.type !== 'tree') continue;
+    let root = e;
+    while (root.parent >= 0) root = all[root.parent];
+    trees.push({ t: e.rec, root: root === e ? null : root.rec });
+  }
   if (!trees.length) return { size, need: 0, cut: false };
   // (the terrains' surfaces: for the trees put on them, y 'auto')
   const grounds = [];
@@ -307,10 +324,16 @@ export function treeRoom(ws, objects = []) {
     });
   }
   let need = 0;
-  for (const t of trees) {
+  const groundAt = (x, z) => {
+    let y = h;
+    for (const g of grounds) y = Math.max(y, g(x, z));
+    return y;
+  };
+  for (const { t, root } of trees) {
     const x = t.x ?? size[0] / 2, z = t.z ?? size[2] / 2;
     let foot = h + (typeof t.y === 'number' ? t.y : 0);
-    if (t.y === 'auto') for (const g of grounds) foot = Math.max(foot, g(x, z));
+    if (t.y === 'auto') foot = Math.max(foot, groundAt(x, z));
+    else if (root?.y === 'auto') foot += groundAt(root.x ?? size[0] / 2, root.z ?? size[2] / 2) - h;
     need = Math.max(need, foot + (t.params?.height ?? MODELS.tree.params.height.value));
   }
   const want = Math.ceil((need + TREE_ROOM.pad) / h) * h;
@@ -326,7 +349,10 @@ export function buildScene(scene) {
   const ws = scene.world;
   // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
   followPaths(scene.objects ?? [], ws.h);
-  const objects = expandVegetation(scene.objects, ws.h);
+  const grown = expandVegetation(scene.objects, ws.h);
+  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, models/homeSetups.js)
+  const setups = expandSetups(grown, ws.h, { size: ws.size });
+  const objects = setups.records.length ? [...grown, ...setups.records] : grown;
   // (raised for its trees, FEAT-217: a crown that reached past the world's top was cut flat there)
   const room = treeRoom(ws, objects);
   const world = new World({ size: room.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
@@ -373,14 +399,44 @@ export function buildScene(scene) {
   flush();
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
+  // the brushes painted on the place's surfaces where there is no terrain's open ground (a floor underground or
+  // indoors, a deck, a roof, a wall; FEAT-264, models/surfacePaint.js): laid on the world as built
+  if (scene.surfacePaint?.length) applySurfacePaint(world, scene.surfacePaint);
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
   linkPlaces(world);
-  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/service.js)
+  // the camps set up there: their fire, seats, beds and sentry posts for the group's routine (sim/homeCamp.js)
+  if (setups.reports.length) {
+    world.setupReports = setups.reports;
+    linkCamps(world, setups.spots, (x, z) => surfaceY(world, x, z));
+  }
+  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
+  // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
+  // world of places, whose voyages are its file's: scene.voyages; nor in a place of a world of places with lines, the
+  // region's (FEAT-272): its lines cross from place to place, the service runs its ferries itself)
+  if (world.transit && !scene.voyages?.length && !scene.zones && !scene.transitRoutes) {
+    const F = ferryVoyages(world.transit);
+    if (F.specs.length) {
+      world.transit.voyageLines = F.lines;
+      (world.voyageSpecs ??= []).push(...F.specs);
+    }
+  }
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };
+}
+
+/** The top of what is solid (not water) in the column under (x, z), m. */
+function surfaceY(world, x, z) {
+  const h = world.h;
+  const cx = Math.min(world.nx - 1, Math.max(0, Math.floor(x / h)));
+  const cz = Math.min(world.nz - 1, Math.max(0, Math.floor(z / h)));
+  for (let y = world.ny - 1; y >= 0; y--) {
+    const m = world.mat[world.idx(cx, y, cz)];
+    if (m && m !== MAT.water) return (y + 1) * h;
+  }
+  return h;
 }
 
 /**
@@ -410,6 +466,35 @@ function anchorCutTrees(world) {
   for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) at(x, ny - 1, z);
 }
 
+/**
+ * A tree's crown past the world's top (FEAT-295): not cut flat there (the pasture's planes and birches, up
+ * to 21 m in a world of 12 raised only to 16.25 by TREE_ROOM's budget, all stopped at one height). The
+ * voxels its leaf primitive p would fill above the top, as placeObject's would below (its test, its fill
+ * share by the same hash), kept as [x, y, z, ...] voxel columns and layers (y ≥ ny) on the tree's record,
+ * world.trees[].over; render/trees.js draws a leaf card set at each, coloured and burnt as the leaves of
+ * the crown's top layer under it. They are not simulated (the sim's world ends at its top).
+ */
+const OVER_LEAF = new Set(['leaves', 'needles']);
+function overTop(world, over, p, { x0, x1, z0, z1, yTop, ox, oy, oz, R, test, salt }) {
+  const { nx, ny, nz, h } = world;
+  if (yTop < ny) return;
+  const fill = p.fill ?? 1;
+  over.mat ||= materialId(p.material);
+  over.color ??= p.color ?? null;
+  for (let z = z0; z <= z1; z++)
+    for (let y = ny; y <= yTop; y++)
+      for (let x = x0; x <= x1; x++) {
+        const wx = (x + 0.5) * h - ox, wy = (y + 0.5) * h - oy, wz = (z + 0.5) * h - oz;
+        if (!test(R[0] * wx + R[3] * wy + R[6] * wz, R[1] * wx + R[4] * wy + R[7] * wz, R[2] * wx + R[5] * wy + R[8] * wz)) continue;
+        // (the same share as inside the world: its index as world.idx would give it)
+        if (fill < 1 && hash3((x + nx * (y + ny * z)) * 13 + salt) > fill) continue;
+        const key = (y - ny) * nx * nz + z * nx + x;
+        if (over.seen.has(key)) continue;
+        over.seen.add(key);
+        over.at.push(x, y, z);
+      }
+}
+
 // (the rotation of a scene object: models/composite.js, which places objects in objects)
 export { rotationMatrix };
 
@@ -433,7 +518,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
   // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
   // voxels' middles, models/primFile.js yPhase)
-  const built = model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 });
+  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: models/coatings.js)
+  const built = withCoatings(model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 }), obj.coatings);
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
   const ox = (Math.floor((obj.x ?? world.size[0] / 2) / h) + 0.5) * h;
@@ -448,23 +534,28 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const nt = world.trees?.length ?? 0;
     if (nt && world.treeOwnerSet?.n !== nt) world.treeOwnerSet = { n: nt, set: new Set(world.trees.map((t) => t.owner)) };
     const trees = nt ? world.treeOwnerSet.set : null;
-    let lowestTree = -1; // (a tree's voxels put where the ground was: it stands on what was under them)
-    let found = false;
-    // (down to the ground layer, y 0, too: a tree under another's crown on a scene's flat ground (no terrain
-    // over it) found only the crown and stood on its underside, metres up in the air: FEAT-217, the wildlife copse)
-    for (let y = world.ny - 1; y >= 0; y--) {
-      const i = world.idx(cx, y, cz);
-      const m = world.mat[i];
-      if (!m || m === MAT.water) continue;
-      if (trees && trees.has(world.owner[i])) {
-        lowestTree = y;
-        continue;
+    // the ground's top in column (x, z), m (null: none)
+    const col = (x, z) => {
+      let lowestTree = -1; // (a tree's voxels put where the ground was: it stands on what was under them)
+      // (down to the ground layer, y 0, too: a tree under another's crown on a scene's flat ground (no terrain
+      // over it) found only the crown and stood on its underside, metres up in the air: FEAT-217, the wildlife copse)
+      for (let y = world.ny - 1; y >= 0; y--) {
+        const i = world.idx(x, y, z);
+        const m = world.mat[i];
+        if (!m || m === MAT.water) continue;
+        if (trees && trees.has(world.owner[i])) {
+          lowestTree = y;
+          continue;
+        }
+        return (y + 1) * h;
       }
-      oy = (y + 1) * h;
-      found = true;
-      break;
-    }
-    if (!found && lowestTree > 0) oy = lowestTree * h;
+      return lowestTree > 0 ? lowestTree * h : null;
+    };
+    // (a tree: on the lowest ground its trunk covers, so that on a slope its downhill side does not stand a voxel
+    // or two up in the air: models/treeFoot.js footGround, FEAT-217)
+    const r = obj.type === 'tree' ? (params.trunkRadius ?? 0) : 0;
+    const g = footGround(col, cx, cz, r, h, world.nx, world.nz);
+    if (g != null) oy = g;
   }
   const rot = ((obj.rotation ?? 0) * Math.PI) / 180;
   // turned about the vertical (rotation), optionally tilted (tiltX, tiltZ: degrees, applied in
@@ -497,13 +588,16 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (C) (world[C.list] ??= []).push(C.c);
     }
   }
-  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot });
+  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot, owner: ownerIndex });
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
   // working dogs (models/dog.js, sim/dogs.js)
   for (const dg of built.dogs ?? []) (world.dogs ??= []).push({ ...dg, p: toWorld(...dg.p), home: toWorld(...dg.p), yaw: (dg.yaw ?? 0) + rot, owner: ownerIndex });
   // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
+  // carts, balls and crates that move over the ground and leave their traces (models/groundProp.js, sim/groundProps.js;
+  // FEAT-258): a cart's horse into the animals with its round
+  if (built.groundProps?.length) groundPropsToWorld(world, built.groundProps, toWorld, rot, ownerIndex);
   // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
   // (a terrain laid again where a brush changed it: its earlier areas replaced, not doubled; FEAT-207)
   if (clip && ownerIndex >= 0 && world.seaSpawns?.length) world.seaSpawns = world.seaSpawns.filter((s) => s.owner !== ownerIndex);
@@ -592,7 +686,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     } else (world.tyreHazards ??= []).push({ ...H, c: toWorld(0, 0, 0), u: [ax[0] / l, ax[2] / l], owner: ownerIndex });
   }
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
-  // the furniture as bodies (models/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
+  // the furniture as bodies (files/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
   if (built.furniture?.length) {
     const ax = dirToWorld([1, 0, 0]);
     const objYaw = Math.atan2(-ax[2], ax[0]);
@@ -765,7 +859,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const m of built.mills ?? []) (world.mills ??= []).push({ omega: 0, angle: 0, ...m, ...onPath, owner: ownerIndex, p: toWorld(...m.p), axis: dirToWorld(m.axis) });
   // water with weight and force (models/waterWorks.js; sim/waterForce.js): spouts pouring, hoses' jets, sluice gates and their
   // reservoirs' water (put on the ground's sheet when the world is whole)
-  for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]) });
+  // (a flume's head: where it takes its water, a water path's end: FEAT-325)
+  for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]), ...(s.head ? { head: toWorld(...s.head) } : {}) });
   for (const J of built.waterJets ?? []) (world.waterJets ??= []).push({ ...J, owner: ownerIndex, p: toWorld(...J.p), v: dirToWorld(J.v), basin: null, acc: 0 });
   const boxOf = (min, max) => {
     const c = [toWorld(min[0], min[1], min[2]), toWorld(max[0], max[1], max[2]), toWorld(min[0], max[1], max[2]), toWorld(max[0], min[1], min[2])];
@@ -813,6 +908,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     world.vessels.push({ ...spec, name, owner: ownerIndex, state: 'sealed', ...(spec.base ? { base: toWorld(...spec.base), top: toWorld(...spec.top) } : {}) });
   }
 
+  // (a tree's crown past the world's top, FEAT-295: its leaf voxels there kept as places to draw, world.trees[].over)
+  const over = built.tree && !clip ? { seen: new Set(), at: [], mat: 0 } : null;
   for (const p of built.prims) {
     // driftwood: drawn as a weathered log (render/shore.js driftLog), not as voxels (a log a voxel
     // thick meshed into a smooth, glossy pod): [x, y, z of its axis's middle, length, turn, radius]
@@ -842,6 +939,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const z0 = Math.max(clip ? clip[1] : 0, Math.floor(mn[2] / h) - 1);
     const z1 = Math.min(clip ? clip[3] : world.nz - 1, Math.ceil(mx[2] / h) + 1);
     if (clip && (x1 < x0 || z1 < z0)) continue;
+    // (a tree's leaves past the world's top: drawn there, not cut, FEAT-295; overTop below)
+    if (over && p.mode === 'fill' && p.fill != null && OVER_LEAF.has(p.material)) overTop(world, over, p, { x0, x1, z0, z1, yTop: Math.ceil(mx[1] / h) + 1, ox, oy, oz, R, test, salt: Math.floor((p.seed ?? 0) * 1000) + seedIx * 31 });
     const mode = p.mode ?? 'set';
     const id = mode === 'carve' || mode === 'finish' ? 0 : materialId(p.material);
     // (a finish over one material only: given, the others in its box are left as they are)
@@ -960,6 +1059,12 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
           for (let x = x0; x <= x1; x++) visit(x, y, z);
   }
 
+  if (built.tree) {
+    const T = world.trees.findLast((t) => t.owner === ownerIndex);
+    // (the trunk's radius its foot was found by, models/treeFoot.js treeFootR: a brush's stroke sets it down by the same)
+    if (T && obj.type === 'tree') T.footR = params.trunkRadius ?? 0;
+    if (T && over?.at.length) Object.assign(T, { over: over.at, overMat: over.mat, ...(over.color ? { overColor: over.color } : {}) });
+  }
   // the hull plating that survived the carving: where it goes missing below the waterline, the sea comes in
   if (hullCandidates.length) {
     // only the outer plating: the candidates on the outside faces of the hull's bounding box

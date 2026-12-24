@@ -8,6 +8,7 @@ import { wade } from '../sim/wading.js';
 import { surgeAt } from '../sim/waveSpray.js';
 import { mudAt, mudSlow, stepIn } from '../sim/mud.js';
 import { footfall } from '../sim/groundMarks.js';
+import { useGroundProp, playerGroundLoad } from '../sim/groundProps.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -32,6 +33,7 @@ import { F_BROKEN } from '../sim/world.js';
 import { AGENTS } from '../sim/simulation.js';
 import { Flight } from './flight.js';
 import { keysetLine, canonicalKey } from './rideHud.js';
+import { keyName } from '../ui/settings.js';
 import { hasMirrors } from '../sim/carMirrors.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
@@ -59,6 +61,8 @@ import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/p
 import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
 import { allows, evadeKind, gaitK, whyNot } from '../ai/weapons.js';
+import { weaponList, weaponForKey, weaponHudModel, hudCss, keyOf as keyOfWeapon, PLAYER_HUD } from './playerHud.js';
+import { makeWeaponHud } from './weaponHud.js';
 import { MELEE, resolveMelee, applyMelee, playerMove } from '../ai/melee.js';
 import { startThrown, startFlung, stepThrown, THROW_FLIGHT } from '../ai/thrown.js';
 import { CLOSE, resolveClose, playerClose, playerCounter } from '../ai/closeCombat.js';
@@ -102,6 +106,7 @@ import { attachToFigure } from '../operator/attachMeshes.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
+import { dartedNow, dartFade, setDartFade } from './darted.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -325,25 +330,10 @@ export class Walkthrough {
       }
       if (e.code === 'KeyL') this.lampOn = !this.lampOn;
       if (e.code === 'KeyN') this.toggleFlashlight();
-      if (e.code === 'Digit1') this.tool = 'hose';
-      if (e.code === 'Digit2') this.tool = 'torch';
-      if (e.code === 'Digit3') {
-        // again: the next kind (a frag, tear gas, smoke: sim/gas.js)
-        if (this.tool === 'grenade') {
-          const kinds = ['frag', 'gas', 'smoke', 'stone'];
-          this.nade = kinds[(kinds.indexOf(this.nade ?? 'frag') + 1) % kinds.length];
-          this.say({ frag: 'Frag grenade', gas: 'Tear-gas grenade (put your mask on: M)', smoke: 'Smoke grenade', stone: 'A stone (throw it to draw a guard away: he hears where it lands)' }[this.nade], 2);
-        }
-        this.tool = 'grenade';
-      }
-      if (e.code === 'Digit4' && this.ext) this.tool = 'ext';
-      if (e.code === 'Digit5' && this.reel) this.tool = 'reel';
-      if (e.code === 'Digit6') this.tool = 'bow';
-      // 7 (again, the rifle in hand): to its under-barrel launcher and back (player/arms.js)
-      if (e.code === 'Digit7' && !e.repeat) {
-        if (this.tool === 'rifle') this.say(this.armsNow().toggleGL().text, 2);
-        else this.tool = 'rifle';
-      }
+      // your weapons (player/playerHud.js: the list from your kit, each on its key as mapped, 1…0 and − by default;
+      // src/files/rules/playerHud.json): the same key again does its 'again' (the next grenade, the launcher, the machete)
+      const pick = weaponForKey(this.weaponsNow(), e.code);
+      if (pick && !e.repeat) this.selectWeapon(pick.id);
       // F7: the bullet cam on your next round (Shift: on the snipers' shots); F8: follow what is in the air (cinema/followCam.js)
       if (e.code === 'F7' && !e.repeat) {
         e.preventDefault?.();
@@ -360,22 +350,6 @@ export class Walkthrough {
       if (e.code === 'F8' && !e.repeat) {
         e.preventDefault?.();
         this.followCam({ target: 'any', toggle: true });
-      }
-      if (e.code === 'Digit8') this.tool = 'fists'; // bare hands: hand-to-hand (G / V / B), the most agile
-      // the laser cutter (hold: it cuts what you aim at, sim/laserCutter.js), a spear (click: a thrust; Shift: thrown)
-      if (e.code === 'Digit9') {
-        this.tool = 'cutter';
-        this.say('Laser cutter – hold the mouse: it cuts what you aim at (wood fast, steel slowly)', 3);
-      }
-      if (e.code === 'Digit0') {
-        // again: the machete (it cuts a way through the undergrowth, sim/undergrowth.js)
-        if (this.tool === 'spear') {
-          this.tool = 'machete';
-          this.say('Machete – click: a stroke that cuts the leaves and twigs in front of you (a path stays cut)', 3);
-        } else {
-          this.tool = 'spear';
-          this.say('Spear – click: a thrust; Shift + click: thrown (0 again: a machete)', 3);
-        }
       }
       // Q: to the rifle and back to what you had
       if (e.code === 'KeyQ') {
@@ -568,6 +542,12 @@ export class Walkthrough {
       returnCanister(w, can, null, to, kick ? 'kick' : 'throw', [this.pos.x, this.pos.y, this.pos.z]);
       if (can.burning && !kick) this.hurt?.(2);
       return this.say(kick ? 'You kick the canister away' : 'You throw the canister back', 2);
+    }
+    // a ball at your feet: kicked the way you look (Shift: booted, lofted); a crate by you: taken hold of to drag, E again
+    // lets go (sim/groundProps.js, FEAT-258)
+    if (!this.seated && w.groundProps?.length) {
+      const said = useGroundProp(w, [this.pos.x, this.pos.y, this.pos.z], this.yaw + Math.PI, this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+      if (said) return this.say(said, 2);
     }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
@@ -877,6 +857,64 @@ export class Walkthrough {
     else if (this.arms.kitKey !== key) this.arms.setKit(K);
     return this.arms;
   }
+  /** The weapons you can hold now (player/playerHud.js: from your kit as armsNow reads it, and what the scene gave you). */
+  weaponsNow() {
+    return weaponList(this.ccKit ?? this.gear().kit, { ext: !!this.ext, reel: !!this.reel });
+  }
+  /**
+   * A weapon of the list into your hands (its key, or its button on the panel: FEAT-225); a gun's
+   * slot chosen in your arms (each gun keeps its rounds and magazines: player/arms.js select). The
+   * same one again: its 'again' (the next grenade, the launcher and back, the machete).
+   */
+  selectWeapon(id) {
+    const W = this.weaponsNow().find((w) => w.id === id);
+    if (!W) return false;
+    const again = W.slot ? this.tool === 'rifle' && (this.arms?.slot ?? 'primary') === W.slot : this.tool === W.tool || (W.again === 'machete' && this.tool === 'machete');
+    if (W.tool === 'rifle') {
+      const A = this.armsNow();
+      if (again && W.again === 'launcher') this.say(A.toggleGL().text, 2);
+      else if (!again) {
+        A.select(W.slot ?? 'primary');
+        this.tool = 'rifle';
+        if (W.slot === 'sidearm') this.say(`${W.label}: ${A.hud()}`, 1.5);
+      }
+    } else if (W.again === 'nextGrenade') {
+      // again: the next kind (a frag, tear gas, smoke: sim/gas.js)
+      if (again) {
+        const kinds = PLAYER_HUD.grenades;
+        this.nade = kinds[(kinds.indexOf(this.nade ?? kinds[0]) + 1) % kinds.length];
+        this.say({ frag: 'Frag grenade', gas: 'Tear-gas grenade (put your mask on: M)', smoke: 'Smoke grenade', stone: 'A stone (throw it to draw a guard away: he hears where it lands)' }[this.nade], 2);
+      }
+      this.tool = 'grenade';
+    } else if (W.again === 'machete') {
+      // a spear (click: a thrust; Shift: thrown); again: the machete (it cuts a way through the undergrowth, sim/undergrowth.js)
+      if (this.tool === 'spear') {
+        this.tool = 'machete';
+        this.say('Machete – click: a stroke that cuts the leaves and twigs in front of you (a path stays cut)', 3);
+      } else {
+        this.tool = 'spear';
+        this.say(`Spear – click: a thrust; Shift + click: thrown (${W.keyName} again: a machete)`, 3);
+      }
+    } else {
+      this.tool = W.tool;
+      // the laser cutter (hold: it cuts what you aim at, sim/laserCutter.js)
+      if (W.tool === 'cutter') this.say('Laser cutter – hold the mouse: it cuts what you aim at (wood fast, steel slowly)', 3);
+    }
+    this.spraying = false;
+    return true;
+  }
+  /** The weapon panel (player/weaponHud.js) filled for this frame: hidden riding, a civilian's place, downed. */
+  drawWeaponHud(w) {
+    const show = this.active && !this.flight && !this.civilian && !this.downed;
+    if (!show) return this.weaponHud?.show(false);
+    this.weaponHud ??= makeWeaponHud((id) => this.selectWeapon(id));
+    if (!this.weaponHud) return;
+    const css = JSON.stringify(hudCss());
+    if (this.weaponHudCss !== css) ((this.weaponHudCss = css), this.weaponHud.restyle());
+    this.weaponHud.show(true);
+    const note = this.tool === 'bow' && this.draw !== undefined ? `drawing ${Math.round((this.draw / 1.2) * 100)}%` : '';
+    this.weaponHud.update(weaponHudModel({ list: this.weaponsNow(), tool: this.tool, arms: this.tool === 'rifle' ? this.armsNow() : this.arms, now: w.time, grenade: this.nade ?? PLAYER_HUD.grenades[0], note }));
+  }
   /**
    * The view rides with something in the air (cinema/followCam.js): o.target 'shot' (your next round:
    * the bullet cam), 'any' (the nearest), 'grenade', 'gl', 'rocket', 'arrow', 'drone', 'bullet';
@@ -984,6 +1022,8 @@ export class Walkthrough {
     } else if (reloading) {
       if (f.shown !== 'reload') f.play('reload', { restart: true, fade: 0.12 });
     } else if (f.shown !== name) f.play(name);
+    // (yours matched to how you move, your feet held where they are down: operator/motionMatch.js, on the tiers that do)
+    f.motionNear = true;
     f.update(dt);
   }
 
@@ -1608,10 +1648,10 @@ export class Walkthrough {
     const want = this.tool === 'rifle' && !this.downed && !this.flight && !this.third && this.arm?.mode !== 'mask' && !this.scoped && !this.follow;
     // (the viewmodel from the figure's sculpt once its assets are in: player/view/viewModel.js buildViewModel;
     // the box model till then)
-    if (this.arms && this.opAssets && g.userData.vmKey !== this.arms.kitKey) this.fitSculptVM(g);
-    else if (this.arms && !g.userData.vm && g.userData.fitted !== this.arms.kitKey) {
+    if (this.arms && this.opAssets && g.userData.vmKey !== this.arms.viewKey) this.fitSculptVM(g);
+    else if (this.arms && !g.userData.vm && g.userData.fitted !== this.arms.viewKey) {
       fitViewModel(g, this.arms.gun.attach, this.arms.gun.kind);
-      g.userData.fitted = this.arms.kitKey;
+      g.userData.fitted = this.arms.viewKey;
     }
     const vm = g.userData.vm;
     this.gunUp += ((want ? 1 : 0) - this.gunUp) * Math.min(1, dt * 7);
@@ -1658,7 +1698,7 @@ export class Walkthrough {
    */
   fitSculptVM(g) {
     const A = this.arms;
-    g.userData.vmKey = A.kitKey;
+    g.userData.vmKey = A.viewKey;
     const old = g.userData.vm;
     if (old) {
       g.remove(old.group);
@@ -2396,6 +2436,7 @@ export class Walkthrough {
       this.view.camera.up.set(0, 1, 0);
     }
     this.active = false;
+    this.weaponHud?.show(false);
     const s0 = this.hooks.getSim();
     if (s0?.ai) s0.ai.player = null;
     if (s0) s0.fireAudio = null;
@@ -2550,14 +2591,16 @@ export class Walkthrough {
   }
 
   /**
-   * Your gear (ai/loadout.js, ai/swim.js): the scene's loadout for you (this.kit), else the
+   * Your gear (ai/loadout.js, ai/swim.js): the scene's loadout for you (this.kit, else its playerKit), else the
    * firefighter's own (playerGear: the rifle and its magazines, helmet, radio, grenades; the
    * breathing set about neutral in the water). What it weighs decides how you swim, as for the
    * soldiers: light you swim; heavy you struggle (your wind goes fast, then you go under); too
    * heavy you sink. K in deep water ditches the heaviest of it.
    */
   gear() {
-    if (!this.gearState || this.gearState.src !== (this.kit ?? null)) this.gearState = Object.assign(playerGear(this.kit), { src: this.kit ?? null });
+    // (the scene's or the place's playerKit, main.js hooks.playerKit: FEAT-225, a sidearm with its magazines and the rest)
+    const kit = this.kit ?? this.hooks.playerKit?.() ?? null;
+    if (!this.gearState || this.gearState.src !== kit) this.gearState = Object.assign(playerGear(kit), { src: kit });
     return this.gearState;
   }
   /**
@@ -2922,7 +2965,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.passSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.passSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1) * (this.dartPace ?? 1); // (a dog holding you: sim/dogs.js; a dart in you: player/darted.js)
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -3280,7 +3323,7 @@ export class Walkthrough {
       const pf = this.feetPrev ?? [this.pos.x, this.pos.z];
       const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
       this.feetPrev = [this.pos.x, this.pos.z];
-      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot });
+      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', src: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot, traction: playerGroundLoad(w).traction });
     }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
@@ -3681,6 +3724,13 @@ export class Walkthrough {
     if (this.el.heat) this.el.heat.style.opacity = String(heat * (0.6 + 0.4 * Math.sin(w.time * 6)));
     const mins = this.air / Math.max(1, lpm);
     const warn = [];
+    // a blowpipe's dart in you (FEAT-240, player/darted.js): slowed, asleep (the screen black, then you wake), poisoned
+    const dart = dartedNow(w);
+    this.dartPace = dart.pace;
+    if (dart.bite > 0) this.hurt(dart.bite);
+    if (dart.warn) warn.push(dart.warn);
+    if (dart.woke) this.say('You wake: the dart\'s sleep has worn off', 3);
+    if (dart.fade > 0 || this.el.dartFade) setDartFade((this.el.dartFade ??= dartFade()), dart.fade);
     if (bar < 55) warn.push('LOW AIR – WITHDRAW');
     if (this.onFire > 0) warn.push('ON FIRE');
     if (this.health < 30) warn.push('HEALTH CRITICAL');
@@ -3702,7 +3752,9 @@ export class Walkthrough {
     if (w.vacuum && (this.cabinP ?? 1) < 0.95) warn.push(`CABIN PRESSURE ${Math.round((this.cabinP ?? 1) * 100)} %`);
     if (gasT > 100) warn.push('HIGH HEAT');
     if (visibility < 1.5 && !this.thermal) warn.push('ZERO VISIBILITY – use T (thermal camera) or crawl (C)');
-    const toolLabel = { hose: '1 HOSE', torch: '2 FIRE TORCH', grenade: '3 GRENADE', ext: `4 EXTINGUISHER ${this.ext ? this.ext.tank.remaining.toFixed(1) : ''}`, reel: '5 HOSE REEL', bow: `6 BOW${this.draw !== undefined ? ' – drawing ' + Math.round((this.draw / 1.2) * 100) + '%' : ' (fire arrows)'}`, fists: '8 BARE HANDS (G punch · V kick · B throw)', rifle: `7 ${({ rifle: 'RIFLE', carbine: 'CARBINE', marksman: 'MARKSMAN RIFLE', mg: 'MACHINE GUN', shotgun: 'SHOTGUN', pistol: 'PISTOL' })[this.arms?.gun.kind] ?? 'RIFLE'} ${this.arms ? this.arms.hud() : ''}${this.arms?.bulletCam ? ' · BULLET CAM' : ''}${this.aimK > 0.5 ? ' · AIMING' : ''}` }[this.tool];
+    // (each with its key as mapped: player/playerHud.js; the weapon panel beside it, drawWeaponHud)
+    const kn = (id) => keyName(keyOfWeapon(id));
+    const toolLabel = { hose: `${kn('hose')} HOSE`, torch: `${kn('torch')} FIRE TORCH`, grenade: `${kn('grenade')} GRENADE`, ext: `${kn('ext')} EXTINGUISHER ${this.ext ? this.ext.tank.remaining.toFixed(1) : ''}`, reel: `${kn('reel')} HOSE REEL`, bow: `${kn('bow')} BOW${this.draw !== undefined ? ' – drawing ' + Math.round((this.draw / 1.2) * 100) + '%' : ' (fire arrows)'}`, fists: `${kn('fists')} BARE HANDS (G punch · V kick · B throw)`, rifle: `${kn(this.arms?.slot === 'sidearm' ? 'sidearm' : 'primary')} ${({ rifle: 'RIFLE', carbine: 'CARBINE', secondary: 'COMPACT CARBINE', marksman: 'MARKSMAN RIFLE', mg: 'MACHINE GUN', shotgun: 'SHOTGUN', pistol: 'PISTOL' })[this.arms?.gun.kind] ?? 'RIFLE'} ${this.arms ? this.arms.hud() : ''}${this.arms?.bulletCam ? ' · BULLET CAM' : ''}${this.aimK > 0.5 ? ' · AIMING' : ''}` }[this.tool];
     // the mask off: no display in the visor, only what you know (how you are, what you hold);
     // no firefighter's kit at all (a city's places): a passenger's readout (the train you are on:
     // player/trainRide.js), your health only when you are hurt, what is wrong round you
@@ -3731,6 +3783,7 @@ export class Walkthrough {
       ${w.time < this.messageUntil ? `<div class="msg">${this.message}</div>` : ''}`;
     if (this.el.burn) this.el.burn.style.opacity = this.onFire > 0 ? String(0.55 + 0.25 * Math.sin(w.time * 20)) : '0';
     this.drawVisor(sim, cam, sigma);
+    this.drawWeaponHud(w);
 
     // --- sound
     let jet = null;

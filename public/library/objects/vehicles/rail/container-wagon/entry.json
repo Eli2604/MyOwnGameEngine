@@ -1,0 +1,464 @@
+{
+ "id": "vehicles/rail/container-wagon",
+ "name": "Container wagon (flat)",
+ "tags": [
+  "rail",
+  "wagon",
+  "container",
+  "freight",
+  "port"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 21756
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 14740
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6024
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#6b3b2a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bogies",
+   "color": "#2a2a2a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 22000,
+ "shape": {
+  "min": [
+   -7.650000095367432,
+   0,
+   -1.350000023841858
+  ],
+  "max": [
+   7.650000095367432,
+   1.350000023841858,
+   1.350000023841858
+  ],
+  "size": [
+   15.300000190734863,
+   1.3500000119209288,
+   2.700000047683716
+  ],
+  "cell": 0.25,
+  "origin": [
+   -7.75,
+   -0.07499998807907104,
+   -1.375
+  ],
+  "n": [
+   62,
+   6,
+   11
+  ],
+  "cells": "+QEAPAECADwBuwEAAwI5AAMCPAEBAgEAPAEFAAQCAgAEAiIABAICAAQCCAAKAiIACgIIAAsCIQALAgMADwIhAAsCAQADAjwBAQIBADwBBQAEAgIABAIiAAQCAgAEAggACgIiAAoCBwAMAiEACwIDAA8CIQALAgEABAI7AQECAQA8AYABAAwCIQALAgMAAwIBAAsCIQALAgEABAI7AQECAQA8AYEBAAsCIQALAgMAAwIBAAsCIQALAgEABAI7AQECAgA7AYABAAwCIQALAgMAAwIBAAsCIQALAgEAAwI8AQECAgA7AQUABAICAAQCIgAEAgIABAIIAAoCIgAKAggACwIhAAsCAwACAgEADAIhAAsCAQADAjwBAQICADsBBQAEAgIABAIiAAQCAgAEAggACgIiAAoCBwAMAiEACwIDAA8CIQALAgEAAwI8AQECAQA8AbsBAAMCOQADAjwBAQIBADwB+gEAPAECADwBAQA=",
+  "count": 1839,
+  "hull": [
+   [
+    0.44721,
+    0.89443,
+    0,
+    4.44978
+   ],
+   [
+    0,
+    1,
+    0,
+    1.35
+   ],
+   [
+    1,
+    0,
+    0,
+    7.65
+   ],
+   [
+    0.74741,
+    0,
+    -0.66436,
+    6.31561
+   ],
+   [
+    0,
+    -0.53304,
+    -0.84609,
+    0.60919
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.35
+   ],
+   [
+    -0.74741,
+    0,
+    -0.66436,
+    6.31561
+   ],
+   [
+    -0.44721,
+    0.89443,
+    0,
+    4.44978
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.54829,
+    -0.83629,
+    0,
+    3.4418
+   ],
+   [
+    0.22252,
+    -0.97493,
+    0,
+    1.3685
+   ],
+   [
+    0.14537,
+    -0.63689,
+    -0.75712,
+    1.43913
+   ],
+   [
+    0.41219,
+    -0.74041,
+    -0.53093,
+    2.96473
+   ],
+   [
+    0.74741,
+    0,
+    0.66436,
+    6.31561
+   ],
+   [
+    -0.22252,
+    -0.97493,
+    0,
+    1.3685
+   ],
+   [
+    -0.14537,
+    -0.63689,
+    -0.75712,
+    1.43913
+   ],
+   [
+    -0.74741,
+    0,
+    0.66436,
+    6.31561
+   ],
+   [
+    0,
+    0,
+    1,
+    1.35
+   ],
+   [
+    -0.54829,
+    -0.83629,
+    0,
+    3.4418
+   ],
+   [
+    -1,
+    0,
+    0,
+    7.65
+   ],
+   [
+    -0.41219,
+    -0.74041,
+    -0.53093,
+    2.96473
+   ],
+   [
+    0,
+    -0.53304,
+    0.84609,
+    0.60919
+   ],
+   [
+    -0.14537,
+    -0.63689,
+    0.75712,
+    1.43913
+   ],
+   [
+    -0.41219,
+    -0.74041,
+    0.53093,
+    2.96473
+   ],
+   [
+    0.41219,
+    -0.74041,
+    0.53093,
+    2.96473
+   ],
+   [
+    0.14537,
+    -0.63689,
+    0.75712,
+    1.43913
+   ]
+  ],
+  "tris": 508
+ },
+ "category": "Vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:10:00.614Z",
+ "kind": "vehicle",
+ "layout": {
+  "points": {
+   "deck40": {
+    "type": "mount",
+    "at": [
+     0,
+     1.35,
+     0
+    ],
+    "note": "a 40 ft box’s middle on its deck"
+   },
+   "deck20a": {
+    "type": "mount",
+    "at": [
+     -3.53,
+     1.35,
+     0
+    ],
+    "note": "the first 20 ft box"
+   },
+   "deck20b": {
+    "type": "mount",
+    "at": [
+     3.73,
+     1.35,
+     0
+    ],
+    "note": "the second 20 ft box"
+   }
+  }
+ },
+ "motion": {
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bogies",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-bogies",
+   "name": "Bogies",
+   "shape": "box",
+   "center": [
+    0,
+    0.575,
+    0
+   ],
+   "size": [
+    15.3,
+    1.15,
+    1.8
+   ],
+   "multiplier": 1,
+   "hp": 8000,
+   "effect": "break",
+   "linkedPart": "Bogies"
+  },
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0,
+    1.175,
+    0
+   ],
+   "size": [
+    14.5,
+    0.35,
+    2.7
+   ],
+   "multiplier": 1.2,
+   "hp": 4000,
+   "effect": "break",
+   "linkedPart": "Frame"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 202,
+    "vertices": 127,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 60,
+    "vertices": 56,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bogies",
+   "name": "Bogies",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

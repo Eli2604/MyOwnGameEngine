@@ -164,8 +164,15 @@ export function groomTab(env) {
     },
     keepPreset() {
       try {
-        env.presets.keep(stored() ?? env.presets.groom?.());
+        const g = env.presets.keep(stored() ?? env.presets.groom?.());
         presetSaid = 'Kept: every animal of this species and coat without a groom of its own is drawn with it.';
+        // (and written into the creature's 📦 entry, its coat: the dev server's object save, FEAT-275)
+        const w = env.presets.saveToEntry?.(g);
+        if (w)
+          w.then(
+            (r) => ((presetSaid += r ? ` Saved into ${r}.` : ' (No creature entry to save it into: kept in this browser.)'), draw()),
+            (e) => ((presetSaid += ` Not saved into its creature’s entry: ${e?.message ?? e} (kept in this browser).`), draw()),
+          );
       } catch (e) {
         presetSaid = `Not kept: ${e.message}`;
       }
@@ -202,6 +209,14 @@ export function groomTab(env) {
     if (env.bases?.length) {
       box.append(head(kind === 'human' ? 'Style (his looks)' : kind === 'dog' ? 'Breed (its coat)' : 'Coat'));
       for (const [key, label, opts, value] of env.bases) {
+        // (a colour: his hair's, FEAT-273: made on the head here)
+        if (opts === 'colour') {
+          const c = el('input', { type: 'color', value: value() });
+          c.dataset.id = 'base-' + key;
+          c.addEventListener('change', () => (env.setBase?.(key, c.value), live(true), draw()));
+          box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), c));
+          continue;
+        }
         const s = el('select');
         s.dataset.id = 'base-' + key;
         for (const o of opts) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o, false, (Array.isArray(o) ? o[0] : o) === value()));
@@ -273,10 +288,11 @@ export function groomTab(env) {
   return api;
 }
 
-/** A man's style bases for the Groom tab: his hairstyle and beard (ai/agents.js LOOKS). */
+/** A man's style bases for the Groom tab: his hairstyle, beard and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
 export const humanBases = (looks) => [
   ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? 'short'],
   ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
+  ['hairColour', 'Hair colour', 'colour', () => looks().hairColour ?? '#3a2a1c'],
 ];
 
 /**
@@ -367,6 +383,28 @@ export function creatureTitle(A, { BREEDS = {}, SPECIES = {} } = {}) {
   const own = A.name && A.name !== 'Soldier' ? A.name : null;
   return own ? `${own} (${kind})` : kind;
 }
+/**
+ * A species' coat written into its creature's 📦 entry (FEAT-275): the entry in this browser's library given the
+ * coat's groom, then saved to the project as an object save is (objects/projectLibrary.js saveToProject: the dev
+ * server's POST /__dev/objects, scripts/devObjects.mjs). → the entry's id, or null (no creature entry has the
+ * species' coats). store: this browser's 📦 library (editor/modelStore.js: the Rig's stage gives it); save: the
+ * object save (tests).
+ */
+export async function saveCoatToEntry(species, coat, groom, { store = null, save = null } = {}) {
+  const P = await import('../sim/groomPresets.js');
+  await P.loadSpeciesPresets();
+  const id = P.coatEntryId(species);
+  if (!id) return null;
+  const S = store;
+  if (!S) throw new Error('no 📦 library to save it in');
+  const E = await S.get(id);
+  if (!E) throw new Error(`${id} is not in this browser’s 📦 library`);
+  const { entryWithCoat } = await import('../files/creatureCoats.js');
+  await S.save(entryWithCoat(E, species, coat, groom));
+  await (save ?? (await import('../objects/projectLibrary.js')).saveToProject)(S, id);
+  P.setProjectPreset(species, coat, groom);
+  return id;
+}
 export async function openCreatureGroom(env) {
   const A = env.A;
   const dogs = await import('../render/dogs.js');
@@ -375,6 +413,8 @@ export async function openCreatureGroom(env) {
   const { BREEDS } = await import('../models/dog.js');
   const { SPECIES, COATS } = await import('../models/animal.js');
   const presets = await import('../sim/groomPresets.js');
+  // (the species' coats, read from the creatures' 📦 entries: FEAT-275)
+  await presets.loadSpeciesPresets().catch((e) => console.warn('groom: the creatures’ coats not read', e));
   const isDog = A.kind === 'dog';
   const sp = A.animal?.species;
   const coatOf = () => (A.animal.coat && A.animal.coat !== 'auto' ? A.animal.coat : SPECIES[sp].coats[0]);
@@ -438,6 +478,7 @@ export async function openCreatureGroom(env) {
         keep: (g) => presets.keepGroomPreset(sp, coatOf(), g),
         forget: () => presets.forgetGroomPreset(sp, coatOf()),
         kept: () => !!presets.groomPresetOf(sp, coatOf()),
+        saveToEntry: (g) => env.saveCoat?.(sp, coatOf(), g),
       },
     }),
     bases: isDog ? [['breed', 'Breed', Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), () => A.dog.breed]] : [['coat', 'Coat', SPECIES[sp].coats.filter((k) => COATS[k]), () => coatOf()]],

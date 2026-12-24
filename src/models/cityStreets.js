@@ -37,6 +37,13 @@ export function streetsData(L) {
   };
 }
 
+/**
+ * The params a city streets object's stored `layout` is of (models/citySaved.js writes it with its layout as the editor
+ * saves the scene, FEAT-220): one of other params (its seed changed since) is not read. A layout without one is read
+ * (tools/authoring/makeCity.mjs).
+ */
+export const streetsOf = (p) => `${p.seed ?? 1}:${p.width ?? 400}:${p.depth ?? 400}:${p.rail ?? ''}/${p.station ?? ''}:${p.centreX ?? 0},${p.centreZ ?? 0}`;
+
 /** A city streets object's params → the layout's options (its station, its centre). */
 export function layoutOpts(p) {
   return { ...(p.rail ? { rail: { from: p.rail, name: p.station || undefined } } : {}), ...(p.centreX || p.centreZ ? { centre: [p.centreX, p.centreZ] } : {}) };
@@ -56,7 +63,7 @@ export default {
     layout: { value: null, list: true, label: 'Its layout: roads, car parks, park, station (tools/authoring/makeCity.mjs; none: laid out from its seed)' },
   },
   build(p, { h }) {
-    const L = p.layout?.roads ? p.layout : layoutOf(p.seed, p.width, p.depth, layoutOpts(p));
+    const L = p.layout?.roads && (!p.layout.of || p.layout.of === streetsOf(p)) ? p.layout : layoutOf(p.seed, p.width, p.depth, layoutOpts(p));
     // (the origin went to a voxel's middle: the layout's coordinates from the place's corner)
     const ox = (Math.floor(p.width / 2 / h) + 0.5) * h, oz = (Math.floor(p.depth / 2 / h) + 0.5) * h;
     const prims = [];

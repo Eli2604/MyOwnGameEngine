@@ -83,7 +83,8 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| groups | the 👥 Groups library | `makeGroup`, `editGroup`, `placeGroup`, `deleteGroup` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)) | `getRigTuning`, `setRigTuning` |
+| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
@@ -91,7 +92,8 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
-| transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures | `layRoute`, `makeLine`, `listTransport`, `getDepartures` |
+| transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures; a road's traffic and the city's life (FEAT-247) | `layRoute`, `makeLine`, `listTransport`, `getDepartures`, `setRoadTraffic`, `getCityLife`, `setCityLife` |
+| ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
 | logic | the scene's game logic rules and scripts | `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`, `setLogicScript`, `deleteLogicScript` |
 | scripts | every script's steps and events; play, fire, reply | `listScripts`, `getScript`, `listScriptEvents`, `createScript`, `updateScript`, `deleteScript`, `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`, `setScriptEvent`, `deleteScriptEvent`, `playScript`, `getScriptState`, `fireEvent`, `chooseReply` |
 
@@ -131,7 +133,9 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   templates cut on his body: cloth, colours, print, ease, layer); `setAgentSkills` (a preset tree, nodes
   added with what they need, removed with what needs them) and `listSkills`.
 - *Groups*: `makeGroup` (made, or the one of that name changed: kind, side, members, formation, behaviour)
-  and `placeGroup` (the group as one object in the scene, its agents' definitions copied in).
+  and `placeGroup` (the group as one object in the scene, its agents' definitions copied in; `home` a terrain area, `setup`
+  a campfire or a military camp round its rally point); `setHomeSetup` sets a home place up (or takes it away) on its own
+  ([groups](groups.md#home-set-up-round-its-rally-point-a-campfire-a-military-camp)).
 - *Seeing it*: `showAgent` (an agent, dog or animal on the Rig's stage: his layers from simple shapes
   through skeleton, muscle, bare, clothes and kit; far or close rung; a shot: full, three-quarter, upper,
   face, hands, side, back, feet; turned; a clip played or held; the body's triangles reported);

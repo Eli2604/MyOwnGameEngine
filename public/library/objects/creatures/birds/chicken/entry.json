@@ -1303,5 +1303,160 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.426Z",
- "notes": "The chicken (a hen; a cock’s comb and sickles its variant) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
+ "notes": "The chicken (a hen; a cock’s comb and sickles its variant) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "chicken",
+ "coats": {
+  "hen": {
+   "label": "Chickens — hen",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#52260f",
+      "tip": "#140d08",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#52260f",
+      "tip": "#140d08",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#52260f",
+      "tip": "#140d08",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#52260f",
+      "tip": "#995c1f",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#6b3d1c",
+      "tip": "#140d08",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#995c1f",
+      "tip": "#995c1f",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#6b3d1c",
+      "tip": "#140d08",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#996c45",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#a27750",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 17,
+   "len": 0.123,
+   "width": 0.04,
+   "colour": "#996c45",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.289,
+   "width": 0.083,
+   "colour": "#865e3c",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 12,
+   "len": 0.296,
+   "width": 0.058,
+   "colour": "#865e3c",
+   "bars": 0
+  },
+  "tail": {
+   "count": 14,
+   "len": 0.312,
+   "width": 0.013,
+   "colour": "#503f30",
+   "bars": 0
+  },
+  "byCoat": {
+   "rooster": {
+    "back": {
+     "colour": "#a25030",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#272724",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#a25030",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#302c27",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#302c27",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#1d2721",
+     "bars": 0
+    }
+   }
+  }
+ }
 }

@@ -112,21 +112,39 @@
           "place": "each gun’s trunnions (her layout’s guns)"
         }
       },
+      "munitions": {
+        "ball18": {
+          "label": "18-pounder round shot",
+          "kind": "round",
+          "calibre": 0.1323015,
+          "mass": 8.2,
+          "v0": 480,
+          "charge": 2.7,
+          "drag": {
+            "cd": 0.47
+          },
+          "warhead": {
+            "type": "ball"
+          },
+          "note": "The gun deck's eighteen-pounders' ball (a solid iron sphere, its windage 3.5 % of the bore): v0 at the muzzle, charge the powder (a third of its weight). Flown by vehicles/ship/cannon.js stepBall: gravity and a sphere's drag by its Mach number (sim/projectiles.js sphereCd: cd 0.47 slow, ~0.9 past the speed of sound); its mass and charge the gun's recoil (stepGun)."
+        },
+        "ball8": {
+          "label": "8-pounder round shot",
+          "kind": "round",
+          "calibre": 0.100939,
+          "mass": 3.7,
+          "v0": 450,
+          "charge": 1.2,
+          "drag": {
+            "cd": 0.47
+          },
+          "warhead": {
+            "type": "ball"
+          },
+          "note": "The quarterdeck's and forecastle's eight-pounders' ball: as the 18-pounder's, less powder."
+        }
+      },
       "tuning": {
-        "gun.muzzleV": {
-          "value": {
-            "gun": 480,
-            "upper": 450
-          },
-          "note": "m/s at the muzzle: the gun deck's 18-pounders, the upper deck's 8-pounders"
-        },
-        "gun.charge": {
-          "value": {
-            "gun": 2.7,
-            "upper": 1.2
-          },
-          "note": "kg of powder (a third of the ball's weight; less for the 8s)"
-        },
         "gun.gasV": {
           "value": 1100,
           "unit": "m/s",
@@ -284,6 +302,27 @@
           "unit": "rad",
           "min": 0,
           "note": "rad (35°): the yards braced up sharp, as far as the shrouds and stays let them"
+        },
+        "sail.gustPeak": {
+          "value": 4.5,
+          "min": 0,
+          "note": "A sail's cloth load at a gust's snap over its steady hoop load (the wind's pressure × its belly's radius, p·R): how it fills with a jerk after a lull. Tuned so a sound topsail splits in a whole gale (~21 m/s at 2 m over the sea) and holds in a stiff breeze (16 m/s); a reefed sail (its shorter span) holds (sails.js sailClothLoad)"
+        },
+        "sail.tornSim": {
+          "value": 700,
+          "unit": "m",
+          "min": 0,
+          "note": "A torn sail's cloth simulated out to this far (within the quality tier's sailSway; past its sailSim the whole sails only sway): its rags and the pieces torn off meet her masts, yards and hull at mid distance too (FEAT-247 (4)), not only near the camera; 0: as the other sails"
+        },
+        "sail.chainShot": {
+          "value": { "shape": "capsule", "size": [0.06, 1.6] },
+          "note": "Chain or bar shot's contact on a sail: two balls (radius m) on a chain spread out to its length (m) as it spins: a slit across the cloth, not a hole (sails.js shotThroughSail)"
+        },
+        "sail.ramT": {
+          "value": 0.2,
+          "unit": "s",
+          "min": 0,
+          "note": "A ram's blow: the time her bowsprit and jib boom drive through his sails in (the force on his cloth: the ram's impulse over it; sails.js sparThroughSails)"
         },
         "hull.dx": {
           "value": 1,
@@ -783,6 +822,17 @@
           },
           "note": "m/s up the rigging, by its part"
         },
+        "crew.climbLimbs": {
+          "value": {
+            "reach": 4,
+            "hand": 0.24,
+            "foot": 0.13,
+            "handOut": 0.04,
+            "footOut": 0.06,
+            "ankle": 0.08
+          },
+          "note": "A man on the ratlines: his hands reach rungs above his feet; m his hands and feet apart from his middle along the rung, out from it, his ankle over it"
+        },
         "crew.pushF": {
           "value": 650,
           "unit": "N",
@@ -970,124 +1020,6 @@
         "yard.boatSeats": {
           "value": 8,
           "min": 0
-        },
-        "flag.colours": {
-          "value": {
-            "black": [0.04, 0.04, 0.04],
-            "red": [0.72, 0.09, 0.08],
-            "gold": [0.95, 0.76, 0.15],
-            "white": [0.93, 0.92, 0.88],
-            "blue": [0.1, 0.16, 0.42],
-            "orange": [0.92, 0.45, 0.1]
-          },
-          "note": "The flags' colours (r, g, b 0..1), by name: the nations' ensigns and pennants name them (src/ai/nations.js, src/ai/flagPaint.js)"
-        },
-        "flag.patterns": {
-          "value": {
-            "union": [
-              { "cross": [0.09, 0.11], "colour": "red" },
-              { "cross": [0.15, 0.18], "colour": "white" },
-              { "saltire": 0.09, "colour": "white" },
-              { "colour": "blue" }
-            ]
-          },
-          "note": "Patterns a flag lays in a part of it (its rules at that part's own u, v): the Union flag of 1707, St George's cross over St Andrew's saltire"
-        },
-        "nation.spain": {
-          "value": {
-            "name": "Spain",
-            "adjective": "Spanish",
-            "ensign": [
-              { "v<": 0.25, "colour": "red" },
-              { "v>": 0.75, "colour": "red" },
-              { "colour": "gold" }
-            ],
-            "pennant": [
-              { "v<": 0.5, "colour": "red" },
-              { "colour": "gold" }
-            ]
-          },
-          "note": "Red, yellow (twice as broad), red: the navy's of 1785"
-        },
-        "nation.britain": {
-          "value": {
-            "name": "Great Britain",
-            "adjective": "British",
-            "ensign": [
-              { "u<": 0.45, "v<": 0.5, "pattern": "union", "scale": [0.45, 0.5] },
-              { "colour": "red" }
-            ],
-            "pennant": [
-              { "u<": 0.15, "pattern": "union", "scale": [0.15, 1] },
-              { "colour": "red" }
-            ]
-          },
-          "note": "The red ensign: the union in its upper hoist quarter"
-        },
-        "nation.france": {
-          "value": {
-            "name": "France",
-            "adjective": "French",
-            "ensign": [
-              { "colour": "white" }
-            ],
-            "pennant": [
-              { "u<": 0.2, "colour": "blue" },
-              { "colour": "white" }
-            ]
-          },
-          "note": "The white ensign of the royal navy (the Bourbon white)"
-        },
-        "nation.pirates": {
-          "value": {
-            "name": "pirates",
-            "adjective": "pirate",
-            "hostile": true,
-            "ensign": [
-              {
-                "disc": { "at": [0.5, 0.42], "stretch": 1.5, "r": 0.16 },
-                "then": [
-                  {
-                    "disc": { "at": [0.5, 0.42], "stretch": 1.5, "off": [-0.06, -0.02], "r": 0.04 },
-                    "colour": "black"
-                  },
-                  {
-                    "disc": { "at": [0.5, 0.42], "stretch": 1.5, "off": [0.06, -0.02], "r": 0.04 },
-                    "colour": "black"
-                  },
-                  { "colour": "white" }
-                ]
-              },
-              {
-                "v>": 0.6,
-                "v<": 0.78,
-                "bones": { "at": 0.5, "stretch": 1.5, "mid": 0.69, "slope": 2.2, "half": 0.05 },
-                "colour": "white"
-              },
-              { "colour": "black" }
-            ],
-            "pennant": [
-              { "colour": "black" }
-            ]
-          },
-          "note": "Black, a white skull over crossed bones; hostile: to every flag (their captains board rather than fight with the guns)"
-        },
-        "nation.netherlands": {
-          "value": {
-            "name": "the Dutch Republic",
-            "adjective": "Dutch",
-            "ensign": [
-              { "v<": 0.3333333333333333, "colour": "red" },
-              { "v<": 0.6666666666666666, "colour": "white" },
-              { "colour": "blue" }
-            ],
-            "pennant": [
-              { "v<": 0.3333333333333333, "colour": "orange" },
-              { "v<": 0.6666666666666666, "colour": "white" },
-              { "colour": "blue" }
-            ]
-          },
-          "note": "The States' flag: red (orange once), white, blue"
         }
       },
       "layout": {
@@ -1228,7 +1160,7 @@
           "gun": {
             "calibre": 0.1371,
             "weight": 2130,
-            "shot": 8.2,
+            "munition": "ball18",
             "length": 2.75,
             "recoil": 1.4,
             "axisH": 0.82,
@@ -1256,7 +1188,7 @@
           "upper": {
             "calibre": 0.1046,
             "weight": 1100,
-            "shot": 3.7,
+            "munition": "ball8",
             "length": 2.3,
             "recoil": 1.2,
             "axisH": 0.72,

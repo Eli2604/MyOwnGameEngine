@@ -90,6 +90,9 @@ export function toProjectFile(p = {}) {
   f.scenes = scenes;
   for (const k of ['thumbnail', 'library', 'models', 'bake', 'showcase']) if (p[k]) f[k] = String(p[k]);
   if (p.uses?.length) f.uses = [...p.uses].map(String);
+  // (each scene's picture, FEAT-9: { [scene file]: its picture's file }, the scenes it holds only)
+  const th = p.thumbnails && typeof p.thumbnails === 'object' ? Object.entries(p.thumbnails).filter(([k, v]) => scenes.includes(k) && typeof v === 'string' && v) : [];
+  if (th.length) f.thumbnails = Object.fromEntries(th);
   return f;
 }
 
@@ -215,9 +218,12 @@ export async function projectOfFolder(files, { folder = null } = {}) {
  * models: a model library JSON (or null), bake: { name, bytes } (or null), thumbnail: { name, data } }.
  * The library goes into library.json (the scene file keeps it too: a scene file alone opens as one).
  */
-export function projectFolderFiles({ project, scene, sceneText, models = null, bake = null, thumbnail = null }) {
+export function projectFolderFiles({ project, scene, sceneText, models = null, bake = null, thumbnail = null, sounds = [], others = [], keepStart = false }) {
   const out = [];
-  const p = { ...project, scenes: [...new Set([scene.name, ...(project.scenes ?? [])])], start: { ...(project.start ?? {}), scene: scene.name } };
+  const scenes = [...new Set([...(keepStart ? project.scenes ?? [] : []), scene.name, ...(project.scenes ?? []), ...others.map(([n]) => n)])];
+  // (the scene saved becomes the start, unless the project keeps its own: a project of several scenes, FEAT-9)
+  const start = keepStart && scenes.includes(project.start?.scene) ? { ...project.start } : { ...(project.start ?? {}), scene: scene.name };
+  const p = { ...project, scenes, start };
   const lib = scene.file.library;
   if (lib && Object.keys(lib).length) {
     p.library = LIBRARY_FILE;
@@ -232,12 +238,171 @@ export function projectFolderFiles({ project, scene, sceneText, models = null, b
     out.push([bake.name, bake.bytes]);
   }
   if (thumbnail?.data) {
-    p.thumbnail = thumbnail.name;
+    // (the start scene's picture is the project's; each scene's in thumbnails, FEAT-9)
+    if (start.scene === scene.name || !p.thumbnail) p.thumbnail = thumbnail.name;
+    p.thumbnails = { ...(project.thumbnails ?? {}), [scene.name]: thumbnail.name };
     out.push([thumbnail.name, thumbnail.data]);
   }
+  // (a clip's imported audio as sound files beside it: soundsToFiles)
+  for (const [name, bytes] of sounds ?? []) out.push([name, bytes]);
+  for (const [name, text] of [...(others ?? [])].reverse()) if (name !== scene.name) out.unshift([name, text]);
   out.unshift([scene.name, sceneText]);
   out.unshift([PROJECT_FILE, projectFileText(p)]);
   return out;
+}
+
+/* ------------------------------------------------------------------ a project's scenes (FEAT-9) */
+
+/** A project's own scene in a scene list (the game menu's, the story's scene field): `@<its id>`, beside the examples' keys. */
+export const PROJECT_SCENE = '@';
+/** A free scene file name in the project for a title: <slug>.scene.json, else <slug>-2.scene.json … */
+export function freeSceneName(project, title) {
+  const have = new Set(project?.scenes ?? []);
+  const base = projectSlug(title || 'scene');
+  for (let k = 1; ; k++) {
+    const n = `${k === 1 ? base : `${base}-${k}`}${SCENE_EXT}`;
+    if (!have.has(n)) return n;
+  }
+}
+/** The project with a scene file added (after the others). → a new project. */
+export function addProjectScene(project, name) {
+  const p = toProjectFile(project);
+  if (!p.scenes.includes(name)) p.scenes.push(name);
+  return p;
+}
+/** The project with a scene file renamed (its start, its picture's entry follow). → a new project. */
+export function renameProjectScene(project, from, to) {
+  const p = toProjectFile(project);
+  if (!p.scenes.includes(from)) throw new Error(`${from} is not a scene of this project`);
+  if (from !== to && p.scenes.includes(to)) throw new Error(`${to} is a scene of this project already`);
+  p.scenes = p.scenes.map((s) => (s === from ? to : s));
+  if (p.start.scene === from) p.start.scene = to;
+  if (p.thumbnails?.[from]) {
+    p.thumbnails[to] = p.thumbnails[from];
+    delete p.thumbnails[from];
+  }
+  return p;
+}
+/** The project without a scene file (not its last; its start moves to the first left). → a new project. */
+export function removeProjectScene(project, name) {
+  const p = toProjectFile(project);
+  if (!p.scenes.includes(name)) return p;
+  if (p.scenes.length < 2) throw new Error('A project keeps one scene at least');
+  p.scenes = p.scenes.filter((s) => s !== name);
+  if (p.start.scene === name) p.start = { ...p.start, scene: p.scenes[0] };
+  if (p.thumbnails?.[name]) delete p.thumbnails[name];
+  return p;
+}
+/**
+ * A project's scenes as a scene list's choices: [[`@<id>`, title]] (titles: { [file]: the scene's name },
+ * else its id); the start first. Null project: none.
+ */
+export function projectSceneChoices(project, titles = {}) {
+  if (!project?.scenes?.length) return [];
+  const list = [project.start?.scene, ...project.scenes.filter((s) => s !== project.start?.scene)].filter(Boolean);
+  return list.map((s) => [`${PROJECT_SCENE}${sceneIdOf(s)}`, titles[s] || sceneIdOf(s)]);
+}
+/** The project's scene file a list's key names (`@<id>`), or null (an example's key). */
+export function projectSceneOfKey(project, key) {
+  if (typeof key !== 'string' || !key.startsWith(PROJECT_SCENE)) return null;
+  const id = key.slice(PROJECT_SCENE.length);
+  return (project?.scenes ?? []).find((s) => sceneIdOf(s) === id) ?? null;
+}
+/** A scene list: the project's own scenes first (when one is open), then the others (the examples'), none twice. */
+export function withProjectScenes(own, others) {
+  const seen = new Set(own.map(([k]) => k));
+  return [...own, ...(others ?? []).filter(([k]) => !seen.has(k))];
+}
+
+/* ------------------------------------------------------------------ a clip's sounds as files (FEAT-9) */
+
+/** The sounds' folder in a project. */
+export const SOUNDS_DIR = 'sounds/';
+const AUDIO_EXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/flac': 'flac', 'audio/opus': 'opus' };
+const EXT_AUDIO = { mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', webm: 'audio/webm', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/opus' };
+
+/** A data URL's bytes: { mime, bytes } (base64 or percent-encoded), or null when it is not one. */
+export function dataUrlBytes(url) {
+  const m = /^data:([^;,]*)((?:;[^;,]*)*),(.*)$/s.exec(String(url ?? ''));
+  if (!m) return null;
+  const mime = (m[1] || 'text/plain').toLowerCase();
+  const raw = /;base64/i.test(m[2]) ? globalThis.atob(m[3]) : decodeURIComponent(m[3]).replace(/[^\x00-\xff]/g, '?');
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return { mime, bytes };
+}
+/** Bytes as a data URL (base64, in chunks: no stack overflow on a large file). */
+export function bytesDataUrl(bytes, mime) {
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += 0x8000) parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+  return `data:${mime};base64,${globalThis.btoa(parts.join(''))}`;
+}
+const soundSlug = (s) => String(s ?? 'sound').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'sound';
+/** Every imported-audio map in a library (a clip's `audio`: { name: data URL or a sound file's path }), walked: fn(map). */
+function eachAudio(v, fn, depth = 0) {
+  if (!v || typeof v !== 'object' || depth > 8) return;
+  if (Array.isArray(v)) return v.forEach((x) => eachAudio(x, fn, depth + 1));
+  for (const [k, x] of Object.entries(v)) {
+    if (k === 'audio' && x && typeof x === 'object' && !Array.isArray(x)) fn(x);
+    else eachAudio(x, fn, depth + 1);
+  }
+}
+/**
+ * A library's imported audio (its clips' data URLs) as sound files beside the project: → { library (a copy:
+ * each data URL replaced by its file's path, sounds/<name>.<ext>), files: [[path, bytes]] } (the same
+ * sound once). An older project's library (data URLs inside) is migrated so on its next save. shared:
+ * the same object for the scenes of one save.
+ */
+export function soundsToFiles(lib, shared = {}) {
+  const library = clone(lib) ?? null;
+  const files = [];
+  // (shared: { byUrl, used } over several scenes saved together: a sound once, no name twice)
+  const byUrl = (shared.byUrl ??= new Map()), used = (shared.used ??= new Set());
+  eachAudio(library, (A) => {
+    for (const [name, v] of Object.entries(A)) {
+      if (typeof v !== 'string' || !v.startsWith('data:')) continue;
+      if (byUrl.has(v)) {
+        A[name] = byUrl.get(v);
+        continue;
+      }
+      const d = dataUrlBytes(v);
+      if (!d) continue;
+      const ext = AUDIO_EXT[d.mime] ?? (d.mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/g, '').slice(0, 5);
+      let path, k = 1;
+      do path = `${SOUNDS_DIR}${soundSlug(name)}${k > 1 ? `-${k}` : ''}.${ext}`, k++;
+      while (used.has(path));
+      used.add(path);
+      byUrl.set(v, path);
+      files.push([path, d.bytes]);
+      A[name] = path;
+    }
+  });
+  return { library, files };
+}
+/**
+ * A library read from a project with its sound files put back as data URLs (what the clips play from):
+ * read(path) → Promise<bytes (Uint8Array | ArrayBuffer) | null>. A path not found is dropped (the clip
+ * keeps its cue, silent). → Promise<the library (a copy)>.
+ */
+export async function soundsFromFiles(lib, read) {
+  const library = clone(lib) ?? null;
+  const jobs = [];
+  eachAudio(library, (A) => {
+    for (const [name, v] of Object.entries(A)) {
+      if (typeof v !== 'string' || v.startsWith('data:')) continue;
+      jobs.push(
+        Promise.resolve(read(v))
+          .catch(() => null)
+          .then((b) => {
+            if (!b) return void delete A[name];
+            const ext = v.split('.').pop().toLowerCase();
+            A[name] = bytesDataUrl(b instanceof Uint8Array ? b : new Uint8Array(b), EXT_AUDIO[ext] ?? `audio/${ext}`);
+          }),
+      );
+    }
+  });
+  await Promise.all(jobs);
+  return library;
 }
 
 /** A project's library file read (library.json): the library ({ agents, groups, … }) or null. */

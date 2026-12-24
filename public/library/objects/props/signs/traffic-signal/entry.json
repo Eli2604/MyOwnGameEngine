@@ -796,5 +796,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.342Z",
- "notes": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle."
+ "notes": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

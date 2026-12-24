@@ -3095,5 +3095,166 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z"
+ "savedAt": "2026-12-23T15:00:00.000Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3,
+ "species": "sheep",
+ "coats": {
+  "sheepWhite": {
+   "label": "Sheep — sheepWhite",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6ccb5",
+      "tip": "#e0d9c9",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.015,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6ccb5",
+      "tip": "#e0d9c9",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6ccb5",
+      "tip": "#e0d9c9",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6ccb5",
+      "tip": "#d6ccb5",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0075,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#c7bda6",
+      "tip": "#e0d9c9",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6ccb5",
+      "tip": "#d6ccb5",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7bda6",
+      "tip": "#e0d9c9",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "sheepBlackFace": {
+   "label": "Sheep — sheepBlackFace",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4c9b0",
+      "tip": "#0e0d0c",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.015,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4c9b0",
+      "tip": "#0e0d0c",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4c9b0",
+      "tip": "#0e0d0c",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4c9b0",
+      "tip": "#d4c9b0",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0075,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#c2b89e",
+      "tip": "#0e0d0c",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4c9b0",
+      "tip": "#d4c9b0",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c2b89e",
+      "tip": "#0e0d0c",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

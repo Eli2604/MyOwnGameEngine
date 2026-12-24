@@ -2796,5 +2796,342 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.431Z",
- "notes": "The working dog the world draws (render/dogs.js), its file its source (FEAT-200): a German shepherd at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every dog’s body (render/partFigures.js): each part once at the unit size, every breed a variant of it (the shepherd, the Malinois, the husky with its curled tail and the grey wolf are this one shape; the Labrador’s drop ears the one part of its own), drawn at its withers × its size; a breed’s coat and fur its look (models/dog.js BREEDS)."
+ "notes": "The working dog the world draws (render/dogs.js), its file its source (FEAT-200): a German shepherd at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every dog’s body (render/partFigures.js): each part once at the unit size, every breed a variant of it (the shepherd, the Malinois, the husky with its curled tail and the grey wolf are this one shape; the Labrador’s drop ears the one part of its own), drawn at its withers × its size; a breed’s coat and fur its look (models/dog.js BREEDS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "dog",
+ "coats": {
+  "shepherd": {
+   "label": "Dog — German shepherd",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.045,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#cead81",
+      "tip": "#504b45",
+      "pattern": "saddle",
+      "patCol": "#504b45"
+     },
+     "leg": {
+      "len": 0.0225,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d3b58c",
+      "tip": "#cead81",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.027,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#cead81",
+      "tip": "#a08869",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.072,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#504b45",
+      "tip": "#87745c",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0113,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#59504b",
+      "tip": "#59504b",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.045,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#504b45",
+      "tip": "#504b45",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.027,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ddc5a2",
+      "tip": "#ddc5a2",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "malinois": {
+   "label": "Dog — Belgian Malinois",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4b586",
+      "tip": "#bc9b6f",
+      "pattern": "tipped",
+      "patCol": "#4b453f"
+     },
+     "leg": {
+      "len": 0.011,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d8bb91",
+      "tip": "#d4b586",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0132,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4b586",
+      "tip": "#c8a97c",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0132,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bc9b6f",
+      "tip": "#c3a477",
+      "pattern": "tipped",
+      "patCol": "#4b453f"
+     },
+     "muzzle": {
+      "len": 0.0055,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#4b453f",
+      "tip": "#4b453f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bc9b6f",
+      "tip": "#bc9b6f",
+      "pattern": "tipped",
+      "patCol": "#4b453f"
+     },
+     "pale": {
+      "len": 0.0132,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#dfc8a6",
+      "tip": "#dfc8a6",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "husky": {
+   "label": "Dog — Siberian husky",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.05,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c4c4c7",
+      "tip": "#99999e",
+      "pattern": "saddle",
+      "patCol": "#99999e"
+     },
+     "leg": {
+      "len": 0.025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d4d4d6",
+      "tip": "#c4c4c7",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c4c4c7",
+      "tip": "#b0b0b4",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.065,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#99999e",
+      "tip": "#a8a8ab",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0125,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f7f7f6",
+      "tip": "#f7f7f6",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.05,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#99999e",
+      "tip": "#99999e",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f6f6f3",
+      "tip": "#f6f6f3",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "wolf": {
+   "label": "Dog — Grey wolf",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.055,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b5ada2",
+      "tip": "#86817c",
+      "pattern": "tipped",
+      "patCol": "#86817c"
+     },
+     "leg": {
+      "len": 0.0275,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c5beb3",
+      "tip": "#b5ada2",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.033,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b5ada2",
+      "tip": "#a09990",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.088,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#86817c",
+      "tip": "#969088",
+      "pattern": "tipped",
+      "patCol": "#86817c"
+     },
+     "muzzle": {
+      "len": 0.0138,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#eae7df",
+      "tip": "#eae7df",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.055,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#86817c",
+      "tip": "#86817c",
+      "pattern": "tipped",
+      "patCol": "#86817c"
+     },
+     "pale": {
+      "len": 0.033,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#e5dfd4",
+      "tip": "#e5dfd4",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "coat",
+   "harness",
+   "blanket"
+  ],
+  "bags": [
+   "pack",
+   "pouches"
+  ]
+ }
 }

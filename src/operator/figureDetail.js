@@ -41,6 +41,7 @@ import { compileRigForces, sampleRigForces } from '../sim/rigForces.js';
 import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
+import { tuned } from '../rig/rigTuning.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -53,6 +54,15 @@ export function humanDetailRig() {
 }
 
 /* ---------------------------------------------------------------- the skin with digit bones (shared per mesh) */
+/**
+ * How far a digit's bones take the hand's skin (human.rig.json tuning, group digitSkin; FEAT-284): a vertex within reach × the
+ * segment's radius + pad wholly, fading to none at fade × radius + pad (the rest to the hand: the knuckles' flesh no longer
+ * torn off at a hard edge); before: how far behind a finger's first joint it begins (no end past its tip: the tip's rounded
+ * end and a bent joint's outer corner were left on the hand bone and stretched back to the grip as the finger curled); apart:
+ * a vertex is a digit's own past this share of its bones (a triangle joining two digits' own is folded: apartDigits); smooth:
+ * passes of the weights over the mesh (smoothDigitSkin).
+ */
+export const DIGIT_SKIN = tuned('human#human', { reach: 1.45, pad: 0.0035, fade: 2.3, before: -0.12, apart: 0.5, smooth: 2 }, { group: 'digitSkin' });
 const FINE = new WeakMap(); // base geometry → { geo (fine skin) | null, hand, foot } per rig
 const BAKED = new WeakMap(); // base geometry → Map(pose key → geometry)
 
@@ -79,6 +89,72 @@ function segDist(p, a, b) {
   const c = Math.max(0, Math.min(1, t));
   return [Math.hypot(p[0] - a[0] - abx * c, p[1] - a[1] - aby * c, p[2] - a[2] - abz * c), t];
 }
+/**
+ * The triangles that join two digits (FEAT-284): the gloved hand's sculpt blends its fingers and the thumb's tip into the
+ * finger it rests on, so the surface runs on between them; posed apart, those triangles stretched into webs (a fist: up
+ * to 9 cm from 1 mm). Each such triangle (its corners mostly two different digits' bones) folded to a point, so the
+ * fingers part (the groups' ranges kept). → a new index, or null when none join.
+ */
+function apartDigits(index, SI, SW, n, H) {
+  if (!index) return null;
+  const digitOf = new Map();
+  for (const list of Object.values(H)) for (const s of list) digitOf.set(s.j, s.id);
+  const own = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    const m = new Map();
+    for (let k = 0; k < 4; k++) {
+      const d = digitOf.get(SI[i * 4 + k]);
+      if (d != null && SW[i * 4 + k] > 0) m.set(d, (m.get(d) ?? 0) + SW[i * 4 + k]);
+    }
+    for (const [d, x] of m) if (x > DIGIT_SKIN.apart) own[i] = d;
+  }
+  const I = index.array;
+  let out = null;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = own[I[t]], b = own[I[t + 1]], c = own[I[t + 2]];
+    if ((a && b && a !== b) || (a && c && a !== c) || (b && c && b !== c)) {
+      out ??= I.slice();
+      out[t + 1] = out[t + 2] = out[t];
+    }
+  }
+  return out ? new THREE.BufferAttribute(out, 1) : null;
+}
+/**
+ * The digits' weights smoothed over the mesh (FEAT-284): passes of each hand vertex's weights halfway to its neighbours'
+ * mean (along the index's edges, a folded triangle none), so a knuckle's crease is not one edge from all hand to all
+ * finger (a fist stretched such an edge 2.4 mm → 2.2 cm). Only vertices on a digit's bones or next to one change.
+ */
+function smoothDigitSkin(index, SI, SW, n, H, passes) {
+  if (!index || !(passes > 0)) return;
+  const dig = new Set();
+  for (const list of Object.values(H)) for (const s of list) dig.add(s.j);
+  const I = index.array, nb = Array.from({ length: n }, () => null);
+  const on = new Uint8Array(n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > 0 && dig.has(SI[i * 4 + k])) on[i] = 1;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (a === b || b === c || a === c || !(on[a] || on[b] || on[c])) continue;
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) ((nb[p] ??= new Set()).add(q), (nb[q] ??= new Set()).add(p));
+  }
+  const list = [];
+  for (let i = 0; i < n; i++) if (nb[i]) list.push(i);
+  for (let pass = 0; pass < passes; pass++) {
+    const next = list.map((i) => {
+      const m = new Map();
+      const add = (v, k) => {
+        for (let j = 0; j < 4; j++) if (SW[v * 4 + j] > 0) m.set(SI[v * 4 + j], (m.get(SI[v * 4 + j]) ?? 0) + SW[v * 4 + j] * k);
+      };
+      add(i, 0.5);
+      for (const v of nb[i]) add(v, 0.5 / nb[i].size);
+      const top = [...m].filter((e) => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const s = top.reduce((a, e) => a + e[1], 0) || 1;
+      return top.map(([b, x]) => [b, x / s]);
+    });
+    list.forEach((i, j) => {
+      for (let k = 0; k < 4; k++) (SI[i * 4 + k] = next[j][k]?.[0] ?? 0), (SW[i * 4 + k] = next[j][k]?.[1] ?? 0);
+    });
+  }
+}
 /** A geometry's skin with the digit bones (its hands' vertices on the fingers' joints, its feet's toes on the ball's). null: none of it moves. */
 function fineSkin(g, S) {
   const per = FINE.get(g) ?? new Map();
@@ -101,16 +177,19 @@ function fineSkin(g, S) {
       if (x <= 0) continue;
       const hs = H[b], ts = T[b];
       if (hs) {
+        const DS = DIGIT_SKIN;
         let best = null, bd = Infinity, bt = 0;
         for (const s of hs) {
           const [d, t] = segDist(_p, s.a, s.b);
-          if (t < -0.12 || t > 1.2) continue;
+          if (s.k === 0 && t < DS.before) continue;
           const e = d - s.r;
-          if (e < bd && d < s.r * 1.45 + 0.0035) (bd = e), (best = s), (bt = t);
+          if (e < bd && d < s.r * DS.fade + DS.pad) (bd = e), (best = s), (bt = t);
         }
         if (best) {
-          const sh = best.k === 0 ? sm01((bt + 0.12) / 0.32) : 0.5 + 0.5 * sm01(bt / 0.25);
-          w.push([best.j, x * sh], [best.prev, x * (1 - sh)]);
+          const sh = best.k === 0 ? sm01((bt - DS.before) / 0.32) : 0.5 + 0.5 * sm01(bt / 0.25);
+          // (wholly the digit's within reach, fading to the hand's out to fade)
+          const r0 = best.r * DS.reach + DS.pad, r1 = best.r * DS.fade + DS.pad, on = 1 - sm01((bd + best.r - r0) / Math.max(1e-6, r1 - r0));
+          w.push([best.j, x * sh * on], [best.prev, x * (1 - sh) * on], [b, x * (1 - on)]);
           moved = hand = true;
           continue;
         }
@@ -137,11 +216,13 @@ function fineSkin(g, S) {
   }
   let out = null;
   if (changed) {
+    const idx = apartDigits(g.index, SI, SW, n, H);
+    smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth);
     const f = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(A)) f.setAttribute(k, a);
     f.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     f.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
-    f.setIndex(g.index);
+    f.setIndex(idx ?? g.index);
     for (const gr of g.groups) f.addGroup(gr.start, gr.count, gr.materialIndex);
     f.boundingSphere = g.boundingSphere;
     f.userData = g.userData;
@@ -503,7 +584,8 @@ function bakeWhole(e, S, poses, key) {
   for (const [key2, a] of Object.entries(g.attributes)) out.setAttribute(key2, a);
   out.setAttribute('position', new THREE.BufferAttribute(P, 3));
   if (Nm) out.setAttribute('normal', new THREE.BufferAttribute(Nm, 3));
-  out.setIndex(g.index);
+  // (the fine skin's index: the triangles joining two digits folded, apartDigits)
+  out.setIndex(F.geo.index);
   for (const gr of g.groups) out.addGroup(gr.start, gr.count, gr.materialIndex);
   out.boundingSphere = g.boundingSphere;
   out.userData = g.userData;

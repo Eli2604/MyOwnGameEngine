@@ -114,6 +114,48 @@ only. The scene builds it after its other objects (models/voxelizer.js: they sta
 ground stripped first by the same rule that sampled it, and before the vegetation its areas and brushes planted.
 Between nodes (built at another voxel size) the heights are bilinear.
 
+## The land to the horizon
+
+FEAT-335 (the AAA roadmap's [A11](../../plans/history/AAA-plan.md)). Round a scene's box the land goes on to the haze
+as a ring of terrain (render/farLand.js `farLand`, drawn by render/view.js `layGround` with the edge ground's
+material, render/edgeGround.js `edgeMaterial`, fading to the fog's colour): it was a flat plane at one level.
+
+- **Its heights**: the ground's top at every column round the box's edge, read through what stands on it (a tree's
+  trunk, a wall: only the stuffs listed in `farLand.ground`), as one loop (`edgeLoop`); the ring's first row lies on
+  the edge at those heights (2 cm under: no step, no gap), holds them for `hold` m, then eases to the loop smoothed
+  over `smooth` m, and the land's relief grows in over `grow` m: two noises whose height is the world's own relief
+  (`worldRelief`: the standard deviation of its ground's tops, × `amp`, between `ampMin` and `ampMax` m). A flat
+  pasture stays a gently rolling field; a hilly place rolls on as hills. Never over the box's top (eased in under it
+  over `knee` m: a hill rounds off, not a flat cut).
+- **Where it is**: every point of it is outside the box or on its edge (rounded corners, arcs of `corner` points); it
+  never covers the place you play in. It reaches `reach` × the box's diagonal (at least `minReach` m), the same at
+  every tier.
+- **No pop**: built once with the world, no level of detail switched while you move; a tier switch lays it again at
+  that tier's density (`rows` out, `side` points along a side), never further or nearer. ultra 8 640 triangles,
+  high 5 184, medium 2 664, low 1 296, lowest 576 (`farLandCost`; budgets in horizon.json).
+- The trees a scene plants past its edge (`view.edgeTrees`, render/edgeTrees.js) stand on its heights
+  (`heightAt`). A scene with no ground along its edge keeps the flat ring (`edgeRing`); a coast keeps its shore's
+  skirt (`shoreSkirt`) and the ocean.
+
+Numbers: src/files/rules/horizon.json `farLand`. test/horizon.test.js: the ring continues the edge without a step
+and stays under the world's top; it never covers the box; its costs per tier under the budgets.
+
+### Ground layers where they meet
+
+Where two ground materials meet on the smooth surface, a triangle's corners' layers are blended by their height maps
+(render/pbr.js `pbrHB`; render/groundBlend.js `heightBlendWeights` is its twin): a corner's weight^4 ×
+2^(16 × (its layer's height there + the layer's bias)). The higher wins over a narrow band instead of a fade from
+corner to corner: sand (bias −0.2) settles in the cracks of cobbles and rubble and shows on them only where they are
+low, grass (+0.18) stands over earth, moss and leaf litter over soil. The height maps are the material library's
+(the scanned sets' own, assets/textures `nh.jpg`; the procedural layers' baked height). Biases and the sharpness:
+horizon.json `heightBlend`. See [world-surface.md](../rendering/world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs).
+
+### Paths and paving: parallax
+
+The layers of paths and paving (paving, cobbles, gravel: horizon.json `pom.layers`) get parallax occlusion on what
+faces up on high (10 steps) and ultra (16), none below (`pom.steps`): the joints sink, the stones stand
+(render/pbr.js `pbrPom`). See [world-surface.md](../rendering/world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs).
+
 ## The forest floor
 
 Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's Plant brush;
@@ -234,16 +276,32 @@ Tests: test/treeDetail.test.js. Phase:
 - **Its height**: a vegetation setting's trees grow with their `treeAge` towards their kind's full height
   (models/treeKinds.js `GROWTH` / `grownSize`: an oak 25 m, a spruce or beech 35 m, a kapok 45 m, a jungle giant
   50 m); a `tree`'s own `height` goes to 60 m (it stopped at 16 m), its crown radius to 20 m, its trunk's to 2.5 m.
-  The one real limit is the world's top: a crown past it is cut there (and anchored, `anchorCutTrees`). So that
-  it is not, the world is built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
-  tallest tree's top (its foot: its numeric `y`, or for `'auto'` the terrains' surface under it; a ground
+  The world's top is the limit of what of a tree is simulated. So that as much of it as can be is, the world is
+  built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
+  tallest tree's top (its foot: its numeric `y`, or for `'auto'` the terrains' surface under it; the trees inside
+  composite objects too, by their records in the world, under a parent put down `'auto'` on the ground under it; a ground
   built in code, or taken over from one, not counted: the taken-over world stays the generator's voxel for voxel) and `pad` 1 m
   over it, at most to `maxTop` 64 m and `maxAdd` 2.5 M voxels more than the scene asked for (each voxel, air
   too, is ~95 bytes of the world's fields: ~240 MB). The scene's own `world.size` is left as it is (the built
   world's `size` is the taller one); `world.treeRoom` says `{ asked, top, need, cut }` (`cut`: a tree still past
-  the top: raise the scene's height). `"fitTrees": false` in a scene's `world` keeps its size.
+  the top). `"fitTrees": false` in a scene's `world` keeps its size.
+- **Past the world's top** (FEAT-295; the pasture's wood, planes and birches to 21 m in a world of 12 m raised to 16.25
+  by the budget, every crown cut flat at one height: "the terrain procedural generated ones seem to be capped in height
+  still"): a crown past the top is drawn there, not cut. models/voxelizer.js `overTop`: the voxels a tree's leaf
+  primitives would fill above the top (their test and fill share as below it) kept on its record, `world.trees[].over`
+  (`[x, y, z, …]` voxel places, `y ≥ ny`; `overMat`, `overColor`); its wood there is drawn from its skeleton as
+  before (its voxels at the top anchored, `anchorCutTrees`). render/treeOver.js `overLeaves`: each tied to a voxel
+  of its crown (its column's highest leaf, or the nearest column's within 4, else its highest leaf; a crown wholly past
+  the top: its highest wood), whose state it takes: it burns, chars and falls with it; render/trees.js draws a leaf card
+  set at each, shuffled in with the others (far off the crown thins evenly), its season's colour by its own key. A
+  Terrain-mode stroke moves them with the tree (models/treeFoot.js). Rather this than raising every scene's world (a
+  voxel of air is ~95 bytes).
 - **Its foot** (`y: 'auto'`, models/voxelizer.js `placeObject`): the first ground under the sky in its trunk's
-  column, past other trees' voxels and water, down to the world's ground layer (y 0). (That layer was not looked at:
+  column, past other trees' voxels and water, down to the world's ground layer (y 0); a tree: the lowest of the
+  columns its trunk covers (its `trunkRadius`; models/treeFoot.js `footGround`), at most `TREE_FOOT.maxSink`
+  0.75 m under its middle's (at a cliff's edge it does not drop down the cliff), so that on a slope its downhill side
+  stands on the ground (it stood a voxel or two up); a stroke sets it down by the same (`groundUnder(…, r)`,
+  `world.trees[].footR`). (That layer was not looked at:
   a tree under another's crown on a scene's flat ground found only the crown and stood on its underside, metres up:
   the wildlife scene's copse.)
 - **The ground changed under it** (a Terrain-mode stroke laid in part, models/terrainRebuild.js `regroundTerrain`;
@@ -254,18 +312,84 @@ Tests: test/treeDetail.test.js. Phase:
   drawn again (`view.trees.setWorld`) only when one moved. In the running world a tree whose ground is blasted or
   dug away lets go and falls (sim/simulation.js `checkSupport`). Nothing is looked at while nothing changes.
 
-Tests: test/treeFoot.test.js (FEAT-217).
+Tests: test/treeFoot.test.js (FEAT-217), test/treeHeights.test.js (FEAT-295: the scattered trees in their species'
+ranges, a crown past the top drawn to its full height, composite trees counted, a trunk on a steep slope).
+
+## Grass clumps, crowns from their branch graphs, far trees as impostors
+
+AAA roadmap A9 ([FEAT-333](../../plans/PLAN.md#feat-333), WP-CROWNS). The numbers: src/files/rules/crowns.json.
+
+- **Grass clumps** (render/crowns.js `grassClump`; render/trees.js `buildGrass`): the ground is cut in cells
+  `clumpCell` (0.8 m) across; each is one clump whose tufts share a height (× 0.7–1.3), a lean (up to 0.32 rad, its
+  way) and a colour against the ground's (value 0.84–1.12, yellower by up to 0.16, ± 0.04 bluer), each tuft varied
+  by `tuftJitter` about them. The ground's moisture (the grass voxel's `moist`, the terrain's dry < 0.15, green
+  > 0.6) dries a clump towards straw (`dry.colour`, up to `dry.share`) and shortens it (× `dry.height`); the season
+  it is built in sets its height and adds yellow. By tier (`grass.tiers`): the blades in one tuft (ultra 16, high
+  14, medium 12 as before, low 8, lowest 6; 4 triangles a blade, one tuft a grass voxel) and the variety (× the
+  ranges; 1, 1, 1, 0.7, 0.5). The tier is set by render/view.js setQuality (`setCrownTier`) and taken when the grass
+  is built.
+- **Crowns from the branch graph** (render/crowns.js `twigsOf`, `nearestTwig`, `placeOnTwig`; render/trees.js
+  `build`): a tree's leaf cards stay tied to its leaf voxels (they burn, fall and turn with them), but each stands on
+  the twig nearest its voxel (a twig: a branch of its skeleton that carries no other, or thinner than `twigRadius`;
+  not the trunk or dead wood): `cluster` of the way out from the twig towards the voxel, at most `reach` m from it,
+  slid along it by up to `along` m. So a crown is clusters along its branches with sky between them and a ragged
+  edge, not the round fill of its leaf balls. Each kind's numbers over the default (`crowns.kinds`): `leafSize` (×
+  the card), `density` (× the cards a voxel), `cluster`, `reach`, `along`, `value` (a card's brightness range) and
+  `warm` (± red against blue: its hue range; `cardTint`). Palms, bananas, ferns and bamboo keep their cards on their
+  voxels (`cluster` 1: their fronds' and sprays' voxels already lie along them); willows and shrubs nearly so.
+- **The leaf pictures**: the families' procedural canvases (render/trees.js `leafTexture`), as before: no scan came
+  in (decision A9: CC0 scans or procedural; a scan would come through scripts/fetch-textures.mjs from Poly Haven or
+  ambientCG, its licence in assets/textures/manifest.json, which scripts/credits.mjs lists).
+- **Octahedral impostors** (render/impostors.js; after Ryan Brucks's *Octahedral Impostors*, 2018): each kind of
+  `impostor.kinds` (oak, birch, maple, plane, beech, poplar, willow, apple, pine, spruce, fir, larch) in three age
+  classes (by its height against its kind's full height, models/treeKinds.js GROWTH: young ≤ 0.45, grown ≤ 0.8,
+  old) is baked from its near rung into one atlas of 12 × 12 views over the upper hemisphere (hemi-octahedral,
+  128 px a view): `node scripts/bakeImpostors.mjs` opens tools/impostorBake.html in a headless browser (as
+  scripts/objectThumbs.mjs does), grows the tree in a world of its own, draws it with render/trees.js lit by an even
+  white (its albedo) and writes assets/impostors/<kind>-<age>.webp and manifest.json (`--dry` lists them). Past the
+  tier's distance (`impostor.tiers`: ultra 260, high 190, medium 130, low 85, lowest 55 m, as it counts on the
+  screen; back a tenth nearer) a tree of a baked kind at least `minHeight` 4 m tall is one quad facing the camera
+  (`ImpostorField`: one instanced draw an atlas), its picture the three frames nearest the view blended
+  (`impostorFrames`), turned by a yaw of its own; its batch draws none of its bark and cards (`TreeBatch.pack`). The
+  impostor's material is the material library's `foliage` (`matUnique`) with the atlas laid on by a shader patch
+  (`impostor`). A kind with no atlas (before the bake) keeps its cards however far, as before.
+- **What a forest costs** (render/forestCost.js `forestCost`): its trees' triangles and draws at a tier from a
+  camera, estimated from the scene's tree objects (each grown as the voxelizer grows it: its skeleton's segments,
+  its leaf primitives' volume in voxels × its kind's cards), with the shadow pass and the impostors; not culled by
+  the view (an upper bound). Pasture from the bench's camera (`budget`, test/crowns.test.js):
+
+  | Tier | Draws | Triangles | Trees on impostors | Budget |
+  |---|---|---|---|---|
+  | ultra | 32 | 1.34 M | 0 | 48 / 1.7 M |
+  | high | 32 | 0.88 M | 0 | 48 / 1.15 M |
+  | medium | 32 | 0.63 M | 0 | 48 / 0.8 M |
+  | low | 21 | 0.25 M (0.30 M without) | 10 of 90 | 32 / 0.28 M |
+  | lowest | 14 | 0.05 M (0.30 M without) | 45 of 90 | 32 / 0.12 M |
+
+Tests: test/crowns.test.js.
 
 ## Limits
 
+- **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the impostors not baked yet (they need a
+  browser: `node scripts/bakeImpostors.mjs`). A tier change reaches the grass when the place is next built. The fine
+  blades close by (render/grassFur.js) and the ground cover's tufts (render/groundCover.js) are not varied by clump.
+  The impostors cast no shadow of their own (the depth pass would draw the plain quad) and are lit with one normal
+  (towards the camera, tilted up), not their baked normals; one tree's shape (seed 1) stands for every tree of its
+  kind and age class (turned by its own yaw). The leaf pictures are procedural (no CC0 leaf scan yet).
 - **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
   flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the voxels'); no dew on the mushrooms and
   flowers themselves; the shade is the crowns' at the start (a crown burnt away does not move the mushrooms); webs are
   not rebuilt by their spiders after tearing; the scenery seen from afar (render/scenery.js) leaves the ground cover
   out; the great forest's webs and wildflowers have only been checked in node, not seen in the browser.
+- **The land to the horizon** (FEAT-335): its relief is two noises scaled by the world's own, not the world's
+  generator run on past the box (a terrain's areas end at its edge); no trees on it unless the scene plants edge trees
+  (far trees as impostors: WP-CROWNS, A9); no water on it (a lake at the edge is filled in as land); checked in node
+  only, not yet seen in a browser.
 - **Trees close up**: `?treeDetail=0` did not take together with `?project=…` in the one load that tried it.
 - **A tree's height and its foot**: the world raised for its trees within its budget only (a 400 × 400 m world at
-  0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.5 m): past that the crowns are cut at the top as before (`world.treeRoom.cut`); a tree inside a
-  composite object is not counted. A tree stands on what its trunk's middle column finds (on a steep slope its
-  downhill side is a voxel or two above the ground); on tall grass voxels it may stand on the grass. A tree put down at a
-  numeric `y` stays there when the ground under it changes. Checked in node only (FEAT-217).
+  0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.25 m): past that the
+  crown is drawn, not simulated (FEAT-295): its leaves there do not burn on their own, catch no rain or snow of their
+  own, are not shaken by a blast's voxels, and cast a shadow only where the sun's shadow map reaches; its wood there is
+  the skeleton's bark only. Trees on a ground built in code (or taken over from one) are not counted by `treeRoom`
+  (drawn past the top all the same). On tall grass voxels a tree may stand on the grass. A tree put down at a numeric
+  `y` stays there when the ground under it changes. Checked in node only (FEAT-217, FEAT-295).

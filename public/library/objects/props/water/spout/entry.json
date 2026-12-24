@@ -256,5 +256,7 @@
     "note": "where the water leaves it (models/waterWorks.js spout pass)"
    }
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
 }

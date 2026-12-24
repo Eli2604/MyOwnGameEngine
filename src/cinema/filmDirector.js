@@ -38,6 +38,7 @@ import { lookOf } from './filmLook.js';
 import { stepBeat, isSpot, spotPoint } from './filmScript.js';
 import { carryFrigate, getUnderWay } from '../vehicles/ship/frigateWorld.js';
 import { carToWorld } from '../sim/carPhysics.js';
+import { leaveCar } from '../sim/cars.js';
 import { shoot } from '../sim/wounds.js';
 import { startMelee, resolveMelee, applyMelee, MELEE } from '../ai/melee.js';
 import { stepOnBoard } from '../sim/boards.js';
@@ -47,12 +48,24 @@ import { worldCursor } from '../sim/events.js';
 import { mulberry32 } from '../sim/rng.js';
 import { groundAt } from '../sim/ground.js';
 import { passDrag } from '../sim/passThrough.js';
+import { giveWay, muzzleBlocked, AIM_LOWERED } from '../ai/giveWay.js';
+import { seatNear } from '../sim/acts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const hdist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Put to sit (these clips), he sits on the free chair within SIT_REACH m of where he is put (sim/acts.js seatNear). */
+export const SITTING = { deskSit: 1, sitChair: 1 };
+export const SIT_REACH = 1.0;
+/** Up off the chair he sits on (he goes on standing where he is told). */
+function unseat(e) {
+  if (!e?.seated) return;
+  e.seated.by = null;
+  e.seated.at = null;
+  e.seated = null;
+}
 
 /** The camera model's parameters with every default (models/camera.js), for a shot's own. */
 export function cameraDefaults() {
@@ -162,7 +175,7 @@ export class FilmDirector {
   ours() {
     const N = this.ships?.ours?.nation;
     if (!N) return null;
-    if (this._ours && this.whereShip(this._ours)) return this._ours;
+    if (this._ours && this.whereShip(this._ours) != null) return this._ours;
     for (const pl of [this.stage.current(), ...(this.places ?? [])]) {
       const F = this.stage.sim(pl, pl === this.stage.current())?.world.frigates?.find((f) => f.nation === N);
       if (F) return (this._ours = F);
@@ -175,9 +188,9 @@ export class FilmDirector {
     if (!P) return null;
     return this.stage.sim(P.place, false)?.world.frigates?.find((f) => f.nation === P.nation) ?? null;
   }
-  /** The place whose world a ship is in. */
+  /** The place whose world a ship is in (a film of one place, no places of its own: the running one's). */
   whereShip(F) {
-    for (const pl of this.places ?? []) if (this.stage.sim(pl, false)?.world.frigates?.includes(F)) return pl;
+    for (const pl of this.places ?? [this.stage.current()]) if (this.stage.sim(pl, false)?.world.frigates?.includes(F)) return pl;
     return null;
   }
   /** The place that plays the beat made the running one: the film's ship carried across the world to it, its made cast with it. */
@@ -325,6 +338,20 @@ export class FilmDirector {
       return c;
     }
     const e = c.e;
+    // (put: he is there now; getting into or out of a car he was in the middle of is over, out of it: a jump)
+    if (e.alighting || e.boarding) {
+      const car = (e.alighting ?? e.boarding).car;
+      if (car?.seats?.some((s) => s.who === e)) leaveCar(car, e);
+      for (const s of car?.seats ?? []) if (s.coming === e) s.coming = null;
+      e.alighting = e.boarding = null;
+      e.inCar = null;
+      e.aboard = null;
+    }
+    // (and put out of a car's seat he was in)
+    if (e.inCar && !e.inCar.bk) {
+      if (e.inCar.seats?.some((s) => s.who === e)) leaveCar(e.inCar, e);
+      e.inCar = null;
+    }
     c.path = [];
     c.delay = 0;
     c.anim = anim;
@@ -335,6 +362,18 @@ export class FilmDirector {
     e.speed = 0;
     e.anim = anim;
     e.vel = [0, 0, 0];
+    // (off the chair he sat on; put to sit, on the free chair by where he is put, facing its way: not in the
+    // desk in front of it, FEAT-242 12)
+    unseat(e);
+    const seat = SITTING[anim] ? seatNear(this.w, e.p, SIT_REACH) : null;
+    if (seat) {
+      seat.by = e;
+      seat.at = seat.p.slice();
+      e.seated = seat;
+      e.p = [seat.p[0], seat.p[1] - 0.47, seat.p[2]];
+      e.yaw = Math.atan2(seat.facing[0], seat.facing[2]);
+      c.face = null;
+    }
     this.facePoint(c);
     return c;
   }
@@ -350,6 +389,7 @@ export class FilmDirector {
       return c;
     }
     c.path = pts.map((q) => (q.f ? this.toW(q) : q.slice()));
+    if (c.path.length) unseat(c.e); // (up off his chair to go)
     c.speed = speed ?? 1.4;
     c.after = { anim, face };
     c.delay = delay;
@@ -367,7 +407,7 @@ export class FilmDirector {
   }
   /** Is a world system moving him now (a rope, an act, a throw, a seat, dead)? Then the film leaves him be. */
   busy(e) {
-    return !!(e.dead || e.rope || e.act || e.thrown || e.aboard != null || e.inCar || (e.animUntil ?? 0) > (this.w.time ?? 0) && e.meleeAt != null);
+    return !!(e.dead || e.rope || e.act || e.thrown || e.aboard != null || e.inCar || e.alighting || e.boarding || (e.animUntil ?? 0) > (this.w.time ?? 0) && e.meleeAt != null);
   }
   /** Is he in a car's seat (sim/cars.js placeAboard has him)? */
   seated(e) {
@@ -377,7 +417,7 @@ export class FilmDirector {
     if (c.made) return this.placeMade(c, dt);
     const e = c.e;
     if (e.dead) return;
-    if (e.rope || e.act || e.thrown || e.aboard != null || e.inCar || this.seated(e)) return;
+    if (e.rope || e.act || e.thrown || e.aboard != null || e.inCar || e.alighting || e.boarding || this.seated(e)) return; // (getting out of a car: sim/occupants.js has him)
     if (this.magic) {
       // (a zone of magic has him: afloat, pinned; held by telekinesis)
       if (e.tkHeld || e.zoneFloat || e.pinned) return;
@@ -408,7 +448,14 @@ export class FilmDirector {
           c.anim = c.after?.anim ?? 'idle';
           c.face = c.after?.face ?? null;
         }
-      } else e.p = add(e.p, d.map((v) => (v / L) * step));
+      } else {
+        // (the people in his way: round them, not through them; ai/giveWay.js)
+        const hl = Math.hypot(d[0], d[2]);
+        const u = hl > 1e-3 ? giveWay(e, [d[0] / hl, d[2] / hl], this.w.enemies ?? [], hl, (v) => this.clearAt(e.p[0] + v[0] * 0.3, e.p[1], e.p[2] + v[1] * 0.3), c.speed) : null;
+        const k = step * (u?.slow ?? 1);
+        if (u) e.p = add(e.p, [u[0] * k * (hl / L), (d[1] / L) * k, u[1] * k * (hl / L)]);
+        else e.p = add(e.p, d.map((v) => (v / L) * step));
+      }
       moving = L > 1e-3;
       if (moving && Math.hypot(d[0], d[2]) > 0.05) e.yaw = Math.atan2(d[0], d[2]);
       // (on a wooden floor his steps may make it creak: sim/boards.js)
@@ -428,6 +475,19 @@ export class FilmDirector {
       e.anim = c.anim;
       this.facePoint(c);
     }
+    // (aiming where he stands with a wall closer than his rifle reaches: he holds it lowered, not through the wall)
+    const low = !moving && AIM_LOWERED[e.anim];
+    if (low && muzzleBlocked(this.w, e.p, e.yaw, /crouch|kneel/i.test(e.anim))) e.anim = low;
+  }
+  /** Is there room for him to step at x, z (nothing solid at his knee and his chest)? */
+  clearAt(x, y, z) {
+    const w = this.w;
+    if (!w?.mat || !w.voxelAt) return true;
+    for (const dy of [0.5, 1.3]) {
+      const i = w.voxelAt(x, y + dy, z);
+      if (i >= 0 && w.mat[i]) return false;
+    }
+    return true;
   }
   /** A made person stepped along his way (in the frame of the point he walks to: aboard, her deck carries him). */
   placeMade(c, dt) {

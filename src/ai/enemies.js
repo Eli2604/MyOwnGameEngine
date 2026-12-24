@@ -1,6 +1,6 @@
 import { passable, plantCost } from '../sim/undergrowth.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
-import { findTrail, followTrail } from '../sim/trails.js';
+import { findSigns, followSigns, readable, hasSigns } from '../sim/tracking.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'bubbles']);
@@ -28,6 +28,7 @@ import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
 import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
+import { tipPace } from '../sim/darts.js';
 import { shieldAbsorb } from './bookMagic.js';
 
 /**
@@ -459,18 +460,19 @@ export class EnemyAI {
       // bubbles boiling up on the water: someone under it (PLAN3 EO)
       e.bubbleShot = null;
       if (!seesPlayer && (w.bubblePatches?.length || e.bubbleWatch) && !['lure', 'retreat', 'flee'].includes(e.state)) this.watchWater(e, head, dt);
-      // a fresh trail in the grass under his feet, not his own side's (sim/trails.js): he follows it to see who made it
-      if (!e.guard && w.trails?.active.size && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && w.time >= (e.trailT ?? 0)) {
+      // a fresh trail under his feet, not his own side's: he follows it to see who made it (the tracking core, FEAT-338:
+      // sim/tracking.js; what he reads, his skill tree's Tracking; a man without a tree the trodden grass, sim/trails.js)
+      if (!e.guard && w.time >= (e.trailT ?? 0) && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && hasSigns(w) && readable(e).length) {
         e.trailT = w.time + 1.5;
         const ignore = (s) => s == null || s === e || (typeof s === 'object' && !hostile(sideOf(e), sideOf(s)));
-        const t = findTrail(w, e.p, 2, { ignore });
+        const t = findSigns(this.sim, e, e.p, { r: 2, ignore });
         if (t) {
-          const f = followTrail(w, t.p, { ignore, reach: 30 });
+          const f = followSigns(this.sim, e, t.p, { ignore, reach: 30 });
           e.state = 'investigate';
           e.goal = (f?.p ?? t.p).slice();
           e.goal[1] = e.p[1];
           e.repath = 0;
-          w.events.push({ type: 'trailFound', pos: t.p.slice(), age: t.age, time: w.time, name: 'enemy' });
+          w.events.push({ type: 'trailFound', pos: t.p.slice(), age: t.age, time: w.time, name: 'enemy', source: t.source ?? 'trail' });
         }
       }
       for (const n of e.guard ? [] : noises) { // a guard team hears as a squad (ai/squad.js)
@@ -748,7 +750,8 @@ export class EnemyAI {
       if (e.state !== 'patrol' || e.moving) e.holdStance = null;
       const running = e.state === 'flee' || e.state === 'retreat' || (e.state === 'investigate' && e.urgent);
       // (his load: ai/loadout.js, with a loadout from the scene)
-      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1));
+      // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)
+      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1) * (e.tips ? tipPace(e, w.time) : 1));
       this.closeBehind(e);
       const tr = (e.trail ??= []);
       const last = tr[tr.length - 1];

@@ -252,5 +252,7 @@
   }
  ],
  "savedAt": "2026-12-17T18:44:16.719Z",
- "notes": "A steel strut of the solar park’s rack (models/solarPark.js), its file its source (FEAT-200): a 1 m length of tube, 4 cm in radius. render/campPower.js ParkDrawing makes the rack of it: each rail and post this strut stretched between its ends (the park’s layout), the rack one merged draw."
+ "notes": "A steel strut of the solar park’s rack (models/solarPark.js), its file its source (FEAT-200): a 1 m length of tube, 4 cm in radius. render/campPower.js ParkDrawing makes the rack of it: each rail and post this strut stretched between its ends (the park’s layout), the rack one merged draw.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

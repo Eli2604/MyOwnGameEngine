@@ -2305,5 +2305,7 @@
   }
  ],
  "notes": "A carved wooden ritual mask over the whole face (FACEGEAR ritual): the Mask @headFrame (its uv across the face: the kit paints the wood, its stripes and dark holes) and two bone Horns. It hides his face and narrows his view.",
- "savedAt": "2026-12-23T18:03:02.366Z"
+ "savedAt": "2026-12-23T18:03:02.366Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
 }

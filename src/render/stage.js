@@ -8,6 +8,7 @@ import { installAsyncCompile } from './asyncCompile.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
+import { stageSkinSSS } from './skinSSS.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
@@ -75,7 +76,9 @@ class EditorStage {
     r.shadowMap.type = THREE.PCFShadowMap;
     // (the textured library's looks: the baked layers are the world renderer's, which this context cannot read; every
     // render/pbr.js material it draws, whoever made it, drawn with the stage's copies, read back as asked for: PLAN3 HL)
-    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.renderer ?? null);
+    // (the world's PBR layers are read back from the renderer that bakes them: the view's own, or on the WebGPU path its
+    // hidden WebGL2 baker, render/view.js pbrRenderer; FEAT-332)
+    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.pbrRenderer ?? globalThis.window?.fire?.view?.renderer ?? null);
     this.views = new Set();
     this.drawn = 0;
     this.thumbs = 0;
@@ -134,6 +137,18 @@ class EditorStage {
     return (this.env = rt.texture);
   }
 
+  /**
+   * The studio's environment replaced by another (the look bench's HDRI studio: ui/lookBench.js, AAA A0; a prefiltered
+   * texture), or the sky's again (null). intensity: its strength; lights: the key, the fill and the rim scaled by it.
+   */
+  useEnvironment(tex, { intensity = STUDIO.env, lights = 1 } = {}) {
+    this.envOverride = tex ? { tex, intensity } : null;
+    const k = tex ? lights : 1;
+    this.key.intensity = STUDIO.key.intensity * k;
+    this.fill.intensity = STUDIO.fill.intensity * k;
+    this.rim.intensity = STUDIO.rim.intensity * k;
+  }
+
   /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir }. */
   view(opts = {}) {
     const v = new StageView(this, opts);
@@ -147,8 +162,8 @@ class EditorStage {
     // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
     this.studio.visible = true;
     if (v.env !== false) {
-      scene.environment = this.environment();
-      scene.environmentIntensity = STUDIO.env;
+      scene.environment = this.envOverride?.tex ?? this.environment();
+      scene.environmentIntensity = this.envOverride?.intensity ?? STUDIO.env;
     }
     const sh = v.shadow ?? {};
     const at = typeof sh.at === 'function' ? sh.at() : sh.at;
@@ -239,7 +254,8 @@ class EditorStage {
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
-    r.render(scene, camera);
+    // (FEAT-341, AAA A6: the skin's separable SSS on high and ultra by the tier, render/skinSSS.js; else drawn as before)
+    if (!(v.sss !== false && camera.isPerspectiveCamera && stageSkinSSS(this).draw(r, scene, camera, w, h))) r.render(scene, camera);
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
@@ -256,7 +272,8 @@ class EditorStage {
 
   /**
    * A picture of object (a data URL), from a three-quarter view, on the panels' grey: queued, one a
-   * frame (the library's grid asks for many). opts: { size, background, type, quality }.
+   * frame (the library's grid asks for many). opts: { size, width, height, background, type, quality,
+   * frame(box, aspect) → { position, target, radius, fov, near, far } (the camera's place: editor/objectThumb.js) }.
    */
   thumb(object, opts = {}) {
     return new Promise((resolve, reject) => {
@@ -294,13 +311,25 @@ class EditorStage {
     this.tScene ??= new THREE.Scene();
     const scene = this.tScene;
     scene.background = new THREE.Color(T.background);
-    this.tv.setSize(T.size, T.size);
+    const W = Math.round(T.width ?? T.size), H = Math.round(T.height ?? T.size);
+    this.tv.setSize(W, H);
     const parent = object.parent;
     scene.add(object);
-    const sph = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
-    const rad = Math.max(sph.radius, 1e-3);
-    const cam = new THREE.PerspectiveCamera(30, 1, rad / 100, rad * 100);
-    cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    const box = new THREE.Box3().setFromObject(object);
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    let rad = Math.max(sph.radius, 1e-3);
+    let cam;
+    if (typeof T.frame === 'function' && !box.isEmpty()) {
+      // (framed by the caller: the whole object's bounds in the narrower view angle, FEAT-270: editor/objectThumb.js)
+      const f = T.frame({ min: box.min.toArray(), max: box.max.toArray() }, W / H);
+      rad = Math.max(f.radius ?? rad, 1e-3);
+      cam = new THREE.PerspectiveCamera(f.fov ?? 30, W / H, f.near ?? rad / 100, f.far ?? rad * 100);
+      cam.position.fromArray(f.position);
+      sph.center.fromArray(f.target);
+    } else {
+      cam = new THREE.PerspectiveCamera(30, W / H, rad / 100, rad * 100);
+      cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    }
     cam.lookAt(sph.center);
     this.tv.shadow = { half: rad * 1.3, near: rad * 0.05, far: rad * 6, at: sph.center.clone() };
     this.draw(this.tv, scene, cam);

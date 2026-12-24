@@ -11,7 +11,12 @@ import { fling } from './flung.js';
 import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
 import { crashGlass, windscreenThrough } from './crashGlass.js';
 import { startRun, stepRun, rigKindOf } from './boarding.js';
-import { phaseAt } from '../rig/rigParts.js';
+import { phaseAt, boardingClip } from '../rig/rigParts.js';
+import { footfall } from './groundMarks.js';
+import { footSpecOf } from '../ai/agentKit.js';
+import { carDoors, seatDoor, standX, doorPoint, doorOpenness } from './carDoors.js';
+import { carShapeOf } from './carShape.js';
+import { entryPlanFor, phasedClip } from './carEntry.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -37,12 +42,65 @@ export const CRASH_DV = 4; // m/s lost in 0.4 s: a crash, not braking (the harde
 export const EJECT_DV = 7; // m/s: unbelted, he goes on through the windscreen (~25 km/h)
 const WINDOW = 0.4; // s: (a voxel car's crash pulse is softer than a real one's ~0.1 s: the wall gives, the bonnet crumples)
 
-/** The door of seat s of car c: its part id (the SUV's), the point outside it to stand at (car frame), its side. */
+/**
+ * The door of seat s of car c: its part id (the SUV's; a shaped car's door of its body, FEAT-260
+ * sim/carDoors.js), the point outside it to stand at (car frame: by the door's opening), its side, and
+ * the door (a shaped car's: its hinge, its handles; null for the SUV of parts, a tank …).
+ */
 export function doorOf(c, s) {
   const side = Math.sign(s.at[2]) || -1;
-  const id = `door${s.at[0] > -0.2 ? 'F' : 'R'}${side < 0 ? 'L' : 'R'}`;
-  return { id, side, stand: [s.at[0] - 0.15, 0, side * ((c.spec?.W ?? 1.9) / 2 + 0.55)] };
+  const door = seatDoor(c, s);
+  const id = door?.id ?? `door${s.at[0] > -0.2 ? 'F' : 'R'}${side < 0 ? 'L' : 'R'}`;
+  // (getting in step by step, FEAT-328: he walks up to where he opens the door from, beyond its sweep)
+  const P = entryPlanOf(c, s, door);
+  return { id, side, door, stand: P ? [P.A[0], 0, P.A[2]] : [standX(door, s.at[0]), 0, side * ((c.spec?.W ?? 1.9) / 2 + 0.55)] };
 }
+/** The rig kind whose getting-in clips a car uses (rig/rigParts.js: a tank's crew by the car's). */
+const runKind = (c) => (rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car');
+/** The step-by-step plan for seat s of car c by its door (sim/carEntry.js), or null (no door of its body, or no phased clip). */
+function entryPlanOf(c, s, door = seatDoor(c, s)) {
+  const kind = runKind(c);
+  if (!door || !phasedClip(boardingClip(kind, 'in'))) return null;
+  return entryPlanFor({ D: door, S: carShapeOf(c), at: s.at, kind, drive: !!s.drive });
+}
+/**
+ * A getting-in or -out run's options for seat s of car c (sim/boarding.js startRun): the clip's door is
+ * the seat's door of the car's body, and he stands at its opening (FEAT-260). Used by the AI, you and
+ * the films alike (sim/occupants.js, ai/vehicles.js, vehicles/core/boardClip.js).
+ */
+export function carRunOpts(c, s) {
+  const door = seatDoor(c, s);
+  // (doorRig, shape: his hand, feet and hips on the door's and the seat's points, step by step: FEAT-328)
+  return door ? { door: door.id, sx: standX(door, s.at[0]), doorRig: door, shape: carShapeOf(c), drive: !!s.drive } : {};
+}
+
+/**
+ * His hand on the door's handle while the clip has it there (its hand tracks, rig/rigParts.js: the
+ * outside handle as he pulls it open or pushes it shut, the inside one seated): m.doorHand = { hand
+ * ('L' | 'R'), p (world: the handle where the door has swung it), w (0..1), door, inside } for the
+ * figure's arm (render/enemies.js: hand IK to it), or null. Only as far as his arm goes: the door
+ * swung out past his reach, leaning out to it, he lets go of it (the rig file's doors.reach and lean).
+ */
+export function doorHand(c, m, R, D) {
+  // (step by step, FEAT-328: his whole body on the car's points, the hand on the handle among them)
+  if (m) m.carIK = R?.ik ?? null;
+  if (m?.carIK) return (m.doorHand = null);
+  const H = R?.hand;
+  if (!D || !H || !m) return (m && (m.doorHand = null));
+  const inside = H.inside > H.outside;
+  const k = Math.max(H.inside, H.outside);
+  if (!(k > 1e-3)) return (m.doorHand = null);
+  const p = carToWorld(c, doorPoint(D, inside ? D.inside : D.handle, doorOpenness(c, D.id)));
+  // (his shoulder: over his feet standing, lower seated, his root low in the seat)
+  const d = Math.hypot(p[0] - m.p[0], p[1] - (m.p[1] + (inside ? HAND_SHOULDER.seated : HAND_SHOULDER.standing)), p[2] - m.p[2]);
+  // (leaning out to it as far as he can: render/enemies.js doorIK bends him to it)
+  const reach = Math.max(0, Math.min(1, (D.reach + D.lean + 0.15 - d) / 0.15));
+  // (pulled from outside: the hand on the hinge's side of him; inside: the hand by the door)
+  const hand = inside === (D.side < 0) ? 'L' : 'R';
+  return (m.doorHand = { hand, p, w: k * reach, door: D.id, inside });
+}
+/** His shoulder over his root (m): standing, and seated in a car seat (sim/cars.js SEAT_DROP under the cushion). */
+export const HAND_SHOULDER = { standing: 1.4, seated: 0.95 };
 
 /** The phases of getting in (s, from its start): walk (as long as it takes), then these (the car.getIn clip's as shipped: rig/rigParts.js). */
 export const BOARD = { reach: 0.5, open: 0.55, sit: 1.1, close: 0.8 };
@@ -81,6 +139,18 @@ export function feetOnGround(w, m, yRef) {
 }
 
 /**
+ * His feet on the ground as he walks to his car or round it (a print a stride in snow, sand, mud; the
+ * grass laid flat: sim/groundMarks.js footfall, as the AI's walkers have theirs in Simulation
+ * menInPlants). These walks are stepped here, before the step's men are watched moving, so they would
+ * leave no prints of their own (the winter morning's driver crossed the yard's snow without a print).
+ */
+export function walkFeet(w, m, yaw, dist, dt) {
+  if (!(dist > 0) || !(dt > 0)) return null;
+  const foot = m.foot ?? (m.foot = footSpecOf(m.kit?.gear));
+  return footfall(w, (m.feet ??= {}), m.p, yaw, dist, dt, { by: 'person', src: m, weight: 80 + (m.kitKg ?? 15), foot, sole: m.sole ?? 'boot' });
+}
+
+/**
  * The way from p round car c to its `side` (−1 left, +1 right): the world direction [dx, dz] to the
  * next corner he must pass (clear of it by CORNER m), or null when the door is in plain view (he is
  * on its side already).
@@ -102,8 +172,10 @@ export function aroundCar(c, p, side) {
 /** How far (rad) a car's door swings at its openness 1 (sim/suvParts.js parts: their angle). */
 export const DOOR_OPEN = 1.15;
 export function setDoor(c, id, open) {
-  if (!c.spec?.suv && c.kind !== 'suv' && !c.parts && !c.label?.includes('SUV')) {
-    (c.doorOpen ??= {})[id] = open; // (a car without hinged parts: drawn from this, if it can)
+  // (a shaped car's door, a part of its body: FEAT-260 sim/carDoors.js; drawn swung by render/carShape.js. A car
+  // without hinged parts: drawn from this, if it can: the plain car's front doors)
+  if (carDoors(c)?.[id] || (!c.spec?.suv && c.kind !== 'suv' && !c.parts && !c.label?.includes('SUV'))) {
+    (c.doorOpen ??= {})[id] = open;
     return;
   }
   const st = partsOf(c)[id];
@@ -114,9 +186,10 @@ export function setDoor(c, id, open) {
 }
 
 /**
- * Clearing a car's glass before he drives (a frosted, snowed-in car): first he opens it, starts
- * the engine and puts the heater and the heated rear window on (the plume behind it while he
- * works), then brushes the snow off the roof and the bonnet and scrapes: the windscreen's
+ * Clearing a car's glass before he drives (a frosted, snowed-in car): first he gets in by its door
+ * (the door opened, in and seated: the car's getting-in clip, FEAT-260), starts the engine and puts the
+ * heater and the heated rear window on (the plume behind it while he works), gets out by it again
+ * (its getting-out clip, the door shut), then brushes the snow off the roof and the bonnet and scrapes: the windscreen's
  * near half from his side, its far half from the other, the rear window, his own side window.
  * Each job: where he stands (car frame), the pane, its strip of u, the strokes over it.
  */
@@ -124,7 +197,8 @@ function clearingJobs(c) {
   // (by the middle of the windscreen and of the rear window: their glass raked)
   const G = winterPanels(c), W = c.spec?.W ?? 1.8, cx1 = G.ws.o[0] + G.ws.ev[0] / 2, cx0 = G.rear.o[0] + G.rear.ev[0] / 2;
   const side = W / 2 + 0.45;
-  const jobs = [{ kind: 'start', stand: [cx1 - 0.9, 0, -side], dur: 3 }];
+  const ds = c.seats?.find((s) => s.drive);
+  const jobs = [{ kind: 'start', stand: ds ? doorOf(c, ds).stand : [cx1 - 0.9, 0, -side], dur: 3 }];
   const snow = c.winter.surf.roof.d + c.winter.surf.bonnet.d;
   if (snow > 0.02) jobs.push({ kind: 'brush', stand: [cx1 + 0.1, 0, -side], dur: 4 + snow * 40 });
   jobs.push({ kind: 'scrape', pane: 'ws', stand: [cx1 - 0.05, 0, -side], u: [0, 0.56] });
@@ -139,6 +213,20 @@ function clearingJobs(c) {
       J.dur = (J.passes * (J.u[1] - J.u[0]) * P.w) / 0.5 + 0.6;
     }
   return jobs;
+}
+
+/**
+ * His heading as he walks round the car: turned towards the way he goes at the car's getting-in clip's
+ * approachTurn (rad/s, parts.rig.json), not snapped round its corners in one frame (FEAT-299).
+ */
+function walkTurn(c, yaw, to, dt) {
+  if (!Number.isFinite(yaw)) return to;
+  const rate = boardingClip(rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', 'in')?.approachTurn;
+  let d = to - yaw;
+  d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+  if (!rate) return to;
+  const k = rate * dt;
+  return Math.abs(d) <= k ? to : yaw + Math.sign(d) * k;
 }
 
 /** One step of clearing (B.jobs): to each job's place round the car, then the job. */
@@ -161,31 +249,21 @@ function stepClearing(c, m, B, dt, w) {
       const step = Math.min(d, 1.35 * dt);
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
-      m.yaw = Math.atan2(wx, wz);
+      m.yaw = walkTurn(c, m.yaw, Math.atan2(wx, wz), dt);
       feetOnGround(w, m, at[1]);
+      walkFeet(w, m, m.yaw, step, dt);
       m.anim = 'walk';
       return true;
     }
   }
+  if (J.kind === 'start') return startJob(c, m, B, J, dt);
   J.t += dt;
   const G = winterPanels(c);
   const face = (l) => {
     const q = carToWorld(c, l);
-    m.yaw = Math.atan2(q[0] - m.p[0], q[2] - m.p[2]);
+    m.yaw = walkTurn(c, m.yaw, Math.atan2(q[0] - m.p[0], q[2] - m.p[2]), dt);
   };
-  if (J.kind === 'start') {
-    // in at the door, the key, the heater and the rear window on, out again
-    face([J.stand[0], 1, 0]);
-    m.anim = 'idle';
-    if (!J.started && J.t > 1.2) {
-      J.started = true;
-      c._clearKeep = !c.keepRunning; // (left running while he works: sim/cars.js controls)
-      c.keepRunning = true;
-      if (!c.running) startEngine(c);
-      setHeater(c, true);
-      setRearHeat(c, true);
-    }
-  } else if (J.kind === 'brush') {
+  if (J.kind === 'brush') {
     face([G.bonnet.o[0] + 0.3, 1, 0]);
     m.anim = 'scrapeGlass';
     const f = Math.min(1, dt / (J.dur * 0.5));
@@ -210,12 +288,83 @@ function stepClearing(c, m, B, dt, w) {
   return true;
 }
 
+/** In the driver's seat for the key: how long (s), and when in it the engine starts. */
+export const KEY = { dur: 1.4, start: 0.4 };
+/**
+ * The first job of clearing: in by the door (the car's getting-in clip: the hand on the handle, the
+ * door swung open, in and down onto the seat, the door pulled to), the key turned (KEY: the engine, the
+ * heater, the heated rear window), out by the door again (the getting-out clip, the door pushed shut).
+ * He is not in the car's seat for it (sim/cars.js boardCar: that would drive it off): the clip puts him
+ * there. Without a clip for the car: the key from the door, as before.
+ */
+function startJob(c, m, B, J, dt) {
+  const s = c.seats?.find((q) => q.drive);
+  const D = s ? seatDoor(c, s) : null;
+  const key = () => {
+    if (J.started) return;
+    J.started = true;
+    c._clearKeep = !c.keepRunning; // (left running while he works: sim/cars.js controls)
+    c.keepRunning = true;
+    if (!c.running) startEngine(c);
+    setHeater(c, true);
+    setRearHeat(c, true);
+  };
+  J.step ??= 'in';
+  if (s && (J.step === 'in' || J.step === 'out')) {
+    if (!J.run) {
+      J.run = startRun({
+        kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: J.step, at: s.at, W: c.spec?.W, from: J.step === 'in' ? m.p.slice() : null, ease: 0.15, by: m, ...carRunOpts(c, s),
+        toWorld: (l) => carToWorld(c, l),
+        setPart: (id, u) => setDoor(c, id, DOOR_OPEN * u),
+      });
+      J.ran = false;
+      if (!J.run) (J.noClip = true), (J.step = 'key');
+    }
+    const R = J.run;
+    if (R) {
+      const going = stepRun(R, J.ran ? dt : 0);
+      J.ran = true;
+      m.p = R.p;
+      m.yaw = R.yaw;
+      m.anim = R.anim ?? (J.step === 'in' ? 'carEnter' : 'carExit');
+      m.animPhase = R.animPhase;
+      doorHand(c, m, R, D);
+      if (going) return true;
+      m.doorHand = m.carIK = null;
+      if (J.step === 'out') {
+        for (const id of Object.keys(R.open)) setDoor(c, id, 0);
+        B.jobs.shift();
+        return true;
+      }
+      J.step = 'key';
+      J.run = null;
+      J.t = 0;
+      return true;
+    }
+  }
+  // the key: seated, his hands to the wheel (or at the door, a car with no clip)
+  J.t = (J.t ?? 0) + dt;
+  m.anim = !s || J.noClip ? 'idle' : 'carDrive';
+  m.animPhase = m.anim === 'carDrive' ? 0.5 : null;
+  if (J.t > KEY.start) key();
+  if (J.t >= KEY.dur) {
+    if (s && !J.noClip && J.step === 'key') {
+      J.step = 'out';
+      J.run = null;
+      return true;
+    }
+    B.jobs.shift();
+  }
+  return true;
+}
+
 /** One step of a man getting in. Returns true while it goes on. */
 function stepBoarding(sim, m, dt) {
   const B = m.boarding, c = B.car, s = c.seats[B.seat];
   if (!s || c.dead || m.dead) {
     if (s?.coming === m) s.coming = null;
     m.boarding = null;
+    m.doorHand = m.carIK = null;
     return false;
   }
   const D = doorOf(c, s);
@@ -251,8 +400,9 @@ function stepBoarding(sim, m, dt) {
       const step = Math.min(d, 1.35 * dt);
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
-      m.yaw = Math.atan2(wx, wz);
+      m.yaw = walkTurn(c, m.yaw, Math.atan2(wx, wz), dt);
       feetOnGround(sim.world, m, at[1]);
+      walkFeet(sim.world, m, m.yaw, step, dt);
       m.anim = 'walk';
     }
     return true;
@@ -262,7 +412,7 @@ function stepBoarding(sim, m, dt) {
   // down onto the seat (his seat taken at its time: sim/cars.js boardCar), the door pulled shut
   if (!B.run) {
     B.run = startRun({
-      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'in', at: s.at, W: c.spec?.W, from: m.p.slice(), ease: 0.15, by: m,
+      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'in', at: s.at, W: c.spec?.W, from: m.p.slice(), ease: 0.15, by: m, ...carRunOpts(c, s),
       toWorld: (l) => carToWorld(c, l),
       setPart: (id, u) => setDoor(c, id, DOOR_OPEN * u),
       onSeat: () => {
@@ -289,7 +439,9 @@ function stepBoarding(sim, m, dt) {
   m.yaw = R.yaw;
   m.anim = R.anim ?? 'carEnter';
   m.animPhase = R.animPhase;
+  doorHand(c, m, R, D.door);
   if (going) return true;
+  m.doorHand = m.carIK = null;
   // in, the door shut
   for (const id of Object.keys(R.open)) {
     setDoor(c, id, 0);
@@ -324,11 +476,12 @@ function stepAlighting(sim, m, dt) {
   const A = m.alighting, c = A.car, s = c.seats[A.seat];
   if (!s || m.dead) {
     m.alighting = null;
+    m.doorHand = m.carIK = null;
     return false;
   }
   if (!A.run) {
     A.run = startRun({
-      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'out', at: s.at, W: c.spec?.W, by: m,
+      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'out', at: s.at, W: c.spec?.W, by: m, ...carRunOpts(c, s),
       toWorld: (l) => carToWorld(c, l),
       setPart: (id, u) => setDoor(c, id, DOOR_OPEN * u),
       // out of the seat (his weight off it): the rest is on his own feet
@@ -358,7 +511,9 @@ function stepAlighting(sim, m, dt) {
   m.yaw = R.yaw;
   m.anim = R.anim ?? 'carExit';
   m.animPhase = R.animPhase;
+  doorHand(c, m, R, seatDoor(c, s));
   if (going) return true;
+  m.doorHand = m.carIK = null;
   for (const id of Object.keys(R.open)) {
     setDoor(c, id, 0);
     if (c.kind !== 'suv' && c.parts?.[id]) c.parts[id].latched = true;

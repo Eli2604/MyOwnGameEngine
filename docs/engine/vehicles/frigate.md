@@ -40,7 +40,9 @@ crosstrees and yards), `spars` (the bowsprit's steeve, heel and length, the jib 
 `guns` (each deck's gun and carriage, its shot rack, its port and its ports), `fittings` (the booms, capstan, bitts,
 anchors, wheel, rudder, tiller, the entry) and `points` by type (hatch, ladder, boat, lantern, galley, pump; the
 hawsers' and the brow's). frigateLayout.js works out the rest by its rules: the decks' outlines, the rigging's leads
-and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code.
+and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code;
+her guns field by field (ENG-138), so a changed field is named: each gun's old `shot` (kg) is now its `munition`'s
+mass in her rig's munitions (FEAT-243), the one field changed on purpose since.
 
 - `hull`: `halfBreadth(x, y)` (midship section with round bilge and 1 m tumblehome, fined to the stem,
   the run to the sternpost, a wide transom stern), `stemX(y)`, `sternX(y)`, `railY(x)`,
@@ -216,6 +218,17 @@ draws nothing: `s.rent` (1 − (whole cells still spanned + 0.25 of the rest) / 
 the force on the ship with `s.torn` (the larger of the two; when the net is dropped far off it stays as
 `s.torn`). The main topsail blown out in 22 m/s drives 21 % of what it did. Near the eye a sail's own
 tears run; far off the damage model's "a holed sail splits in a breeze" (src/vehicles/ship/parts.js) applies.
+**A gale splits a sound sail** (FEAT-201: `sailClothLoad`, the gust's hoop load in its cloth against its
+strength; a reefed sail's shorter span holds), and shot, her jib boom in a ram and the kraken's arms tear the
+cloth where they press on it (`shotThroughSail`, `sparThroughSails`, `limbOnSails`): [rig forces: on it
+now](../physics/rig-forces.md#on-it-now). **The cloth meets her rig and hull** (FEAT-241; `sailColliders`, set
+before her sails' nets are stepped): her masts' pieces and her yards as braced now are capsules, her hull to her
+decks upright boxes 3 m along her; a sail aback lies against its mast, a piece torn off falls on her deck or hangs
+down her side, not through her (test/sailTearWorld.test.js: the main course cut from its yard, none of it inside
+her hull; 14 points inside her without them). Far off (no net stepped) nothing collides.
+**Braced for the wind she feels**: `trim(rate, true)` braces her after her next step (a film's `sailOn` puts her
+on a new heading in a beat's new weather, and her state's wind was the last step's: she was braced aback, the
+intro's night).
 
 **By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`, `sailPoints`): simulated near while
 the fleet's point budget lasts, laid as it fills and swayed by the drawing farther off, no net far off;
@@ -223,6 +236,10 @@ drawn by render/hangingCloth.js with a sail's look, the far ones as one mesh. **
 always the sailing model's**: the same law on one flat panel between the sail's corners (a jib
 weathercocking within its sheet's swing). Yards brace to ±35° (`SAIL.braceMax`: shrouds and stays stop
 them).
+
+**A torn sail at mid distance** (FEAT-247 (4)): within the frigate's tuning `sail.tornSim` (700 m, at most the
+tier's `sailSway`) a torn, rent or netted sail is simulated even where the others only sway, so its rent flaps
+and hangs as it does near (vehicles/ship/frigateSim.js; the colliders worked out once a step).
 
 ### Rigging under load (src/vehicles/ship/rigging.js)
 
@@ -293,8 +310,11 @@ on `world.walkBodies` with `ship` and `moving`, moved every step to her origin w
 world's vertical meets a box top: heeled 10°, 4 m across her deck slopes 0.7 m). The walk-through stands
 on it and rides it as in a railway car (player/trainRide.js `noteBody` takes any `moving` body; `rideBody`
 keeps you in her frame and turns you with her heading). Her hull's drawing stops following the voxels
-(render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
-voxels is built unbound and tied to them once berthed).
+(render/frigateSail.js `hullFollowsBerth`: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
+voxels is built unbound and tied to them once berthed). It is looked at before the hull's drawing is brought up to
+its voxels each frame (render/frigate.js `update`): after it, the frame she got under way found a fifth of her
+parts' voxels gone and took those parts away for good (FEAT-241: her planking at the bow and stern missing as she
+sailed out).
 
 ### Her bed off her place's grid
 

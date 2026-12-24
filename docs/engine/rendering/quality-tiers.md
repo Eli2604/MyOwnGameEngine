@@ -12,7 +12,8 @@ its numbers per tier, each better or equal a tier up (test/qualityTiers.test.js)
 features were tuned to on the integrated GPU; high and ultra get more detail, distance and samples.
 
 - **The frame**: resolution (`scale`), shadows (`shadows`, `shadowMap` size, `softness`, `shadowEvery`), AO
-  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
+  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none; under `taa` the fallback only: [temporal AA](temporal-aa.md),
+  TAAU on medium and low), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
   (`lights`: [the light rig](renderer-core.md#the-light-rig-renderlightrigjs)).
 - **The surface**: textures (`tex` 1024 on high and ultra, 512 medium, 256 below; `aniso`), hex tiling (`hex`,
   `hexGround`), triplanar (`tri`), large-scale variation (`macro`), the ground's ramp (`groundRamp`), LOD distance
@@ -58,6 +59,18 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a
   speck (45 … 10), `far` m a faint shimmer of every `shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m
   from the eye within which a colony or a host has any out (120 … 30), `hz` their steps a second (30 … 10).
+- **`preset.probeGI`** (render/probeGI.js, src/files/rules/probeGI.json `tiers`; FEAT-343, AAA A4): the voxel irradiance
+  probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
+  `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
+  ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
+- **`preset.skyLut`** (render/sky.js, render/atmosphere.js, src/files/rules/sky.json `tiers`; FEAT-345, AAA A13): Hillaire's
+  sky-view LUT, `lut` 128 × 64 / 96 × 48 / 64 × 32 / 48 × 24 on ultra / high / medium / low (none on the lowest: the keyed
+  sky), its `steps`, `rows` baked a frame when the sun has moved; `aerial`: the aerial perspective on every fogged
+  material on medium and up (standing in for `fog`, the quality's haze; low and lowest keep the old fog). No compile on a
+  change: [the physical sky](../weather/sky-and-clouds.md#the-physical-sky).
+- **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
+  voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
+  up): [trim and windows](../world/models.md#trim-and-windows).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),

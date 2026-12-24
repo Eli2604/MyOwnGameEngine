@@ -56,6 +56,54 @@ afterwards. Heat, fire and the dragon still make them run, and one may slip off 
 
 **Files:** `src/ai/squad.js`, `src/ai/enemies.js` (guard AI, `enlist`).
 
+## Tracking: following another's path
+
+One core for every agent that follows the path another left (`sim/tracking.js`, FEAT-338; the dogs' scent logic made
+general). Each way of reading a path is a **sign source** with its own sense, fade and limits; every number is in
+`src/files/rules/tracking.json`.
+
+| source | the signs | fade and limits |
+|---|---|---|
+| scent | a crumb every 0.6 m of a person's way (`w.scent`, laid by `layScent`), and the scent in the air the wind carries (`airReach`, `smellRange`) | gone in 30 min on plain ground, faster on mud and in water; rain washes it; flowers, tar and smoke mask it; the air a cone downwind, swung and torn by gusts |
+| tracks | footprints, paw and hoof prints (`w.groundMarks.prints`, each its maker `pr.who`) | kept in soft ground, mud, sand and snow; none on rock, tarmac or ice; read for an hour; mud prints fill in, the wind smooths sand |
+| trail | trodden grass (`w.trails`, `sim/trails.js`) | fresh for 20 min; the grass rises over hours |
+| blood | drops from a wound on the floor (`w.decals` kind `blood`, their maker `who`: `sim/wounds.js`) | an hour; only on the ground, not a wall |
+| brush | twigs broken where someone pushed through the undergrowth (`w.twigSigns`: `sim/undergrowth.js`) | half an hour; the last 600 kept |
+
+**Who reads what** (`signSkill(m, source)`, 0..1):
+
+- A man with a skill tree reads by the **Tracking** discipline ([skills-and-gear.md](skills-and-gear.md#skill-tree)). Each
+  node opens its source: Trail trace, Track trace, Blood trace, Brush trace, Casting for a lost trail, Scent trace. His
+  skill in it is 0.4 + 0.6 × his proficiency in the discipline. The scent node is a man's nose, × 0.3.
+- A man without a tree reads the trodden grass, as before.
+- A dog reads scent by its own *tracking* skill (the Rig's slider), a beast by its species' nose, and a creature
+  (`trackKind: 'creature'`) by its kind's numbers. An agent's own `tracking` (`{ scent, tracks, ... }`) is over these.
+- His skill scales how far off he reads a sign (`reachK`: half at 0) and how faint a sign still reads (`faint`).
+
+**The answers.** `readSigns` gives what signs of a target, or of anyone not his side, he reads here, freshest first: each
+sign's source, place, the way it leads, its age and strength. `findSigns` gives the freshest of them. `nextSign` gives
+the next step along them. `followSigns` follows them to their freshest end and returns a path. `trackStep` follows
+them step by step. Where they are lost (on the rock, in the river) it casts round ahead: on a ring 3 m out, ahead first,
+then to either side, then behind, each ring 2.5 m wider, only by a dry way (`castAhead`). Only those with the cast node
+cast; a dog always does.
+
+**Where it is used.**
+
+- The dogs (`sim/dogs.js`): their scent and cast are the core's, with the same numbers.
+- The squads (`ai/squad.js` `readTrails`): the team follows the signs its best tracker reads, through the host's
+  `findSigns` / `followSigns`. A team none of whom can read a trail follows none.
+- The guards on their rounds (`ai/enemies.js`).
+- The beasts' scent in the air (`sim/animals.js` `smellRange`).
+
+**Files:** `src/sim/tracking.js`, `src/files/rules/tracking.json`, `test/tracking.test.js`.
+
+**Not yet:**
+
+- Men on foot outside a squad (a lone scout agent) have no tracking order of their own.
+- The big cats still know where their prey is, and do not follow its scent trail.
+- Disturbed leaves, bent grass and mud splashes are not signs.
+- The Rig's agent panel has no per-agent `tracking` override.
+
 ## Peeking
 
 `ai/peek.js` (the rig's *Peek* group, `PEEK_CLIPS`):
@@ -215,7 +263,7 @@ Scene: `ambushValley` (squad tree, headset cameras, command intel).
   when none is free. Over each: his unit, team and name, LIVE or a red CONTACT frame; a man gone from the board (camera
   shot, jammed) leaves SIGNAL LOST for 8 s; an empty screen NO FEED. A strip under the screens shows the guns: READY,
   the rounds left, a mission's splash countdown, FIRING n/m.
-- **The command's own artillery** (ai/artillery.js `ARTILLERY`): the post's `artillery` (mortars, call sign Thunder:
+- **The command's own artillery** (ai/artillery.js `ARTILLERY`: public/examples/rigs/artillery.rig.json, its tuning `mortars.*`, `howitzers.*` and its shells as munitions, FEAT-243): the post's `artillery` (mortars, call sign Thunder:
   4 rounds, 22 s, danger close 50 m; howitzers, Anvil: 6 rounds, 40 s, 90 m), `ammo` rounds with them. A fire mission
   from the post (`callArtillery(sim, side, p)`: "Thunder, Command: fire mission, grid …") or by one of its teams through
   the command (fire support's `artillery`, picked when no sniper, tank or helicopter of its side is at hand and the guns

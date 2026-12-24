@@ -23,7 +23,8 @@
  *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate;
  *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
  *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet,
- *                                             nose-ring, brow-bar, lip-ring)
+ *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
+ *                                             across the stock's deck and its string to the prod's tips, WP-XBOW)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -186,7 +187,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'banner', 'crossbow', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -422,6 +423,100 @@ if (REST_KEYS.some(want)) {
     const L = lod ? { levels: lod.levels, thresholds: lod.thresholds } : exampleLevelsOf(id, entry);
     if (L) await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
     await writeOut(id, { notes: entry.notes, category: entry.category });
+    }
+  }
+
+  /* the crossbow's prod across the deck (WP-XBOW): the old code's torus stood up over the stock (turned a quarter about x,
+     its tips 0.15 m above the deck), its string drawn to where no tips were; laid flat across the stock's front, its
+     belly forward, a little flatter (FLAT: a steel prod's shallow curve, its section wider than thick), its tips back
+     on the deck; the String piece again, from those tips to the latch (the crossbow's rig file's draw.latch), spanned */
+  if (want('crossbow-prod')) {
+    const id = 'kit/weapons/crossbow';
+    const E = JSON.parse(await readFile(base(id, 'entry.json'), 'utf8'));
+    const M = readGlbMesh(new Uint8Array(await readFile(base(id, E.main ?? 'object.glb'))));
+    const R = (n) => M.regions.findIndex((r) => r.name === n);
+    const iP = R('Prod'), iS = R('String');
+    const prodV = [...new Set(M.regions[iP].index)];
+    const [lo, hi] = boxOf(Float32Array.from(prodV.flatMap((v) => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]])));
+    if (hi[2] - lo[2] < 0.1) console.log('bakeWornGear: the crossbow\'s prod lies on the deck already');
+    else {
+      const RIG = JSON.parse(await readFile(join(ROOT, 'public/examples/rigs/bows.rig.json'), 'utf8')).rigs.crossbow.tuning;
+      const LATCH = RIG['draw.latch'].value;
+      const APEX = 0.5, DECK = 0.012, FLAT = 0.55;
+      const r = (hi[1] - lo[1]) / 2, yc = (lo[1] + hi[1]) / 2, zApex = hi[2] - r;
+      const pos = Float32Array.from(M.pos), nrm = M.nrm ? Float32Array.from(M.nrm) : null;
+      for (const v of prodV) {
+        const y = M.pos[v * 3 + 1], z = M.pos[v * 3 + 2];
+        // (a quarter turn about x: its height over the stock now its way forward, flattened; its thickness the deck's)
+        pos[v * 3 + 1] = APEX + (z - zApex) * FLAT;
+        pos[v * 3 + 2] = DECK - (y - yc);
+        if (nrm) {
+          const n = V(nrm[v * 3], nrm[v * 3 + 2] / FLAT, -nrm[v * 3 + 1]).normalize();
+          nrm.set([n.x, n.y, n.z], v * 3);
+        }
+      }
+      // (its tips: the points at its ends, averaged)
+      const xMax = Math.max(...prodV.map((v) => Math.abs(pos[v * 3])));
+      const tip = (side) => {
+        const T = prodV.filter((v) => pos[v * 3] * side > xMax - 0.012);
+        return V(...[0, 1, 2].map((k) => T.reduce((a, v) => a + pos[v * 3 + k], 0) / T.length));
+      };
+      const nut = V(0, LATCH, 0.03);
+      const cord = (a, b) => {
+        const g = new THREE.CylinderGeometry(0.0012, 0.0012, a.distanceTo(b), 5, 1, true);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+        g.translate(...a.clone().lerp(b, 0.5).toArray());
+        return g;
+      };
+      const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+      const S = mergeGeometries([cord(tip(-1), nut), cord(nut, tip(1))]);
+      // (the mesh again: the old string's points gone, the new string's at the end)
+      const keepV = new Map();
+      const idx = [], reg = [];
+      M.regions.forEach((rg, k) => {
+        if (k === iS) return;
+        for (let i = 0; i < rg.index.length; i++) {
+          const v = rg.index[i];
+          if (!keepV.has(v)) keepV.set(v, keepV.size);
+          idx.push(keepV.get(v));
+        }
+        for (let t = 0; t < rg.index.length / 3; t++) reg.push(k < iS ? k : k - 1);
+      });
+      const n0 = keepV.size, ns = S.attributes.position.count;
+      const take = (A, w) => {
+        if (!A) return null;
+        const o = new Float32Array((n0 + ns) * w);
+        for (const [v, j] of keepV) for (let c = 0; c < w; c++) o[j * w + c] = A[v * w + c];
+        return o;
+      };
+      const P2 = take(pos, 3), N2 = take(nrm, 3), C2 = take(M.col, 3), U2 = take(M.uv ? Float32Array.from(M.uv, (x, i) => (i % 2 ? 1 - x : x)) : null, 2);
+      P2.set(S.attributes.position.array, n0 * 3);
+      N2?.set(S.attributes.normal.array, n0 * 3);
+      const sc = new THREE.Color('#e8e2d0');
+      if (C2) for (let i = 0; i < ns; i++) C2.set([sc.r, sc.g, sc.b], (n0 + i) * 3);
+      for (let i = 0; i < S.index.count; i++) idx.push(S.index.getX(i) + n0);
+      const byName = new Map(E.parts.map((p) => [p.name.replace(/^object \/ /, ''), p]));
+      const regions = M.regions.filter((_, k) => k !== iS).map((rg) => {
+        const p = byName.get(rg.name) ?? {};
+        return { name: rg.name, color: p.color ?? rg.color, material: p.material ?? rg.material, ...(p.look ? { look: p.look } : {}), ...(p.phys ? { phys: p.phys } : {}) };
+      });
+      const sp = byName.get('String') ?? {};
+      regions.push({ name: 'String', color: '#e8e2d0', material: 'fabric', look: sp.look ?? { name: 'rope', kind: 'rope', color: '#e8e2d0', draw: { color: '#e8e2d0' } }, phys: sp.phys ?? { ...RIGID } });
+      for (let t = 0; t < S.index.count / 3; t++) reg.push(regions.length - 1);
+      const mesh = { pos: P2, nrm: N2, col: C2, uv: U2, idx: Uint32Array.from(idx), reg: Uint8Array.from(reg), regions, texture: null };
+      // (the pieces' regions as the mesh's now; the prod's hit zone where it lies)
+      const at = new Map(regions.map((rg, k) => [rg.name, k]));
+      const pieces = (E.pieces ?? []).map((p) => ({ ...p, regions: p.regions.map((k) => at.get(M.regions[k]?.name)).filter((k) => k != null) }));
+      const [plo, phi] = boxOf(Float32Array.from(prodV.flatMap((v) => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]])));
+      const r3 = (x) => Math.round(x * 1000) / 1000;
+      const hitZones = (E.hitZones ?? []).map((z) => (z.linkedPart === 'Prod' ? { ...z, center: plo.map((a, k) => r3((a + phi[k]) / 2)), size: plo.map((a, k) => r3(phi[k] - a)) } : z));
+      const { lod, files: _f, shape: _s, ...keep } = E;
+      const entry = { ...keep, pieces, hitZones, notes: 'A crossbow as an object of pieces: Stock, Prod (across the stock’s front, on its deck), Trigger, its String from the prod’s tips spanned back to the latch, and a Bolt laid (Bolt, Bolt head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y, the deck +z; operator/crossbowRig.js draws its string, bends its prod and lays its bolt).' };
+      await store.save(entry, { register: false });
+      await saveDesign(store, mesh, { entry, name: entry.name, design: E.design });
+      const L = lod ? { levels: lod.levels, thresholds: lod.thresholds } : exampleLevelsOf(id, entry);
+      if (L) await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
+      await writeOut(id, { notes: entry.notes, category: entry.category });
     }
   }
 }

@@ -5759,5 +5759,88 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.515Z"
+ "savedAt": "2026-12-17T07:09:53.515Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "capuchin",
+ "coats": {
+  "capuchin": {
+   "label": "Capuchin",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#2e2219",
+      "tip": "#43321f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.025,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#2e2219",
+      "tip": "#3a2a1c",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.02,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#2a1f17",
+      "tip": "#3a2a1e",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#2e2219",
+      "tip": "#43321f",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.008,
+      "dens": 0.4,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#d9c9a3",
+      "tip": "#e4d6b4",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.035,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#d4c39d",
+      "tip": "#e0d2b0",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.02,
+      "dens": 0.7,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#4a3a2a",
+      "tip": "#5a4834",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

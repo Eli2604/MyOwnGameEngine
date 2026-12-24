@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, EYE } from './culling.js';
+import { outfitDress } from '../people/kit/outfits.js';
 
 /**
  * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
@@ -37,9 +38,13 @@ export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.75 };
 /**
  * Astride a motorcycle or a bicycle (pose `astride`: the thighs' angle forward, rad): the knee (kneeY
  * up the figure) bent back by `knee` times it, the legs out either side by `splay` m at the feet,
- * pedalling in turn by `pedal` rad at the instance's rate, the arms forward to the bars.
+ * pedalling in turn by `pedal` rad at the instance's rate, the arms forward to the bars. Astride a saddle (add's
+ * splay: a horse, FEAT-321): the legs out by that splay instead, all of it by the knee (the thighs round its barrel, the
+ * shins down its sides), no pedalling (the instance's rate carries it, negative).
  */
 export const CROWD_ASTRIDE = { knee: 2.2, kneeY: 0.49, splay: 0.12, pedal: 0.3, arms: 1.15 };
+/** A foot's middle across from the figure's middle at rest (m; its left +). */
+export const CROWD_FOOT_X = 0.105;
 
 /** sRGB [r, g, b] (0..1) to the linear values the instances carry. */
 const _c = new THREE.Color();
@@ -50,9 +55,11 @@ const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6,
 /**
  * Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck);
  * bare calves and feet; a round hat with its brim; a cocked hat (tri); a coat's skirts; stockings
- * (the calves white under knee breeches). sit and climb: the pose (set by add).
+ * (the calves white under knee breeches). sit and climb: the pose (set by add). helm: the head's cover a helmet or a
+ * cap (its dome as it is); without it, a hood or a hat, the dome is his hair, drawn close on his skull (WP-KITS, FEAT-300:
+ * a man's hair far off read as a helmet).
  */
-export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512, weapon: 1024 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512, weapon: 1024, helm: 2048 };
 /**
  * Whether a person's crowd figure carries his weapon (PLAN3 ET, the ladder: the silhouette kept at every rung): armed by
  * his loadout or his kit's primary, or an archetype that fights with a blade (a knight, a samurai).
@@ -67,8 +74,42 @@ export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed
  * darker, as the full figure's uniform recoloured looks from afar; his hair).
  */
 export function figureLook(o) {
-  const look = outfitLook(o);
+  const base = outfitLook(o);
+  let look = garmentLook(base, o.looks);
+  // (plate over his legs, his outfit's own kit (its gear, WP-KITS: a knight's greaves): the plate far off as close up, not
+  // the trousers under it)
+  if (look.legs !== base.legs && o.outfit && outfitDress(o.outfit).gear?.armour?.includes('plateLegs')) look = { ...look, legs: base.legs };
+  // (a soldier's helmet, his loadout's: its colour and its dome far off, as the full figure wears it; his hair without)
+  if ((!o.outfit || o.outfit.id === 'soldier') && !o.civilian && (o.kit ? o.kit.helmet : o.helmet)) look = { ...look, head: lin([0.3, 0.32, 0.26]), flags: look.flags | FIG_FLAG.helm };
   return o.kit?.gear ? kitLook(look, o.kit.gear) : look;
+}
+/** (his garments by patterns over his trunk, outermost first; over his legs; those whose skirts hang past his hips) */
+const TRUNK_WEAR = ['cloak', 'coat', 'dress', 'smock', 'tabard', 'jacket', 'waistcoat', 'shirt', 'tshirt'];
+const LEG_WEAR = ['dress', 'skirt', 'trousers', 'cargo', 'breeches'];
+const SKIRTS = new Set(['cloak', 'coat', 'dress', 'smock']);
+/**
+ * His garments by patterns far off (FEAT-300; the user, winterMorning and the climbing gym: "the lod of the human is
+ * also not good"): the crowd figure in the colours of what he wears close up, not his outfit's (the climber's green
+ * shirt was his trousers' colour too, a shade darker; a coat's colour twice made linear, near black): his outermost
+ * garment over his trunk the body's colour (a coat's, a dress's, a cloak's skirts as the coat's), his trousers or skirt
+ * the legs', his hood up. No garments of his own: the outfit's look as it was.
+ */
+export function garmentLook(look, looks) {
+  const gs = Array.isArray(looks?.cloth?.g) ? looks.cloth.g.filter((g) => g && g.t && g.col) : [];
+  if (!gs.length) return look;
+  const L = { ...look };
+  const of = (t) => gs.find((g) => g.t === t);
+  const top = TRUNK_WEAR.map(of).find(Boolean);
+  const legs = LEG_WEAR.map(of).find(Boolean);
+  if (top) {
+    L.cloth = hex(top.col);
+    if (SKIRTS.has(top.t)) (L.flags |= FIG_FLAG.coat), (L.extra = hex(top.col));
+  }
+  if (legs) L.legs = hex(legs.col);
+  else if (top?.t === 'dress') L.legs = hex(top.col);
+  const hood = of('hood');
+  if (hood) (L.flags |= FIG_FLAG.hood), (L.head = hex(hood.col));
+  return L;
 }
 /** (the metals of the Agent tab's armour, sRGB: ai/agentKit.js ARMOUR_METALS) */
 const KIT_METAL = { steel: [0.66, 0.68, 0.7], iron: [0.37, 0.38, 0.4], blackened: [0.16, 0.16, 0.18], bronze: [0.69, 0.54, 0.29], gilt: [0.79, 0.64, 0.29] };
@@ -88,9 +129,9 @@ export function kitLook(look, G) {
   } else if ((G.over === 'surcoat' || G.over === 'tabard') && G.overColour) L.cloth = hex(G.overColour);
   else if (Array.isArray(G.armour) && (G.armour.includes('breastplate') || G.armour.includes('mail') || G.armour.includes('lamellar'))) L.cloth = metal;
   if (Array.isArray(G.armour) && G.armour.includes('plateLegs')) L.legs = metal;
-  if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal;
+  if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') (L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hat') (L.head = lin([0.12, 0.1, 0.09])), (L.flags |= FIG_FLAG.brim);
-  else if (G.head === 'cap') L.head = lin([0.2, 0.21, 0.23]);
+  else if (G.head === 'cap') (L.head = lin([0.2, 0.21, 0.23])), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hood') (L.flags |= FIG_FLAG.hood), (L.head = G.overColour ? hex(G.overColour) : L.head);
   if (G.face === 'balaclava' || G.face === 'gasMask') L.head = lin([0.06, 0.06, 0.07]);
   if (G.feet === 'barefoot' || G.feet === 'sandals') L.flags |= FIG_FLAG.bare;
@@ -105,20 +146,20 @@ function outfitLook(o) {
   const hair = L?.hair === 'none' ? skin : L?.hairColour ? hex(L.hairColour) : lin([0.16, 0.11, 0.07]);
   const dark = (c, k) => lin(c.map((v) => v * k));
   let flags = (o.shield ? FIG_FLAG.shield : 0) | (armedLook(o, id) ? FIG_FLAG.weapon : 0);
-  if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags };
-  if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
+  if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags: flags | FIG_FLAG.helm };
+  if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield | FIG_FLAG.helm };
   if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
   const O = o.outfit ?? {};
-  // the archetypes (operator/rig.js buildOutfit, their sculpts' garments): a magician's robe to the ground and
+  // the archetypes (their outfit files, public/library/objects/kit/outfits/: their sculpts' garments, WP-KITS): a magician's robe to the ground and
   // its hood (render/people.js: a robe far off, not a man in a shirt), a king's robe and his crown, a knight's
   // tabard over his plate and his helm, a samurai's lacquered armour over his hakama, a kung-fu fighter's black
   if (id === 'magician' || id === 'king') {
     const robe = lin(cloth);
-    return { cloth: robe, legs: robe, skin, head: id === 'magician' ? dark(cloth, 0.8) : lin(O.metal ?? [0.82, 0.66, 0.26]), extra: lin(O.trim ?? cloth), flags: flags | FIG_FLAG.coat | (id === 'magician' ? FIG_FLAG.hood : 0) };
+    return { cloth: robe, legs: robe, skin, head: id === 'magician' ? dark(cloth, 0.8) : lin(O.metal ?? [0.82, 0.66, 0.26]), extra: lin(O.trim ?? cloth), flags: flags | FIG_FLAG.coat | (id === 'magician' ? FIG_FLAG.hood : FIG_FLAG.helm) };
   }
   if (id === 'knight') {
     const metal = lin(O.metal ?? [0.62, 0.63, 0.66]);
-    return { cloth: lin(cloth), legs: metal, skin, head: metal, extra: lin(cloth), flags };
+    return { cloth: lin(cloth), legs: metal, skin, head: metal, extra: lin(cloth), flags: flags | FIG_FLAG.helm };
   }
   if (id === 'samurai') return { cloth: lin(O.lacquer ?? cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
   if (id === 'kungfu') return { cloth: lin(cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
@@ -309,7 +350,8 @@ export class CrowdFigures {
    * (rad: his back against the seat back, about his hips); or quat ([x, y, z, w]: a body's whole
    * turn, a ragdoll's torso) about the point `pivot` m up the figure, which is then at (x, y, z);
    * astride (rad: the thighs forward, CROWD_ASTRIDE: on a bike, its pose with quat and pivot the
-   * hips on the saddle) and pedal (its pedalling's rate, rad/s).
+   * hips on the saddle) and pedal (its pedalling's rate, rad/s); splay (m: astride a horse's saddle, his feet out
+   * this far either side, no pedalling).
    */
   add(x, y, z, yaw, look, o = {}) {
     const k = this.n;
@@ -351,8 +393,8 @@ export class CrowdFigures {
     const climb = o.pose === 'climb' && !down && !o.quat;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
     if (astride) {
-      // (on a bike: the thighs' angle, the pedalling's rate)
-      W[k * 4 + 1] = o.pedal ?? 0;
+      // (on a bike: the thighs' angle, the pedalling's rate; on a saddle: its splay, as a negative rate)
+      W[k * 4 + 1] = o.splay > 0 ? -o.splay : o.pedal ?? 0;
       W[k * 4 + 2] = astride;
       W[k * 4 + 3] = (look.flags ?? 0) | FIG_FLAG.astride;
       return k;
@@ -423,9 +465,17 @@ export class CrowdFigures {
    */
   footAt(k, side = 1, t = 0) {
     const W = this.walk.array;
-    const v = [side * 0.105, 0.04, 0.05];
+    const v = [side * CROWD_FOOT_X, 0.04, 0.05];
     if (!(W[k * 4 + 3] & FIG_FLAG.astride)) return v;
-    return astrideLeg(v, side, W[k * 4 + 2], W[k * 4] + t * W[k * 4 + 1]);
+    return this.legAt(k, v, side, t);
+  }
+
+  /** Instance k's leg point v (side 1 his left, -1 his right; rest, its own frame) as the shader puts it at time t (the tests read it). */
+  legAt(k, v, side = 1, t = 0) {
+    const W = this.walk.array;
+    if (!(W[k * 4 + 3] & FIG_FLAG.astride)) return v;
+    const r = W[k * 4 + 1];
+    return r < 0 ? astrideLeg(v, side, W[k * 4 + 2], 0, -r) : astrideLeg(v, side, W[k * 4 + 2], W[k * 4] + t * r);
   }
 
   /** The swing of instance k's left leg at time t (as the shader has it; the tests read it). */
@@ -440,11 +490,17 @@ const rotX = (v, a, py) => {
   const c = Math.cos(a), s = Math.sin(a), y = v[1] - py;
   return [v[0], c * y - s * v[2] + py, s * y + c * v[2]];
 };
-/** A leg's point v (rest, the figure's frame) astride, the thighs `thigh` forward, the pedalling's angle f (the shader's CROWD_ASTRIDE_POSE). */
-export function astrideLeg(v, side, thigh, f = 0) {
+/**
+ * A leg's point v (rest, the figure's frame) astride, the thighs `thigh` forward, the pedalling's angle f (the shader's
+ * CROWD_POSE); saddle: a horse's splay (m), out all of it by the knee and no pedalling.
+ */
+export function astrideLeg(v, side, thigh, f = 0, saddle = 0) {
   const A = CROWD_ASTRIDE;
-  let p = [v[0] + side * A.splay * Math.max(0, CROWD_FIG.hip - v[1]) / CROWD_FIG.hip, v[1], v[2]];
-  const sw = side * A.pedal * Math.sin(f);
+  const u = Math.min(1, Math.max(0, CROWD_FIG.hip - v[1]) / (CROWD_FIG.hip - A.kneeY));
+  // (round the barrel: out fast from the hip, eased into the knee)
+  const out = saddle > 0 ? saddle * u * (2 - u) : (A.splay * Math.max(0, CROWD_FIG.hip - v[1])) / CROWD_FIG.hip;
+  let p = [v[0] + side * out, v[1], v[2]];
+  const sw = saddle > 0 ? 0 : side * A.pedal * Math.sin(f);
   if (p[1] < A.kneeY) p = rotX(p, A.knee * thigh - (A.pedal ? 1.6 * sw : 0), A.kneeY);
   return rotX(p, -thigh + sw, CROWD_FIG.hip);
 }
@@ -464,7 +520,7 @@ uniform float uTime;
 vec2 crowdSwing() {
   // astride a bike (the flag 512): the thighs forward by iWalk.z, pedalling in turn at iWalk.y; the arms to the bars
   if (mod(floor(iWalk.w / 512.0), 2.0) > 0.5) {
-    float p = ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
+    float p = iWalk.y < 0.0 ? 0.0 : ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
     if (aPart > 0.5 && aPart < 1.5) return vec2(-iWalk.z + p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 1.5 && aPart < 2.5) return vec2(-iWalk.z - p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_ASTRIDE.arms).toFixed(2)}, ${CROWD_FIG.shoulder.toFixed(2)});
@@ -492,23 +548,27 @@ vec2 crowdSwing() {
   if (aPart > 3.5 && aPart < 4.5) return vec2(0.8 * s, ${CROWD_FIG.shoulder.toFixed(2)});
   return vec2(0.0);
 }
+float crowdSaddle(float u) { return u * (2.0 - u); }
 mat3 crowdRot(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 // astride: the knee's bend back (below it), by the thighs' angle and against the pedalling (astrideLeg)
 float crowdKnee() {
   if (mod(floor(iWalk.w / 512.0), 2.0) < 0.5 || aPart < 0.5 || aPart > 2.5) return 0.0;
   float sd = aPart < 1.5 ? 1.0 : -1.0;
-  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
+  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - (iWalk.y < 0.0 ? 0.0 : 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y));
 }`;
 // (what the look has not folded away: the shield, the hats, the coat's skirts; a hood: the head's cover
 // larger, down over the nape)
 const CROWD_POSE = `float cKn = crowdKnee();
 if (cKn != 0.0 || (crowdFlag(512.0) > 0.5 && aPart > 0.5 && aPart < 2.5)) {
   // (astride: the leg out to its side, more towards the foot; the shin bent back about the knee)
-  transformed.x += sign(transformed.x) * ${CROWD_ASTRIDE.splay.toFixed(2)} * max(0.0, ${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${CROWD_FIG.hip.toFixed(2)};
+  // (on a saddle, iWalk.y its splay negated: all of it by the knee, the thighs round the horse's barrel)
+  transformed.x += sign(transformed.x) * (iWalk.y < 0.0 ? -iWalk.y * crowdSaddle(clamp((${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${(CROWD_FIG.hip - CROWD_ASTRIDE.kneeY).toFixed(2)}, 0.0, 1.0)) : ${CROWD_ASTRIDE.splay.toFixed(2)} * max(0.0, ${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${CROWD_FIG.hip.toFixed(2)});
   if (transformed.y < ${CROWD_ASTRIDE.kneeY.toFixed(2)}) { transformed.y -= ${CROWD_ASTRIDE.kneeY.toFixed(2)}; transformed = crowdRot(cKn) * transformed; transformed.y += ${CROWD_ASTRIDE.kneeY.toFixed(2)}; }
 }
 if (aPart > 4.5 && aPart < 5.5 && crowdFlag(1.0) < 0.5) transformed *= 0.0;
 if (aPart > 5.5 && aPart < 6.5 && crowdFlag(2.0) > 0.5) transformed = vec3(0.0, 1.62, -0.01) + (transformed - vec3(0.0, 1.62, -0.01)) * vec3(1.3, 1.45, 1.3);
+// (his hair, no helmet, cap, hood or hat: close on his skull, not a dome wider than his head with its rim at his ears)
+else if (aPart > 5.5 && aPart < 6.5 && crowdFlag(2048.0) + crowdFlag(32.0) + crowdFlag(64.0) < 0.5) transformed = vec3(0.0, 1.675, -0.01) + (transformed - vec3(0.0, 1.675, -0.01)) * vec3(0.9, 0.95, 0.94);
 if (aPart > 6.5 && aPart < 7.5 && crowdFlag(32.0) < 0.5) transformed *= 0.0;
 if (aPart > 7.5 && aPart < 8.5 && crowdFlag(64.0) < 0.5) transformed *= 0.0;
 if (aPart > 8.5 && aPart < 9.5 && crowdFlag(128.0) < 0.5) transformed *= 0.0;

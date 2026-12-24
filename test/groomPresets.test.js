@@ -1,13 +1,17 @@
-// FEAT-180 (PLAN3 GS): animal species as presets of the groom, as data (public/library/grooms/species.groom.json),
-// opened and brushed in Groom, kept for a species and drawn on its animals by the renderer.
+// FEAT-180 (PLAN3 GS): animal species as presets of the groom, as data, opened and brushed in Groom, kept for a
+// species and drawn on its animals by the renderer. FEAT-275: the presets are each creature's coats in its 📦 library
+// entry (public/library/objects/creatures/**/entry.json), read through files/creatureCoats.js; the old grooms file's
+// 41 presets (test/fixtures/speciesGrooms.before.json, taken before it was deleted) all found there, the same.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { SPECIES, COATS } from '../src/models/animal.js';
+import { normalizeEntry } from '../src/models/modelLibrary.js';
 import { CREATURE_REGIONS, normalizeGroom } from '../src/sim/groom.js';
-import { BUILTIN_GROOM_PRESETS, normalizePresetsFile, speciesPreset, keepGroomPreset, forgetGroomPreset, groomPresetOf, keptGroomPresets, groomPresetsFile, coatOfSpecies, reloadGroomPresets, GROOM_PRESETS_KEY } from '../src/sim/groomPresets.js';
+import { loadSpeciesPresets, builtinGroomPresets, normalizePresetsFile, speciesPreset, keepGroomPreset, forgetGroomPreset, groomPresetOf, keptGroomPresets, coatOfSpecies, coatEntryId, setProjectPreset, reloadGroomPresets, GROOM_PRESETS_KEY } from '../src/sim/groomPresets.js';
+import { coatsOfEntry, catalogOfEntries, entryWithCoat } from '../src/files/creatureCoats.js';
 import { speciesGroomPreset } from '../src/rig/rigWorkbench.js';
 
 const doc = installFakeDom();
@@ -16,27 +20,91 @@ const memory = () => {
   const m = new Map();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
 };
+const BEFORE = JSON.parse(readFileSync(new URL('./fixtures/speciesGrooms.before.json', import.meta.url), 'utf8'));
+await loadSpeciesPresets();
+const BUILTIN = builtinGroomPresets();
 
-test('the species presets are a file: every species and coat, its coat and markings as region fields', () => {
-  const file = JSON.parse(readFileSync(new URL('../public/library/grooms/species.groom.json', import.meta.url), 'utf8'));
-  assert.equal(file.format, 'fireSim.groomPresets');
-  const keys = Object.keys(BUILTIN_GROOM_PRESETS);
-  assert.equal(keys.length, Object.keys(file.presets).length, 'every preset of the file reads');
-  for (const sp of Object.keys(SPECIES)) for (const c of (SPECIES[sp].coats ?? []).filter((k) => COATS[k])) assert.ok(BUILTIN_GROOM_PRESETS[`${sp}/${c}`], `${sp}/${c}`);
+test('FEAT-275: every preset of the old grooms file is a coat of its creature’s entry, found by species and coat, the same groom', () => {
+  assert.equal(BEFORE.format, 'fireSim.groomPresets');
+  const old = Object.values(BEFORE.presets);
+  assert.equal(old.length, 41);
+  // (and FEAT-334's ten: the dogs' five breeds, the apes' and the monkeys' five species)
+  assert.equal(Object.keys(BUILTIN).length, 41 + 10, 'every coat of the entries read');
+  for (const p of old) {
+    const P = speciesPreset(p.species, p.coat, memory());
+    assert.ok(P, `${p.species}/${p.coat}`);
+    assert.equal(P.coat, p.coat);
+    assert.equal(P.label, p.label);
+    assert.deepEqual(P.groom, normalizeGroom(p.groom, 'animal'), `${p.species}/${p.coat}: the same groom`);
+    // (in the entry as it was in the file: the raw groom)
+    const id = coatEntryId(p.species);
+    const E = JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(E.coats[p.coat].groom, p.groom, `${id} has ${p.coat} as the file had it`);
+    assert.equal(E.coats[p.coat].species ?? E.species, p.species);
+    // (an object save keeps them: normalizeEntry)
+    assert.deepEqual(normalizeEntry(E).coats[p.coat], E.coats[p.coat]);
+  }
+  // the species' order of coats (its first the default) as models/animal.js has them
+  for (const sp of Object.keys(SPECIES)) for (const c of (SPECIES[sp].coats ?? []).filter((k) => COATS[k])) assert.ok(BUILTIN[`${sp}/${c}`], `${sp}/${c}`);
+  for (const sp of Object.keys(SPECIES)) assert.equal(coatOfSpecies(sp, null), SPECIES[sp].coats[0], sp);
+  // the grass snake's entry is grass-snake/; the leopard a coat of the tiger's
+  assert.equal(coatEntryId('grassSnake'), 'creatures/animals/grass-snake');
+  assert.equal(coatEntryId('leopard'), 'creatures/animals/tiger');
+  assert.equal(existsSync(new URL('../public/library/grooms/', import.meta.url)), false, 'no grooms folder');
+});
+
+test('the species presets: its coat and markings as region fields; the workbench reads them', () => {
   const fox = speciesPreset('fox', 'fox', memory());
   assert.equal(fox.kept, false);
   assert.deepEqual(Object.keys(fox.groom.regions).sort(), [...CREATURE_REGIONS].sort());
   assert.match(fox.groom.regions.trunk.root, /^#[0-9a-f]{6}$/);
-  const tiger = Object.values(BUILTIN_GROOM_PRESETS).find((p) => p.groom.regions.trunk.pattern && p.groom.regions.trunk.pattern !== 'none');
+  const tiger = Object.values(BUILTIN).find((p) => p.groom.regions.trunk.pattern && p.groom.regions.trunk.pattern !== 'none');
   assert.ok(tiger?.groom.regions.trunk.patCol, 'a coat with markings has them as a pattern and its colour');
   // the workbench reads them (no look in code)
-  assert.deepEqual(speciesGroomPreset('fox', 'fox').groom, BUILTIN_GROOM_PRESETS['fox/fox'].groom);
+  assert.deepEqual(speciesGroomPreset('fox', 'fox').groom, BUILTIN['fox/fox'].groom);
   // unknown species dropped; a coat it has not: its first
   const n = normalizePresetsFile({ presets: { 'unicorn/x': { groom: { regions: { trunk: { len: 0.1 } } } }, 'fox/nope': { groom: { regions: { trunk: { len: 0.1 } } } } } });
   assert.deepEqual(Object.keys(n.presets), [`fox/${coatOfSpecies('fox', null)}`]);
 });
 
-test('kept for a species and coat: drawn for its animals; forgotten; written as a file', () => {
+test('files/creatureCoats: an entry’s coats, the catalog, a coat written into an entry', () => {
+  const E = { id: 'creatures/animals/tiger', name: 'Tiger', species: 'tiger', coats: { tiger: { label: 'Tiger', groom: { v: 1 } }, leopard: { species: 'leopard', label: 'Leopard', groom: { v: 1 } } } };
+  assert.deepEqual(coatsOfEntry(E).map((c) => `${c.species}/${c.coat}`), ['tiger/tiger', 'leopard/leopard']);
+  assert.deepEqual(coatsOfEntry({ id: 'x', coats: E.coats }), [], 'no species: none');
+  const C = catalogOfEntries([E]);
+  assert.deepEqual(C.species.leopard, { id: E.id, name: 'Leopard', coats: ['leopard'] });
+  assert.equal(C.presets['tiger/tiger'].id, E.id);
+  const W = entryWithCoat(E, 'leopard', 'leopard', { v: 1, regions: { trunk: { len: 0.02 } } });
+  assert.equal(W.coats.leopard.species, 'leopard');
+  assert.equal(W.coats.leopard.label, 'Leopard');
+  assert.equal(W.coats.leopard.groom.regions.trunk.len, 0.02);
+  assert.equal(E.coats.leopard.groom.regions, undefined, 'the entry given is not changed');
+});
+
+test('Save as species preset writes the coat into its creature’s entry: this browser’s library, then an object save', async () => {
+  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { saveCoatToEntry } = await import('../src/rig/groomPanel.js');
+  const store = new ModelStore();
+  const E = JSON.parse(readFileSync(new URL('../public/library/objects/creatures/animals/tiger/entry.json', import.meta.url), 'utf8'));
+  await store.save(E, { register: false });
+  const was = BUILTIN['leopard/leopard'].groom;
+  const g = normalizeGroom({ regions: { trunk: { pattern: 'spots', patCol: '#111111', root: '#d0a050' } } }, 'animal');
+  const saved = [];
+  const id = await saveCoatToEntry('leopard', 'leopard', g, { store, save: async (S, i) => saved.push([i, await S.get(i)]) });
+  assert.equal(id, 'creatures/animals/tiger');
+  assert.equal(saved.length, 1, 'one object save');
+  const W = saved[0][1];
+  assert.equal(W.coats.leopard.species, 'leopard');
+  assert.equal(W.coats.leopard.groom.regions.trunk.root, '#d0a050');
+  assert.deepEqual(W.coats.tiger, E.coats.tiger, 'its other coats as they were');
+  assert.equal(speciesPreset('leopard', 'leopard', memory()).groom.regions.trunk.root, '#d0a050', 'the project’s preset as saved');
+  await assert.rejects(() => saveCoatToEntry('leopard', 'leopard', g, {}), /library/);
+  assert.equal(await saveCoatToEntry('dragon', 'x', g, { store }), null, 'no creature entry has its coats');
+  // (put back for the tests after)
+  setProjectPreset('leopard', 'leopard', was);
+});
+
+test('kept for a species and coat: drawn for its animals; forgotten', () => {
   const S = memory();
   reloadGroomPresets();
   assert.equal(groomPresetOf('cat', 'ginger', S), null, 'none kept: the coat of code');
@@ -50,7 +118,6 @@ test('kept for a species and coat: drawn for its animals; forgotten; written as 
   assert.deepEqual(groomPresetOf('cat', 'ginger', S), g, 'kept in storage');
   assert.ok(JSON.parse(S.getItem(GROOM_PRESETS_KEY)).presets['cat/ginger']);
   assert.equal(keptGroomPresets(S).length, 1);
-  assert.deepEqual(groomPresetsFile(S).presets['cat/ginger'].groom, g, 'the file has the kept one over the project’s');
   assert.ok(forgetGroomPreset('cat', 'ginger', S));
   assert.equal(groomPresetOf('cat', 'ginger', S), null);
   assert.throws(() => keepGroomPreset('unicorn', 'x', g, S));
@@ -104,18 +171,21 @@ test('Groom on an animal: Use the preset, brush, Save as species preset, Forget'
   const controls = { target: new THREE.Vector3(0, 0, 0), enabled: true, update() {} };
   const canvas = doc.createElement('canvas');
   const A = { name: 'Tom', kind: 'animal', animal: { species: 'cat', coat: 'ginger', size: 1, groom: null } };
-  const saved = [];
-  const G = await openCreatureGroom({ renderer: { domElement: canvas }, camera, controls, scene, A, setGroom: (g) => saved.push(g) });
+  const saved = [], toEntry = [];
+  const saveCoat = async (sp, coat, g) => (toEntry.push([sp, coat, g]), 'creatures/animals/cat');
+  const G = await openCreatureGroom({ renderer: { domElement: canvas }, camera, controls, scene, A, setGroom: (g) => saved.push(g), saveCoat });
   const box = doc.createElement('div');
   G.draw(box);
   const q = (id) => box.querySelector(`[data-id="${id}"]`);
   assert.ok(q('groomPresetUse') && q('groomPresetKeep'), 'the preset’s buttons');
   assert.equal(q('groomPresetForget'), null, 'nothing kept yet');
   q('groomPresetUse').click();
-  const P = BUILTIN_GROOM_PRESETS['cat/ginger'];
+  const P = BUILTIN['cat/ginger'];
   assert.equal(saved.at(-1).regions.trunk.root, P.groom.regions.trunk.root, 'its coat in the regions, saved with the agent');
   q('groomPresetKeep').click();
   assert.equal(groomPresetOf('cat', 'ginger', S).regions.trunk.root, P.groom.regions.trunk.root, 'kept for the species');
+  assert.deepEqual(toEntry.map(([sp, c]) => `${sp}/${c}`), ['cat/ginger'], 'and written into the cat’s entry (an object save)');
+  assert.equal(toEntry[0][2].regions.trunk.root, P.groom.regions.trunk.root);
   assert.ok(q('groomPresetForget'));
   q('groomPresetForget').click();
   assert.equal(groomPresetOf('cat', 'ginger', S), null);

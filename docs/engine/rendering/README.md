@@ -13,6 +13,15 @@ piece is in its PLAN3 phase, linked from the file.
   range's tree lines, the water fixes.
 - [lighting-and-frame.md](lighting-and-frame.md): sky light, the sun's shadow, the post chain, a fire's light, a steady
   image under a moving camera, three.js r187.
+- [probe-gi.md](probe-gi.md): the voxel irradiance probes (AAA A4): a probe grid traced over the voxels in a worker, L1
+  harmonics in a 3D texture, one shared chunk read by every lit material (the ambient by where a thing stands; specular
+  occlusion).
+- [look-bench.md](look-bench.md): the look bench (AAA A0): fixed shots of the teaser, the Rig's close-ups (an HDRI
+  studio) and three outdoor scenes at every tier, shot before and after each roadmap step, compared side by side; the
+  credits (assets/CREDITS.md).
+- [temporal-aa.md](temporal-aa.md): temporal AA (AAA A2): the velocity target every program writes (one shared patch),
+  the jitter, the motion pass, the resolve with its clip and reactive mask, RCAS, TAAU on medium and low, the WebGPU
+  path's TRAA, the bench's held history.
 - [quality-tiers.md](quality-tiers.md): the tiers and their keys, one quality table (`TIER_SECTIONS`), what medium and
   below leave out, the auto governor.
 - [renderer-core.md](renderer-core.md): the renderers' lifecycle, the light rig, chained shader patches, shader compiles
@@ -24,6 +33,7 @@ piece is in its PLAN3 phase, linked from the file.
 - [particles-fire-media.md](particles-fire-media.md): one particle system, one fire look, one media pass.
 - [people-drawn.md](people-drawn.md): render/people.js levels and ladder, the figure pool, the far crowd instanced.
 - [reflections-and-mirrors.md](reflections-and-mirrors.md): reflections by distance; the cars' mirrors.
+- [rayengine-reference.md](rayengine-reference.md): RayEngine (native C++ path tracer, Apache-2.0) as an offline ground-truth reference for the look bench, not a renderer.
 - [ground-marks-and-dust.md](ground-marks-and-dust.md): ruts, tracks and prints; dust raised and carried by the air.
 - [settled-cover.md](settled-cover.md): dust, sand and snow lying on things, blown, wiped and baked by distance.
 - [hanging-cloth.md](hanging-cloth.md): curtains, tents, banners and flags drawn: cuts, tears, threads, holes, LOD.

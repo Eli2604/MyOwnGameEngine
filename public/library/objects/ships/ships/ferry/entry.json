@@ -1,0 +1,990 @@
+{
+ "id": "ships/ships/ferry",
+ "name": "Ferry (passenger)",
+ "tags": [
+  "ferry",
+  "transit",
+  "ship",
+  "vessel",
+  "sea"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 26984
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 15804
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6696
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Paint",
+   "color": "#f1efe8",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hull",
+   "color": "#1f3a5f",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bottom",
+   "color": "#9a2a22",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#16202a",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Detail",
+   "color": "#262a2e",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 280000,
+ "shape": {
+  "min": [
+   -20,
+   0,
+   -5.199999809265137
+  ],
+  "max": [
+   20,
+   12.600000381469727,
+   5.199999809265137
+  ],
+  "size": [
+   40,
+   12.600000381469727,
+   10.399999618530273
+  ],
+  "cell": 0.625,
+  "origin": [
+   -20,
+   -0.2624998092651367,
+   -5.3125
+  ],
+  "n": [
+   64,
+   21,
+   17
+  ],
+  "cells": "gAIAMwINADMCzQgAMwMNADQCDAA0AgwABgIrAQQCEQArARUAKwEVACsBFQArASkAAwUGAAMFNAADBQYAAwXaBAAzAw0ANAMMADYDCgA1AgEDCgA2AgoABgIrAQYCDwArARUAKQEBBAEBFQApAQEEAQEVACsBHQAcASQAHAEkABwBJAAcAdYDADUDCwA2AwoANwMJADgCCAA4AggABgIrAQgCDQArARUAKQEBBAEBFQApAQEEAQEVACsBHQAcASQAHAEkABwBJAAcAdYDADcDCQA5AwcAOgMGADkCAQMGADoCBgAGAisBCgILACsBFQApAQEEAQEVACkBAQQBARUAKwEdABwBJAAcASQAHAEkABwBOQAHATkABwE5AAcBlgIAOgMGADsDBQA8AwQAOwIBAwQAPAIEAAYCKwEMAgkAKwEBBRQAKQEBBAEBAQUUACkBAQQBAQEFFAArAR0AHAEkABwBJAAcASQAHAE5AAcBOQAHATkABwGWAgA6AwYAPQMDAD4DAgA9AgEDAgA+AgIABgIrAQ0CCAArAQEFFAApAQEEAQEBBRQAKQEBBAEBAQUUACsBHQAcASQAHAEkABwBJAAcATkABwE5AAcBOQAHAZYCADoDBgA/AwEAQAM/AgEDRgIrAQ8CBgArAQEFFAApAQEEAQEBBRQAKQEBBAEBAQUUACsBHQAcASQAHAEkABwBJAAcASYAAwUQAAcBJgADBRAABwEmAAMFEAAHASYAAwXtAQA6AwYAgAEDhgECKwEPAgYAKwEBBRQAKQEBBAEBAQUUACkBAQQBAQEFFAArAR0AHAEkABwBJAAcASQAHAEmAAMFEAAHASYAAwUQAAcBJgADBRAABwEmAAMFEwABBT8AAQU/AAEFPwABBRkAOgMGAD8DAQBAAz8CAQNGAisBDwIGACsBAQUUACkBAQQBAQEFFAApAQEEAQEBBRQAKwEdABwBJAAcASQAHAEkABwBJgADBRAABwEmAAMFEAAHASYAAwUQAAcBJgADBe0BADoDBgA9AwMAPgMCAD0CAQMCAD4CAgAGAisBDQIIACsBAQUUACkBAQQBAQEFFAApAQEEAQEBBRQAKwEdABwBJAAcASQAHAEkABwBOQAHATkABwE5AAcBlgIAOgMGADoDBgA8AwQAOwIBAwQAPAIEAAYCKwEMAgkAKwEBBRQAKQEBBAEBAQUUACkBAQQBAQEFFAArAR0AHAEkABwBJAAcASQAHAE5AAcBOQAHATkABwGWAgA3AwkAOAMIADkDBwA6AgYAOgIGAAYCKwEKAgsAKwEVACkBAQQBARUAKQEBBAEBFQArAR0AHAEkABwBJAAcASQAHAE5AAcBOQAHATkABwGWAgA1AwsANgMKADgDCAA4AggAOAIIAAYCKwEIAg0AKwEVACkBAQQBARUAKQEBBAEBFQArAR0AHAEkABwBJAAcASQAHAHWAwAzAw0ANAMMADUDCwA2AgoANgIKAAYCKwEGAg8AKwEVACkBAQQBARUAKQEBBAEBFQArAR0AHAEkABwBJAAcASQAHAHWBAAzAw0ANAIMADQCDAAGAisBBAIRACsBFQArARUAKwEVACsBKQADBQYAAwU0AAMFBgADBdoGADMCDQAzAs0HAA==",
+  "count": 9501,
+  "hull": [
+   [
+    0,
+    0.53399,
+    0.84549,
+    7.3691
+   ],
+   [
+    -1,
+    0,
+    0,
+    20
+   ],
+   [
+    0.47817,
+    0,
+    -0.87827,
+    9.82685
+   ],
+   [
+    -0.25047,
+    0.77852,
+    0.57547,
+    11.13293
+   ],
+   [
+    0,
+    0.42897,
+    -0.90332,
+    6.72659
+   ],
+   [
+    0,
+    0.66896,
+    0.74329,
+    8.47355
+   ],
+   [
+    -0.03229,
+    0.68222,
+    0.73043,
+    8.51069
+   ],
+   [
+    0,
+    -0.53839,
+    0.8427,
+    2.86517
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    20
+   ],
+   [
+    0,
+    -0.46135,
+    0.88722,
+    3.2064
+   ],
+   [
+    0.07125,
+    -0.99746,
+    0,
+    0.78372
+   ],
+   [
+    0,
+    0.53399,
+    -0.84549,
+    7.3691
+   ],
+   [
+    -0.06849,
+    0.7478,
+    -0.66038,
+    9.18796
+   ],
+   [
+    -0.03229,
+    0.68222,
+    -0.73043,
+    8.51069
+   ],
+   [
+    -0.48513,
+    0.83698,
+    -0.25321,
+    13.81438
+   ],
+   [
+    -0.01497,
+    0.37158,
+    -0.92828,
+    6.51629
+   ],
+   [
+    0,
+    0.42897,
+    0.90332,
+    6.72659
+   ],
+   [
+    -0.01497,
+    0.37158,
+    0.92828,
+    6.51629
+   ],
+   [
+    -0.69164,
+    -0.19554,
+    0.69526,
+    16.64435
+   ],
+   [
+    -0.09535,
+    0.87242,
+    0.47937,
+    10.63981
+   ],
+   [
+    -0.12614,
+    0.76284,
+    0.63417,
+    9.84956
+   ],
+   [
+    -0.06849,
+    0.7478,
+    0.66038,
+    9.18796
+   ],
+   [
+    -0.2796,
+    0.62274,
+    -0.73077,
+    11.3631
+   ],
+   [
+    -0.01189,
+    0.30949,
+    -0.95083,
+    6.19992
+   ],
+   [
+    0,
+    -0.53839,
+    -0.8427,
+    2.86517
+   ],
+   [
+    0.33829,
+    -0.50665,
+    -0.79301,
+    6.41742
+   ],
+   [
+    0.47817,
+    0,
+    0.87827,
+    9.82685
+   ],
+   [
+    0.89443,
+    -0.44721,
+    0,
+    17.08356
+   ],
+   [
+    0,
+    0.66896,
+    -0.74329,
+    8.47355
+   ],
+   [
+    0,
+    1,
+    0,
+    12.6
+   ],
+   [
+    -0.1296,
+    0.99011,
+    -0.05368,
+    11.9648
+   ],
+   [
+    0.49988,
+    0.8661,
+    0,
+    12.94231
+   ],
+   [
+    -0.45353,
+    0.83814,
+    -0.30304,
+    13.53491
+   ],
+   [
+    -0.12873,
+    0.98794,
+    -0.08602,
+    11.94225
+   ],
+   [
+    0.43197,
+    0.41286,
+    0.80184,
+    10.28368
+   ],
+   [
+    0.41502,
+    0.69266,
+    0.5899,
+    10.83247
+   ],
+   [
+    0.12364,
+    0.5299,
+    0.839,
+    8.05441
+   ],
+   [
+    0,
+    0,
+    1,
+    5.2
+   ],
+   [
+    -0.01189,
+    0.30949,
+    0.95083,
+    6.19992
+   ],
+   [
+    -0.2796,
+    0.62274,
+    0.73077,
+    11.3631
+   ],
+   [
+    -0.5547,
+    0,
+    0.83205,
+    15.25427
+   ],
+   [
+    -0.48513,
+    0.83698,
+    0.25321,
+    13.81438
+   ],
+   [
+    0.02231,
+    0.30184,
+    -0.9531,
+    6.19762
+   ],
+   [
+    0.03084,
+    0.39064,
+    -0.92003,
+    6.66132
+   ],
+   [
+    0.12364,
+    0.5299,
+    -0.839,
+    8.05441
+   ],
+   [
+    0.41502,
+    0.69266,
+    -0.5899,
+    10.83247
+   ],
+   [
+    0.43197,
+    0.41286,
+    -0.80184,
+    10.28368
+   ],
+   [
+    0,
+    0.25882,
+    -0.96593,
+    5.89358
+   ],
+   [
+    0,
+    0.25371,
+    -0.96728,
+    5.86711
+   ],
+   [
+    -0.69164,
+    -0.19554,
+    -0.69526,
+    16.64435
+   ],
+   [
+    -0.5547,
+    0,
+    -0.83205,
+    15.25427
+   ],
+   [
+    0,
+    0,
+    -1,
+    5.2
+   ],
+   [
+    0,
+    -0.46135,
+    -0.88722,
+    3.2064
+   ],
+   [
+    0.36621,
+    -0.4293,
+    -0.82559,
+    7.01193
+   ],
+   [
+    0.42745,
+    -0.28521,
+    -0.85787,
+    8.29296
+   ],
+   [
+    0.33829,
+    -0.50665,
+    0.79301,
+    6.41742
+   ],
+   [
+    0.48676,
+    0.84995,
+    0.20162,
+    12.68559
+   ],
+   [
+    0.25413,
+    0.74766,
+    0.61353,
+    10.47388
+   ],
+   [
+    0.4317,
+    0.76229,
+    0.48222,
+    11.3705
+   ],
+   [
+    0.48676,
+    0.84995,
+    -0.20162,
+    12.68559
+   ],
+   [
+    0.4317,
+    0.76229,
+    -0.48222,
+    11.3705
+   ],
+   [
+    0.25413,
+    0.74766,
+    -0.61353,
+    10.47388
+   ],
+   [
+    -0.25047,
+    0.77852,
+    -0.57547,
+    11.13293
+   ],
+   [
+    -0.32442,
+    0.81179,
+    -0.48553,
+    12.11671
+   ],
+   [
+    -0.12344,
+    0.97501,
+    -0.18473,
+    11.80441
+   ],
+   [
+    -0.1158,
+    0.95312,
+    -0.27957,
+    11.56283
+   ],
+   [
+    -0.09535,
+    0.87242,
+    -0.47937,
+    10.63981
+   ],
+   [
+    -0.12614,
+    0.76284,
+    -0.63417,
+    9.84956
+   ],
+   [
+    0,
+    0.25371,
+    0.96728,
+    5.86711
+   ],
+   [
+    0,
+    0.25882,
+    0.96593,
+    5.89358
+   ],
+   [
+    0.02231,
+    0.30184,
+    0.9531,
+    6.19762
+   ],
+   [
+    0.03084,
+    0.39064,
+    0.92003,
+    6.66132
+   ],
+   [
+    -0.45353,
+    0.83814,
+    0.30304,
+    13.53491
+   ],
+   [
+    -0.32442,
+    0.81179,
+    0.48553,
+    12.11671
+   ],
+   [
+    -0.54648,
+    0.83039,
+    -0.1087,
+    14.29636
+   ],
+   [
+    -0.58535,
+    0.81078,
+    0,
+    14.46359
+   ],
+   [
+    -0.54648,
+    0.83039,
+    0.1087,
+    14.29636
+   ],
+   [
+    -0.13032,
+    0.99113,
+    0.02592,
+    11.97483
+   ],
+   [
+    -0.13032,
+    0.99113,
+    -0.02592,
+    11.97483
+   ],
+   [
+    0.00225,
+    0.25882,
+    -0.96592,
+    5.90167
+   ],
+   [
+    -0.00103,
+    0.25882,
+    -0.96592,
+    5.8973
+   ],
+   [
+    0.36621,
+    -0.4293,
+    0.82559,
+    7.01193
+   ],
+   [
+    0.42745,
+    -0.28521,
+    0.85787,
+    8.29296
+   ],
+   [
+    -0.00103,
+    0.25882,
+    0.96592,
+    5.8973
+   ],
+   [
+    0.00225,
+    0.25882,
+    0.96592,
+    5.90167
+   ],
+   [
+    -0.1296,
+    0.99011,
+    0.05368,
+    11.9648
+   ],
+   [
+    -0.12873,
+    0.98794,
+    0.08602,
+    11.94225
+   ],
+   [
+    -0.12344,
+    0.97501,
+    0.18473,
+    11.80441
+   ],
+   [
+    -0.1158,
+    0.95312,
+    0.27957,
+    11.56283
+   ]
+  ],
+  "tris": 504
+ },
+ "category": "Vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-23T22:42:56.167Z",
+ "kind": "vehicle",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Paint",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hull",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bottom",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Detail",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "sea",
+  "gravity": 1,
+  "buoyancy": 1,
+  "wind": 0.3
+ },
+ "hitZones": [
+  {
+   "id": "zone-detail",
+   "name": "Detail",
+   "shape": "box",
+   "center": [
+    -4.35,
+    7.825,
+    0
+   ],
+   "size": [
+    30.7,
+    9.55,
+    10.4
+   ],
+   "multiplier": 1,
+   "hp": 20000,
+   "effect": "break",
+   "linkedPart": "Detail"
+  },
+  {
+   "id": "zone-paint",
+   "name": "Paint",
+   "shape": "box",
+   "center": [
+    -3,
+    6.7,
+    0
+   ],
+   "size": [
+    26,
+    6.6,
+    8.8
+   ],
+   "multiplier": 1.2,
+   "hp": 10000,
+   "effect": "break",
+   "linkedPart": "Paint"
+  },
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    -2.694,
+    7.05,
+    0
+   ],
+   "size": [
+    25.412,
+    5.5,
+    8.824
+   ],
+   "multiplier": 1.2,
+   "hp": 10000,
+   "effect": "break",
+   "linkedPart": "Glass"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 202,
+    "vertices": 137,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 60,
+    "vertices": 68,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-paint",
+   "name": "Paint",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hull",
+   "name": "Hull",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bottom",
+   "name": "Bottom",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-detail",
+   "name": "Detail",
+   "regions": [
+    4
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

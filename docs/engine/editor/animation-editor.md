@@ -79,6 +79,17 @@ Its editor (`mountClipEditor`, rig/overlays.js `openClipEditor`, the figure live
 | **In the skill tree** | a node in an existing discipline (its tier, cost in points, the nodes it needs first) or in a **new discipline** made here (name, icon, colour: drawn in that colour in the tree) |
 | **Save** | 💾 into the library (in this browser, in use at once), 🗑 delete, ⤓ export / ⤒ import: the agents, the archetypes' adjustments, the clips and disciplines as one JSON (`exportAll` / `importAll`) |
 
+### Keyed by the assistant (FEAT-7)
+
+The assistant keys a clip of your own as this editor does (`keyClip`, editor/assistantAuthoring.js): one key
+(`setKey`) or a whole motion at once (`setKeys`: "wave the right hand twice over 2 s" as the model writes it,
+`[{ bone, t, rot: [x°, y°, z°] }]`, one undo step). The bones are the Bones section's; a bone not there is refused
+and the call names those there are. Each turn is clamped into its joint's limits (src/rig/clipKeys.js; the degrees
+per axis over the base pose in src/files/rules/assistRig.json `limits`: a knee does not bend sideways, a head turns
+70° at most) and the answer says what was clamped. The clip is made first (`makeClip`: blank or a copy). The
+assistant also rigs a library object (`rigModel`: "rig this", opened here in the Rig) and moves the view's camera
+(`moveCamera`): [the assistant](../assistant-architecture.md#rigging-clip-keys-camera-moves-and-streamed-replies-feat-7).
+
 ### A custom clip in use
 
 ai/customAnims.js `installCustom`, run at start by main.js and the Rig and again on each save:
@@ -283,6 +294,101 @@ On the Rig's second row, after the section buttons:
   and the films the walk's SoundScape (player/walk.js). Heard by the man's distance from the camera (full within 6 m,
   none past 80 m). The parts' clips and the world's getting in and out fire theirs the same way (sim/boarding.js).
 
+## Motion matching and foot locking
+
+FEAT-340 (AAA roadmap A10). Decision D9: **no mocap data packs** (no 100STYLE, no CMU): the database is our own
+clips; capture from video (FEAT-3) and a BVH the user brings come in as clips like any other.
+
+**What was there before (the audit, 2026-12-24):**
+
+| | Before | Now |
+| --- | --- | --- |
+| Clip format | procedural pose functions sampled at 30 a second into the mixer's tracks (operator/rig.js `makeClip`); custom clips as keys over `_rest` (ai/customAnims.js); in place, the game moves the figure | the same |
+| Clip blending | the mixer's cross-fade (0.25 s by default, an adjustment's blend in and out) | the same, and inertial blending of matched frames |
+| Foot IK | two-bone IK (animAdjust.js `solveLimb`, rig.js `legIK`, `groundFeet`, the parkour fit) | the same, used by the lock |
+| Foot locking | an adjustment's `footLock` (a foot within 3 cm of its lowest held), off unless set in the animation editor | contacts from the clips (height and speed), on by tier for the near figures, with or without matching |
+| The walk and run | the knee bent while the planted leg swept back: the foot went **forward** along the ground while down (2.5 m/s of slide walking, 9 running) | the knee's bend phased after the thigh's swing (rig.js `GAIT`, human.rig.json `gait.walkKnee` 2.67, `gait.runKnee` 2.51 rad; 0 is the old walk) |
+| Motion matching | none | operator/motionMatch.js over src/files/motionDb.json |
+| BVH | none | rig/bvhImport.js, in both + New clip forms |
+| MediaPipe face capture | in the assistant's lip-sync tools (rig/faceMocapRun.js) | the same: a button in the Rig is left |
+
+### The database (src/files/motionDb.json)
+
+Built offline: `node scripts/motionDb.mjs` (`--check`: is the file this build) with operator/motionDb.js
+`buildMotionDb` from the takes in **src/files/rules/motionMatching.json**. A take is our clips played along a root
+path: keys `[time, clip, speed m/s, turn rad/s]`, eased between keys, a key's clip blended in from the one before
+over the interval; each clip at its own pace (a moving clip at speed / its `MOVING` speed, at least 0.4 of it). The
+17 takes: idle; walk at 0.85, 1.35 and 1.8 m/s; run at 2.6, 3.4 and 4.3; walk and run turning left and right; walk
+and run starts and stops; walk to run and back. 1 147 frames at 30 a second, 184 KB, loaded on its own when
+matching first runs (src/files/motionDb.js, its own chunk).
+
+A frame holds its clips and phases (`src`: clip a, phase, clip b, phase, b's weight), its **features** (28 numbers in
+the root's frame, the root on the ground under the hips facing his +z: the ankles' positions and velocities over the
+ground, the hips' velocity and height; the root's positions and facings 0.33, 0.67 and 1 s ahead) and its
+**contacts** (a foot down: its ankle within `contact.height` 8 cm of the lowest any ankle goes, and slower over the
+ground than `contact.speed` 0.6 m/s or `contact.speedRel` 0.75 of the speed he goes at; gaps and blips under
+`contact.minRun` 3 frames filled and dropped). Each feature group is divided by its spread over the database and
+weighted (`weights`: feet positions 0.75, feet velocities 1, hips velocity 1, hips height 0.5, trajectory positions 1,
+facings 1.5).
+
+### Matching (operator/motionMatch.js)
+
+`FigureMotion`, one a figure, made by `OperatorFigure.update` for a figure whose owner sets `fig.motionNear`: the
+player's (player/walk.js, third person) and the agents at the nearest level of detail (render/enemies.js
+`lodBefore`). After the mixer (`pose(dt)`):
+
+- **What he is doing** is measured from his figure: its velocity, acceleration and turn over the ground and its
+  facing's turn (smoothed over 80 ms). The trajectory ahead (`predictTrajectory`): the speed eases from now's to
+  now's plus 0.3 s of the acceleration (half-life 0.25 s, `predict`), along a heading turning at his turn; the facing
+  at its rate.
+- **The search** every `searchEvery` 0.1 s (and at the end of a take that does not loop): brute force over every
+  frame, each frame's sum stopped once past the best so far, the frame playing now the first best, so he jumps only
+  to a better one; one within 0.2 s of the same take (`sameFrame`) is no jump. When matching starts, the trajectory
+  alone decides.
+- **The pose**: the frame's clips, the figure's own (his weapon's and kit's variants: `clipName`), sampled at their
+  phases and blended by the frame's weight; a frame and the next interpolated. Every track of the clip is written (the
+  weapon's, the pack's), so nothing of the clip he was told to play shows through.
+- **Inertial blending**: on a jump, the offset from the pose shown to the new one is kept and decays (half-life
+  `halfLife` 0.1 s): no pop, into matching, between frames, and out of it (back to the mixer's pose).
+- **The fallback** is the clip-driven locomotion as before: matching is on only while he plays one of the
+  database's clips (idle, walk, run; `state` and `shown` the same: not during a reload or a throw), for a human,
+  near, on a tier that matches. Far agents, the crowd and every other kind keep their clips.
+
+**The switch**: the rules' `enabled`, the tiers' `match` and `footLock` (ultra and high both; medium the feet only;
+low and lowest neither), and Graphics › People's motion (ui/settings.js `graphics.motionMatching`: auto the tier's,
+on, off; main.js `setMotionSetting`). The tier is render/quality.js `LIVE.name` (unset in node and before the first
+quality: off).
+
+**Costs** (node, this laptop class): a search over the 1 147 frames 0.013 ms (0.004 trajectory only), about 0.03 ms
+with the bookkeeping; with ten searches a second that is under 0.001 ms a frame per figure; the pose (two clips'
+tracks sampled, blended, the offsets decayed) about 0.01 ms a frame; the foot lock under 0.01 ms on the legs (the
+full figure's matrices updated once more when a foot is held, as the adjustment layer's IK does).
+
+### Foot locking
+
+`FootLock`, after the body's fit (`feet(dt)`), with matching or without: a foot in contact (the matched frame's, or
+the clip's own: `clipContacts`, the same rule run once per clip over its tracks, the clip's ground speed from
+`MOVING`) is pinned at the world point where it came down, the leg reaching it (two-bone IK), eased on over
+`footLock.blendIn` 0.06 s; it lets go when the foot lifts, or when the leg would be stretched past `reach` of its
+length and further than the clip itself has it, easing off over `release` 0.12 s; gone `maxDrift` 0.35 m from where
+the clip has it (a jump in place) it lets go at once. Plain clips are held only in `footLock.clips` (idle, walk, run,
+aim-walk, aim, crouch, the guards, stairs); a walk held still (time scale ~0) is not. An adjustment's own `footLock`
+(the animation editor's) takes precedence on its clip.
+
+### A BVH file (rig/bvhImport.js)
+
+**+ New clip › 🦴 From a BVH file** (the workbench's Animations) or **+ New animation › A BVH file** (the editor's
+form): `parseBVH` (the hierarchy, channels in their order, degrees; end sites), the joints found by name
+(**src/files/rules/bvhNames.json**: Mixamo's with or without `mixamorig:`, CMU's, Blender's, the common ones; a
+skeleton missing one says which), each frame posed and its joints' points made into the landmarks the video capture
+gives (shoulders, elbows, wrists, hips, knees, ankles, heels under the ankles, toes; nose and ears from the head's
+turn) and retargeted by **the same code as the video** (rig/videoMocap.js `retarget`, FEAT-3): each bone's direction
+and twist onto ours. Its own rest pose and bone axes do not matter; its axes (up from the hips to the head, left from
+the right hip to the left: a Z-up or -Z-facing file comes out standing and facing ahead) and its size (its legs
+against ours) are corrected. In place, unless **keep its travel**: the hips' travel over the ground in the root keys,
+scaled to our legs. The clip is a custom clip like the video's (keys over `_rest`), edited in the clip editor.
+test/fixtures/stepAndBend.bvh is a hand-written test file of our own.
+
 ## Files
 
 - Editors: src/editor/animEditor.js (✏️ Edit), src/editor/clipEditor.js (+ New animation, the in-place sections,
@@ -296,7 +402,11 @@ On the Rig's second row, after the section buttons:
   `sampleBase`, `saveAsClip`, `parkourMoveOf`, `exportAll` / `importAll`), src/ai/customReg.js (`HANDS`),
   src/ai/skills.js, src/ai/melee.js, src/ai/weapons.js
 - Sound: src/audio/cues.js, src/audio/cueSounds.js
+- The assistant's keys: src/rig/clipKeys.js, src/files/rules/assistRig.json (`limits`); test/assistRig.test.js
 - Shipped data: src/files/clips.js; scripts/clips.mjs, scripts/clipData.mjs, scripts/serve.mjs (`--dev-save`)
+- Motion matching and foot locking: src/operator/motionMatch.js, src/operator/motionDb.js, scripts/motionDb.mjs,
+  src/files/motionDb.json (+ motionDb.js), src/files/rules/motionMatching.json; BVH: src/rig/bvhImport.js,
+  src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh)
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -314,6 +424,11 @@ On the Rig's second row, after the section buttons:
 - The dog and the other animals are not on the Rig's stage, so the skeleton view does not show them yet (with
   bones, `boneSkeleton` would draw them).
 - The far crowd follows an overridden walk or run only; its other poses ignore overrides.
+- Motion matching: no strafing or backward takes (the player's third-person figure faces where you look; walking
+  sideways it plays the nearest forward frame); no aim-walk, crouch or weapon-specific takes; the takes are our
+  procedural clips, so the matched motion is only as rich as they are (capture from video and BVH clips are not in
+  the database yet); an edited (overridden) walk or run is played but the database's features are the built-in's.
+- The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
 - Figure sound cues play only for custom clips and edited built-ins (the built-ins as made have none); an imported
   audio file is decoded on its first play (a moment's delay).
 
@@ -325,3 +440,5 @@ On the Rig's second row, after the section buttons:
 - [Phase BH](../../plans/history/plan3-ba-bz.md#phase-bh--custom-animations-in-the-skill-tree): new animations, in the skill tree.
 - [Phase CL](../../plans/history/plan3-ca-cz.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/files/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
 - [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.
+- [FEAT-7](../../plans/PLAN.md#feat-7) (WP-ASSISTRIG): the assistant keys a whole motion (`keyClip` `setKeys`) within the joints' limits.
+- [FEAT-340](../../plans/PLAN.md#feat-340) (AAA A10, WP-MOTION): motion matching over our own clips, foot locking, the walk's and run's knee phase, a BVH import.

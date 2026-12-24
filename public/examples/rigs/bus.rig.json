@@ -1,13 +1,13 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The city bus (📦 vehicles/road/city-bus: render/carBodies.js draws it in a city's traffic, render/routeTraffic.js on the roads' traffic): its size and its road manners as its tuning (FEAT-238 RT3: world/life/flow.js reads every traffic kind's numbers from its rig; the cars', vans' and trucks' are shaped-cars.rig.json's, the motorcycle's and bicycle's motorcycle.rig.json's). length, width, height: its size (m); cruise: the speed it wants on an open road (the road's limit caps it); accel, decel: its pull-away and comfortable braking (the car-following model's a and b); headway: the time gap it keeps (T); gap: the gap it stops at (s0). A timetabled bus (stops, dwell, a line) is a transport service's (world/transport); this is through traffic.",
+  "note": "The city bus (📦 vehicles/road/city-bus: render/carBodies.js draws it in a city's traffic, render/routeTraffic.js on the roads' traffic): its size and its road manners as its tuning (FEAT-238 RT3: world/transport/routes/flow.js reads every traffic kind's numbers from its rig; the cars', vans' and trucks' are shaped-cars.rig.json's, the motorcycle's and bicycle's motorcycle.rig.json's). length, width, height: its size (m); cruise: the speed it wants on an open road (the road's limit caps it); accel, decel: its pull-away and comfortable braking (the car-following model's a and b); headway: the time gap it keeps (T); gap: the gap it stops at (s0). A timetabled bus (stops, dwell, a line) is a transport service's (world/transport); this is through traffic.",
   "rigs": {
     "cityBus": {
       "id": "cityBus",
       "label": "City bus (road traffic)",
       "object": "vehicles/road/city-bus",
-      "driver": "world/life/flow.js",
+      "driver": "world/transport/routes/flow.js",
       "tuning": {
         "length": {
           "value": 12,

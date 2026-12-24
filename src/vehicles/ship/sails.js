@@ -30,7 +30,9 @@
  * (a weak or a holed sail in a gale: s.torn, it drives less), wet it is heavier (s.wet). A hole
  * or a slit widens under the wind's load thread by thread from its ends (PLAN3 GD: the solver's tear
  * fronts, sim/lines.js tearFront), faster in a gale and in wet, old or burning canvas, stopped by its
- * reef bands and bolt ropes, slowed by its seams; torn right across it blows out (s.blownOut: the
+ * reef bands and bolt ropes, slowed by its seams (and a gale's gust splits a sound one where it bellies most;
+ * shot, a ram's jib boom, the kraken's arms tear it where they press: FEAT-201, sim/rigForceSinks.js rigTear,
+ * gustTear, shotThroughSail, sparThroughSails, limbOnSails); torn right across it blows out (s.blownOut: the
  * rags flog, what no longer hangs between its head and its clews draws nothing: s.rent). By
  * distance (stepSail's lod): simulated near, laid as it fills and swayed by the drawing farther
  * off, no net far off.
@@ -45,7 +47,10 @@
  */
 
 import { makeCloth, setPin, stepNet, part, cellWhole, clothHit, roundThroughLines, sweepCut, seamCloth, clothHeld, CLOTHS } from '../../sim/lines.js';
+import { contactAt, contactRim } from '../../sim/rigForces.js';
+import { rigTear } from '../../sim/rigForceSinks.js';
 import { tuned } from '../../rig/rigTuning.js';
+import { halfBreadth, stemX, sternX, DECK_Y, BREAKS } from './frigateLayout.js';
 
 export const RHO_AIR = 1.2;
 
@@ -239,7 +244,8 @@ const Cc = [0, 0, 0];
  * net.look: its drawing (render/hangingCloth.js 'sail').
  */
 export function makeSailNet(s, A) {
-  const net = makeCloth({ material: 'sailcloth', width: N - 1, height: N - 1, spacing: 1, touch: false, sub: 3, damp: SAIL.netDamp, name: `the ${s.id}`, owner: s });
+  // (touch: its mast, its yards and her hull push it back, sailColliders)
+  const net = makeCloth({ material: 'sailcloth', width: N - 1, height: N - 1, spacing: 1, touch: true, sub: 3, damp: SAIL.netDamp, name: `the ${s.id}`, owner: s });
   net.sail = s.id;
   net.look = { kind: 'sail', sail: s.kind, reefs: s.kind === 'square' ? (s.def.reefs ?? (s.below ? 3 : 2)) : s.kind === 'gaff' ? 2 : 0, seed: seedOf(s.id) };
   net.force = new Float64Array(NN * 3);
@@ -459,8 +465,49 @@ function loadNet(s, net, wind, t) {
   s.shake = aw > 0 ? luffA / aw : 0;
 }
 
-// (floor: a piece torn right off falls to the sea, under her waterline: out of sight)
-const NET_ENV = { gv: null, windOn: false, t: 0, floor: -3 };
+// (floor: a piece torn right off falls to the sea, under her waterline: out of sight; capsules, boxes: her rig
+// and her hull as the cloth meets them, sailColliders)
+const NET_ENV = { gv: null, windOn: false, t: 0, floor: -3, capsules: [], boxes: [] };
+
+/**
+ * What her sails' cloth meets (her frame; FEAT-241): her masts' pieces and her yards as braced now (capsules: a
+ * sail pressed aback lies against its mast, it does not pass through it), and her hull to her decks (upright
+ * boxes, 3 m along her: a torn piece falls on her deck or down her side, not through her). Set for her sails'
+ * nets before they are stepped (src/vehicles/ship/frigateSim.js). → the colliders.
+ */
+export function sailColliders(ship) {
+  const L = ship.L, lost = ship.mastLost ?? {};
+  const C = (ship._sailCaps ??= []);
+  let n = 0;
+  const cap = (ax, ay, az, bx, by, bz, r) => {
+    const c = (C[n++] ??= { a: [0, 0, 0], b: [0, 0, 0], r: 0, m: 0 });
+    c.a[0] = ax, c.a[1] = ay, c.a[2] = az, c.b[0] = bx, c.b[1] = by, c.b[2] = bz, c.r = r;
+  };
+  for (const m of L?.masts ?? []) if (!lost[m.id]) for (const pt of m.parts) cap(pt.a[0], pt.a[1], pt.a[2], pt.b[0], pt.b[1], pt.b[2], pt.r0);
+  for (const Y of Object.values(L?.yards ?? {})) {
+    if (lost[Y.mast]) continue;
+    const st = ship.yards?.[Y.id];
+    const br = st?.brace ?? 0, y = st?.y ?? Y.y, h = Y.length / 2;
+    cap(Y.x - Math.sin(br) * h, y, -Math.cos(br) * h, Y.x + Math.sin(br) * h, y, Math.cos(br) * h, Y.radius);
+  }
+  C.length = n;
+  NET_ENV.capsules = C;
+  NET_ENV.boxes = HULL_BOXES();
+  return NET_ENV;
+}
+let _hull = null;
+const HULL_BOXES = () =>
+  (_hull ??= (() => {
+    const out = [], x0 = sternX(DECK_Y.upper), x1 = stemX(DECK_Y.upper), bottom = -2;
+    for (let x = x0; x < x1 - 0.5; x += 3) {
+      const xm = Math.min(x + 1.5, (x + x1) / 2), along = Math.min(1.5, (x1 - x) / 2);
+      const deck = xm < BREAKS.quarterdeck || xm > BREAKS.forecastle ? DECK_Y.quarterdeck : DECK_Y.upper;
+      const hb = halfBreadth(xm, deck);
+      if (!(hb > 0.3)) continue;
+      out.push({ c: [xm, (deck + bottom) / 2, 0], yaw: Math.PI / 2, half: [along, (deck - bottom) / 2, hb], m: 0 });
+    }
+    return out;
+  })());
 
 /**
  * A sail's net stepped for dt: held where the rig has it, the wind on its panels, the one solver's
@@ -599,6 +646,189 @@ export function sailNet(s, rig = null) {
 export function readTorn(s) {
   if (s.net) tornOf(s, s.net);
   return s.torn ?? 0;
+}
+
+// ------------------------------------------------------------------ what tears it (FEAT-201: sim/rigForceSinks.js rigTear)
+
+/**
+ * The line load (N/m) in a sail's cloth as the wind presses on it now: its pressure (the panel's force over its
+ * area, flatSail: the sailing model's, whole) at the gust's peak (gust: × the wind's speed, sim/wind.js gustAt)
+ * held by its belly's curve (a membrane's hoop load p·R: R the radius of a cloth cut SAIL.fullness fuller than
+ * its span, over its shorter span as it is spread now: reefed, the shorter), × SAIL.gustPeak (how it fills
+ * with a snap). A reefed sail's span is shorter: it bears less (why sailors reef in a gale).
+ */
+export function sailClothLoad(s, A = s.anchors, gust = 1) {
+  if (!A || !(s.area > 0.5)) return 0;
+  const p = Math.hypot(s.F[0], s.F[1], s.F[2]) / s.area;
+  const w = (dist(A.a, A.b) + dist(A.c, A.d)) / 2, h = (dist(A.a, A.c) + dist(A.b, A.d)) / 2;
+  const L = Math.min(w, h);
+  // (a cloth a share f longer than its span sags b = L·√(3f/8) between its edges; its curve's radius L²/8b + b/2)
+  const [fh, fv] = SAIL.fullness;
+  const beta = Math.sqrt((3 * (fh + fv)) / 16);
+  const R = L * (1 / (8 * beta) + beta / 2);
+  return p * gust * gust * SAIL.gustPeak * R;
+}
+
+/** The node of a sail's net (or any cloth's) nearest the segment a → b within r: → { k, d, t } or null (qwen2.5-coder:7b's, reviewed). */
+export function nodeNearSegment(x, n, a, b, r) {
+  if (r < 0) return null;
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const ez = b[2] - a[2];
+  const ll = ex * ex + ey * ey + ez * ez;
+  let minDist = Infinity;
+  let nearestNode = null;
+  for (let k = 0; k < n; k++) {
+    const dx = x[3 * k] - a[0];
+    const dy = x[3 * k + 1] - a[1];
+    const dz = x[3 * k + 2] - a[2];
+    const dot = dx * ex + dy * ey + dz * ez;
+    const t = ll > 0 ? Math.max(0, Math.min(1, dot / ll)) : 0;
+    const closestX = a[0] + t * ex;
+    const closestY = a[1] + t * ey;
+    const closestZ = a[2] + t * ez;
+    const dist = Math.sqrt((x[3 * k] - closestX) ** 2 + (x[3 * k + 1] - closestY) ** 2 + (x[3 * k + 2] - closestZ) ** 2);
+    if (dist < minDist) {
+      minDist = dist;
+      nearestNode = { k, d: dist, t };
+    }
+  }
+  return minDist <= r ? nearestNode : null;
+}
+
+let _limb = new Float64Array(96);
+const _lay = new Float64Array(NN * 3);
+const cellOf = (s) => Math.sqrt(Math.max(1, s.area || quadArea(s.anchors))) / (N - 1);
+const nodeAt = (net, k) => [net.x[k * 3], net.x[k * 3 + 1], net.x[k * 3 + 2]];
+
+/**
+ * A contact pressing on a sail with F N at pos (its frame): sim/rigForceSinks.js rigTear on its net's threads
+ * (made if it has none), its load over the sail's own cloth (SAIL.sewn, an old sail's s.strength: the net's
+ * threads are the bare sailcloth's), what parted read as its torn. why: what did it (noted on the sail).
+ * → rigTear's { q, strength, over, parted, held }, or null (no net).
+ */
+export function tearSailAt(s, rig, contact, F, pos, why = 'load', k = 1) {
+  const net = sailNet(s, rig);
+  if (!net || !(F > 0)) return null;
+  const r = rigTear(net, contact, F / (SAIL.sewn * (s.strength ?? 1)), pos, { k });
+  if (r.parted) {
+    // (heard as the sail's rips; its torn read from its cloth; far off its net kept as the record)
+    for (const e of net.events) if (e.type === 'clothTorn') s.rips = (s.rips ?? 0) + 1;
+    net.events.length = 0;
+    net._tv = -1;
+    net._front = undefined;
+    tornOf(s, net);
+    net.tornTo = Math.max(net.tornTo ?? 0, s.torn ?? 0);
+    s.tears = (s.tears ?? 0) + r.parted;
+    s.tornBy = why;
+  }
+  return r;
+}
+
+/**
+ * The gust's load on a sail set (sailClothLoad) against its cloth: over it, the threads at its middle (where it
+ * bellies most) part (tearSailAt, 'gale'); from there the tear runs on by its own fronts near the eye, or by
+ * src/vehicles/ship/parts.js's splitting far off. Not a stiff breeze's, not a reefed sail's (its span shorter).
+ */
+function gustTear(s, rig, A, gust) {
+  if (gust == null) return null;
+  const q = (s.clothLoad = sailClothLoad(s, A, gust));
+  // (under its sound cloth's strength: a hole or a slit in it is its tear fronts' to run on, not this)
+  if (q < CLOTHS.sailcloth.strength * SAIL.sewn * (s.strength ?? 1)) return null;
+  const net = sailNet(s, rig);
+  if (!net) return null;
+  const c = cellOf(s);
+  const mid = (N >> 1) * N + (N >> 1);
+  const r = (_gustC.size[0] = c / 2);
+  return tearSailAt(s, rig, _gustC, q * 2 * Math.PI * r, nodeAt(net, mid), 'gale');
+}
+const _gustC = { shape: 'sphere', size: [0.5] };
+
+/**
+ * A ball's way a → b (her frame) through the sail it strikes (src/vehicles/ship/damage.js rigStruck): its contact
+ * (round shot: a sphere of its calibre; chain or bar shot, ball.kind 'chain': SAIL.chainShot, a slit) pressed on the
+ * cloth where it goes through (or its nearest node within a cell) with the force of it going through (m·v² over
+ * its width: its momentum over the time it takes to pass). → tearSailAt's answer, or null (it missed the cloth).
+ */
+export function shotThroughSail(s, rig, a, b, ball) {
+  if (!ball || s.lost) return null;
+  const net = sailNet(s, rig);
+  if (!net) return null;
+  const c = ball.kind === 'chain' ? SAIL.chainShot : { shape: 'sphere', size: [(ball.d ?? 0.12) / 2] };
+  const H = clothHit(net, a, b);
+  const pos = H ? H.pos : (() => {
+    const n = nodeNearSegment(net.x, net.n, a, b, cellOf(s));
+    return n ? nodeAt(net, n.k) : null;
+  })();
+  if (!pos) return null;
+  const v2 = ball.v ? ball.v[0] ** 2 + ball.v[1] ** 2 + ball.v[2] ** 2 : 0;
+  const F = ((ball.m ?? 5) * v2) / Math.max(0.02, contactAt(c).width);
+  return tearSailAt(s, rig, c, F, pos, ball.kind === 'chain' ? 'chain' : 'shot');
+}
+
+/**
+ * Her bowsprit and jib boom driven into another ship's sails (a ram, a stem fouled in his side:
+ * src/ai/commanders/naval.js): each spar (a sphere of its end's radius) pressed on the node of each of his
+ * sails' cloth it reaches with F N. → the threads parted.
+ */
+export function sparThroughSails(from, to, F) {
+  const S = from.L?.spars;
+  if (!S || !(F > 0)) return 0;
+  let parted = 0;
+  for (const sp of [S.bowsprit, S.jibBoom]) {
+    if (!sp) continue;
+    const a = to.toShip(from.toWorld(sp.a)), b = to.toShip(from.toWorld(sp.b));
+    for (const s of Object.values(to.sails)) {
+      if (s.lost || spread(s) < 0.03) continue;
+      // (nowhere near it: the spar's way past its middle farther than its size)
+      if (nodeNearSegment(s.ce, 1, a, b, 14) === null) continue;
+      const net = sailNet(s, to.rig);
+      if (!net) continue;
+      const n = nodeNearSegment(net.x, net.n, a, b, sp.r1 + cellOf(s) / 2);
+      if (!n) continue;
+      parted += tearSailAt(s, to.rig, { shape: 'sphere', size: [sp.r1] }, F, nodeAt(net, n.k), 'ram')?.parted ?? 0;
+    }
+  }
+  return parted;
+}
+
+/**
+ * A creature's limb on her sails (the kraken's arms: sim/kraken.js): its points (pts, the world's, n of them,
+ * every `step`th tried) within r of a sail's cloth press on it with F N by its contact (at scale k). → parted.
+ */
+export function limbOnSails(ship, pts, n, r, contact, F, k = 1, step = 2) {
+  if (!(F > 0)) return 0;
+  let parted = 0, m = 0;
+  // (its points in her frame, once; and only those over her deck within her rig's reach)
+  const P = (_limb.length < n * 3 ? (_limb = new Float64Array(n * 3)) : _limb);
+  const p = [0, 0, 0];
+  for (let i = 0; i < n; i += step) {
+    ship.toShip([pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]], p);
+    if (p[1] < 2 || Math.abs(p[0]) > 40 || Math.abs(p[2]) > 16) continue;
+    P[m * 3] = p[0], P[m * 3 + 1] = p[1], P[m * 3 + 2] = p[2], m++;
+  }
+  if (!m) return 0;
+  // (a sound sail's cloth holds what is under its strength: no net made, nothing looked for)
+  const holds = F / contactRim(contact, k) < CLOTHS.sailcloth.strength;
+  for (const s of Object.values(ship.sails)) {
+    if (s.lost || spread(s) < 0.03 || !s.anchors || (holds && !s.net)) continue;
+    const A = s.anchors, reach = r + cellOf(s) / 2;
+    // (within its corners' reach of its middle)
+    const R2 = (Math.max(dist(A.a, A.d), dist(A.b, A.c)) / 2 + reach + 2) ** 2;
+    let x = null;
+    for (let i = 0; i < m; i++) {
+      const q = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+      if ((q[0] - s.ce[0]) ** 2 + (q[1] - s.ce[1]) ** 2 + (q[2] - s.ce[2]) ** 2 > R2) continue;
+      // (its cloth where it is: its net's, or laid as it fills, no net made for a look)
+      x ??= s.net ? s.net.x : fillSail(s, A, _lay);
+      const hit = nodeNearSegment(x, NN, q, q, reach);
+      if (!hit) continue;
+      const net = sailNet(s, ship.rig);
+      if (net) parted += tearSailAt(s, ship.rig, contact, F, nodeAt(net, hit.k), 'grip', k)?.parted ?? 0;
+      break;
+    }
+  }
+  return parted;
 }
 
 /**
@@ -775,9 +1005,10 @@ function zero(s) {
  * (flatSail: the force and moment on the ship, the same whether its cloth is simulated or not);
  * then its cloth by `lod`: 'sim' (true) its net stepped (the one line simulation), 'sway' its net
  * laid as it fills, not stepped (the drawing sways it), 'still' (false) no net. Furled: nothing.
- * sub: the solver's small steps (the tier's). Returns s.
+ * sub: the solver's small steps (the tier's). gust: the weather's gust there now (× the wind's speed: its peak
+ * load on the cloth, gustTear; none given, the weather's not in it: no gale's split). Returns s.
  */
-export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3) {
+export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3, gust = null) {
   if (lod === true) lod = 'sim';
   else if (!lod) lod = 'still';
   s.anchors = sailAnchors(s, rig, s.anchors);
@@ -785,9 +1016,12 @@ export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3) {
   if (spread(s) < 0.03 || s.lost) {
     if (s.net) dropNet(s);
     s.area = 0;
+    s.clothLoad = 0;
     return zero(s);
   }
   flatSail(s, A, wind);
+  // (a gale's gust on it: split where it bellies most, over its cloth's strength: FEAT-201)
+  gustTear(s, rig, A, gust);
   if (lod === 'still') {
     // (far off: a sail that is whole has no net; a torn or burning one keeps its net, coarse and not
     // stepped, as the record of what is gone of it: tearSail, its fire: ENG-133)

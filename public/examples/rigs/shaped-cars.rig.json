@@ -15,7 +15,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 1.5,
@@ -133,7 +133,48 @@
         }
       },
       "animations": [],
-      "events": []
+      "events": [],
+      "doors": {
+        "note": "FEAT-260: its doors, each a rigged part of the body (sim/carDoors.js lays them on the family’s lines at the car’s size; render/carShape.js swings the skin and the side glass over each on its hinge). front: the front doors’ hinge line (from a line of the shape: archFront, wsFoot, sideFront, sideRear, plus dx m); a door: its side, length (or rear: a line), after (behind that door, gap m), open (rad at openness 1; a slide: m back), type (hinge, slide), sill (m up), top (m over the belt; default top). handle: the outside handle [m forward of the rear edge, m under the belt]; inside: the inside handle [forward, under, in from the skin]; depth: how far in from the skin the door reaches; archClear: kept clear round the wheel arches; reach: how far (m) his hand goes from his shoulder to a handle, lean: how much further leaning out to it (sim/occupants.js doorHand; past both he lets the door go). The getting-in and -out clips that open them are the car’s in parts.rig.json (car.getIn, car.getOut: their times, the hand on the handle).",
+        "front": {
+          "from": "archFront",
+          "dx": -0.04
+        },
+        "sill": 0.3,
+        "handle": [0.12,-0.07],
+        "inside": [0.36,-0.14,0.12],
+        "top": 0.03,
+        "depth": 0.14,
+        "archClear": 0.03,
+        "reach": 0.72,
+        "lean": 0.45,
+        "list": {
+          "doorFL": {
+            "side": -1,
+            "length": 1,
+            "open": 1.15
+          },
+          "doorFR": {
+            "side": 1,
+            "length": 1,
+            "open": 1.15
+          },
+          "doorRL": {
+            "side": -1,
+            "after": "doorFL",
+            "gap": 0.08,
+            "length": 0.88,
+            "open": 1.08
+          },
+          "doorRR": {
+            "side": 1,
+            "after": "doorFR",
+            "gap": 0.08,
+            "length": 0.88,
+            "open": 1.08
+          }
+        }
+      }
     },
     "suv": {
       "id": "suv",
@@ -228,7 +269,48 @@
         }
       },
       "animations": [],
-      "events": []
+      "events": [],
+      "doors": {
+        "note": "FEAT-260: its doors (as the sedan’s note says).",
+        "front": {
+          "from": "archFront",
+          "dx": -0.04
+        },
+        "sill": 0.4,
+        "handle": [0.12,-0.07],
+        "inside": [0.36,-0.14,0.12],
+        "top": 0.03,
+        "depth": 0.14,
+        "archClear": 0.03,
+        "reach": 0.72,
+        "lean": 0.45,
+        "list": {
+          "doorFL": {
+            "side": -1,
+            "length": 1.05,
+            "open": 1.15
+          },
+          "doorFR": {
+            "side": 1,
+            "length": 1.05,
+            "open": 1.15
+          },
+          "doorRL": {
+            "side": -1,
+            "after": "doorFL",
+            "gap": 0.08,
+            "length": 0.95,
+            "open": 1.08
+          },
+          "doorRR": {
+            "side": 1,
+            "after": "doorFR",
+            "gap": 0.08,
+            "length": 0.95,
+            "open": 1.08
+          }
+        }
+      }
     },
     "van": {
       "id": "van",
@@ -242,7 +324,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 1.2,
@@ -360,7 +442,56 @@
         }
       },
       "animations": [],
-      "events": []
+      "events": [],
+      "doors": {
+        "note": "FEAT-260: its doors (as the sedan’s note says).",
+        "front": {
+          "from": "wsFoot",
+          "dx": -0.1
+        },
+        "sill": 0.4,
+        "handle": [0.12,-0.07],
+        "inside": [0.36,-0.14,0.12],
+        "top": 0.03,
+        "depth": 0.14,
+        "archClear": 0.03,
+        "reach": 0.72,
+        "lean": 0.45,
+        "list": {
+          "doorFL": {
+            "side": -1,
+            "rear": {
+              "from": "sideRear"
+            },
+            "open": 1.22
+          },
+          "doorFR": {
+            "side": 1,
+            "rear": {
+              "from": "sideRear"
+            },
+            "open": 1.22
+          },
+          "doorRL": {
+            "side": -1,
+            "after": "doorFL",
+            "gap": 0.1,
+            "length": 1.5,
+            "type": "slide",
+            "open": 1.3,
+            "top": 0.7
+          },
+          "doorRR": {
+            "side": 1,
+            "after": "doorFR",
+            "gap": 0.1,
+            "length": 1.5,
+            "type": "slide",
+            "open": 1.3,
+            "top": 0.7
+          }
+        }
+      }
     },
     "truck": {
       "id": "truck",
@@ -374,7 +505,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 0.7,
@@ -492,7 +623,38 @@
         }
       },
       "animations": [],
-      "events": []
+      "events": [],
+      "doors": {
+        "note": "FEAT-260: its doors (as the sedan’s note says).",
+        "front": {
+          "from": "wsFoot",
+          "dx": -0.1
+        },
+        "sill": 0.45,
+        "handle": [0.12,-0.07],
+        "inside": [0.36,-0.14,0.12],
+        "top": 0.03,
+        "depth": 0.14,
+        "archClear": 0.03,
+        "reach": 0.72,
+        "lean": 0.45,
+        "list": {
+          "doorFL": {
+            "side": -1,
+            "rear": {
+              "from": "sideRear"
+            },
+            "open": 1.22
+          },
+          "doorFR": {
+            "side": 1,
+            "rear": {
+              "from": "sideRear"
+            },
+            "open": 1.22
+          }
+        }
+      }
     },
     "truckLong": {
       "id": "truckLong",

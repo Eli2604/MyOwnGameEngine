@@ -1,4 +1,8 @@
 import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
+import PROBE_GI_RULES from '../files/rules/probeGI.json' with { type: 'json' };
+import TAA_RULES from '../files/rules/taa.json' with { type: 'json' };
+import SKY_RULES from '../files/rules/sky.json' with { type: 'json' };
+import TRIM_RULES from '../files/rules/buildingTrim.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -117,6 +121,9 @@ import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
  *   roadIce    the road's film (sim/roadIce.js) on the world's surface (render/roadIce.js): 0 none,
  *              1 wet darker and glossy, black ice's glaze, frost's white; 2 the water standing in the
  *              hollows, the frost's crystals, a ragged edge to its texels; 3 the frost's glints
+ *   taa        temporal anti-aliasing (render/taa.js; FEAT-339): { on, jitter (the Halton points in its cycle), sharpen
+ *              (RCAS, stops: 0 the most, -1 none), upscale (TAAU: the canvas at the device's pixels, the scene at
+ *              scale) }: src/files/rules/taa.json tiers. Where on, the tier's aa is the fallback only
  *   lights     the light rig's real lights (render/lightRig.js): point and spot lights used, and how many
  *              of them cast shadows; made once at the start tier's counts (a light added later compiles
  *              every lit shader again), a tier change uses fewer or more of those, never makes one
@@ -134,9 +141,9 @@ export const QUALITY_PRESETS = {
 /**
  * The soldiers' kit that shows (render/soldierFx.js, render/windows.js), by tier: the laptop's
  * integrated GPU runs medium and below, a discrete GPU high and ultra.
- *   beamSeg     samples along a laser designator's beam (its brightness follows the smoke it runs through)
- *   beamSmoke   the air's smoke sampled along it; beamHalo: the soft halo round its core;
- *   beamShimmer the motes drifting through it; dotLight: the dot lights what it lies on
+ *   beamSeg     samples along a laser designator's glow (its brightness follows the air it runs through)
+ *   beamSmoke   the air's smoke sampled along it; beamHalo: the dot's wider halo;
+ *   beamShimmer the finer grain of the dust drifting through it; dotLight: the dot lights what it lies on
  *   flareLights how many flares light the scene at once; flareGain: × their light
  *   flareTrail  points of a flare's smoke trail; flareSparks: sparks dripping off them (at once)
  *   shards      the most glass shards drawn of each kind (the simulation keeps them all)
@@ -192,7 +199,8 @@ export const FX_TIERS = {
  *                     digits: the rig file's digits (PLAN3 HA, operator/figureDetail.js: 2 every joint at close and the pose
  *                     baked whole at near, 1 the baked pose only, 0 none), muscles: muscles working under load at close (1/0),
  *                     eyes: the close eye (FEAT-233: 2 lash cards, tear line, caruncle, the eye-occlusion shell; 1 wedge lashes),
- *                     teeth: the teeth close up (FEAT-233 T2: 1 a mesh a tooth and the gums from his teeth set; 0 the painted strip)
+ *                     teeth: the teeth close up (FEAT-233 T2: 1 a mesh a tooth and the gums from his teeth set; 0 the painted strip);
+ *                     skinShade, eyeShade, sss: skin and eyes (FEAT-341, AAA A6: operator/skinA6.js, render/skinSSS.js)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -241,6 +249,8 @@ export const FX_TIERS = {
  *                     worlds built ahead and the ones left; the farthest parked ones let go past it, none nearer than dropFar m)
  */
 export const TIER_SECTIONS = {
+  // temporal AA by tier (src/files/rules/taa.json tiers; render/taa.js)
+  taa: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, TAA_RULES.tiers[L]])),
   apes: {
     // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
     // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
@@ -378,11 +388,20 @@ export const TIER_SECTIONS = {
     // eye-occlusion shell (~1.3k triangles a face, in the head's own mesh and draw); 1 the lashes as thin wedges)
     // (teeth: FEAT-233 T2, the teeth close up at the close rung: 1 a mesh a tooth and the gums (~2.2k triangles a face, in the
     // head's own mesh and draw, shaped in the vertex shader; nothing on the CPU but their fade); 0 the painted strip only)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0 },
+    // (FEAT-341, AAA A6; operator/skinA6.js, src/files/rules/skin.json: skinShade 0 the GJ wrap, 1 the pre-integrated diffuse (a table
+    // lookup a light a skin pixel more), 2 + two specular lobes (one GGX more a light), 3 + pores by region at the close rung
+    // (two 8-tap cell patterns a face pixel); eyeShade 1 the cornea's highlight and the limbal ring by angle, 2 + the iris
+    // refracted (a few derivatives an eye pixel), the lids' occlusion on its reflections, the wet line; sss: the separable
+    // SSS's kernel samples (render/skinSSS.js: two full-screen passes, sss taps a skin pixel each; 0 off))
+    // (hairCards: FEAT-342, AAA A7, operator/hairCards.js, src/files/rules/hairCards.json: the hair as cards from the groom's guides over
+    // a dense scalp cap where the groom draws strands (1 at most in its shells' reach): 1 a card a guide, wider (~370 for long hair,
+    // one draw); 2 two a guide, layered, and 70 brow cards a side at the close rung (~740, two draws); 3 three a guide, the fine
+    // strand cards over them (35 %) and 110 brow cards a side (~1110 + ~900, three draws); 0 the hair as before (shells, painted))
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 3 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 2 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 1 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 0 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)
@@ -475,6 +494,17 @@ export const TIER_SECTIONS = {
     low: { cards: 8, birds: 2, contour: 0.3, shade: 25, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
     lowest: { cards: 0, birds: 0, contour: 0, shade: 0, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
   },
+  // the voxel irradiance probes (FEAT-343, AAA A4; render/probeGI.js, src/files/rules/probeGI.json tiers): on (off: the old
+  // ambient), spacing m, maxProbes, rays a probe, reach / sunReach m, budget probes traced a frame, weighted (the eight probes
+  // weighted against leaks, else three's hardware trilinear), specOcc
+  probeGI: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, PROBE_GI_RULES.tiers[L]])),
+  // the physical sky and the aerial perspective (FEAT-345, AAA A13; render/atmosphere.js, render/sky.js, render/aerialPerspective.js,
+  // src/files/rules/sky.json tiers): lut the sky-view LUT [azimuth, elevation] (0: the keyed sky only), steps its ray's, rows
+  // baked a frame, aerial the aerial perspective's strength (0: the old fog and the quality's haze, fog above)
+  skyLut: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, SKY_RULES.tiers[L]])),
+  // the buildings' trim and the rooms behind their windows (FEAT-345, AAA A13; render/buildingTrim.js, src/files/rules/
+  // buildingTrim.json tiers): trim the sills, frames, lintels and fascia; interior the rooms (interior mapping)
+  buildingTrim: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, TRIM_RULES.tiers[L]])),
   filmLooks: FILM_LOOK_TIERS,
   areas: {
     // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB
@@ -684,7 +714,8 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
  */
 export const LIVE = Object.fromEntries(
-  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  // (name: the tier's, from presetOf: undefined in node and before the first setQuality; operator/motionMatch.js reads it)
+  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

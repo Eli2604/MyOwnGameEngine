@@ -1,0 +1,52 @@
+{
+  "_": "The garments' look (AAA-4, AAA-9; the AAA roadmap's A3, WP-GARMENTS): the mask of his skin under a closed garment at the joins of his body (sim/clothDrape.js coverOfDrapes), the CC0 fabric scans of the material library under each cloth (operator/clothFigure.js clothMaterial; the sets in assets/textures/, fetched by scripts/fetch-textures.mjs), the wrinkles from the cloth's own strain, and the sheer cloths (their openness: the skin and the garment under them seen through). Docs: docs/engine/people/clothes-and-kit.md#on-the-figure.",
+  "skinMask": {
+    "_": "Where two covered runs of his skin meet under the cloth (sim/clothDrape.js coverOfDrapes: each run of bands covered all round, less the margin at its ends), the skin of the join cut away too, so a deep posed crease (a buttock on the thigh in a crouch, the armpit in an aim) cannot come through. hip: the most a leg's covered run may stop under where the trunk's starts (m) for the leg's skin to be cut up to the trunk's top (the trousers' legs fail all round at the crotch, where the legs meet); arm: the furthest from the shoulder an arm's covered run may start (the arm's place: shoulder 0, elbow 1, wrist 2) for the arm's skin to be cut from the shoulder (a sleeve fails all round under the armhole); armpit: how far under the shoulder's joint the trunk must be covered to (m) for that. armGap: the most bands along an arm (0.05 of its place each) still half covered between two covered ones that count as covered (the inside of the elbow, where a sleeve over another layer stands off; the rig file's cover.gap elsewhere). sheer: a cloth at least this open (sheer.cloths open) cuts nothing: his skin is seen through it.",
+    "hip": 0.12,
+    "arm": 0.45,
+    "armpit": 0.14,
+    "armGap": 12,
+    "sheer": 0.15
+  },
+  "scans": {
+    "_": "Each fabric's scanned CC0 set (assets/textures/<set>/: albedo.jpg, nh.jpg; the manifest's tile and mean) drawn in the pattern's metres in place of the procedural weave, at the tiers where the material library's detail is on (ultra, high, medium; low and lowest neither): set by fabric (operator/clothFigure.js FABRICS' keys and the sheer cloths'); albedo: how much of the scan's light and dark (its brightness over its mean; the garment keeps its own colour); relief: × the scan's normal's slope; scale: × the scan's real size (a tile in metres). The procedural fabric stands in where a set is missing (node, ?scans=0, the set still loading).",
+    "albedo": 0.85,
+    "relief": 1.0,
+    "scale": 1.0,
+    "set": {
+      "cotton": "fabricCotton",
+      "denim": "fabricDenim",
+      "wool": "fabricWool",
+      "woolKnit": "fabricKnit",
+      "canvas": "burlap",
+      "nylon": "fabricNylon",
+      "silk": "fabricSilk",
+      "leather": "fabricLeather",
+      "voile": "fabricSheer",
+      "organza": "fabricSilk",
+      "chiffon": "fabricSheer",
+      "gauze": "fabricCotton"
+    }
+  },
+  "wrinkle": {
+    "_": "The wrinkles from the cloth's own strain (each drape vertex's: the pattern's metres to the drape's, the least stretch's direction; sim/clothDrape.js clothStrain, the attribute aStr): ridges across the way it is squeezed, deeper the more it is squeezed (or pulled the other way). squeeze: from how much shorter (0..1) the ridges start, full: at how much they are full; pull: × the stretch past 1 that counts as a squeeze across; wave: the ridges' spacing (m) by the cloth's bend (from waveSoft at bend 0 to waveStiff at bend 1); depth: the ridges' slope at full; warp: how much the ridges wander (× the spacing); liveEvery: how often a simulated garment's strain is taken again from where it lies (s; operator/clothFigure.js liveStrain: the posed creases where the cloth is live).",
+    "squeeze": 0.02,
+    "full": 0.18,
+    "pull": 0.5,
+    "waveSoft": 0.012,
+    "waveStiff": 0.04,
+    "depth": 0.55,
+    "warp": 0.6,
+    "liveEvery": 0.25
+  },
+  "sheer": {
+    "_": "The sheer cloths (AAA-4): open, the share of light through the weave seen square on (thicker at a grazing angle: open ^ (1 / cos), less where the cloth lies folded over itself, its layers blended over what is under them); the rest as the cloths of sim/clothPattern.js CLOTH_MATERIALS (stretch, bend, weight kg/m², friction, rough, sheen, thick mm) and the fabric drawn (operator/clothFigure.js FABRICS: weave, period m, relief, streak, stitch m, sheen, sheenRough). grazing: the least cos counted (a cloth seen edge on is opaque past it).",
+    "grazing": 0.12,
+    "cloths": {
+      "voile": { "label": "Voile", "open": 0.45, "stretch": 0.88, "bend": 0.05, "weight": 0.06, "friction": 0.4, "rough": 0.8, "sheen": 0.35, "thick": 0.2, "fabric": { "weave": "plain", "period": 0.0009, "relief": 0.05, "streak": 0.06, "stitch": 0.0028, "sheen": 0.4, "sheenRough": 0.6 } },
+      "organza": { "label": "Organza", "open": 0.55, "stretch": 0.95, "bend": 0.22, "weight": 0.05, "friction": 0.25, "rough": 0.4, "sheen": 0.9, "thick": 0.2, "fabric": { "weave": "plain", "period": 0.0006, "relief": 0.04, "streak": 0.03, "stitch": 0.0026, "sheen": 0.9, "sheenRough": 0.35 } },
+      "chiffon": { "label": "Chiffon", "open": 0.5, "stretch": 0.85, "bend": 0.02, "weight": 0.04, "friction": 0.2, "rough": 0.6, "sheen": 0.6, "thick": 0.15, "fabric": { "weave": "plain", "period": 0.0007, "relief": 0.06, "streak": 0.05, "stitch": 0.0026, "sheen": 0.6, "sheenRough": 0.5 } },
+      "gauze": { "label": "Gauze", "open": 0.65, "stretch": 0.85, "bend": 0.04, "weight": 0.04, "friction": 0.45, "rough": 0.9, "sheen": 0.2, "thick": 0.3, "fabric": { "weave": "plain", "period": 0.0016, "relief": 0.08, "streak": 0.12, "stitch": 0.003, "sheen": 0.2, "sheenRough": 0.7 } }
+    }
+  }
+}

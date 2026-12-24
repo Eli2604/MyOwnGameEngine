@@ -1166,5 +1166,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.937Z",
- "notes": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js)."
+ "notes": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

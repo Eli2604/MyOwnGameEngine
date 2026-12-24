@@ -4,7 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
+import { installVelocity, velocityFrame } from './velocity.js';
+import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
+import { fitLightCounts, overBudget } from './textureUnits.js';
+import { seaEyeStep } from './seaEye.js';
 import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
+import { ProbeGI } from './probeGI.js'; // (FEAT-343, AAA A4: the voxel irradiance probes, read by every lit material)
 import { FlameRenderer, sceneWhite, flameAdapt, SMOKE_LIT } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
 import { RainRenderer } from './rain.js';
@@ -12,6 +17,7 @@ import { SprayRenderer } from './spray.js';
 import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
+import { installSkinSSS } from './skinSSS.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -22,6 +28,7 @@ import { ParticleSystem, setSharedParticles } from './particles.js';
 import { setFlameGain } from './flameLook.js';
 import { MarkerRenderer } from './markers.js';
 import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt, edgeRing } from './edgeGround.js';
+import { farLand } from './farLand.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -64,6 +71,7 @@ import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
 import { GroundCoverRenderer } from './groundCover.js';
 import { WindowRenderer } from './windows.js';
+import { BuildingTrim } from './buildingTrim.js'; // (FEAT-345, AAA A13: the buildings' sills, frames, fascia, the rooms behind the glass)
 import { GlassLight } from './glassLight.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -113,8 +121,10 @@ import { insectWeather } from '../sim/insects.js';
 import { ThreatMemory, swarmThreatSources } from '../sim/swarmThreats.js';
 import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
+import { setCrownTier } from './crowns.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
+import { FountainJetRenderer } from './fountainJets.js';
 import { FurnitureRenderer } from './furniture.js';
 import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
@@ -285,12 +295,30 @@ export function standInLight(hemi = 1, sun = 1) {
 
 /** Owns the three.js scene and all renderers of the simulation state. */
 export class View {
-  constructor(canvas) {
+  /**
+   * opts.renderer: one made already (render/gpuPath.js openRenderer: WebGL2, or WebGPU behind ?gpu=webgpu / Graphics ›
+   * Renderer; FEAT-332), opts.gpu: what openRenderer said of it ({ path, want, from, reason }); opts.nodes: the WebGPU
+   * path's modules (render/tslMaterials.js, render/nodePost.js), loaded by main.js. Without them: WebGL2, as ever.
+   */
+  constructor(canvas, opts = {}) {
     this.ocean = new Ocean();
     this.archSpec = null; // the island group round the zone (set by main.js), and the zone's place in it
     this.zoneOrigin = null;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true });
+    // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
+    this.webgpu = isWebGPU(this.renderer);
+    this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', label: '' };
+    this.nodes = this.webgpu ? opts.nodes : null;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // the velocity target every program writes beside its colour, for the temporal AA (render/velocity.js, render/taa.js;
+    // FEAT-339): the WebGL path's; ?taa=0 leaves the TAA off (the tier's SMAA/FXAA), the velocity still written
+    // (not where the renderer cannot draw it: no float colour buffers; the TAA then off, render/post.js taaWhyNot)
+    if (!this.webgpu) installVelocity(this.renderer);
+    const qs = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+    this.taaUrlOff = qs.get('taa') === '0';
+    // (the look bench's page, ?bench=: the TAA's history the average of one jitter cycle after the view stops, then held)
+    this.taaBench = qs.has('bench');
+    this.taaOff = this.taaUrlOff;
     this.renderer.shadowMap.enabled = true;
     // (PCF: its radius, set by the quality, softens the shadows; PCFSoft's kernel is fixed)
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -299,7 +327,8 @@ export class View {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.01, 1000);
-    this.controls = new OrbitControls(this.camera, canvas);
+    // (the renderer's own canvas: the one asked for, or its fresh copy where WebGPU fell back: render/gpuPath.js)
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement ?? canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
 
@@ -313,6 +342,8 @@ export class View {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
+    // the voxel irradiance probes (FEAT-343, AAA A4: render/probeGI.js): their grid in the scene on every tier (a switch compiles nothing); not on WebGPU yet
+    this.probeGI = new ProbeGI(this.scene, { off: this.webgpu });
     // the sky by the time of day: the dome, the stars, the moon (render/sky.js; outdoors)
     this.skyR = new SkyRenderer(this.scene);
     for (const o of [this.skyR.dome, this.skyR.moon]) o.userData.noAO = true;
@@ -338,18 +369,19 @@ export class View {
     this.adaptive = true;
     this.quality = { level: AUTO_BEST, t0: null, slowFor: 0, fastFor: 0, base: Math.min(window.devicePixelRatio || 1, 2) };
     {
-      const gl = this.renderer.getContext();
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      // (the GPU's name: WEBGL_debug_renderer_info, or WebGPU's adapter info and type: render/gpuAdapter.js)
+      const info = gpuInfo(this.renderer);
       // (auto starts by the GPU: high on a discrete one, medium on an integrated one or none: render/quality.js)
-      this.gpuClass = gpuClass(name);
+      this.gpuClass = gpuClassFrom(info, gpuClass);
+      this.gpu.label = rendererLabel(this.renderer);
       this.softwareGpu = this.gpuClass === 'software';
       this.quality.level = startLevel(this.gpuClass);
     }
     // (the material library's tier before the renderers make theirs: its maps are chosen when a material is made, render/materials.js)
     setMaterialQuality(presetOf(this.quality.level));
     // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
-    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: presetOf(this.quality.level).lights });
+    // (its shadow slots fitted to the GPU's texture units: every lit program has every shadow map, render/textureUnits.js, FEAT-280)
+    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(presetOf(this.quality.level).lights, maxTextures(this.renderer)) });
     this.torchShadows = true;
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
@@ -383,6 +415,7 @@ export class View {
     this.cenoteR = new CenoteRenderer(this.root); // a cenote's roots and vines, the pours over its lip, the sun in its pool (render/cenote.js; PLAN3 EZ)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.trimR = new BuildingTrim(this.root); // the voxel buildings' trim by rule and the rooms behind their windows (render/buildingTrim.js)
     this.glassLight = new GlassLight(this.root); // the sun through the windows' glass on the floor, its shafts in dusty or misty air (PLAN3 DM)
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
     this.coverR = null; // mushrooms, grass tufts, wildflowers (sim/groundCover.js; made with the trees' wind, below)
@@ -414,8 +447,8 @@ export class View {
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
-    this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/service.js)
-    this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/life/flow.js)
+    this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/routes/service.js)
+    this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/transport/routes/flow.js)
     this.airports = new AirportsRenderer(this.root); // airports laid out, air routes at their height, the flights through their phases (render/airports.js, src/world/transport/air/)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/transport/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/transport/port/terminal.js)
@@ -498,6 +531,8 @@ export class View {
       });
     };
     this.enemies.precompile = (obj) => {
+      // (the WebGPU path: its pipelines are built as drawn, none polled here)
+      if (this.webgpu) return Promise.resolve();
       const R = this.renderer, was = R.getRenderTarget();
       this.ensureComposer();
       R.setRenderTarget(this.composer.readBuffer);
@@ -509,7 +544,7 @@ export class View {
     this.precompile = this.enemies.precompile;
     // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
-    this.enemies.precompileWait = this.renderer.extensions.has('KHR_parallel_shader_compile') ? 90000 : 4000;
+    this.enemies.precompileWait = parallelCompile(this.renderer) ? 90000 : 4000;
     // what is drawn with a new material waits (a frame or more) while its program compiles in the
     // background, instead of the page standing still for it (render/asyncCompile.js): a plain
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
@@ -517,14 +552,12 @@ export class View {
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
     // (behind the loading screen the scene drawn every this many ms, not every frame: render; ?loadDraw=ms, 0 every frame)
     this.loadDrawMs = Number(new URLSearchParams(globalThis.location?.search ?? '').get('loadDraw') ?? 300) || 0;
-    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => ({ hemi: this.hemi.intensity, sun: this.sun.intensity, env: this.scene.environment ? this.scene.environmentIntensity ?? 1 : 0 }) });
+    // (not on the WebGPU path: it watches WebGL's programs)
+    this.asyncCompile = this.webgpu || /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => ({ hemi: this.hemi.intensity, sun: this.sun.intensity, env: this.scene.environment ? this.scene.environmentIntensity ?? 1 : 0 }) });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     // (a wall made fluid: its slab's program ahead; its voxels hidden once its program is ready: render/passThrough.js)
     this.passFluid.precompile = (obj) => this.enemies.precompile(obj);
-    this.passFluid.ready = (m) => {
-      const p = this.renderer.properties.get(m)?.currentProgram;
-      return !!p && (p.isReady?.() ?? true);
-    };
+    this.passFluid.ready = (m) => programReady(this.renderer, m);
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.softs = new SoftRenderer(this.root); // soft bodies (sim/softBodies.js; PLAN3 FF): balloons, balls, jelly, a water bed, sandbags
@@ -545,6 +578,7 @@ export class View {
     this.subs = new SubmarineFx(this.root); // submarines, their torpedoes, bubbles and blasts; the sea from inside one and under it (render/submarine.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
+    this.fountainJets = new FountainJetRenderer(this.root); // the garden fountains' basins and nozzles from their file (render/fountainJets.js, FEAT-261)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'smooth'; // or 'voxels' (Graphics › World surface)
@@ -560,7 +594,10 @@ export class View {
     // as an environment map: both there before the first frame (a texture appearing later would
     // compile every lit shader again)
     this.pbrMs = 0;
-    bakePBR(this.renderer, presetOf(this.quality.level).tex)
+    // (the WebGPU path: the layers baked by a small hidden WebGL2 renderer, read back into copies its node materials
+    // sample, render/tslMaterials.js; the WebGL path bakes on its own renderer, as ever)
+    this.pbrRenderer = this.webgpu ? this.initNodePath() : this.renderer;
+    bakePBR(this.pbrRenderer, presetOf(this.quality.level).tex)
       .then((ms) => (this.pbrMs = ms))
       .catch((e) => console.warn('pbr bake failed', e));
     this.initEnvironment();
@@ -643,6 +680,9 @@ export class View {
     window.removeEventListener('resize', this.onResize);
     this.controls.dispose();
     this.renderer.dispose();
+    // (the WebGPU path's node chain and its PBR baker)
+    this.post?.free?.();
+    this.nodePbr?.baker.dispose();
   }
 
   /**
@@ -652,7 +692,7 @@ export class View {
    * the sky changes (at most every 2 s; always the same size: no shader compiles).
    */
   initEnvironment() {
-    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.pmrem = makePMREM(this.renderer);
     const es = new THREE.Scene();
     this.envDome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.skyR.dome.material);
     alwaysDrawn(this.envDome, "the sky's dome in the environment map's own scene: all round its camera");
@@ -669,7 +709,7 @@ export class View {
     // (the dome's program as the map draws it, into a target, started now in the background where the browser
     // can: the sky is shown only once a world is in, and its first map then compiled it at once, the page
     // waiting ~1 s on D3D at the first frame; PLAN3 GC)
-    if (this.renderer.extensions?.has?.('KHR_parallel_shader_compile')) {
+    if (parallelCompile(this.renderer)) {
       const R = this.renderer, was = R.getRenderTarget(), seen = this.envDome.visible;
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
       try {
@@ -798,7 +838,38 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.post?.setSize(w, h, this.renderer.getPixelRatio());
+    this.fitCanvas();
+  }
+
+  /**
+   * The chain's size, and TAAU's canvas (FEAT-339): where the tier upscales (render/quality.js taa.upscale) the canvas
+   * holds the device's pixels (quality.base) while the renderer, its size and every target stay at the tier's scale;
+   * the TAA's last pass resolves up into the whole canvas (render/taa.js TAAPass). Otherwise the canvas is the
+   * renderer's, stretched by the page as before.
+   */
+  fitCanvas() {
+    const c = this.renderer.domElement;
+    const w = c.clientWidth || window.innerWidth;
+    const h = c.clientHeight || window.innerHeight;
+    const r = this.renderer.getPixelRatio();
+    const P = this.preset;
+    const base = this.quality?.base ?? r;
+    const up = !this.webgpu && !!P?.post && !!P?.taa?.on && !!P.taa.upscale && !this.taaOff && !this.post?.taaWhyNot && !this.post?.taaBroken && base > r + 1e-3;
+    if (up) {
+      c.width = Math.round(w * base);
+      c.height = Math.round(h * base);
+    } else if (this.taauOn) this.renderer.setSize(w, h, false);
+    this.taauOn = up;
+    this.post?.setSize(w, h, r, up ? base : 0);
+  }
+
+  /** TAA off where it cannot hold (?taa=0; the cinema's and Play's look passes draw over the screen after the chain). */
+  syncTaa() {
+    const off = this.taaUrlOff || !!this.taaFailed || !!this.cinema?.active || !!(this.playLook && (this.playLook.look || this.playLook.flare || this.playLook.motionBlur || this.playLook.dof));
+    if (off === this.taaOff) return;
+    this.taaOff = off;
+    this.post?.configure({ ...this.preset, ao: this.preset.ao && this.aoOn, taaOff: off });
+    this.fitCanvas();
   }
 
   /**
@@ -809,14 +880,29 @@ export class View {
    */
   ensureComposer() {
     if (this.post) return;
+    if (this.webgpu) {
+      // the WebGPU path's chain: three's node post-processing (render/nodePost.js)
+      this.post = new this.nodes.NodePost(this.renderer, this.scene, this.camera);
+      this.post.configure({ ...this.preset, ao: false, taaOff: this.taaOff });
+      const c = this.renderer.domElement;
+      this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
+      return;
+    }
     // the post-processing chain (render/post.js): AO, the flames over it, bloom, tone mapping, grade, AA
     this.post = new PostFX(this.renderer, this.scene, this.camera, this.overlay);
+    // (FEAT-341, AAA A6: the skin's separable SSS right after the scene, on high and ultra by the tier: render/skinSSS.js)
+    installSkinSSS(this.post);
     this.composer = this.post.composer;
     this.ao = this.post.ao;
     this.post.beforeOverlay = (depth) => this.overlayDepth(depth);
-    this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn });
-    const c = this.renderer.domElement;
-    this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
+    this.post.temporal.bench = this.taaBench;
+    // (the TAA given up by the chain (render/post.js taaFail): off from now, TAAU's canvas back to the renderer's)
+    this.post.onTaaFail = () => {
+      this.taaFailed = true;
+      this.syncTaa();
+    };
+    this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn, taaOff: this.taaOff });
+    this.fitCanvas();
     // (the passes' programs compiling in the background from now: render/post.js precompile)
     if (this.asyncCompile?.stats.on) this.post.precompile();
   }
@@ -909,7 +995,7 @@ export class View {
    * Fewer on the low tiers (their share). Built after the scene is in (a dynamic import: the simulation's
    * code is not the view's).
    */
-  plantEdgeTrees(world, y) {
+  plantEdgeTrees(world, y, yAt = null) {
     this.edgeTrees?.dispose();
     const spec = this.edgeTreesSpec;
     if (!spec || y == null || !this.trees) return;
@@ -937,7 +1023,7 @@ export class View {
       };
       const share = (this.preset?.cover ?? 1) * (spec.share ?? 1);
       this.edgeTrees ??= new EdgeTrees(this.trees);
-      this.edgeTrees.build(world, grow, () => y, { ...spec, share: Math.min(1, share) });
+      this.edgeTrees.build(world, grow, yAt ?? (() => y), { ...spec, share: Math.min(1, share) });
     });
   }
 
@@ -977,17 +1063,29 @@ export class View {
       setEdgeFade(this.ground.material, diag);
       // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
       this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
-      // (a ring round the box, its footprint open: inside it the scene's own ground, not this plane
-      // over its road, its gully, its pits once raised by the snow: render/edgeGround.js edgeRing)
-      const ring = edgeRing(sx, sz, diag * 12);
+      // the land to the horizon (FEAT-335, render/farLand.js): a ring round the box, its footprint open (inside it the
+      // scene's own ground), carrying on the edge's heights and the land's relief out into the haze, at the tier's
+      // density; else (no ring) the flat ring at the edge's level (render/edgeGround.js edgeRing)
+      const far = farLand(world, this.preset?.name ?? 'medium', { snow: edge.snow ?? 0, diag });
+      this.farLand = far;
+      this.farLandTier = this.preset?.name ?? 'medium';
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
-      g.setIndex(ring.idx);
+      if (far) {
+        g.setAttribute('position', new THREE.Float32BufferAttribute(far.pos, 3));
+        g.setIndex(far.idx);
+        g.computeVertexNormals();
+        this.ground.position.set(0, 0, 0);
+        edge.heightAt = far.heightAt;
+      } else {
+        const ring = edgeRing(sx, sz, diag * 12);
+        g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+        g.setIndex(ring.idx);
+      }
       this.ground.geometry = g;
       this.ground.rotation.x = 0;
       this.ground.scale.set(1, 1, 1);
-    }
+    } else this.farLand = null;
     return edge;
   }
 
@@ -1067,7 +1165,7 @@ export class View {
     const edge = this.layGround(world);
     // trees past the edge, on that ground (a scene's view.edgeTrees: the tank field's tree lines, render/edgeTrees.js)
     T.edge = performance.now();
-    this.plantEdgeTrees(world, edge ? edge.y : null);
+    this.plantEdgeTrees(world, edge ? edge.y : null, edge?.heightAt ?? null); // (on the far land's heights: render/farLand.js)
     T.edgeTrees = performance.now();
     // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
     // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
@@ -1247,8 +1345,10 @@ export class View {
   /**
    * The orbit camera kept clear of the sea's surface: with its eye in the surface a crest passing
    * through it split the view down a hard line into the water's underside and the sky (seaSpray in
-   * a gale). Within a band about the surface (wider in a higher sea) it is lifted over the wave
-   * there, its target with it; well under the water it stays under (a deliberate look below).
+   * a gale). Within a band about the surface (wider in a higher sea) it is put over the wave there or
+   * under it, its target with it: through it the way it was moved (zoomed or orbited down into it: under
+   * the water; up: over it), back to its side when a wave comes to it (render/seaEye.js; FEAT-282: it was
+   * always lifted back over it, and the camera never got into the sea).
    */
   keepEyeOutOfSea() {
     const sea = this.world?.sea;
@@ -1256,11 +1356,12 @@ export class View {
     const [x, y, z] = this.cameraLocal();
     const Hs = this.ocean.uniforms?.uHs?.value ?? 0;
     const surf = (sea.level ?? 0) + this.world.waveAt(x, z);
-    const up = 0.25 + 0.5 * Hs, down = 0.35 + 0.5 * Hs;
-    if (y >= surf + up || y < surf - down) return;
-    const dy = surf + up - y;
-    this.camera.position.y += dy;
-    this.controls.target.y += dy;
+    const S = seaEyeStep(y, this._seaEyeY ?? null, surf, Hs, this._seaEyeSide ?? null);
+    this._seaEyeSide = S.side;
+    this._seaEyeY = y + S.dy;
+    if (!S.dy) return;
+    this.camera.position.y += S.dy;
+    this.controls.target.y += S.dy;
   }
 
   cameraLocal() {
@@ -1318,6 +1419,15 @@ export class View {
     this.sun.target.position.set(sx / 2, 0, sz / 2);
   }
 
+  /**
+   * The quality's haze (preset.fog, per m) outdoors, or none where the physical sky's aerial perspective stands in for it
+   * (its tiers, the WebGL path, a sky with a clock: render/aerialPerspective.js, FEAT-345).
+   */
+  hazeOf(P, weather = this.weatherNow) {
+    const ap = P?.skyLut?.aerial > 0 && !this.webgpu && weather && weather.sky !== false && Number.isFinite(weather.time);
+    return ap ? 0 : (P?.fog ?? 0);
+  }
+
   applyWeather(weather) {
     const D = deriveWeather(weather);
     // a storm: a gale with rain under a low, dark sky (lightning flashes in render())
@@ -1331,8 +1441,9 @@ export class View {
     // underground / indoor scenes: hardly any daylight
     this.light = (1 - 0.55 * grey) * (1 - 0.45 * storm) * (this.dark ? 0.06 : 1);
     this.fogRaw = this.scene.fog.density;
-    // (aerial perspective: outdoors at least the quality's haze, the far islands paler)
-    if (!this.dark && this.preset?.fog) this.scene.fog.density = Math.max(this.fogRaw, this.preset.fog);
+    // (aerial perspective: outdoors at least the quality's haze, the far islands paler; on the tiers with the physical
+    // sky's aerial perspective that instead: render/aerialPerspective.js, FEAT-345)
+    if (!this.dark && this.hazeOf(this.preset, weather)) this.scene.fog.density = Math.max(this.fogRaw, this.hazeOf(this.preset, weather));
     this.fogBase = this.scene.fog.density;
     this.spaceT = 0;
     this.rh = D.rh;
@@ -1381,7 +1492,7 @@ export class View {
       const elSky = S.skyEl ?? el;
       const ecl = S.sunLight ?? 1;
       const cityGlow = this.world?.cityGlow ?? (this.world?.city ? 1 : 0);
-      this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200 });
+      this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200, airHaze: weather.fog ?? 0 });
       // fog and a storm: their grey, as bright as the sky is now
       const lum = Math.min(1, (0.3 * sky.r + 0.59 * sky.g + 0.11 * sky.b) / (0.3 * SKY_CLEAR.r + 0.59 * SKY_CLEAR.g + 0.11 * SKY_CLEAR.b));
       const U = this.skyR.uniforms;
@@ -1821,6 +1932,8 @@ export class View {
     // the audit's numbers (render/quality.js LIVE, render/qualityApply.js): the figures' and creatures'
     // detail distances, the leaf cards, the spray, the flames, the mirror's size... (no compile)
     applyQualityKnobs(P);
+    // the land to the horizon at the tier's density (render/farLand.js: where it ends and its heights the same)
+    if (this.world && this.farLand && this.farLandTier !== P.name) this.layGround(this.world);
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
@@ -1840,10 +1953,15 @@ export class View {
     this.tyresR?.setTier(P.name); // (how near a tyre is squashed where it meets the ground, a rim's sparks: TIER_SECTIONS.tyres)
     // a tree close up: how near its kind's bark shows in the material, how near and on how many trees the growths (TIER_SECTIONS.treeDetail)
     setBarkTier(P.name);
+    // the grass's blades a tuft and its clumps' variety; the far trees' impostor distance (src/files/rules/crowns.json)
+    setCrownTier(P.name);
     this.treeDetailR?.setTier(P.name);
-    this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
+    this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers; the furred ones' coat cards, src/files/rules/coats.json)
+    this.dogs?.setTier?.(P.name); // (the dogs' coat cards: the same, render/coatCards.js)
+    this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
+    this.probeGI?.setTier(P.probeGI); // (the irradiance probes: their spacing, rays, budget, lookup: TIER_SECTIONS.probeGI)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -1858,6 +1976,7 @@ export class View {
     this.glassLight?.setQuality(P); // (the shafts' slices: render/glassLight.js, by the beams' tier) // (the hailstones falling and lying at most: render/hail.js)
     this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
+    this.trimR?.configure(P); // (the buildings' trim and rooms: TIER_SECTIONS.buildingTrim)
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);
     this.coverR?.setQuality(P); // (the grass's levels of detail: render/coverLod.js, PLAN3 HG)
@@ -1868,7 +1987,7 @@ export class View {
     setPBRQuality(P);
     setMaterialQuality(P); // (the material library: the detail now, the maps of what is made from here on: render/materials.js)
     // (the same size: nothing; smaller: copied from the mips at once; bigger: baked in the background)
-    if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex, P.aniso).catch((e) => console.warn('pbr bake failed', e));
+    if (this.pbrMs !== undefined) bakePBR(this.pbrRenderer, P.tex, P.aniso).catch((e) => console.warn('pbr bake failed', e));
     if (this.surface) {
       this.surface.budgetMs = P.meshMs;
       this.surface.lodNear = P.lodNear;
@@ -1888,12 +2007,12 @@ export class View {
       this.sun.shadow.map = null;
     }
     this.sun.shadow.radius = P.softness;
-    this.post?.configure({ ...P, ao: P.ao && this.aoOn });
+    this.post?.configure({ ...P, ao: P.ao && this.aoOn, taaOff: this.taaOff });
     this.waterMirror.every = P.mirrorEvery ?? 1; // (the water's mirror drawn every so many frames: render/waterMirror.js mirrorDue)
     // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
     this.clouds?.configure(P);
     this.skyR.configure(P); // (the night sky's stars, meteors, aurora: render/nightSky.js SKY_TIERS)
-    if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : P.fog);
+    if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : this.hazeOf(P, this.weatherNow));
     const scale = P.scale;
     const r = q.base * scale;
     this.renderer.setPixelRatio(r);
@@ -1901,7 +2020,8 @@ export class View {
     const w = c.clientWidth || c.width;
     const h = c.clientHeight || c.height;
     this.renderer.setSize(w, h, false);
-    this.post?.setSize(w, h, r);
+    // (and TAAU's canvas at the device's pixels: fitCanvas)
+    this.fitCanvas();
     // the shadows: off in the settings, really off (once: every lit shader recompiles); stepped down
     // by the frame time, only no longer drawn (the shadow pass skipped, its darkening at nothing):
     // a light's castShadow changed at run time recompiled every lit shader in the scene, twice
@@ -2043,10 +2163,20 @@ export class View {
 
   render(dt, sim) {
     if (this.sweepLater && --this.sweepLater.frames <= 0) this.sweepNow();
+    // (the velocity's previous frame: the skeletons' bones and the patches' times as they were last frame; render/velocity.js)
+    if (!this.webgpu) velocityFrame();
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
+    // (a program over the GPU's texture units named once in the console, when the programs change: render/textureUnits.js)
+    const np = this.renderer.info?.programs?.length ?? 0;
+    if (np !== this._unitsChecked) {
+      this._unitsChecked = np;
+      overBudget(this.renderer);
+    }
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
-    if (this.pbrMs !== undefined) pbrTick(this.renderer);
+    if (this.pbrMs !== undefined) pbrTick(this.pbrRenderer);
+    // (the WebGPU path: the layers its materials asked for read back from the baker, every so often)
+    if (this.webgpu) this.nodePbrFill();
     this.governQuality();
     // (a new world: the smooth surface's and the fluid wall's programs started now: precompileWorld)
     if (this._preWorld !== this.world) this.precompileWorld();
@@ -2141,7 +2271,7 @@ export class View {
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
     if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });
-    if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, scale: this.pointScale(), light: this.breath.light ?? 1 });
+    if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, apes: this.apes, monkeys: this.monkeys, scale: this.pointScale(), light: this.breath.light ?? 1 });
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     {
       // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)
@@ -2178,14 +2308,15 @@ export class View {
       this.monkeys.update(this.world, this.time, dt, eye);
     }
     if (this.world?.apes?.length || this.world?.apeThrown?.length || this.apes.figs.size) this.apes.update(this.world, this.time, dt, (this._apeEye ??= new THREE.Vector3()).set(...this.cameraLocal()));
-    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR, murkCap: this.murkCap });
     // (the camera's water, the sea's or a lake's murk round it, with no submarine about too)
-    else if (this.world) this.subs.cameraWater(this.world, this.camera, { sea: this.sea, scene: this.scene, sky: this.skyR }, this.world.sea?.level ?? 0, this.time);
+    else if (this.world) this.subs.cameraWater(this.world, this.camera, { sea: this.sea, scene: this.scene, sky: this.skyR, murkCap: this.murkCap }, this.world.sea?.level ?? 0, this.time);
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);
+    this.fountainJets.update(this.world);
     this.furnitureR.update(this.world, this.camera);
     this.phoenixes.update(this.world, this.time, dt, sim);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
@@ -2229,8 +2360,8 @@ export class View {
     this.spellAreas.update(dt);
     this.passFluid.update(dt);
     // (after the figures' clips: their severed bones folded, crushed parts, the unseen hidden; the post's senses pass)
-    this.bodyHarm.update(dt, { world: this.world, enemies: this.enemies, camera: this.camera, root: this.root, flames: this.flames, post: this.preset?.post ? this.post : null, playerSenses: this.playerSenses });
-    this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0 });
+    this.bodyHarm.update(dt, { world: this.world, enemies: this.enemies, camera: this.camera, root: this.root, flames: this.flames, post: this.preset?.post && !this.webgpu ? this.post : null, playerSenses: this.playerSenses });
+    this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0, dust: this.dustLayerR?.airDust ?? 0 });
     this.props.update(dt);
     this.voxelDecals?.update(dt);
     {
@@ -2243,9 +2374,10 @@ export class View {
     this.coverR?.update(this.cameraLocal());
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
-    this.rainPuddles.update(dt, this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
+    this.rainPuddles.update(dt, this.webgpu ? null : this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
     this.undersea.update(this.time, this.world, this.cameraLocal(), SEA_WAVES); // (the sea's plants in its current and the waves' surge)
     this.windowsR.update();
+    this.trimR.update(this.time ?? 0, this.dark ? 1 : 1 - (this.dayF ?? 1));
     // the sun through the glass (render/glassLight.js): its strength on the ground now (not the moon's)
     const sunUp = !this.dark && (this.skyState?.sun?.elevation ?? (this.skyState ? -1 : 30)) > 0;
     this.glassLight.update(dt, this._sd ? [this._sd.x, this._sd.y, this._sd.z] : [0.3, 1, 0.2], sunUp ? Math.min(1, this.sun.intensity / 2.4) : 0, this.weatherNow ?? {}, this.sun.color, this.rh ?? 0.5);
@@ -2254,6 +2386,8 @@ export class View {
     if (this.post?.grade) this.post.grade.material.uniforms.uNight.value = this.dark ? 0.6 : 1 - (this.dayF ?? 1);
     // (the stars behind the haze and the fog round the eye: render/sky.js)
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
+    // (the aerial perspective: the far land fading to the sky that way, every material's fog: render/sky.js aerial, FEAT-345)
+    this.skyR.aerial(!this.webgpu && !this.dark && !!this.skyState && !(this.spaceT > 0.02), this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
     {
       // (the lights' schedule: night, hour of the day, season and whether the sun is up)
@@ -2289,7 +2423,7 @@ export class View {
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
     this.routeProps.update(this.world);
-    this.transit.update(this.world); // (its world handed over: it was never given one, so nothing was drawn)
+    this.transit.update(this.world, this.cameraLocal()); // (its world handed over: it was never given one, so nothing was drawn; the camera: an airport's travellers near it, FEAT-272)
     this.routeTraffic.update(this.world, this.cameraLocal());
     this.airports.update(this.world, this.cameraLocal());
     this.trains.update(dt);
@@ -2320,11 +2454,12 @@ export class View {
     } else this._loadDrawAt = -Infinity;
     // (the air grid's smoke as a volume: in the one media pass where the post-processing is on, render/media.js;
     // its own pass, the scene drawn twice, only without it)
-    const useVolume = volumetric && this.smoke.enabled && !this.preset.post;
+    const useVolume = volumetric && this.smoke.enabled && !this.preset.post && !this.webgpu;
     let aoDepth = null;
     let overlayDone = false;
     // the light: the sky's (image-based) and the hemisphere's share of it, the shadow round the view
     this.updateEnvironment();
+    this.probeGI?.update(this); // (the probes: a batch traced in the worker, the texture sent: render/probeGI.js)
     const ibl = this.preset.ibl;
     this.scene.environmentIntensity = ibl ? 0.9 : 0;
     const hemiWas = this.hemi.intensity;
@@ -2334,7 +2469,8 @@ export class View {
     if (ibl) this.hemi.intensity = hemiWas * iblHemiShare(this.dayF);
     // lightning's light, for this draw only; the clouds marched for this camera (the levels with them as a volume)
     const flashWas = this.flashOn();
-    if (this.skyR.group.visible && !this.skyR.uniforms.uUnder.value.w) {
+    // (the volume clouds: a GLSL march into WebGL targets, not on the WebGPU path yet: gpuPath.json notPorted)
+    if (this.skyR.group.visible && !this.skyR.uniforms.uUnder.value.w && !this.webgpu) {
       this.camera.updateMatrixWorld();
       const db = this.renderer.getDrawingBufferSize((this._cloudRes ??= new THREE.Vector2()));
       this.clouds.render(this.camera, db.x, db.y);
@@ -2356,22 +2492,28 @@ export class View {
       (this.detailCull ??= new DetailCull()).apply(this.scene, this.camera, db.y, { detailPx: this.preset.detailPx, shadowPx: this.preset.shadowPx, shadows: this.sun.shadow.intensity > 0 && this.sun.shadow.autoUpdate });
     }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
-    this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
+    // (neither on the WebGPU path: the mirror reads the GL framebuffer, the probes are WebGL cube targets)
+    if (!this.webgpu) this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
-    this.reflections.frame(this, dt);
+    if (!this.webgpu) this.reflections.frame(this, dt);
     // the weather zones' fog banks: a volume in the post-processing, else the points
     this.groundDustR.viaMedia = this.sandR.haze.viaMedia = !!this.preset.post;
     if (this.world?.weatherZones?.length) {
-      const viaPost = !useVolume && !!this.preset.post;
+      const viaPost = !useVolume && !!this.preset.post && !this.webgpu;
       if (viaPost) this.ensureComposer();
       this.camera.updateMatrixWorld();
       this.groundFogOn = this.fogBanks.updatePass(this.post?.groundFog, viaPost, this.camera, this.root, this.time ?? 0, this.scene.fog?.color, this.preset.fogSteps ?? 12);
-    } else if (this.post) this.post.groundFog.enabled = this.groundFogOn = false;
-    if (this.preset.post) this.updateMedia(volumetric && this.smoke.enabled);
+    } else if (this.post?.groundFog) this.post.groundFog.enabled = this.groundFogOn = false;
+    if (this.preset.post && !this.webgpu) this.updateMedia(volumetric && this.smoke.enabled);
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;
       this.volume.render(this.scene, this.camera, this);
+    } else if (this.preset.post && this.webgpu) {
+      // the WebGPU path: the scene through the node chain (render/nodePost.js); the overlay is ShaderMaterials, not drawn yet
+      this.ensureComposer();
+      this.post.render();
+      overlayDone = true;
     } else if (this.preset.post) {
       // (the flames and spray are drawn inside it, before the bloom: render/post.js)
       this.ensureComposer();
@@ -2385,10 +2527,21 @@ export class View {
         r.setRenderTarget(this.composer.readBuffer);
         r.render(this.scene, this.camera);
         r.setRenderTarget(null);
-      } else this.post.render();
+      } else {
+        // the TAA (render/taa.js): the cut test, the matrices, the projection's sub-pixel jitter for this frame's draw
+        this.syncTaa();
+        const T = this.post.temporal;
+        const db = r.getDrawingBufferSize((this._taaRes ??= new THREE.Vector2()));
+        T.beginFrame(this.camera, db.x, db.y);
+        try {
+          this.post.render();
+        } finally {
+          T.endFrame();
+        }
+      }
       overlayDone = true;
     } else r.render(this.scene, this.camera);
-    this.waterMirror.finish();
+    if (!this.webgpu) this.waterMirror.finish();
     this.detailCull?.restore();
     this.culling.finish();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth
@@ -2402,13 +2555,16 @@ export class View {
     }
     this.hemi.intensity = hemiWas;
     this.flashOff(flashWas);
-    if (!overlayDone) {
+    if (!overlayDone && !this.webgpu) {
       r.autoClear = false;
       r.render(this.overlay, this.camera);
       r.autoClear = true;
     }
     // ... and its lens and look over the frame (render/cinePost.js); nothing otherwise
-    if (this.cinema?.active) this.cinema.afterRender();
+    // (the cinema's lens and looks are WebGL passes: not on the WebGPU path yet)
+    if (this.webgpu) {
+      // nothing
+    } else if (this.cinema?.active) this.cinema.afterRender();
     // ... or Play's view option: a film look, lens flare, motion blur, depth of field over your own view (cinema/director.js renderPlay; PLAN3 EL)
     else if (this.cinema && this.playLook && (this.playLook.look || this.playLook.flare || this.playLook.motionBlur || this.playLook.dof) && (this.playLookGate?.() ?? true)) this.cinema.renderPlay(this.playLook);
     // the programs of what was held back this frame: their compiles started, the ready ones drawn next frame
@@ -2421,6 +2577,42 @@ export class View {
    * (render/asyncCompile.js warm): compiled with the scene's, not when it first comes into view after the
    * scene said it was ready (PLAN3 HJ). About twice a second; a walk of the scene's shown objects.
    */
+  /**
+   * The WebGPU path's setup (FEAT-332): a small hidden WebGL2 renderer that bakes the PBR layers (render/pbr.js, as on
+   * the WebGL path), the copies the node materials sample (pbr.js pbrContext, filled from the baker), and the node
+   * materials hooked into the renderer (render/tslMaterials.js). → the baker.
+   */
+  initNodePath() {
+    const N = this.nodes;
+    const R = N.RULES.pbrContext;
+    const baker = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false });
+    baker.setSize(1, 1, false);
+    const size = Math.min(R.maxSize, presetOf(this.quality.level).tex ?? R.maxSize);
+    const ctx = N.pbrContext(size);
+    this.nodePbr = { ctx, baker, fillEvery: R.fillEveryMs, at: -Infinity, running: null };
+    N.installNodeMaterials(this.renderer, {
+      ctx,
+      fill: () => (this.nodePbr.at = -Infinity),
+      // (the voxel surface may show any layer)
+      wantAll: () => N.PBR_NAMES.forEach((n) => ctx.want(n)),
+    });
+    return baker;
+  }
+
+  /** The layers the node materials asked for, read back from the baker into their copies (render/pbr.js pbrContextFill). */
+  nodePbrFill() {
+    const P = this.nodePbr;
+    if (!P || P.running) return;
+    const t = performance.now();
+    if (t - P.at < P.fillEvery) return;
+    P.at = t;
+    if ([...P.ctx.wanted].every((k) => P.ctx.filled.has(k))) return;
+    P.running = this.nodes
+      .pbrContextFill(P.ctx, P.baker)
+      .catch((e) => console.warn('pbr layers for WebGPU', e))
+      .finally(() => (P.running = null));
+  }
+
   warmPrograms() {
     const t = performance.now();
     if (!this.asyncCompile?.warm || t - (this._warmAt ?? -Infinity) < 500) return;

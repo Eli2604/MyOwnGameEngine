@@ -2696,5 +2696,332 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.362Z",
- "notes": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body (render/partFigures.js): each part once at the unit size (its shoulder), each species and coat a variant of it — the house cat (its big head, pointed ears), the tiger and the leopard (one shape: their coats and their size their own), the lion (his mane); its fur’s pattern and colours by its coat (models/animal.js COATS), its eyes by its coat."
+ "notes": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body (render/partFigures.js): each part once at the unit size (its shoulder), each species and coat a variant of it — the house cat (its big head, pointed ears), the tiger and the leopard (one shape: their coats and their size their own), the lion (his mane); its fur’s pattern and colours by its coat (models/animal.js COATS), its eyes by its coat.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "cat",
+ "coats": {
+  "tabby": {
+   "label": "House cat — tabby",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a664d",
+      "tip": "#1f1a14",
+      "patCol": "#1f1a14",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a664d",
+      "tip": "#1f1a14",
+      "patCol": "#1f1a14",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a664d",
+      "tip": "#1f1a14",
+      "patCol": "#1f1a14",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a664d",
+      "tip": "#1f1a14",
+      "patCol": "#1f1a14",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#bfad8f",
+      "tip": "#1f1a14",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a664d",
+      "tip": "#1f1a14",
+      "patCol": "#1f1a14",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bfad8f",
+      "tip": "#1f1a14",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "black": {
+   "label": "House cat — black",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0b",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0b",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0b",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0b",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#0f0f0f",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0b",
+      "tip": "#080809",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0f0f0f",
+      "tip": "#080809",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "ginger": {
+   "label": "House cat — ginger",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7732e",
+      "tip": "#994d1a",
+      "patCol": "#994d1a",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7732e",
+      "tip": "#994d1a",
+      "patCol": "#994d1a",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7732e",
+      "tip": "#994d1a",
+      "patCol": "#994d1a",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7732e",
+      "tip": "#994d1a",
+      "patCol": "#994d1a",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#ebbf85",
+      "tip": "#994d1a",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7732e",
+      "tip": "#994d1a",
+      "patCol": "#994d1a",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebbf85",
+      "tip": "#994d1a",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "white": {
+   "label": "House cat — white",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebe8e0",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebe8e0",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebe8e0",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebe8e0",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f2f0eb",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ebe8e0",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f2f0eb",
+      "tip": "#e6e3db",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

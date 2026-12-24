@@ -188,7 +188,7 @@ Every man thrown, blasted, crashed, fallen or knocked off goes through one way i
 throw (ai/melee.js, its clip held to the release), a blast's throw (sim/bodyHarm.js `blastThrow`, through
 sim/blast.js), the gravity push and a fall out of a gravity zone (sim/zoneBodies.js), telekinesis let go
 (ai/telekinesis.js), a tornado's throw (sim/tornado.js), a driver out through his windscreen
-(sim/occupants.js), a seaman struck down or thrown about his deck (vehicles/core/deckRagdoll.js). One record
+(sim/occupants.js), a seaman struck down or thrown about his deck (vehicles/core/aboard.js). One record
 (`m.thrown`), two bodies:
 
 | tier | where | what moves him |

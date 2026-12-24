@@ -12,6 +12,7 @@ import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
+import { gripSpec, shaftGrip } from './heldItems.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -315,7 +316,10 @@ function fromFile(id, make) {
   const M = objectModel(id);
   if (M) return make(M) ?? new THREE.Group();
   const g = new THREE.Group();
+  // (still coming: the figure that wears it is drawn whole as his stand-in till it is in, operator/dressing.js, FEAT-313)
+  g.userData.kitLoading = true;
   const fill = (M) => {
+    g.userData.kitLoading = false;
     const inner = M ? make(M) : null;
     if (!inner) return;
     const cs = g.userData.kitShadow ?? true;
@@ -326,15 +330,16 @@ function fromFile(id, make) {
   };
   wantObjectFile(id)
     .then(() => fill(objectModel(id)))
-    .catch((e) => console.warn('kit file', id, e?.message ?? e));
+    .catch((e) => ((g.userData.kitLoading = false), console.warn('kit file', id, e?.message ?? e)));
   return g;
 }
 
 /**
  * A hand weapon (ai/agentKit.js HAND_WEAPONS) in the grip's frame: the fist round the origin, the blade or the haft's
  * head up +y, an edge towards +x (as operator/rig.js holds the knife). Its kit object's file (FEAT-200, PLAN3 HN:
- * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material; a crossbow's
- * string and a banner spear's banner (its colour the gear's) drawn here. null: one the figure draws itself (a
+ * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material (a crossbow's
+ * prod, string and bolt kept their own: operator/crossbowRig.js draws them through the shot); a banner spear's banner
+ * (its colour the gear's) drawn here. null: one the figure draws itself (a
  * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary). Its
  * file not read yet: the group now, the weapon in it when the file comes (fromFile).
  */
@@ -345,6 +350,8 @@ export function weaponModel(kind, G = null) {
   out.userData.kind = kind;
   return out;
 }
+/** The crossbow file's pieces that move in the shot (operator/crossbowRig.js): not merged with the others. */
+const CROSSBOW_MOVING = new Set(['Prod', 'String', 'Bolt', 'Bolt head']);
 /** The kit objects drawn with a weapon or on him that are not his kit's choices (WP-F198, FEAT-198: once built here). */
 export const GEAR_OBJECTS = { scabbard: 'kit/weapons/scabbard', crutch: 'kit/tools/crutch', banner: 'kit/weapons/banner' };
 /**
@@ -359,6 +366,9 @@ function weaponOf(M, kind, G) {
   for (const m of list) {
     m.castShadow = true;
     m.receiveShadow = false;
+    // (the crossbow's moving pieces their own meshes: its string drawn, its prod bent, its bolt laid and loosed by
+    // operator/crossbowRig.js)
+    if (kind === 'crossbow' && CROSSBOW_MOVING.has(m.name)) m.userData.keep = true;
     g.add(m);
   }
   if (kind === 'bannerSpear') {
@@ -476,6 +486,8 @@ function shieldOf(M, G, kind) {
 }
 /** Where his shield is held (figure space): before his left side, its face a little out to the left; slung on his back. */
 const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, -0.2], backRot: [0, Math.PI, 0] };
+/** A second weapon worn on the belt when his left hand has the shield (figure space, on the hips: right hip, blade down). */
+const OFF_BELT = { at: [-0.2, 0.98, 0.05], rot: [Math.PI, 0, -0.12] };
 
 /* ---------------------------------------------------------------- tools, wands, headgear, masks, accessories */
 
@@ -1097,6 +1109,8 @@ export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
   const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
   fig.kitGearKit = kit;
+  // (a blowpipe carried on his back from the start, FEAT-240: operator/blowpipeRig.js draws it from its file, his clips take it)
+  if (G?.pipe) fig.carriesPipe = true;
   if (fig.kitGearKey === key) return fig.kitGear;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   removeKitGear(fig);
@@ -1230,7 +1244,12 @@ export function wearKitGear(fig, kit) {
   const hand = G.hand === 'left' ? 'L' : 'R';
   if (G.offhand) {
     const w = weaponModel(G.offhand, G);
-    if (w) {
+    if (w && G.shield && hand === 'R') {
+      // (his left hand holds the shield: the second weapon on his belt at the right hip, the blade down, not in the
+      // shield's fist through its boards: FEAT-271)
+      put(w, 'hips', OFF_BELT.at, { rot: OFF_BELT.rot });
+      K.offBelt = w;
+    } else if (w) {
       fig.offSword = w;
       const T = gripFrame(fig, hand === 'R' ? 'L' : 'R');
       w.position.copy(T.p);
@@ -1268,11 +1287,20 @@ export function wearKitGear(fig, kit) {
     if (!m) continue;
     if (t.at === 'hand' && !handUsed) {
       handUsed = true;
-      const T = gripFrame(fig, 'L');
-      m.position.copy(T.p);
-      m.quaternion.copy(T.q);
-      // (held by its handle: the tool hangs down its length from the fist, a torch's flame up)
-      if (t.id !== 'torch' && t.id !== 'lantern') m.rotateZ(Math.PI);
+      const S = gripSpec(t.id);
+      if (S) {
+        // (held by its grip, its rig file's (tools.rig.json: the pickaxe near the haft's end, the head up; the torch under
+        // its head, the flame up), each frame where he stands, marches or works: operator/heldItems.js gripShafts, FEAT-313)
+        const F = shaftGrip(fig, 'L', S.across);
+        m.quaternion.copy(F.q);
+        m.position.copy(F.p).addScaledVector(V(0, 1, 0).applyQuaternion(F.q), -S.main);
+      } else {
+        const T = gripFrame(fig, 'L');
+        m.position.copy(T.p);
+        m.quaternion.copy(T.q);
+        // (held by its handle: the tool hangs down its length from the fist, a lantern's light up)
+        if (t.id !== 'lantern') m.rotateZ(Math.PI);
+      }
       fig.bones.handL?.add(m);
       K.parts.push(m);
       K.silhouette.push(m);
@@ -1303,6 +1331,8 @@ export function wearKitGear(fig, kit) {
       fig.bones['hand' + s]?.add(w);
       K.parts.push(w);
       K.silhouette.push(w);
+      K.held.wand = w;
+      w.userData.wand = G.wand;
       if (s === 'L') handUsed = true;
     } else if (G.wandAt === 'back' || G.wand === 'staff') put(w, 'chest', [0.08, 0.9, -0.2], { rot: [0, 0, -0.35], silhouette: true });
     else put(w, 'hips', [0.19, 0.98, 0.02], { rot: [Math.PI, 0, 0.15] });
@@ -1591,6 +1621,8 @@ function aimBone(fig, bone, child, to, k = 1) {
   bone.updateMatrixWorld(true);
 }
 const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
+/** Clips that have his arms and body their own way (dying, crawling, swimming, climbing, riding, a pose laid over): no kit's pose over them. */
+const kitBusy = (fig) => fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
 /**
  * His kit over his clip (OperatorFigure.update, after the IK pose; kitBent restored before the next clip): the blade
  * in its scabbard when he is not fighting (sheathed by choice), his left hand on his shield's grip, a dead arm hanging,
@@ -1598,7 +1630,10 @@ const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
  */
 export function kitPose(fig) {
   const K = fig.kitGear;
-  if (!K || !fig.bones) return;
+  fig.kitClear = false;
+  if (!fig.bones) return;
+  // (no kit of his own: a weapon of the Agent tab's in his hand all the same, held by its grips and kept clear)
+  if (!K) return void (fig.kitClear = !!fig.sword && fig.detail !== false && !kitBusy(fig));
   const B = fig.bones;
   const sw = fig.sword;
   // the blade drawn or sheathed (sheathed by choice: in its scabbard unless he fights)
@@ -1625,8 +1660,7 @@ export function kitPose(fig) {
   const L = K.limbs ?? {};
   // (posed near the camera only: far off, his low meshes, the blade's place is all)
   if (fig.detail === false) return;
-  const busy = fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
-  if (busy) return;
+  if (kitBusy(fig)) return;
   fig.group.updateMatrixWorld(true);
   // his left hand on the shield's grip (not while it is dead)
   if (K.shield && L.armL !== 'paralysed') {
@@ -1665,9 +1699,12 @@ export function kitPose(fig) {
     const pq = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     o.quaternion.copy(pq.multiply(gq));
   }
+  // (what he holds is then kept clear of his shield and his own body once the kit on his chest has followed his back:
+  // operator/rig.js update, heldItems.js clearHeld; FEAT-271)
+  fig.kitClear = true;
 }
 /** His hand towards a world point (the arm's two bones, the elbow out and down), eased by k. */
-function reachTo(fig, s, T, k = 1) {
+export function reachTo(fig, s, T, k = 1) {
   const B = fig.bones;
   const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
   up.getWorldPosition(_a);
@@ -1689,7 +1726,11 @@ function reachTo(fig, s, T, k = 1) {
 export function kitUnpose(fig) {
   const L = fig.kitBent;
   if (!L) return;
-  for (let i = L.length - 1; i >= 0; i--) L[i][0].quaternion.copy(L[i][1]);
+  for (let i = L.length - 1; i >= 0; i--) {
+    L[i][0].quaternion.copy(L[i][1]);
+    // (a bone moved as well as turned: the weapon bone's firearm kept on the hand, operator/heldItems.js)
+    if (L[i][2]) L[i][0].position.copy(L[i][2]);
+  }
   fig.kitBent = null;
 }
 /** His hair hidden under a helmet, a hood or a balaclava (after the groom's own level of detail: hairGroom.js). */

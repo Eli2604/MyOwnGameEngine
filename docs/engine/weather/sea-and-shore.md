@@ -175,6 +175,10 @@ wind's order, thinning over a few metres (further in a storm), going on at its h
 over the slip face, coming down further on: `hazeField`, 5 times a second), drawn as layers over the ground
 (render/quality.js `sandHaze`: 10/8/5/3/0) up to a hand high in a fresh wind and ~1.8 m in a storm (22 m/s),
 its density falling off with the height, streaked along the wind and running with it; the wisps fade into it.
+Where the post-processing is on, the media pass marches it as a volume (render/media.js `hazeAt`), its extinction
+× the ray's slant, |sin| of the look's angle (FEAT-344): its density was tuned on the layers, which a ray crosses
+once each whatever its slant, so the sheet is as dense as they drew it; without it a beach seen from a few metres up
+took ×10..15 that depth and the haze was a flat opaque slab over the sand and the land behind it.
 0–3 ms a frame in a gale on the laptop (medium). Ripples on the dry sand, ~10 cm apart, their crests across the
 wind that made them (the rain smooths them); fresh drifts paler, rain-soaked sand darker.
 

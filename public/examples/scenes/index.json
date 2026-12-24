@@ -252,7 +252,7 @@
    },
    "summary": "A red team has drilled the ambush (the squad tree, ai/squadSkills.js): it lies hidden behind a low hedge above the road, a kill zone marked on it. A blue patrol (Alpha, headset cameras on) walks…",
    "showcase": "ambushValley",
-   "bytes": 3673
+   "bytes": 3750
   },
   {
    "id": "battleFormations",
@@ -413,7 +413,7 @@
    },
    "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
    "showcase": "armoury",
-   "bytes": 61136
+   "bytes": 59425
   },
   {
    "id": "riverPatrol",
@@ -577,7 +577,7 @@
    },
    "summary": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their…",
    "showcase": "petYard",
-   "bytes": 4668
+   "bytes": 5590
   },
   {
    "id": "reef",
@@ -593,7 +593,7 @@
    },
    "summary": "A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads,…",
    "showcase": "reef",
-   "bytes": 7947
+   "bytes": 8219
   },
   {
    "id": "apeGlade",
@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 241938
+   "bytes": 241966
   },
   {
    "id": "portCity",
@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 2254437
+   "bytes": 1519830
   },
   {
    "id": "gravityLab",
@@ -693,7 +693,7 @@
    },
    "summary": "Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon's 1.6 m/s²…",
    "showcase": "gravityLab",
-   "bytes": 7462
+   "bytes": 7129
   },
   {
    "id": "glassGallery",
@@ -769,11 +769,12 @@
     "kraken.scene.json"
    ],
    "start": {
-    "as": "environment"
+    "as": "movie"
    },
+   "movie": true,
    "summary": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle…",
    "showcase": "kraken",
-   "bytes": 3676
+   "bytes": 11858
   },
   {
    "id": "krakenStorm",
@@ -887,7 +888,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 263146
+   "bytes": 263351
   },
   {
    "id": "officeMovie",
@@ -922,7 +923,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 12199
+   "bytes": 135987
   },
   {
    "id": "feast",
@@ -1385,6 +1386,204 @@
    "bytes": 230
   },
   {
+   "id": "castle",
+   "title": "Fantasy world – Castle",
+   "category": "The world",
+   "thumbnail": "castle/thumbnail.svg",
+   "scene": "castle.scene.json",
+   "scenes": [
+    "castle.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "castle",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "fantasy",
+   "bytes": 190
+  },
+  {
+   "id": "greatForestTrunks",
+   "title": "Fantasy world – Great forest (among the trunks)",
+   "category": "The world",
+   "thumbnail": "greatForestTrunks/thumbnail.svg",
+   "scene": "greatForestTrunks.scene.json",
+   "scenes": [
+    "greatForestTrunks.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "greatForest",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "greatForest",
+   "bytes": 363
+  },
+  {
+   "id": "frigateGunDeck",
+   "title": "Fantasy world – Frigate (at the docks) (the gun deck)",
+   "category": "The world",
+   "thumbnail": "frigateGunDeck/thumbnail.svg",
+   "scene": "frigateGunDeck.scene.json",
+   "scenes": [
+    "frigateGunDeck.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 359
+  },
+  {
+   "id": "frigateUpperDeck",
+   "title": "Fantasy world – Frigate (at the docks) (the upper deck)",
+   "category": "The world",
+   "thumbnail": "frigateUpperDeck/thumbnail.svg",
+   "scene": "frigateUpperDeck.scene.json",
+   "scenes": [
+    "frigateUpperDeck.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 366
+  },
+  {
+   "id": "frigateQuay",
+   "title": "Fantasy world – Frigate (at the docks) (from the quay)",
+   "category": "The world",
+   "thumbnail": "frigateQuay/thumbnail.svg",
+   "scene": "frigateQuay.scene.json",
+   "scenes": [
+    "frigateQuay.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 359
+  },
+  {
+   "id": "frigateShipyard",
+   "title": "Fantasy world – Frigate (at the docks) (the shipyard)",
+   "category": "The world",
+   "thumbnail": "frigateShipyard/thumbnail.svg",
+   "scene": "frigateShipyard.scene.json",
+   "scenes": [
+    "frigateShipyard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "fantasy",
+   "zone": "frigate",
+   "summary": "A place of Fantasy world (its project: fantasy).",
+   "showcase": "frigate",
+   "bytes": 363
+  },
+  {
+   "id": "cityStation",
+   "title": "Port city – City (the station)",
+   "category": "The world",
+   "thumbnail": "cityStation/thumbnail.svg",
+   "scene": "cityStation.scene.json",
+   "scenes": [
+    "cityStation.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 325
+  },
+  {
+   "id": "cityTrain",
+   "title": "Port city – City (in the train)",
+   "category": "The world",
+   "thumbnail": "cityTrain/thumbnail.svg",
+   "scene": "cityTrain.scene.json",
+   "scenes": [
+    "cityTrain.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 333
+  },
+  {
+   "id": "cityAvenue",
+   "title": "Port city – City (down the avenue)",
+   "category": "The world",
+   "thumbnail": "cityAvenue/thumbnail.svg",
+   "scene": "cityAvenue.scene.json",
+   "scenes": [
+    "cityAvenue.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "city",
+   "bytes": 333
+  },
+  {
+   "id": "cityNight",
+   "title": "Port city – City (at night)",
+   "category": "The world",
+   "thumbnail": "cityNight/thumbnail.svg",
+   "scene": "cityNight.scene.json",
+   "scenes": [
+    "cityNight.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "city",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "city",
+   "bytes": 231
+  },
+  {
+   "id": "railwayLine",
+   "title": "Port city – Railway (to Eastgate) (the line)",
+   "category": "The world",
+   "thumbnail": "railwayLine/thumbnail.svg",
+   "scene": "railwayLine.scene.json",
+   "scenes": [
+    "railwayLine.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "railway",
+   "summary": "A place of Port city (its project: portCity).",
+   "showcase": "railway",
+   "bytes": 341
+  },
+  {
    "id": "hailstorm",
    "title": "Hailstorm: golf balls on a yard (PLAN3 BQ)",
    "category": "Weather, ground and water",
@@ -1462,7 +1661,7 @@
    },
    "summary": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an…",
    "showcase": "waterWorks",
-   "bytes": 11804
+   "bytes": 15930
   },
   {
    "id": "dunes",
@@ -1574,7 +1773,7 @@
    },
    "places": 13,
    "summary": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once…",
-   "bytes": 48667
+   "bytes": 45018
   },
   {
    "id": "tankDuel",
@@ -1696,7 +1895,7 @@
    },
    "places": 13,
    "summary": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east:…",
-   "bytes": 49393
+   "bytes": 45744
   },
   {
    "id": "airfield",
@@ -1711,7 +1910,38 @@
     "as": "environment"
    },
    "summary": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏…",
-   "bytes": 6752
+   "bytes": 18829
+  },
+  {
+   "id": "region",
+   "title": "The region: three cities, their airports, railways, roads and a coast",
+   "category": "Other examples",
+   "thumbnail": "region/thumbnail.svg",
+   "scene": "region.scene.json",
+   "scenes": [
+    "region.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "places": 182,
+   "summary": "A region along a coast (FEAT-272): Port City, Eastgate and Saltmere, each a city of streets, blocks and buildings with their insides, its residents, its cars and its hourly buses, a railway station…",
+   "bytes": 2155065
+  },
+  {
+   "id": "tracesYard",
+   "title": "Traces yard: a cart behind its horse, a football, crates (FEAT-258)",
+   "category": "Other examples",
+   "thumbnail": "tracesYard/thumbnail.svg",
+   "scene": "tracesYard.scene.json",
+   "scenes": [
+    "tracesYard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two…",
+   "bytes": 3417
   },
   {
    "id": "teaGarden",

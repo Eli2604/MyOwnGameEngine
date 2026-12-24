@@ -1,3 +1,4 @@
+import SEA_RULES from '../files/rules/seaDisplace.json' with { type: 'json' };
 /**
  * The optics of natural water, shared by the sea (render/ocean.js), the sea floor under it
  * (render/archipelago.js, the voxels), inland water (render/waterSurface.js) and the vortex.
@@ -133,6 +134,43 @@ float wBloodAt(vec2 p) {
 }
 // (for the varying: the slope x, z and the blood)
 vec3 wWakeVary(vec2 p) { return vec3(wWakeSlope(p), wBloodAt(p)); }
+`;
+
+/**
+ * GLSL: no sea inside an open hull (FEAT-320, sim/hullMask.js): the nearest hulls (render/waterFx.js
+ * sets them: WATER_UNIFORMS uWDry*): uWDry[k] the world into its frame (x along, y up from its keel,
+ * z across), uWDryBox[k] its x0, x1, D (its table's top) and the level under which the sea shows in
+ * it (the water aboard), uWDryHalf its half-breadths (a vec4 a station: its DRY_NY = 4 heights, y by
+ * D·(j/(ny−1))²), uWDryN how many. wDry(p): the point p (world) is in a dry inside (the fragment cut).
+ * For the fragment shaders: uniforms only, no texture (they are near their limit of texture units).
+ */
+export const DRY_MAX = SEA_RULES.hullMask.max, DRY_NX = SEA_RULES.hullMask.nx, DRY_NY = SEA_RULES.hullMask.ny;
+// (a station's heights one vec4: uniform vectors are few in the sea's fragment shader)
+if (DRY_NY !== 4) throw new Error('files/rules/seaDisplace.json hullMask.ny: 4 (one vec4 a station)');
+export const DRY_GLSL = /* glsl */ `
+uniform mat4 uWDry[${DRY_MAX}];
+uniform vec4 uWDryBox[${DRY_MAX}];
+uniform vec4 uWDryHalf[${DRY_MAX * DRY_NX}];
+uniform float uWDryN;
+bool wDry(vec3 p) {
+  for (int k = 0; k < ${DRY_MAX}; k++) {
+    if (float(k) >= uWDryN) break;
+    vec3 q = (uWDry[k] * vec4(p, 1.0)).xyz;
+    vec4 B = uWDryBox[k];
+    if (q.x <= B.x || q.x >= B.y || q.y < 0.0 || q.y >= B.z || q.y <= B.w) continue;
+    float u = (q.x - B.x) / (B.y - B.x) * ${(DRY_NX - 1).toFixed(1)};
+    int i = min(int(u), ${DRY_NX - 2});
+    float fu = u - float(i);
+    float v = sqrt(q.y / B.z) * ${(DRY_NY - 1).toFixed(1)};
+    int j = min(int(v), ${DRY_NY - 2});
+    float fv = v - float(j);
+    vec4 A = uWDryHalf[k * ${DRY_NX} + i], C = uWDryHalf[k * ${DRY_NX} + i + 1];
+    float h0 = mix(A[j], A[j + 1], fv);
+    float h1 = mix(C[j], C[j + 1], fv);
+    if (abs(q.z) < mix(h0, h1, fu)) return true;
+  }
+  return false;
+}
 `;
 
 /**
@@ -452,6 +490,18 @@ export function apparentDepth(depth, angle = 0, n = N_WATER) {
 }
 
 /**
+ * Where the refraction looks the scene behind the water up (WATER_SURFACE_GLSL wRefrUv, the same): uv where the
+ * bent ray's point projects ([x, y], 0..1), lo..hi the copy's texel centres. A point off the copy's edge (the water
+ * at the screen's bottom looking down to a bed under it) mirrored back in across that edge: each pixel reads its own
+ * place a little inside, the bed's continuation, where a clamp per axis read the edge's row for every such pixel and
+ * drew vertical streaks up the water's bottom edge (FEAT-344). A bend past the whole copy is clamped after.
+ */
+export function refrUv(uv, lo = 0, hi = 1) {
+  const f = (v) => Math.max(lo, Math.min(hi, hi - Math.abs(hi - (lo + Math.abs(v - lo)))));
+  return [f(uv[0]), f(uv[1])];
+}
+
+/**
  * GLSL: the surface's optics, for the water surfaces (the sea, ponds and rivers, puddles; not the
  * floors under them). Needs WATER_GLSL before it and the uniforms of render/waterSurface.js
  * (WATER_UNIFORMS); render/waterMirror.js fills the textures.
@@ -494,13 +544,18 @@ vec3 wReflection(vec3 P, vec3 N, vec3 sky) {
   return mix(sky, texture2D(uWMirror, uv).rgb, w);
 }
 float wRefrOn() { return uWRefr; }
+// (a point off the copy's edge mirrored back in across it: refrUv's)
+vec2 wRefrUv(vec2 uv, vec2 lo, vec2 hi) { return clamp(hi - abs(hi - (lo + abs(uv - lo))), lo, hi); }
 vec3 wRefracted(vec3 P, vec3 N, vec3 V, float depth) {
   vec3 T = refract(-V, N, 1.0 / W_N);
   vec3 F = P + T * (max(depth, 0.0) / max(-T.y, 0.2));
   vec4 c = uWViewProj * vec4(F, 1.0);
+  vec2 lo = vec2(0.5) / uWBehindRes;
   vec2 uv0 = gl_FragCoord.xy / uWBehindRes;
   vec2 uv = c.w > 0.0 ? c.xy / c.w * 0.5 + 0.5 : uv0;
-  uv = clamp(uv, vec2(0.5) / uWBehindRes, vec2(1.0) - vec2(0.5) / uWBehindRes);
+  // (off the copy's edge: mirrored back in, not clamped axis by axis, which read the edge's row for every such
+  // pixel and drew streaks up the water's bottom edge: FEAT-344)
+  uv = wRefrUv(uv, lo, vec2(1.0) - lo);
   // (something nearer than the water there, a leg or a post in front of it, is not under it:
   // the scene straight behind instead)
   if (uWBehindZ > 0.5 && texture2D(uWBehindDepth, uv).r < gl_FragCoord.z) uv = uv0;

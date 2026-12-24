@@ -5434,5 +5434,88 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.489Z"
+ "savedAt": "2026-12-17T07:09:53.489Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "chimpanzee",
+ "coats": {
+  "chimpanzee": {
+   "label": "Chimpanzee",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.04,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#2b2520",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.05,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.8,
+      "root": "#1c1916",
+      "tip": "#2b2520",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#2b2520",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#1c1916",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#1c1916",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.045,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#2b2520",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.02,
+      "dens": 0.3,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1c1916",
+      "tip": "#2b2520",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

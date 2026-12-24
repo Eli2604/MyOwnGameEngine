@@ -1379,5 +1379,342 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.407Z",
- "notes": "The songbird (a robin, a great tit, a chaffinch: one shape, their plumages its looks) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
+ "notes": "The songbird (a robin, a great tit, a chaffinch: one shape, their plumages its looks) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "songbird",
+ "coats": {
+  "robin": {
+   "label": "Songbird — robin",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#26180b",
+      "tip": "#120b05",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#26180b",
+      "tip": "#120b05",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#26180b",
+      "tip": "#120b05",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#26180b",
+      "tip": "#b72604",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#b72604",
+      "tip": "#120b05",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b72604",
+      "tip": "#b72604",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b72604",
+      "tip": "#120b05",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "greatTit": {
+   "label": "Songbird — greatTit",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1b2807",
+      "tip": "#0c121e",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1b2807",
+      "tip": "#0c121e",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1b2807",
+      "tip": "#0c121e",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1b2807",
+      "tip": "#000000",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#c19407",
+      "tip": "#0c121e",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#000000",
+      "tip": "#000000",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c19407",
+      "tip": "#0c121e",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "chaffinch": {
+   "label": "Songbird — chaffinch",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#381d10",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#381d10",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#381d10",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#381d10",
+      "tip": "#223359",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#9c3c2c",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#223359",
+      "tip": "#223359",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#9c3c2c",
+      "tip": "#020202",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#dc6b21",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 14,
+   "len": 0.149,
+   "width": 0.053,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 9,
+   "len": 0.354,
+   "width": 0.095,
+   "colour": "#665237",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 9,
+   "len": 0.34,
+   "width": 0.08,
+   "colour": "#665237",
+   "bars": 0
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.374,
+   "width": 0.015,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "byCoat": {
+   "greatTit": {
+    "back": {
+     "colour": "#5c6e30",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#e1c830",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#485856",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#3d4b61",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#3d4b61",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#3d4b61",
+     "bars": 0
+    }
+   },
+   "chaffinch": {
+    "back": {
+     "colour": "#815e46",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#cd8673",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#dad7ce",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#121212",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#121212",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#121212",
+     "bars": 0
+    }
+   }
+  }
+ }
 }

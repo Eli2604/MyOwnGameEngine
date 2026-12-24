@@ -15,7 +15,7 @@ import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from '../../phy
 import { hullStruck } from './damage.js';
 import { stepBattle, shotThroughRigs } from '../../ai/commanders/battle.js';
 import { stepFlungOn } from '../../sim/flung.js';
-import '../core/deckRagdoll.js'; // (her men's falls on her decks registered with sim/flung.js)
+import './aboard.js'; // (her men's falls on her decks registered with sim/flung.js)
 import './register.js'; // (her world step, the shipyards' and the kraken's prey registered with the engine)
 import { swellFn } from '../../sim/swells.js';
 import { wadFire, stepShipFire } from './fire.js';
@@ -26,7 +26,7 @@ import { captainOrder } from '../../ai/commanders/battle.js';
 import { friends } from '../../ai/nations.js';
 import { LANDS } from '../../models/fantasyIsland.js';
 import { simRandom } from '../../sim/rng.js';
-import { windHeading } from '../../sim/wind.js';
+import { windHeading, gustAt } from '../../sim/wind.js';
 import { CLOTH_TIERS } from '../../sim/lines.js';
 import { shotThroughSails } from './sails.js';
 
@@ -116,6 +116,8 @@ export function stepFrigates(sim, dt) {
       clothBudget,
       // (rain on her canvas, mm/h → 0..1: wet cloth is heavier)
       rain: Math.min(1, (W.rain ?? 0) / 10),
+      // (the weather's gust on her: what a gale's peak does to her canvas, sails.js gustTear)
+      gust: gustAt(W, w.time ?? 0, ship.body.X, ship.body.Z),
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
@@ -138,11 +140,11 @@ export function stepFrigates(sim, dt) {
     // the sea battle: her lookout, her captain, her damage (src/ai/commanders/battle.js, src/vehicles/ship/damage.js)
     shotThroughRigs(sim, F);
     stepBattle(sim, F, dt);
-    // her fires at sea (src/vehicles/ship/fire.js), her men who went down (src/vehicles/core/deckRagdoll.js)
+    // her fires at sea (src/vehicles/ship/fire.js), her men who went down (src/vehicles/core/aboard.js)
     if (F.fires?.length) stepShipFire(sim, F, dt);
     // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/vehicles/ship/parts.js)
     if (F.mode !== 'berth') stepShipParts(sim, F, dt);
-    stepFlungOn(sim, F, dt); // (her men down on her decks: src/vehicles/core/deckRagdoll.js through sim/flung.js)
+    stepFlungOn(sim, F, dt); // (her men down on her decks: src/vehicles/core/aboard.js through sim/flung.js)
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
@@ -227,8 +229,7 @@ export function addFrigate(sim, pr, opts = {}) {
     // cruising: on a course (degrees, as the wind's: where she goes to) until she meets someone
     const c = opts.cruise ?? cp.cruise ?? -1;
     if (c >= 0) {
-      const a = (c * Math.PI) / 180;
-      F.voyage = new Pilot(ship, { route: [[pr.p[0] + Math.cos(a) * 20000, pr.p[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+      cruiseOn(F, c, pr.p);
       // (and already making her way under her sails, not lying still at the start: a wake, a bow wave)
       // (way: m/s, -1 her cruising way for the wind, cruiseWay; 0 from rest: the kraken's scene is timed to that)
       let way = opts.way ?? cp.way ?? 0;
@@ -257,6 +258,19 @@ export function addFrigate(sim, pr, opts = {}) {
   // (her voxels as built: what the shipwrights put back, refillHoles)
   if (!atSea) takePattern(w, F);
   return F;
+}
+
+/**
+ * Cruising on a course (degrees, as the wind's: where she goes to; from: [x, y, z], where the course starts, her
+ * place by default): her sailing master steering for a mark far off along it, under sail (a scene's cruise, and a
+ * film's: cinema/vesselActions.js vessel cruise).
+ */
+export function cruiseOn(F, deg, from = F.ship.toWorld([0, 0, 0])) {
+  const a = (deg * Math.PI) / 180;
+  F.voyage = new Pilot(F.ship, { route: [[from[0] + Math.cos(a) * 20000, from[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+  // (the course she cruises on, and the voyage that keeps it: a film's key on the same course leaves it be)
+  F.cruise = { deg, voyage: F.voyage };
+  return F.voyage;
 }
 
 /** The way (m/s) a frigate makes cruising under plain sail in a wind of U m/s: ~4 kn in a light air, 7-8 in a fresh breeze. */

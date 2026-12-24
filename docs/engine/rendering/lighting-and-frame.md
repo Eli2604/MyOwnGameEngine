@@ -8,7 +8,9 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
 ## The frame
 
 - **Sky light**: the sky dome (and a dark ground) as an environment map (PMREM, made again when the sky changes, at
-  most every 2 s, always the same size: no compiles); the hemisphere light turned down by as much.
+  most every 2 s, always the same size: no compiles); the hemisphere light turned down by as much. Both scaled where a
+  thing stands by the voxel irradiance probes (darker under eaves and indoors, coloured by the bounce; the sky's
+  reflection occluded): [probe-gi.md](probe-gi.md).
 - **The sun's shadow**: fitted to cover the whole world when it fits at a fine texel (`shadowFit`: at most 0.16 of a
   voxel; a 160 m valley of 1 m voxels on a 2048 map), else sized in steps of √2 round what the camera looks at, with
   room either way (grow at once, shrink only when well past a step); its centre held to whole texels (no shimmer); PCF
@@ -18,7 +20,8 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   overlay's flames and spray (before the bloom, so fire glows), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
   over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), ACES tone mapping, a
-  colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA.
+  colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA, or on the
+  tiers with it the temporal AA and its sharpening ([temporal-aa.md](temporal-aa.md)).
 - Passes are switched on and off, never added: a change of quality compiles nothing. The post's precompile takes its
   full-screen quads too.
 - Outdoors the fog has at least the quality's density (aerial perspective: far islands paler).
@@ -83,8 +86,9 @@ What the engine depends on in r187:
 - `THREE.Timer` instead of `THREE.Clock` (call `update()` each frame); `transformDirectionByInverseViewMatrix` instead of
   `inverseTransformDirection` in GLSL.
 
-**On WebGL, not yet used**: `LightProbeGridWebGL` (an L2 SH irradiance grid the core shaders read; its bake is a cube
-capture per probe: AAA plan A4), `SunLight` (an addon sun with two shadow cascades, read by WebGLLights: A12),
+**On WebGL, its hook used**: the light-probe grid three hands every lit program (`NUM_LIGHT_PROBE_GRIDS`) carries our
+voxel irradiance probes ([probe-gi.md](probe-gi.md), AAA A4; three's own `LightProbeGridWebGL` bake, a cube capture per
+probe, not used). **On WebGL, not yet used**: `SunLight` (an addon sun with two shadow cascades, read by WebGLLights: A12),
 `renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass, GTAOPass).
 **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the LightMapper, VXGI; and
 `WebGPURenderer` does not run `onBeforeCompile` patches (the look's roadmap step A15). See [the plan: the look](../../plans/PLAN.md#area-look).

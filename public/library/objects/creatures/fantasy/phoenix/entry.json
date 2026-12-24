@@ -1547,5 +1547,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.292Z",
- "notes": "The phoenix, its file its source (FEAT-200): a simple stand-in of it at rest (body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, part physics and hit zones). The world draws it from its figure.glb (render/phoenix.js, render/partFigures.js): its body, beak, eyes and legs, and its 70 feathers of fire (each shape once, each feather its place, turn and seed: the flicker's phase, made by a seeded generator, the same every time), the heap of ash a variant. Its feathers burn as down does (cotton); its golden legs and talons bone."
+ "notes": "The phoenix, its file its source (FEAT-200): a simple stand-in of it at rest (body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, part physics and hit zones). The world draws it from its figure.glb (render/phoenix.js, render/partFigures.js): its body, beak, eyes and legs, and its 70 feathers of fire (each shape once, each feather its place, turn and seed: the flicker's phase, made by a seeded generator, the same every time), the heap of ash a variant. Its feathers burn as down does (cotton); its golden legs and talons bone.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

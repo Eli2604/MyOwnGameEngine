@@ -24,6 +24,20 @@
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
+import { tuned } from '../rig/rigTuning.js';
+import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
+
+/** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
+export const LIFE = FACE_LIFE_RULES;
+
+/**
+ * The face at rest (FEAT-254: a calm face is still but for its blinks, the breath and a small saccade now and then):
+ * human.rig.json's tuning, group 'face', edited in the Rig's Tuning. live, liveStrain, livePain: the restless wobble of
+ * the jaw, brows and squint calm, strained or afraid, in pain; ear, earSurprise: the ears' twitch at rest and on a
+ * surprise, earEvery + earRand s apart; glanceEvery + glanceRand s between his own glances, glanceAmp (rad) how far
+ * (glanceAmpLook while he looks at something, glanceAmpFear afraid); blinkEvery + blinkRand s between blinks.
+ */
+export const FACE_REST = tuned('human#human', { live: 0, liveStrain: 0.06, livePain: 0.12, ear: 0, earSurprise: 0.25, earEvery: 4, earRand: 12, glanceEvery: 1.4, glanceRand: 3, glanceAmp: 0.07, glanceAmpLook: 0.03, glanceAmpFear: 0.3, blinkEvery: 2.2, blinkRand: 4.2 }, { group: 'face' });
 
 /**
  * Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. Close
@@ -31,25 +45,7 @@ import { tongueMotionAt } from '../models/tongueSet.js';
  * drawn back (k, g) .. 1 out between the teeth (th); and the lips: funnel 0..1 pushed out in a ring (oo, w, o), press
  * 0..1 pressed together (m, b, p), rollU, rollL 0..1 each lip rolled in (the lower to the upper teeth: f, v). Left out: 0.
  */
-export const VISEMES = {
-  rest: { jaw: 0, wide: 0, lipUp: 0, w: 1 },
-  AA: { jaw: 0.6, wide: 0.15, lipUp: 0.15, w: 1.15 }, // father, hat
-  EH: { jaw: 0.38, wide: 0.4, lipUp: 0.2, tUp: 0.1, w: 1 }, // bed
-  EE: { jaw: 0.18, wide: 0.8, lipUp: 0.3, tUp: 0.25, w: 1 }, // see
-  IH: { jaw: 0.26, wide: 0.45, lipUp: 0.2, tUp: 0.15, w: 0.9 }, // sit
-  OH: { jaw: 0.5, wide: -0.55, lipUp: 0, funnel: 0.55, w: 1.1 }, // go
-  OO: { jaw: 0.2, wide: -1, lipUp: 0, funnel: 0.9, w: 1 }, // you, w
-  UH: { jaw: 0.3, wide: -0.1, lipUp: 0.05, w: 0.85 }, // but, the
-  MBP: { jaw: 0, wide: -0.1, lipUp: 0, press: 0.75, rollU: 0.25, rollL: 0.3, w: 0.7 }, // lips shut, pressed
-  FV: { jaw: 0.07, wide: 0.15, lipUp: 0.55, rollL: 0.75, w: 0.65 }, // lower lip to the teeth
-  TH: { jaw: 0.16, wide: 0.2, lipUp: 0.3, tUp: 0.1, tOut: 0.5, w: 0.6 }, // the tip between the teeth
-  L: { jaw: 0.28, wide: 0.15, lipUp: 0.2, tUp: 1, w: 0.55 }, // the tip up to the ridge
-  S: { jaw: 0.06, wide: 0.5, lipUp: 0.4, tUp: 0.55, w: 0.6 }, // s, z: teeth together
-  CH: { jaw: 0.14, wide: -0.5, lipUp: 0.3, tUp: 0.45, funnel: 0.6, w: 0.6 }, // sh, ch, j
-  R: { jaw: 0.18, wide: -0.35, lipUp: 0.1, tOut: -0.4, funnel: 0.35, w: 0.55 },
-  D: { jaw: 0.16, wide: 0.12, lipUp: 0.15, tUp: 0.9, w: 0.5 }, // d, t, n, h: the tip up
-  K: { jaw: 0.2, wide: 0.1, lipUp: 0.1, tOut: -1, w: 0.5 }, // k, g, ng: the tongue's back up, drawn back
-};
+export const VISEMES = Object.fromEntries(Object.entries(LIFE.visemes).map(([k, v]) => [k, { ...v.mouth }]));
 /** The mouth's channels a viseme and mouthAt carry (each viseme has all of them: 0 where it leaves one out). */
 export const MOUTH_KEYS = ['jaw', 'wide', 'lipUp', 'tUp', 'tOut', 'funnel', 'press', 'rollU', 'rollL'];
 // (each rebuilt with its keys in one order: one shape for all, so mouthAt's reads stay fast)
@@ -139,6 +135,8 @@ const smooth = (t) => t * t * (3 - 2 * t);
 export function mouthAt(track, t, out = {}) {
   out.jaw = out.wide = out.lipUp = out.tUp = out.tOut = out.funnel = out.press = out.rollU = out.rollL = 0;
   out.on = false;
+  out.va = out.vb = 'rest';
+  out.u = 0;
   const K = track?.keys;
   if (!K || !K.length || t < 0 || t > track.dur) return out;
   out.on = true;
@@ -152,6 +150,10 @@ export function mouthAt(track, t, out = {}) {
   const ta = a ? a.t : Math.max(0, K[0].t - 0.09), tb = b ? b.t : Math.min(track.dur, K.at(-1).t + 0.12);
   const u = tb > ta ? smooth(Math.max(0, Math.min(1, (t - ta) / (tb - ta)))) : 1;
   const la = a?.loud ? 1.3 : 1, lb = b?.loud ? 1.3 : 1;
+  // (which two and how far between, for the shapes the channels do not reach: faceShapes.js)
+  out.va = a ? a.v : 'rest';
+  out.vb = b ? b.v : 'rest';
+  out.u = u;
   out.jaw = Math.min(1, A.jaw * la + (B.jaw * lb - A.jaw * la) * u);
   out.wide = A.wide + (B.wide - A.wide) * u;
   out.lipUp = A.lipUp + (B.lipUp - A.lipUp) * u;
@@ -166,31 +168,7 @@ export function mouthAt(track, t, out = {}) {
 }
 
 /** Expressions: a pose each (faceRig.js: lid < 0 wide-eyed; close up the lips' press and funnel, FEAT-233 T3: 0 left out). */
-export const EXPRESSIONS = {
-  calm: { jaw: 0, wide: 0, lipUp: 0, corner: 0, browIn: 0, browOut: 0, lid: 0, squint: 0 },
-  strain: { jaw: 0.05, wide: 0.35, lipUp: 0.3, corner: -0.25, browIn: -0.7, browOut: -0.2, lid: 0.15, squint: 0.6, press: 0.4 },
-  fear: { jaw: 0.25, wide: 0.2, lipUp: 0.1, corner: -0.45, browIn: 0.9, browOut: 0.5, lid: -0.9, squint: 0 },
-  pain: { jaw: 0.32, wide: 0.6, lipUp: 0.8, corner: -0.5, browIn: -1, browOut: -0.3, lid: 0.72, squint: 1 },
-  anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4, press: 0.5 },
-  shout: { jaw: 0.9, wide: 0.2, lipUp: 0.6, corner: -0.1, browIn: -0.5, browOut: 0.3, lid: -0.2, squint: 0.2 },
-  dead: { jaw: 0.42, wide: 0, lipUp: 0, corner: -0.1, browIn: 0, browOut: 0, lid: 0.55, squint: 0 },
-  // (asleep: the statuses' asleep (story/agentStatus.js statusOf): the lids shut, the jaw slack but shut, at rest)
-  asleep: { jaw: 0.04, wide: 0, lipUp: 0, corner: 0, browIn: 0.05, browOut: 0, lid: 0.92, squint: 0.12 },
-  // (PLAN3 ET, the face's muscles: joy the zygomaticus pulling the corners up and back and the orbicularis raising
-  // the cheeks under the eyes (a true smile's squint); surprise the frontalis raising the brows, the lids wide, the
-  // jaw dropped; disgust the levator labii raising the upper lip and wrinkling the nose, the corners down, the brows
-  // drawn down; their nostrils and flush in FACE_LIFE)
-  joy: { jaw: 0.12, wide: 0.55, lipUp: 0.25, corner: 1, browIn: 0.15, browOut: 0.2, lid: 0.18, squint: 0.75 },
-  surprise: { jaw: 0.55, wide: -0.2, lipUp: 0.1, corner: 0, browIn: 1, browOut: 1, lid: -1, squint: 0 },
-  disgust: { jaw: 0.08, wide: 0.2, lipUp: 1, corner: -0.6, browIn: -0.8, browOut: -0.3, lid: 0.25, squint: 0.7 },
-  // (the great apes' and the monkeys' own: render/apeFace.js) the threat: the lips drawn back off
-  // bared teeth, the brows down; the pant-hoot: the lips pushed out in a funnel; alert: brows up,
-  // eyes wide; content (grooming, being groomed): the lids heavy
-  threat: { jaw: 0.6, wide: 0.9, lipUp: 1, corner: -0.3, browIn: -1, browOut: -0.3, lid: -0.15, squint: 0.35 },
-  hoot: { jaw: 0.35, wide: -1, lipUp: 0.1, corner: 0, browIn: 0.5, browOut: 0.4, lid: -0.1, squint: 0, funnel: 0.9 },
-  alert: { jaw: 0, wide: 0, lipUp: 0, corner: 0, browIn: 0.6, browOut: 0.5, lid: -0.25, squint: 0 },
-  content: { jaw: 0.02, wide: 0, lipUp: 0, corner: 0.1, browIn: 0.1, browOut: 0, lid: 0.22, squint: 0.2 },
-};
+export const EXPRESSIONS = Object.fromEntries(Object.entries(LIFE.emotions).map(([k, e]) => [k, { ...e.pose }]));
 const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel'];
 for (const n in EXPRESSIONS) EXPRESSIONS[n] = Object.fromEntries(EKEYS.map((k) => [k, EXPRESSIONS[n][k] ?? 0]));
 
@@ -212,6 +190,7 @@ export function expressionOf(s = {}) {
   if (s.disgusted) return 'disgust';
   if (s.angry) return 'anger';
   if (s.firing || s.straining) return 'strain';
+  if (s.sad) return 'sad';
   if (s.joy) return 'joy';
   return 'calm';
 }
@@ -220,11 +199,7 @@ export function expressionOf(s = {}) {
  * What the face does besides its pose (PLAN3 ET): per expression the nostrils' flare (effort, anger, fear, disgust's
  * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1.
  */
-export const FACE_LIFE = {
-  calm: { flare: 0, flush: 0 }, strain: { flare: 0.7, flush: 0.5 }, fear: { flare: 0.55, flush: -0.3 }, pain: { flare: 0.5, flush: 0.2 },
-  anger: { flare: 0.8, flush: 0.6 }, shout: { flare: 0.6, flush: 0.5 }, dead: { flare: 0, flush: -0.5 }, joy: { flare: 0.15, flush: 0.35 },
-  surprise: { flare: 0.3, flush: 0 }, disgust: { flare: 0.9, flush: 0.1 }, asleep: { flare: 0.05, flush: -0.2 },
-};
+export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0 }]));
 
 /**
  * The life in a face besides its pose, off the agent (PLAN3 ET; FaceAnim.setLife): { tears (0..1: crying, tear
@@ -421,7 +396,8 @@ const rnd = (s) => {
     return a / 4294967296;
   };
 };
-const BLINK = { close: 0.07, shut: 0.035, open: 0.13 };
+/** The blink's timing (s) and its doubles: faceLife.json blink. */
+const BLINK = LIFE.blink;
 
 export class FaceAnim {
   /** seed: who he is (his blinks' and glances' own rhythm); eyes: false for a face whose eyes are covered (the soldier's glasses). */
@@ -441,6 +417,8 @@ export class FaceAnim {
     this.tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
     this.cap = null;
     this.capTrack = null;
+    // (FEAT-240) the cheeks blown out 0..1 (a blowpipe's puff: operator/blowpipeRig.js), close up: faceLife.json puff
+    this.puff = 0;
     // (PLAN3 ET) the life besides the pose: L (flare, ear, tears, red), M (blindL, blindR, flush, freckles) (garment.js
     // uFL, uFM); what it eases towards (setLife), a vocal sound's face over the expression (vocal), the ears' twitch
     this.L = [0, 0, 0, 0];
@@ -453,6 +431,9 @@ export class FaceAnim {
     this.level = -1;
     this.expr = 'calm';
     this.cur = { ...EXPRESSIONS.calm };
+    // (FEAT-337) each expression's share of the face now, eased as cur is (the shapes the pose does not reach: faceShapes.js); the blink's height
+    this.ew = { calm: 1 };
+    this.blinkV = 0;
     this.t = 0;
     this.blinkAt = 0.5 + this.rand() * 4;
     this.blinkT = -1;
@@ -607,26 +588,29 @@ export class FaceAnim {
       this.earAt -= dt;
       if (this.earAt > 0 && this.expr !== 'surprise') return 0;
       this.earT = 0;
-      this.earAt = 4 + this.rand() * 12;
+      this.earAt = FACE_REST.earEvery + this.rand() * FACE_REST.earRand;
     }
     this.earT += dt;
     const u = this.earT / 0.35;
     if (u >= 1) {
       this.earT = this.expr === 'surprise' ? 0.35 : -1;
-      return this.expr === 'surprise' ? 1 : 0;
+      return this.expr === 'surprise' ? FACE_REST.earSurprise : 0;
     }
-    return Math.sin(u * Math.PI) * (this.expr === 'surprise' ? 1 : 0.6);
+    return Math.sin(u * Math.PI) * (this.expr === 'surprise' ? FACE_REST.earSurprise : FACE_REST.ear);
   }
 
   blink(dt) {
+    return (this.blinkV = this.blinkStep(dt));
+  }
+  blinkStep(dt) {
     if (this.expr === 'dead' || this.expr === 'asleep' || !this.eyes) return 0;
     if (this.blinkT < 0) {
       this.blinkAt -= dt;
       if (this.blinkAt > 0) return 0;
       this.blinkT = 0;
       // (afraid or in pain: more often; now and then a double blink)
-      const k = this.expr === 'fear' ? 0.5 : this.expr === 'pain' ? 0.6 : 1;
-      this.blinkAt = this.rand() < 0.15 ? 0.18 : (2.2 + this.rand() * 4.2) * k;
+      const k = BLINK.often?.[this.expr] ?? 1;
+      this.blinkAt = this.rand() < BLINK.double ? BLINK.doubleGap : (FACE_REST.blinkEvery + this.rand() * FACE_REST.blinkRand) * k;
     }
     this.blinkT += dt;
     const t = this.blinkT;
@@ -681,7 +665,13 @@ export class FaceAnim {
     const E = EXPRESSIONS[ex], C = this.cur;
     const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
     for (const key of EKEYS) C[key] += (E[key] - C[key]) * k;
-    const live = ex === 'pain' ? 0.12 : ex === 'strain' || ex === 'fear' ? 0.06 : 0.015;
+    const EW = this.ew;
+    EW[ex] ??= 0;
+    for (const n in EW) {
+      EW[n] += ((n === ex ? 1 : 0) - EW[n]) * k;
+      if (n !== ex && EW[n] < 1e-3) delete EW[n];
+    }
+    const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' ? FACE_REST.liveStrain : FACE_REST.live;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
     const M = this.mouth;
@@ -712,6 +702,14 @@ export class FaceAnim {
     T[3] = Math.max(0, Math.min(1, C.press * (sp ? 0.3 : 1) + (sp ? M.press : 0)));
     R[0] = sp ? M.rollU : 0;
     R[1] = sp ? M.rollL : 0;
+    // (FEAT-240) the cheeks blown out (a blowpipe's puff): the jaw shut, the lips pursed and pressed by it (faceLife.json puff.pose)
+    const pf = stillFace ? 0 : Math.max(0, Math.min(1, this.puff || 0));
+    if (pf > 0) {
+      const P = LIFE.puff?.pose ?? {};
+      this.A[0] += ((P.jaw ?? 0) - this.A[0]) * pf;
+      this.A[3] += ((P.wide ?? 0) - this.A[3]) * pf;
+      T[3] = Math.max(T[3], (P.press ?? 0) * pf);
+    }
     // (FEAT-233 T9) his tongue's own motion over it: out past speech's, its tip up or down, to the side, a forked tip's
     // flicker; the jaw open as it needs
     R[2] = R[3] = 0;
@@ -739,8 +737,8 @@ export class FaceAnim {
         this.glanceAt -= dt;
         if (this.glanceAt <= 0) {
           const fear = this.expr === 'fear';
-          this.glanceAt = fear ? 0.25 + this.rand() * 0.5 : 0.7 + this.rand() * 2.4;
-          const amp = this.look ? 0.04 : fear ? 0.3 : 0.14;
+          this.glanceAt = fear ? 0.25 + this.rand() * 0.5 : FACE_REST.glanceEvery + this.rand() * FACE_REST.glanceRand;
+          const amp = this.look ? FACE_REST.glanceAmpLook : fear ? FACE_REST.glanceAmpFear : FACE_REST.glanceAmp;
           this.glance[0] = (this.rand() - 0.5) * 2 * amp;
           this.glance[1] = (this.rand() - 0.5) * amp * 0.8;
         }

@@ -1,0 +1,1136 @@
+{
+ "id": "buildings/airport/regional-airport",
+ "name": "Regional airport",
+ "tags": [
+  "airport",
+  "terminal",
+  "runway",
+  "transit",
+  "building",
+  "aviation"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 32676
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 19320
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5444
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Walls",
+   "color": "#c9c6be",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#1d2a33",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#8d949b",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bridges",
+   "color": "#b8bcc0",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Detail",
+   "color": "#2b2e31",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 9000000,
+ "shape": {
+  "min": [
+   -185,
+   0,
+   -32.5
+  ],
+  "max": [
+   185,
+   38,
+   32.5
+  ],
+  "size": [
+   370,
+   38.00000004768371,
+   65
+  ],
+  "cell": 5.78125,
+  "origin": [
+   -185,
+   -1.234375,
+   -34.6875
+  ],
+  "n": [
+   64,
+   7,
+   12
+  ],
+  "cells": "PgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAj4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT0AAwI5AQcAOQEHADkBxQEAAgE+AAICOQEHADkBBwA5AYcCADkBBwA5AQcAOQGHAgA5AQcAOQEHADkBhwIAOQEHADkBBwA5AYcCADkBBwA5AQcAOQGHAgA5AQcAOQEHADkBkQIAAQQHAAIEBwABBAcAAgQHAAIEHAABBAcAAgQHAAEEBwACBAcAAgTbAgABBQEEBwACBAcAAQQHAAIEBwACBBwAAQQHAAIEBwABBAcAAgQHAAIE3AIAAQQHAAIEBwACBAYAAgQHAAIEHAABBAcAAgQHAAIEBgACBAcAAgTSAgA=",
+  "count": 1281,
+  "hull": [
+   [
+    0.23594,
+    0,
+    0.97177,
+    49.77326
+   ],
+   [
+    0.26777,
+    -0.41377,
+    0.87011,
+    48.09577
+   ],
+   [
+    -0.03053,
+    -0.18954,
+    -0.9814,
+    23.68223
+   ],
+   [
+    -1,
+    0,
+    0,
+    185
+   ],
+   [
+    -0.03295,
+    0,
+    -0.99946,
+    26.58446
+   ],
+   [
+    -0.02747,
+    -0.07543,
+    -0.99677,
+    24.68653
+   ],
+   [
+    -0.07223,
+    0.99739,
+    0,
+    25.33198
+   ],
+   [
+    0.69443,
+    0,
+    0.71956,
+    111.17579
+   ],
+   [
+    -0.93979,
+    -0.34174,
+    0,
+    170.10261
+   ],
+   [
+    -0.25528,
+    0,
+    0.96687,
+    63.17985
+   ],
+   [
+    0,
+    -0.95312,
+    0.30258,
+    7.92757
+   ],
+   [
+    0.70271,
+    0.70271,
+    0.1113,
+    153.05307
+   ],
+   [
+    0.70271,
+    0.70271,
+    -0.1113,
+    158.9518
+   ],
+   [
+    0.70661,
+    -0.03754,
+    0.7066,
+    112.29162
+   ],
+   [
+    0.71709,
+    -0.07473,
+    0.69296,
+    113.15631
+   ],
+   [
+    0.88853,
+    -0.07454,
+    0.45273,
+    150.2004
+   ],
+   [
+    0,
+    0,
+    1,
+    32.5
+   ],
+   [
+    0.69794,
+    -0.16051,
+    0.69793,
+    109.55597
+   ],
+   [
+    0.58377,
+    -0.45645,
+    0.67147,
+    89.53739
+   ],
+   [
+    0.06406,
+    -0.95377,
+    0.29363,
+    12.57432
+   ],
+   [
+    -0.28944,
+    -0.41832,
+    0.86095,
+    63.15049
+   ],
+   [
+    0.98494,
+    -0.07454,
+    -0.156,
+    183.59022
+   ],
+   [
+    0.98494,
+    -0.07454,
+    0.156,
+    175.32241
+   ],
+   [
+    0,
+    1,
+    0,
+    38
+   ],
+   [
+    -0.07242,
+    0.99731,
+    -0.01147,
+    25.60057
+   ],
+   [
+    -0.07291,
+    0.99665,
+    -0.03715,
+    26.20997
+   ],
+   [
+    -0.07169,
+    0.70529,
+    -0.70529,
+    36.18473
+   ],
+   [
+    0.38208,
+    0.5401,
+    0.74987,
+    73.49096
+   ],
+   [
+    0,
+    0.85469,
+    0.51914,
+    21.31653
+   ],
+   [
+    0.06489,
+    0.79386,
+    0.60463,
+    28.78132
+   ],
+   [
+    -0.01735,
+    0.89485,
+    0.44604,
+    21.30814
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.63393,
+    0.70271,
+    -0.32301,
+    152.2494
+   ],
+   [
+    0.50309,
+    0.70271,
+    -0.50309,
+    133.6019
+   ],
+   [
+    0.98494,
+    -0.07454,
+    0.156,
+    175.3224
+   ],
+   [
+    0.88853,
+    -0.07454,
+    0.45273,
+    150.20087
+   ],
+   [
+    -0.07688,
+    0.87092,
+    -0.48537,
+    34.62337
+   ],
+   [
+    0.323,
+    0.70271,
+    0.63393,
+    71.23442
+   ],
+   [
+    0.09883,
+    0.77515,
+    0.624,
+    33.7308
+   ],
+   [
+    0.20108,
+    0.70699,
+    0.67804,
+    48.42624
+   ],
+   [
+    -0.08551,
+    -0.93805,
+    0.3358,
+    19.67467
+   ],
+   [
+    0.63393,
+    0.70272,
+    -0.323,
+    152.24889
+   ],
+   [
+    0.70271,
+    0.70272,
+    -0.1113,
+    158.95132
+   ],
+   [
+    0.323,
+    0.70271,
+    -0.63393,
+    104.83269
+   ],
+   [
+    0.1113,
+    0.70271,
+    -0.70271,
+    68.7613
+   ],
+   [
+    0.1113,
+    0.70271,
+    -0.70271,
+    68.76127
+   ],
+   [
+    0.45272,
+    -0.07454,
+    -0.88853,
+    107.73536
+   ],
+   [
+    0.45273,
+    -0.07454,
+    -0.88853,
+    107.7363
+   ],
+   [
+    0.156,
+    -0.07454,
+    -0.98494,
+    57.17594
+   ],
+   [
+    0.156,
+    -0.07454,
+    -0.98494,
+    57.17691
+   ],
+   [
+    0.88853,
+    -0.07454,
+    -0.45273,
+    174.19525
+   ],
+   [
+    0.88853,
+    -0.07454,
+    -0.45273,
+    174.19551
+   ],
+   [
+    0.70514,
+    -0.07454,
+    -0.70514,
+    148.05863
+   ],
+   [
+    0.70514,
+    -0.07454,
+    -0.70514,
+    148.05867
+   ],
+   [
+    -0.07512,
+    0.98622,
+    -0.14743,
+    28.75388
+   ],
+   [
+    -0.07367,
+    0.99456,
+    -0.07367,
+    27.07342
+   ],
+   [
+    -0.06815,
+    0.99707,
+    0.03473,
+    25.14646
+   ],
+   [
+    -0.07089,
+    0.99742,
+    0.01123,
+    25.26928
+   ],
+   [
+    -0.04151,
+    0.96415,
+    0.26207,
+    23.57321
+   ],
+   [
+    0.63393,
+    0.70271,
+    0.32301,
+    135.13
+   ],
+   [
+    0.50309,
+    0.70271,
+    0.50309,
+    106.93831
+   ],
+   [
+    0.323,
+    0.70272,
+    -0.63392,
+    104.83318
+   ],
+   [
+    0.50308,
+    0.70272,
+    -0.50309,
+    133.60005
+   ],
+   [
+    -0.05892,
+    0.99154,
+    0.11564,
+    24.70757
+   ],
+   [
+    -0.06472,
+    0.9958,
+    0.06473,
+    24.99161
+   ],
+   [
+    0.63393,
+    0.70272,
+    0.323,
+    135.13005
+   ],
+   [
+    0.70271,
+    0.70272,
+    0.1113,
+    153.05243
+   ],
+   [
+    0.50308,
+    0.70272,
+    0.50309,
+    106.93642
+   ],
+   [
+    0.323,
+    0.70272,
+    0.63392,
+    71.23528
+   ]
+  ],
+  "tris": 620
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T07:40:18.720Z",
+ "kind": "building",
+ "airport": {
+  "note": "Its layout (world/transport/air/layout.js custom) in the object’s frame: u along +x, v to its left (−z), m. Placed in a scene it is an airport station (models/transitRoutes.js placedAirports): its runway, taxiways, apron and stands drawn on the ground there (render/airports.js), and flights (a line of mode air) can name it.",
+  "name": "Regional airport",
+  "dwell": 1200,
+  "custom": {
+   "runways": [
+    {
+     "id": "R1",
+     "start": [
+      -1121,
+      -363.5
+     ],
+     "end": [
+      1079,
+      -363.5
+     ],
+     "width": 45
+    }
+   ],
+   "taxi": {
+    "nodes": {
+     "HW": [
+      -1121,
+      -213.5
+     ],
+     "X1": [
+      -571,
+      -213.5
+     ],
+     "TA": [
+      -171,
+      -213.5
+     ],
+     "X2": [
+      -21,
+      -213.5
+     ],
+     "TB": [
+      129,
+      -213.5
+     ],
+     "X3": [
+      529,
+      -213.5
+     ],
+     "HE": [
+      1079,
+      -213.5
+     ],
+     "LW": [
+      -171,
+      -93.5
+     ],
+     "LE": [
+      129,
+      -93.5
+     ],
+     "P1": [
+      -121,
+      -93.5
+     ],
+     "P2": [
+      -71,
+      -93.5
+     ],
+     "P3": [
+      -21,
+      -93.5
+     ],
+     "P4": [
+      29,
+      -93.5
+     ],
+     "P5": [
+      79,
+      -93.5
+     ]
+    },
+    "edges": [
+     [
+      "HW",
+      "X1"
+     ],
+     [
+      "X1",
+      "TA"
+     ],
+     [
+      "TA",
+      "X2"
+     ],
+     [
+      "X2",
+      "TB"
+     ],
+     [
+      "TB",
+      "X3"
+     ],
+     [
+      "X3",
+      "HE"
+     ],
+     [
+      "LW",
+      "TA"
+     ],
+     [
+      "LE",
+      "TB"
+     ],
+     [
+      "LW",
+      "P1"
+     ],
+     [
+      "P1",
+      "P2"
+     ],
+     [
+      "P2",
+      "P3"
+     ],
+     [
+      "P3",
+      "P4"
+     ],
+     [
+      "P4",
+      "P5"
+     ],
+     [
+      "P5",
+      "LE"
+     ]
+    ]
+   },
+   "gates": [
+    {
+     "id": "G1",
+     "at": [
+      -121,
+      -43.5
+     ],
+     "node": "P1"
+    },
+    {
+     "id": "G2",
+     "at": [
+      -71,
+      -43.5
+     ],
+     "node": "P2"
+    },
+    {
+     "id": "G3",
+     "at": [
+      -21,
+      -43.5
+     ],
+     "node": "P3"
+    },
+    {
+     "id": "G4",
+     "at": [
+      29,
+      -43.5
+     ],
+     "node": "P4"
+    },
+    {
+     "id": "G5",
+     "at": [
+      79,
+      -43.5
+     ],
+     "node": "P5"
+    }
+   ],
+   "ends": {
+    "R1": {
+     "start": "HW",
+     "end": "HE"
+    }
+   },
+   "exits": {
+    "R1": [
+     "HW",
+     "X1",
+     "X2",
+     "X3",
+     "HE"
+    ]
+   },
+   "apron": [
+    [
+     -196,
+     -14.5
+    ],
+    [
+     154,
+     -14.5
+    ],
+    [
+     154,
+     -118.5
+    ],
+    [
+     -196,
+     -118.5
+    ]
+   ],
+   "terminal": [
+    [
+     -181,
+     -13.5
+    ],
+    [
+     139,
+     -13.5
+    ],
+    [
+     139,
+     18.5
+    ],
+    [
+     -181,
+     18.5
+    ]
+   ]
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bridges",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Detail",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    3.9,
+    18.6,
+    -9.7
+   ],
+   "size": [
+    361.8,
+    36.8,
+    45.2
+   ],
+   "multiplier": 1,
+   "hp": 200000,
+   "effect": "break",
+   "linkedPart": "Glass"
+  },
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    1.75,
+    16.5,
+    -9.75
+   ],
+   "size": [
+    365.5,
+    33,
+    44.5
+   ],
+   "multiplier": 1.2,
+   "hp": 100000,
+   "effect": "break",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0,
+    24.5,
+    -8
+   ],
+   "size": [
+    370,
+    27,
+    49
+   ],
+   "multiplier": 1.2,
+   "hp": 100000,
+   "effect": "break",
+   "linkedPart": "Roof"
+  },
+  {
+   "id": "zone-bridges",
+   "name": "Bridges",
+   "shape": "box",
+   "center": [
+    -24.95,
+    3.6,
+    22.7
+   ],
+   "size": [
+    204.1,
+    3.2,
+    19.6
+   ],
+   "multiplier": 1.2,
+   "hp": 100000,
+   "effect": "break",
+   "linkedPart": "Bridges"
+  },
+  {
+   "id": "zone-detail",
+   "name": "Detail",
+   "shape": "box",
+   "center": [
+    -25.5,
+    1.2,
+    25.5
+   ],
+   "size": [
+    203.4,
+    2.4,
+    1.4
+   ],
+   "multiplier": 1.2,
+   "hp": 100000,
+   "effect": "break",
+   "linkedPart": "Detail"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 248,
+    "vertices": 179,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 44,
+    "vertices": 47,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bridges",
+   "name": "Bridges",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-detail",
+   "name": "Detail",
+   "regions": [
+    4
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

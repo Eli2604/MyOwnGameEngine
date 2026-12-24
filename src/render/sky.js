@@ -4,6 +4,8 @@ import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS } from './clouds.js
 import { cloudDensity } from '../sim/clouds.js';
 import { NightSky } from './nightSky.js';
 import { horizontal as horizontalOf, direction as directionOf } from '../sim/sky.js';
+import { SKY_RULES, airOf, bakeTransmittance, bakeMulti, SkyViewBaker, skyViewHorizon, aerialExtinction } from './atmosphere.js';
+import { setAerial } from './aerialPerspective.js';
 
 /**
  * The sky over an outdoor scene by the time of day (sim/sky.js): a dome shaded from the
@@ -13,7 +15,19 @@ import { horizontal as horizontalOf, direction as directionOf } from '../sim/sky
  * where the two really stand), orange and larger low down, greyed and turned copper-red in the
  * Earth's shadow. The night sky's stars, planets, meteors and aurora: render/nightSky.js; the Milky
  * Way and an eclipsed sun (the moon's disc over it, the corona, the sunset all round) in the dome.
+ *
+ * The physical sky (FEAT-345, AAA A13): Hillaire's LUTs (render/atmosphere.js: transmittance and multi-scattering baked
+ * when the air's haze changes, the sky-view when the sun has moved, a few rows a frame) drawn into the keyed dome by
+ * day (its brightness matched to the keyed sky's, the keyed twilight and night kept, less of it under cloud); the same
+ * sky's colour by direction handed to every material's fog as the aerial perspective (render/aerialPerspective.js).
+ * The tier's: TIER_SECTIONS.skyLut (src/files/rules/sky.json tiers; lowest: the keyed sky only).
  */
+const DOME = SKY_RULES.dome;
+const lum3 = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const smooth01 = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 // the sky by the sun's elevation (°): [elevation, zenith, horizon, glow round the sun, glow strength]
 const KEYS = [
@@ -74,6 +88,10 @@ uniform int uMilkyOct;  // its noise's octaves (the tier's)
 uniform float uSunR;    // the drawn sun's radius (rad)
 uniform vec4 uEcl;      // an eclipse: the sun's and the moon's real radii (rad), the corona 0..1, the horizon's glow 0..1
 uniform vec3 uEclMoon;  // the moon's direction then
+uniform sampler2D uSkyLut; // the sky-view LUT (render/atmosphere.js): the physical sky by day
+uniform vec4 uSkyLutK;  // its share, its gain, the horizon's zenith angle and β at the eye (its mapping)
+uniform vec2 uSkyLutSun; // the sun's horizontal direction (x, z): the LUT's azimuth 0
+uniform float uSkyLutPeak; // its brightest (luminance): the keyed sky's brightest × the rules' peak
 varying vec3 vDir;
 ${SKY_CLOUDS_GLSL}
 float mwHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -106,6 +124,14 @@ vec3 milkyWay(vec3 d) {
   m *= 1.0 - 0.8 * rift * smoothstep(0.25, 0.65, dust) - 0.35 * band * smoothstep(0.55, 0.85, dust);
   return mix(vec3(0.62, 0.68, 0.85), vec3(0.95, 0.82, 0.62), bulge) * max(m, 0.0);
 }
+vec3 skyLut(vec3 d) {
+  float zh = uSkyLutK.z, beta = uSkyLutK.w;
+  float z = acos(clamp(d.y, -1.0, 1.0));
+  float v = z <= zh ? (1.0 - sqrt(max(0.0, 1.0 - z / zh))) * 0.5 : sqrt(clamp((z - zh) / beta, 0.0, 1.0)) * 0.5 + 0.5;
+  float u = sqrt(clamp(-dot(normalize(d.xz + 1e-5), uSkyLutSun) * 0.5 + 0.5, 0.0, 1.0));
+  vec3 L = texture2D(uSkyLut, vec2(u, v)).rgb * uSkyLutK.y;
+  return L * min(1.0, uSkyLutPeak / max(dot(L, vec3(0.2126, 0.7152, 0.0722)), 1e-5));
+}
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -120,6 +146,8 @@ void main() {
   float band = pow(side, 2.5) * exp(-abs(h) * 7.0);
   col = mix(col, uGlow, clamp(uGlowK * (0.75 * band + 0.6 * pow(c, 6.0)), 0.0, 0.9));
   col += uGlow * uGlowK * pow(c, 90.0) * 0.6;
+  // the physical sky (Hillaire's LUT) by day, its brightness the keyed sky's: none below the horizon
+  if (uSkyLutK.x > 0.0) col = mix(col, skyLut(d), uSkyLutK.x * smoothstep(-${DOME.below}, 0.0, h));
   // the Milky Way, faint, over the dark of the night (behind the clouds and the haze)
   if (uMilky > 0.0) col += milkyWay(d) * uMilky * 0.016 * smoothstep(0.0, 0.25, h);
   // the sun's disc (its limb darker); in an eclipse the moon's disc over it, drawn as much larger as
@@ -307,6 +335,16 @@ export function starThrough(fogDepth, h) {
   return Math.exp(-((fogDepth / Math.max(h, 0.05)) ** 2));
 }
 
+/** The sky-view LUT's texture: half floats, RGBA, linear, clamped (row 0 the zenith). */
+function lutTexture(W, H, data) {
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
 export class SkyRenderer {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -330,6 +368,10 @@ export class SkyRenderer {
       uSunR: { value: (1.5 * Math.PI) / 180 },
       uEcl: { value: new THREE.Vector4(0, 0, 0, 0) },
       uEclMoon: { value: new THREE.Vector3(0, -1, 0) },
+      uSkyLut: { value: lutTexture(1, 1, new Uint16Array(4)) },
+      uSkyLutK: { value: new THREE.Vector4(0, 1, Math.PI / 2, 0.01) },
+      uSkyLutSun: { value: new THREE.Vector2(1, 0) },
+      uSkyLutPeak: { value: 1 },
       ...CLOUD_UNIFORMS,
       ...CLOUD_SKY_UNIFORMS,
     };
@@ -338,6 +380,8 @@ export class SkyRenderer {
       new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: domeVert, fragmentShader: domeFrag, side: THREE.BackSide, depthWrite: false, fog: false }),
     );
     dome.renderOrder = -3;
+    // (the WebGPU path draws it with its TSL port: render/tslMaterials.js skyMaterial; not enumerable, nothing else sees it)
+    Object.defineProperty(dome.material.userData, 'tsl', { value: 'sky' });
     // the clouds as a volume (render/clouds.js CloudRenderer, set by the view: this.clouds): its
     // picture is of the view's own camera, so only that draw reads it; the environment map's and
     // the water's mirror's draws look up through the flat layer
@@ -373,12 +417,161 @@ export class SkyRenderer {
     this.cols = skyColors(45);
     this.moonLook = moonTint(45);
     this.lunar = null;
+    // the physical sky (render/atmosphere.js): its tier (configure), the air, the LUTs; the aerial perspective's
+    this.lutTier = null;
+    this.air = null;
+    this.baker = null;
+    this.front = null; // (the whole LUT drawn: the baker's rows copied in when it is done)
+    this.lutSunY = null;
+    this.lutGain = 1;
+    this.lutW = 0;
+    this.apOn = 0;
   }
 
-  /** The quality's preset (render/quality.js): the night sky's share (render/nightSky.js SKY_TIERS). */
+  /** The quality's preset (render/quality.js): the night sky's share (render/nightSky.js SKY_TIERS), the LUTs' (P.skyLut). */
   configure(P) {
     this.night.configure(P);
     this.uniforms.uMilkyOct.value = this.night.tier.milky;
+    const T = P?.skyLut ?? null;
+    const key = T ? JSON.stringify([T.lut, T.steps]) : '0';
+    this.lutTier = T;
+    if (key !== this._lutKey) {
+      this._lutKey = key;
+      this.baker = null;
+      this.front = null;
+      this.lutSunY = null;
+      this.uniforms.uSkyLutK.value.x = 0;
+    }
+  }
+
+  /**
+   * The air for a haze (0..1: the weather's), its transmittance and multi-scattering LUTs baked again when it has
+   * changed by the rules' step; the sky-view LUT begun for the sun (sunY: its direction's y) when it has moved the
+   * rules' degrees (whole at once the first time, else a tier's rows a frame: stepLut).
+   */
+  bakeFor(sunY, haze = 0) {
+    const T = this.lutTier;
+    if (!T || !T.lut) return false;
+    const B = SKY_RULES.bake;
+    const hq = Math.round(Math.max(0, Math.min(1, haze)) / B.hazeStep) * B.hazeStep;
+    let fresh = false;
+    if (!this.air || Math.abs(this.air.haze - hq) > 1e-6) {
+      this.air = airOf(hq);
+      this.trans = bakeTransmittance(this.air);
+      this.multi = bakeMulti(this.air, this.trans);
+      this.apExt = aerialExtinction(this.air);
+      fresh = true;
+    }
+    if (!this.baker || fresh) this.baker = new SkyViewBaker(this.air, this.trans, this.multi, T.lut, T.steps);
+    const el = (y) => (Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI;
+    if (!fresh && this.front && this.lutSunY != null && Math.abs(el(sunY) - el(this.lutSunY)) < B.sunDeg) return false;
+    if (!fresh && this.front && !this.baker.done && Math.abs(el(sunY) - el(this.baker.sunY)) < B.sunDeg) return false;
+    this.baker.begin(sunY);
+    if (!this.front) this.stepLut(Infinity);
+    return true;
+  }
+
+  /** The LUT for the sky last set (set): baked for its sun if it must be, its gain, its share of the dome. */
+  applyLut() {
+    if (this.lutTier?.lut && this._sunY != null) {
+      this.bakeFor(this._sunY, this._airHaze);
+      if (this.front) this.matchGain();
+    }
+    this.lutW = this.front && this.lutTier?.lut ? (this._lutFade ?? 0) : 0;
+    this.uniforms.uSkyLutK.value.x = this.lutW;
+  }
+
+  /** Each frame: a tier's rows of the sky-view LUT baked; when it is whole, drawn (its texture, its gain). */
+  stepLut(rows = this.lutTier?.rows ?? 0) {
+    const b = this.baker;
+    if (!b || b.done || !(rows > 0)) return false;
+    if (!b.step(rows)) return false;
+    const n = b.W * b.H;
+    this.front = Float32Array.from(b.data);
+    const half = new Uint16Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      half[i * 4] = THREE.DataUtils.toHalfFloat(b.data[i * 3]);
+      half[i * 4 + 1] = THREE.DataUtils.toHalfFloat(b.data[i * 3 + 1]);
+      half[i * 4 + 2] = THREE.DataUtils.toHalfFloat(b.data[i * 3 + 2]);
+      half[i * 4 + 3] = 15360; // (1.0)
+    }
+    const U = this.uniforms;
+    const old = U.uSkyLut.value;
+    U.uSkyLut.value = lutTexture(b.W, b.H, half);
+    old.dispose();
+    this.lutSunY = b.sunY;
+    this.lutW = this.lutTier?.lut ? (this._lutFade ?? 0) : 0;
+    U.uSkyLutK.value.x = this.lutW;
+    const [zh, beta] = skyViewHorizon(this.air);
+    U.uSkyLutK.value.z = zh;
+    U.uSkyLutK.value.w = beta;
+    this.matchGain();
+    return true;
+  }
+
+  /** The LUT's radiance along d (world, y up; the sun's azimuth the uniform's) into out: the drawn one (front). */
+  lutAt(d, out = [0, 0, 0], sunXZ = null) {
+    if (!this.front || !this.baker) return ((out[0] = out[1] = out[2] = 0), out);
+    const S = sunXZ ?? [this.uniforms.uSkyLutSun.value.x, this.uniforms.uSkyLutSun.value.y];
+    const b = this.baker, keep = b.data;
+    b.data = this.front;
+    b.at(d, S, out);
+    b.data = keep;
+    return out;
+  }
+
+  /** The LUT's gain: its zenith and horizon (across from the sun) as bright as the keyed sky's (at most gainMax). */
+  matchGain() {
+    const z = this.lutAt([0, 1, 0], [0, 0, 0], [1, 0]), h = this.lutAt([0, 0.02, 1], [0, 0, 0], [1, 0]);
+    const C = this.cols;
+    const keyed = lum3(C.zenith.r, C.zenith.g, C.zenith.b) + lum3(C.horizon.r, C.horizon.g, C.horizon.b);
+    const lut = lum3(...z) + lum3(...h);
+    this.lutGain = lut > 1e-6 ? Math.min(DOME.gainMax, keyed / lut) : 0;
+    this.uniforms.uSkyLutK.value.y = this.lutGain;
+    const G = C.glow;
+    this.lutPeak = DOME.peak * Math.max(lum3(C.zenith.r, C.zenith.g, C.zenith.b), lum3(C.horizon.r, C.horizon.g, C.horizon.b), lum3(G.r, G.g, G.b) * C.glowK);
+    this.uniforms.uSkyLutPeak.value = this.lutPeak;
+  }
+
+  /**
+   * The dome's colour along d (world, y up) as its shader draws it, but the sun's disc, the stars and the clouds: the
+   * keyed gradient and glow, the LUT's share (the aerial perspective's table: aerial).
+   */
+  domeAt(d, out = [0, 0, 0]) {
+    const U = this.uniforms, Z = U.uZenith.value, H = U.uHorizon.value, G = U.uGlow.value, K = U.uGlowK.value, S = U.uSunDir.value;
+    const h = d[1], hp = Math.max(h, 0), sm = (a, b, x) => smooth01(a, b, x);
+    const t = Math.pow(sm(0, 1, hp), 0.55), u = sm(0, -0.25, h);
+    const c = Math.max(0, d[0] * S.x + d[1] * S.y + d[2] * S.z);
+    const hl = Math.hypot(d[0], d[2]) || 1e-5, sl = Math.hypot(S.x, S.z) || 1e-5;
+    const side = Math.max(0, (d[0] * S.x + d[2] * S.z) / (hl * sl));
+    const band = Math.pow(side, 2.5) * Math.exp(-Math.abs(h) * 7);
+    const g = Math.max(0, Math.min(0.9, K * (0.75 * band + 0.6 * Math.pow(c, 6))));
+    const add = K * Math.pow(c, 90) * 0.6;
+    const L = this.lutW > 0 ? this.lutAt(d, (this._la ??= [0, 0, 0])) : null;
+    const w = this.lutW * sm(-DOME.below, 0, h);
+    const ll = L ? lum3(L[0], L[1], L[2]) * this.lutGain : 0, lk = ll > 1e-5 ? Math.min(1, (this.lutPeak ?? 1) / ll) : 1;
+    for (const [k, ch] of [[0, 'r'], [1, 'g'], [2, 'b']]) {
+      let v = H[ch] + (Z[ch] - H[ch]) * t;
+      v = v + (H[ch] * 0.7 - v) * u;
+      v = v + (G[ch] - v) * g + G[ch] * add;
+      if (L) v = v + (L[k] * this.lutGain * lk - v) * w;
+      out[k] = v;
+    }
+    return out;
+  }
+
+  /**
+   * The aerial perspective of the frame (render/view.js): on (the tier's and the scene's: outdoors, the sky drawn, not
+   * under the sea), the weather's fog (0..1: its grey kept over the far land). The sky's table in the sun's frame.
+   */
+  aerial(on = true, fog = 0) {
+    const T = this.lutTier, k = on && T?.aerial > 0 && this.air && this.group.visible && !this.uniforms.uUnder.value.w ? T.aerial : 0;
+    this.apOn = k;
+    if (!k) return setAerial({ strength: 0 });
+    const S = this.sunDir, sl = Math.hypot(S.x, S.z), sx = sl > 1e-5 ? S.x / sl : 1, sz = sl > 1e-5 ? S.z / sl : 0;
+    // (the table's directions are in the sun's frame, the sun along +x: turned to the world's)
+    const skyAt = (d, out) => this.domeAt([d[0] * sx - d[2] * sz, d[1], d[0] * sz + d[2] * sx], out);
+    return setAerial({ strength: k, fogShare: 1 - Math.min(1, SKY_RULES.aerial.fogGrey * Math.max(0, fog)), sunXZ: [sx, sz], ext: this.apExt, skyAt });
   }
 
   /**
@@ -405,6 +598,13 @@ export class SkyRenderer {
     U.uGlow.value.copy(this.cols.glow);
     U.uGlowK.value = this.cols.glowK * (1 - 0.85 * grey);
     U.uSunDisc.value = el > -1 ? 1 - grey : 0;
+    // the physical sky: baked for this sun (render/atmosphere.js), its share by day and under clear skies
+    const sd = this.sunDir, sh = Math.hypot(sd.x, sd.z);
+    if (sh > 1e-5) U.uSkyLutSun.value.set(sd.x / sh, sd.z / sh);
+    this._lutFade = smooth01(DOME.fadeEl[0], DOME.fadeEl[1], skyEl) * (1 - Math.max(0, Math.min(1, grey))) * (state.eclipse?.solar ? 0 : 1);
+    this._sunY = sd.y;
+    this._airHaze = opts.airHaze ?? 0;
+    this.applyLut();
     // (the stars, the planets, the meteors, the aurora: render/nightSky.js; each hidden by the cloud
     // in front of it and by the haze and the fog: starFog)
     const cover = CLOUD_UNIFORMS.uCloudCover.value;
@@ -458,6 +658,9 @@ export class SkyRenderer {
    */
   update(camera, time = 0, dt = 0) {
     if (!this.group.visible) return;
+    // (the sky-view LUT: a tier's rows a frame while one is being baked; one begun if the tier came after the sky was set)
+    if (this.lutTier?.lut && !this.baker && this._sunY != null) this.applyLut();
+    this.stepLut();
     if (this.moon?.userData.underHidden) this.moon.visible = false;
     const R = camera.far * 0.85;
     this.group.position.copy(camera.position);

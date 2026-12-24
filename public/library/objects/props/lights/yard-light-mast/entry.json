@@ -1,0 +1,603 @@
+{
+ "id": "props/lights/yard-light-mast",
+ "name": "Light mast (yard)",
+ "tags": [
+  "light",
+  "mast",
+  "port",
+  "yard",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8020
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5912
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3452
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Mast",
+   "color": "#9a9ea2",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Head",
+   "color": "#6a6e72",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lamps",
+   "color": "#f4f0d8",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 4000,
+ "shape": {
+  "min": [
+   -2.0999999046325684,
+   0,
+   -2.0999999046325684
+  ],
+  "max": [
+   2.0999999046325684,
+   28.399999618530273,
+   2.0999999046325684
+  ],
+  "size": [
+   4.199999809265137,
+   28.399999618530273,
+   4.199999809265137
+  ],
+  "cell": 0.4437499940395355,
+  "origin": [
+   -2.2187499701976776,
+   0,
+   -2.2187499701976776
+  ],
+  "n": [
+   10,
+   64,
+   10
+  ],
+  "cells": "2wQABAMGAAQDAwAUAtsEAAQDBgAEAwMAFALbBAAEAwYABAMDABQCBAACAQgAAgEIAAIBvgQAAwMEAAYDBAADAxQCAwAEAQYABAEGAAQBBwACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBBAADAwEAAgEBAAYDAQACAQEAAwMEAgIBCAICAQQCAwAEAQYABAEGAAQBBwACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBBAADAwEAAgEBAAYDAQACAQEAAwMEAgIBCAICAQQCBAACAQgAAgEIAAIBvgQAAwMEAAYDBAADAxQC2wQABAMGAAQDAwAUAtsEAAQDBgAEAwMAFALbBAAEAwYABAMDABQC",
+  "count": 568,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    28.4
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.22486,
+    0,
+    0.97439,
+    2.15865
+   ],
+   [
+    0,
+    0.35112,
+    0.93633,
+    11.6573
+   ],
+   [
+    0,
+    -0.06145,
+    0.99811,
+    0.44915
+   ],
+   [
+    0,
+    0,
+    1,
+    2.1
+   ],
+   [
+    -0.97439,
+    0,
+    -0.22486,
+    2.15865
+   ],
+   [
+    -0.93633,
+    0.35112,
+    0,
+    11.6573
+   ],
+   [
+    0.97439,
+    0,
+    0.22486,
+    2.15865
+   ],
+   [
+    0.93633,
+    0.35112,
+    0,
+    11.6573
+   ],
+   [
+    0.97439,
+    0,
+    -0.22486,
+    2.15865
+   ],
+   [
+    1,
+    0,
+    0,
+    2.1
+   ],
+   [
+    0.99811,
+    -0.06145,
+    0,
+    0.44915
+   ],
+   [
+    -0.22486,
+    0,
+    -0.97439,
+    2.15865
+   ],
+   [
+    0,
+    0.35112,
+    -0.93633,
+    11.6573
+   ],
+   [
+    0.96311,
+    -0.06372,
+    -0.26147,
+    0.44543
+   ],
+   [
+    0.97878,
+    -0.06389,
+    -0.19469,
+    0.44045
+   ],
+   [
+    -0.22486,
+    0,
+    0.97439,
+    2.15865
+   ],
+   [
+    0.96311,
+    -0.06372,
+    0.26147,
+    0.44543
+   ],
+   [
+    0.82917,
+    -0.07426,
+    0.55404,
+    0.44013
+   ],
+   [
+    0.97878,
+    -0.06389,
+    0.19469,
+    0.44045
+   ],
+   [
+    0.55404,
+    -0.07426,
+    0.82917,
+    0.44013
+   ],
+   [
+    0.26147,
+    -0.06372,
+    0.96311,
+    0.44543
+   ],
+   [
+    0.19469,
+    -0.06389,
+    0.97878,
+    0.44045
+   ],
+   [
+    0.26147,
+    -0.06372,
+    -0.96311,
+    0.44543
+   ],
+   [
+    0,
+    0,
+    -1,
+    2.1
+   ],
+   [
+    0.22486,
+    0,
+    -0.97439,
+    2.15865
+   ],
+   [
+    0.55404,
+    -0.07426,
+    -0.82917,
+    0.44013
+   ],
+   [
+    0.82917,
+    -0.07426,
+    -0.55404,
+    0.44013
+   ],
+   [
+    -0.55404,
+    -0.07426,
+    -0.82917,
+    0.44013
+   ],
+   [
+    -0.26147,
+    -0.06372,
+    -0.96311,
+    0.44543
+   ],
+   [
+    -0.19469,
+    -0.06389,
+    0.97878,
+    0.44045
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.1
+   ],
+   [
+    -0.96311,
+    -0.06372,
+    -0.26147,
+    0.44543
+   ],
+   [
+    -0.82917,
+    -0.07426,
+    -0.55404,
+    0.44013
+   ],
+   [
+    -0.19469,
+    -0.06389,
+    -0.97878,
+    0.44045
+   ],
+   [
+    0,
+    -0.06145,
+    -0.99811,
+    0.44915
+   ],
+   [
+    0.19469,
+    -0.06389,
+    -0.97878,
+    0.44045
+   ],
+   [
+    -0.97439,
+    0,
+    0.22486,
+    2.15865
+   ],
+   [
+    -0.97878,
+    -0.06389,
+    0.19469,
+    0.44045
+   ],
+   [
+    -0.99811,
+    -0.06145,
+    0,
+    0.44915
+   ],
+   [
+    -0.97878,
+    -0.06389,
+    -0.19469,
+    0.44045
+   ],
+   [
+    -0.96311,
+    -0.06372,
+    0.26147,
+    0.44543
+   ],
+   [
+    -0.82917,
+    -0.07426,
+    0.55404,
+    0.44013
+   ],
+   [
+    -0.55404,
+    -0.07426,
+    0.82917,
+    0.44013
+   ],
+   [
+    -0.26147,
+    -0.06372,
+    0.96311,
+    0.44543
+   ]
+  ],
+  "tris": 124
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:10:00.677Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "lamps": {
+    "type": "light",
+    "at": [
+     0,
+     27.2,
+     0
+    ],
+    "note": "the floodlights’ middle"
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Mast",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Head",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lamps",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-mast",
+   "name": "Mast",
+   "shape": "box",
+   "center": [
+    0,
+    14,
+    0
+   ],
+   "size": [
+    0.9,
+    28,
+    0.9
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "break",
+   "linkedPart": "Mast"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 50,
+    "vertices": 37,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 14,
+    "vertices": 19,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-mast",
+   "name": "Mast",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-head",
+   "name": "Head",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lamps",
+   "name": "Lamps",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

@@ -6,11 +6,14 @@ import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { ApeFace } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
 import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
+import { CoatCardRung, buildSculptCards, creatureRegions, coatsRead } from './coatCards.js';
+import { COAT_RULES } from '../sim/coatCards.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
@@ -137,13 +140,15 @@ export function coatMaterial(density = 440) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0, sheen: 1, sheenRoughness: COAT_SHEEN.roughness, sheenColor: 0xffffff });
   // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
   const U = { uDensity: { value: density }, uCoatWx: CREATURE_WX };
-  patchShader(m, 'apes:144', (sh) => {
-    Object.assign(sh.uniforms, U);
+  // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js; FEAT-243)
+  patchShader(m, 'apes:144', function (sh) {
+    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;')
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
@@ -238,10 +243,11 @@ roughnessFactor = vHair.y > 2.9 ? 0.04 : vHair.y > 2.1 ? 0.4 : vHair.y > 1.5 ? 0
 // (the hair's sheen; none on bare skin, an eye, the mouth)
 material.sheenColor = apeSheen;`,
       )
-      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
+      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
+      // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-243)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
   });
-  m.customProgramCacheKey = () => 'ape-coat-v6';
+  m.customProgramCacheKey = () => 'ape-coat-v7';
   m.userData.U = U;
   COATS.set(density, m);
   return m;
@@ -326,14 +332,14 @@ function buildApe(m, tier) {
   bones[BI.handR].add(held);
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208)
   const R = flatRig(BONES.map(([n]) => n), (n) => BONES[BI[n]][1]);
-  return { root, bones, skeleton, mesh: null, T, lod: -1, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
+  return { root, bones, skeleton, mesh: null, T, lod: -1, ape: true, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
 }
 
 /** Its skin at level l (made now, or the worker's come). */
 function skinApe(F, l) {
   const g = F.T.geometry(l);
   if (!F.mesh) {
-    F.mesh = new THREE.SkinnedMesh(g, coatMaterial());
+    F.mesh = new THREE.SkinnedMesh(g, F.coatMat ?? coatMaterial());
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
     F.root.add(F.mesh);
@@ -348,6 +354,8 @@ function skinApe(F, l) {
  * level its skin is at (none at the far one). → its triangles. render/monkeys.js too.
  */
 export function dressFur(F, material) {
+  // (its own copy of the coat while it has a map: render/coatTraceFx.js)
+  if (F.coatMat) material = F.coatMat;
   const g = F.lod >= 0 ? F.T.furGeometry(F.lod) : null;
   if (!g) {
     if (F.fur) F.fur.visible = false;
@@ -361,11 +369,16 @@ export function dressFur(F, material) {
     F.fur.receiveShadow = true;
     F.root.add(F.fur);
   } else if (F.fur.geometry !== g) F.fur.geometry = g;
+  if (F.fur.material !== material) F.fur.material = material;
   F.fur.visible = true;
   return g.userData.triangles ?? 0;
 }
 
 const Q = new THREE.Quaternion();
+
+const APE_BONE_NAMES = BONES.map((b) => b[0]);
+/** An ape's or a monkey's coat by region: its species' coat in its entry (render/coatCards.js). */
+export const apeRegions = (sp) => creatureRegions('animal', { species: sp, coat: sp }, null, {});
 
 export class ApeRenderer {
   constructor(parent) {
@@ -378,10 +391,13 @@ export class ApeRenderer {
     this.tier = APE_TIERS.high;
     this.world = null;
     this.stats = { apes: 0, drawn: 0, calls: 0, triangles: 0, ms: 0, sculptMs: 0, waiting: 0, faces: 0 };
+    // their coats' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
+    this.coatCards = new CoatCardRung(COAT_RULES.share.apes);
   }
 
   /** The quality tier (render/view.js setQuality): the sculpts and the shells of another tier (the figures made again). */
   setQuality(preset) {
+    this.coatCards.setTier(preset?.name);
     const t = APE_TIERS[preset?.name] ?? APE_TIERS.high;
     if (t === this.tier) return;
     this.tier = t;
@@ -457,6 +473,7 @@ export class ApeRenderer {
       ds.sort((a, b) => a - b);
       nearCut = ds[tier.near - 1];
     }
+    const coatNear = [];
     for (const m of list) {
       const d = dist(m);
       let F = this.figs.get(m);
@@ -532,10 +549,13 @@ export class ApeRenderer {
       }
       F.held.visible = !!kind && d < tier.lod[1] * 2;
       st.drawn++;
+      coatNear.push({ F, m, d, size: 1, length: 1.4 });
       const furT = dressFur(F, coatMaterial());
       st.calls += 1 + (furT ? 1 : 0) + (F.held.visible ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
+    // (the near ones' coat cards over the coarsest sculpt: by its species' coat in its entry, FEAT-334)
+    this.coatStats = this.coatCards.apply(coatNear, (F, e) => coatsRead() && buildSculptCards(F, F.T, F.T.data[2], APE_BONE_NAMES, apeRegions(e.m.species ?? 'gorilla')));
     // what was thrown: in the air, and where it lies
     const flying = world?.apeThrown ?? [];
     const seen = new Set(flying);

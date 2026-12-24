@@ -85,6 +85,9 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
   runs on by its own `tearFront`). → { q, strength, over, parted, held }. A man's shove (600 N on his fist: 1.9 kN/m)
   holds on a cotton sheet and bursts a balloon; his side kick (5.6 kN on his foot's sole: 8 kN/m) tears cotton,
   not canvas or sailcloth. test/rigTear.test.js.
+- `rigTearAt(world, contact, F, pos, { k, reach })`: the same on whatever sheet of `world.lines` is at `pos` (a
+  hanging cloth, laundry, a curtain, a balloon's or a water bed's skin: a net with a point within the contact's
+  radius and `reach`, 0.15 m). → the threads parted.
 
 ## On it now
 
@@ -109,6 +112,37 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
   take its `jitter`. test/krakenForces.test.js against test/fixtures/krakenForcesGolden.json: the forces
   exactly, and the scenes step for step, each on a seeded stream (sim/rng.js `seedRandom(1)`; `simRandom()` is
   otherwise seeded from Math.random as its module loads).
+- **Sails, cloth and skins torn in the world** (FEAT-201, WP-TEAR; src/vehicles/ship/sails.js, each through
+  `tearSailAt`: `rigTear` on the sail's net, made if it has none, its load over the sail's own cloth (`sail.sewn`,
+  an old sail's `s.strength`), what parted read as its `torn`, `s.tears` and `s.tornBy` kept):
+  - *A gale.* `sailClothLoad(s, A, gust)`: the sail's pressure (its panel's force over its area) at the gust's
+    peak (the weather's, sim/wind.js `gustAt`, given by the world as `env.gust`), held by its belly's curve (the
+    hoop load p·R, R the radius of a cloth cut `sail.fullness` fuller than its shorter span as spread now), ×
+    `sail.gustPeak` (4.5, frigate.rig.json: its snap as it fills). Over its sound cloth's strength (sailcloth
+    30 kN/m × `sail.sewn` 1.2) the threads at its middle part ('gale'); from there it runs on by its tear fronts
+    near the eye (to its bolt ropes; blown out), by src/vehicles/ship/parts.js's splitting far off. Held on her beam,
+    gusting 15 %: in 12 and 16 m/s (at 2 m over the sea) the main topsail's cloth bears 15 and 26 kN/m and holds; in
+    21 m/s (the storm scene's) 43 kN/m: her fore and main topsails, main topgallant and spanker split. Reefed to
+    half, the main topsail's shorter span bears 22 kN/m and holds; furled, nothing. A Frigate stepped with no
+    `gust` (a test's, a bare ship's) has no gale's split.
+  - *Shot.* src/vehicles/ship/damage.js `rigStruck(sim, F, a, b, ball)`: the ball's contact through the sail
+    nearest its way, where it goes through its cloth (else its nearest point within a cell): round shot a sphere
+    of its calibre, chain or bar shot (`ball.kind 'chain'`: a ship laid for his rig fires it,
+    src/ai/commanders/battle.js) `sail.chainShot` (a capsule 1.6 m across); its force m·v² over its width.
+    The hit's share of the sail is as before: what the contact parted, the rest split along its cloths.
+  - *Rams.* `sparThroughSails(from, to, F)`: her bowsprit and jib boom (spheres of their ends' radius) driven
+    into his sails as she rams him, with the ram's impulse over `sail.ramT` (0.2 s), and, fouled and grinding
+    hard (the stem's link over half its most), once a second with its pull (src/ai/commanders/naval.js).
+  - *The kraken.* An arm hauling on her (its pull `a.T`) through her canvas (`limbOnSails`, given to
+    sim/kraken.js as `PREY.limbOnSails`): its points over her deck within a cell of a sail set, its `sucker`
+    contact at its scale pressed with the pull, four times a second; the event `sailTorn`. Its suckers alone
+    (50 kN) hold on sailcloth; its haul (hundreds of kN) tears it.
+  - *A missed blow* (sim/closeCombat.js `landClose`): a strike or a kick that misses goes on 0.8 m in front of
+    him into whatever hangs there (`rigTearAt`), its contact's m·v over its contact time: a kick tears a cotton
+    sheet, a punch bursts a balloon.
+  - The torn shows where it is: a net drawn by render/hangingCloth.js shows its parted cells, the far mesh its
+    `torn`; she drives less by it (`s.torn`, `s.rent`); it is saved and loaded with her (sim/snapshot.js: the
+    sail's fields and its net's threads). test/sailTearWorld.test.js.
 - test/fixtures/rigForcesGolden.json holds the reference results in the dragon and combat scenes (a charge
   through a garden wall and one stopped by concrete, a sweep with two men, three slams, 18 strikes and kicks:
   what broke, the cracks, the dragon's hurt, the men's injuries with their kN), and the test compares.
@@ -188,8 +222,10 @@ file).
 
 - Only the cases above are on it; other creatures' and machines' pushes are still hand-coded until moved
   (see [Moving a case onto it](#moving-a-case-onto-it)).
-- No creature or machine in the world presses a contact on a cloth, a sail or a skin yet (the kraken's arms on her
-  sails, a blow on a hanging cloth or a balloon): `rigTear` is there for the first.
+- A sail's net is 8 × 8 points (cells ~2 m): a round shot and a chain shot part the threads of the cell they go
+  through alike; the chain's is the lower line load (its force over a wider rim). `sail.gustPeak` is a tuned number
+  (a sound topsail splits in a whole gale, holds in a stiff breeze), not measured.
+- A gale splits a sail at its middle, where it bellies most; not at a clew or along a seam first.
 - A pressed sheet's tear load is its static strength: a push held below it never wears it (no fatigue).
 
 ## History

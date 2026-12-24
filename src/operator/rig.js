@@ -48,10 +48,14 @@ import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../ren
 import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
+import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
+import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
+import { wallContacts, contactPoint, WALL_RULES } from '../ai/wallMoves.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
 import { allows as handlingAllows } from '../ai/weapons.js';
 import { MELEE, REACT } from '../ai/melee.js';
@@ -68,26 +72,34 @@ import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToF
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep } from './bowRig.js';
+import { crossbowStep } from './crossbowRig.js';
+import { XBOW, SPAN, spanTimes, xbowPhase } from '../ai/crossbow.js';
+import { braceFrame, leverAt } from './crossbowSpan.js';
+import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
-import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
+import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB, HOLD, lowGrips, backHand } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
+import { FigureMotion } from './motionMatch.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
+import { personLooks } from '../sim/personLooks.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
-import { attachCloth, drapedPiece } from './clothFigure.js';
-import { templateGarment } from '../sim/clothPattern.js';
+import { attachCloth } from './clothFigure.js';
+import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
+import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
+import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadWornGear } from './wornGear.js';
@@ -96,6 +108,7 @@ import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatom
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
+import { hingeIK, limitEnd } from './jointLimits.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -109,6 +122,12 @@ export const sm01 = (t) => {
 };
 
 /* ================= skeleton ================= */
+/**
+ * The bare body's neck skinned (skinRange 'anat', FEAT-307; human.rig.json tuning, group anatNeck): above y0 (m, bind) its
+ * trunk within r of the neck's axis (z its middle; fading out over fade further) goes from the chest to the neck bone over
+ * rise, and to the head's from head over headFade (as the sculpted face's neck: skinRange 'face').
+ */
+export const ANAT_NECK = tuned('human#human', { y0: 1.47, rise: 0.06, head: 1.505, headFade: 0.05, r: 0.08, fade: 0.04, z: 0.005 }, { group: 'anatNeck' });
 export const MGRAB = V3(P.rw([0.452, -0.175, 0]));
 const FG0 = V3(P.rw([0.56, -0.046, 0]));
 export const BONES = [
@@ -216,6 +235,13 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       } else if (l === 5) {
         const t = sm01((p.y - 1.47) / 0.06) * 0.7;
         w = [['chest', 1 - t], ['neck', t]];
+      } else if (name === 'anat' && p.y > ANAT_NECK.y0) {
+        // the bare body's own neck (sculpt.js anat: to 1.56 m, under the head's): with the neck bone up it and the head's
+        // under the skull, as the heads' necks are (the face's, ictHead.js ictSkin), not rigid with the chest (FEAT-307: it
+        // came through the head's neck when he turned or nodded)
+        const N = ANAT_NECK, k = 1 - sm01((Math.hypot(p.x, p.z - N.z) - N.r) / N.fade);
+        const tN = sm01((p.y - N.y0) / N.rise) * k, tH = sm01((p.y - N.head) / N.headFade) * k;
+        w = [['chest', 1 - tN], ['neck', tN - tH], ['head', tH]];
       } else w = trunk(p.y);
     }
     w = w.filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -500,11 +526,18 @@ function stance(p) {
   p.thighR = [0.12, 0, -0.05]; p.thighL = [-0.12, 0, 0.05]; p.shinR = [0.12, 0, 0]; p.shinL = [0.16, 0, 0]; p.footR = [-0.2, 0, 0]; p.hipsPos = [0, -0.02, 0];
   return p;
 }
+/**
+ * The knee's bend in the walk and run, phased after the thigh's swing (rad; FEAT-340): bent most in the swing, the
+ * leg coming forward, straight from the heel's strike through the stance, the foot going back under him. At 0 (as it
+ * was) the knee bent while the planted leg swept back and the foot went forward along the ground (2.5 m/s of slide
+ * walking, 9 running): the foot locking found no stance to hold. human.rig.json's tuning, group gait.
+ */
+export const GAIT = tuned('human#human', { walkKnee: 2.67, runKnee: 2.51 }, { group: 'gait' });
 function walkLegs(p, f, amp) {
   for (const [s, o] of [['R', 0], ['L', Math.PI]]) {
     const g = f + o;
     p['thigh' + s] = [-amp * sin(g), 0, 0];
-    p['shin' + s] = [0.12 + 0.62 * Math.pow(mx0(-cos(g)), 1.4), 0, 0];
+    p['shin' + s] = [0.12 + 0.62 * Math.pow(mx0(-cos(g - GAIT.walkKnee)), 1.4), 0, 0];
     p['foot' + s] = [-0.5 * (p['thigh' + s][0] + p['shin' + s][0]) + 0.1 * sin(g), 0, 0];
   }
   p.hipsPos = [0, -0.025 * Math.pow(sin(f), 2), 0];
@@ -823,8 +856,16 @@ export function castPose(kind, t) {
   p.head = [-0.05 * thrust, 0, 0];
   return freeHands(p, lerp3([0.25, 0.85, 0.05], [0.18, 1.4, 0.55], thrust), lerp3([-0.25, 0.85, 0.1], [-0.2, 1.5, 0.5], thrust), [1, -0.6, -0.3], [-1, -0.6, -0.3]);
 }
+/**
+ * Getting into or out of a shaped car step by step (FEAT-328, sim/carEntry.js): a plain stance, the hands
+ * down, the weapon slung; his hands, feet and hips are put on the car's handles, sill, footwell and seat by
+ * the IK over it (render/enemies.js carEntryIK), his back bent by its lean.
+ */
+export function carStepPose() {
+  return freeHands(pose0(), [0.25, 0.85, 0.05], [-0.25, 0.85, 0.1], [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+}
 /** The car clips (they hold no weapon: slung). */
-export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, tankHatch: 1 };
+export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, carStep: 1, tankHatch: 1 };
 
 /* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
 /**
@@ -979,7 +1020,7 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
 /** Astride a horse: the thighs round its barrel, forward and apart; the lower legs down its sides, heels down in the stirrups. */
 function horseLegs(p) {
   p.hipsPos = [0, -0.5, -0.04];
-  p.thighR = [-0.75, 0, 0.42]; p.thighL = [-0.75, 0, -0.42];
+  p.thighR = [-0.75, 0, -0.6]; p.thighL = [-0.75, 0, 0.6];
   p.shinR = [0.95, 0, 0]; p.shinL = [0.95, 0, 0];
   p.footR = [-0.15, 0, 0]; p.footL = [-0.15, 0, 0];
   return p;
@@ -2842,18 +2883,25 @@ export function bowDrawPose(t) {
   return p;
 }
 /* the blowpipe (FEAT-239, ai/blowpipe.js: its times and points from the blowpipe's rig file; operator/blowpipeRig.js) */
-/** The right hand at the pipe on his back (over his right shoulder), the hands holding it low before him (figure space, wrists). */
-const PIPE_BACK_HAND = [-0.17, 1.56, -0.1];
-const PIPE_LOW_R = [-0.16, 0.98, 0.2], PIPE_LOW_L = [0.0, 1.13, 0.5];
-/** The wrist from its grip point on the tube (the tube on the hand's fingers from below, the forearm along the aim). */
-export const PIPE_WRIST = { R: [-0.03, -0.035, -0.06], L: [0.03, -0.035, -0.06] };
+/** The wrist from its grip point on the tube (the tube on the hand's fingers from below, the forearm along it): its rig file's hold.wristR, wristL (live). */
+export const PIPE_WRIST = {
+  get R() {
+    return HOLD.wristR;
+  },
+  get L() {
+    return HOLD.wristL;
+  },
+};
+/** The right wrist at the pipe on his back (over his right shoulder: ai/blowpipe.js backHand) and the wrists holding it low before him, on its grips (figure space; FEAT-240: from its rig file's hold.*). */
+const PIPE_BACK_HAND = () => backHand();
+const PIPE_LOW_R = () => add3(lowGrips().R, HOLD.wristR), PIPE_LOW_L = () => add3(lowGrips().L, HOLD.wristL);
 /** The pipe taken off his back (t s into blowTake): the right hand over his right shoulder, closing on it, the left hand meeting it before him, held low. */
 export function blowTakePose(t) {
   const p = handsFree(stance(pose0()));
   p.sling2 = 1;
   const u = t / pipeTimes().take;
-  const R = u < PIPE_GRAB ? mix3(FREE_R, PIPE_BACK_HAND, sm01(u / PIPE_GRAB)) : mix3(PIPE_BACK_HAND, PIPE_LOW_R, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
-  const L = mix3(FREE_L, PIPE_LOW_L, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const R = u < PIPE_GRAB ? mix3(FREE_R, PIPE_BACK_HAND(), sm01(u / PIPE_GRAB)) : mix3(PIPE_BACK_HAND(), PIPE_LOW_R(), sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const L = mix3(FREE_L, PIPE_LOW_L(), sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
   const look = env(u, 0.05, 0.3, 0.45, 0.75);
   p.head = [0, -0.35 * look, 0];
   HANDS_FRONT(p, L, R);
@@ -2866,8 +2914,8 @@ export function blowShotPose(t) {
   p.sling2 = 1;
   const S = pipePhase(t);
   const G = pipeGrips();
-  const R = mix3(PIPE_LOW_R, add3(G.R, PIPE_WRIST.R), S.raise);
-  const L = mix3(PIPE_LOW_L, add3(G.L, PIPE_WRIST.L), S.raise);
+  const R = mix3(PIPE_LOW_R(), add3(G.R, PIPE_WRIST.R), S.raise);
+  const L = mix3(PIPE_LOW_L(), add3(G.L, PIPE_WRIST.L), S.raise);
   // (the head along the tube: the chin a little down to it; the chest filling with the breath, emptying in the puff)
   p.head = [0.05 * S.raise, 0, 0];
   p.chest = [-0.04 * S.breath, 0, 0];
@@ -2875,6 +2923,118 @@ export function blowShotPose(t) {
   HANDS_FRONT(p, L, R);
   p.lPole = [1, -0.6, 0];
   p.rPole = [-1, -0.8, 0];
+  return p;
+}
+/* spanning the crossbow by hand (FEAT-249, WP-SPAN; ai/crossbow.js SPAN: its rig file's span.*; operator/crossbowSpan.js
+   where it is braced and where the hands go on it): the clip's points are where the hands' grips go (the wrists solved
+   to put them there), the feet where he stands with it (the guard he holds a hand weapon in: swordGuard) throughout */
+/** The bones' figure-space matrices for a solved pose (the rest turns are none: each bone at its rest offset). */
+function poseMats(out) {
+  const M = { hips: new THREE.Matrix4().compose(out.hipsPos, out.hips, _ONE) };
+  for (const [n, par] of [['spine', 'hips'], ['chest', 'spine'], ['upperArmR', 'chest'], ['foreArmR', 'upperArmR'], ['handR', 'foreArmR'], ['upperArmL', 'chest'], ['foreArmL', 'upperArmL'], ['handL', 'foreArmL'], ['thighR', 'hips'], ['shinR', 'thighR'], ['footR', 'shinR'], ['thighL', 'hips'], ['shinL', 'thighL'], ['footL', 'shinL']])
+    M[n] = M[par].clone().multiply(new THREE.Matrix4().compose(REST[n].clone().sub(REST[par]), out[n], _ONE));
+  return M;
+}
+/** A hand's grip point in its bone's frame (the right fist's; the left its mirror): where the fingers close. */
+export const HAND_GRIP = { R: K_G0.clone(), L: new THREE.Vector3(-K_G0.x, K_G0.y, K_G0.z) };
+let SPAN_REF = null;
+/**
+ * Where he stands with the crossbow before and after (figure space; the guard he holds it in, clipName: swordGuard): his
+ * ankles (the feet stay there), his hands' grips (they start and end there), his front foot (the stirrup over its toes).
+ */
+function spanRef() {
+  if (SPAN_REF) return SPAN_REF;
+  const c = CLIPS.swordGuard;
+  const p = c ? c[1](0, 0) : HANDS_FRONT(handsFree(stance(pose0())), FREE_L.slice(), FREE_R.slice());
+  const M = poseMats(solve(p));
+  const at = (n) => new THREE.Vector3().setFromMatrixPosition(M[n]).toArray();
+  const ankleR = at('footR'), ankleL = at('footL');
+  const trunk = {};
+  for (const k of ['hipsPos', 'hips', 'spine', 'chest', 'neck', 'head']) trunk[k] = p[k].slice();
+  SPAN_REF = { trunk, ankleR, ankleL, front: ankleR[2] > ankleL[2] ? 'R' : 'L', gripR: HAND_GRIP.R.clone().applyMatrix4(M.handR).toArray(), gripL: HAND_GRIP.L.clone().applyMatrix4(M.handL).toArray() };
+  return SPAN_REF;
+}
+/** His front foot as he stands with the crossbow ('R' or 'L'): the stirrup is set over its toes. */
+export const spanFoot = () => spanRef().front;
+/** Solve the pose with each hand's grip on its point (figure space): the wrists moved by what the grips miss (three passes). */
+function gripsTo(p, L, R) {
+  HANDS_FRONT(p, L.slice(), R.slice());
+  for (let i = 0; i < 3; i++) {
+    const M = poseMats(solve(p));
+    for (const [s, G] of [['L', L], ['R', R]]) {
+      const g = HAND_GRIP[s].clone().applyMatrix4(M['hand' + s]);
+      const w = p[s.toLowerCase() + 'TW'];
+      for (let k = 0; k < 3; k++) w[k] += Math.max(-0.08, Math.min(0.08, G[k] - g.getComponent(k)));
+    }
+  }
+  return p;
+}
+/** A point of the braced crossbow (its frame) in figure space. */
+const braced = (F, v) => new THREE.Vector3(v[0], v[1], v[2]).applyQuaternion(F.q).add(F.p).toArray();
+/**
+ * Spanning at t s into xbowSpanStirrup / xbowSpanLever (ai/crossbow.js xbowPhase, its steps): the crossbow set down
+ * (brace), the hands to the string or the lever (hook), the string drawn to the latch (draw), a bolt from the quiver
+ * (fetch) laid in the groove (lay), the crossbow lifted back into his hand (lift). His feet where he stood with it.
+ */
+export function xbowSpanPose(t, by = 'stirrup') {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const T = spanTimes();
+  const ph = xbowPhase(Math.max(XBOW.loose, XBOW.spanAfter) + Math.min(t, T.clip - 1e-6));
+  const { step, u } = ph;
+  const ref = spanRef();
+  const F = braceFrame(by, ref['ankle' + ref.front]);
+  const grip = braced(F, [0, 0, 0]);
+  const lever = by === 'lever';
+  // (the hands' points: the string's (or the handle's) on the crossbow's frame, mirrored for the left)
+  const onString = (k) => {
+    const h = SPAN.hook0.map((v, i) => v + (SPAN.hook1[i] - v) * k);
+    return { L: braced(F, h), R: braced(F, [-h[0], h[1], h[2]]) };
+  };
+  const handle = (phi) => braced(F, leverAt(phi).H.toArray());
+  const sw = SPAN.swing, hold = braced(F, SPAN.hold);
+  const hooked = lever ? { L: hold, R: handle(sw[0]) } : onString(0);
+  // (drawn a little past the latch: the string caught on it)
+  const drawn = lever ? { L: hold, R: handle(sw[1] + 0.04) } : onString(1.04);
+  const groove = braced(F, SPAN.groove);
+  // (the string on the latch: his left hand steadies the crossbow by its butt (in the stirrup) or keeps the fore-end)
+  const steady = lever ? hold : braced(F, SPAN.steady);
+  let L, R, bend;
+  const e = sm01(u);
+  if (step === 'brace') (L = ref.gripL), (R = mix3(ref.gripR, grip, e)), (bend = 0.55 * e);
+  else if (step === 'hook') (L = mix3(ref.gripL, hooked.L, e)), (R = mix3(grip, hooked.R, e)), (bend = 0.55 + 0.45 * e);
+  else if (step === 'draw') {
+    if (lever) (L = hold), (R = handle(sw[0] + (sw[1] + 0.04 - sw[0]) * e));
+    else ({ L, R } = onString(1.04 * e));
+    bend = 1 - 0.15 * e;
+  } else if (step === 'fetch') (L = mix3(drawn.L, steady, sm01(u / 0.4))), (R = mix3(drawn.R, SPAN.quiver, sm01(u / SPAN.grab))), (bend = lever ? 0.85 : 0.85 - 0.5 * env(u, 0, 0.4, 0.7, 1));
+  else if (step === 'lay') (L = steady), (R = mix3(SPAN.quiver, groove, e)), (bend = 0.85);
+  else {
+    // (the lift: his right hand back on the grip, the crossbow up into it and carried; the left hand let go)
+    const k = sm01((u - 0.3) / 0.7);
+    L = mix3(steady, ref.gripL, sm01(u / 0.6));
+    R = u < 0.3 ? mix3(groove, grip, sm01(u / 0.3)) : mix3(grip, ref.gripR, k);
+    bend = 0.85 * (1 - k);
+  }
+  // bent over it from the guard he stood in: the hips down and back, the back stooped, the head up to the work (at the
+  // lever, leant out to the handle as he takes it, up as he pulls it back); the feet planted, the knees out
+  const out = step === 'hook' ? e : step === 'draw' ? 1 - e : 0;
+  const b = lever ? bend * (0.35 + 0.45 * out) : bend, tr = ref.trunk;
+  p.hipsPos = add3(tr.hipsPos, [0, -0.46 * b, -0.2 * b]);
+  p.hips = add3(tr.hips, [0.95 * b, 0, 0]);
+  p.spine = add3(tr.spine, [0.4 * b, 0, 0]);
+  p.chest = add3(tr.chest, [0.25 * b, 0, 0]);
+  p.neck = add3(tr.neck, [-0.25 * b, 0, 0]);
+  p.head = add3(tr.head, [-0.2 * b, 0, 0]);
+  p.lFT = ref.ankleL.slice();
+  p.rFT = ref.ankleR.slice();
+  p.lFW = p.rFW = 1;
+  // (the knee over the stirrup out of the crossbow's way)
+  p.lKnee = [ref.front === 'L' ? 0.8 : 0.3, 0, 1];
+  p.rKnee = [ref.front === 'R' ? -0.8 : -0.3, 0, 1];
+  gripsTo(p, L, R);
+  p.lPole = [1, -0.6, 0.1];
+  p.rPole = [-1, -0.6, 0.1];
   return p;
 }
 const HANDS_FRONT = (p, l, r, w = 1) => {
@@ -3422,6 +3582,12 @@ const ACT_CLIPS = {
   // then the shot (blowShot): up to the lips, level on the aim, a breath in, the puff (the dart off the muzzle), lowered
   blowTake: [pipeTimes().take, (t) => blowTakePose(t)],
   blowShot: [pipeTimes().shot, (t) => blowShotPose(t)],
+  // spanning the crossbow by hand (FEAT-249, ai/crossbow.js SPAN: its rig file's span.*): set down nose first with the
+  // stirrup over the toes of his front foot, bent over it, the string drawn up to the latch with both hands; or braced at his right
+  // hip, the string drawn back by a goat's-foot lever; a bolt from the quiver laid in the groove; the crossbow lifted back
+  // into his hand (operator/crossbowRig.js holds the clip at the time since his shot; the string follows his hands)
+  xbowSpanStirrup: [spanTimes().clip, (t) => xbowSpanPose(t, 'stirrup')],
+  xbowSpanLever: [spanTimes().clip, (t) => xbowSpanPose(t, 'lever')],
   ...DRILL_CLIPS,
 };
 const GEAR_CLIPS = {
@@ -3578,12 +3744,17 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', xbowSpanStirrup: 'Crossbow: spanned in the stirrup, a bolt laid', xbowSpanLever: 'Crossbow: spanned with a goat\'s-foot lever, a bolt laid', haulRope: 'Haul a windlass' };
+
+/** The idle clip's numbers (human.rig.json tuning, group idle: period s, chest, spine, headPitch, headYaw rad, hips m). */
+export const IDLE = tuned('human#human', { period: 4.2, chest: 0.018, spine: 0.006, headPitch: 0.01, headYaw: 0.015, hips: 0.004 }, { group: 'idle' });
 
 const CLIPS = {
-  idle: [2.4, (t, u) => {
+  // (at rest: a breath, the head nearly still; its numbers human.rig.json's tuning, group idle: FEAT-254, the head had
+  // turned 0.16 rad to and fro every 2.4 s)
+  idle: [IDLE.period, (t, u) => {
     const p = pose0(), f = TAU * u;
-    p.chest = [0.025 * sin(f), 0, 0]; p.spine = [0.01 * sin(f), 0, 0]; p.head = [0.03 * sin(f), 0.16 * sin(f), 0]; p.wOff = [0, 0.006 * sin(f), 0];
+    p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0]; p.wOff = [0, IDLE.hips * sin(f), 0];
     return p;
   }],
   walk: [1.1, (t, u) => {
@@ -3597,7 +3768,7 @@ const CLIPS = {
     for (const [k, o] of [['R', 0], ['L', Math.PI]]) {
       const g = f + o;
       p['thigh' + k] = [-0.18 - 0.72 * sin(g), 0, 0];
-      p['shin' + k] = [0.3 + 1.15 * Math.pow(mx0(-cos(g)), 1.2), 0, 0];
+      p['shin' + k] = [0.3 + 1.15 * Math.pow(mx0(-cos(g - GAIT.runKnee)), 1.2), 0, 0];
       p['foot' + k] = [-0.45 * (p['thigh' + k][0] + p['shin' + k][0]), 0, 0];
     }
     p.hipsPos = [0, -0.05 + 0.045 * Math.abs(cos(f)), 0]; p.hips = [0.05, 0.12 * s, 0]; p.spine = [0.2, -0.15 * s, 0]; p.chest = [0.08, -0.06 * s, 0]; p.head = [-0.22, 0.06 * s, 0];
@@ -3755,6 +3926,8 @@ const CLIPS = {
   carEnter: [2.15, (t, u) => carEnterPose(u)],
   carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
   carExit: [2.4, (t, u) => carExitPose(u)],
+  // step by step (FEAT-328): a plain stance under the IK that puts him on the car's points
+  carStep: [1.0, () => carStepPose()],
   // a tank commander up in his hatch, looking round (ai/tankCrew.js)
   tankHatch: [8.0, (t, u) => tankHatchPose(u)],
   // a spell cast (ai/magic.js): the staff thrust out; the arms up to the sky (the weather, the day)
@@ -3964,7 +4137,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -3985,7 +4158,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1 });
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -4329,7 +4502,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', tankHatch: 'Tank commander in his hatch', castSpell: 'Cast a spell (the staff thrust out)', castSky: 'Cast to the sky (weather, the day)' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', carStep: 'Into or out of a car step by step (under the IK)', tankHatch: 'Tank commander in his hatch', castSpell: 'Cast a spell (the staff thrust out)', castSky: 'Cast to the sky (weather, the day)' });
 // on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
 // the vault onto a moving bike, falling off; one-handed fire from the saddle
 Object.assign(NO_UNARMED, BIKE_WORK);
@@ -4488,6 +4661,26 @@ export function showZones(v, pick = -1) {
     z.fill.depthTest = z.wire.depthTest = false;
     z.fill.opacity = i === pick ? 0.5 : 0.16;
     z.wire.opacity = i === pick ? 1 : 0.55;
+  });
+}
+/**
+ * A person's hit zones as meshes on his bones (FEAT-317): one see-through capsule per zone of ZONES (its wire inside
+ * it), each on its bone (bones: name → Object3D), drawn over his body while showZones(true). OperatorFigure's own.
+ */
+export function figureZoneMeshes(bones, figure = null) {
+  return ZONES.filter((z) => bones?.[z.bone]).map((z) => {
+    const m = new THREE.Mesh(ZGEO, z.fill);
+    m.name = 'zone.' + z.k;
+    m.userData = { figure, zone: z };
+    m.renderOrder = 5;
+    m.frustumCulled = false;
+    const l = new THREE.LineSegments(ZWIRE, z.wire);
+    l.renderOrder = 6;
+    l.frustumCulled = false;
+    m.add(l);
+    placeZone(m, z);
+    bones[z.bone].add(m);
+    return m;
   });
 }
 export function placeZone(m, z) {
@@ -4786,9 +4979,9 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
     // (the body's weights a slice a frame, then its geometry on a frame of its own)
-    const bw = sync ? null : await skinWeightsLater('body', R.anat.pos, R.anat.lb);
+    const bw = sync ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
     if (!sync) await nextFrame();
-    const body = geometryOf(R.anat, null, 'body', bw);
+    const body = geometryOf(R.anat, null, 'anat', bw);
     if (!sync) await nextFrame();
     const face = geometryOf(R.faceBare, null, 'face');
     if (!sync) await nextFrame();
@@ -5459,6 +5652,7 @@ const HEAD_FRAME = V3(P.H.o);
 const PK_ANKLE = 0.1;
 const PK_BAND = 0.1;
 const _pkA = new THREE.Vector3();
+const _wfT = new THREE.Vector3(), _wfE = new THREE.Vector3();
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)
 /** Each palm in its hand bone's frame (where a hand closes on a staff: the foregrip's, the pistol grip's): render/frigateCrew.js. */
@@ -5581,76 +5775,6 @@ export function coatSkirtGeometry() {
   g.computeBoundingSphere();
   return (SKIRT_GEO = g);
 }
-/**
- * A round hat's brim (head frame, about its crown): r1 its radius, its edge rolled and turned up by curl; 64
- * segments (a 24-sided disc 12 mm thick, its square edge dark against the sky, read as a black jagged rim).
- */
-const ROUND_BRIMS = new Map();
-/** A linear rgb as the '#rrggbb' (sRGB) a garment's colour is kept in. */
-const srgbHex = (c) => '#' + c.map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
-/** A knight's breastplate (buildOutfit's box on his chest) as a distance, for his tabard to drape over. */
-const BREASTPLATE = (p) => {
-  const qx = Math.abs(p[0]) - 0.185 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.18 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.135 + 0.03;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
-};
-/** A village woman's long skirt (the skirt's pattern lengthened to the ankles, fuller at the hem). */
-function longSkirt(col) {
-  const g = templateGarment('skirt', { col, mat: 'wool', thick: 1.5 });
-  for (const p of g.panels) p.pts = p.pts.map(([u, v, b]) => [v > 0.01 ? u * 1.35 : u, v * 1.72, b]);
-  return g;
-}
-function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
-  const key = r1 + ':' + curl;
-  if (ROUND_BRIMS.has(key)) return ROUND_BRIMS.get(key);
-  const P = [[r0, -0.006], [r1 * 0.72, -0.005], [r1 - 0.007, -0.002 + curl * 0.55], [r1, curl], [r1 + 0.0032, 0.0045 + curl], [r1, 0.0085 + curl], [r1 - 0.007, 0.006 + curl * 0.55], [r1 * 0.72, 0.004], [r0, 0.005]];
-  const g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 64);
-  ROUND_BRIMS.set(key, g);
-  return g;
-}
-/**
- * A knight's great helm (headFrame space: y up, the face towards +z): plate turned on a profile, a little
- * fuller at the cheeks than at its rim, its crown rounded over to a low dome; open at the bottom.
- */
-export function greatHelmGeometry() {
-  const prof = [[0.127, -0.088], [0.131, -0.05], [0.136, 0.02], [0.137, 0.09], [0.134, 0.14], [0.126, 0.168], [0.106, 0.186], [0.07, 0.197], [0.03, 0.201], [0.001, 0.202]];
-  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28);
-  g.computeVertexNormals();
-  return g;
-}
-/** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
-let BRIM_GEO = null;
-function cockedBrimGeometry() {
-  if (BRIM_GEO) return BRIM_GEO;
-  const NA = 72, NR = 8, pos = [], idx = [];
-  for (let k = 0; k <= NA; k++) {
-    const th = (k / NA) * Math.PI * 2;
-    // (the points at 0 (the front) and ±120°: far out and low; between them the brim stands up against the crown)
-    const c = Math.cos(3 * th);
-    const out = 0.185 + 0.04 * c, up = 0.08 * (1 - c) * 0.5;
-    for (let r = 0; r <= NR; r++) {
-      const t = r / NR;
-      const flat = 0.45 + 0.4 * (1 + c) * 0.5; // (how far out it lies flat before it turns up)
-      let rad, y;
-      if (t < flat) (rad = 0.1 + (out - 0.1) * (t / flat)), (y = 0.003 * t);
-      else {
-        const v = (t - flat) / (1 - flat);
-        rad = out - up * 0.35 * v;
-        y = 0.003 + up * v;
-      }
-      pos.push(Math.sin(th) * rad, y, Math.cos(th) * rad);
-    }
-  }
-  for (let k = 0; k < NA; k++)
-    for (let r = 0; r < NR; r++) {
-      const a = k * (NR + 1) + r, b = a + 1, c = a + NR + 1, d = c + 1;
-      idx.push(a, b, c, b, d, c);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return (BRIM_GEO = g);
-}
 
 let FACE_SEED = 0;
 // (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
@@ -5740,7 +5864,7 @@ export const JIGGLE_COST = { figures: 0, ms: 0 };
 const JIG_GRAVITY = 0.3;
 /** The most a bone's acceleration counts for (m/s²) and the time a jolt takes to reach the flesh (s). */
 const JIG_A_MAX = 40, JIG_SOFTEN = 0.05;
-/** Under clothes by patterns a lump swings this much of its way; the garments that cover the seat and thighs, and those that do not cover the trunk. */
+/** Under clothes by patterns that do not follow it (not fitted to his bare body) a lump swings this much of its way (those that do: src/files/rules/softSkin.json follow.underCloth, FEAT-24); the garments that cover the seat and thighs, and those that do not cover the trunk. */
 const JIG_UNDER_CLOTH = 0.25, JIG_LEGWEAR = /trousers|breeches|skirt|robe|coat|dress|kilt|cloak|gown/i, JIG_NOT_TOP = /trousers|breeches|skirt|scarf|hat|belt|kilt/i;
 /** The figure's joints for a body: sim/body.js layout's { J, M, map }. */
 export const rigLayout = (B) => layout(RIG_NODES, B, RIG_GROUND);
@@ -5748,6 +5872,7 @@ const _jigA = [0, 0, 0];
 const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
 // (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
 const BIND_I = new THREE.Matrix4();
+const NO_WRINKLE = new Float32Array(4); // (FEAT-341: the ICT head's wrinkles by shapes when it is the shared still copy)
 // the anatomy's segments on the figure's bones (render/anatomyVision.js drawn on him: the x-ray, the echo)
 const SEG_BONE = { head: 'head', neck: 'neck', chest: 'chest', abdomen: 'spine', pelvis: 'hips', trunk: 'spine' };
 for (const s of ['L', 'R']) for (const k of ['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']) SEG_BONE[k + s] = k + s;
@@ -5795,6 +5920,9 @@ export const BRUISE_AT = {
 export function jewelMeshes(kinds, metal = 'gold') {
   return jewelParts(kinds, metal);
 }
+
+/** The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: the sculpted head stays. */
+export const ICT_LOAD = { tried: false, failed: false };
 
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
@@ -6045,19 +6173,7 @@ export class OperatorFigure {
     fl.visible = false;
     bones.weapon.add(fl);
     // hit zones
-    this.zones = zones
-      ? ZONES.map((z) => {
-          const m = new THREE.Mesh(ZGEO, z.fill);
-          m.userData = { figure: this, zone: z };
-          m.renderOrder = 5;
-          const l = new THREE.LineSegments(ZWIRE, z.wire);
-          l.renderOrder = 6;
-          m.add(l);
-          placeZone(m, z);
-          bones[z.bone].add(m);
-          return m;
-        })
-      : [];
+    this.zones = zones ? figureZoneMeshes(bones, this) : [];
     this.mixer = new THREE.AnimationMixer(g);
     this.actions = {};
     for (const k in A.clips) {
@@ -6523,7 +6639,12 @@ export class OperatorFigure {
    */
   applyFace(rebuild = true, face = undefined) {
     const f = face !== undefined ? face : this.looks?.face ?? null;
-    const ctx = { woman: this.body?.preset === 'woman' };
+    // (seed: his ICT head's own irregular shape by his looks' seed or name, FEAT-290, ictHead.js irregularOf; a figure
+    // with neither keeps the plain head, shared with every such figure)
+    const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null };
+    // (what the ICT head is built for: his face as shown, the Rig's live one too)
+    this.faceNow = f;
+    this.faceCtxNow = ctx;
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
@@ -6538,11 +6659,152 @@ export class OperatorFigure {
     // motions' timing for tongueMotion; not read yet: a human's, his face again once it is)
     this.tongueSetNow = f?.tongue ? tongueSet(f.tongue) : null;
     if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
+    // (its colour and wetness on his ICT head's tongue too, FEAT-286: its own uTE, the shape moved on the CPU, ictHead.js)
+    const IU = this.ictMat?.userData?.U?.uTE?.value;
+    if (G?.uTE && IU) IU.set(G.uTE.value.subarray(TONGUE_TE + 4, TONGUE_TE + 8), TONGUE_TE + 4);
     if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
     if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
+    // (his head preset, FEAT-248, objects/headPreset.js: not read yet, his face again once it is, if it still names it)
+    if (f?.head && !headPresetReady(f.head)) loadHeadPreset(f.head).then(() => (face !== undefined ? face : this.looks?.face)?.head === f.head && this.applyFace(rebuild, face), () => {});
+    // (his ICT head, AAA-1 A5: its identity by his sliders; its own copy of them, the ones the identity carries zeroed)
+    this.ictHead?.setFace(f, ctx);
+    if (this.ictMat) {
+      const X = this.ictMat.userData.uFX.value, D = ictHeadReady();
+      X.set(this.faceFX);
+      if (D) for (const [k, slot] of Object.entries(ICT_SLIDERS)) if (ictCarries(D, k)) X[slot] = 0;
+    }
     return this;
   }
+  /**
+   * His head (AAA-1 step A5, WP-HEAD; FEAT-248 every figure's default: human.rig.json tuning head.model): 'ict' the
+   * ICT-FaceKit head of real proportions (operator/ictHead.js) in place of the sculpted one wherever he is drawn whole (the
+   * close rung his own moving copy, the near rung a still copy shared by every figure of his face; his far meshes the
+   * sculpted head's); 'sculpted' (or null) the sculpted head at every rung. The ICT files loaded once for all; not to be
+   * read (a node test, a page without the library): the sculpted head, the fallback. → a Promise of the head (null: none).
+   */
+  setHeadModel(kind = null) {
+    this.headModel = kind === 'ict' ? 'ict' : 'sculpted';
+    if (this.headModel !== 'ict') {
+      this.dropIct();
+      return Promise.resolve(null);
+    }
+    return loadIctHead().then((D) => {
+      if (this.headModel === 'ict' && !this.gone && !this.ictHead) this.attachIct(D);
+      return this.ictHead;
+    });
+  }
+  /** (setHeadModel's, dispose's) the ICT head off him: his own copy freed, the shared one let go, the sculpted head shown. */
+  dropIct() {
+    if (this.ictMesh) {
+      this.showIct(false);
+      this.ictMesh.parent?.remove(this.ictMesh);
+    }
+    this.ictHead?.dispose();
+    ictRelease(this.ictNear);
+    this.ictHead = this.ictNear = this.ictMesh = this.ictMat = null;
+  }
+  /** His head's model now: his own (setHeadModel) or the default (human.rig.json head.model). */
+  headModelNow() {
+    return this.headModel ?? (ICT_USE.model === 'ict' ? 'ict' : 'sculpted');
+  }
+  /**
+   * The body his ICT head goes into: the mesh he is drawn with close up (his bake of his build's muscle and fat, the bare
+   * body under his clothes: FEAT-307, the neck was fitted to the unbaked body), else his assets' own.
+   */
+  ictBody() {
+    const m = this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
+    return this.detail && m?.geometry?.getAttribute('aG') ? m.geometry : this.A.person?.[0] ?? null;
+  }
+  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
+  ictSpec() {
+    const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
+    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
+  }
+  /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
+  attachIct(D) {
+    this.ictOwnIdle = 0;
+    // (his body changed since his own was built: the neck fitted again)
+    if (this.ictHead && this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null)) {
+      this.ictHead.dispose();
+      this.ictHead = null;
+    }
+    if (this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) return this.ictHead;
+    if (!this.ictHead) this.ictHead = new IctHead(D, this.ictSpec());
+    this.ictMeshOn(this.ictHead.geometry);
+    this.applyFace(false);
+    return this.ictHead;
+  }
+  /** (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. */
+  ictMeshOn(geo) {
+    if (!this.ictMesh) {
+      this.ictMat = makeOperatorHeadMaterial(this.mat);
+      const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
+      m.name = 'ictHead';
+      m.frustumCulled = false;
+      m.castShadow = m.receiveShadow = true;
+      m.visible = false;
+      this.group.getObjectByName('person').add(m);
+      m.bind(this.skel, BIND_I);
+      this.ictOn = false;
+    } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+    // (FEAT-341, AAA A6: the wrinkles by his own head's shapes while it moves; the shared still copy none)
+    const wk = this.ictMat.userData.uWrk;
+    if (wk) wk.value = geo === this.ictHead?.geometry ? this.ictHead.wrinkle : NO_WRINKLE;
+  }
+  /**
+   * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
+   * whole (else his far meshes: the sculpted head); the files read once for every figure, the sculpted head meanwhile and
+   * where they cannot be read. → whether the ICT head shows.
+   */
+  ictStep(lv, dt) {
+    if (this.headModelNow() !== 'ict' || !this.detail) {
+      if (this.ictOn) this.showIct(false);
+      return false;
+    }
+    const D = ictHeadReady();
+    if (!D) {
+      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
+      return false;
+    }
+    if (lv === 2) this.attachIct(D);
+    else {
+      // (his own kept a while after the close rung, then freed; meanwhile, or without it, the shared still copy)
+      // (the shared copy taken before his own is let go: the same rest head, not freed and made again)
+      const expired = this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep;
+      if (this.ictHead && !expired) this.ictMeshOn(this.ictHead.geometry);
+      else if (ICT_USE.nearCopy) {
+        const key = ictFaceKey(this.faceNow, this.faceCtxNow) + '|' + (this.ictBody()?.uuid ?? '');
+        if (!this.ictNear || this.ictNearKey !== key) {
+          const old = this.ictNear;
+          this.ictNear = ictRest(D, this.ictSpec());
+          this.ictNearKey = key;
+          ictRelease(old);
+          this.ictMeshOn(this.ictNear.near);
+          this.applyFace(false);
+        } else this.ictMeshOn(this.ictNear.near);
+        if (expired) (this.ictHead.dispose(), (this.ictHead = null));
+      } else {
+        if (expired) (this.ictHead.dispose(), (this.ictHead = null));
+        if (this.ictOn) this.showIct(false);
+        return false;
+      }
+    }
+    if (!this.ictOn) this.showIct(true);
+    return true;
+  }
+  /** The ICT head shown (the sculpted head's mesh hidden) or the sculpted one. */
+  showIct(on) {
+    this.ictOn = on;
+    if (this.ictMesh) this.ictMesh.visible = on;
+    const fm = this.lod.find(([, k, i]) => k === 'person' && i === 2)?.[0];
+    if (fm) fm.visible = !on;
+    // (the sculpted jaw's beard shell off with it: on the ICT head his groom grows the beard on its own skin, FEAT-289)
+    if (this.beardMesh) this.beardMesh.visible = this.detail && !(on && this.hair);
+  }
   setLooks(L) {
+    // (looks.person: what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; his freckles on his face)
+    L = personLooks(L);
+    if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
     this.beardMesh = null;
@@ -6570,10 +6832,14 @@ export class OperatorFigure {
       this.hair = null;
       this.cloth?.dispose();
       this.cloth = null;
+      this.outfitClothOn = undefined;
+      this.wearOutfitCloth();
       return this;
     }
-    // his clothes by patterns (sim/clothPattern.js, operator/clothFigure.js): over his bare body near the camera
-    attachCloth(this, L, loadAnatAssets);
+    // his clothes by patterns (sim/clothPattern.js, operator/clothFigure.js): over his bare body near the camera; none of
+    // his own: his outfit's (wearOutfitCloth)
+    this.outfitClothOn = L.cloth ? undefined : this.outfitDressed?.cloth ?? null;
+    attachCloth(this, L.cloth ? L : { cloth: this.outfitClothOn }, loadAnatAssets);
     const add = (bone, mesh) => {
       mesh.castShadow = true;
       this.bones[bone]?.add(mesh);
@@ -6609,7 +6875,7 @@ export class OperatorFigure {
         const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
         b.frustumCulled = false;
         b.castShadow = b.receiveShadow = true;
-        b.visible = this.detail;
+        b.visible = this.detail && !(this.ictOn && groomed);
         body.parent.add(b);
         b.bind(this.skel, BIND_I);
         this.looksParts.push(b);
@@ -6634,6 +6900,15 @@ export class OperatorFigure {
       coil.rotation.set(0.15, 0.2, 0.75);
       coil.scale.set(1, 1.15, 1);
     }
+    return this;
+  }
+
+  /**
+   * A shot off the string he holds, now (the sim's ai/soldier.js m.loosedAt, by render/enemies.js): a crossbow's string
+   * snaps forward, its bolt gone, and it is spanned and loaded again by its rig file's times (operator/crossbowRig.js).
+   */
+  loose() {
+    this.loosedAt = this.clock;
     return this;
   }
 
@@ -7101,6 +7376,11 @@ export class OperatorFigure {
    */
   play(name, o = {}) {
     if (this.shown === 'die' && name !== 'die' && !o.force) return this;
+    // (spanning his crossbow, operator/crossbowRig.js: its clip held through it; what is asked for meanwhile comes after)
+    if (this.spanning && name !== this.spanning && name !== 'die' && !o.force) {
+      if (!ONCE[name]) this.resume = name;
+      return this;
+    }
     this.switching = null;
     // a custom clip (ai/customAnims.js): its base clip played under its keys; one that is gone: idle, said once
     if (isCustomId(name) && !CUSTOM[name]) {
@@ -7220,6 +7500,34 @@ export class OperatorFigure {
     }
   }
   /**
+   * A wall move under way (wallFit: its m.wallMove, ai/wallMoves.js: kind, geo, from, dir; whoever
+   * carries him along it sets it, render/enemies.js): his hands and feet solved onto the wall. Each
+   * contact (wallContacts at the clip's phase: the move's, as the clip is played over its time) is a
+   * point of the wall's surface or a ledge's edge; the ankle or the wrist is put off it along its
+   * normal (RULES.contacts ankle, wrist), weighed in from where the clip has it by the contact's
+   * weight, the limb solved to it (two-bone IK: solveLimb), its bones put back next update (pkBent).
+   */
+  fitWall() {
+    const W = this.wallFit, a = this.current;
+    if (!a || !W?.geo || !W.from || !WALL_CLIP[this.shown]) return;
+    const u = Math.max(0, Math.min(1, a.time / a.getClip().duration));
+    const C = wallContacts(W.kind, u, W.geo);
+    if (!C.length) return;
+    const B = this.bones, CT = WALL_RULES.contacts;
+    this.group.updateMatrixWorld(true);
+    for (const c of C) {
+      const foot = c.end.startsWith('foot'), sd = c.end.slice(-1);
+      const up = B[(foot ? 'thigh' : 'upperArm') + sd], lo = B[(foot ? 'shin' : 'foreArm') + sd], end = B[(foot ? 'foot' : 'hand') + sd];
+      if (!up || !lo || !end) continue;
+      const P = contactPoint(c, W.from, W.dir, foot ? CT.ankle : CT.wrist);
+      end.getWorldPosition(_wfE);
+      _wfT.set(P[0], P[1], P[2]).sub(_wfE).multiplyScalar(Math.min(1, c.w)).add(_wfE);
+      this.keepBone(up);
+      this.keepBone(lo);
+      solveLimb(up, lo, end, _wfT, null);
+    }
+  }
+  /**
    * World point the upper body turns to while it moves (null: look where you go). Taken as where
    * the target stands: while aiming he pitches the rifle up or down at its chest (1.2 m above it).
    */
@@ -7274,11 +7582,17 @@ export class OperatorFigure {
     if (!lo || hi === this.detail) return false;
     this.detail = hi;
     const src = hi ? this.A : lo;
-    for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
+    for (const [m, k, i] of this.lod) {
+      // (a set without this piece, e.g. a far set with no carrier: keep the one he has, never none)
+      const g = i < 0 ? src[k] : src[k]?.[i];
+      if (g) m.geometry = g;
+    }
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
-    if (this.beardMesh) this.beardMesh.visible = hi;
+    if (this.beardMesh) this.beardMesh.visible = hi && !(this.ictOn && this.hair);
     this.cloth?.carrier();
+    // (his clothes' state for the rung he is on now, not at his next posing: far off that can be frames away, FEAT-262)
+    this.cloth?.update(0);
     return true;
   }
   /**
@@ -7326,11 +7640,17 @@ export class OperatorFigure {
     if (this.adjLayer) this.adjLayer.restore();
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
+    // (motion matching over the mixer's pose, for a figure his owner marks near: operator/motionMatch.js, FEAT-340)
+    const motion = this.motionNear ? (this.motion ??= new FigureMotion(this, MOVING)) : this.motion;
+    motion?.pose(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
     if (this.pkFit) this.fitParkour();
+    if (this.wallFit) this.fitWall();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
     // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
     if (this.bodyLo) this.fitPose();
+    // (his feet held where they are down: the matched frame's contacts or the clip's own)
+    motion?.feet(dt);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {
@@ -7468,12 +7788,16 @@ export class OperatorFigure {
     if (this.ikPose) this.applyIKPose();
     // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
     // hand, a dead arm hanging, a stiff leg, the crutch
-    if (this.kitGear) kitPose(this);
+    if (this.kitGear || this.sword) kitPose(this);
     // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
     if (this.sword?.userData.bow) bowStep(this, dt);
-    // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)
+    // (the crossbow: its string at the latch with a bolt laid, snapped forward at a shot (loose), spanned again: operator/crossbowRig.js)
+    else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt, HAND_GRIP, spanFoot());
+    // (a banner spear's banner live cloth, flying in the wind at him and swinging as he goes: operator/bannerCloth.js, FEAT-243)
+    else if (this.sword?.userData.kind === 'bannerSpear') bannerStep(this, dt);
+    // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe: his kit's gear.pipe, operator/kitGear.js), in his hands through its clips: operator/blowpipeRig.js)
     if (!this.pipe && (this.shown === 'blowTake' || this.shown === 'blowShot' || this.carriesPipe)) {
-      this.pipe = makePipe({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), dark: mat('leather', { color: '#3a2a1c', rough: 0.75 }) });
+      this.pipe = makePipe();
       this.pipeBack = pipeBack(REST.chest);
       this.pipe.position.copy(this.pipeBack.p);
       this.pipe.quaternion.copy(this.pipeBack.q);
@@ -7482,11 +7806,17 @@ export class OperatorFigure {
     if (this.pipe) pipeStep(this, dt, this.pipeBack);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
+    // (what he holds kept clear of his shield and his own body, over the kit's pose: operator/heldItems.js, FEAT-271)
+    if (this.kitClear) clearHeld(this);
+    // (a firearm in his hands: a wrist its clip bends past what a wrist does eased, the hands on their grips)
+    if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
     this.updateFace(dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
     this.jiggleStep(dt);
+    // (a waistband and a seat pressing his flesh, his garments on it with it: FEAT-24)
+    this.pressStep(dt);
     // (his fingers, toes and working muscles by the ladder and his rig file: operator/figureDetail.js, FEAT-202)
     detailStep(this, dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
@@ -7515,6 +7845,9 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
+    // the near rung; his far meshes' sculpted head beyond)
+    if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
@@ -7763,24 +8096,29 @@ export class OperatorFigure {
       const out = new THREE.Vector3(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
       const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
       const T = wh > 0 ? P.hands?.[s] : null;
-      if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
+      // (a climber's, P.limits: each limb bent about its own hinge within the human range, operator/jointLimits.js, FEAT-267)
+      const elb = P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
+      if (T) P.limits ? hingeIK(B, s, 'arm', weigh(T, B['hand' + s], wh), elb, { wall: P.wall }) : limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), elb);
       // (a climber's hand turned to its grip: palm and fingers, ai/climbTech.js handFrame; his left
       // hand's palm is its bone's −x, the right's +x, the fingers down its −y)
       const HD = T && P.handDir?.[s];
       if (HD) {
         const k = s === 'L' ? -1 : 1;
         this.orientBone(B['hand' + s], HD.palm.clone().multiplyScalar(k), HD.fingers.clone().negate());
+        if (P.limits) limitEnd(B, s, 'arm');
         // (its fingers on the hold: a climber's crimp, or the hold's own pose; operator/figureDetail.js)
         (this.ikHand ??= {})[s] = HD.pose ?? 'crimp';
       }
       const Fp = wf > 0 ? P.feet?.[s] ?? GF?.T[s] : null;
-      if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+      const kn = P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2);
+      if (Fp) P.limits ? hingeIK(B, s, 'leg', weigh(Fp, B['foot' + s], wf), kn, { wall: P.wall }) : limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), kn);
       // (a climber's foot by how it stands: the toe its bone's +z, the sole its −y; ai/climbTech.js footFrame)
       const FD = Fp && P.footDir?.[s];
       if (FD) {
         const y = FD.sole.clone().negate();
         this.orientBone(B['foot' + s], y.clone().cross(FD.toe), y);
       }
+      if (Fp && P.limits) this.keepBone(B['foot' + s]), limitEnd(B, s, 'leg');
       // (its sole turned to the floor, as much as it is down on it)
       const q = GF?.Q[s];
       if (q && !P.feet?.[s]) {
@@ -8035,11 +8373,13 @@ export class OperatorFigure {
    * with them: needsRebuild says so). Simple meshes, made the first time. Returns the flags shown.
    */
   /**
-   * What he is deployed as (ai/archetypes.js outfit): the same sculpt with an outfit over it.
-   * Pieces on the bones (a knight's helm, breastplate, pauldrons and greaves; a samurai's kabuto,
-   * dō, sode and skirt plates; a magician's robe, hood and staff; a kung-fu fighter's sash,
-   * headband and wraps), the uniform recoloured (the shader's uCloth over the camouflage), and
-   * the soldier's carrier, helmet and pack off. 'soldier' (or none): as he was.
+   * What he is deployed as or dressed in (ai/archetypes.js outfit; a crew's, a feast's, a crowd's): the outfit's
+   * library entry (public/library/objects/kit/outfits/<id>, people/kit/outfits.js outfitDress, WP-KITS: none built here
+   * any more): its cloth garments by patterns on his bare body (his looks' own clothes win: wearOutfitCloth), the kit's
+   * objects it names (a helm, armour, a staff: under his own kit's gear, operator/kitGear.js wearKitGear), the drill's
+   * shield and pike (makeDrillProps); the uniform recoloured on his far meshes (the shader's uCloth) and the period
+   * garments painted there (garment.js garmentOf); the soldier's carrier, helmet and pack off. 'soldier' (or none): as
+   * he was.
    */
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
@@ -8047,16 +8387,16 @@ export class OperatorFigure {
     // (its own cloth kept: his looks' clothing colour, when he has none, gives this back)
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
     if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
+    // (what it wears, by its file; the soldier as he was)
+    const D = id === 'soldier' ? { cloth: null, gear: null, props: null } : outfitDress(o);
+    this.outfitDressed = D;
     const P = (this.outfitParts ??= {});
-    // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
-    const key = id === 'sailor' || id === 'period' || id === 'pirate' || id === 'royal' || id === 'jester' ? `${id}:${JSON.stringify(o)}` : id;
-    if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
-    // (its cloth-like pieces, a robe, a sash, a tabard, give way to his clothes by patterns where they are drawn: ClothRig.update)
-    const sewn = !!this.cloth?.mode && this.cloth.mode !== 'painted';
-    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key && !(sewn && m.userData.clothLike);
+    if (D.props && !P[id]) P[id] = this.makeDrillProps(id, o ?? {});
+    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;
     this.outfit = id;
-    this.outfitKey = key;
-    // the clothes drawn on the body (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
+    this.outfitKey = id;
+    this.wearOutfitCloth();
+    // the clothes painted on the body far off (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
     this.setGarment(garmentOf(id, o ?? {}));
     if (id !== 'soldier') {
       // (none of the soldier's kit shows under it)
@@ -8077,9 +8417,24 @@ export class OperatorFigure {
     } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
-    // (what the Agent tab's kit has of its own hides the outfit's: its helm under a chosen hat, its shield: operator/kitGear.js)
+    // the kit's objects the outfit names, under his own kit's gear (what his kit has of its own wins: his hat over its helm)
+    if (D.gear || this.outfitGearOn) wearKitGear(this, withOutfitGear(this.kitOwn ?? {}, D.gear));
+    this.outfitGearOn = !!D.gear;
+    // (what the Agent tab's kit has of its own hides the outfit's: its shield over the drill's, operator/kitGear.js)
     kitCover(this, true);
     return id;
+  }
+  /**
+   * His outfit's cloth garments on his bare body (fig.cloth: operator/clothFigure.js), when his looks have no clothes of
+   * their own; none: his own (setLooks), or none at all.
+   */
+  wearOutfitCloth() {
+    if (this.looks?.cloth) return;
+    const C = this.outfitDressed?.cloth ?? null;
+    if (this.outfitClothOn === C) return;
+    this.outfitClothOn = C;
+    if (!this.skel) return;
+    attachCloth(this, C ? { cloth: C } : null, loadAnatAssets);
   }
 
   /** The garment's uniforms (garment.js garmentOf) on his material. */
@@ -8089,368 +8444,65 @@ export class OperatorFigure {
     const map = { uGOn: G.on, uGShirt: G.shirt, uGWaist: G.waist, uGCoat: G.coat, uGFace: G.facing, uGLegs: G.legs, uGStock: G.stock, uGTrim: G.trim, uGSash: G.sash, uGStripe: G.stripe, uGShoe: G.shoe };
     for (const [k, v] of Object.entries(map)) if (U[k]) U[k].value = v.slice();
   }
-  /** A garment by a pattern draped on him and skinned (operator/clothFigure.js drapedPiece: cached by its design). */
-  clothPiece(g, opts = {}) {
-    return drapedPiece(this, g, opts);
-  }
-  /** A long coat's skirts, to the knee (coatSkirtGeometry: skinned to the hips and thighs, drawn by the garment shader). */
-  coatSkirts() {
-    const m = new THREE.SkinnedMesh(coatSkirtGeometry(), this.mat);
-    m.frustumCulled = false;
-    m.castShadow = m.receiveShadow = true;
-    (this.group.children.find((c) => c.name === 'person') ?? this.group).add(m);
-    m.bind(this.skel, BIND_I);
-    return m;
-  }
-  /**
-   * A cocked hat (a tricorne): the crown, the brim turned up on three sides into a point at the front
-   * and two behind; an officer's a black cockade on its left with a gilt button (cockade: its colour).
-   */
-  cockedHat(put, std, cockade = null) {
-    const felt = std([0.035, 0.032, 0.03], { roughness: 0.92, side: THREE.DoubleSide });
-    put(new THREE.CylinderGeometry(0.098, 0.108, 0.085, 20), felt, [0, 0.128, -0.008], 'headFrame');
-    put(cockedBrimGeometry(), felt, [0, 0.088, -0.012], 'headFrame');
-    if (cockade) {
-      put(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 16).rotateX(Math.PI / 2), std([0.06, 0.06, 0.07], { roughness: 0.7 }), [0.105, 0.128, 0.05], 'headFrame', [0, 0.9, 0]);
-      put(new THREE.SphereGeometry(0.009, 10, 8), std(cockade, { metalness: 0.7, roughness: 0.35 }), [0.112, 0.13, 0.056], 'headFrame');
-    }
-  }
 
-  /** The pieces of an outfit, each on its bone (a list; shown and hidden together). */
-  buildOutfit(id, o = {}) {
+  /**
+   * The drill's props of an outfit (its file's `props`: a legionary's scutum, a phalangite's aspis and sarissa), set
+   * where the stance holds them (setDrillStance): a list, shown and hidden with the outfit. The shield's face painted
+   * (the paint of the library), its boss and rim the metal's.
+   */
+  makeDrillProps(id, o = {}) {
     const out = [];
-    const T = (w, bone) => V3(w).sub(REST[bone]);
-    const std = (color, o2 = {}) => mat((o2.metalness ?? 0) >= 0.5 ? 'steel' : (o2.roughness ?? 0.75) < 0.5 ? 'paint' : 'fabric', { color: new THREE.Color(...color), roughness: 0.75, ...o2 });
-    const metal = std(o.metal ?? [0.6, 0.6, 0.62], { metalness: 0.85, roughness: 0.35 });
-    const cloth = std(o.cloth ?? [0.3, 0.3, 0.3]);
-    const trim = std(o.trim ?? [0.7, 0.55, 0.2], { metalness: 0.6, roughness: 0.4 });
-    const lacq = std(o.lacquer ?? [0.4, 0.08, 0.06], { roughness: 0.3 });
-    const dark = std([0.05, 0.05, 0.05]);
-    const put = (geo, material, at, bone, rot = null, scale = null) => {
-      const m = new THREE.Mesh(geo, material);
-      if (bone === 'headFrame') m.position.set(...at);
-      else m.position.copy(T(at, bone));
-      if (rot) m.rotation.set(...rot);
-      if (scale) m.scale.set(...scale);
-      m.castShadow = true;
-      (bone === 'headFrame' ? this.headFrame : this.bones[bone]).add(m);
-      out.push(m);
-      return m;
-    };
-    const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-    const C = (rt, rb, h, n = 14, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
-    const S = (r) => new THREE.SphereGeometry(r, 14, 10);
-    // (a piece that is cloth, not plate: hidden near the camera when he wears clothes by patterns, ai/archetypes.js SCULPTS)
-    const soft = (m) => ((m.userData.clothLike = true), m);
-    if (id === 'knight') {
-      // the great helm (browser check round 5: it was a plain cylinder): a barrel of plate turned on a
-      // profile, swelling a little at the cheeks, its crown rounded over; a riveted brow band, a ridge
-      // down the face between the two eye slits, the breaths pierced in a cross on the right cheek
-      put(greatHelmGeometry(), metal, [0, 0, 0.005], 'headFrame');
-      const band = std(o.metal ? o.metal.map((c) => c * 0.8) : [0.48, 0.48, 0.5], { metalness: 0.9, roughness: 0.3 });
-      put(C(0.139, 0.139, 0.02, 28, true), band, [0, 0.094, 0.005], 'headFrame'); // the brow band
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        put(new THREE.SphereGeometry(0.0055, 6, 4), band, [Math.sin(a) * 0.14, 0.094, 0.005 + Math.cos(a) * 0.14], 'headFrame'); // its rivets
+    const metal = mat('steel', { color: new THREE.Color(...(o.metal ?? [0.6, 0.6, 0.62])), roughness: 0.35, metalness: 0.85 });
+    const bronze = mat('steel', { color: new THREE.Color(...(o.metal ?? [0.72, 0.55, 0.3])), roughness: 0.32, metalness: 0.85 });
+    const trim = mat('steel', { color: new THREE.Color(...(o.trim ?? [0.7, 0.55, 0.2])), roughness: 0.4, metalness: 0.6 });
+    const legion = id === 'legionary';
+    const props = {};
+    // (the scutum's face painted on its hide: red, the paint's kind of the library)
+    const wood = mat('paint', { color: legion ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
+    const sh = new THREE.Group();
+    if (legion) {
+      // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
+      const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
+      sh.add(face);
+      for (const x of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
+        wing.position.set(x * 0.27, 0, -0.03);
+        wing.rotation.y = x * 0.45;
+        sh.add(wing);
       }
-      put(B(0.024, 0.25, 0.012), band, [0, 0.03, 0.137], 'headFrame', [-0.03, 0, 0]); // the ridge down the face
-      for (const x of [-1, 1]) put(B(0.072, 0.011, 0.03), dark, [x * 0.05, 0.068, 0.13], 'headFrame', [0, x * 0.37, 0]); // the eye slits
-      for (const [dx, dy] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.015], [0, -0.015], [0, -0.03]]) {
-        const a = -0.55 + dx / 0.135;
-        put(B(0.007, 0.007, 0.02), dark, [Math.sin(a) * 0.131, 0.0 + dy, 0.005 + Math.cos(a) * 0.131], 'headFrame', [0, a, 0]); // the breaths
+      const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
+      boss.rotation.x = Math.PI / 2;
+      boss.position.z = 0.005;
+      sh.add(boss);
+      for (const y of [-0.52, 0.52]) {
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
+        rim.position.set(0, y, -0.005);
+        sh.add(rim);
       }
-      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // breast- and backplate
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(S(0.095), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // pauldron
-        put(C(0.058, 0.05, 0.26), metal, [x * 0.11, 0.3, 0.05], 'shin' + sd); // greave
-        put(B(0.08, 0.06, 0.1), metal, REST['hand' + sd].toArray(), 'hand' + sd); // gauntlet
-      }
-      // the tabard: cloth by a pattern (sim/clothPattern.js), front and back sewn at the shoulders, draped over
-      // his breastplate to the knee, a cross on it (operator/clothFigure.js drapedPiece; it was two boxes)
-      out.push(soft(this.clothPiece(templateGarment('tabard', { col: srgbHex(o.cloth ?? [0.3, 0.3, 0.3]), col2: srgbHex(o.trim ?? [0.7, 0.55, 0.2]), print: 'cross' }), { off: 0.016, extra: BREASTPLATE, tag: 'knight' })));
-      put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
-    } else if (id === 'king') {
-      // a crown (a gilt band, its points), a crimson robe to the ground with an ermine collar, gilt armour under it
-      put(C(0.105, 0.1, 0.07, 18, true), metal, [0, 0.12, 0], 'headFrame');
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        put(new THREE.ConeGeometry(0.018, 0.06, 6), metal, [Math.sin(a) * 0.1, 0.18, Math.cos(a) * 0.1], 'headFrame');
-      }
-      put(S(0.016), std([0.7, 0.05, 0.08], { roughness: 0.2 }), [0, 0.13, 0.105], 'headFrame'); // a ruby on its band
-      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // the gilt breastplate
-      soft(put(B(0.56, 1.2, 0.03), cloth, [0, 0.88, -0.17], 'chest', [0.06, 0, 0])); // the robe down his back
-      for (const x of [-1, 1]) soft(put(B(0.04, 1.15, 0.2), cloth, [x * 0.27, 0.9, -0.07], 'chest')); // its sides
-      put(C(0.2, 0.24, 0.1, 18), trim, [0, 1.49, -0.01], 'chest'); // the ermine collar
-      for (const [sd, x] of [['L', 1], ['R', -1]]) put(S(0.09), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]);
-      put(C(0.17, 0.17, 0.05), metal, [0, 0.97, 0], 'hips'); // a gilt belt
-    } else if (id === 'samurai') {
-      put(S(0.135), lacq, [0, 0.05, 0], 'headFrame', null, [1, 0.8, 1.05]); // kabuto bowl
-      put(C(0.15, 0.22, 0.09, 16, true), lacq, [0, -0.03, -0.02], 'headFrame'); // its neck guard (shikoro)
-      put(B(0.02, 0.12, 0.2), trim, [0, 0.16, 0.08], 'headFrame', [0.3, 0, 0]); // the crest (maedate)
-      put(B(0.36, 0.34, 0.27), lacq, [0, 1.28, 0.005], 'chest'); // dō
-      for (let k = 0; k < 4; k++) put(B(0.34, 0.025, 0.28), trim, [0, 1.15 + k * 0.07, 0.005], 'chest'); // its lacing rows
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(B(0.035, 0.18, 0.15), lacq, [x * 0.24, 1.32, 0], 'upperArm' + sd); // sode
-        put(C(0.055, 0.05, 0.28), lacq, [x * 0.11, 0.3, 0.05], 'shin' + sd); // suneate
-      }
-      for (const [x, z, ry] of [[0, 0.15, 0], [0, -0.15, 0], [0.16, 0, Math.PI / 2], [-0.16, 0, Math.PI / 2]]) put(B(0.2, 0.26, 0.02), lacq, [x, 0.84, z], 'hips', [0, ry, 0]); // kusazuri
-      soft(put(C(0.17, 0.17, 0.06), cloth, [0, 0.98, 0], 'hips')); // obi
-    } else if (id === 'magician') {
-      soft(put(C(0.2, 0.44, 0.88, 18, true), cloth, [0, 0.53, 0.01], 'hips')); // the robe's skirt
-      soft(put(C(0.15, 0.27, 0.32, 16), cloth, [0, 1.36, 0], 'chest')); // its mantle over the shoulders
-      soft(put(new THREE.ConeGeometry(0.15, 0.32, 16, 1, true), cloth, [0, 0.11, -0.03], 'headFrame', [-0.25, 0, 0])); // the hood
-      put(C(0.175, 0.175, 0.04), trim, [0, 0.98, 0], 'hips'); // a gold cord
-      const hr = REST.handR;
-      put(C(0.014, 0.018, 1.7), std([0.33, 0.22, 0.12]), [hr.x, hr.y + 0.2, hr.z], 'handR'); // the staff, upright in his hand
-      put(S(0.045), std([0.5, 0.7, 1], { emissive: new THREE.Color(0.2, 0.4, 0.9), emissiveIntensity: 0.6 }), [hr.x, hr.y + 1.07, hr.z], 'handR'); // its stone
-    } else if (id === 'kungfu') {
-      soft(put(C(0.165, 0.165, 0.07), trim, [0, 0.98, 0], 'hips')); // the sash
-      soft(put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips')); // its knot hanging
-      put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
-      for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
-    } else if (id === 'police') {
-      // a patrol officer (src/world/life/police.js): the peaked cap, the hi-vis vest, the duty belt
-      const navy = std([0.06, 0.08, 0.18]);
-      put(C(0.125, 0.12, 0.06), navy, [0, 0.1, 0], 'headFrame'); // the cap's crown
-      put(C(0.127, 0.127, 0.022), std([0.92, 0.92, 0.94]), [0, 0.08, 0], 'headFrame'); // its band
-      put(B(0.2, 0.012, 0.09), dark, [0, 0.07, 0.12], 'headFrame', [0.15, 0, 0]); // its peak
-      put(B(0.38, 0.3, 0.29), std([0.82, 0.92, 0.12]), [0, 1.28, 0.005], 'chest'); // the vest
-      put(B(0.385, 0.03, 0.295), std([0.78, 0.8, 0.82], { metalness: 0.5, roughness: 0.3 }), [0, 1.2, 0.005], 'chest'); // its reflective band
-      put(C(0.17, 0.17, 0.06), dark, [0, 0.98, 0], 'hips'); // the duty belt
-    } else if (id === 'riotPolice') {
-      // the riot police (src/world/life/riot.js): helmet and visor, body armour, pads, the shield on the left arm
-      const navy = std([0.05, 0.06, 0.1]);
-      put(S(0.14), navy, [0, 0.06, 0], 'headFrame', null, [1, 0.95, 1.08]); // the helmet
-      put(B(0.25, 0.17, 0.012), std([0.6, 0.7, 0.8], { transparent: true, opacity: 0.45, roughness: 0.1 }), [0, 0, 0.15], 'headFrame', [-0.15, 0, 0]); // its visor, down
-      put(B(0.39, 0.37, 0.3), navy, [0, 1.28, 0.005], 'chest'); // the armour
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(S(0.09), navy, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // a shoulder pad
-        put(C(0.06, 0.05, 0.3), navy, [x * 0.11, 0.3, 0.06], 'shin' + sd); // a shin guard
-      }
-      const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
-      put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
-    } else if (id === 'sailor') {
-      // a seaman of the 1780s (src/ai/crews/crew.js): his shirt (the cloth), striped or not, knee breeches,
-      // stockings and shoes or bare calves and feet, a coat (a captain's, with its facings, gold lace and
-      // buttons; the master shipwright's plain one) are drawn on the body itself (garment.js garmentOf:
-      // they bend with him); here what stands off it: a kerchief at his neck, a knitted cap or a tarred
-      // round hat or a cocked hat, a shipwright's leather apron, a coat's skirts (skinned: coatSkirts)
-      if (!o.coat) {
-        const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1], { roughness: 0.85 });
-        put(new THREE.TorusGeometry(0.075, 0.02, 8, 20), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
-        put(new THREE.ConeGeometry(0.04, 0.09, 8), kerchief, [0, 1.395, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
-      }
-      if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
-      else if (o.hat === 'tarred') {
-        const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
-        put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.096, -0.012], 'headFrame'); // a tarred round hat
-        put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.058, -0.012], 'headFrame'); // its brim
-      } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
-      // a shipwright's leather apron (src/world/transport/sea/shipyard.js): the bib on his chest, the skirt to his knees
-      if (o.apron) {
-        const ap = std(o.apron, { roughness: 0.9 });
-        put(B(0.3, 0.3, 0.02), ap, [0, 1.24, 0.15], 'chest');
-        put(B(0.36, 0.5, 0.02), ap, [0, 0.84, 0.15], 'hips');
-        put(C(0.172, 0.172, 0.03, 16, true), ap, [0, 1.07, 0.004], 'chest', null, [1.09, 1, 0.84]); // its string round his waist
-      }
-      if (o.coat) out.push(this.coatSkirts());
-    } else if (id === 'pirate') {
-      // a pirate of the 1780s (src/ai/crews/crew.js pirateLook): what he took or bought, worn to rags. Drawn on
-      // the body (garment.js): the shirt (the cloth), striped or not; loose trousers to the calf, their hems
-      // ragged; the sash round his waist; perhaps an open waistcoat; bare feet or sea boots. Here: the
-      // sash's knot and ends, a baldric across his chest, an earring; a bandana knotted at the back of his
-      // head (or a battered cocked hat, a knitted cap, bare-headed)
-      const leather = std([0.2, 0.13, 0.08], { roughness: 0.6 });
-      const sash = std(o.sash ?? [0.66, 0.1, 0.08], { roughness: 0.85 });
-      put(S(0.035), sash, [0.13, 0.99, 0.12], 'hips', null, [1, 0.8, 0.7]); // its knot at his left hip
-      put(B(0.06, 0.24, 0.012), sash, [0.12, 0.86, 0.14], 'hips', [0.05, 0, 0.12]);
-      put(B(0.05, 0.19, 0.012), sash, [0.15, 0.88, 0.125], 'hips', [0.1, 0, -0.18]);
-      // a baldric: the broad belt over his right shoulder to his left hip, for the cutlass
-      if (o.baldric) put(B(0.055, 0.62, 0.01), leather, [0.0, 1.22, 0.163], 'chest', [0, 0, 0.62]);
-      if (o.baldric) put(B(0.055, 0.5, 0.01), leather, [0.0, 1.22, -0.158], 'chest', [0, 0, -0.62]);
-      if (o.earring) put(new THREE.TorusGeometry(0.012, 0.003, 6, 14), std([0.85, 0.66, 0.2], { metalness: 0.9, roughness: 0.3 }), [0.082, -0.035, 0.005], 'headFrame', [0, Math.PI / 2, 0]);
-      if (o.hat === 'bandana') {
-        // the bandana: tight over the crown, knotted at the back, its two ends hanging
-        const bd = std(o.bandana ?? [0.62, 0.08, 0.06], { roughness: 0.85 });
-        put(S(0.107), bd, [0, 0.095, -0.012], 'headFrame', null, [1.02, 0.6, 1.08]);
-        put(S(0.03), bd, [0, 0.06, -0.12], 'headFrame');
-        put(B(0.035, 0.12, 0.012), bd, [0.02, -0.01, -0.125], 'headFrame', [0.25, 0, 0.2]);
-        put(B(0.03, 0.1, 0.012), bd, [-0.025, 0.0, -0.122], 'headFrame', [0.2, 0, -0.25]);
-      } else if (o.hat === 'tricorne') {
-        // a cocked hat gone shapeless with weather
-        const felt = std([0.1, 0.085, 0.07], { roughness: 0.95 });
-        put(C(0.1, 0.11, 0.08, 14), felt, [0, 0.125, -0.008], 'headFrame', [0.06, 0, 0.04]);
-        put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
-      } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
-    } else if (id === 'period') {
-      // a villager of the same age (the voyages' taverns, src/world/transport/sea/ashore.js: its keeper, its locals): the
-      // shirt (the cloth) and knee breeches, stockings and shoes, a waistcoat over the shirt, drawn on the
-      // body (garment.js); here a long apron (a keeper's); or a long skirt and a shawl over the shoulders
-      // (a woman's); a cap or a felt hat
-      const dark = std([0.12, 0.1, 0.08], { roughness: 0.4 });
-      if (o.dress) {
-        const skirt = std(o.dress, { roughness: 0.9 });
-        // the long skirt to the ankles: cloth by a pattern, gathered at the waist and falling in folds (it was a cone)
-        void skirt;
-        out.push(this.clothPiece(longSkirt(srgbHex(o.dress)), { off: 0.009, tag: 'period' }));
-        for (const sd of ['L', 'R']) put(B(0.1, 0.07, 0.25), dark, [REST['foot' + sd].x, REST['foot' + sd].y - 0.06, REST['foot' + sd].z + 0.04], 'foot' + sd); // shoes
-      }
-      // the long apron: cloth by a pattern, tied at his waist and hanging to below his knees (it was a stiff board)
-      if (o.apron) out.push(this.clothPiece(templateGarment('apron', { col: srgbHex(o.apron), mat: 'cotton', thick: 0.8 }), { off: 0.009, tag: 'period' }));
-      if (o.shawl) {
-        const sh = std(o.shawl, { roughness: 0.95 });
-        put(C(0.15, 0.25, 0.2, 24, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
-        put(new THREE.ConeGeometry(0.07, 0.16, 8), sh, [0, 1.2, 0.15], 'chest', [Math.PI, 0, 0]); // its point in front
-      }
-      if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82], { roughness: 0.9 }), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
-      else if (o.hat === 'felt') {
-        const felt = std([0.15, 0.12, 0.1], { roughness: 0.95 });
-        // (sat on his head: its band where the head is as wide as the crown, not floating over his crown)
-        put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.098, -0.012], 'headFrame'); // a felt hat
-        put(roundBrimGeometry(0.17), felt, [0, 0.056, -0.012], 'headFrame'); // its brim
-      }
-    } else if (id === 'gentleman') {
-      // a townsman of the 1780s (the intro movie's passengers, public/examples/scenes/intro/): his long coat (the cloth), its
-      // waistcoat of brocade, the white stock at his neck, knee breeches, white stockings, buckled shoes
-      // drawn on the body (garment.js); the coat's skirts to the knee (skinned: coatSkirts); a tricorne or
-      // a round hat (or none)
-      const felt = std([0.07, 0.065, 0.06], { roughness: 0.9 });
-      out.push(this.coatSkirts());
-      if (o.hat === 'tricorne') this.cockedHat(put, std, null);
-      else if (o.hat === 'round') {
-        put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.103, -0.012], 'headFrame');
-        put(roundBrimGeometry(0.175), felt, [0, 0.056, -0.012], 'headFrame');
-      }
-    } else if (id === 'royal') {
-      // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)
-      // to the floor, a mantle of ermine over the shoulders (white, black-flecked), a gold chain, a crown
-      // of gold with points and jewels over a velvet cap, a belt; a queen (o.queen): a circlet
-      const robe = cloth;
-      const gold = std(o.gold ?? [0.95, 0.72, 0.25], { metalness: 0.9, roughness: 0.28 });
-      const ermine = std([0.95, 0.94, 0.9], { roughness: 0.95 });
-      const fleck = std([0.04, 0.04, 0.04]);
-      const gem = std(o.gem ?? [0.7, 0.05, 0.08], { roughness: 0.15, metalness: 0.2 });
-      put(C(0.18, 0.18, 0.44, 16), robe, [0, 1.25, 0.004], 'chest', null, [1.12, 1, 0.9]); // the robe's body
-      put(C(0.2, 0.34, 0.95, 20, true), robe, [0, 0.52, -0.01], 'hips', null, [1.1, 1, 0.92]); // its skirts to the floor
-      put(C(0.15, 0.27, 0.22, 18, true), ermine, [0, 1.36, 0.0], 'chest', null, [1.12, 1, 0.95]); // the ermine mantle
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        put(B(0.012, 0.03, 0.012), fleck, [Math.cos(a) * 0.24, 1.3, Math.sin(a) * 0.22], 'chest'); // its tails, black
-      }
-      put(new THREE.TorusGeometry(0.12, 0.012, 6, 20), gold, [0, 1.3, 0.06], 'chest', [Math.PI / 2 - 0.5, 0, 0]); // the chain
-      put(C(0.172, 0.172, 0.05), gold, [0, 0.98, 0], 'hips', null, [1.08, 1, 0.86]); // the belt
-      for (const sd of ['L', 'R']) put(C(0.07, 0.075, 0.12), ermine, REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.75).toArray(), 'foreArm' + sd); // ermine cuffs
-      if (o.queen) put(C(0.105, 0.105, 0.035, 18, true), gold, [0, 0.12, -0.01], 'headFrame');
-      else {
-        put(C(0.108, 0.104, 0.06, 18, true), gold, [0, 0.13, -0.008], 'headFrame'); // the crown's band
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          put(new THREE.ConeGeometry(0.018, 0.06, 4), gold, [Math.sin(a) * 0.104, 0.185, Math.cos(a) * 0.104 - 0.008], 'headFrame'); // its points
-          put(S(0.011), k % 2 ? gem : std([0.1, 0.25, 0.7], { roughness: 0.15 }), [Math.sin(a) * 0.11, 0.13, Math.cos(a) * 0.11 - 0.008], 'headFrame'); // jewels
-        }
-        put(S(0.095), std(o.cap ?? [0.55, 0.06, 0.1]), [0, 0.15, -0.008], 'headFrame', null, [1, 0.5, 1]); // its velvet cap
-      }
-    } else if (id === 'jester') {
-      // a jester in motley (the feast's fire show, src/sim/feast.js): doublet and hose halved in two colours
-      // (left one, right the other), a three-pointed cap with a bell on each point, a dagged collar,
-      // pointed shoes with bells
-      const A = std(o.a ?? [0.75, 0.08, 0.08]), Bc = std(o.b ?? [0.95, 0.75, 0.1]);
-      const bell = std([0.95, 0.8, 0.3], { metalness: 0.9, roughness: 0.3 });
-      for (const [sd, x, m] of [['L', 1, A], ['R', -1, Bc]]) {
-        put(C(0.09, 0.088, 0.44, 12), m, [x * 0.085, 1.25, 0.004], 'chest', null, [1, 1, 0.9]); // half the doublet
-        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-        const o2 = sd === 'L' ? Bc : A;
-        put(C(0.09, 0.07, a.y - b.y + 0.06), o2, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // hose, the other colour
-        put(C(0.06, 0.047, b.y - f.y), o2, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd);
-        put(new THREE.ConeGeometry(0.05, 0.34, 8), m, [f.x, f.y - 0.06, f.z + 0.12], 'foot' + sd, [Math.PI / 2, 0, 0]); // a pointed shoe
-        put(S(0.018), bell, [f.x, f.y - 0.04, f.z + 0.29], 'foot' + sd); // its bell
-        put(C(0.07, 0.06, 0.26), m, REST['upperArm' + sd].clone().lerp(REST['foreArm' + sd], 0.5).toArray(), 'upperArm' + sd); // a sleeve
-      }
-      put(C(0.17, 0.2, 0.18, 14, true), A, [0, 0.9, 0], 'hips', null, [1.06, 1, 0.86]); // the doublet's skirt
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        put(new THREE.ConeGeometry(0.035, 0.08, 4), k % 2 ? A : Bc, [Math.sin(a) * 0.13, 1.42, Math.cos(a) * 0.11], 'chest', [Math.PI, 0, 0]); // the dagged collar
-      }
-      put(S(0.106), A, [0, 0.1, -0.01], 'headFrame', null, [1, 0.62, 1.05]); // the cap's crown
-      [[0.85, 0.35, 0], [-0.85, 0.35, 0], [0, 0.55, -0.85]].forEach(([ax, ay, az], k) => {
-        put(new THREE.ConeGeometry(0.045, 0.3, 8), k % 2 ? Bc : A, [ax * 0.16, 0.16 + ay * 0.12, az * 0.16 - 0.01], 'headFrame', [az * 0.9, 0, -ax * 1.1]); // a point, drooping
-        put(S(0.022), bell, [ax * 0.3, 0.12 + ay * 0.1, az * 0.3 - 0.01], 'headFrame'); // its bell
-      });
-    } else if (id === 'rioter') {
-      // a rioter (src/world/life/riot.js): his hood up, a scarf over his face
-      put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
-      put(C(0.105, 0.1, 0.09, 14), std([0.08, 0.08, 0.09]), [0, -0.05, 0.015], 'headFrame'); // the scarf
-    } else if (id === 'legionary' || id === 'phalangite') {
-      // the historic formations (ai/formations.js): a legionary's galea (its bowl, neck guard, cheek pieces and
-      // crest), the lorica's iron bands round his chest and shoulders; a pikeman's bronze helmet and linen cuirass
-      const iron = id === 'legionary' ? metal : std(o.metal ?? [0.72, 0.55, 0.3], { metalness: 0.85, roughness: 0.32 });
-      put(new THREE.SphereGeometry(0.128, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), iron, [0, 0.055, 0], 'headFrame'); // the bowl
-      put(C(0.13, 0.15, 0.06, 18, true), iron, [0, 0.02, -0.06], 'headFrame', [0.5, 0, 0], [1, 1, 0.6]); // the neck guard
-      for (const x of [-1, 1]) put(B(0.012, 0.11, 0.08), iron, [x * 0.115, -0.03, 0.05], 'headFrame', [0, x * 0.25, 0]); // a cheek piece
-      if (id === 'legionary') {
-        put(B(0.025, 0.09, 0.2), std([0.62, 0.08, 0.06]), [0, 0.2, -0.01], 'headFrame'); // the crest
-        for (let k = 0; k < 4; k++) put(C(0.17 - k * 0.004, 0.172 - k * 0.004, 0.05, 18, true), iron, [0, 1.38 - k * 0.07, 0.005], 'chest', null, [1.08, 1, 0.82]); // the lorica's bands
-        for (const x of [-1, 1]) put(S(0.085), iron, [x * 0.2, 1.43, 0], 'upperArm' + (x > 0 ? 'L' : 'R'), null, [1.1, 0.7, 1.15]); // its shoulder plates
-        soft(put(C(0.18, 0.24, 0.26, 16, true), cloth, [0, 0.82, 0], 'hips')); // the tunic's skirt
-      } else {
-        put(C(0.172, 0.175, 0.3, 16, true), std([0.86, 0.82, 0.72]), [0, 1.3, 0.005], 'chest', null, [1.06, 1, 0.84]); // the linothorax
-        soft(put(C(0.18, 0.23, 0.22, 16, true), std([0.86, 0.82, 0.72]), [0, 0.86, 0], 'hips')); // its pteruges
-      }
-      // the drill's props: the shield and the pike, set where the stance holds them (setDrillStance)
-      const props = {};
-      // (the scutum's face painted on its hide: red, the paint's kind of the library)
-      const wood = mat('paint', { color: id === 'legionary' ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
-      const sh = new THREE.Group();
-      if (id === 'legionary') {
-        // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
-        const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
-        sh.add(face);
-        for (const x of [-1, 1]) {
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
-          wing.position.set(x * 0.27, 0, -0.03);
-          wing.rotation.y = x * 0.45;
-          sh.add(wing);
-        }
-        const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
-        boss.rotation.x = Math.PI / 2;
-        boss.position.z = 0.005;
-        sh.add(boss);
-        for (const y of [-0.52, 0.52]) {
-          const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
-          rim.position.set(0, y, -0.005);
-          sh.add(rim);
-        }
-      } else {
-        // the aspis: round, 0.9 m (a pikeman's smaller, 0.65 m, hung from his neck), bronze-faced
-        const face = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 22), iron);
-        face.rotation.x = Math.PI / 2;
-        sh.add(face);
-        // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
-        const pk = new THREE.Group();
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
-        shaft.position.y = 0.9;
-        pk.add(shaft);
-        const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), metal);
-        head.position.y = 3.8;
-        pk.add(head);
-        for (const m of [shaft, head]) m.castShadow = true;
-        this.bones.chest.add(pk);
-        out.push(pk);
-        props.pike = pk;
-      }
-      for (const m of sh.children) m.castShadow = true;
-      this.bones.chest.add(sh);
-      out.push(sh);
-      props.shield = sh;
-      (this.drillProps ??= {})[id] = props;
-      this.drillHold = null;
-    } else if (id === 'horseArcher') {
-      // a horse archer of the steppe: a fur-trimmed cap, the bow case and quiver at his left hip
-      put(new THREE.ConeGeometry(0.12, 0.22, 14), cloth, [0, 0.14, -0.01], 'headFrame'); // the cap
-      put(C(0.125, 0.125, 0.05, 16), std([0.35, 0.27, 0.18], { roughness: 0.95 }), [0, 0.06, -0.01], 'headFrame'); // its fur rim
-      put(B(0.12, 0.5, 0.08), std([0.36, 0.22, 0.12]), [0.2, 0.85, -0.12], 'hips', [0.3, 0, 0.15]); // the quiver
-      for (let k = 0; k < 5; k++) put(C(0.004, 0.004, 0.2, 4), std([0.8, 0.76, 0.66]), [0.19 + (k % 3) * 0.015, 1.18, -0.21 + (k % 2) * 0.012], 'hips', [0.3, 0, 0.15]); // its fletchings
+    } else {
+      // the aspis: round, 0.65 m, hung from his neck, bronze-faced
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 22), bronze);
+      face.rotation.x = Math.PI / 2;
+      sh.add(face);
+      // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
+      const pk = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
+      shaft.position.y = 0.9;
+      pk.add(shaft);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), metal);
+      head.position.y = 3.8;
+      pk.add(head);
+      for (const m of [shaft, head]) m.castShadow = true;
+      this.bones.chest.add(pk);
+      out.push(pk);
+      props.pike = pk;
     }
+    for (const m of sh.children) m.castShadow = true;
+    this.bones.chest.add(sh);
+    out.push(sh);
+    props.shield = sh;
+    (this.drillProps ??= {})[id] = props;
+    this.drillHold = null;
     return out;
   }
   /**
@@ -8740,7 +8792,9 @@ export class OperatorFigure {
     this.kitFlags = flags;
     // what the Agent tab chose beyond the loadout (operator/kitGear.js: armour layers, the cloth over them, a shield,
     // headgear and masks, a second weapon, a scabbard, tools, a wand, accessories, footwear, a crutch)
-    wearKitGear(this, k);
+    // (the kit's objects his outfit names under his own: people/kit/outfits.js withOutfitGear)
+    this.kitOwn = k;
+    wearKitGear(this, withOutfitGear(k, this.outfitDressed?.gear ?? null));
     return flags;
   }
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */
@@ -9019,7 +9073,9 @@ export class OperatorFigure {
     const t0 = performance.now();
     // (under his clothes by patterns, operator/clothFigure.js: their own meshes do not swing with him, so what they
     // cover swings a quarter as far: nothing of his skin through a shirt or a trouser's leg)
-    const ck = this.cloth?.on ? this.cloth.key ?? '' : '';
+    // (fitted to his bare body they follow it, FEAT-24: operator/clothFigure.js follows; their live cloth close up does not)
+    const fol = this.cloth?.on ? this.cloth.follows ?? 0 : 0;
+    const ck = this.cloth?.on ? (this.cloth.key ?? '') + '|' + fol : '';
     if (J.coverKey !== ck) {
       J.coverKey = ck;
       let top = false, legs = false;
@@ -9028,7 +9084,8 @@ export class OperatorFigure {
         if (JIG_LEGWEAR.test(g.t)) legs = true;
         if (!JIG_NOT_TOP.test(g.t)) top = true;
       }
-      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? JIG_UNDER_CLOTH : 1;
+      const under = fol === 1 ? SOFT_SKIN.follow.underCloth : fol === 'live' ? SOFT_SKIN.follow.underLive : JIG_UNDER_CLOTH;
+      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? under : 1;
     }
     const tense = Math.max(this.tense ?? 0, MELEE_CLIP[this.shown] ? 0.5 : 0);
     const inv = 1 / dt, A = _jigA;
@@ -9069,6 +9126,25 @@ export class OperatorFigure {
     J.rest = false;
     JIGGLE_COST.figures++;
     JIGGLE_COST.ms += performance.now() - t0;
+  }
+  /**
+   * His flesh pressed (FEAT-24; sim/softSkin.js, the numbers src/files/rules/softSkin.json): the tight waistband among his
+   * garments by patterns (operator/clothFigure.js band, while they are fitted to his bare body) pressing his belly and
+   * hips in, the flesh bulging above and below it, by the soft tissue there; sat on a seat (a clip that sits him,
+   * sitsOn), his buttocks and the backs of his thighs flattened, the flesh out at their sides, eased in and out. His
+   * material's uPress (operator/jiggleShader.js PRESS_VERT; his garments on him take it too: CLOTH_SOFT_VERT). Every
+   * rung (a uniform's 8 numbers; nothing compiled).
+   */
+  pressStep(dt) {
+    const U = this.mat?.userData.uPress;
+    if (!U) return;
+    const to = sitsOn(this.shown) ? 1 : 0;
+    let sit = dt > 0 && dt < 0.5 ? easeTo(this.sitPress ?? to, to, dt) : to;
+    if (Math.abs(sit - to) < 1e-3) sit = to;
+    this.sitPress = sit;
+    // (not while a garment is simulated live close up: its plain mesh would not take the bulge)
+    const band = this.cloth?.on && this.cloth.follows === 1 ? this.cloth.band : null;
+    pressValues(this.jig?.lumps ?? null, band, sit, U.value);
   }
   /**
    * A blow on him (hitFlash; ai/closeCombat.js's hits through the renderer): what is soft shakes. dir: the way it drives
@@ -9325,6 +9401,7 @@ export class OperatorFigure {
   }
   dispose() {
     this.gone = true;
+    this.dropIct();
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);
     this.drone.parent?.remove(this.drone);

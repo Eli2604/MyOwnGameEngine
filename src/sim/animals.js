@@ -7,17 +7,21 @@ import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
-import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import { beastFoot, trackFeet, trackHooves, stampBody } from './groundMarks.js';
+import { hoofSteps, hoofFeetOf, gaitMoving } from './hoofGait.js';
+import TRACKS from '../files/rules/beastTracks.json' with { type: 'json' };
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
+import { airReach } from './tracking.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
 import { randomInPoly } from '../ai/patrol.js';
+import { groundLoadOf } from './groundProps.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -102,6 +106,8 @@ export function stepAnimals(sim, dt) {
   const w = sim.world;
   if (!w.animals?.length) return;
   const eyes = eyesOf(sim);
+  // (their feet after the mounted have moved too: a hoof's print where it is drawn, sim/hoofGait.js)
+  const stepped = [];
   for (const a of w.animals) {
     if (a.dead) continue;
     // (afloat in a gravity zone: sim/zoneBodies.js has it; in a time zone its own step, held in stasis: sim/timeZones.js)
@@ -123,6 +129,29 @@ export function stepAnimals(sim, dt) {
     a.lodN = 0;
     a.t = (a.t ?? 0) + step;
     think(sim, a, step);
+    stepped.push(a, step);
+    // lying animals leave a body trail
+    const S = SPECIES[a.species];
+    if (S && !a.air && !a.tree && a.anim === 'lie') {
+      const size = a.size ?? 1;
+      stampBody(w, { x: a.p[0], y: a.p[1], z: a.p[2], yaw: a.yaw ?? 0, weight: S.kg * size ** 3, len: (S.length ?? S.shoulder * 2) * 0.6 * size, wid: S.shoulder * 0.4 * size });
+    }
+  }
+  // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
+  stepMounts(sim, dt);
+  for (let i = 0; i < stepped.length; i += 2) stepFeet(w, stepped[i], stepped[i + 1]);
+}
+
+/**
+ * An animal's feet over its step: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js,
+ * sim/snow.js). A hoofed one (sim/hoofGait.js): its stride's phase moved on (the one drawn) and a print where each
+ * hoof lands as it lands; the others each foot a stride apart (trackFeet).
+ */
+function stepFeet(w, a, step) {
+  if (a.dead) return;
+  {
+    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0);
+    const downs = hoofed ? hoofSteps(a, a.species, gait, a.speed ?? 0, step, gaitMoving(gait, a.anim ?? 'stand')) : null;
     // its feet: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js, sim/snow.js): its
     // foot's length and width and its weight (kg × size³) set the print's size and depth (cats and up;
     // no mice, snakes or birds)
@@ -132,18 +161,22 @@ export function stepAnimals(sim, dt) {
       const size = a.size ?? 1;
       const legs = isBird ? 2 : 4;
       const foot = isBird ? beastFoot({ sole: 'paw', L: S.shoulder * 0.09, W: S.shoulder * 0.06, size }) : beastFoot(footOfSpecies(S, size));
-      const gauge = isBird ? S.shoulder * 0.14 * size : S.shoulder * 0.35 * size;
-      const pace = isBird ? Math.max(0.05, S.shoulder * 0.3 * size) : Math.max(0.07, S.shoulder * 0.45 * size);
-      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3, legs, foot, gauge, pace });
-    }
-    // lying animals leave a body trail
-    if (S && !a.air && !a.tree && a.anim === 'lie') {
-      const size = a.size ?? 1;
-      stampBody(w, { x: a.p[0], y: a.p[1], z: a.p[2], yaw: a.yaw ?? 0, weight: S.kg * size ** 3, len: (S.length ?? S.shoulder * 2) * 0.6 * size, wid: S.shoulder * 0.4 * size });
-    }
+      // (FEAT-278: four-legged, each foot its own print in the walk's order, fore and hind along its
+      // body, files/rules/beastTracks.json; a bird left and right)
+      const T = isBird ? TRACKS.biped : TRACKS.quadruped, sh = S.shoulder * size;
+      const gauge = sh * T.gauge;
+      const pace = isBird ? Math.max(TRACKS.minStep, sh * T.pace) : Math.max(TRACKS.minStep, (sh * T.stride) / T.order.length);
+      // (FEAT-246: what it carries goes into its hooves too: its riders, the king's men in a howdah)
+      let carried = 0;
+      for (const r of a.riders ?? []) if (r && !r.dead && r.mount === a) carried += r.kg ?? 80;
+      // (FEAT-258: a cart hitched to it, sim/groundProps.js: its shafts' weight on it, its rolling resistance pulled through its hooves)
+      const H = groundLoadOf(a, w.time ?? 0);
+      const o = { by: a.species, src: a, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 };
+      // (FEAT-323: a hoofed one's under each hoof as it lands, where it is drawn)
+      if (downs) trackHooves(w, a, step, downs, o);
+      else trackFeet(w, a, step, o);
+    } else if (hoofed) a.pawAt = [a.p[0], a.p[1], a.p[2]];
   }
-  // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
-  stepMounts(sim, dt);
 }
 
 /** The eyes on the world: you (walking) and the camera (w.eye, from the view). */
@@ -170,15 +203,13 @@ const windOf = (sim) => {
   return [v[0], v[2]];
 };
 
-/** How far an animal smells a man from: downwind of him far, upwind only close (as a dog, sim/dogs.js; × its species' nose). */
+/**
+ * How far an animal smells a man from: downwind of him far, upwind only close (the tracking core's scent in the
+ * air, sim/tracking.js airReach, as a dog's; × its species' nose).
+ */
 export function smellRange(a, man, wind = [0, 0]) {
   const S = SPECIES[a.species] ?? SPECIES.cat;
-  const dx = a.p[0] - man.p[0], dz = a.p[2] - man.p[2];
-  const L = Math.hypot(dx, dz) || 1;
-  const U = Math.hypot(wind[0], wind[1]);
-  // (the wind from him to it: cos of the angle between it and the line to the animal)
-  const down = U > 0.3 ? (wind[0] * dx + wind[1] * dz) / (U * L) : 0;
-  return S.nose * (down > 0 ? 10 + 45 * down * Math.min(1, U / 3) : 8 + 4 * down);
+  return S.nose * airReach(a, man, wind);
 }
 
 /** The nearest man it senses: { man, d, how: 'sight' | 'smell' | 'hearing' }, or null. */
@@ -281,6 +312,8 @@ function think(sim, a, dt) {
   // its day and year (sim/animalLife.js): gone for the winter (hibernating, migrated) or a bat in its
   // roost; asleep, its senses dulled: a man close, a bang, a fire or a wound wakes it
   if (a.dormant) return void (a.hidden = true);
+  // a horse in a cart's shafts (sim/groundProps.js, FEAT-258): its round at a walk, whatever else goes on
+  if (a.drive?.route?.length) return driveStep(sim, a, S, dt);
   if (a.asleep && !a.air && !a.tree && !a.leap && !a.charge) {
     const t = senseNow(sim, a);
     if (loudNoise(sim, a) || (t && t.d < (S.alertAt ?? 10) * 0.4) || envNow(sim, a, S) || (a.hurtT ?? -9) > now - 2 || (a.herdKey && (w.herds?.[a.herdKey]?.alarm?.until ?? 0) > now) || (S.kind === 'ungulate' && wildThreat(sim, a, S))) wake(a, now);
@@ -473,6 +506,16 @@ export function followStep(sim, a, S, dt) {
   a.yaw = turnTo(a.yaw ?? 0, h.yaw ?? 0, dt * 4);
   a.heelStill = (a.heelStill ?? 0) + dt;
   a.anim = S.kind === 'feline' && a.heelStill > 1.5 && !h.moving ? 'sit' : 'stand';
+}
+
+/** Its round with a cart: on to each point of drive.route in turn (in the world: [x, z]), at drive.speed. */
+function driveStep(sim, a, S, dt) {
+  const D = a.drive;
+  D.k = (D.k ?? 0) % D.route.length;
+  let q = D.route[D.k];
+  if (Math.hypot(q[0] - a.p[0], q[1] - a.p[2]) < (D.reach ?? 1.5)) (D.k = (D.k + 1) % D.route.length), (q = D.route[D.k]);
+  move(sim, a, [q[0], a.p[1], q[1]], D.speed ?? S.gaits.walk, dt, S);
+  a.anim = 'move';
 }
 
 function nextAct(sim, a, S, now) {

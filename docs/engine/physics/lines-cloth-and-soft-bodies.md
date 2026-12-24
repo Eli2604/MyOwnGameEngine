@@ -117,7 +117,9 @@ Hanging cloth has its own distances and budget (*By distance and budget* in
     piled at the foot. Lowered by a man (`rope.lowered`) it leaves his hands as a coil (`throwCoil`) and
     runs out by the simulation. A man on it holds it at his harness (`m.rope.lineS`: his place from the
     anchor): taut above him, slack below; the stretch through his hands is the figure's (operator/rig.js,
-    render/enemies.js `ropeDrawEnds`). Left hanging after; `pullDown(sim, rope)` lets go at the anchor
+    render/enemies.js `ropeDrawEnds`). Under his weight the run from the edge to his harness is straight
+    (`tautTo`: its segments' rest lengths share the run, `ROPE_LOADED` 0.995 of it), and once he is in through
+    a window it goes from the edge over the window's head to him (`loadedRun`), not through the wall (FEAT-242). Left hanging after; `pullDown(sim, rope)` lets go at the anchor
     (it slides over the edge and falls; out of world.ropes).
   - A fast rope (`fastrope`) hangs from its top (a helicopter's door: it swings under it; cut loose, its
     top is let go and it falls).
@@ -340,6 +342,23 @@ A rig's contact pressing on a cloth, a sail or a soft body's skin (a fist, a foo
 presses round, N/m, against the cloth's strength) parts the threads under it the same way (sim/rigForceSinks.js
 `rigTear`: [Forces from a rig's animation](rig-forces.md#where-they-land-simrigforcesinksjs)); a tear started so runs on
 by its front.
+
+## A parachute on the solver
+
+(FEAT-2, WP-CHUTE: sim/parachute.js `Canopy`; [the parachute](../vehicles/aircraft.md#the-parachute).) Near the
+eye a canopy is a cloth of this solver: `makeCloth` in nylon of its kind's weight, a round's flat circular canopy
+the disc of the grid (the cells outside it cut as made: why 0, so no tear runs from them; `sealCloth` after), a
+ram-air the span × chord. Its suspension lines (`cord`, two segments each), risers (`nylon`) and brake lines are
+cords added to the same net by `addCords(net, cords)` (additive in sim/lines.js: the net's arrays grown, each
+segment a tension-only constraint of the kind's EA and breaking load after the cloth's own, `net.cordStart`; a
+`strut` holds both ways: a ram-air's cells), so what pulls on the cloth pulls on the lines and on the harness
+pins at his shoulders, and the man's pull is the risers' tension. Each step its owner puts into `net.force` the
+ram's pressure inside it on every whole panel along its normal (`cp`·q·its fill, breathing), less what that
+sums to, plus the air law's pull for the area its shape shows the air (drag along the relative air, a round's
+drive or a wing's lift across it, the brakes): the pressure shapes it, the law sizes its pull, so its descent is
+the far form's. Its own face drag is light (`sheetDrag`): it flaps, blows about and lies down on the ground. What
+the cloth has already: a round's hole (`roundThroughLines`: `c.shoot`; a cell gone leaks its pressure), tears
+under load and their fronts, snags (`env.snags`), the ground, the water, the voxels, his body as capsules.
 
 ## Soft bodies: closed skins in the line solver (sim/softBodies.js)
 
