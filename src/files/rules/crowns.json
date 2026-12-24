@@ -1,0 +1,110 @@
+{
+ "format": "fireSim.crowns",
+ "version": 1,
+ "note": "Grass clumps, tree crowns grown from their branch graphs, and far trees as octahedral impostors (AAA roadmap A9, FEAT-333). Read by render/crowns.js (render/trees.js builds the grass and crowns with it), render/impostors.js (the far rung) and render/forestCost.js (what a forest costs at a tier). Distances in metres, as they count on the screen (render/lod.js equivalentDistance).",
+ "grass": {
+  "clumpCell": 0.8,
+  "clumpNote": "the ground is cut in cells clumpCell m across; each cell is one clump: its tufts share a height, a lean and a colour (each tuft varied by tuftJitter about them)",
+  "height": [0.7, 1.3],
+  "lean": [0.0, 0.32],
+  "tuftJitter": 0.12,
+  "tint": {
+   "value": [0.84, 1.12],
+   "yellow": [0.0, 0.16],
+   "blue": [-0.04, 0.04]
+  },
+  "tintNote": "a clump's colour against its ground's: value × all three; yellow: + red, − blue (a sun-bleached or seeding clump); blue: a cooler or warmer green",
+  "dry": {
+   "moistureDry": 0.15,
+   "moistureGreen": 0.6,
+   "colour": [0.74, 0.66, 0.4],
+   "share": 0.55,
+   "height": 0.8
+  },
+  "dryNote": "the ground's grass moisture (kg/kg, the terrain's: dry < 0.15, green > 0.6): a dry clump turns towards colour by up to share and stands height × as tall",
+  "season": {
+   "spring": { "height": 0.85, "yellow": 0.0 },
+   "summer": { "height": 1.0, "yellow": 0.0 },
+   "autumn": { "height": 1.05, "yellow": 0.08 },
+   "winter": { "height": 0.7, "yellow": 0.18 }
+  },
+  "seasonNote": "the season the grass is built in: its height × height; yellow added to every clump's",
+  "tiers": {
+   "ultra": { "blades": 16, "variety": 1 },
+   "high": { "blades": 14, "variety": 1 },
+   "medium": { "blades": 12, "variety": 1 },
+   "low": { "blades": 8, "variety": 0.7 },
+   "lowest": { "blades": 6, "variety": 0.5 }
+  },
+  "tiersNote": "blades: in one grass tuft (4 triangles each; one tuft a grass voxel: medium's 12 as before); variety: × the ranges above (0: every clump alike)"
+ },
+ "crowns": {
+  "twigRadius": 0.06,
+  "twigNote": "a twig: a branch of the tree's skeleton that carries no other (its end not another's start), or any branch thinner than twigRadius m; not the trunk, not dead wood",
+  "default": { "leafSize": 1, "density": 1, "cluster": 0.7, "reach": 1.4, "along": 0.25, "value": [0.85, 1.15], "warm": 0.06 },
+  "defaultNote": "leafSize: × the card's size; density: × the cards a leaf voxel carries; cluster: how far a card stands from its twig towards the leaf voxel it is tied to (0 on the twig, 1 at the voxel); reach: m, at most so far from its twig (a voxel with no twig within reach keeps its place); along: m, a card slides along its twig either way by up to this; value: its brightness range; warm: ± red against blue (its hue range)",
+  "kinds": {
+   "oak": { "cluster": 0.62, "value": [0.8, 1.15], "warm": 0.08 },
+   "ancientOak": { "cluster": 0.62, "value": [0.78, 1.12], "warm": 0.08 },
+   "birch": { "leafSize": 0.8, "density": 0.85, "cluster": 0.55, "value": [0.9, 1.2], "warm": 0.05 },
+   "maple": { "leafSize": 1.1, "cluster": 0.68, "warm": 0.1 },
+   "plane": { "leafSize": 1.15, "cluster": 0.7, "warm": 0.07 },
+   "beech": { "leafSize": 0.95, "cluster": 0.65, "warm": 0.07 },
+   "poplar": { "leafSize": 0.9, "cluster": 0.6, "value": [0.88, 1.18] },
+   "apple": { "leafSize": 0.95, "cluster": 0.7 },
+   "sakura": { "leafSize": 0.9, "cluster": 0.72 },
+   "kapok": { "leafSize": 1.1, "cluster": 0.7 },
+   "fig": { "leafSize": 1.15, "cluster": 0.7 },
+   "jungleGiant": { "leafSize": 1.15, "cluster": 0.72 },
+   "pine": { "leafSize": 0.9, "cluster": 0.45, "along": 0.15, "value": [0.8, 1.05], "warm": 0.03 },
+   "spruce": { "leafSize": 0.9, "cluster": 0.45, "along": 0.15, "value": [0.78, 1.02], "warm": 0.02 },
+   "fir": { "leafSize": 0.9, "cluster": 0.45, "along": 0.15, "value": [0.8, 1.04], "warm": 0.02 },
+   "larch": { "leafSize": 0.85, "cluster": 0.5, "along": 0.15, "value": [0.85, 1.1], "warm": 0.04 },
+   "dwarfPine": { "cluster": 0.6 },
+   "juniper": { "cluster": 0.7 },
+   "willow": { "cluster": 0.85 },
+   "shrub": { "cluster": 0.85 },
+   "palm": { "cluster": 1 },
+   "banana": { "cluster": 1 },
+   "fern": { "cluster": 1 },
+   "treeFern": { "cluster": 1 },
+   "bamboo": { "cluster": 1 }
+  },
+  "kindsNote": "each kind's own numbers over the default (models/treeKinds.js kinds); cluster 1: its cards where they were, on its leaf voxels (fronds, whips and sprays whose voxels already lie along them)",
+  "atlas": "procedural",
+  "atlasNote": "the leaf cards' pictures: render/trees.js leafTexture, drawn on a canvas per family (no scan; decision A9: CC0 scans or procedural). A CC0 scan would come in through scripts/fetch-textures.mjs (Poly Haven, ambientCG) with its licence in assets/textures/manifest.json"
+ },
+ "impostor": {
+  "frames": 12,
+  "cell": 128,
+  "framesNote": "a hemi-octahedral atlas of frames × frames views of the tree from above the horizon, each cell px a side (12 × 128 = 1536 px); albedo (lit by an even white) with its cover in alpha",
+  "ageClasses": [
+   { "name": "young", "upTo": 0.45, "bake": 0.35 },
+   { "name": "grown", "upTo": 0.8, "bake": 0.65 },
+   { "name": "old", "upTo": 99, "bake": 0.95 }
+  ],
+  "ageNote": "a tree's age class by its height against its kind's full height (models/treeKinds.js GROWTH max): up to upTo; baked from a tree bake × its full height",
+  "kinds": ["oak", "birch", "maple", "plane", "beech", "poplar", "willow", "apple", "pine", "spruce", "fir", "larch"],
+  "minHeight": 4,
+  "kindsNote": "the kinds baked (each kind × age class one atlas); a tree of another kind, or lower than minHeight m, keeps its cards however far",
+  "dir": "assets/impostors",
+  "page": "tools/impostorBake.html",
+  "pageTimeoutSec": 60,
+  "treeTimeoutSec": 90,
+  "hysteresis": 0.1,
+  "tiers": { "ultra": 260, "high": 190, "medium": 130, "low": 85, "lowest": 55 },
+  "tiersNote": "past this (m, as it counts on the screen) a tree baked for is drawn as its impostor (2 triangles), its bark and cards not; back to its cards a tenth (hysteresis) nearer"
+ },
+ "budget": {
+  "scene": "pasture",
+  "camera": [90, 4.5, 78],
+  "tiers": {
+   "ultra": { "draws": 48, "triangles": 1700000 },
+   "high": { "draws": 48, "triangles": 1150000 },
+   "medium": { "draws": 48, "triangles": 800000 },
+   "low": { "draws": 32, "triangles": 280000 },
+   "lowest": { "draws": 32, "triangles": 120000 }
+  },
+  "budgetNote": "pasture's forest (its trees, their shadow pass, the impostors) from the bench's pasture camera (src/files/rules/lookBench.json): at most these draw calls and triangles at each tier (render/forestCost.js, an upper bound: not culled by the view, the leaf voxels counted from their primitives with overlaps; test/crowns.test.js). On low and lowest within budget only with the impostors baked (without: ~304 k triangles)"
+ }
+}
