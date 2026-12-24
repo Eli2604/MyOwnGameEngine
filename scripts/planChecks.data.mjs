@@ -981,5 +981,17 @@ export const CHECKS = {
         'Watch one hoof: its print appears as the hoof comes down, not before, and under it (not a few cm beside it).',
         'Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait\'s stride is longer than the leg\'s sweep: see FEAT-323).'],
       answer: 'Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?', state: 'waiting' },
+  ],  'FEAT-296': [
+    { wp: 'WP-QUIET', title: 'No 404s opening the pasture', link: '/?project=pasture',
+      steps: ['Open the browser\'s console (F12) before the page loads, Network and Console tabs.', 'Load the pasture and wait until it runs.', 'Look for red 404 lines: none for /ph/index.json, examples/scenes/pasture/pasture.bake or examples/pasture/pasture.bake.'],
+      answer: 'Is the console free of 404s? If not, which addresses?', state: 'waiting' },
+    { wp: 'WP-QUIET', title: 'No 404s opening the reef', link: '/?scenario=reef',
+      steps: ['With the console open (F12), load the reef and wait until it runs.', 'Look for red 404 lines (the Poly Haven index, a .bake, a library object).'],
+      answer: 'Is the console free of 404s? If not, which addresses?', state: 'waiting' },
+  ],
+  'FEAT-293': [
+    { wp: 'WP-QUIET', title: 'The faces page shows its FPS', link: '/faces.html',
+      steps: ['Open the faces page.', 'Top right corner: a dark box reading `FPS … · … ms · △ … · … draws`, updated a few times a second.', 'Try `/faces.html?n=4&quality=ultra`: the triangles and draws go up, the FPS may go down.'],
+      answer: 'Is the readout there, readable, and do its numbers change with the page\'s load?', state: 'waiting' },
   ],
 };
