@@ -12,6 +12,8 @@ import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
 import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
+import { CoatCardRung, buildSculptCards, creatureRegions, coatsRead } from './coatCards.js';
+import { COAT_RULES } from '../sim/coatCards.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
@@ -374,6 +376,10 @@ export function dressFur(F, material) {
 
 const Q = new THREE.Quaternion();
 
+const APE_BONE_NAMES = BONES.map((b) => b[0]);
+/** An ape's or a monkey's coat by region: its species' coat in its entry (render/coatCards.js). */
+export const apeRegions = (sp) => creatureRegions('animal', { species: sp, coat: sp }, null, {});
+
 export class ApeRenderer {
   constructor(parent) {
     this.parent = parent;
@@ -385,10 +391,13 @@ export class ApeRenderer {
     this.tier = APE_TIERS.high;
     this.world = null;
     this.stats = { apes: 0, drawn: 0, calls: 0, triangles: 0, ms: 0, sculptMs: 0, waiting: 0, faces: 0 };
+    // their coats' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
+    this.coatCards = new CoatCardRung(COAT_RULES.share.apes);
   }
 
   /** The quality tier (render/view.js setQuality): the sculpts and the shells of another tier (the figures made again). */
   setQuality(preset) {
+    this.coatCards.setTier(preset?.name);
     const t = APE_TIERS[preset?.name] ?? APE_TIERS.high;
     if (t === this.tier) return;
     this.tier = t;
@@ -464,6 +473,7 @@ export class ApeRenderer {
       ds.sort((a, b) => a - b);
       nearCut = ds[tier.near - 1];
     }
+    const coatNear = [];
     for (const m of list) {
       const d = dist(m);
       let F = this.figs.get(m);
@@ -539,10 +549,13 @@ export class ApeRenderer {
       }
       F.held.visible = !!kind && d < tier.lod[1] * 2;
       st.drawn++;
+      coatNear.push({ F, m, d, size: 1, length: 1.4 });
       const furT = dressFur(F, coatMaterial());
       st.calls += 1 + (furT ? 1 : 0) + (F.held.visible ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
+    // (the near ones' coat cards over the coarsest sculpt: by its species' coat in its entry, FEAT-334)
+    this.coatStats = this.coatCards.apply(coatNear, (F, e) => coatsRead() && buildSculptCards(F, F.T, F.T.data[2], APE_BONE_NAMES, apeRegions(e.m.species ?? 'gorilla')));
     // what was thrown: in the air, and where it lies
     const flying = world?.apeThrown ?? [];
     const seen = new Set(flying);

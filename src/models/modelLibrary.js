@@ -235,6 +235,8 @@ export function normalizeEntry(e = {}) {
     // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)
     ...(typeof e.species === 'string' && SPECIES_KEY.test(e.species) ? { species: e.species } : {}),
     ...(normalizeCoats(e.coats) ? { coats: normalizeCoats(e.coats) } : {}),
+    // (a bird's feather tracts: each tract's count, length, width, colour and bars, sim/featherCoat.js; FEAT-334)
+    ...(e.featherTracts && typeof e.featherTracts === 'object' && !Array.isArray(e.featherTracts) ? { featherTracts: JSON.parse(JSON.stringify(e.featherTracts)) } : {}),
     // (an outfit: its garments, colours and gear, people/kit/outfits.js; a creature's outfits it can wear (their ids), what
     // of the animal gear it wears, the agent a baked figure is (public/examples/agents/); WP-KITS, FEAT-274)
     ...(e.outfit && typeof e.outfit === 'object' && !Array.isArray(e.outfit) ? { outfit: JSON.parse(JSON.stringify(e.outfit)) } : {}),

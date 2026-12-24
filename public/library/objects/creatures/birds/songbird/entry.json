@@ -1618,5 +1618,103 @@
     }
    }
   }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#dc6b21",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 14,
+   "len": 0.149,
+   "width": 0.053,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 9,
+   "len": 0.354,
+   "width": 0.095,
+   "colour": "#665237",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 9,
+   "len": 0.34,
+   "width": 0.08,
+   "colour": "#665237",
+   "bars": 0
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.374,
+   "width": 0.015,
+   "colour": "#6b563a",
+   "bars": 0
+  },
+  "byCoat": {
+   "greatTit": {
+    "back": {
+     "colour": "#5c6e30",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#e1c830",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#485856",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#3d4b61",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#3d4b61",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#3d4b61",
+     "bars": 0
+    }
+   },
+   "chaffinch": {
+    "back": {
+     "colour": "#815e46",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#cd8673",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#dad7ce",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#121212",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#121212",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#121212",
+     "bars": 0
+    }
+   }
+  }
  }
 }

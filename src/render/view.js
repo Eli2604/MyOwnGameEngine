@@ -1892,7 +1892,9 @@ export class View {
     // the grass's blades a tuft and its clumps' variety; the far trees' impostor distance (src/files/rules/crowns.json)
     setCrownTier(P.name);
     this.treeDetailR?.setTier(P.name);
-    this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
+    this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers; the furred ones' coat cards, src/files/rules/coats.json)
+    this.dogs?.setTier?.(P.name); // (the dogs' coat cards: the same, render/coatCards.js)
+    this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)

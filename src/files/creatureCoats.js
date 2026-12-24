@@ -10,7 +10,8 @@
  *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of
  *                                          library/objects/index.json read, those with coats kept:
  *                                          { species: { sp: { id, name, coats: [coat] } },
- *                                            presets: { 'sp/coat': { species, coat, label, groom, id } } }
+ *                                            presets: { 'sp/coat': { species, coat, label, groom, id } },
+ *                                            tracts: { sp: a bird's featherTracts (sim/featherCoat.js, FEAT-334) } }
  *   catalogOfEntries(entries)            the same from entries in hand (tests, the dev server)
  *   coatsOfEntry(E)                      → [{ species, coat, label, groom }] an entry's coats
  *   entryWithCoat(E, species, coat, groom)  → a copy of the entry with that coat's groom (to save it: an object save)
@@ -38,6 +39,7 @@ export function coatsOfEntry(E) {
 export function catalogOfEntries(entries) {
   const species = {};
   const presets = {};
+  const tracts = {};
   for (const E of entries ?? []) {
     for (const c of coatsOfEntry(E)) {
       const key = `${c.species}/${c.coat}`;
@@ -47,7 +49,9 @@ export function catalogOfEntries(entries) {
       presets[key] = { ...c, id: E.id };
     }
   }
-  return { species, presets };
+  // (a bird's feather tracts, FEAT-334: its entry's, by its species)
+  for (const E of entries ?? []) if (typeof E?.species === 'string' && E.featherTracts && typeof E.featherTracts === 'object') tracts[E.species] ??= E.featherTracts;
+  return { species, presets, tracts };
 }
 
 let cached = null;

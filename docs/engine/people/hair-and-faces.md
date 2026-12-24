@@ -100,9 +100,26 @@ DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (an e
 hoofed beasts and the fox (render/beasts.js, skinned, shared per species) and the apes and monkeys (render/apes.js) keep
 their own coats (weather only).
 
+**Guard-hair cards over the shells** (FEAT-334, WP-COATS; src/sim/coatCards.js, src/render/coatCards.js, the numbers in
+`src/files/rules/coats.json`): every furred creature (the beasts, the merged dogs, cats and fox, the apes and monkeys)
+keeps its shells, and the nearest few get one more draw of cards over them: each card 4 vertices and 2 triangles, a few
+strands cut out of it, rooted on a skin vertex and skinned to its bone, laid along the comb (`leanDir`) and lifted off
+the skin. Its region (trunk, leg, head, tail, muzzle, mane, pale) comes from its bone (`regions.bones`, patterns) or its
+part; the region's groom from the creature's coat in its library entry gives the length, how many (density × √length) and
+the root and tip colours, its markings (spots, stripes, brindle, saddle, tipped; a Holstein's patches and a dapple grey's
+dapples in the card's shader). A region shorter than `card.minLen` (2 mm) has none, so a bare hide (the elephant) has
+no cards. The rungs by distance × √size: **near** (within `near` m) the cards, **mid** (to `mid` m) the shells alone,
+**far** the far level's coat baked into the body's colour (the hide's colour, the fewest shells): no cards.
+- Per tier (`tiers`: near m, mid m, creatures carded, cards a creature, budget a frame): ultra 10, 34, 8, 1600, 9000;
+  high 8, 28, 5, 1100, 4500; medium 5, 20, 2, 500, 1000; low and lowest none. The budget is shared out by renderer
+  (`share`: animals 0.5, dogs 0.3, apes 0.12, monkeys 0.08), each creature's cards by its coat's length against
+  `refLength` (never under `minShare`). One draw a carded creature; the geometry is built once a creature and drawn
+  as a prefix (cards in random order).
+- The material `coatCards:card` (the material library's organic, vertex colours, double-sided), one per pattern.
+
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
-groom } }`; 41 coats in 26 entries, the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
 The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
 tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
 (async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
@@ -149,7 +166,7 @@ one draw.
 **Files:** `src/sim/groom.js` (the groom, brushes, LOD), `src/sim/groomPresets.js` (species presets),
 `src/operator/hairGroom.js` (a man's shells and cards), `src/operator/hairStrands.js` and `src/files/rules/hairStyles.json`
 (the styles that hang as strands, the ICT head's beard), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
-(strand shading), `src/rig/groomPanel.js` (the Groom tab), `src/files/creatureCoats.js` (the coats in the creatures' entries).
+(strand shading), `src/rig/groomPanel.js` (the Groom tab), `src/files/creatureCoats.js` (the coats in the creatures' entries), `src/sim/coatCards.js` and `src/render/coatCards.js` (guard-hair cards).
 **Tests:** test/groom.test.js (brush fields, symmetry, undo, save/load with the agent, LOD by tier and distance, a breed's
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog

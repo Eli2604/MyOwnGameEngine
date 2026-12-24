@@ -4620,5 +4620,87 @@
  ],
  "savedAt": "2026-12-17T07:09:53.479Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "species": "gorilla",
+ "coats": {
+  "gorilla": {
+   "label": "Gorilla — western lowland",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.04,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "saddle",
+      "patCol": "#8e8c88"
+     },
+     "leg": {
+      "len": 0.06,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.8,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.02,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1d1b1b",
+      "tip": "#3a2a22",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#1b1a1c",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#1b1a1c",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.045,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.015,
+      "dens": 0.4,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }
