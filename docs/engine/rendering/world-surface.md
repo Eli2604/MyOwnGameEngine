@@ -75,7 +75,15 @@ bark (`barkPine`); for the city asphalt and paving; for the carrier and rooms no
   roughness + metalness).
 - Sampled triplanar, hex-tiled where the pattern has no courses (no repeat shows), with a large-scale variation, and
   weathered: dirt in crevices (the texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up.
-- A triangle between materials blends its corners' materials by height.
+- A triangle between materials blends its corners' layers by their height maps (`pbrHB`, FEAT-335): a corner's
+  weight^4 × 2^(16 × (the layer's height there + its bias)), the higher winning over a narrow band: sand settles in
+  the cracks of the stones, grass stands over earth (the biases: src/files/rules/horizon.json `heightBlend`;
+  render/groundBlend.js `heightBlendWeights` is the twin for tests). Glass against its wall keeps its crisp edge.
+- Parallax occlusion on paths and paving (`pbrPom`, FEAT-335): on the top projection of the layers in
+  horizon.json `pom.layers` (paving, cobbles, gravel), the eye's ray stepped down the layer's height map
+  (`uPbrPomN` steps: 16 on ultra, 10 on high, none below, `setPBRQuality` by the tier's name) through the hex tap
+  that shows most (`pbrHexO`), refined between the last two steps; its depth the layer's relief over its tile;
+  faded out where a texel is under a pixel. The voxel surface and the library's world-space meshes (`pbrEye`).
 - On steep faces the projections are weighted by the face's own normal where the smoothed normal leans far from it
   (`pbrWN`), so a riser is not textured from above into streaks.
 - `material(name, opts)` gives the same surfaces to modelled meshes (the API is at the top of render/pbr.js); the
