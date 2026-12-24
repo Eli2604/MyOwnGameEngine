@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { objectFile, wantObjectFile } from './objectFiles.js';
+import { objectFile, objectModel, wantObjectFile } from './objectFiles.js';
 import { mat } from './materials.js';
+import { material as pbrMaterial } from './pbr.js';
+import { lod } from './lod.js';
+import PAVED from '../files/rules/pavedGround.json' with { type: 'json' };
 import { kindGeometry } from './routeTraffic.js';
 import { routeGroundY } from './routeProps.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
@@ -14,21 +17,29 @@ import { serviceVehicles } from '../world/transport/routes/service.js';
  * the ground (its runway with its threshold bars, its taxiways, its apron and stands, its terminal: air/layout.js), each
  * air route as a dashed line at its cruising height, and the service's flights (world/transport/routes/service.js; their
  * phases air/flights.js): near, each its library aircraft (the rules file's object for its kind: the airliner, the
- * helicopter; its file's coarsest level, its own size) turned to its heading and pitched; far (beyond `near` m), an
- * arrow icon of a constant size on the screen, pointing its way (the far LOD of the routes' traffic).
- * The ground is drawn in layers (apron, stands, taxiway edges, taxiways, runways, marks), each a mesh of its own over
- * the one below by its polygon offset; the taxiways rounded where they join and carried across to the runway's centre
- * line at its exits and holding points (WP-AIR2). A placed 📦 airport (models/transitRoutes.js placedAirportRoutes) is
- * drawn on the ground as any; its buildings are its object's, so no terminal box, and its route no dashed line.
+ * detailed helicopter; its own size) at its rung of the object's ladder (its levels of detail by its size on the
+ * screen, render/lod.js: the full mesh close up, its middle level further off, its coarsest far away; FEAT-302)
+ * turned to its heading and pitched; far (beyond `near` m), an arrow icon of a constant size on the screen, pointing
+ * its way (the far LOD of the routes' traffic).
+ * The ground is drawn in layers (apron, stands, taxiways, runways, their paint), each a mesh of its own over the one
+ * below by its polygon offset; the taxiways rounded where they join and carried across to the runway's centre line at
+ * its exits and holding points (WP-AIR2). The paved layers in the material library's scanned concrete and asphalt
+ * (render/pbr.js; which layer, its tint and size: src/files/rules/pavedGround.json), so close up they are concrete and
+ * asphalt, from afar not a repeated tile (the library's detail by distance); the paint over them: a taxiway's yellow
+ * centre line and its lead-in to each stand, a runway's threshold stripes, its dashed centre line, its side stripes and
+ * its aiming points (FEAT-302). An airport laid out by its parameters stands the library's terminal
+ * (pavedGround.json airport.terminal) on its terminal's footprint. A placed 📦 airport (models/transitRoutes.js
+ * placedAirportRoutes) is drawn on the ground as any; its buildings are its object's, so no terminal, and its route no
+ * dashed line.
  *
  *   const R = new AirportsRenderer(root);  R.update(world, camLocal);  R.dispose()
  */
-const GROUND = { runway: 0x3a3d42, bar: 0xf2f2ee, taxiway: 0x5a5c60, edge: 0xd8b830, apron: 0x7a7c80, stand: 0x9a9ca0 };
+const AP_RULES = PAVED.airport;
 const ROUTE_COLOUR = 0x7ad0ff;
 const ICON = 0xffd84d;
 
 /** A flat quad of four [x, z] corners at height y into position and colour arrays. */
-function quad(pos, col, P, y, hex) {
+function quad(pos, col, P, y, hex = 0xffffff) {
   const c = new THREE.Color(hex);
   for (const i of [0, 1, 2, 0, 2, 3]) {
     pos.push(P[i][0], y, P[i][1]);
@@ -36,7 +47,7 @@ function quad(pos, col, P, y, hex) {
   }
 }
 /** A disc of radius r round c ([x, z]) at height y (a fan of n triangles): where taxiway lines join, rounded. */
-function disc(pos, col, c, r, y, hex, n = 16) {
+function disc(pos, col, c, r, y, hex = 0xffffff, n = 16) {
   const k = new THREE.Color(hex);
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
@@ -50,14 +61,42 @@ function disc(pos, col, c, r, y, hex, n = 16) {
  * polygon offset (not by a few millimetres of height, which the depth buffer cannot tell apart from afar: the
  * taxiways' edges and surfaces were blotchy where they met).
  */
-const LAYERS = ['apron', 'stand', 'edge', 'taxiway', 'runway', 'mark'];
+const LAYERS = ['apron', 'stand', 'taxiway', 'runway', 'mark'];
+/** The paved layers' looks (src/files/rules/pavedGround.json airport.surfaces): the material library's layer, its tint, its size. */
+export const AIRPORT_SURFACES = AP_RULES.surfaces;
 
-/** A strip of width w from a to b ([x, z]) as four corners. */
-function strip(a, b, w) {
+/** A strip of width w from a to b ([x, z]) as four corners; off: its middle moved so far to its left. */
+function strip(a, b, w, off = 0) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const l = Math.hypot(dx, dz) || 1;
-  const nx = (-dz / l) * (w / 2), nz = (dx / l) * (w / 2);
-  return [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
+  const ux = -dz / l, uz = dx / l;
+  const nx = ux * (w / 2), nz = uz * (w / 2);
+  const ox = ux * off, oz = uz * off;
+  return [[a[0] + ox + nx, a[1] + oz + nz], [b[0] + ox + nx, b[1] + oz + nz], [b[0] + ox - nx, b[1] + oz - nz], [a[0] + ox - nx, a[1] + oz - nz]];
+}
+
+/**
+ * A runway's paint (FEAT-302; its numbers pavedGround.json airport.runway) as quads [corners, colour]: at each end its
+ * threshold stripes (piano keys across it) and its aiming points, its dashed centre line, its side stripes.
+ * rw: air/layout.js's runway ({ start, end, dir, length, width }); R: the rules (default the file's).
+ */
+export function runwayPaint(rw, R = AP_RULES.runway, white = AP_RULES.paint.white) {
+  const out = [];
+  const at = (s) => [rw.start[0] + rw.dir[0] * s, rw.start[1] + rw.dir[1] * s];
+  const T = R.threshold, pitch = (rw.width * 0.8) / T.stripes;
+  for (const [s0, sgn] of [[0, 1], [rw.length, -1]]) {
+    const a = at(s0 + sgn * T.from), b = at(s0 + sgn * (T.from + T.length));
+    for (let i = 0; i < T.stripes; i++) out.push([strip(a, b, T.stripe, -rw.width * 0.4 + pitch * (i + 0.5)), white]);
+    const A = R.aiming;
+    if (rw.length > 2 * (A.at + A.length)) {
+      const p = at(s0 + sgn * A.at), q = at(s0 + sgn * (A.at + A.length));
+      for (const side of [-1, 1]) out.push([strip(p, q, A.width, side * (A.apart / 2 + A.width / 2)), white]);
+    }
+  }
+  const C = R.centre;
+  for (let s = C.margin; s + C.dash <= rw.length - C.margin; s += C.dash + C.gap) out.push([strip(at(s), at(s + C.dash), C.width), white]);
+  for (const side of [-1, 1]) out.push([strip(rw.start, rw.end, R.edge.width, side * (rw.width / 2 - R.edge.width / 2)), white]);
+  return out;
 }
 
 /** An aircraft of no file yet: a fuselage, wings and a tail (x forward). */
@@ -141,7 +180,7 @@ export class AirportsRenderer {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mat('concrete', { color: 0xffffff, vertexColors: true, maps: false, rough: 0.9, metal: 0, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 * (i + 1) }));
+      const m = new THREE.Mesh(g, this.layerMaterial(k, i));
       m.name = `airport ${k}`;
       m.renderOrder = i;
       m.receiveShadow = true;
@@ -149,7 +188,20 @@ export class AirportsRenderer {
     });
   }
 
-  /** A route's airports on the ground, into the layers G (their terminal a box, unless a placed 📦 airport's own buildings stand there). */
+  /**
+   * A layer's material, lifted over the one below by its polygon offset: a paved one the material library's scanned layer
+   * (pavedGround.json airport.surfaces: concrete, asphalt), the paint the library's (its colours in the vertices).
+   */
+  layerMaterial(k, i) {
+    const off = { polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -4 * (i + 1) };
+    const S = AIRPORT_SURFACES[k];
+    if (!S) return mat('paint', { color: 0xffffff, vertexColors: true, rough: AP_RULES.paint.rough, metal: 0, ...off });
+    const m = pbrMaterial(S.layer, { color: S.tint, scale: S.scale ?? 1 });
+    Object.assign(m, off);
+    return m;
+  }
+
+  /** A route's airports on the ground, into the layers G (their terminal the library's, unless a placed 📦 airport's own buildings stand there). */
   airportsOf(world, r, G) {
     for (const q of routeStops(r)) {
       if (q.kind !== 'airport') continue;
@@ -162,13 +214,18 @@ export class AirportsRenderer {
       }
       const gy = routeGroundY(world, AP.place[0], AP.place[1], AP.elev) + 0.06;
       const L = (k) => G[k];
-      // apron, stands, taxiways (their yellow edge under them, rounded where they join), runway and its marks
-      quad(L('apron').pos, L('apron').col, AP.apron, gy, GROUND.apron);
-      for (const g of AP.gates) quad(L('stand').pos, L('stand').col, strip(g.pushTo, g.at, 30), gy + 0.01, GROUND.stand);
+      // apron, stands (each its yellow lead-in), taxiways (rounded where they join, their yellow centre line), runway and its paint
+      const TW = AP_RULES.taxiway, yellow = AP_RULES.paint.yellow, white = AP_RULES.paint.white;
+      const M = L('mark');
+      quad(L('apron').pos, L('apron').col, AP.apron, gy);
+      for (const g of AP.gates) {
+        quad(L('stand').pos, L('stand').col, strip(g.pushTo, g.at, AP_RULES.stand.width), gy + 0.01);
+        quad(M.pos, M.col, strip(g.pushTo, g.at, AP_RULES.stand.leadIn), gy + 0.04, yellow);
+      }
       const used = new Set();
       const taxi = (A, B) => {
-        quad(L('edge').pos, L('edge').col, strip(A, B, 21), gy + 0.015, GROUND.edge);
-        quad(L('taxiway').pos, L('taxiway').col, strip(A, B, 18), gy + 0.02, GROUND.taxiway);
+        quad(L('taxiway').pos, L('taxiway').col, strip(A, B, TW.width), gy + 0.02);
+        quad(M.pos, M.col, strip(A, B, TW.centre), gy + 0.04, yellow);
       };
       for (const [a, b] of AP.taxi.edges) {
         taxi(AP.taxi.nodes[a], AP.taxi.nodes[b]);
@@ -186,32 +243,36 @@ export class AirportsRenderer {
       }
       for (const n of used) {
         const p = AP.taxi.nodes[n];
-        disc(L('edge').pos, L('edge').col, p, 10.5, gy + 0.015, GROUND.edge);
-        disc(L('taxiway').pos, L('taxiway').col, p, 9, gy + 0.02, GROUND.taxiway);
+        disc(L('taxiway').pos, L('taxiway').col, p, TW.join, gy + 0.02);
+        disc(M.pos, M.col, p, TW.centre / 2, gy + 0.04, yellow, 8);
       }
       for (const rw of AP.runways) {
-        quad(L('runway').pos, L('runway').col, strip(rw.start, rw.end, rw.width), gy + 0.03, GROUND.runway);
-        for (const [end, sgn] of [[rw.start, 1], [rw.end, -1]]) {
-          const a = [end[0] + rw.dir[0] * sgn * 8, end[1] + rw.dir[1] * sgn * 8], b = [end[0] + rw.dir[0] * sgn * 38, end[1] + rw.dir[1] * sgn * 38];
-          quad(L('mark').pos, L('mark').col, strip(a, b, rw.width * 0.8), gy + 0.04, GROUND.bar);
-        }
-        // the centre line's dashes
-        for (let s = 60; s < rw.length - 60; s += 60) {
-          const a = [rw.start[0] + rw.dir[0] * s, rw.start[1] + rw.dir[1] * s], b = [a[0] + rw.dir[0] * 30, a[1] + rw.dir[1] * 30];
-          quad(L('mark').pos, L('mark').col, strip(a, b, 0.9), gy + 0.045, GROUND.bar);
-        }
+        quad(L('runway').pos, L('runway').col, strip(rw.start, rw.end, rw.width), gy + 0.03);
+        for (const [P, c] of runwayPaint(rw, AP_RULES.runway, white)) quad(M.pos, M.col, P, gy + 0.045, c);
       }
-      // the terminal: a box over its footprint (a placed 📦 airport's are its object's own buildings)
+      // the terminal: the library's, on its footprint (a placed 📦 airport's are its object's own buildings)
       if (AP.layout?.object) continue;
       const T = AP.terminal;
       const cx = (T[0][0] + T[2][0]) / 2, cz = (T[0][1] + T[2][1]) / 2;
-      const len = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]), dep = Math.hypot(T[2][0] - T[1][0], T[2][1] - T[1][1]);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(len, 14, dep).translate(0, 7, 0), mat('paint', { color: 0xb8c4cc, rough: 0.3, metal: 0.4 }));
-      box.position.set(cx, gy - 0.06, cz);
-      box.rotation.y = -AP.heading;
-      box.castShadow = box.receiveShadow = true;
-      this.add(box);
+      this.terminal(cx, gy - 0.06, cz, -AP.heading);
     }
+  }
+
+  /** The library's terminal (pavedGround.json airport.terminal) stood at x, y, z turned yaw; once its file is read (then built again). */
+  terminal(x, y, z, yaw) {
+    const id = AP_RULES.terminal;
+    const M = objectModel(id);
+    if (!M) {
+      wantObjectFile(id)
+        .then(() => (this.key = null))
+        .catch((e) => console.warn('airport terminal file', id, e?.message ?? e));
+      return;
+    }
+    M.group.position.set(x, y, z);
+    M.group.rotation.y = yaw;
+    M.group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+    M.group.userData.objectModel = M;
+    this.add(M.group);
   }
 
   add(o) {
@@ -222,20 +283,23 @@ export class AirportsRenderer {
   clearStatics() {
     for (const o of this.statics) {
       o.removeFromParent();
+      // (a library object's geometry and materials are its file's: shared, not disposed)
+      if (o.userData.objectModel) continue;
       o.geometry?.dispose();
       o.material?.dispose();
     }
     this.statics = [];
   }
 
-  /** The instanced aircraft of a kind (its library object once its file is in; a plain one till then). */
-  meshOf(kind) {
-    const have = this.meshes.get(kind);
+  /** The instanced aircraft of a kind at level lv of its object's ladder (its library object once its file is in; a plain one till then). */
+  meshOf(kind, lv = 0) {
+    const key = `${kind}:${lv}`;
+    const have = this.meshes.get(key);
     if (have && !have.userData.plain) return have;
     const A = aircraftOf(kind);
     let G = null;
     if (A.object) {
-      if (objectFile(A.object)) G = kindGeometry({ object: A.object });
+      if (objectFile(A.object)) G = kindGeometry({ object: A.object }, lv);
       else if (!this.wanted?.has(A.object)) {
         (this.wanted ??= new Set()).add(A.object);
         wantObjectFile(A.object).catch((e) => console.warn('aircraft file', A.object, e?.message ?? e));
@@ -250,8 +314,19 @@ export class AirportsRenderer {
     M.castShadow = true;
     M.frustumCulled = false;
     this.group.add(M);
-    this.meshes.set(kind, M);
+    this.meshes.set(key, M);
     return M;
+  }
+
+  /** The rung of its object's ladder a flight is drawn at (its size on the screen, render/lod.js; 0 till its file is read). */
+  levelOf(v, y) {
+    const F = objectFile(aircraftOf(v.kind).object ?? '');
+    const T = F?.entry?.lod?.thresholds;
+    if (!F || !T?.length) return 0;
+    this.lodState ??= new Map();
+    let s = this.lodState.get(v.id);
+    if (!s) this.lodState.set(v.id, (s = {}));
+    return Math.min(F.levels.length - 1, lod.level(s, v.x, y, v.z, F.radius, T));
   }
 
   update(world, cam) {
@@ -281,12 +356,14 @@ export class AirportsRenderer {
         this.icons.setMatrixAt(this.icons.count++, this._m);
         continue;
       }
-      const M = this.meshOf(v.kind);
+      const M = this.meshOf(v.kind, this.levelOf(v, y));
       if (!M || M.count >= this.cap) continue;
       this._m.compose(this._p.set(v.x, y, v.z), this._q, this._s.set(1, 1, 1));
       M.setMatrixAt(M.count++, this._m);
     }
     for (const M of [...this.meshes.values(), this.icons]) M.instanceMatrix.needsUpdate = true;
+    // (the terminals at their rung of their ladder)
+    for (const o of this.statics) o.userData.objectModel?.lodAt(o.position.x, o.position.y, o.position.z);
   }
 
   dispose() {
@@ -298,6 +375,7 @@ export class AirportsRenderer {
       M.geometry.dispose();
     }
     this.meshes.clear();
+    this.lodState?.clear();
     this.icons.count = 0;
   }
 }
