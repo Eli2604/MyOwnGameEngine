@@ -20,6 +20,7 @@ import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
+import { applySurfacePaint } from './surfacePaint.js';
 import { linkPlaces } from '../ai/placeAreas.js';
 import { expandSetups, linkCamps } from './homeSetups.js';
 import { followPaths } from './pathStructures.js';
@@ -378,6 +379,9 @@ export function buildScene(scene) {
   flush();
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
+  // the brushes painted on the place's surfaces where there is no terrain's open ground (a floor underground or
+  // indoors, a deck, a roof, a wall; FEAT-264, models/surfacePaint.js): laid on the world as built
+  if (scene.surfacePaint?.length) applySurfacePaint(world, scene.surfacePaint);
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
   linkPlaces(world);
@@ -528,7 +532,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (C) (world[C.list] ??= []).push(C.c);
     }
   }
-  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot });
+  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot, owner: ownerIndex });
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
   // working dogs (models/dog.js, sim/dogs.js)

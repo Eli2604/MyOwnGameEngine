@@ -148,7 +148,7 @@ export function prepareScene(scene) {
   // a scene split into zones: build the current (or starting) zone only
   if (scene.zones && !scene.world) {
     const z = scene.zones[scene.zone ?? scene.startZone ?? Object.keys(scene.zones)[0]];
-    scene = { ...scene, world: z.world, objects: z.objects, view: z.view ?? scene.view, walkStart: z.walkStart };
+    scene = { ...scene, world: z.world, objects: z.objects, view: z.view ?? scene.view, walkStart: z.walkStart, surfacePaint: z.surfacePaint };
   }
   // the voxel size: the scene's own (each zone has its own), times a factor chosen for the
   // hardware (coarser: faster; finer: more detail, ~16x the work for half the size)
@@ -156,6 +156,10 @@ export function prepareScene(scene) {
   const zone = scene.zones?.[scene.zone ?? scene.startZone];
   // (a place in another place: its portals up ('..') lead there; models/composite.js)
   if (zone?.within && !scene.within) scene = { ...scene, within: zone.within };
+  // (the place's own walk-in start and the brushes painted on its surfaces, FEAT-263/264: kept in its zone. The page
+  // builds the zone it runs from the whole scene, its world and objects the zone's (main.js useZone): the zone's walk-in
+  // start was not taken, and one set in the catacombs was gone at the next restart)
+  if (zone && zone.world === scene.world) scene = { ...scene, walkStart: zone.walkStart ?? scene.walkStart, surfacePaint: zone.surfacePaint ?? scene.surfacePaint };
   // where it is: outdoors the weather (the scene's, or the zone's own); indoors, underground, in a
   // sealed cabin only its own air (no wind, rain, sun, snow: sim/weather.js)
   const exposure = exposureOf(zone ?? scene);

@@ -72,6 +72,18 @@ The ICT head is now every figure's default (`head=sculpted` for the old one; `he
 - **Traffic and routing** (`?scenario=portCity`): 🚆 Routing: a road's density and mix, live counts in Play.
 - **The ship and the films**: see [FEAT-241](PLAN.md#feat-241) and [FEAT-242](PLAN.md#feat-242) (the user's own list).
 
+## Brushes, walk-in start and Focus everywhere (WP-BRUSH)
+
+- `?scenario=catacombs`, Edit world, ⛰ Terrain: 📍 Walk-in start on the rock over the galleries (and with ✂ Cut away on,
+  on a gallery floor): the marker on the floor under the roof; ▶ Play walks in there; save, reload: kept.
+- The same scene: ▲ Raise, ▼ Lower, 🖌 Paint (water, lava, snow), 🌋 Lava stream, ❄ Snow field, 🦋 Swarm on a gallery
+  floor with ✂ Cut away: each stroke shows (molten lava glowing, snow lying, insects); ▼ Lower on the bottom row and
+  🌲 Plant say why they cannot apply.
+- `?scenario=fantasy` in the smithy (an interior) and on open ground: the same brushes; 🌿 Ivy and 🪨 Boulders in the
+  "On objects" group over a wall; right-click a house: 🌿 Grow ivy over it, 🪨 Boulders against it.
+- `?scenario=kraken` (the kraken at night), Edit world: ⌖ Focus on the frigate as she sails and on the kraken (under
+  water and risen): the whole of it in the view, the camera outside her hull; a person and a building in another scene.
+
 ## The editor, by hand
 
 - Groups: the Home picker, ◩ New place, the green outline, undo; Terrain › ◩ Areas › + Place.
