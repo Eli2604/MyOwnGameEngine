@@ -1313,4 +1313,15 @@ export const CHECKS = {
       steps: ['In the console: `faceLab.set(\'surprise\')`: lines across the forehead; `faceLab.set(\'joy\')`: crow\'s feet and the folds from the nose; `faceLab.set(\'anger\')`: the frown between the brows; `faceLab.set(\'disgust\')`: the folds by the nose.'],
       answer: 'Do the creases come and go with the expressions, in the right places?', state: 'waiting' },
   ],
+  'FEAT-343': [
+    { wp: 'WP-GI', title: 'The team at the house: light by where they stand', link: '/?bench=teaser-team&tier=high',
+      steps: ['The bench\'s teaser-team shot (07-team-at-the-house) at tier=high, then ultra, medium, low and lowest (change tier= in the link); give the probes a few seconds to fill (the nearest first).', 'High and ultra: under the eaves and in the house\'s shade darker than the open yard, the shaded side of the wall lit a little by the ground (green over grass, warm over earth), the team in the shade no longer near-black; indoors through the door darker than outside.', 'Lowest: as before (the old flat ambient). Medium and low: the same as high but softer; no light leaking through a wall into a room.'],
+      answer: 'Does the shade read as shade (darker under roofs and in rooms, coloured by the bounce), anything too dark, blotchy or leaking?', state: 'waiting' },
+    { wp: 'WP-GI', title: 'Alleys, trees and the coast', link: '/?bench=city-street&tier=high',
+      steps: ['The bench\'s city-street: the street between the houses darker low down than the roofs, the alleys darker still.', 'pasture (/?bench=pasture&tier=high): the trees\' crowns darker inside, the trunks in the shade under them darker than before.', 'coast, shore and coats: nothing gone black, no blotches on the water or the sand; teaser-door: the doorway\'s inside dark.'],
+      answer: 'Do the streets, the crowns and the coast look right, nothing black or patchy?', state: 'waiting' },
+    { wp: 'WP-GI', title: 'The sun moving and a wall knocked down', link: '/?bench=teaser-house&tier=high',
+      steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
+      answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
+  ],
 };
