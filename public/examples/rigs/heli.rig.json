@@ -407,6 +407,13 @@
           "min": 0,
           "note": "Door travel per second (0 shut … 1 open)"
         },
+        "heli.ropePayOut": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "max": 8,
+          "note": "From the fast ropes thrown out of the doors to the first man on them: the bag kicked out, the rope run out and fallen to the ground under it, settled (ai/ropeLines.js PAY_OUT; it was 0.8 s with the rope there whole at once)"
+        },
         "heli.gunOutDoor": {
           "value": 0.85,
           "min": 0,

@@ -1264,7 +1264,10 @@ export class Helicopter {
     for (const s of sides) {
       if (this.ropes.some((r) => r.side === s && r.attached)) continue;
       const top = this.toWorld(DOOR.anchor(s));
-      const rope = { id: `${this.id}-rope-${sideName(s)}`, kind: 'fastrope', top, bottom: [top[0], Math.max(this.ground(top[0], top[2]), top[1] - this.ropeLength), top[2]], owner: this.id, attached: true, side: s, length: this.ropeLength };
+      // (thrown out of the door: it pays out and falls, ai/ropeLines.js; nobody on it till HELI.ropePayOut has passed)
+      const o = this.toWorld([DOOR.anchor(s)[0], DOOR.anchor(s)[1], DOOR.anchor(s)[2] + s]);
+      const ol = Math.hypot(o[0] - top[0], o[2] - top[2]) || 1;
+      const rope = { id: `${this.id}-rope-${sideName(s)}`, kind: 'fastrope', top, bottom: [top[0], Math.max(this.ground(top[0], top[2]), top[1] - this.ropeLength), top[2]], owner: this.id, attached: true, side: s, length: this.ropeLength, payOut: true, out: [(o[0] - top[0]) / ol, (o[2] - top[2]) / ol] };
       w.ropes.push(rope);
       this.ropes.push(rope);
     }
@@ -1314,8 +1317,8 @@ export class Helicopter {
       if (!r.attached) continue;
       const next = troops.find((e) => this.seats[e.seat].side === r.side);
       if (!next || !steady) continue;
-      // a moment for the cable to settle; then each man as soon as ai/rope.js takes him
-      this.ropeT[r.side] = (this.ropeT[r.side] ?? 0.8) - dt;
+      // the rope paid out to the ground and settled (HELI.ropePayOut s); then each man as soon as ai/rope.js takes him
+      this.ropeT[r.side] = (this.ropeT[r.side] ?? HELI.ropePayOut ?? 3) - dt;
       if (this.ropeT[r.side] > 0) continue;
       this.toRope(next, r);
     }

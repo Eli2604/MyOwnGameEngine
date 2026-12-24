@@ -66,3 +66,46 @@ test("a helicopter's door gun and its gunner kept in while its door is shut; out
   assert.ok(!gunStowed(h, 'L'));
   for (const e of gunners) assert.equal(e.anim, 'aim', 'at his gun');
 });
+
+test("a rappel rope under a man's weight: taut to his harness, and over the head of the window he swung in through, not through the wall", async () => {
+  const { loadedRun } = await import('../src/ai/ropeLines.js');
+  // a wall at x < 10 up to the roof at 8, a window through it from 3 to 5 m up (z 4..6)
+  const solid = (x, y, z) => y < 0 || (x < 10 && x > 9.7 && y < 8 && !(y > 3 && y < 5 && z > 4 && z < 6)) || (x <= 9.7 && y < 8 && (y < 3 || y > 7.7));
+  const sim = { solid };
+  const rope = { top: [10, 8, 5], out: [1, 0] };
+  const e = [10.03, 8.03, 5];
+  // out in front of the wall: the straight way
+  const p = [10.56, 4.5, 5];
+  assert.ok(Math.abs(loadedRun(sim, rope, e, p) - Math.hypot(0.53, 3.53)) < 1e-9);
+  // swung in through the window: down the face to its head, then in under it
+  const q = [9.4, 4.4, 5];
+  const run = loadedRun(sim, rope, e, q);
+  const head = [10.03, 5, 5];
+  const want = Math.hypot(e[0] - head[0], e[1] - head[1]) + Math.hypot(q[0] - head[0], q[1] - head[1]);
+  assert.ok(Math.abs(run - want) < 0.06, `over the lintel: ${run.toFixed(2)} (≈ ${want.toFixed(2)}; straight ${Math.hypot(e[0] - q[0], e[1] - q[1]).toFixed(2)})`);
+});
+
+test("a helicopter's fast ropes are thrown out and pay out to the ground; nobody goes down them before they are there", async () => {
+  const { Helicopter, HELI } = await import('../src/ai/helicopter.js');
+  const { stepRopes } = await import('../src/ai/rope.js');
+  const { stepLines } = await import('../src/sim/lines.js');
+  const world = { time: 0, events: [], noises: [], enemies: [], ropes: [], eye: [0, 5, 0] };
+  const sim = { world, solid: (x, y) => y < 0 };
+  const h = new Helicopter({ p: [0, 12, 0], lz: [0, 0, 0], seed: 5, soldiers: 4, doorGuns: 'none', hoverAlt: 12, ropeLength: 16 }, { sim, world, addCrew: (e) => world.enemies.push(e) });
+  h.v = [0, 0, 0];
+  h.p = [0, 12, 0]; // (over the ground at 0: its doors 14.3 m up)
+  h.doors = { L: 1, R: 1 };
+  h.deployRopes();
+  stepRopes(sim, 1 / 60);
+  const r = h.ropes[0];
+  assert.ok(r.payOut && r.line, 'a rope thrown out');
+  const low = () => Math.min(...Array.from({ length: r.line.n }, (_, k) => r.line.x[k * 3 + 1]));
+  assert.ok(low() > r.top[1] - 1.5, `at first all of it is at the door (its lowest ${low().toFixed(2)}, the door ${r.top[1].toFixed(2)})`);
+  for (let i = 0; i < 300; i++) {
+    world.time += 1 / 60;
+    stepRopes(sim, 1 / 60);
+    stepLines(sim, 1 / 60);
+  }
+  assert.ok(low() < 0.3, `paid out to the ground: ${low().toFixed(2)}`);
+  assert.ok(HELI.ropePayOut >= 2, 'the men wait for it (heli.rig.json heli.ropePayOut)');
+});
