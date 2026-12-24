@@ -27,8 +27,7 @@ import { friends } from '../../ai/nations.js';
 import { LANDS } from '../../models/fantasyIsland.js';
 import { simRandom } from '../../sim/rng.js';
 import { windHeading, gustAt } from '../../sim/wind.js';
-import { CLOTH_TIERS } from '../../sim/lines.js';
-import { shotThroughSails } from './sails.js';
+import { shotThroughSails, sailNetTier } from './sails.js';
 
 /**
  * The frigate in the simulation's world (src/vehicles/ship/frigateSim.js): every 'frigate' prop
@@ -86,7 +85,8 @@ export function stepFrigates(sim, dt) {
   if (w.shipLinks?.length) stepLinks(w);
   // her sails' cloth (nets of the one line simulation, src/vehicles/ship/sails.js): the tier's sail points shared out over the
   // fleet, the nearest ship to the camera first (the rest sway, far off none: src/vehicles/ship/frigateSim.js)
-  const clothBudget = { points: (CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high).sailPoints ?? 1800 };
+  // (the tier's: src/files/rules/sailNet.json points, its nets' own points: finer on the better tiers, FEAT-100)
+  const clothBudget = { points: sailNetTier(w.lineTier).points };
   let order = w.frigates;
   if (w.eye && w.frigates.length > 1) {
     const d2 = (F) => (F.ship.body.X - w.eye[0]) ** 2 + (F.ship.body.Z - w.eye[2]) ** 2;

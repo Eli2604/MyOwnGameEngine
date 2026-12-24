@@ -205,7 +205,7 @@
         "sail.n": {
           "value": 8,
           "min": 0,
-          "note": "Nodes along each edge of the cloth"
+          "note": "Nodes along each edge of the cloth with no quality tier set (node, the tests); a tier's own: src/files/rules/sailNet.json"
         },
         "sail.canvas": {
           "value": 2,

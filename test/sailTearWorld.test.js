@@ -220,8 +220,9 @@ test('her sails\' cloth meets her masts and hull (FEAT-241): aback a sail lies a
   const e2 = { wind: { speed: 4, dir: windDirFor(90) }, near: true };
   for (let k = 0; k < 30 * 3; k++) G.step(1 / 30, e2);
   const s = G.sails.mainCourse, net = s.net;
-  for (let i = 0; i < 7; i++) part(net, net.downStart + i + 1 + 0 * 8, 'cut'), part(net, i + 1 * 7, 'cut');
-  for (let i = 0; i < 8; i++) part(net, net.downStart + i, 'cut');
+  const g = net.cols;
+  for (let i = 0; i < g - 1; i++) part(net, net.downStart + i + 1 + 0 * g, 'cut'), part(net, i + 1 * (g - 1), 'cut');
+  for (let i = 0; i < g; i++) part(net, net.downStart + i, 'cut');
   for (let k = 0; k < 30 * 10; k++) G.step(1 / 30, e2);
   let under = 0, low = Infinity;
   const x = net.x;

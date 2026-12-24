@@ -314,7 +314,8 @@ seam stops it. All of it in sim/lines.js, nothing per owner:
   it (`TEAR.speed` 1.2 m/s a unit over, at most 5 units), then parts as torn (a ragged edge,
   `part(N, c, 'load', true)`; at a running end the neighbours are not weakened as well); under 1 what it
   had given slowly closes. `N.tearing` (threads parted this step), `N.fronts` (ends running),
-  `tearProgress(N, c)`.
+  `tearProgress(N, c)` (drawn: render/hangingCloth.js `drawFronts`, a dark slit as far as the front has run
+  across the next cell; FEAT-100).
 - **What holds a tear's tip** (`CLOTHS[m].tip`: the threads at its end are taken one at a time: cotton
   0.15, linen 0.16, canvas 0.2, silk 0.12, wool 0.25, nylon 0.3, polyester 0.26, leather 0.4, PVC 0.3,
   sailcloth 0.16, denim 0.2; beads 1: a strand breaks whole) and **wet** (`wetTip`: × (1 + wetTip·wet);
