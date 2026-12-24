@@ -9890,7 +9890,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/container-wagon",
@@ -9901,7 +9902,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/shunting-loco",
@@ -9912,7 +9914,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/yard-light-mast",
@@ -9923,7 +9926,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/road-light-mast",
@@ -9934,7 +9938,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/airport/terminal",
@@ -9945,7 +9950,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/airport/parking-tower",
@@ -9956,7 +9962,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }
