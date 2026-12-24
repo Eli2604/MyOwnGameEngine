@@ -40,7 +40,9 @@ crosstrees and yards), `spars` (the bowsprit's steeve, heel and length, the jib 
 `guns` (each deck's gun and carriage, its shot rack, its port and its ports), `fittings` (the booms, capstan, bitts,
 anchors, wheel, rudder, tiller, the entry) and `points` by type (hatch, ladder, boat, lantern, galley, pump; the
 hawsers' and the brow's). frigateLayout.js works out the rest by its rules: the decks' outlines, the rigging's leads
-and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code.
+and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code;
+her guns field by field (ENG-138), so a changed field is named: each gun's old `shot` (kg) is now its `munition`'s
+mass in her rig's munitions (FEAT-243), the one field changed on purpose since.
 
 - `hull`: `halfBreadth(x, y)` (midship section with round bilge and 1 m tumblehome, fined to the stem,
   the run to the sternpost, a wide transom stern), `stemX(y)`, `sternX(y)`, `railY(x)`,
