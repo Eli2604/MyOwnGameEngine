@@ -24,6 +24,7 @@ piece is in its PLAN3 phase, linked from the file.
 - [particles-fire-media.md](particles-fire-media.md): one particle system, one fire look, one media pass.
 - [people-drawn.md](people-drawn.md): render/people.js levels and ladder, the figure pool, the far crowd instanced.
 - [reflections-and-mirrors.md](reflections-and-mirrors.md): reflections by distance; the cars' mirrors.
+- [rayengine-reference.md](rayengine-reference.md): RayEngine (native C++ path tracer, Apache-2.0) as an offline ground-truth reference for the look bench, not a renderer.
 - [ground-marks-and-dust.md](ground-marks-and-dust.md): ruts, tracks and prints; dust raised and carried by the air.
 - [settled-cover.md](settled-cover.md): dust, sand and snow lying on things, blown, wiped and baked by distance.
 - [hanging-cloth.md](hanging-cloth.md): curtains, tents, banners and flags drawn: cuts, tears, threads, holes, LOD.

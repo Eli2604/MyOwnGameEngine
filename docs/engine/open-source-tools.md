@@ -28,6 +28,7 @@ splat bundle) fit best in one of two ways:
 | [Lua scripting](#lua-scripting) | MIT (Fengari, Wasmoon, Lua, Luau) | Yes (Fengari in JS, Wasmoon Lua 5.4 WASM) | A small sandboxed scripting language for game rules, as an alternative or addition to FEAT-152's JS API | Build FEAT-152's API first; bind Lua after if wanted |
 | [Gaussian Splat Lite](#gaussian-splat-lite) | Apache-2.0 | Yes (three.js, WebGPU/WebGL2) | Photoreal captured backgrounds and static set pieces, streamed with LOD | Lazy-loaded renderer module and a new `splat` prop |
 | [Kimodo](#kimodo) | Code Apache-2.0; weights NVIDIA terms | No (separate GPU/CPU tool) | Text- and constraint-driven humanoid/robot motion for clips | Already planned in [local-3d-generation.md](local-3d-generation.md) |
+| [RayEngine](rendering/rayengine-reference.md) | Apache-2.0 | No (C++, DX12/Vulkan/Metal, hardware ray tracing) | Path-traced reference pictures of the look bench's shots, to calibrate GI, shadows and sky | Check it runs on the user's GPU, then a local CLI helper (FEAT-331) |
 
 ---
 
