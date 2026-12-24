@@ -1,0 +1,54 @@
+{
+  "_": "The renderer's path (FEAT-332, AAA roadmap A15 stage 1; src/render/gpuPath.js, gpuAdapter.js, tslMaterials.js, nodePost.js; docs/engine/rendering/renderer-core.md 'The WebGPU path'). WebGL2 is the default and draws as it always has; ?gpu=webgpu (or Graphics > Renderer) asks for three's WebGPURenderer, which falls back to WebGL2 where the browser has no WebGPU or no adapter.",
+  "paths": ["webgl", "webgpu"],
+  "aliases": { "webgl2": "webgl", "gl": "webgl", "wgpu": "webgpu" },
+  "default": "webgl",
+  "adapter": { "powerPreference": "high-performance" },
+  "pbrContext": {
+    "_": "On the WebGPU path the PBR library's layers are baked by a small hidden WebGL2 renderer (render/pbr.js as ever) and read back into texture arrays the node materials sample (pbr.js pbrContext): their size a side, at most, whatever the tier's bake size.",
+    "maxSize": 512,
+    "fillEveryMs": 400
+  },
+  "post": {
+    "_": "The node post-processing's numbers where they are not the WebGL chain's own (render/post.js): the bloom's (UnrealBloom's strength, radius, threshold in the WebGL chain), the firefly cap is post.js FIREFLY_CAP.",
+    "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 }
+  },
+  "sea": {
+    "_": "The open sea's colour on the WebGPU path until its own patch is ported (render/ocean.js): the deep's (linear), lifted towards the sky's colour (uSky × skyShare) by skyMix; its gloss (ocean.js makeMaterial's roughness) and how much it hides of what is under it.",
+    "deep": [0.02, 0.085, 0.1],
+    "skyShare": 0.35,
+    "skyMix": 0.25,
+    "rough": 0.07,
+    "opacity": 0.94
+  },
+  "ported": [
+    { "what": "the material library (render/materials.js mat, matUnique)", "patch": "mat", "via": "tsl:mat", "has": "the colour and roughness wandering, wear showing what is under, dirt in blotches and low down, the scene's wetness and the material's own (darker when porous, glossier)" },
+    { "what": "the PBR library's sets (render/pbr.js material)", "patch": "pbr:1232", "via": "tsl:pbr", "has": "the baked layers sampled triplanar from the hidden baker's copies, each projection hex-tiled (three taps blended by height), the tint, roughness and metalness factors, the relief's normal (whiteout blend), the height's occlusion, the cut-out; the mean colour until a layer is in" },
+    { "what": "the voxel world's smooth surface (render/worldSurface.js)", "patch": "worldSurface:116", "via": "tsl:terrain", "has": "the triangle's three layers blended by the corners' weights and heights, triplanar and hex-tiled as the PBR sets, times the voxel's own colour; the wet sheen" },
+    { "what": "the people's skin and clothes (operator/shader.js: the figure's one material)", "patch": "shader:39", "via": "tsl:figure", "has": "each part's colour by its id as the stand-in draws it (the skin's tone, the outfit's cloth, the period clothes, hair), the hit flash; the cloth's sheen from the physical material" },
+    { "what": "the figure's stand-in (operator/shader.js makeOperatorLite)", "patch": "shader:lite", "via": "tsl:figure", "has": "the same as the figure's" },
+    { "what": "a garment cut from patterns (operator/clothFigure.js clothMaterial)", "patch": "clothFigure:157", "via": "tsl:cloth", "has": "the library's fabric (its kind, sheen) with the print's second colour by the pattern's coordinates (stripes, check, dots) and the garment's wetness" },
+    { "what": "the open sea (render/ocean.js)", "patch": "ocean:805", "via": "tsl:sea", "has": "the open sea's Gerstner waves (every wave of SEA_WAVES, as gerstnerAt) moving the surface and its normal; the water's colour by the sky's, its gloss and Fresnel" },
+    { "what": "the sky dome (render/sky.js)", "tag": "sky", "via": "tsl:sky", "has": "the zenith to horizon gradient, under the horizon, the sun's glow and the sunset's band, the sun's disc and limb, lightning's flash, the colour under the sea" }
+  ],
+  "notPorted": [
+    { "what": "every other onBeforeCompile patch (about 120 sites: hair, fur, feathers, scales, flames' lit smoke, snow cover, the road's ice, decals, settled dust, cloud shadows, the shore's swash, underwater caustics, glass rain, the frigate's hull, …)", "reason": "a GLSL patch of three's shader chunks; WebGPURenderer does not run onBeforeCompile. Drawn as three's node version of the material under it (its colour, maps, roughness, metalness), the patch's effect left out", "fallback": "three's node material of the same kind" },
+    { "what": "ShaderMaterial and RawShaderMaterial (the flames, smoke, spray, particles, the volume clouds, rain, the moon, water sheets, beams, the PBR bake itself, …)", "reason": "their GLSL is whole programs; each needs its own TSL port (stage 2 on)", "fallback": "not drawn on the WebGPU path (an invisible node material), so no broken white shapes" },
+    { "what": "the material library's settled cover (render/settleCover.js: dust, sand, snow on what faces up)", "reason": "a shared GLSL function with its own baked maps; stage 2", "fallback": "left out" },
+    { "what": "the PBR sets' weathering (moss, dirt near the ground), the large-scale variation (pbrMacroVary), the decals (streaks, damp, soot), the roof variant", "reason": "a large share of PBR_GLSL; ported after the core lookup is checked against WebGL on the bench", "fallback": "left out" },
+    { "what": "the voxel surface's char, glow and crust, the road's water, ice and frost, cloud shadows, the shore and underwater", "reason": "the surface's other patches (GLOW_CRUST_GLSL, roadIce.js, addCloudShadow, addUnderwater)", "fallback": "left out" },
+    { "what": "the figure's procedural surface (camouflage, MOLLE, weave, the skin's pores, veins, scars, sweat, the weather's masks, tattoos, lenses, the skin's wrapped light) and his vertex shader (the garments' thickness, the face's rig, the jiggle)", "reason": "operator/shader.js's program is the largest of the engine (~130 k characters); its TSL port is a stage of its own. Skinning itself is three's and runs", "fallback": "the stand-in's flat colours per part" },
+    { "what": "the garment's weave, seams, stitching, the weather by his masks, the cling when wet", "reason": "clothFigure.js FABRIC_GLSL and the trace maps; with the figure's port", "fallback": "the print and the wetness only" },
+    { "what": "the sea's shore wave, swash, depth colour, foam, ships' wakes, ice, vortices, the planar mirror and the scene seen through it", "reason": "ocean.js's patch reads ten maps and the mirror's targets (render/waterMirror.js reads the GL framebuffer)", "fallback": "the open sea's waves and colour" },
+    { "what": "the sky's Milky Way, the eclipse, the flat cloud layer and the volume clouds", "reason": "the clouds are a ShaderMaterial march into a render target (render/clouds.js); the rest are kept for stage 2", "fallback": "left out" },
+    { "what": "the editor's stage (the Rig, the Objects module, the model pictures: render/stage.js)", "reason": "its views draw synchronously and copy the picture into 2D canvases; WebGPURenderer needs an awaited init and its canvas is read differently. Stage 2", "fallback": "the stage stays on WebGL2 on both paths" }
+  ],
+  "postLeft": [
+    { "what": "GTAO (ambient occlusion)", "reason": "three's GTAO node needs the scene's normals as a second output (MRT) of every material; with the materials still being ported, stage 2" },
+    { "what": "the overlay (flames, sparks, spray) drawn before the bloom", "reason": "ShaderMaterials (not drawn on WebGPU yet)" },
+    { "what": "the media pass (fog banks, dust, the air grid's smoke)", "reason": "a GLSL march (render/media.js)" },
+    { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap is ported; the neighbour test reads four taps of the scene pass, kept for stage 2" },
+    { "what": "SMAA", "reason": "FXAA's node is used for both 'smaa' and 'fxaa' on this path" },
+    { "what": "the senses pass, the cinema's lens and looks (cinePost, filmStylePass), the volume renderer, the water's mirror and the reflection probes", "reason": "WebGL render targets drawn with GLSL passes; switched off on the WebGPU path" }
+  ]
+}

@@ -133,6 +133,8 @@ export function makeOperatorLite(U) {
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
   m.customProgramCacheKey = () => 'operator-lite-7';
   m.userData.isStandIn = true;
+  // (his uniforms where the WebGPU path's port reads them: render/tslMaterials.js figureSurface; not enumerable, nothing else sees it)
+  Object.defineProperty(m.userData, 'U', { value: U });
   return m;
 }
 function operatorLiteShader(sh, U) {

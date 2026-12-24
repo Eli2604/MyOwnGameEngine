@@ -527,7 +527,7 @@ before push). The look bench (A0) is re-shot at the end of each phase.
 | A12 | **Shadows** | M | A2 | Cascades with DK's steadiness, PCSS near, screen-space contact shadows; hair and feather shadow pools | teaser-p05's feet |
 | A13 | **Sky with aerial perspective; buildings' trim and windows** | M | A4 | Hillaire LUT sky ported, aerial perspective on all materials; eaves, sills, frames by rule; interior-mapped windows with the probe | 02-house-play |
 | A14 | **Feathers and fur as coats** | M | A7 | FQ's next step (feather coat by tract, layer occlusion), dogs on the card system | FQ's verdict |
-| A15 | **WebGPU/TSL materials** | XL | A1, all above | The materials as TSL nodes on WebGPURenderer (WebGL2 backend kept), three's SSGI/SSR/TRAA nodes, LightProbeGrid, FFT ocean in compute (web-ocean, MIT, as reference); with the grid solvers on WebGPU ([ENG-15](engine-plan.md#solvers-and-physics-cores)) | §2 |
+| A15 | **WebGPU/TSL materials** | XL | A1, all above | The materials as TSL nodes on WebGPURenderer (WebGL2 backend kept), three's SSGI/SSR/TRAA nodes, LightProbeGrid, FFT ocean in compute (web-ocean, MIT, as reference); with the grid solvers on WebGPU ([ENG-15](engine-plan.md#solvers-and-physics-cores)). **Stage 1 done (FEAT-332, 2026-12-24)**: the second renderer by `?gpu=webgpu` or Graphics › Renderer with WebGL2 as default and fallback, the core materials in TSL (library, PBR sets, voxel surface, figure, cloth, open sea, sky), node post (bloom, tone map, grade, FXAA), the GL adapter; what is left listed ([renderer-core.md](../../engine/rendering/renderer-core.md#the-webgpu-path)) | §2 |
 
 Pairs that can run together (different domains): A1 ‖ A3; A2 ‖ A5; A4 ‖ A10; A6 ‖ A8; A7 ‖ A9; A11 ‖ A12; A13 ‖ A14.
 
@@ -565,7 +565,7 @@ the answers and what they change in the roadmap are here.
 | D9 | mocap data | **No mocap data** (100STYLE is CC-BY; CMU not used either): hand-made and procedural clips; capture from video (FEAT-3, MediaPipe, Apache-2.0 code) later |
 | D10 | purchases | **No purchases** |
 | D11 | a discrete GPU to measure high/ultra | **Available**: A6, A7, A12 are tuned and measured on it as well as on the laptop |
-| D12 | when to start A15 (WebGPU/TSL) | **After A1–A9**, together with the GPU grid solvers |
+| D12 | when to start A15 (WebGPU/TSL) | **After A1–A9**, together with the GPU grid solvers. **Moved forward by the user (2026-12-24)**: the AAA pipeline first; stage 1 (FEAT-332) started then |
 | A8 | texture compression without the CLI tools (asked with D7) | **Skip compression**: textures stay PNG/JPG/WebP; A8 keeps only model optimisation done in JS |
 
 **What this changes in the roadmap:**
@@ -595,7 +595,7 @@ The questions as they were put:
 | D9 | CMU mocap: allowed only baked into the engine's clips, never as a data pack | Accept, or use 100STYLE only |
 | D10 | Optional **purchases**: a commercially licensed head scan (e.g. 3D Scan Store) or Texturing.xyz skin micro-detail, kept out of the public repo | Not needed at first; revisit after A6 if the procedural + CC-BY detail falls short |
 | D11 | A **discrete GPU** to measure high and ultra | Needed before tuning A6, A7, A12 |
-| D12 | When to start **A15 (WebGPU/TSL)** | After A1–A9; together with the GPU grid solvers |
+| D12 | When to start **A15 (WebGPU/TSL)** | After A1–A9; together with the GPU grid solvers (the user moved it forward on 2026-12-24: stage 1 is FEAT-332) |
 
 ---
 

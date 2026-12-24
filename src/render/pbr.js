@@ -4,6 +4,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
 import { patchShader } from './shaderPatch.js';
+import { maxAnisotropy } from './gpuAdapter.js';
 import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
 import { openDb } from '../ui/store.js';
 
@@ -352,7 +353,7 @@ function make(renderer, size) {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     // (mipmapped from the start: storage allocated without levels cannot take them later)
     t.generateMipmaps = true;
-    t.anisotropy = Math.min(ANISO, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(ANISO, maxAnisotropy(renderer));
     return rt;
   };
   const A = mk();
@@ -419,7 +420,7 @@ function setAniso(renderer, n) {
   ANISO = n;
   const gl = renderer.getContext();
   const ext = renderer.extensions?.get?.('EXT_texture_filter_anisotropic');
-  const v = Math.min(n, renderer.capabilities.getMaxAnisotropy());
+  const v = Math.min(n, maxAnisotropy(renderer));
   for (const a of [arrays, next]) {
     if (!a) continue;
     for (const rt of [a.A, a.B]) {
