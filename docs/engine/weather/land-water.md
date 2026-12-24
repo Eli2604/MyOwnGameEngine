@@ -330,4 +330,26 @@ test/waterSources.test.js: the pond gains water only from its flume, what the ra
 wheels take theirs from the head race and the leat.
 
 The stone and timber linings of the paths are the terrain's voxels (ashlar, oak; 0.25 m) and still show as cubes close
-by: the smooth ground (render/worldSurface.js) smooths only earth, grass and sand.
+by: the smooth ground (render/worldSurface.js) smooths only earth, grass and sand. A smooth mesh of their own was not
+cheap (the masonry's dual contouring keeps its corners by design; a lining would need its own mesher along the path's
+stations): left (FEAT-335).
+
+## The one small-water shader
+
+FEAT-335 (the AAA roadmap's [A11](../../plans/history/AAA-plan.md)). Ponds, streams, rivers, canals and the races
+(voxel water, render/waterSurface.js `InlandWaterRenderer`) and the ground's sheet of water (puddles, the water
+works' pond, run-off, floods: render/rainPuddles.js) draw their surface with one shader (render/smallWater.js): the
+patch `smallWater` (`useSmallWater`) brings `SMALL_WATER_GLSL` in, and both call `swFlow`: ripples carried along the
+water's flow (two layers half a period apart, so the pattern never stretches), rougher and with streaks of foam the
+faster it runs, over the optics of render/waterOptics.js (refraction through it to the bed, absorption and scattering
+by its depth, the Fresnel mirror, the sun's glint). The sea keeps its own (render/ocean.js).
+
+The voxel water's flow (`aIWF`, per corner of its columns) comes from the water paths (`smallWaterFlow`): along the
+nearest station's direction within its channel, at the simulation's speed there, or its kind's before it has run
+(stream 0.4, race 0.8, channel 0.6, canal 0.1 m/s), slower towards the banks; none on still water (a pond, a basin, a
+path with no source, below a shut gate). The sheet's flow is its own (sim/runoff.js). Numbers: src/files/rules/horizon.json
+`smallWater`. test/horizon.test.js: the waterWorks scene's four paths drawn with their flow along them, the river bank's
+and the terrain water's ponds still, the sheet and the voxel water the same shader.
+
+The waterfall's sheet and the river's streaks over it (render/waterworks.js) are drawn over the water as before, and a
+whirlpool's funnel (render/stirrers.js); a cenote's pool is the sea's (it is under the sea's level).

@@ -25,6 +25,7 @@ import { ParticleSystem, setSharedParticles } from './particles.js';
 import { setFlameGain } from './flameLook.js';
 import { MarkerRenderer } from './markers.js';
 import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt, edgeRing } from './edgeGround.js';
+import { farLand } from './farLand.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -940,7 +941,7 @@ export class View {
    * Fewer on the low tiers (their share). Built after the scene is in (a dynamic import: the simulation's
    * code is not the view's).
    */
-  plantEdgeTrees(world, y) {
+  plantEdgeTrees(world, y, yAt = null) {
     this.edgeTrees?.dispose();
     const spec = this.edgeTreesSpec;
     if (!spec || y == null || !this.trees) return;
@@ -968,7 +969,7 @@ export class View {
       };
       const share = (this.preset?.cover ?? 1) * (spec.share ?? 1);
       this.edgeTrees ??= new EdgeTrees(this.trees);
-      this.edgeTrees.build(world, grow, () => y, { ...spec, share: Math.min(1, share) });
+      this.edgeTrees.build(world, grow, yAt ?? (() => y), { ...spec, share: Math.min(1, share) });
     });
   }
 
@@ -1008,17 +1009,29 @@ export class View {
       setEdgeFade(this.ground.material, diag);
       // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
       this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
-      // (a ring round the box, its footprint open: inside it the scene's own ground, not this plane
-      // over its road, its gully, its pits once raised by the snow: render/edgeGround.js edgeRing)
-      const ring = edgeRing(sx, sz, diag * 12);
+      // the land to the horizon (FEAT-335, render/farLand.js): a ring round the box, its footprint open (inside it the
+      // scene's own ground), carrying on the edge's heights and the land's relief out into the haze, at the tier's
+      // density; else (no ring) the flat ring at the edge's level (render/edgeGround.js edgeRing)
+      const far = farLand(world, this.preset?.name ?? 'medium', { snow: edge.snow ?? 0, diag });
+      this.farLand = far;
+      this.farLandTier = this.preset?.name ?? 'medium';
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
-      g.setIndex(ring.idx);
+      if (far) {
+        g.setAttribute('position', new THREE.Float32BufferAttribute(far.pos, 3));
+        g.setIndex(far.idx);
+        g.computeVertexNormals();
+        this.ground.position.set(0, 0, 0);
+        edge.heightAt = far.heightAt;
+      } else {
+        const ring = edgeRing(sx, sz, diag * 12);
+        g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+        g.setIndex(ring.idx);
+      }
       this.ground.geometry = g;
       this.ground.rotation.x = 0;
       this.ground.scale.set(1, 1, 1);
-    }
+    } else this.farLand = null;
     return edge;
   }
 
@@ -1098,7 +1111,7 @@ export class View {
     const edge = this.layGround(world);
     // trees past the edge, on that ground (a scene's view.edgeTrees: the tank field's tree lines, render/edgeTrees.js)
     T.edge = performance.now();
-    this.plantEdgeTrees(world, edge ? edge.y : null);
+    this.plantEdgeTrees(world, edge ? edge.y : null, edge?.heightAt ?? null); // (on the far land's heights: render/farLand.js)
     T.edgeTrees = performance.now();
     // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
     // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
@@ -1855,6 +1868,8 @@ export class View {
     // the audit's numbers (render/quality.js LIVE, render/qualityApply.js): the figures' and creatures'
     // detail distances, the leaf cards, the spray, the flames, the mirror's size... (no compile)
     applyQualityKnobs(P);
+    // the land to the horizon at the tier's density (render/farLand.js: where it ends and its heights the same)
+    if (this.world && this.farLand && this.farLandTier !== P.name) this.layGround(this.world);
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)

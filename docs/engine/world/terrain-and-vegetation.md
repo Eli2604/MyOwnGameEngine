@@ -114,6 +114,48 @@ only. The scene builds it after its other objects (models/voxelizer.js: they sta
 ground stripped first by the same rule that sampled it, and before the vegetation its areas and brushes planted.
 Between nodes (built at another voxel size) the heights are bilinear.
 
+## The land to the horizon
+
+FEAT-335 (the AAA roadmap's [A11](../../plans/history/AAA-plan.md)). Round a scene's box the land goes on to the haze
+as a ring of terrain (render/farLand.js `farLand`, drawn by render/view.js `layGround` with the edge ground's
+material, render/edgeGround.js `edgeMaterial`, fading to the fog's colour): it was a flat plane at one level.
+
+- **Its heights**: the ground's top at every column round the box's edge, read through what stands on it (a tree's
+  trunk, a wall: only the stuffs listed in `farLand.ground`), as one loop (`edgeLoop`); the ring's first row lies on
+  the edge at those heights (2 cm under: no step, no gap), holds them for `hold` m, then eases to the loop smoothed
+  over `smooth` m, and the land's relief grows in over `grow` m: two noises whose height is the world's own relief
+  (`worldRelief`: the standard deviation of its ground's tops, × `amp`, between `ampMin` and `ampMax` m). A flat
+  pasture stays a gently rolling field; a hilly place rolls on as hills. Never over the box's top (eased in under it
+  over `knee` m: a hill rounds off, not a flat cut).
+- **Where it is**: every point of it is outside the box or on its edge (rounded corners, arcs of `corner` points); it
+  never covers the place you play in. It reaches `reach` × the box's diagonal (at least `minReach` m), the same at
+  every tier.
+- **No pop**: built once with the world, no level of detail switched while you move; a tier switch lays it again at
+  that tier's density (`rows` out, `side` points along a side), never further or nearer. ultra 8 640 triangles,
+  high 5 184, medium 2 664, low 1 296, lowest 576 (`farLandCost`; budgets in horizon.json).
+- The trees a scene plants past its edge (`view.edgeTrees`, render/edgeTrees.js) stand on its heights
+  (`heightAt`). A scene with no ground along its edge keeps the flat ring (`edgeRing`); a coast keeps its shore's
+  skirt (`shoreSkirt`) and the ocean.
+
+Numbers: src/files/rules/horizon.json `farLand`. test/horizon.test.js: the ring continues the edge without a step
+and stays under the world's top; it never covers the box; its costs per tier under the budgets.
+
+### Ground layers where they meet
+
+Where two ground materials meet on the smooth surface, a triangle's corners' layers are blended by their height maps
+(render/pbr.js `pbrHB`; render/groundBlend.js `heightBlendWeights` is its twin): a corner's weight^4 ×
+2^(16 × (its layer's height there + the layer's bias)). The higher wins over a narrow band instead of a fade from
+corner to corner: sand (bias −0.2) settles in the cracks of cobbles and rubble and shows on them only where they are
+low, grass (+0.18) stands over earth, moss and leaf litter over soil. The height maps are the material library's
+(the scanned sets' own, assets/textures `nh.jpg`; the procedural layers' baked height). Biases and the sharpness:
+horizon.json `heightBlend`. See [world-surface.md](../rendering/world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs).
+
+### Paths and paving: parallax
+
+The layers of paths and paving (paving, cobbles, gravel: horizon.json `pom.layers`) get parallax occlusion on what
+faces up on high (10 steps) and ultra (16), none below (`pom.steps`): the joints sink, the stones stand
+(render/pbr.js `pbrPom`). See [world-surface.md](../rendering/world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs).
+
 ## The forest floor
 
 Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's Plant brush;
@@ -339,6 +381,10 @@ Tests: test/crowns.test.js.
   flowers themselves; the shade is the crowns' at the start (a crown burnt away does not move the mushrooms); webs are
   not rebuilt by their spiders after tearing; the scenery seen from afar (render/scenery.js) leaves the ground cover
   out; the great forest's webs and wildflowers have only been checked in node, not seen in the browser.
+- **The land to the horizon** (FEAT-335): its relief is two noises scaled by the world's own, not the world's
+  generator run on past the box (a terrain's areas end at its edge); no trees on it unless the scene plants edge trees
+  (far trees as impostors: WP-CROWNS, A9); no water on it (a lake at the edge is filled in as land); checked in node
+  only, not yet seen in a browser.
 - **Trees close up**: `?treeDetail=0` did not take together with `?project=…` in the one load that tried it.
 - **A tree's height and its foot**: the world raised for its trees within its budget only (a 400 × 400 m world at
   0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.25 m): past that the
