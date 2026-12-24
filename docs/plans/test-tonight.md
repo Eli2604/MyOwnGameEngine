@@ -302,3 +302,17 @@ Tests (node, all pass): carDoors (5), occupants, carSeat, carShape, filmScript, 
 - `?scenario=officeMovie`, the arrival: the van's cab door swings open as the front men get out; the men from the
   back slide the side door back.
 - On foot (`&walk=1`) at a parked car, E: you get in from your eyes with its door swinging open and shut.
+
+## The climbing gym: within the joints' limits, out of the wall, on the floor (WP-CLIMB, FEAT-267)
+
+Tests (node, all pass): climbGymBodies (every route climbed; the gym busy 150 s), climbGym, climb, climbTech, climber,
+overhang, climbAI, rockClimb, frigateClimb, rigTuningMoved, srcLayout.
+
+- `?scenario=climbGym`: watch the climbers on the slab, the vertical and the overhangs up close: no knee bent
+  backwards or sideways, no foot turned past its ankle, elbows and wrists as a person's; the knees turned out a
+  little on the steep walls rather than through the wall; the hips a body's depth off the face.
+- Watch a climber drop off or fall from the slab and the boulders: he lands on the mat in front of the wall, not
+  inside its foot; nobody stands in a wall afterwards.
+- Feet on the floor: the mats, the rope walls' rubber, the café's oak and the street's pavement outside (12 cm
+  high): no one walking with his feet under them. On foot (`&walk=1`) you walk on the mats and the pavement too.
+- Known: now and then a hip turned past its range while a foot moves; the ragdoll lies ~5 cm into a mat.
