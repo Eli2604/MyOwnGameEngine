@@ -8,6 +8,7 @@ import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
+import { fittedHair } from './ictHead.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -466,6 +467,8 @@ export class HairRig {
     m.bind(this.fig.skel, IDENT);
     this.meshes.push(m);
     this.cards = m;
+    // (fitted to his ICT head, if he wears it: fitIct, the next frame)
+    this.ictR = undefined;
     return m;
   }
   /** The worker's job for his shells or cards (null: made here; a live groom, his looks not set). */
@@ -498,6 +501,7 @@ export class HairRig {
   clear() {
     for (const m of this.meshes) m.parent?.remove(m);
     this.meshes = [];
+    this.ictR = undefined;
     this.shells = null;
     this.cards = null;
   }
@@ -523,8 +527,26 @@ export class HairRig {
     return 0;
   }
   /** Each frame: the level of detail, the spring of the wind and his motion, the weather from his head's mask. */
+  /**
+   * (update's) his hair, brows and beard on the head he wears now (FEAT-254): grown on the sculpted head, moved onto his
+   * ICT head's skull when that is shown (ictHead.js fittedHair: his own head's rest shape or the near rung's shared copy),
+   * back on the sculpted head's when not.
+   */
+  fitIct() {
+    const f = this.fig, face = this.faceGeo();
+    const R = f.ictOn ? (f.ictHead && f.ictMesh?.geometry === f.ictHead.geometry ? f.ictHead.rest : f.ictNear) : null;
+    if (R === this.ictR && face === this.ictFace) return;
+    this.ictR = R;
+    this.ictFace = face;
+    for (const m of this.meshes) {
+      const src = (m.userData.src ??= m.geometry);
+      m.geometry = R && face ? fittedHair(src, face, R) : src;
+    }
+    this.lodNow = null;
+  }
   update(dt) {
     if (!this.shells) return;
+    this.fitIct();
     // (capped by his rung of the ladder, render/people.js rungAllows: the strands at the close rung only, shells near, painted past)
     const L = hairLod(Math.min(LIVE.hair ?? 1, this.fig.rungAllows?.hair ?? 3), this.distance(), LIVE.hairNear ?? 3);
     if (!this.lodNow || this.lodNow.mode !== L.mode || this.lodNow.shells !== L.shells) {

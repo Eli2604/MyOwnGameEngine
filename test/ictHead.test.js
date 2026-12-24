@@ -33,7 +33,8 @@ test('the files: the ICT model kept with its MIT licence, its source pinned; the
   assert.ok(entry.files.some((f) => f.name === 'head.bin') && entry.files.some((f) => f.name === 'LICENSE.txt'));
   const index = JSON.parse(readFileSync(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
   assert.ok(index.items.some((it) => it.id === 'anatomy/heads/ict-face'), 'in the library');
-  assert.equal(D.n, 25959);
+  assert.equal(META.n, 25959);
+  assert.ok(D.n > META.n && D.lashCards === D.n - META.n, 'the lash cards grown on it (FEAT-254)');
   assert.equal(D.exprs.length, 55);
   assert.equal(D.identity.K, 32);
   assert.ok(BIN.byteLength < 6.5e6, `${(BIN.byteLength / 1e6).toFixed(2)} MB`);

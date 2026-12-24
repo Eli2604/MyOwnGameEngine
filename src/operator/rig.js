@@ -6646,11 +6646,9 @@ export class OperatorFigure {
     if (lv === 2) this.attachIct(D);
     else {
       // (his own kept a while after the close rung, then freed; meanwhile, or without it, the shared still copy)
-      if (this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep) {
-        this.ictHead.dispose();
-        this.ictHead = null;
-      }
-      if (this.ictHead) this.ictMeshOn(this.ictHead.geometry);
+      // (the shared copy taken before his own is let go: the same rest head, not freed and made again)
+      const expired = this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep;
+      if (this.ictHead && !expired) this.ictMeshOn(this.ictHead.geometry);
       else if (ICT_USE.nearCopy) {
         const key = this.faceKeyNow + '|' + (this.A.person?.[0]?.uuid ?? '');
         if (!this.ictNear || this.ictNearKey !== key) {
@@ -6661,7 +6659,9 @@ export class OperatorFigure {
           this.ictMeshOn(this.ictNear.near);
           this.applyFace(false);
         } else this.ictMeshOn(this.ictNear.near);
+        if (expired) (this.ictHead.dispose(), (this.ictHead = null));
       } else {
+        if (expired) (this.ictHead.dispose(), (this.ictHead = null));
         if (this.ictOn) this.showIct(false);
         return false;
       }

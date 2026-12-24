@@ -90,8 +90,8 @@ const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const TYPES = { u16: Uint16Array, i16: Int16Array, i8: Int8Array, f32: Float32Array };
 const view = (buf, b) => new TYPES[b.type](buf, b.o, b.n);
 
-/** The data from head.json (meta) and head.bin (an ArrayBuffer). */
-export function parseIctHead(meta, buf) {
+/** The data from head.json (meta) and head.bin (an ArrayBuffer); lashes: the lash cards grown on it (ictLashes). */
+export function parseIctHead(meta, buf, { lashes = true } = {}) {
   if (meta?.format !== 'ictHead') throw new Error('not an ictHead');
   const n = meta.n;
   const Q = view(buf, meta.pos.blk), pos = new Float32Array(n * 3);
@@ -102,7 +102,105 @@ export function parseIctHead(meta, buf) {
   });
   const byName = Object.fromEntries(exprs.map((e, i) => [e.name, i]));
   const I = meta.identity;
-  return { meta, n, pos, idx: view(buf, meta.idx.blk), parts: meta.parts, exprs, byName, identity: { K: I.K, d: view(buf, I.d), steps: I.steps }, look: meta.look, sliders: meta.sliders, teeth: meta.teeth, landmarks: meta.landmarks, fit: meta.fit };
+  const D = { meta, n, pos, idx: view(buf, meta.idx.blk), parts: meta.parts.map((p) => ({ ...p })), exprs, byName, identity: { K: I.K, d: view(buf, I.d), steps: I.steps }, look: meta.look, sliders: meta.sliders, teeth: meta.teeth, landmarks: meta.landmarks, fit: meta.fit };
+  return lashes ? ictLashes(D) : D;
+}
+
+/**
+ * The lashes (FEAT-254): the source's lash strips are a painted band along each lid; on them, lash by lash, thin
+ * tapered cards (two-sided, hair: id 19), the upper lid's longer, curling up, the lower's shorter, curling down; their
+ * number, lengths, width, curl and spread human.rig.json's tuning (group lash). Each card's vertices follow the strip's
+ * vertex it grows from: its identity modes and expression deltas (a blink takes the lashes with the lid). Appended to D
+ * (D.n, pos, idx, the modes, the shapes; a part 'lashCards'). → D.
+ */
+export function ictLashes(D, T = LASH) {
+  const n0 = D.n, P = D.pos, add = [], anchor = [], tris = [];
+  const E = [0.031, 0.017, 0.0765];
+  for (const [name, sx] of [['lashL', 1], ['lashR', -1]]) {
+    const part = D.parts.find((p) => p.name === name);
+    if (!part) continue;
+    const cx = sx * E[0], cy = E[1], cz = E[2];
+    const V = [];
+    for (let i = part.s; i < part.s + part.c; i++) {
+      const u = (P[i * 3] - cx) * sx, v = P[i * 3 + 1] - cy;
+      V.push({ i, th: Math.atan2(v, u), d: Math.hypot(P[i * 3] - cx, v, P[i * 3 + 2] - cz) });
+    }
+    for (const [upper, N, len] of [[true, T.upper, T.upperLen], [false, T.lower, T.lowerLen]]) {
+      const set = V.filter((q) => (upper ? q.th > 0.15 : q.th < -0.15));
+      if (!set.length || N < 1) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (const q of set) (lo = Math.min(lo, q.th)), (hi = Math.max(hi, q.th));
+      const bin = ((hi - lo) / N) * 0.75 + 0.02;
+      for (let k = 0; k < N; k++) {
+        const r1 = Math.sin(k * 12.9898 + (upper ? 1 : 7) + sx * 3.1) * 43758.5453, r = r1 - Math.floor(r1);
+        const th = lo + ((k + 0.5 + (r - 0.5) * T.jitter) / N) * (hi - lo);
+        let best = null;
+        for (const q of set) if (Math.abs(q.th - th) < bin && (!best || q.d < best.d)) best = q;
+        // (a gap in the strip there: its nearest vertex round the lid)
+        if (!best) for (const q of set) if (!best || Math.abs(q.th - th) < Math.abs(best.th - th)) best = q;
+        const a = best.i, p0 = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]];
+        // (outward from the eye in the face's plane, tipped forward; curling up (upper) or down along its length)
+        const ox = Math.cos(th) * sx, oy = Math.sin(th), tx = -Math.sin(th) * sx, ty = Math.cos(th);
+        const L = len * (0.55 + 0.45 * Math.sin(Math.PI * ((k + 0.5) / N))) * (1 + (r - 0.5) * T.jitter);
+        const w = T.width * (upper ? 1 : 0.8), S = T.segs, base = n0 + add.length / 3;
+        let x = p0[0], y = p0[1], z = p0[2];
+        for (let j = 0; j <= S; j++) {
+          const t = j / S, ww = w * (1 - t * 0.92) * 0.5;
+          add.push(x - tx * ww, y - ty * ww, z, x + tx * ww, y + ty * ww, z);
+          anchor.push(a, a);
+          if (j === S) break;
+          const c = (upper ? 1 : -1) * T.curl * t, fw = T.forward;
+          let dx = ox * (1 - fw), dy = oy * (1 - fw), dz = fw;
+          // (curled about the lid's tangent: towards up for the upper lid, down for the lower)
+          const dl = Math.hypot(dx, dy, dz);
+          (dx /= dl), (dy /= dl), (dz /= dl);
+          const cc = Math.cos(c), sc = Math.sin(c);
+          const ny = dy * cc + dz * sc, nz = dz * cc - dy * sc;
+          x += (dx * L) / S;
+          y += (ny * L) / S;
+          z += (nz * L) / S;
+        }
+        for (let j = 0; j < S; j++) {
+          const q = base + j * 2;
+          tris.push(q, q + 1, q + 3, q, q + 3, q + 2, q, q + 3, q + 1, q, q + 2, q + 3);
+        }
+      }
+    }
+  }
+  const m = add.length / 3;
+  if (!m) return D;
+  const n = n0 + m;
+  const pos = new Float32Array(n * 3);
+  pos.set(P);
+  pos.set(add, n0 * 3);
+  const idx = new (n > 65535 ? Uint32Array : Uint16Array)(D.idx.length + tris.length);
+  idx.set(D.idx);
+  idx.set(tris, D.idx.length);
+  // (the modes: each card vertex its anchor's)
+  const { K, d } = D.identity, d2 = new d.constructor(K * n * 3);
+  for (let k = 0; k < K; k++) {
+    d2.set(d.subarray(k * n0 * 3, (k + 1) * n0 * 3), k * n * 3);
+    for (let v = 0; v < m; v++) for (let c = 0; c < 3; c++) d2[k * n * 3 + (n0 + v) * 3 + c] = d[k * n0 * 3 + anchor[v] * 3 + c];
+  }
+  // (the shapes: each card vertex the delta of its anchor, where the anchor has one)
+  const exprs = D.exprs.map((e) => {
+    const at = new Map(), nat = new Map();
+    e.idx.forEach((v, j) => at.set(v, j));
+    e.nIdx.forEach((v, j) => nat.set(v, j));
+    const I = [], DD = [];
+    for (let v = 0; v < m; v++) {
+      const j = at.get(anchor[v]);
+      if (j !== undefined) I.push(n0 + v), DD.push(e.d[j * 3], e.d[j * 3 + 1], e.d[j * 3 + 2]);
+    }
+    if (!I.length) return e;
+    const idx2 = new Uint32Array(e.idx.length + I.length), d3 = new Float32Array(e.d.length + DD.length);
+    idx2.set(e.idx);
+    idx2.set(I, e.idx.length);
+    d3.set(e.d);
+    d3.set(DD, e.d.length);
+    return { ...e, idx: idx2, d: d3 };
+  });
+  return { ...D, n, pos, idx, exprs, identity: { ...D.identity, d: d2 }, parts: [...D.parts, { name: 'lashCards', id: 19, ao: 1, s: n0, c: m }], lashCards: m };
 }
 
 let LOADING = null, READY = null;
@@ -418,12 +516,143 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, c
   R.users++;
   return R;
 }
-/** A figure lets go of a rest head; nobody wearing it: freed (its geometries disposed). */
+/** A figure lets go of a rest head; nobody wearing it: freed (its geometries disposed, and the hair fitted to it). */
 export function ictRelease(R) {
   if (!R || --R.users > 0) return;
   RESTS.delete(R.key);
   R.near.dispose();
   R.geometry.dispose();
+  for (const g of R.fitted?.values() ?? []) disposeFitted(g);
+  R.fitted = null;
+}
+
+/* ------------------------------------------------------------------ the hair on it (FEAT-254) */
+
+/**
+ * The skull's radius about the head's middle by direction (figure space): bins of azimuth (nA) and elevation (nE), each
+ * the furthest of P's vertices keep(i) says are the head's skin; -1 where none. → Float32Array nA·nE.
+ */
+export function radialMap(P, keep, C, nA = SKULL.nA, nE = SKULL.nE) {
+  const R = new Float32Array(nA * nE).fill(-1);
+  for (let i = 0; i < P.length / 3; i++) {
+    if (keep && !keep(i)) continue;
+    const x = P[i * 3] - C[0], y = P[i * 3 + 1] - C[1], z = P[i * 3 + 2] - C[2], r = Math.hypot(x, y, z);
+    if (r < 1e-4 || r > SKULL.reach) continue;
+    const b = binOf(x, y, z, r, nA, nE);
+    if (r > R[b]) R[b] = r;
+  }
+  return R;
+}
+function binOf(x, y, z, r, nA, nE) {
+  const a = Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA) % nA;
+  const e = Math.min(nE - 1, Math.floor(((Math.asin(Math.max(-1, Math.min(1, y / r))) / Math.PI) + 0.5) * nE));
+  return e * nA + a;
+}
+/** The lash cards' numbers (human.rig.json tuning, group lash: ictLashes). */
+export const LASH = tuned('human#human', { upper: 64, lower: 28, upperLen: 0.0095, lowerLen: 0.0055, width: 0.0003, segs: 3, curl: 0.9, forward: 0.62, jitter: 0.35 }, { group: 'lash' });
+/** The fit's numbers (human.rig.json tuning, group skull): bins, how far it reaches, how much a step may move, the blur. */
+export const SKULL = tuned('human#human', { nA: 48, nE: 24, reach: 0.3, max: 0.03, blur: 2 }, { group: 'skull' });
+/**
+ * The warp from the sculpted head's skull to the ICT head's (FEAT-254: the hair's shells and cards, his brows and beard,
+ * grown on the sculpted head, moved onto this one): per direction the difference of the two skulls' radii, holes filled
+ * and blurred (SKULL.blur passes), at most SKULL.max. srcP the sculpted face's bind positions, srcKeep its skin
+ * vertices; R a rest head (ictRest). → { C, nA, nE, d }.
+ */
+export function skullWarp(srcP, srcKeep, R, D = ictHeadReady()) {
+  const C = SC.P.H.o, { nA, nE } = SKULL;
+  const ict = new Set(['face', 'headNeck']), ranges = (D?.parts ?? []).filter((p) => ict.has(p.name));
+  const a = radialMap(srcP, srcKeep, C), b = radialMap(R.P0, (i) => ranges.some((p) => i >= p.s && i < p.s + p.c), C);
+  let d = new Float32Array(nA * nE), has = new Uint8Array(nA * nE);
+  for (let i = 0; i < d.length; i++) if (a[i] > 0 && b[i] > 0) (d[i] = Math.max(-SKULL.max, Math.min(SKULL.max, b[i] - a[i]))), (has[i] = 1);
+  // (holes filled from their neighbours, then blurred: a smooth warp, the ears' and nose's own differences spread thin)
+  for (let pass = 0; pass < nA; pass++) {
+    let left = 0;
+    const nd = d.slice(), nh = has.slice();
+    for (let e = 0; e < nE; e++)
+      for (let k = 0; k < nA; k++) {
+        const i = e * nA + k;
+        if (has[i]) continue;
+        let s = 0, n = 0;
+        for (const [de, dk] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const ee = e + de;
+          if (ee < 0 || ee >= nE) continue;
+          const j = ee * nA + ((k + dk + nA) % nA);
+          if (has[j]) (s += d[j]), n++;
+        }
+        if (n) (nd[i] = s / n), (nh[i] = 1);
+        else left++;
+      }
+    d = nd;
+    has = nh;
+    if (!left) break;
+  }
+  for (let pass = 0; pass < SKULL.blur; pass++) {
+    const nd = d.slice();
+    for (let e = 0; e < nE; e++)
+      for (let k = 0; k < nA; k++) {
+        let s = 0, n = 0;
+        for (let de = -1; de <= 1; de++)
+          for (let dk = -1; dk <= 1; dk++) {
+            const ee = e + de;
+            if (ee < 0 || ee >= nE) continue;
+            s += d[ee * nA + ((k + dk + nA) % nA)];
+            n++;
+          }
+        nd[e * nA + k] = s / n;
+      }
+    d = nd;
+  }
+  return { C, nA, nE, d };
+}
+/** Positions (figure space) moved along their direction from the head's middle by the warp's radius difference there (bilinear). → a new Float32Array. */
+export function warpPositions(P, W) {
+  const out = new Float32Array(P.length), { C, nA, nE, d } = W;
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i] - C[0], y = P[i + 1] - C[1], z = P[i + 2] - C[2], r = Math.hypot(x, y, z);
+    let k = 1;
+    if (r > 1e-4) {
+      const fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA - 0.5, fe = Math.max(0, Math.min(nE - 1.001, (Math.asin(Math.max(-1, Math.min(1, y / r))) / Math.PI + 0.5) * nE - 0.5));
+      const a0 = Math.floor(fa), ta = fa - a0, e0 = Math.floor(fe), te = fe - e0;
+      const A0 = (a0 + nA) % nA, A1 = (a0 + 1 + nA) % nA, E1 = Math.min(nE - 1, e0 + 1);
+      const v = (d[e0 * nA + A0] * (1 - ta) + d[e0 * nA + A1] * ta) * (1 - te) + (d[E1 * nA + A0] * (1 - ta) + d[E1 * nA + A1] * ta) * te;
+      k = (r + v) / r;
+    }
+    out[i] = C[0] + x * k;
+    out[i + 1] = C[1] + y * k;
+    out[i + 2] = C[2] + z * k;
+  }
+  return out;
+}
+/**
+ * A hair geometry (hairGroom.js: shells, cards) fitted to a rest head: the same attributes but its positions warped
+ * (skullWarp from the sculpted face it grew on); kept with the rest head (freed with it). src its geometry, face the
+ * sculpted face's geometry it grew on.
+ */
+export function fittedHair(src, face, R) {
+  R.fitted ??= new Map();
+  const had = R.fitted.get(src);
+  if (had) return had;
+  const keep = (() => {
+    const id = face.getAttribute('aId')?.array;
+    return id ? (i) => id[i] < 19.5 || id[i] > 23.5 : null;
+  })();
+  const W = (R.warps ??= new WeakMap()).get(face) ?? skullWarp(face.getAttribute('position').array, keep, R);
+  R.warps.set(face, W);
+  const g = src.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+  for (const [k, v] of Object.entries(src.attributes)) g.setAttribute(k, k === 'position' ? new THREE.BufferAttribute(warpPositions(v.array, W), v.itemSize, v.normalized) : v);
+  g.setIndex(src.index);
+  Object.assign(g.userData, src.userData, { fittedFrom: src });
+  g.boundingSphere = src.boundingSphere?.clone() ?? null;
+  if (src.isInstancedBufferGeometry) g.instanceCount = src.instanceCount;
+  g.setDrawRange(src.drawRange.start, src.drawRange.count);
+  R.fitted.set(src, g);
+  return g;
+}
+/** (ictRelease's) a fitted hair geometry freed: only its own positions (the rest of its attributes are its source's). */
+function disposeFitted(g) {
+  for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+  g.setIndex(null);
+  g.dispose();
 }
 
 /**
