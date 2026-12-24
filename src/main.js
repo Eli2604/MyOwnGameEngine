@@ -2032,6 +2032,8 @@ const walk = new Walkthrough(view, {
   // no firefighter's kit where the place (or the scene) says so (its walkKit 'civilian': the Port city's places)
   // (or none where the place is of a time before it: the arena's knights, audio/ambience.js sceneKit)
   civilian: () => (placeNow()?.walkKit ?? scene.walkKit ?? sceneKit(sim?.world)) === 'civilian',
+  // your loadout where the place (or the scene) gives one (its playerKit: ai/loadout.js fields over the firefighter's, ai/swim.js PLAYER_KIT)
+  playerKit: () => placeNow()?.playerKit ?? scene.playerKit ?? null,
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
     view.voxels.mode = on ? 'thermal' : state.mode;
