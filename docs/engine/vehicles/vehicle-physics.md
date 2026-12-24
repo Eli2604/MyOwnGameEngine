@@ -378,7 +378,8 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   alone, so twins either side split alike and nothing gapes; again as later blows reach further; the glass
   whole, its holes cut from it): ~17.7k triangles after a 40 km/h wall and a rear knock. render/cars.js and
   render/cityLife.js wait for its files; rig/standIn.js reads them.
-- **The luxury SUV** (rig/suvMesh.js `buildSuvMesh`, suv.rig.json `suv`): vehicles/road/luxury-suv, 24.6k
+- **The luxury SUV** (rig/suvMesh.js `buildSuvMesh`, suv.rig.json `suv`; standing, never moved, drawn from it too over its
+  hidden voxels as a shaped car is, FEAT-304: render/cars.js `drawnStanding`): vehicles/road/luxury-suv, 24.6k
   triangles in 47 meshes. Its four doors, bonnet and tailgate are pivots (`parts[id]`, turned by
   `poseSuvParts` from the rig's joints), the bumpers pieces; wheels a spin in a steer, the calliper on the
   steer. The rig gives its paint (tinted from the colour it was made in), its glass (its own per car, on the

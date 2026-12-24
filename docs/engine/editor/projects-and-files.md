@@ -299,6 +299,13 @@ with the camera framing the whole object (its bounds' sphere in the narrower vie
 `editor/objectThumb.js` on `editor/focusFrame.js` `frameSphere`). The entry names it (`thumbFile`) and the rev it
 shows (`thumbRev`); the index lists it (`thumb`). The numbers: `src/files/rules/objectThumbs.json`.
 
+An object composed of others is pictured composed (FEAT-303, `editor/objectThumb.js` `composedParts`, `pictureCtx`):
+a city building's file is its ground slab, its facades, windows, doors and roof pieces of `buildings/city/parts` laid by
+its layout, so its picture lays each piece's model in (placed by its middle, as `models/buildingFile.js` `assembled`)
+for the whole building (every storey, roofed, from outside). An object made by its design with no model file (a water
+prop's layout with parameters) is built from its layout's shapes (`designedModel`). The heads, teeth, tongues, outfits
+and the figure made by their design are not built by the picture page yet (the dialog draws what it can live).
+
 - **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens
   `tools/objectThumbs.html` in a headless Edge (its own profile under %TEMP%, closed and removed at the end) and
   pictures every object lacking one, or whose picture shows an older rev (or, with no rev noted, is older than its

@@ -12,6 +12,7 @@ import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
+import { gripSpec, shaftGrip } from './heldItems.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -315,7 +316,10 @@ function fromFile(id, make) {
   const M = objectModel(id);
   if (M) return make(M) ?? new THREE.Group();
   const g = new THREE.Group();
+  // (still coming: the figure that wears it is drawn whole as his stand-in till it is in, operator/dressing.js, FEAT-313)
+  g.userData.kitLoading = true;
   const fill = (M) => {
+    g.userData.kitLoading = false;
     const inner = M ? make(M) : null;
     if (!inner) return;
     const cs = g.userData.kitShadow ?? true;
@@ -326,7 +330,7 @@ function fromFile(id, make) {
   };
   wantObjectFile(id)
     .then(() => fill(objectModel(id)))
-    .catch((e) => console.warn('kit file', id, e?.message ?? e));
+    .catch((e) => ((g.userData.kitLoading = false), console.warn('kit file', id, e?.message ?? e)));
   return g;
 }
 
@@ -1281,11 +1285,20 @@ export function wearKitGear(fig, kit) {
     if (!m) continue;
     if (t.at === 'hand' && !handUsed) {
       handUsed = true;
-      const T = gripFrame(fig, 'L');
-      m.position.copy(T.p);
-      m.quaternion.copy(T.q);
-      // (held by its handle: the tool hangs down its length from the fist, a torch's flame up)
-      if (t.id !== 'torch' && t.id !== 'lantern') m.rotateZ(Math.PI);
+      const S = gripSpec(t.id);
+      if (S) {
+        // (held by its grip, its rig file's (tools.rig.json: the pickaxe near the haft's end, the head up; the torch under
+        // its head, the flame up), each frame where he stands, marches or works: operator/heldItems.js gripShafts, FEAT-313)
+        const F = shaftGrip(fig, 'L', S.across);
+        m.quaternion.copy(F.q);
+        m.position.copy(F.p).addScaledVector(V(0, 1, 0).applyQuaternion(F.q), -S.main);
+      } else {
+        const T = gripFrame(fig, 'L');
+        m.position.copy(T.p);
+        m.quaternion.copy(T.q);
+        // (held by its handle: the tool hangs down its length from the fist, a lantern's light up)
+        if (t.id !== 'lantern') m.rotateZ(Math.PI);
+      }
       fig.bones.handL?.add(m);
       K.parts.push(m);
       K.silhouette.push(m);

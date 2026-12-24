@@ -668,6 +668,7 @@ export class ClothRig {
     this.clear();
     this.key = key;
     this.cloth = C;
+    this.waitDrape = false;
     if (!C) {
       this.bareOff();
       return this;
@@ -682,8 +683,10 @@ export class ClothRig {
     });
     if (!V) {
       this.bareOff();
+      this.waitDrape = true;
       return this;
     }
+    this.waitDrape = false;
     this.kit = armour ? Math.max(0, kitCap(gs) - 0.008) : 0;
     gs.forEach((g, i) => {
       const D = V.D[i];
@@ -815,6 +818,15 @@ export class ClothRig {
     if (!C) return U.uSkinCover2.value.set(0, 0, 0, 0);
     U.uSkinCover.value.set(C.legs[0], C.legs[1], C.arms[0], C.arms[1]);
     U.uSkinCover2.value.set(C.trunk[0], C.trunk[1], C.feet, 1);
+  }
+  /**
+   * Whether his garments are still coming (FEAT-313: shown only once dressed, render/enemies.js through
+   * operator/dressing.js): their drapes in a worker, or his bare body under them being made (his old painted clothes
+   * meanwhile, then the garments: piece by piece in view).
+   */
+  get dressing() {
+    if (!this.on) return false;
+    return !!this.waitDrape || (this.items.length > 0 && !this.bare && !ANAT && !!ANAT_P);
   }
   /** Whether he is drawn bare under his garments now. */
   get bare() {

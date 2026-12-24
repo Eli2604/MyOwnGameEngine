@@ -10,6 +10,7 @@ import { wildDogStep, petDogStep, wake } from './animalLife.js';
 import { heelSpot } from './companions.js';
 import { BREEDS } from '../models/dog.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -45,8 +46,14 @@ import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
  *    first of them, the point man of their file; the next one if he is down).
  * w.dogs: [{ p, yaw, mode, state, skills, side, unit, speed, gait, anim, … }].
  */
-export const GAITS = { walk: 1.4, trot: 3.6, gallop: 9 };
-export const gaitOf = (v) => (v < 0.15 ? 'stand' : v < 2.2 ? 'walk' : v < 5.5 ? 'trot' : 'gallop');
+/**
+ * Its ground speeds (m/s) by gait: the dog's rig file's (animals.rig.json dog, speed.*; live), each within the band its
+ * legs show that gait in (walkFrom, trotFrom, gallopFrom there: render/dogs.js), so its legs match the ground it covers
+ * (FEAT-305).
+ */
+export const GAITS = tuned('animals#dog', { walk: 1.4, trot: 3.6, gallop: 9 }, { group: 'speed' });
+const BANDS = tuned('animals#dog', { walkFrom: 0.15, trotFrom: 2.2, gallopFrom: 5.5 });
+export const gaitOf = (v) => (v < BANDS.walkFrom ? 'stand' : v < BANDS.trotFrom ? 'walk' : v < BANDS.gallopFrom ? 'trot' : 'gallop');
 const SCENT_EVERY = 0.6, SCENT_LIFE = 1800, NOSE = 2.2;
 /**
  * The ground a scent lies on: how fast it fades there (× the plain rate: SCENT_LIFE / fade is how
