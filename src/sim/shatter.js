@@ -1,4 +1,5 @@
 import { MATERIALS } from './materials.js';
+import S from '../files/rules/shatter.json' with { type: 'json' };
 
 /**
  * A blast's block broken into bits (FEAT-242 9).
@@ -12,14 +13,17 @@ import { MATERIALS } from './materials.js';
  *
  *   shattersAt(w, i)          does voxel i break into bits when a blast throws it?
  *   shatterVoxel(sim, i, v)   take it out of the grid as its bits, at velocity v (m/s)
+ *
+ * Its numbers (the voxel size from which blocks break, the bits per block, their sizes and spread):
+ * src/files/rules/shatter.json (FEAT-268 (9)).
  */
 export const SHATTER = {
-  above: 0.15, // m of voxel: finer than this a voxel is a fragment already
-  bits: 7, // bits a block breaks into
-  size: [0.12, 0.32], // a bit's size, × h (smallest, largest)
-  spread: 2.5, // m/s of scatter each bit adds to the block's velocity
-  slow: [0.6, 1.2], // × the block's speed (the bits do not all leave alike)
-  maxDebris: 2400, // pieces in the air at most: past it a block goes as fewer bits
+  above: S.above, // m of voxel: finer than this a voxel is a fragment already
+  bits: S.bits, // bits a block breaks into
+  size: S.size, // a bit's size, × h (smallest, largest)
+  spread: S.spread, // m/s of scatter each bit adds to the block's velocity
+  slow: S.slow, // × the block's speed (the bits do not all leave alike)
+  maxDebris: S.maxDebris, // pieces in the air at most: past it a block goes as fewer bits
 };
 
 /** Does voxel i break into bits when a blast throws it (coarse voxels, not a mesh's piece)? */
