@@ -87,6 +87,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
+import { clearHeld } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
@@ -7635,6 +7636,8 @@ export class OperatorFigure {
     if (this.pipe) pipeStep(this, dt, this.pipeBack);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
+    // (what he holds kept clear of his shield and his own body, over the kit's pose: operator/heldItems.js, FEAT-271)
+    if (this.kitClear) clearHeld(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
     this.updateFace(dt);

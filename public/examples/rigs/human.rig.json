@@ -68,6 +68,11 @@
     "mass": 80,
     "material": "flesh",
     "root": "pelvis",
+    "wrists": {
+     "note": "How far a hand bends from the forearm's line (swing: flexion, extension and the sideways bend together) and turns about it (twist, with the forearm's pronation), rad: what he holds is kept within them (operator/heldItems.js, FEAT-271)",
+     "swing": 1.2,
+     "twist": 1.75
+    },
     "parts": {
      "pelvis": {
       "bone": "hips",
