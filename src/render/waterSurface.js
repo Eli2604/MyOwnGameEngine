@@ -331,15 +331,18 @@ export function smoothWaterColumns(cols, nx, r) {
  * stand a voxel higher or lie under the coping), so its surface is not drawn column by column but
  * as one round sheet at its level, inside its ring. Each: { c: [x, z], r (the water's radius),
  * out (the ring's outer radius: the columns within it are the basin's), level (its surface, m),
- * depth (m), floor (its bed's colour) }. The level: the top of the water voxels most of its
- * columns end at (not one standing higher), never over its brim (the ground round it).
+ * depth (m), floor (its bed's colour), tilt? ([dy/dx, dy/dz]: in a gravity zone its surface lies across the pull,
+ * sim/zoneModelled.js; brim: how far its stone stands over the water, the most it climbs) }. The level: the top of the
+ * water voxels most of its columns end at (not one standing higher), never over its brim (the ground round it).
+ * A garden fountain's basin (models/waterJet.js, w.waterJets' basin) is one too (FEAT-261: its disc of water voxels was
+ * drawn column by column, a stair-stepped edge).
  */
 export function basinsOf(w) {
   const out = [];
   const { nx, nz, ny, h, mat } = w;
   const water = MAT.water;
-  for (const F of w.fountains ?? []) {
-    const P = F.pond;
+  const ponds = [...(w.fountains ?? []).map((F) => F.pond), ...(w.waterJets ?? []).map((J) => (J.basin?.depth ? { ...J.basin, tilt: J.tilt } : null))];
+  for (const P of ponds) {
     if (!P) continue;
     const tops = new Map();
     let floor = null, n = 0;
@@ -364,7 +367,7 @@ export function basinsOf(w) {
     let top = -1, most = 0;
     for (const [y, k] of tops) if (k > most || (k === most && y < top)) (top = y), (most = k);
     const level = Math.max(P.c[1] - P.depth + 0.05, Math.min((top + 1) * h + 0.004, P.c[1] + 0.006));
-    out.push({ c: [P.c[0], P.c[2]], r: P.r, out: P.r + (P.lining ?? 0.45) + h, level, depth: Math.max(0.05, Math.min(P.depth, level - (P.c[1] - P.depth))), floor: floor.map((v) => v * 0.9) });
+    out.push({ c: [P.c[0], P.c[2]], r: P.r, out: P.r + (P.lining ?? 0.45) + h, level, depth: Math.max(0.05, Math.min(P.depth, level - (P.c[1] - P.depth))), floor: floor.map((v) => v * 0.9), tilt: P.tilt ?? null, brim: P.brim ?? 0 });
   }
   return out;
 }
@@ -374,15 +377,19 @@ export const basinAt = (basins, x, z, y) => basins.find((B) => Math.hypot(x - B.
 
 /**
  * A basin's surface: a round sheet at its level, n sides (a fan round its middle, rings in between
- * so the ripples' light has vertices to lie on). Returns { pos: [x, y, z, ...], idx }.
+ * so the ripples' light has vertices to lie on); tilted (B.tilt) it is the plane across the pull through its middle,
+ * held between its bed and its brim. Returns { pos: [x, y, z, ...], idx }.
  */
 export function basinSheet(B, n = 40, rings = 3) {
+  const t = B.tilt;
+  const yAt = t ? (dx, dz) => B.level + Math.max(-(B.depth - 0.02), Math.min(B.brim ?? 0, t[0] * dx + t[1] * dz)) : () => B.level;
   const pos = [B.c[0], B.level, B.c[1]];
   const idx = [];
   for (let r = 1; r <= rings; r++)
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2;
-      pos.push(B.c[0] + (Math.sin(a) * B.r * r) / rings, B.level, B.c[1] + (Math.cos(a) * B.r * r) / rings);
+      const dx = (Math.sin(a) * B.r * r) / rings, dz = (Math.cos(a) * B.r * r) / rings;
+      pos.push(B.c[0] + dx, yAt(dx, dz), B.c[1] + dz);
     }
   for (let k = 0; k < n; k++) idx.push(0, 1 + k, 1 + ((k + 1) % n));
   for (let r = 1; r < rings; r++)
@@ -525,9 +532,9 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     this.t = 0;
     const s = waterSettings(weather ?? {});
     const vort = (w.stirrers ?? []).filter((q) => q.kind === 'vortex');
-    // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea)
+    // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea; a fountain basin's tilt in a gravity zone as it eases)
     const sl = drownedBySea(w, 0);
-    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20)].join('|');
+    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20), (w.waterJets ?? []).map((J) => (J.tilt ? Math.round(J.tilt[0] * 40) + ',' + Math.round(J.tilt[1] * 40) : '')).join(';')].join('|');
     if (key === this.key) return;
     this.key = key;
     this.build(s, vort);
