@@ -169,11 +169,11 @@ export function writeIndexThumbs(root, done) {
 /** The items cut into batches of n. */
 export const batches = (L, n) => Array.from({ length: Math.ceil(L.length / n) }, (_, k) => L.slice(k * n, k * n + n));
 
-/* ------------------------------------------------------------------ the browser (not in the tests) */
+/* ------------------------------------------------------------------ the browser (not in the tests; scripts/lookBench.mjs uses these too) */
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function freePort() {
+export function freePort() {
   return new Promise((res, rej) => {
     const s = net.createServer();
     s.once('error', rej);
@@ -204,10 +204,10 @@ export function findBrowser(given = null) {
 /** The browser's flags (headless, a profile of its own, software WebGL). */
 export const browserArgs = (profile, port) => ['--headless=new', '--inprivate', '--no-first-run', '--disable-sync', '--disable-extensions', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--enable-unsafe-swiftshader', '--use-angle=swiftshader', 'about:blank'];
 
-async function startBrowser(exe) {
+export async function startBrowser(exe, args = browserArgs) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-edge-moge-thumbs-'));
   const port = await freePort();
-  const child = spawn(exe, browserArgs(profile, port), { stdio: 'ignore', detached: false });
+  const child = spawn(exe, args(profile, port), { stdio: 'ignore', detached: false });
   const base = `http://127.0.0.1:${port}`;
   for (let k = 0; k < 60; k++) {
     try {
@@ -259,7 +259,7 @@ async function startBrowser(exe) {
 }
 
 /** A page of the browser over the DevTools protocol: { navigate(url), evaluate(expr, timeoutMs), close() }. */
-async function openTab(base, log) {
+export async function openTab(base, log) {
   const tab = await (await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((r, no) => ((ws.onopen = r), (ws.onerror = no)));
@@ -283,10 +283,10 @@ async function openTab(base, log) {
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text);
     return r.result?.result?.value;
   };
-  return { navigate: (url) => send('Page.navigate', { url }), evaluate, close: () => ws.close() };
+  return { navigate: (url) => send('Page.navigate', { url }), evaluate, send, close: () => ws.close() };
 }
 
-async function startServer(port) {
+export async function startServer(port) {
   const { createServer } = await import('vite');
   const server = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), server: { host: '127.0.0.1', port, strictPort: true }, logLevel: 'warn', clearScreen: false });
   await server.listen();

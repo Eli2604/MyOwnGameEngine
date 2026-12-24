@@ -1,0 +1,112 @@
+/**
+ * The look bench in the page (AAA roadmap A0; docs/engine/rendering/look-bench.md): a link's ?bench=<shot>&tier=<tier>
+ * (render/lookBench.js parseBench) applied once its scene has settled, then held still for the shooting script
+ * (scripts/lookBench.mjs), which waits for window.lookBench.ready and shoots window.lookBench.rect.
+ *
+ *  - a scene's shot: the weather merged into the place's own, the sky's clock fixed at the shot's time, the camera
+ *    and its target in the place's frame, the field of view; the world held (state.running false);
+ *  - a Rig close-up: the HDRI studio (the rules' `studio`: a Poly Haven HDRI, CC0, assets/hdri/) as the stage's
+ *    environment, the example agent on the Rig's stage framed by the Rig's shot (editor.benchFigure), the field of view.
+ *
+ *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor })
+ *
+ * window.lookBench: { shot, tier, ready, error, rect: { x, y, width, height } (CSS px of the canvas), camera, target, fov }.
+ */
+import * as THREE from 'three';
+import { editorStage } from '../render/stage.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const frames = (n) => new Promise((r) => {
+  let k = 0;
+  const f = () => (++k >= n ? r() : requestAnimationFrame(f));
+  requestAnimationFrame(f);
+});
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
+/** The HDRI studio's environment (prefiltered), made once. */
+let hdriEnv = null;
+async function hdriStudio(studio) {
+  if (hdriEnv) return hdriEnv;
+  const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js');
+  const url = new URL(`../../${studio.hdri}`, import.meta.url).href;
+  const tex = await new HDRLoader().loadAsync(url);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const S = editorStage();
+  const pm = new THREE.PMREMGenerator(S.renderer);
+  const rt = pm.fromEquirectangular(tex);
+  pm.dispose();
+  tex.dispose();
+  return (hdriEnv = rt.texture);
+}
+
+/** Wait until ok() or the timeout (s): → true if it came. */
+async function until(ok, timeoutSec, every = 250) {
+  const t0 = performance.now();
+  for (;;) {
+    let v = false;
+    try {
+      v = !!ok();
+    } catch {
+      v = false;
+    }
+    if (v) return true;
+    if ((performance.now() - t0) / 1000 > timeoutSec) return false;
+    await sleep(every);
+  }
+}
+
+export async function runBench(B, ctx) {
+  if (!B) return null;
+  const out = (globalThis.window.lookBench = { shot: B.id ?? null, tier: B.tier ?? null, ready: false, error: B.error ?? null });
+  if (B.error) {
+    console.warn('look bench:', B.error);
+    return out;
+  }
+  const S = B.settle;
+  try {
+    let canvas, camera;
+    if (B.kind === 'rig') {
+      const ed = ctx.editor;
+      if (!(await until(() => ed.mode === 'rig' && ed.stages?.rig?.renderer, S.timeoutSec))) throw new Error('the Rig did not open');
+      editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
+      await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, ...(B.distance ? { distance: B.distance } : {}) });
+      const st = ed.stages.rig;
+      camera = st.camera;
+      if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
+      canvas = st.renderer.domElement;
+      await frames(S.frames);
+      await sleep(S.rigMs);
+    } else {
+      const { view, state } = ctx;
+      if (!(await until(() => !ctx.busy() && ctx.sceneName() !== 'Opening…' && ctx.sceneReady().ready, S.timeoutSec))) throw new Error(`the scene did not settle in ${S.timeoutSec} s`);
+      const W = ctx.settingsNow();
+      Object.assign(W, B.weather, { vary: 'fixed', clock: 'fixed' }, B.time != null ? { time: B.time } : {});
+      ctx.syncWeather();
+      camera = view.camera;
+      const root = view.root;
+      const at = (p) => (root ? root.localToWorld(new THREE.Vector3(...p)) : new THREE.Vector3(...p));
+      if (B.target) view.controls.target.copy(at(B.target));
+      if (B.camera) camera.position.copy(at(B.camera));
+      if (B.fov) camera.fov = B.fov;
+      camera.updateProjectionMatrix();
+      view.controls.update();
+      // (everything where it is: the world's step held, the frame still drawn)
+      state.running = false;
+      canvas = view.renderer.domElement;
+      await frames(S.frames);
+      await sleep(S.ms);
+    }
+    const r = canvas.getBoundingClientRect();
+    Object.assign(out, {
+      rect: { x: r.left, y: r.top, width: r.width, height: r.height },
+      camera: camera.position.toArray().map(r3),
+      fov: camera.fov,
+      ready: true,
+    });
+    document.body.dataset.bench = 'ready';
+  } catch (e) {
+    out.error = e?.message ?? String(e);
+    console.warn('look bench:', out.error);
+  }
+  return out;
+}

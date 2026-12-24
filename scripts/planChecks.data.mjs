@@ -40,6 +40,24 @@
 export const SERVER = 'http://localhost:5174';
 
 export const CHECKS = {
+  'FEAT-329': [
+    { wp: 'WP-BENCH', title: 'A look bench shot: the pasture at a fixed camera', link: '/?bench=pasture&tier=high',
+      steps: ['Wait for the loading screen to go and the scene to settle (up to a few minutes on a cold cache).',
+        'The view alone (no panels), from the pasture\'s east corner over the grass to the animals, the sun of 09:30, no rain or fog; nothing moves.',
+        'In the console: `lookBench` shows `ready: true`, the shot, the tier and the camera [90, 4.5, 78].',
+        'Reload with `&tier=low`: the same frame at the low tier.'],
+      answer: 'Does the shot open at the fixed camera, held still, and does lookBench say ready? Is the frame a good one to judge the grass and crowns by?', state: 'waiting' },
+    { wp: 'WP-BENCH', title: 'A Rig close-up in the HDRI studio', link: '/?bench=rig-face&tier=high&mode=rig&nopanel=1&t=0',
+      steps: ['The Rig opens on Lena (added to the agents if she was not there), framed on her face, turned a little to the side.',
+        'She is lit by the studio HDRI (soft light from large softboxes, neutral), not the sky\'s blue light; the grey backdrop as before.',
+        'Then `?bench=rig-hands&tier=high&mode=rig&nopanel=1&t=0` and `?bench=rig-garment&tier=high&mode=rig&nopanel=1&t=0`.'],
+      answer: 'Are the face, the hands and the garment framed well, and does the HDRI light read as a photo studio?', state: 'waiting' },
+    { wp: 'WP-BENCH', title: 'The comparison page', link: '/tools/lookBench.html',
+      steps: ['First a run: `node scripts/lookBench.mjs --label baseline --only pasture,rig-face --tiers high,low` (the lead; the dev server running, or the script starts one).',
+        'Then a second run with another label (e.g. after a change).',
+        'The page: Before and After pick two runs; a row per shot and tier, the two pictures side by side; the Shots and Tier filters; a picture opens full size.'],
+      answer: 'Do the two runs show side by side, the right shot and tier on each row?', state: 'waiting' },
+  ],
   // ---- the 2026-12-23 round's checks (FEAT-215 … FEAT-218, FEAT-231)
   'FEAT-231': [
     { wp: null, title: 'Every scene says ready on the GPU', link: '/?scenario=fantasy',

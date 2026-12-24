@@ -134,6 +134,18 @@ class EditorStage {
     return (this.env = rt.texture);
   }
 
+  /**
+   * The studio's environment replaced by another (the look bench's HDRI studio: ui/lookBench.js, AAA A0; a prefiltered
+   * texture), or the sky's again (null). intensity: its strength; lights: the key, the fill and the rim scaled by it.
+   */
+  useEnvironment(tex, { intensity = STUDIO.env, lights = 1 } = {}) {
+    this.envOverride = tex ? { tex, intensity } : null;
+    const k = tex ? lights : 1;
+    this.key.intensity = STUDIO.key.intensity * k;
+    this.fill.intensity = STUDIO.fill.intensity * k;
+    this.rim.intensity = STUDIO.rim.intensity * k;
+  }
+
   /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir }. */
   view(opts = {}) {
     const v = new StageView(this, opts);
@@ -147,8 +159,8 @@ class EditorStage {
     // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
     this.studio.visible = true;
     if (v.env !== false) {
-      scene.environment = this.environment();
-      scene.environmentIntensity = STUDIO.env;
+      scene.environment = this.envOverride?.tex ?? this.environment();
+      scene.environmentIntensity = this.envOverride?.intensity ?? STUDIO.env;
     }
     const sh = v.shadow ?? {};
     const at = typeof sh.at === 'function' ? sh.at() : sh.at;

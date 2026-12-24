@@ -115,6 +115,9 @@ async function maps(src) {
   return { m, size: 2, url: `https://ambientcg.com/view?id=${id}`, author: 'ambientCG (Lennart Demes)' };
 }
 
+// the licence check (AAA A0, decision D3: CC0 only): every set from a CC0-only source, Poly Haven (ph:) or ambientCG
+// (acg:), before anything is fetched; the manifest notes it and assets/CREDITS.md lists it (node scripts/credits.mjs)
+for (const [layer, set] of Object.entries(SETS)) if (!/^(ph|acg):[\w-]+$/.test(set.src)) throw new Error(`${layer}: ${set.src} is not a CC0 source (ph: Poly Haven, acg: ambientCG)`);
 const want = process.argv.slice(2);
 const manPath = resolve(out, 'manifest.json');
 const manifest = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')) : {};

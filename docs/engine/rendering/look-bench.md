@@ -1,0 +1,95 @@
+# The look bench: fixed shots at every tier, before and after
+
+The AAA roadmap's step A0 ([the AAA plan, section 4](../../plans/history/AAA-plan.md#4-the-roadmap)): the same
+pictures taken before and after each roadmap step, at every [quality tier](quality-tiers.md), so a step's gain (or
+loss) shows side by side. src/files/rules/lookBench.json (the shots), src/render/lookBench.js (a link read into a
+shot), src/ui/lookBench.js (the shot set up in the page), scripts/lookBench.mjs (the shooting),
+tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-credits).
+
+## The shots
+
+| shot | what | camera → target (m), fov | time |
+|---|---|---|---|
+| `teaser-land` | the teaser's opening: the land (`?project=rescueTeam`) | 54, 20, 64 → 28, 1.5, 27; 42° | 17:12 |
+| `teaser-house` | the teaser's farmhouse | 37, 5.5, 47 → 26, 2.6, 30; 40° | 17:12 |
+| `teaser-team` | the team at the house (07-team-at-the-house) | 31, 3.2, 52 → 26, 1.9, 44; 40° | 17:12 |
+| `teaser-yard` | the movie's Cam 1, the yard (32 mm) | 33, 2.2, 47 → 26.5, 1.8, 37; 41.1° | 17:12 |
+| `teaser-door` | the movie's Cam 2, the door (45 mm) | 29.6, 1.6, 38.2 → 26.8, 1.9, 33.4; 29.9° | 17:12 |
+| `teaser-hall` | the movie's Cam 3, the hall (28 mm) | 27.6, 1.6, 36.2 → 25.4, 2.6, 31.4; 46.4° | 17:12 |
+| `rig-face` | Lena's face in the Rig (04-groom-01-face) | the Rig's `face` framing, turned 25°; 36° | — |
+| `rig-hands` | her hands | the Rig's `hands` framing; 36° | — |
+| `rig-garment` | her jacket and shirt, chest up (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |
+| `pasture` | grass, crowns and animals in the morning (`?scenario=pasture`) | 90, 4.5, 78 → 52, 1.2, 50; 50° | 09:30 |
+| `city-street` | the port city's avenue east, office blocks on its south side (`?scenario=city`) | 88, 2.8, 147 → 150, 6, 146; 50° | 11:00 |
+| `coast` | the sea stack and the breakwater (`?scenario=seaSpray`) | 62, 16, 18 → 46, 10, 54; 50° | 16:30 |
+
+Each is shot at every tier (ultra, high, medium, low, lowest): 60 pictures a run, 1280 × 720. A scene's camera and
+target are in its place's frame (as a scene file's `view`); a Rig close-up is framed from the figure's bones as the
+assistant's `showAgent` frames it (editor/assistantStudio.js frameShot), so it follows the body. A shot's `weather` is
+merged into the place's own (no rain or fog, a set wind and cloud), the sky's clock is fixed at its time, and the world
+is held still once it is set up. The teaser's cameras are scripts/mcp-showcase-stages.mjs's (`setCamera`, `addShot`).
+
+## A shot from a link
+
+`index.html?bench=<shot>&tier=<tier>` opens one shot. The shot's own page parameters are filled in where the link
+leaves them out (render/lookBench.js `pageQuery`): its project or scenario, `mode=rig` for a close-up, `quality` held at
+the tier, `time` and `clock=fixed`, `shot=1` (the 3D view alone). Once the scene has settled (`fire.sceneReady()`, the
+loading screen gone, a project's file opened) ui/lookBench.js puts the weather, the time and the camera where the shot
+says, stops the world's step, waits `settle.frames` frames and `settle.ms` (a close-up `settle.rigMs`), and sets
+`window.lookBench = { shot, tier, ready: true, rect, camera, fov }` (`rect`: the canvas on the page, the part the script
+keeps). An unknown shot or tier sets `window.lookBench.error`.
+
+The script opens the full link (`benchUrl`), e.g.
+`/index.html?scenario=pasture&time=09%3A30&clock=fixed&shot=1&quality=high&bench=pasture&tier=high` or
+`/index.html?mode=rig&nopanel=1&t=0&quality=medium&bench=rig-hands&tier=medium` (the Rig's panel hidden, its clock held).
+
+### The HDRI studio for the Rig
+
+The close-ups are lit by a Poly Haven HDRI (CC0): `studio_small_09` (Sergej Majboroda), 1k Radiance .hdr in
+assets/hdri/ with its LICENSE and manifest.json. ui/lookBench.js loads it (three's HDRLoader), prefilters it (PMREM)
+and gives it to the editor's stage as its environment (render/stage.js `useEnvironment(tex, { intensity, lights })`;
+the studio's key, fill and rim scaled by `studio.lights`, 0.35); `useEnvironment(null)` gives the sky's back. The
+backdrop stays the Rig's grey gradient. A close-up's example agent (Lena, public/examples/agents/) is added to the
+agents' library when it is not there (editor.js `benchFigure`).
+
+## Shooting a run
+
+```
+node scripts/lookBench.mjs --label before-A3
+node scripts/lookBench.mjs --label after-A3 --url http://localhost:5173 --gpu
+```
+
+Options: `--only teaser-land,rig-face`, `--group teaser|rig|outdoor`, `--tiers high,low`, `--url` (a dev server
+already running; else Vite is started on a free port), `--browser` (Edge or Chrome), `--gpu` (the machine's GPU; else
+software WebGL as the object pictures), `--out bench`, `--date`. `--dry` prints the links it would open and the files it
+would write, nothing opened; `--help`. The browser is started and closed as scripts/objectThumbs.mjs does (its
+helpers). A shot that does not settle in `settle.timeoutSec` is skipped and listed.
+
+A run is `bench/<date>-<label>/<shot>-<tier>.png` with its `run.json` (the label, the date, the commit, each picture's
+camera and fov, the failures); `bench/index.json` lists the runs. The pictures are kept out of git (.gitignore: `bench/*`
+but its index).
+
+## Comparing two runs
+
+`/tools/lookBench.html` (on the dev server): two runs side by side (*Before*, *After*: the two latest by default), a row
+per shot and tier, filtered by group and tier; `?a=<run>&b=<run>&group=rig&tier=high` picks them. A picture opens full
+size on a click.
+
+## The credits
+
+[assets/CREDITS.md](../../../assets/CREDITS.md): a plain list of every CC0 or permissive source in the repo (decision
+D3: CC0 assets; D2: permissive code with its licence file; no credits screen), written by `node scripts/credits.mjs`
+from what is there when it runs: every licence file under assets/, public/, src/ and tools/; the manifest beside one
+(the texture sets, the HDRIs: source, author, licence); the library objects whose entry says their licence (the Poly
+Haven scans, the ICT head); assets/credits.also.json (data built into the code: the Yale Bright Star Catalogue).
+`--check` says whether it is up to date. scripts/fetch-textures.mjs refuses a set whose source is not Poly Haven or
+ambientCG (both CC0 only) before fetching anything.
+
+## Tests
+
+test/lookBench.test.js: the shot list's shape (its tiers the quality levels, every shot's camera, fov, time and weather
+keys, the face, hands and garment framings, three outdoor scenes), every shot's project, scene or figure there and the
+framings the Rig's, the HDRI and its licence, a link into the camera, the time, the weather and the tier, the page's
+parameters filled in, every `benchUrl` read back, the script's arguments, plan, index and dry run, the comparison's
+rows. test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
+permissive.

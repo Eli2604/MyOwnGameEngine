@@ -13,6 +13,9 @@ piece is in its PLAN3 phase, linked from the file.
   range's tree lines, the water fixes.
 - [lighting-and-frame.md](lighting-and-frame.md): sky light, the sun's shadow, the post chain, a fire's light, a steady
   image under a moving camera, three.js r187.
+- [look-bench.md](look-bench.md): the look bench (AAA A0): fixed shots of the teaser, the Rig's close-ups (an HDRI
+  studio) and three outdoor scenes at every tier, shot before and after each roadmap step, compared side by side; the
+  credits (assets/CREDITS.md).
 - [quality-tiers.md](quality-tiers.md): the tiers and their keys, one quality table (`TIER_SECTIONS`), what medium and
   below leave out, the auto governor.
 - [renderer-core.md](renderer-core.md): the renderers' lifecycle, the light rig, chained shader patches, shader compiles
