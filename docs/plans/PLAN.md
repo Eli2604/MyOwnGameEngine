@@ -97,6 +97,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **44 · WP-WHEEL · The water wheels as models** ([FEAT-324](#feat-324); P0 · S): the undershot and overshot wheels drawn as their models turning with the sim, their voxels hidden. **Started 2026-12-24.** **Done on its branch** (2026-12-24): both wheels and the mill's drawn from their numbers and the entry's wheel block, turning with the sim.
 - **45 · WP-UCHECK · User checks in the plan** ([FEAT-327](#feat-327); P0 · M): each item's browser check with the item (link, what to look at, what to answer, its state); PLAN.md lists the waiting ones in order; test-tonight.md moved in and retired. **Started 2026-12-24.**
 - **46 · WP-COAT2 · Ivy and boulders brushed on part of an object** ([FEAT-326](#feat-326); P0 · M): the coating only where the brush passes, on any object, in Objects and in Edit world. **Started 2026-12-24.**
+- **47 · WP-WSRC · The water works' sources visible and editable** ([FEAT-325](#feat-325); P1 · M): the pond fed by a visible feed, the races as terrain water paths, hoses, pipes and pumps findable in the editor. **Started 2026-12-24.**
 
 ## How a round runs
 
