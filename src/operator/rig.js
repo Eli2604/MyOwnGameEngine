@@ -68,6 +68,7 @@ import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToF
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep } from './bowRig.js';
+import { crossbowStep } from './crossbowRig.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
@@ -6638,6 +6639,15 @@ export class OperatorFigure {
   }
 
   /**
+   * A shot off the string he holds, now (the sim's ai/soldier.js m.loosedAt, by render/enemies.js): a crossbow's string
+   * snaps forward, its bolt gone, and it is spanned and loaded again by its rig file's times (operator/crossbowRig.js).
+   */
+  loose() {
+    this.loosedAt = this.clock;
+    return this;
+  }
+
+  /**
    * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
    * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
    * top of it), a two-handed grip's length of hilt below.
@@ -7471,6 +7481,8 @@ export class OperatorFigure {
     if (this.kitGear) kitPose(this);
     // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
     if (this.sword?.userData.bow) bowStep(this, dt);
+    // (the crossbow: its string at the latch with a bolt laid, snapped forward at a shot (loose), spanned again: operator/crossbowRig.js)
+    else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt);
     // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)
     if (!this.pipe && (this.shown === 'blowTake' || this.shown === 'blowShot' || this.carriesPipe)) {
       this.pipe = makePipe({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), dark: mat('leather', { color: '#3a2a1c', rough: 0.75 }) });

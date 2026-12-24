@@ -345,6 +345,8 @@ export function weaponModel(kind, G = null) {
   out.userData.kind = kind;
   return out;
 }
+/** The crossbow file's pieces that move in the shot (operator/crossbowRig.js): not merged with the others. */
+const CROSSBOW_MOVING = new Set(['Prod', 'String', 'Bolt', 'Bolt head']);
 /** The kit objects drawn with a weapon or on him that are not his kit's choices (WP-F198, FEAT-198: once built here). */
 export const GEAR_OBJECTS = { scabbard: 'kit/weapons/scabbard', crutch: 'kit/tools/crutch', banner: 'kit/weapons/banner' };
 /**
@@ -359,6 +361,9 @@ function weaponOf(M, kind, G) {
   for (const m of list) {
     m.castShadow = true;
     m.receiveShadow = false;
+    // (the crossbow's moving pieces their own meshes: its string drawn, its prod bent, its bolt laid and loosed by
+    // operator/crossbowRig.js)
+    if (kind === 'crossbow' && CROSSBOW_MOVING.has(m.name)) m.userData.keep = true;
     g.add(m);
   }
   if (kind === 'bannerSpear') {

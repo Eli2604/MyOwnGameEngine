@@ -140,6 +140,70 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "draw.latch": {
+          "value": 0.2,
+          "unit": "m",
+          "min": 0.1,
+          "max": 0.35,
+          "step": 0.005,
+          "note": "The latch (the nut): how far up the stock from the grip the spanned string is caught; the bolt laid with its nock there (ai/crossbow.js, operator/crossbowRig.js)"
+        },
+        "draw.bend": {
+          "value": 0.015,
+          "unit": "m",
+          "min": 0,
+          "max": 0.06,
+          "step": 0.001,
+          "note": "How far each tip of the steel prod comes back towards the latch when spanned (at rest, braced: straight)"
+        },
+        "draw.loose": {
+          "value": 0.04,
+          "unit": "s",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.005,
+          "note": "The shot: the string off the latch snapping forward to the tips’ line, the bolt away"
+        },
+        "draw.quiver": {
+          "value": 0.012,
+          "unit": "m",
+          "min": 0,
+          "max": 0.05,
+          "step": 0.001,
+          "note": "The string’s quiver after the snap (its first swing; it dies away as the bow’s)"
+        },
+        "draw.spanAfter": {
+          "value": 0.8,
+          "unit": "s",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "After the shot, braced and empty, until he starts spanning it again"
+        },
+        "draw.span": {
+          "value": 2.4,
+          "unit": "s",
+          "min": 0.3,
+          "max": 10,
+          "step": 0.1,
+          "note": "Spanning: the string drawn back from the tips’ line to the latch, the prod bending"
+        },
+        "draw.load": {
+          "value": 0.9,
+          "unit": "s",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "A bolt laid in the groove against the spanned string"
+        },
+        "draw.every": {
+          "value": 6,
+          "unit": "s",
+          "min": 1,
+          "max": 30,
+          "step": 0.5,
+          "note": "A shot at most this often (ai/soldier.js: loosed, spanned, loaded and aimed again); at least the loose, the wait, the span and the load"
         }
       },
       "munitions": {
