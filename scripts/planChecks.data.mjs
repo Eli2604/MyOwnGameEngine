@@ -1496,4 +1496,13 @@ export const CHECKS = {
       steps: ['In 👥 Groups, ⇪ Import a group file with a fleet: { "kind": "fleet", "name": "Spanish squadron", "faction": "spain", "members": [{ "vessel": "frigate", "name": "San Felipe" }, { "vessel": "frigate", "name": "Santa Rosa" }] }.', 'Open the Sea battle scene in Edit world and place the fleet at sea from the 👥 list, away from the two frigates already there; ▶ Play.', 'The two Spanish frigates sail in line ahead, the second closing up on her station about 220 m astern of the first; when the British frigate comes in sight they beat to quarters and engage her.'],
       answer: 'Does the fleet place as two frigates in line, and do they sail as a line and then fight? (Anything wrong in the Groups panel with a fleet selected: its members are not agents.)', state: 'waiting' },
   ],
+  'FEAT-46': [
+    { wp: 'WP-HARBOUR', title: 'The harbour\'s water calm on the quay', link: '/?scene=tavernInside',
+      steps: ['Walk through (the walk-in start is on the quay by the landing stage, 1 m from its edge).', 'Stand a minute at the start and along the quay: the waves in the harbour a small chop; no "A wave breaks over you!", no water over the street.'],
+      answer: 'Is the quay dry and the harbour\'s water small in the default weather?', state: 'waiting' },
+    { wp: 'WP-HARBOUR', title: 'A gale over the open quay', link: '/?scene=tavernInside',
+      steps: ['Weather: wind 20 m/s from the south (wind direction 270).', 'Walk along the quay\'s open end and watch the spray on the quay\'s face.', 'Some crests throw water over it (the surge round your legs, "A wave breaks over you!").'],
+      answer: 'Does a gale still put water over the open quay?', state: 'waiting',
+      note: 'The drawn sea is still the open sea\'s (the shelter is the simulation\'s: the impacts, the surge, the spray, the boats with no view); the waves drawn in the harbour are not yet lower.' },
+  ],
 };

@@ -277,7 +277,7 @@
    "thumbnail": "agents/ninja.svg",
    "file": "agents/ninja.agent.json",
    "summary": "Ninja: built from scratch (his own body, head and clothes by patterns), his gear what the ninja kit carried (WP-KITS).",
-   "bytes": 4734
+   "bytes": 4753
   },
   {
    "id": "guard",
