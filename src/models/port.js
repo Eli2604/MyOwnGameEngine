@@ -1,5 +1,5 @@
 import { hexToRgb } from './util.js';
-import BOX40 from '../../public/library/objects/props/containers/container-40/entry.json' with { type: 'json' };
+import { readPublicJson } from '../files/publicFiles.js';
 
 /**
  * The container terminal's equipment and the highway's furniture (the Port city's file), after a
@@ -21,6 +21,7 @@ export const CH = 2.59;
  * The lines' colours (a box each): the container's 📦 object's looks (props/containers/container-40: a line's colour
  * and markings each, FEAT-243), in their order; the reefers' white its reefer look.
  */
+const BOX40 = await readPublicJson('library/objects/props/containers/container-40/entry.json');
 const LOOKS = Object.entries(BOX40.looks?.variants ?? {});
 export const LINE_LOOKS = LOOKS.filter(([, v]) => v.line).map(([id]) => id);
 export const LINE_COLOURS = LOOKS.filter(([, v]) => v.line).map(([, v]) => v.colors.Container);

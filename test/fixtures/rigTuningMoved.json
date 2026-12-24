@@ -716,7 +716,9 @@
   "tiltMax": 0.42,
   "dragH": 0.0011,
   "dragV": 0.5,
-  "pedalRate": 0.95
+  "pedalRate": 0.95,
+  "gunOutDoor": 0.85,
+  "ropePayOut": 3
  },
  "src/ai/heliCombat.js#COMBAT": {
   "engageR": 2600,
