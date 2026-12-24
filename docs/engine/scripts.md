@@ -95,6 +95,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | for | run |
 |---|---|---|
 | `planSync.mjs`, `planSync.data.mjs`, `planSync.header.md` | docs/plans/PLAN.md built from its data | `node scripts/planSync.mjs` |
+| `planChecks.data.mjs` | the user checks: each item's browser checks (link, steps, question, state), listed in PLAN.md's User checks by `planSync.mjs`; a package writes its checks here | `node scripts/planSync.mjs` |
 | `moveModule.mjs`, `moves/` | moving source files and rewriting every reference (the src/ layout's moves) | `node scripts/moveModule.mjs [--dry] <from> <to>` |
 
 Candidates to look at again: `bakeWornGear.mjs`, `rigDigits.mjs`, `buildStarCatalogue.mjs`, `vendorScans.mjs` and

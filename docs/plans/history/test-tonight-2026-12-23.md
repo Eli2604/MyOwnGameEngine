@@ -1,7 +1,7 @@
 # Tests for tonight, 2026-12-23 (run that evening; the list as it was below)
 
 **Results** (run on the desktop, the round merged; headless Edge on SwiftShader, so no GPU timings and no judging of
-motion; what is left for the laptop is in [tests for tonight](../test-tonight.md)):
+motion; what is left for the laptop is in [the user checks](../PLAN.md#user-checks)):
 
 - **The full suite** on the merged round: 4051 tests, 4038 pass; then WP-FIX4 fixed the four the merges broke. Left:
   cityPolice, cityPursuit, riots (known, [FEAT-219](../PLAN.md#feat-219)); bodyDesignRig hung once under load (passes alone);
