@@ -273,8 +273,67 @@ Tests: test/treeDetail.test.js. Phase:
 Tests: test/treeFoot.test.js (FEAT-217), test/treeHeights.test.js (FEAT-295: the scattered trees in their species'
 ranges, a crown past the top drawn to its full height, composite trees counted, a trunk on a steep slope).
 
+## Grass clumps, crowns from their branch graphs, far trees as impostors
+
+AAA roadmap A9 ([FEAT-333](../../plans/PLAN.md#feat-333), WP-CROWNS). The numbers: src/files/rules/crowns.json.
+
+- **Grass clumps** (render/crowns.js `grassClump`; render/trees.js `buildGrass`): the ground is cut in cells
+  `clumpCell` (0.8 m) across; each is one clump whose tufts share a height (× 0.7–1.3), a lean (up to 0.32 rad, its
+  way) and a colour against the ground's (value 0.84–1.12, yellower by up to 0.16, ± 0.04 bluer), each tuft varied
+  by `tuftJitter` about them. The ground's moisture (the grass voxel's `moist`, the terrain's dry < 0.15, green
+  > 0.6) dries a clump towards straw (`dry.colour`, up to `dry.share`) and shortens it (× `dry.height`); the season
+  it is built in sets its height and adds yellow. By tier (`grass.tiers`): the blades in one tuft (ultra 16, high
+  14, medium 12 as before, low 8, lowest 6; 4 triangles a blade, one tuft a grass voxel) and the variety (× the
+  ranges; 1, 1, 1, 0.7, 0.5). The tier is set by render/view.js setQuality (`setCrownTier`) and taken when the grass
+  is built.
+- **Crowns from the branch graph** (render/crowns.js `twigsOf`, `nearestTwig`, `placeOnTwig`; render/trees.js
+  `build`): a tree's leaf cards stay tied to its leaf voxels (they burn, fall and turn with them), but each stands on
+  the twig nearest its voxel (a twig: a branch of its skeleton that carries no other, or thinner than `twigRadius`;
+  not the trunk or dead wood): `cluster` of the way out from the twig towards the voxel, at most `reach` m from it,
+  slid along it by up to `along` m. So a crown is clusters along its branches with sky between them and a ragged
+  edge, not the round fill of its leaf balls. Each kind's numbers over the default (`crowns.kinds`): `leafSize` (×
+  the card), `density` (× the cards a voxel), `cluster`, `reach`, `along`, `value` (a card's brightness range) and
+  `warm` (± red against blue: its hue range; `cardTint`). Palms, bananas, ferns and bamboo keep their cards on their
+  voxels (`cluster` 1: their fronds' and sprays' voxels already lie along them); willows and shrubs nearly so.
+- **The leaf pictures**: the families' procedural canvases (render/trees.js `leafTexture`), as before: no scan came
+  in (decision A9: CC0 scans or procedural; a scan would come through scripts/fetch-textures.mjs from Poly Haven or
+  ambientCG, its licence in assets/textures/manifest.json, which scripts/credits.mjs lists).
+- **Octahedral impostors** (render/impostors.js; after Ryan Brucks's *Octahedral Impostors*, 2018): each kind of
+  `impostor.kinds` (oak, birch, maple, plane, beech, poplar, willow, apple, pine, spruce, fir, larch) in three age
+  classes (by its height against its kind's full height, models/treeKinds.js GROWTH: young ≤ 0.45, grown ≤ 0.8,
+  old) is baked from its near rung into one atlas of 12 × 12 views over the upper hemisphere (hemi-octahedral,
+  128 px a view): `node scripts/bakeImpostors.mjs` opens tools/impostorBake.html in a headless browser (as
+  scripts/objectThumbs.mjs does), grows the tree in a world of its own, draws it with render/trees.js lit by an even
+  white (its albedo) and writes assets/impostors/<kind>-<age>.webp and manifest.json (`--dry` lists them). Past the
+  tier's distance (`impostor.tiers`: ultra 260, high 190, medium 130, low 85, lowest 55 m, as it counts on the
+  screen; back a tenth nearer) a tree of a baked kind at least `minHeight` 4 m tall is one quad facing the camera
+  (`ImpostorField`: one instanced draw an atlas), its picture the three frames nearest the view blended
+  (`impostorFrames`), turned by a yaw of its own; its batch draws none of its bark and cards (`TreeBatch.pack`). The
+  impostor's material is the material library's `foliage` (`matUnique`) with the atlas laid on by a shader patch
+  (`impostor`). A kind with no atlas (before the bake) keeps its cards however far, as before.
+- **What a forest costs** (render/forestCost.js `forestCost`): its trees' triangles and draws at a tier from a
+  camera, estimated from the scene's tree objects (each grown as the voxelizer grows it: its skeleton's segments,
+  its leaf primitives' volume in voxels × its kind's cards), with the shadow pass and the impostors; not culled by
+  the view (an upper bound). Pasture from the bench's camera (`budget`, test/crowns.test.js):
+
+  | Tier | Draws | Triangles | Trees on impostors | Budget |
+  |---|---|---|---|---|
+  | ultra | 32 | 1.34 M | 0 | 48 / 1.7 M |
+  | high | 32 | 0.88 M | 0 | 48 / 1.15 M |
+  | medium | 32 | 0.63 M | 0 | 48 / 0.8 M |
+  | low | 21 | 0.25 M (0.30 M without) | 10 of 90 | 32 / 0.28 M |
+  | lowest | 14 | 0.05 M (0.30 M without) | 45 of 90 | 32 / 0.12 M |
+
+Tests: test/crowns.test.js.
+
 ## Limits
 
+- **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the impostors not baked yet (they need a
+  browser: `node scripts/bakeImpostors.mjs`). A tier change reaches the grass when the place is next built. The fine
+  blades close by (render/grassFur.js) and the ground cover's tufts (render/groundCover.js) are not varied by clump.
+  The impostors cast no shadow of their own (the depth pass would draw the plain quad) and are lit with one normal
+  (towards the camera, tilted up), not their baked normals; one tree's shape (seed 1) stands for every tree of its
+  kind and age class (turned by its own yaw). The leaf pictures are procedural (no CC0 leaf scan yet).
 - **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
   flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the voxels'); no dew on the mushrooms and
   flowers themselves; the shade is the crowns' at the start (a crown burnt away does not move the mushrooms); webs are

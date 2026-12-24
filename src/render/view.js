@@ -116,6 +116,7 @@ import { insectWeather } from '../sim/insects.js';
 import { ThreatMemory, swarmThreatSources } from '../sim/swarmThreats.js';
 import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
+import { setCrownTier } from './crowns.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
 import { FountainJetRenderer } from './fountainJets.js';
@@ -1873,6 +1874,8 @@ export class View {
     this.tyresR?.setTier(P.name); // (how near a tyre is squashed where it meets the ground, a rim's sparks: TIER_SECTIONS.tyres)
     // a tree close up: how near its kind's bark shows in the material, how near and on how many trees the growths (TIER_SECTIONS.treeDetail)
     setBarkTier(P.name);
+    // the grass's blades a tuft and its clumps' variety; the far trees' impostor distance (src/files/rules/crowns.json)
+    setCrownTier(P.name);
     this.treeDetailR?.setTier(P.name);
     this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
