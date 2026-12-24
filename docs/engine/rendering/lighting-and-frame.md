@@ -18,7 +18,8 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   overlay's flames and spray (before the bloom, so fire glows), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
   over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), ACES tone mapping, a
-  colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA.
+  colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA, or on the
+  tiers with it the temporal AA and its sharpening ([temporal-aa.md](temporal-aa.md)).
 - Passes are switched on and off, never added: a change of quality compiles nothing. The post's precompile takes its
   full-screen quads too.
 - Outdoors the fog has at least the quality's density (aerial perspective: far islands paler).
