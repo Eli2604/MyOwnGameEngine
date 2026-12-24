@@ -79,3 +79,31 @@ The user's check before FEAT-201 closes.
   lights and park (they are flow now: no jumps when you come back near them); on a two-lane avenue near you some
   cars change lane, eased across (no sideways jump). The 🚆 Routing pane in Play shows queues named `avenue <n>` /
   `street <n>` from the city's streets.
+
+## The services: hourly buses, the calendar, ferries by the voyages, trams, ferries and boards (WP-TR2, FEAT-236, FEAT-238)
+
+- Tests: `transportServices`, `transportService`, `transportRouting`, `transportRoutes`, `airports`, `voyages`,
+  `cityLife`, `cityFlow`, `portCity`, `rigWorkbenchItems`, `rigIndex`.
+- `?scenario=portCity&deploy=city`, clock running from 06:45: each of the two buses stands at its first stop until
+  07:00, then goes round once and waits there again for 08:00 (not round and round); none leaves after 23:00 (set the
+  clock to 23:30: they stand until 06:00). Residents still take a bus now and then, not walking past a stop where one is
+  standing for its time.
+- The calendar: in a scene with a weekend-only line (🚆 Routing), set the sky's date to 3 January 2026 (a Saturday): the
+  line runs; 2 January (a Friday): it does not.
+- A ferry line by the voyages' boats: in a scene with a sea (`?scenario=fantasy` is a world of places: use a single
+  scene with sea, e.g. a terrain with water), draw a ⛴ Sea route ~600 m over deep water, put a 🚏 pier at each end, make a
+  line (Ferry, every 30 min, there and back). Play: a motor launch at each pier; on the half hour each casts off and
+  sails the drawn line to the other pier, lies there until its next time; it rocks on the waves and is steered (not
+  slid). The 🚆 Routing pane's Departures for a pier show the times; Live counts do not count the boats as the
+  service's own. In the editor (not Play) *show in the view*: the line drawn as the library's 40 m ferry instead,
+  its hull down to its waterline, the right way round (bow first).
+- A tram: draw a ⛙ Route (road) with three 🚏 tram stops and a Tram line every 10 min; *show in the view* and Play:
+  three sections in a row following the road round its curves, bow first, wheels on the road (not floating, not
+  sunk), the windows dark bands and the end screens at front and back.
+- Departure boards: in Play (or *show in the view*) a board on two posts stands beside each station, a few metres to the
+  side of its route, its screens facing across the road; close up the screens read the station's name, the clock and
+  the next four departures (amber; late ones "+n min" in red), and change every ~5 s with the clock. Both sides
+  readable, not mirrored. Watch the frame time with a dozen stations: no hitch every 5 s.
+- The way between routes: two roads that cross, a bus stop on each, one line through both: the bus turns at the
+  crossing and follows the second road (it does not cut across the field); its timetable in the routing pane is longer
+  by that way.

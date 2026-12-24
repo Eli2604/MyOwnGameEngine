@@ -174,7 +174,11 @@ firstWeekday }`, the schedules of the one route and service model: [routes, stat
 leaves its first stop at its times by the clock and keeps to them as the trains do (`keepToTime`: early, it waits for its
 time; late, it leaves at once); its crew stays aboard at the stops (no camp, no tavern), a stop's `stay` its dwell there.
 A voyage with none goes round as below. A ferry line drawn in the Terrain editor (a sea route with its piers and a line)
-runs on the model's own service (`world/transport/routes/service.js`).
+is sailed by boats of these voyages (WP-TR2, `world/transport/routes/ferryVoyages.js`: two for a there-and-back line, one
+at each end, a motor launch by the ferry rig's `launch.*`): their timetable's `ends` (both ends) are where they keep to
+it, its `group` (the line) shares its departures among them (each slot at a stop taken by one boat), its
+`firstWeekday` absent the calendar's for the world's year; the service shows them in their place
+([routes, stations and services](../world/transport.md#its-users-the-railway-the-voyages-the-citys-bus)).
 
 Boats go from harbour to harbour with a crew: the crew goes ashore at each stop and makes camp or goes to
 the tavern ([People and AI: voyages](../people/city-and-crowds.md#voyages-crews-ashore)), then they come back, board
