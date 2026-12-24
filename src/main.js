@@ -104,6 +104,7 @@ import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
 import { cetaceanLooksPending } from './render/cetaceans.js';
 import { notify, fail } from './ui/dialogs.js';
+import { namedPlace } from './world/namedPlace.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -2321,6 +2322,17 @@ async function sceneOfQuery(qs) {
   const sc = own?.scene ?? (await SCENES.open(state.scenario)).scene;
   const zone = qs.get('zone');
   if (sc.zones && sc.zones[zone]) sc.startZone = zone;
+  // ...&place=park: started at a named place (a zone by its key or name, a city's park, station or building:
+  // world/namedPlace.js), the camera looking at it (FEAT-292: for the checks)
+  if (qs.get('place')) {
+    const P = namedPlace(sc, qs.get('place'));
+    if (!P) console.warn(`place: no place "${qs.get('place')}" in this scene`);
+    else {
+      if (P.zone && sc.zones?.[P.zone]) sc.startZone = P.zone;
+      const zd = sc.zones?.[sc.startZone] ?? sc;
+      if (P.camera) zd.view = { ...zd.view, camera: P.camera, ...(P.target ? { target: P.target } : {}), walk: false };
+    }
+  }
   // ...&cam=x,y,z&look=x,y,z: the camera (and what it looks at) in the place it starts in, its frame
   {
     const cam = (qs.get('cam') ?? '').split(',').map(Number);

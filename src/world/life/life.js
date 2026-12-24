@@ -15,6 +15,7 @@ import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../transport/rail/trains.js';
 import { railTrip } from '../transport/rail/riders.js';
 import { cursor, eventsOf } from '../../sim/events.js';
+import CITY_RULES from '../../files/rules/cityRules.json' with { type: 'json' };
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -257,6 +258,39 @@ function places(city) {
   });
   city.parks = (L.parks ?? []).map((p) => p.poly);
   if (!city.parks.length) city.parks = (L.blocks ?? []).filter((b) => b.use === 'park').map((b) => b.poly);
+  // (its benches along the paths, in the world's frame: those resting in the park sit on them, render/cityProps.js draws them)
+  city.benches = city.parks.flatMap((poly) => parkBenches(poly, city.S.O, city.S.y));
+}
+
+/**
+ * The benches of a park (its polygon in the layout's frame; O the city's origin, y its level): along both sides of its two
+ * paths across its middle (src/world/gen/city/cityBake.js lays them), every `spacing` m, facing the path, none where they
+ * cross (src/files/rules/cityRules.json bake.parkBenches). → [{ x, z, yaw (the bench's +x, its front, as render/cityProps.js
+ * turns it), facing [x, z], seats: [[x, y, z], …] (where a sitter's feet are: his hips over the seat) }]
+ */
+export function parkBenches(poly, O = [0, 0, 0], y = 0, B = CITY_RULES.bake) {
+  const P = B.parkBenches;
+  const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, off = B.parkPath / 2 + P.fromPath;
+  const out = [];
+  const bench = (x, z, fx, fz) => {
+    const tx = -fz, tz = fx;
+    out.push({ x: x + O[0], z: z + O[2], yaw: Math.atan2(-fz, fx), facing: [fx, fz], seats: P.seats.map((s) => [x + O[0] + tx * s, y, z + O[2] + tz * s]) });
+  };
+  // (along the path running west–east, on both sides of it; then the one running north–south)
+  for (const [a0, a1, c, alongX] of [[x0, x1, mx, true], [z0, z1, mz, false]]) {
+    const n = Math.floor((a1 - a0 - 2) / P.spacing);
+    for (let k = 1; k <= n; k++) {
+      const s = a0 + 1 + k * P.spacing - P.spacing / 2;
+      if (Math.abs(s - c) < P.clearCentre + off) continue;
+      for (const side of [-1, 1]) {
+        if (alongX) bench(s, mz + side * off, 0, -side);
+        else bench(mx + side * off, s, -side, 0);
+      }
+    }
+  }
+  return out;
 }
 
 /** The residents: households in the homes, jobs, schools, cars; and the other cars and the buses. */
@@ -427,15 +461,21 @@ function shopPlace(city, R, near, cafe = false) {
   return { kind: 'in', bi: q.bi, unit: q.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: cafe ? 'sitChair' : 'idle' };
 }
 
-/** A spot in the park (a bench: sitting, or standing about), else on a pavement nearby. */
+/** A spot in the park (a bench: sitting on one of its benches, or standing about), else on a pavement nearby. */
 function parkPlace(city, R) {
   const O = city.S.O;
   if (!city.parks.length) return null;
+  // (sitting: on a bench's seat, facing the path; FEAT-292: they sat on the grass's air)
+  if (city.benches?.length && R() < 0.5) {
+    const b = pick(R, city.benches);
+    const s = b.seats[Math.floor(R() * b.seats.length)];
+    return { kind: 'out', p: s.slice(), yaw: Math.atan2(b.facing[0], b.facing[1]), anim: 'sitChair', bench: true };
+  }
   const poly = pick(R, city.parks);
   const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const x = x0 + 3 + R() * Math.max(0, x1 - x0 - 6), z = z0 + 3 + R() * Math.max(0, z1 - z0 - 6);
-  return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: R() < 0.5 ? 'sitChair' : 'idle' };
+  return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: 'idle' };
 }
 
 
@@ -1525,7 +1565,8 @@ function updateRecs(city, sim, t) {
     e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
     // sitting or asleep: on the seat or the bed that is there (the furniture's bodies: sim/furniture.js)
-    if (w?.furniture?.length) onFurniture(w, e, moving);
+    // (on a park's bench: its seat is where his place is, not a piece of the world's furniture)
+    if (w?.furniture?.length && !(r.cur?.place?.bench && !r.trip)) onFurniture(w, e, moving);
     e.moving = moving;
     e.speed = moving ? L.speed : 0;
     e.state = L?.kind === 'run' ? 'flee' : 'calm';

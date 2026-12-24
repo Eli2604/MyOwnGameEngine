@@ -71,6 +71,7 @@ export const signalShapesNow = () => SIGNAL;
 const MAX_P = 1500, MAX_C = 600;
 /** The clips in which one goes somewhere (the far figures swing their legs and arms). */
 const WALKS = { walk: 1, run: 1, stairsUp: 1, stairsDown: 1, boundWalk: 1, aimWalk: 1 };
+const SITS = new Set(['sitChair', 'deskSit', 'sitBench', 'sit']);
 const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1] };
 
 export class CityLifeRenderer {
@@ -184,7 +185,8 @@ export class CityLifeRenderer {
       if (r.inside) continue;
       const L = r.trip?.legs[r.trip.li];
       const moving = WALKS[r.anim] && !r.waiting;
-      P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id) });
+      // (sitting far off as near: on his bench, not stood up on it when the camera draws back, FEAT-292)
+      P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id), pose: !L && SITS.has(r.anim) ? 'sit' : undefined });
     }
     // the city's other people far off (officers on foot, a riot's crowd: src/world/life/crowd.js)
     for (const a of city.agents ?? []) {

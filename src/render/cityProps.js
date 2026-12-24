@@ -158,6 +158,11 @@ export class CityProps {
         }
       }
     }
+    // the park's benches (src/world/life/life.js parkBenches: those resting in the park sit on them; FEAT-292)
+    for (const B of city.benches ?? []) {
+      put('benchWood', B.x, B.z, B.yaw);
+      put('benchIron', B.x, B.z, B.yaw);
+    }
     // the flat roofs' plant
     const [ox, , oz] = S.O ?? [0, 0, 0];
     for (const b of city.layout?.buildings ?? []) {
