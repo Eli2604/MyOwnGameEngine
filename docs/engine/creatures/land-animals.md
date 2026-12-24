@@ -166,7 +166,9 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   (a deer's pale rump patch and belly and darker neck; a horse's black points, mane and tail, blaze and socks; a
   Hereford's white face; a fox's white bib, black stockings and white brush tip; a sheep's face), a Holstein's patches
   and a dapple grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a boar,
-  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). The plain parts are one more draw: hooves,
+  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). A bare hide (an elephant's: its groom in its
+  library entry all shorter than the hoofed rig's `bareBelow`, rigs/animals.rig.json) has no shells at any distance, only
+  the hide itself (FEAT-322, render/beasts.js `coatIsBare`). The plain parts are one more draw: hooves,
   eyes, noses (nostrils, a cow's wet nose, a boar's disc), antlers (beam and tines), horns, a ram's spiral, tusks, a
   horse's saddle cloth, saddle, girth, stirrups, bridle, bit and reins.
 - **Look**: a physical coat with a sheen (short hair catching the light along it), a bump from the muscle's swell, the
@@ -461,3 +463,17 @@ History: [PLAN3 phase BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy
 
 Riders are linked to their mounts and placed in their saddles and howdahs when the simulation is made (sim/mounts.js
 `seatRiders`), so the Edit world (not stepped) shows them riding (FEAT-297). A ridden mount is drawn as far as its rider.
+
+## Riders astride
+
+A man in a saddle sits astride it (FEAT-321): his hip joints' middle over the saddle, his feet in its stirrups down
+either side by the horse's girth, his knees bent out round its barrel, clear of its body (its ragdoll's capsules in
+rigs/horse.rig.json). The seat is the mount's rig's tuning, group *seat* (rigs/horse.rig.json: `seat.hips`,
+`seat.stirrup` across and ahead at size 1 and its height under his hips, `seat.knee` the knee's way, `seat.thigh`
+the stand-ins' thighs, `seat.clear` the tests' least gap); sim/mounts.js `astrideOn` gives it in the world, and
+render/enemies.js puts his figure on it by IK over his riding clip (`mountIK`: in Play and in the Edit world alike).
+His stand-ins sit astride too: the far crowd's figure with its legs apart round the barrel (render/crowdFigures.js,
+add's `splay`) and the plain guard, not seated with their legs through the horse. An elephant has no saddle in its
+rig: its king and archers stand in the howdah, over its back. A rider is drawn at the rungs a walker is at the same
+distance (render/people.js): his full sculpt close up, his low figure farther off, never the far crowd (a rider has
+no far form). Tests: test/rideAstride.test.js.

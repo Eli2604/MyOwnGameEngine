@@ -37,9 +37,13 @@ export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.75 };
 /**
  * Astride a motorcycle or a bicycle (pose `astride`: the thighs' angle forward, rad): the knee (kneeY
  * up the figure) bent back by `knee` times it, the legs out either side by `splay` m at the feet,
- * pedalling in turn by `pedal` rad at the instance's rate, the arms forward to the bars.
+ * pedalling in turn by `pedal` rad at the instance's rate, the arms forward to the bars. Astride a saddle (add's
+ * splay: a horse, FEAT-321): the legs out by that splay instead, all of it by the knee (the thighs round its barrel, the
+ * shins down its sides), no pedalling (the instance's rate carries it, negative).
  */
 export const CROWD_ASTRIDE = { knee: 2.2, kneeY: 0.49, splay: 0.12, pedal: 0.3, arms: 1.15 };
+/** A foot's middle across from the figure's middle at rest (m; its left +). */
+export const CROWD_FOOT_X = 0.105;
 
 /** sRGB [r, g, b] (0..1) to the linear values the instances carry. */
 const _c = new THREE.Color();
@@ -341,7 +345,8 @@ export class CrowdFigures {
    * (rad: his back against the seat back, about his hips); or quat ([x, y, z, w]: a body's whole
    * turn, a ragdoll's torso) about the point `pivot` m up the figure, which is then at (x, y, z);
    * astride (rad: the thighs forward, CROWD_ASTRIDE: on a bike, its pose with quat and pivot the
-   * hips on the saddle) and pedal (its pedalling's rate, rad/s).
+   * hips on the saddle) and pedal (its pedalling's rate, rad/s); splay (m: astride a horse's saddle, his feet out
+   * this far either side, no pedalling).
    */
   add(x, y, z, yaw, look, o = {}) {
     const k = this.n;
@@ -383,8 +388,8 @@ export class CrowdFigures {
     const climb = o.pose === 'climb' && !down && !o.quat;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
     if (astride) {
-      // (on a bike: the thighs' angle, the pedalling's rate)
-      W[k * 4 + 1] = o.pedal ?? 0;
+      // (on a bike: the thighs' angle, the pedalling's rate; on a saddle: its splay, as a negative rate)
+      W[k * 4 + 1] = o.splay > 0 ? -o.splay : o.pedal ?? 0;
       W[k * 4 + 2] = astride;
       W[k * 4 + 3] = (look.flags ?? 0) | FIG_FLAG.astride;
       return k;
@@ -455,9 +460,17 @@ export class CrowdFigures {
    */
   footAt(k, side = 1, t = 0) {
     const W = this.walk.array;
-    const v = [side * 0.105, 0.04, 0.05];
+    const v = [side * CROWD_FOOT_X, 0.04, 0.05];
     if (!(W[k * 4 + 3] & FIG_FLAG.astride)) return v;
-    return astrideLeg(v, side, W[k * 4 + 2], W[k * 4] + t * W[k * 4 + 1]);
+    return this.legAt(k, v, side, t);
+  }
+
+  /** Instance k's leg point v (side 1 his left, -1 his right; rest, its own frame) as the shader puts it at time t (the tests read it). */
+  legAt(k, v, side = 1, t = 0) {
+    const W = this.walk.array;
+    if (!(W[k * 4 + 3] & FIG_FLAG.astride)) return v;
+    const r = W[k * 4 + 1];
+    return r < 0 ? astrideLeg(v, side, W[k * 4 + 2], 0, -r) : astrideLeg(v, side, W[k * 4 + 2], W[k * 4] + t * r);
   }
 
   /** The swing of instance k's left leg at time t (as the shader has it; the tests read it). */
@@ -472,11 +485,17 @@ const rotX = (v, a, py) => {
   const c = Math.cos(a), s = Math.sin(a), y = v[1] - py;
   return [v[0], c * y - s * v[2] + py, s * y + c * v[2]];
 };
-/** A leg's point v (rest, the figure's frame) astride, the thighs `thigh` forward, the pedalling's angle f (the shader's CROWD_ASTRIDE_POSE). */
-export function astrideLeg(v, side, thigh, f = 0) {
+/**
+ * A leg's point v (rest, the figure's frame) astride, the thighs `thigh` forward, the pedalling's angle f (the shader's
+ * CROWD_POSE); saddle: a horse's splay (m), out all of it by the knee and no pedalling.
+ */
+export function astrideLeg(v, side, thigh, f = 0, saddle = 0) {
   const A = CROWD_ASTRIDE;
-  let p = [v[0] + side * A.splay * Math.max(0, CROWD_FIG.hip - v[1]) / CROWD_FIG.hip, v[1], v[2]];
-  const sw = side * A.pedal * Math.sin(f);
+  const u = Math.min(1, Math.max(0, CROWD_FIG.hip - v[1]) / (CROWD_FIG.hip - A.kneeY));
+  // (round the barrel: out fast from the hip, eased into the knee)
+  const out = saddle > 0 ? saddle * u * (2 - u) : (A.splay * Math.max(0, CROWD_FIG.hip - v[1])) / CROWD_FIG.hip;
+  let p = [v[0] + side * out, v[1], v[2]];
+  const sw = saddle > 0 ? 0 : side * A.pedal * Math.sin(f);
   if (p[1] < A.kneeY) p = rotX(p, A.knee * thigh - (A.pedal ? 1.6 * sw : 0), A.kneeY);
   return rotX(p, -thigh + sw, CROWD_FIG.hip);
 }
@@ -496,7 +515,7 @@ uniform float uTime;
 vec2 crowdSwing() {
   // astride a bike (the flag 512): the thighs forward by iWalk.z, pedalling in turn at iWalk.y; the arms to the bars
   if (mod(floor(iWalk.w / 512.0), 2.0) > 0.5) {
-    float p = ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
+    float p = iWalk.y < 0.0 ? 0.0 : ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
     if (aPart > 0.5 && aPart < 1.5) return vec2(-iWalk.z + p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 1.5 && aPart < 2.5) return vec2(-iWalk.z - p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_ASTRIDE.arms).toFixed(2)}, ${CROWD_FIG.shoulder.toFixed(2)});
@@ -524,19 +543,21 @@ vec2 crowdSwing() {
   if (aPart > 3.5 && aPart < 4.5) return vec2(0.8 * s, ${CROWD_FIG.shoulder.toFixed(2)});
   return vec2(0.0);
 }
+float crowdSaddle(float u) { return u * (2.0 - u); }
 mat3 crowdRot(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 // astride: the knee's bend back (below it), by the thighs' angle and against the pedalling (astrideLeg)
 float crowdKnee() {
   if (mod(floor(iWalk.w / 512.0), 2.0) < 0.5 || aPart < 0.5 || aPart > 2.5) return 0.0;
   float sd = aPart < 1.5 ? 1.0 : -1.0;
-  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
+  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - (iWalk.y < 0.0 ? 0.0 : 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y));
 }`;
 // (what the look has not folded away: the shield, the hats, the coat's skirts; a hood: the head's cover
 // larger, down over the nape)
 const CROWD_POSE = `float cKn = crowdKnee();
 if (cKn != 0.0 || (crowdFlag(512.0) > 0.5 && aPart > 0.5 && aPart < 2.5)) {
   // (astride: the leg out to its side, more towards the foot; the shin bent back about the knee)
-  transformed.x += sign(transformed.x) * ${CROWD_ASTRIDE.splay.toFixed(2)} * max(0.0, ${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${CROWD_FIG.hip.toFixed(2)};
+  // (on a saddle, iWalk.y its splay negated: all of it by the knee, the thighs round the horse's barrel)
+  transformed.x += sign(transformed.x) * (iWalk.y < 0.0 ? -iWalk.y * crowdSaddle(clamp((${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${(CROWD_FIG.hip - CROWD_ASTRIDE.kneeY).toFixed(2)}, 0.0, 1.0)) : ${CROWD_ASTRIDE.splay.toFixed(2)} * max(0.0, ${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${CROWD_FIG.hip.toFixed(2)});
   if (transformed.y < ${CROWD_ASTRIDE.kneeY.toFixed(2)}) { transformed.y -= ${CROWD_ASTRIDE.kneeY.toFixed(2)}; transformed = crowdRot(cKn) * transformed; transformed.y += ${CROWD_ASTRIDE.kneeY.toFixed(2)}; }
 }
 if (aPart > 4.5 && aPart < 5.5 && crowdFlag(1.0) < 0.5) transformed *= 0.0;
