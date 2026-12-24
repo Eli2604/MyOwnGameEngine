@@ -7,6 +7,12 @@ import assert from 'node:assert/strict';
 import { newCar } from '../src/sim/cars.js';
 import { carShapeOf, cabSeat } from '../src/sim/carShape.js';
 import { runOffice } from '../src/cinema/filmRuns.js';
+import { World } from '../src/sim/world.js';
+import { Simulation } from '../src/sim/simulation.js';
+import { MAT } from '../src/sim/materials.js';
+import { defaultWeather } from '../src/sim/weather.js';
+import { explode } from '../src/sim/explosions.js';
+import { SHATTER } from '../src/sim/shatter.js';
 
 test("a van's and a truck's front seats are in the cab, behind the windscreen; a car's where they were", () => {
   const van = newCar({ length: 5.4, width: 2, height: 2.3 });
@@ -128,4 +134,28 @@ test("a laser designator's beam: a dot only in clear air, rain and the dark; a l
   assert.equal(beamScatter(0.3, 0), 0, 'a light mist (the office raid: 0.14-0.3): no beam');
   assert.ok(beamScatter(0, 0.5) > 0.5, 'through smoke: seen');
   assert.ok(beamScatter(1, 0) > 0 && beamScatter(1, 0) < 0.3, 'a thick fog: a faint trace');
+});
+
+test('a breaching charge at coarse voxels: the door flies as bits of a few centimetres, no 25 cm cube thrown, none put back', () => {
+  const blow = (h) => {
+    const w = new World({ size: [6, 3, 4], h, ambient: 20 });
+    for (let z = 0; z < w.nz; z++) for (let x = 0; x < w.nx; x++) w.setVoxel(w.idx(x, 0, z), MAT.stone, { anchored: true });
+    const x = Math.floor(3 / h);
+    for (let y = 1; y < Math.floor(2.2 / h); y++) for (let z = Math.floor(1.5 / h); z < Math.floor(2.5 / h); z++) w.setVoxel(w.idx(x, y, z), MAT.wood);
+    w.rebuildLists();
+    const sim = new Simulation(w, defaultWeather());
+    const before = w.solidCount;
+    explode(sim, [x * h + h / 2 - 0.1, 1.2, 2], 0.05 * 5e6, { name: 'C4', cased: false });
+    const thrown = w.debris.filter((d) => !d.dust && !d.chip);
+    return { w, sim, before, thrown };
+  };
+  const { w, sim, before, thrown } = blow(0.25);
+  assert.ok(thrown.length > 10, `the door blown out (${thrown.length} pieces)`);
+  assert.ok(thrown.every((d) => d.bit && d.clod && d.size <= SHATTER.size[1] * 0.25 + 1e-9), 'every piece a bit of a few centimetres');
+  for (let k = 0; k < 400 && w.debris.length; k++) sim.step(sim.dt);
+  w.rebuildLists();
+  assert.ok(w.solidCount < before, 'the hole stays: the bits are not put back as blocks');
+  // fine voxels fly as they are
+  const fine = blow(0.1);
+  assert.ok(fine.thrown.some((d) => !d.bit), 'at 10 cm the voxels themselves fly');
 });
