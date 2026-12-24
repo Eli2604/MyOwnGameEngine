@@ -60,6 +60,25 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function snowTarget(p, R = GC.surfaces.snow) {
   return R.rhoMax - (R.rhoMax - R.rhoFresh) * Math.exp(-Math.max(0, p) / R.p0);
 }
+/**
+ * A snow column (d m deep, rho kg/m³) pressed at pe Pa: packed to snowTarget(pe) where it is less dense
+ * (its mass kept: thinner); and where a sole, a hoof or a paw lands (landing: a part with a print), its
+ * top layer (skin m) compressed and sheared further towards skinMax by its pressure (over pSkin), even
+ * where the column is already as dense as that pressure packs it: firm, settled or trodden snow still
+ * takes a print a few mm deep, fresh powder over it a deeper one; a ball, a wheel, a crate (no print)
+ * pack only what is softer than their pressure packs it. → { d, rho } (mass kept), or null: no change.
+ */
+export function snowPress(d, rho, pe, landing = false, R = GC.surfaces.snow) {
+  if (!(d > 0) || !(pe > 0)) return null;
+  const m = d * rho;
+  const r = Math.max(rho, snowTarget(pe, R));
+  let nd = m / r;
+  if (landing && R.skin > 0) {
+    const rs = r + (R.skinMax - r) * (1 - Math.exp(-pe / R.pSkin));
+    if (rs > r) nd -= Math.min(R.skin, nd) * (1 - r / rs);
+  }
+  return nd < d - 1e-6 ? { d: nd, rho: m / nd } : null;
+}
 /** Bekker's sinkage (m) of a plate b m wide at p Pa on a soil { n, kc, kphi } (kN units), no deeper than maxSink. */
 export function bekkerSink(bek, p, b, maxSink = GC.surfaces.soft.maxSink) {
   if (!bek || !(p > 0)) return 0;

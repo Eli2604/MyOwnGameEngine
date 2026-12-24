@@ -219,3 +219,9 @@ helicopter, lines, ropes, windowEntry, wounds, laserMark, rigid, ragdollGolden.
   on his chair behind his desk, not in it.
 - **The dead**: every body lies still on its floor within a few seconds (no twitching, none sinking through the
   floor upstairs into the room below). Watch the three upstairs guards from the ground floor in the lab beat.
+
+- **The driver's trail** (the user, 2026-12-24: "the human doesn't leave a trail in the snow any longer"; test:
+  `snowPrintsScene`): `?scenario=winterMorning`, watch the driver walk from the house to the blue car and round it as he
+  clears its glass: his boot prints a stride apart, left and right, in the yard's snow, a few cm deep, and kept; walking
+  in the yard yourself (`&walk=1`) the same; on the car's tracks (packed snow) and on a path you trod twice a boot still
+  leaves a shallow print (a few mm); the car driven off packs the snow under its wheels only.

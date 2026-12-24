@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GC, newContactImage, drawContacts, clearImage, shareLoads, snowTarget, bekkerSink, effPressure, contactWidth } from '../sim/contactImage.js';
+import { GC, newContactImage, drawContacts, clearImage, shareLoads, snowPress, bekkerSink, effPressure, contactWidth } from '../sim/contactImage.js';
 import { surfaceProps, SURFACE } from '../sim/groundContact.js';
 import { MARK_GROUND } from '../sim/groundMarks.js';
 import { mat } from '../render/materials.js';
@@ -128,10 +128,11 @@ export class GroundBed {
       const sl = I.slip[t] > planted && !c.rolling;
       const i = t % n, j = Math.floor(t / n);
       if (S.snow) {
-        const target = snowTarget(pe);
         const d = this.depth[t];
-        if (d <= 0.002 || this.rho[t] >= target) continue;
-        let nd = (d * this.rho[t]) / target;
+        const P = d > 0.002 ? snowPress(d, this.rho[t], pe, !!c.print) : null;
+        if (!P) continue;
+        const target = P.rho;
+        let nd = P.d;
         if (sl) {
           const vl = Math.hypot(I.vx[t], I.vz[t]) || 1;
           const q = i + Math.round(I.vx[t] / vl) + n * (j + Math.round(I.vz[t] / vl));

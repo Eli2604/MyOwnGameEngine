@@ -142,13 +142,16 @@ a crate presses deeper.
 
 | Surface | Per texel |
 |---|---|
-| snow | each snow cell under it packed to rhoMax − (rhoMax − rhoFresh)·exp(−p/p0) where it is less dense (a ball ~110 kg/m³, a boot ~390, a hoof or a tyre ~540; pressed again as hard, no deeper); a sliding part ploughs a share ahead |
+| snow | each snow cell under it packed to rhoMax − (rhoMax − rhoFresh)·exp(−p/p0) where it is less dense (a ball ~110 kg/m³, a boot ~390, a hoof or a tyre ~540; pressed again as hard, no deeper); where a sole, a hoof or a paw lands (a part with a print), its top `skin` (3 cm) pressed further, from the density it has towards `skinMax` by 1 − exp(−p/pSkin): firm snow still takes a print (a boot ~4 mm on settled snow of 450 kg/m³, ~6 mm on snow it packed itself; a hoof ~4 mm on 540), fresh powder a deep one (~8 cm in 10 cm), a trodden path packs a little more each time; a ball, a wheel, a crate pack only what is softer than their pressure packs (`snowPress`, sim/contactImage.js, the Rig's bed the same); a sliding part ploughs a share ahead |
 | soil, mud, sand, grass, ash | pressed to Bekker's sinkage of its pressure over the part's width (deeper only where pressed harder); what is pressed, × the ground's looseness, heaped round the footprint, more ahead of a sliding part |
 | grass | laid flat by the pressure |
 | a wet road | a moving part's dark mark |
 | dry loose ground | dust off a part that slides or kicks off |
 
 Prints: a part with a sole leaves its print as it lands, deepened while it stays on it (`part.printRec`).
+A walk stepped outside the AI's (a driver walking to his car and round it as he clears its glass, sim/occupants.js
+`walkFeet`) calls `footfall` itself: the step's men are watched moving for their feet only after the AI moves them
+(Simulation `menInPlants`), so such a walk left no print (the winter morning's driver, 2026-12-24; test/snowPrintsScene.test.js).
 `pressFoot` (every foot, hoof and paw through `footfall`), `slideMark` and `stampBody` draw their part into the
 image and apply it; the vehicles' tyres and tracks keep their terramechanics (`stampStrip`: Bekker with slip, tread,
 dig, braking bumps) under the same stamp.
