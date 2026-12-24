@@ -151,7 +151,9 @@ export function rigTargetForRigItem(item, o = {}) {
   // (a vehicle's parts, doors and boarding: the parts' stage on that rig)
   if (R.file === 'parts') T = { kind: 'parts', rig: R.id };
   else if (ITEM_PICK[R.item]) T = o.forCreature?.(ITEM_PICK[R.item]) ?? null;
-  if (!T && R.object && o.getEntry && o.forEntry) {
+  // (a rig whose joints carry its object's pieces, the container crane's: its object posed by them, rig/jointPieces.js: FEAT-243)
+  const jointed = Object.values(rigFile(R.file)?.rigs?.[R.id]?.joints ?? {}).some((J) => J?.pieces?.length);
+  if (!T && R.object && o.getEntry && o.forEntry && !jointed) {
     const E = o.getEntry(R.object);
     T = E ? o.forEntry(E) : null;
   }

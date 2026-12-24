@@ -161,7 +161,10 @@ export function loadImportedModel(id, level = 0) {
   })();
 }
 
-/** An object drawn in one of its looks: each part its look names its map from the look's file (where its mesh has uv; else the look's colour). */
+/**
+ * An object drawn in one of its looks: each part its look names its map from the look's file (where its mesh has uv; else
+ * the look's colour); a part with a colour and no map in it (a container's line colour, FEAT-243) that colour.
+ */
 async function inLook(g, L, files) {
   const THREE = await import('three');
   const tex = new Map();
@@ -180,7 +183,7 @@ async function inLook(g, L, files) {
     const uv = !!o.geometry?.getAttribute('uv');
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       const part = m?.name;
-      if (!part || !(part in (L.maps ?? {}))) continue;
+      if (!part || !(part in (L.maps ?? {}) || part in (L.colors ?? {}))) continue;
       const T = uv ? tex.get(part) : null;
       m.map = T ?? null;
       m.color?.set(T ? '#ffffff' : L.colors?.[part] ?? '#ffffff');

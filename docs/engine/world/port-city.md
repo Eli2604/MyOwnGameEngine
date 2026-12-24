@@ -111,8 +111,15 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   Trolley piece, about its joint); the spreaders on their ropes (swinging with the pendulum); the carriers' frames and
   cabs (machines/harbour/straddle-carrier's Frame and Cab) at their poses. The rig file gives each machine's `origin`
   (between its rails, on the quay) in its object's frame. No code builds them: an edit of the object in the Objects
-  module is what the terminal draws. Every box is one instance of a ribbed steel box in its line's colour, on the deck,
-  in the blocks, on the apron, on a spreader.
+  module is what the terminal draws. Every box is one instance of the container's 📦 object (props/containers/container-40:
+  its Container piece) in its line's colour, on the deck, in the blocks, on the apron, on a spreader; a crane's spreader
+  is its file's Spreader piece (its hoist joint's `pieces`). FEAT-243: the crane's rig file names the pieces each joint
+  carries and keys its animations, so the Rig plays them on the crane's object (gantry along the quay, trolley out,
+  spreader down, lock, unlock: [the Rig](../editor/rig.md)); the containers' looks (container-20, container-40) are the
+  lines' colours and markings (owner code, ISO size type), the reefers white: models/port.js `LINE_COLOURS` reads them,
+  so the stacks, the ship's deck, the train and the terminal's boxes all take their colours from the object. Left: the
+  markings not painted on the doors yet; the yard's still stacks, the ship's deck load and the train's boxes are the
+  place's voxel boxes (models/port.js), not instances of the object.
 - Tests: test/portTerminal.test.js (the def's vessels, call and merges read; two ships worked in two hours, every box accounted for, the carriers' speeds and
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).

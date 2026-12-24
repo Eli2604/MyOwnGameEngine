@@ -315,6 +315,11 @@ cenote, the catapult, the doors, the cranes …) sits in the group of what it is
 doors & gates, machines & props, creatures). Every pick opens one way (`rigPickTarget`): its own kind, a stand-in of
 its kind, its 📦 object rigged, or else a stand-in of its own (its object drawn from its file, or a marker). The
 Tuning section shows the rig file's numbers under one foldable header per group (rig/rigTuning.js `tuningSections`).
+A rig whose joints carry its object's pieces (`joints.<id>.pieces`; FEAT-243: the container crane's gantry, boom,
+trolley and hoist in cranes.rig.json) stands as its object drawn with those joints (render/objectFiles.js
+`objectModel(id, { joints })`), even when its 📦 entry has pivots of its own; its animations with `keys` (`{ joint:
+[[s, value]] }`: a slide's offset from where the object has the piece, m; a turn's angle, rad) are its clips in the
+Animations list and play on its pieces (rig/jointPieces.js `jointPoser`); 'At rest' holds it as its file has it.
 
 ### Animations
 
