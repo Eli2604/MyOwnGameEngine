@@ -321,6 +321,15 @@ export class ClimbRockRenderer {
         continue;
       }
       const belay = r.rope?.belayer ?? W([r.anchor[0] + 0.5, 0.9, 1.6]);
+      // (the belayer's hands on it, sim/climbGym.js belayHands: up the strand into his guide hand, through the device,
+      // his brake hand, the slack down to its pile by his foot; FEAT-306)
+      const H = r.rope?.hands;
+      const through = (a) => {
+        seg(a, H.guide, col);
+        seg(H.guide, H.device, col);
+        seg(H.device, H.brake, col);
+        seg(H.brake, H.tail, col);
+      };
       if (r.rope?.lead) {
         // on lead: from his harness down through the quickdraws he has clipped, to his belayer
         const via = (r.rope.via ?? []).slice().reverse().map(W);
@@ -328,6 +337,10 @@ export class ClimbRockRenderer {
         for (const q of via) {
           seg(a, q, col);
           a = q;
+        }
+        if (H) {
+          through(a);
+          continue;
         }
         // (the belayer pays out a little slack: it hangs in a bight from the lowest clip to his device: sim/lines.js)
         const L = Math.hypot(belay[0] - a[0], belay[1] - a[1], belay[2] - a[2]);
@@ -337,7 +350,8 @@ export class ClimbRockRenderer {
       }
       const A = W(r.anchor);
       seg(hips, A, col);
-      seg(A, belay, col);
+      if (H) through(A);
+      else seg(A, belay, col);
     }
     // the top ropes no one is on: both strands down from the anchor to the floor, coiled at its foot
     for (const rec of rocks) {

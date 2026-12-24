@@ -128,6 +128,21 @@ All on `faces.html?quality=high` (and once each on `quality=ultra`); turn him wi
 - `?scenario=kraken` (the kraken at night), Edit world: ⌖ Focus on the frigate as she sails and on the kraken (under
   water and risen): the whole of it in the view, the camera outside her hull; a person and a building in another scene.
 
+## The climbing gym, next (WP-GYM2, FEAT-306)
+
+- `?scenario=climbGym`, evening (18:30): the corner slab's face in the hall, nobody climbing half
+  inside the back wall.
+- The climbers: climbing shoes, harness (on the rope walls) and chalk bag; no soldier body, boots, scarf
+  or headset; their looks differ. On the street the same people without the gear.
+- Walkers round the benches, lockers, desk, counters, the training frame and the tables, not through them.
+- A belayer: the guide hand on the climber's rope above the device, the brake hand below, the rope drawn
+  through both and the hands stroking as rope is taken in or given.
+- The high walls' foot: waiting climbers and belayers spread out, not in one knot.
+- A climber falling on the rope: he hangs a few seconds, tries again, after three tries calls "Take!" and is
+  lowered slowly to his feet; never jumps to the ground.
+- 🧗 Routes on a high-wall climber: his holds, start tape, top anchor and quickdraws shown as on the
+  bouldering wall.
+
 ## The editor, by hand
 
 - Groups: the Home picker, ◩ New place, the green outline, undo; Terrain › ◩ Areas › + Place.

@@ -130,7 +130,9 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   // his route: the plan he read at the foot (it starts where he is), else he reads it now, on his
   // first holds (a squad's man)
   const C = m.onRock;
-  if (plan?.ok && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
+  // (a route read only part of the way, a tall wall's or one he cannot see the whole of: as far as it goes, then read on
+  // from there, FEAT-306)
+  if (planned(plan) && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
   else C.reading = { R: requestPlan(H, cl.limbs, { level, body: m.body ?? null, crimp: knows(m, 'crimp'), route: m.route ?? null }), t: 0 };
   showPlan(m);
   m.path = null;
@@ -140,6 +142,8 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
 }
 /** How long he reads (or reads again) his route on the rock before he climbs on as he sees fit (s). */
 export const READ_T = 6;
+/** A route read (ai/climbPlan.js) he can follow: all the way up, or part of it (its steps so far: he reads on at their end). */
+const planned = (res) => !!(res?.ok || res?.steps?.length);
 /** His route for the view (render/climbRoute.js): m.climbPlan { rec, res, i } (none: not shown). */
 function showPlan(m) {
   const C = m.onRock;
@@ -208,7 +212,7 @@ export function stepAIClimb(m, dt) {
     if (C.reading.R.step(PLAN.budget)) {
       const res = C.reading.R.result;
       C.reading = null;
-      if (res?.ok && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res, i: 0 };
+      if (planned(res) && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res, i: 0 };
       C.moveT = Math.min(C.moveT, 0.5);
       showPlan(m);
     } else if (C.reading.t < READ_T || C.from) {
@@ -233,6 +237,12 @@ export function stepAIClimb(m, dt) {
     // the next move: his route's (if its hold is there and the stance holds him), else as he sees fit
     let m2 = null, step = null;
     const P = C.plan;
+    // (the end of a route read only part of the way: he reads on from where he is)
+    if (P && P.i >= P.res.steps.length && !P.res.ok && !C.reading) {
+      C.replan = true;
+      poseOf(m, dt);
+      return 'climbing';
+    }
     if (P && P.i < P.res.steps.length) {
       step = P.res.steps[P.i];
       if (step.hold?.broken) {
@@ -504,7 +514,8 @@ function stepRope(m, dt) {
   // (his arms rest while he hangs)
   for (const h of ['handL', 'handR']) cl.pump[h] = Math.max(0, cl.pump[h] - 0.12 * dt);
   if (F.lowering) {
-    F.at[1] -= ROPE.lower * dt;
+    // (lowered: the belayer paying out rope at his pace, the gym's GYM.lower; the auto-belay's the same)
+    F.at[1] -= (C.lowerV ?? ROPE.lower) * dt;
     F.at[2] = Math.max(F.at[2], F.at[1] * Math.tan(C.rec.spec.lean) + ROPE.off);
     if (F.at[1] - 0.97 <= 0) {
       m.onRock = null;
@@ -515,7 +526,7 @@ function stepRope(m, dt) {
     hangPose(m, F.at);
     return 'lowering';
   }
-  if (F.caught.t < ROPE.hang) {
+  if (F.caught.t < (F.restT ?? ROPE.hang)) {
     // (the swing in under the anchor, damped out)
     const k = Math.min(1, dt * 2.5);
     for (let i = 0; i < 3; i += 2) F.at[i] += (R.hang[i] - F.at[i]) * k;
@@ -523,7 +534,8 @@ function stepRope(m, dt) {
     return 'hanging';
   }
   // back on where he hangs, or lowered
-  const fresh = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn;
+  // (one who has given up on the route, his tries spent: "Take!", lowered: C.giveUp, sim/climbGym.js)
+  const fresh = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn && !C.giveUp;
   if (fresh) {
     const st = startHolds(cl.H, [F.at[0], F.at[1] - 0.97, 0], C.allow);
     if (st.handL && st.handR && st.footL && st.footR) {
@@ -536,6 +548,9 @@ function stepRope(m, dt) {
         C.swing = null;
         C.moveT = 1.2;
         m.climbFall = null;
+        // (his route read again from where he is back on: FEAT-306, shown again)
+        C.plan = null;
+        C.replan = true;
         poseOf(m, 0);
         return 'climbing';
       }
