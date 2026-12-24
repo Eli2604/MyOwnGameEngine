@@ -8,9 +8,11 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *
  * One shared patch for every program, not one per material, in two parts:
  *
- *  1. three's own vertex chunks (THREE.ShaderChunk: begin_vertex, skinning_pars_vertex, skinning_vertex,
- *     project_vertex), so every built-in material and every onBeforeCompile patch of one (the material library's
- *     `mat`/`matUnique`, the PBR sets, the figures, the trees, the feathers...) carries it:
+ *  1. three's own vertex chunks' text (begin_vertex, skinning_pars_vertex, skinning_vertex, project_vertex), as three
+ *     hands a program over (inlineVelocity, by the chunks' own lines: THREE.ShaderChunk itself is never changed, so a
+ *     renderer without the hook (the editor stage, the tests) gets three's text to the byte), so every built-in
+ *     material and every onBeforeCompile patch of one (the material library's `mat`/`matUnique`, the PBR sets, the
+ *     figures, the trees, the feathers...) carries it:
  *       velPrev   the vertex where it was last frame, in the object's space of this frame (begin_vertex: where it is;
  *                 skinning: through last frame's bones; a patch that moves the vertex by time sets it itself:
  *                 `#ifdef VEL_ON velPrev = …; velBase = transformed; #endif`)
@@ -18,8 +20,7 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *                 bend, a bulge, a morph) is added to velPrev too, as standing still (never a false motion)
  *       vVelCur, vVelPrev   both projected by this frame's matrices (project_vertex): the camera's own motion is
  *                 not in it (render/taa.js MOTION adds it from the depth), the jitter cancels
- *     All of it inside `#ifdef VEL_ON`, which only this module's hook defines: without it (the tests, another
- *     renderer, the shadow and depth programs) the chunks are three's.
+ *     All of it inside `#ifdef VEL_ON` too.
  *  2. the hook (installVelocity) on the WebGL2 context's shaderSource, where three hands over a program's whole
  *     text: the vertex gets VEL_ON and the declarations; the fragment gets the second output (location 1) and its
  *     main wrapped, so every program writes it (ShaderMaterials and the depth programs too):
@@ -38,15 +39,16 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  * That was WP-TAA's black frame: the composer's both targets had the velocity attachment, every pass after the scene
  * drew into them, the tone mapping's draw (OutputPass) never happened.
  *
- * The previous bones (WP-TAA2): a texture of their own per skeleton (skeleton.velPrevTexture, three's layout and
- * size), bound as velPrevBoneTexture beside three's boneTexture (installVelocity wraps the program uniforms'
- * setValue); three's bone texture is exactly three's (WP-TAA doubled it, the previous half from size²/8 on).
+ * The previous bones (WP-TAA2): no change to three's Skeleton or its bone texture (WP-TAA doubled it, for every
+ * renderer). Where the hooked renderer binds a skinned object's boneTexture to a program that reads the previous bones
+ * (velPrevBoneTexture: only VEL_ON skinned programs), the bones as they were at its first such bind of the last frame
+ * go beside it (a texture of their own, three's layout: prevBones; bindPrevBones wraps the program uniforms' setValue).
  *
  *   installVelocity(renderer)   once, on the view's WebGL renderer (render/view.js) → whether the velocity is on
  *   velocitySupport(renderer)   → '' or why not (not WebGL 2, no float colour buffers, too few draw buffers)
  *   velocityWrites(on)          the velocity output drawn into from now (the scene's draw) or not
- *   velocityFrame()             each frame before anything is drawn (render/view.js render): last frame's bones
- *                               become the previous ones; velocityTimes() just before the main draw (render/taa.js
+ *   velocityFrame()             each frame before anything is drawn (render/view.js render): a new frame for the
+ *                               previous bones; velocityTimes() just before the main draw (render/taa.js
  *                               beginFrame): the times'
  *   prevTime(u)                 a uniform holding the value u had last frame (a patch's `uTime` → its uTimePrev)
  *   clearVelocity(renderer)     the bound target's velocity zeroed (the overlay's own: render/post.js)
@@ -63,7 +65,7 @@ export const VEL_CHUNKS = {
 #endif`,
   skinning_pars_vertex: /* glsl */ `
 #if defined( USE_SKINNING ) && defined( VEL_ON )
-	// last frame's bone i: a texture of its own, three's layout (render/velocity.js skeletonPatch)
+	// last frame's bone i: a texture of its own, three's layout (render/velocity.js prevBones)
 	uniform highp sampler2D velPrevBoneTexture;
 	mat4 velPrevBone( const in float i ) {
 		int size = textureSize( velPrevBoneTexture, 0 ).x;
@@ -113,17 +115,27 @@ export const VEL_CHUNKS = {
 #endif`,
 };
 
-const MARK = '/*vel*/';
-
-/** three's chunks with the velocity added (once; idempotent). → whether it changed them. */
-export function patchChunks(C = THREE.ShaderChunk) {
-  if (C.project_vertex.includes(MARK)) return false;
-  C.begin_vertex = C.begin_vertex + MARK + VEL_CHUNKS.begin_vertex + '\n';
-  C.skinning_pars_vertex = C.skinning_pars_vertex + MARK + VEL_CHUNKS.skinning_pars_vertex + '\n';
-  C.skinning_vertex = MARK + VEL_CHUNKS.skinning_vertex_before + '\n' + C.skinning_vertex + VEL_CHUNKS.skinning_vertex_after + '\n';
-  C.project_vertex = MARK + VEL_CHUNKS.project_vertex_before + '\n' + C.project_vertex + VEL_CHUNKS.project_vertex_after + '\n';
-  return true;
+/**
+ * A vertex program's text with the chunks' additions put round three's own chunks, found by their whole text as three
+ * put them in (THREE.ShaderChunk, never changed): begin_vertex and skinning_vertex's after them, skinning_pars_vertex's
+ * after it, skinning_vertex's and project_vertex's first part before them. A patch that replaced a chunk has none of it
+ * there, and sets what it needs itself (the trees' withPrevTime). Text that has them already as it was. C: the chunks
+ * (the tests).
+ */
+export function inlineVelocity(src, C = THREE.ShaderChunk) {
+  if (src.includes(MARK)) return src;
+  const put = (chunk, before, after) => {
+    if (!chunk || !src.includes(chunk)) return;
+    src = src.split(chunk).join((before ? MARK + before + '\n' : '') + chunk + (after ? '\n' + MARK + after + '\n' : ''));
+  };
+  put(C.begin_vertex, '', VEL_CHUNKS.begin_vertex);
+  put(C.skinning_pars_vertex, '', VEL_CHUNKS.skinning_pars_vertex);
+  put(C.skinning_vertex, VEL_CHUNKS.skinning_vertex_before, VEL_CHUNKS.skinning_vertex_after);
+  put(C.project_vertex, VEL_CHUNKS.project_vertex_before, VEL_CHUNKS.project_vertex_after);
+  return src;
 }
+
+const MARK = '/*vel*/';
 
 // (three's line before which the vertex's own declarations go: after the prefix's extensions and defines)
 const VS_ANCHOR = 'uniform mat4 modelMatrix;';
@@ -140,8 +152,8 @@ const isDepth = (src) => /#define (DEPTH_PACKING|DISTANCE)\b/.test(src) || /\bvH
 export function velocityVertex(src) {
   if (!src.includes(VS_ANCHOR) || src.includes('#define VEL_ON') || isDepth(src)) return { src, writes: false };
   const decl = ['#define VEL_ON', 'vec3 velPrev = vec3(0.0);', 'vec3 velBase = vec3(0.0);', 'out highp vec4 vVelCur;', 'out highp vec4 vVelPrev;', ''].join('\n');
-  const out = src.replace(VS_ANCHOR, decl + VS_ANCHOR);
-  return { src: out, writes: /\bvVelPrev\s*=/.test(src) && /\bvVelCur\s*=/.test(src) };
+  const out = inlineVelocity(src.replace(VS_ANCHOR, decl + VS_ANCHOR));
+  return { src: out, writes: /\bvVelPrev\s*=/.test(out) && /\bvVelCur\s*=/.test(out) };
 }
 
 /** The constants the fragments see (the rules' reactive values). */
@@ -250,63 +262,45 @@ export function velocityTimes() {
 /** (the tests: the frame counter) */
 export const velocityFrameNo = () => frame;
 
-let keepPrev = false; // (the previous bones kept only where a renderer has the velocity on: installVelocity)
-
 /**
- * three's Skeleton keeping last frame's bones in a texture of their own (velPrevTexture, the same size and layout as
- * three's boneTexture, which stays exactly three's): at its first update of a frame, before this frame's bones are
- * written, the last ones are copied there (a skeleton not drawn last frame: this frame's, no motion). Once; idempotent.
- * keep: whether to keep them (the tests; installVelocity turns it on).
+ * The previous bones for a bone texture (three's DataTexture of a skeleton's matrices), at this frame: a texture of
+ * their own, three's layout and size, holding the bones as they were at the first call of the last frame (a texture not
+ * asked for last frame: this frame's, no motion). Called at each bind (bindPrevBones); the first of a frame moves them
+ * on. Disposed with the bone texture.
  */
-export function skeletonPatch(S = THREE.Skeleton, keep) {
-  if (keep !== undefined) keepPrev = !!keep;
-  const P = S.prototype;
-  if (P.velPatched) return false;
-  P.velPatched = true;
-  const update = P.update;
-  P.update = function () {
-    if (!keepPrev || !this.boneTexture) return update.call(this);
-    const first = this.velFrame !== frame;
-    const fresh = first && this.velFrame !== frame - 1;
-    if (first) {
-      this.velFrame = frame;
-      velPrevOf(this).image.data.set(this.boneMatrices);
+export function prevBones(bt, at = frame) {
+  const data = bt?.image?.data;
+  if (!data) return null;
+  let P = bt.velPrevBones;
+  if (!P || P.tex.image.data.length !== data.length) {
+    P?.tex.dispose();
+    const tex = new THREE.DataTexture(new Float32Array(data), bt.image.width, bt.image.height, THREE.RGBAFormat, THREE.FloatType);
+    tex.name = 'velPrevBones';
+    tex.needsUpdate = true;
+    P = bt.velPrevBones = { tex, last: new Float32Array(data), frame: at };
+    if (!bt.velPrevListen) {
+      bt.velPrevListen = true;
+      bt.addEventListener?.('dispose', () => {
+        bt.velPrevBones?.tex.dispose();
+        bt.velPrevBones = null;
+      });
     }
-    const r = update.call(this);
-    const prev = this.velPrevTexture;
-    if (fresh) prev.image.data.set(this.boneMatrices);
-    if (first) prev.needsUpdate = true;
-    return r;
-  };
-  const dispose = P.dispose;
-  P.dispose = function () {
-    this.velPrevTexture?.dispose();
-    this.velPrevTexture = null;
-    return dispose.call(this);
-  };
-  return true;
-}
-
-/** A skeleton's previous-bones texture, made (or remade) at its bone texture's size; tied to the bone texture. */
-function velPrevOf(skel) {
-  const bt = skel.boneTexture;
-  let t = skel.velPrevTexture;
-  if (!t || t.image.width !== bt.image.width || t.image.height !== bt.image.height) {
-    t?.dispose();
-    const data = new Float32Array(bt.image.data.length);
-    data.set(skel.boneMatrices);
-    t = new THREE.DataTexture(data, bt.image.width, bt.image.height, THREE.RGBAFormat, THREE.FloatType);
-    t.name = 'velPrevBones';
-    skel.velPrevTexture = t;
+    return tex;
   }
-  bt.velPrev = t;
-  return t;
+  if (P.frame !== at) {
+    P.tex.image.data.set(P.frame === at - 1 ? P.last : data);
+    P.tex.needsUpdate = true;
+    P.last.set(data);
+    P.frame = at;
+  }
+  return P.tex;
 }
 
 /**
+ * The program uniforms' setValue wrapped/**
  * The program uniforms' setValue wrapped (three's WebGLUniforms, reached through a program: not exported): where three
  * binds a skinned object's boneTexture, the program's velPrevBoneTexture (if it has one: VEL_ON skinned programs) gets
- * that skeleton's previous bones (or the bone texture itself: no motion of the skin). Once per prototype.
+ * that skeleton's previous bones (prevBones; or the bone texture itself: no motion of the skin). Once per prototype.
  */
 export function bindPrevBones(proto) {
   if (!proto || typeof proto.setValue !== 'function' || proto.velBound) return false;
@@ -314,7 +308,7 @@ export function bindPrevBones(proto) {
   const set = proto.setValue;
   proto.setValue = function (gl, name, value, textures) {
     set.call(this, gl, name, value, textures);
-    if (name === 'boneTexture' && this.map?.velPrevBoneTexture) set.call(this, gl, 'velPrevBoneTexture', value?.velPrev ?? value, textures);
+    if (name === 'boneTexture' && this.map?.velPrevBoneTexture) set.call(this, gl, 'velPrevBoneTexture', prevBones(value) ?? value, textures);
   };
   return true;
 }
@@ -390,7 +384,7 @@ function applyDrawBuffers(renderer, target) {
 }
 
 /**
- * The velocity on a WebGL2 renderer: the chunks, the skeletons, the previous bones' binding, the hook on its context's
+ * The velocity on a WebGL2 renderer: the previous bones' binding, the hook on its context's
  * shaderSource (each program's vertex then its fragment, in that order, from three's WebGLProgram), its
  * setRenderTarget (the draw buffers: velocityWrites) and its clear() (the velocity output zeroed after a colour clear
  * of a velocity target while it is drawn into: the clear colour is the sky's, not a motion). → whether it is on (not:
@@ -404,8 +398,6 @@ export function installVelocity(renderer) {
     return false;
   }
   const gl = renderer.getContext();
-  patchChunks();
-  skeletonPatch(THREE.Skeleton, true);
   const source = gl.shaderSource.bind(gl);
   let pending = false;
   gl.shaderSource = (shader, src) => {

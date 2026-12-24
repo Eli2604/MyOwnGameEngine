@@ -200,7 +200,8 @@ vec3 historyAt(vec2 uv) {
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
   if (uFixed == 0.0 && uReset < 0.5) {
-    gl_FragColor = vec4(texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
+    // (the bench's still shot held: as it is, its weight with it)
+    gl_FragColor = texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0);
     return;
   }
   vec2 pIn = vUv * uInSize;
@@ -225,6 +226,14 @@ void main() {
       hi = max(hi, yc);
     }
   vec3 cur = sum / max(wsum, 1e-5);
+  if (uFixed > 0.0) {
+    // (the bench's still shot: every frame's samples since the reset, each by its reconstruction weight (TAAU: a display
+    // pixel far from this frame's samples takes little of it), the weights so far in the history's alpha; unclipped)
+    vec4 hf = texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0);
+    float hw = uReset > 0.5 ? 0.0 : hf.a;
+    gl_FragColor = vec4((hf.rgb * hw + cur * wsum) / max(hw + wsum, 1e-5), hw + wsum);
+    return;
+  }
   vec3 mean = m1 / 9.0;
   vec3 sd = sqrt(max(m2 / 9.0 - mean * mean, vec3(0.0)));
   vec3 bmin = max(lo, mean - uClipGamma * sd);
@@ -238,16 +247,10 @@ void main() {
   feed *= 1.0 - uReactiveK * clamp(mo.z, 0.0, 1.0);
   float alpha = (1.0 - feed) * mix(1.0, wmax, uConfidence);
   alpha = clamp(alpha, 0.0, 1.0);
-  if (uFixed > 0.0) {
-    // (a still shot: the plain average of the frames since the reset, the history unclipped)
-    alpha = uFixed;
-    hist = texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0).rgb;
-  }
   if (off > 0.5 || uReset > 0.5) alpha = 1.0;
   // (luminance-weighted: a bright sample of one frame does not flicker through the history)
   float wc = alpha / (1.0 + lum(cur));
   float wh = (1.0 - alpha) / (1.0 + lum(hist));
-  if (uFixed > 0.0) { wc = alpha; wh = 1.0 - alpha; }
   vec3 res = (cur * wc + hist * wh) / max(wc + wh, 1e-5);
   gl_FragColor = vec4(res, 1.0);
 }`;

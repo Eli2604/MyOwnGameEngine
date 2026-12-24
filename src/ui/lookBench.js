@@ -136,6 +136,17 @@ export async function runBench(B, ctx) {
       canvas = view.renderer.domElement;
       await frames(S.frames);
       await sleep(S.ms);
+      // (the TAA on the bench (render/taa.js TemporalAA.bench) holds the plain average of one jitter cycle from the last
+      // change of the view: started again here, from the settled frame, once every program queued since the camera
+      // moved is in (the figures' own too, not their stand-ins). Held from the camera's move, it kept what was drawn
+      // then: the herds and the grass round the new view not built yet, the stand-ins of programs still compiling; WP-TAA2)
+      const T = view.post?.temporal;
+      if (T?.bench && T.on) {
+        const ac = view.asyncCompile;
+        if (ac?.stats?.on) await until(() => ac.stats.pending === 0 && ac.idle(500), S.timeoutSec);
+        T.reset();
+        await frames((T.seq?.length ?? 8) + 4);
+      }
     }
     const r = canvas.getBoundingClientRect();
     Object.assign(out, {

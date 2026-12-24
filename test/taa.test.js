@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { halton, jitterSequence, jitterProjection, toYCoCg, fromYCoCg, clipAABB, neighbourBox, feedbackOf, rcasPixel, TAA_TIERS, TAA_RULES, TemporalAA, MOTION_FRAG, TAA_RESOLVE, RCAS_FRAG, frameBlack, readGrid } from '../src/render/taa.js';
-import { VEL_CHUNKS, patchChunks, velocityVertex, velocityFragment, velocityDefines, withPrevTime, skeletonPatch, prevTime, velocityFrame, velocityTimes, velocitySupport, installVelocity, velocityWrites, velocityWriting, clearVelocity, bindPrevBones, isVelocityTarget } from '../src/render/velocity.js';
+import { VEL_CHUNKS, inlineVelocity, prevBones, velocityVertex, velocityFragment, velocityDefines, withPrevTime, prevTime, velocityFrame, velocityTimes, velocitySupport, installVelocity, velocityWrites, velocityWriting, clearVelocity, bindPrevBones, isVelocityTarget } from '../src/render/velocity.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS, presetOf } from '../src/render/quality.js';
 
 // Temporal AA, velocity and upscaling (FEAT-339, AAA roadmap A2): the jitter, the clipping's maths, the reactive mask,
@@ -163,18 +163,23 @@ test('the tier table: every tier, TAA on from low up, TAAU on medium and low (re
   assert.ok(TAA_RULES.resolve.feedMax > TAA_RULES.resolve.feedMin);
 });
 
-test('the velocity chunks: three\'s vertex chunks carry it, inside VEL_ON; once only', () => {
-  const C = { ...THREE.ShaderChunk };
-  for (const k of ['begin_vertex', 'skinning_pars_vertex', 'skinning_vertex', 'project_vertex']) C[k] = C[k].replace(/\/\*vel\*\/[\s\S]*?#endif\n/g, '');
-  // (from a fresh copy: the module's own may have been patched by another test)
-  const fresh = { begin_vertex: 'vec3 transformed = vec3( position );\n', skinning_pars_vertex: '#ifdef USE_SKINNING\nmat4 getBoneMatrix( const in float i ) { return mat4(1.0); }\n#endif\n', skinning_vertex: '#ifdef USE_SKINNING\n\ttransformed = transformed;\n#endif\n', project_vertex: 'vec4 mvPosition = vec4( transformed, 1.0 );\ngl_Position = projectionMatrix * mvPosition;\n' };
-  assert.equal(patchChunks(fresh), true);
-  assert.equal(patchChunks(fresh), false, 'idempotent');
-  assert.ok(fresh.begin_vertex.includes('velPrev = transformed;'));
-  assert.ok(fresh.skinning_pars_vertex.includes('velPrevBone'));
-  assert.ok(fresh.skinning_vertex.indexOf('velPrevBone( skinIndex.x )') < fresh.skinning_vertex.indexOf('transformed = transformed;'));
-  assert.ok(fresh.project_vertex.indexOf('vVelPrev =') < fresh.project_vertex.indexOf('gl_Position = projectionMatrix'));
-  assert.ok(fresh.project_vertex.trim().endsWith('#endif') && fresh.project_vertex.includes('vVelCur = gl_Position;'));
+test('the velocity chunks: put round three\'s own chunks in the program\'s text, inside VEL_ON, once; THREE.ShaderChunk never changed', () => {
+  const C = THREE.ShaderChunk;
+  const before = { ...C };
+  const body = ['void main() {', C.begin_vertex, C.skinning_vertex, C.project_vertex, '}'].join('\n');
+  const src = C.skinning_pars_vertex + '\n' + body;
+  const out = inlineVelocity(src);
+  assert.equal(inlineVelocity(out), out, 'once');
+  for (const k of Object.keys(before)) assert.equal(C[k], before[k], `ShaderChunk.${k} as three's`);
+  // each chunk still whole, the additions round it
+  for (const k of ['begin_vertex', 'skinning_pars_vertex', 'skinning_vertex', 'project_vertex']) assert.equal(out.split(C[k]).length, 2, k);
+  assert.ok(out.indexOf('velPrev = transformed;') > out.indexOf(C.begin_vertex));
+  assert.ok(out.indexOf('velPrevBone( skinIndex.x )') < out.indexOf(C.skinning_vertex));
+  assert.ok(out.indexOf('velBase = transformed;', out.indexOf(C.skinning_vertex)) > out.indexOf(C.skinning_vertex));
+  assert.ok(out.indexOf('vVelPrev =') < out.indexOf(C.project_vertex) && out.indexOf('vVelCur = gl_Position;') > out.indexOf(C.project_vertex));
+  // a patch's own copy of a line (not the whole chunk) left alone
+  const own = 'void main() { vec4 mvPosition = vec4(1.0); gl_Position = projectionMatrix * mvPosition; }';
+  assert.equal(inlineVelocity(own), own);
   for (const [k, v] of Object.entries(VEL_CHUNKS)) {
     assert.equal((v.match(/#if/g) ?? []).length, (v.match(/#endif/g) ?? []).length, k);
     assert.equal((v.match(/\{/g) ?? []).length, (v.match(/\}/g) ?? []).length, k);
@@ -187,9 +192,8 @@ const VS = (body, defs = '') => `#version 300 es\n#define attribute in\n#define 
 const FS = (body, defs = '') => `#version 300 es\n#define varying in\nlayout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n${defs}precision highp float;\n${body}`;
 
 test('the hook: the vertex gets VEL_ON and the pair; the fragment the second output and its main wrapped', () => {
-  const C = { begin_vertex: 'vec3 transformed = vec3( position );\n', skinning_pars_vertex: '', skinning_vertex: '', project_vertex: 'vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );\ngl_Position = projectionMatrix * mvPosition;\n' };
-  patchChunks(C);
-  const lit = VS(`in vec3 position;\nvoid main() {\n${C.begin_vertex}${C.project_vertex}}\n`);
+  const C = THREE.ShaderChunk;
+  const lit = VS(`in vec3 position;\nvoid main() {\n${C.begin_vertex}\n${C.project_vertex}\n}\n`);
   const v = velocityVertex(lit);
   assert.equal(v.writes, true);
   assert.ok(v.src.indexOf('#define VEL_ON') < v.src.indexOf('uniform mat4 modelMatrix;'));
@@ -235,10 +239,8 @@ test('withPrevTime: the block run at the last frame\'s time into vVelPrev, then 
 test('every moving program writes its motion or its reactive mask (the shader text)', () => {
   const src = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   // skinned figures: three's skinning chunk (every skinned material); the bones' previous half
-  const C = { begin_vertex: '', skinning_pars_vertex: '', skinning_vertex: '', project_vertex: '' };
-  patchChunks(C);
-  assert.ok(C.skinning_vertex.includes('velPrevBone') && C.skinning_pars_vertex.includes('uniform highp sampler2D velPrevBoneTexture;'));
-  assert.ok(!C.skinning_pars_vertex.includes('boneTexture,') && !/getBoneMatrix\(/.test(VEL_CHUNKS.skinning_pars_vertex), 'never three\'s bone texture: a texture of its own');
+  assert.ok(VEL_CHUNKS.skinning_vertex_before.includes('velPrevBone') && VEL_CHUNKS.skinning_pars_vertex.includes('uniform highp sampler2D velPrevBoneTexture;'));
+  assert.ok(!VEL_CHUNKS.skinning_pars_vertex.includes('boneTexture,') && !/getBoneMatrix\(/.test(VEL_CHUNKS.skinning_pars_vertex), 'never three\'s bone texture: a texture of its own');
   // the trees, their leaf cards and the grass tufts: their wind at the last frame's time
   const trees = src('render/trees.js');
   assert.equal((trees.match(/withPrevTime\(/g) ?? []).length, 3);
@@ -260,9 +262,8 @@ test('every moving program writes its motion or its reactive mask (the shader te
   for (const k of ['count: 2', 'new SceneMark(this)', 'new MotionPass(', 'new TAAPass(', '!taa && p.aa === \'smaa\'']) assert.ok(post.includes(k), k);
 });
 
-test('the skeletons: three\'s bone texture exactly three\'s (size, layout); last frame\'s bones in a texture of their own', () => {
-  skeletonPatch(THREE.Skeleton, true);
-  assert.equal(skeletonPatch(), false, 'once');
+test('three\'s Skeleton untouched; last frame\'s bones a texture of their own, moved on at the first bind of a frame', () => {
+  assert.equal(THREE.Skeleton.prototype.velPatched, undefined, 'no prototype patch');
   const threeSize = (n) => Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4);
   for (const n of [3, 130]) {
     const S = new THREE.Skeleton(Array.from({ length: n }, () => new THREE.Bone()));
@@ -274,26 +275,31 @@ test('the skeletons: three\'s bone texture exactly three\'s (size, layout); last
   bones[1].position.x = 1;
   const S = new THREE.Skeleton(bones);
   for (const b of bones) b.updateMatrixWorld(true);
-  S.update();
   S.computeBoneTexture();
-  velocityFrame();
   S.update();
-  const P = S.velPrevTexture;
-  assert.ok(P && S.boneTexture.velPrev === P, 'tied to the bone texture');
-  assert.equal(P.image.width, S.boneTexture.image.width);
-  assert.equal(P.image.data.length, S.boneMatrices.length);
-  assert.equal(P.image.data[16 + 12], 1, 'not drawn last frame: this frame\'s (no motion)');
+  const bt = S.boneTexture;
+  const P = prevBones(bt, 10);
+  assert.ok(P && P !== bt && P.image.width === bt.image.width && P.image.data.length === bt.image.data.length);
+  assert.equal(P.image.data[16 + 12], 1, 'first asked: this frame\'s (no motion)');
   bones[1].position.x = 3;
   bones[1].updateMatrixWorld(true);
-  velocityFrame();
   S.update();
+  assert.equal(prevBones(bt, 11), P, 'the same texture');
   assert.equal(S.boneMatrices[16 + 12], 3, 'this frame, where three has it');
   assert.equal(P.image.data[16 + 12], 1, 'the last frame');
-  S.update(); // (a second draw of the same frame: the previous kept)
-  assert.equal(P.image.data[16 + 12], 1);
-  assert.equal(S.boneMatrices[16 + 12], 3);
+  assert.equal(prevBones(bt, 11).image.data[16 + 12], 1, 'a second bind of the frame: kept');
+  bones[1].position.x = 4;
+  bones[1].updateMatrixWorld(true);
+  S.update();
+  prevBones(bt, 12);
+  assert.equal(P.image.data[16 + 12], 3);
+  S.update();
+  prevBones(bt, 20);
+  assert.equal(P.image.data[16 + 12], 4, 'not asked for some frames: this frame\'s, no motion');
+  let disposed = 0;
+  P.addEventListener('dispose', () => disposed++);
   S.dispose();
-  assert.equal(S.velPrevTexture, null);
+  assert.equal(disposed, 1, 'gone with the bone texture');
 });
 
 test('the previous bones bound beside three\'s boneTexture, only in programs that read them', () => {
@@ -308,14 +314,17 @@ test('the previous bones bound beside three\'s boneTexture, only in programs tha
   }
   assert.equal(bindPrevBones(U.prototype), true);
   assert.equal(bindPrevBones(U.prototype), false, 'once');
-  const prev = { name: 'prev' };
-  const bt = { name: 'bones', velPrev: prev };
+  const S = new THREE.Skeleton([new THREE.Bone()]);
+  S.computeBoneTexture();
+  const bt = S.boneTexture;
   const vel = new U({ boneTexture: {}, velPrevBoneTexture: {} });
   vel.setValue(null, 'boneTexture', bt);
-  assert.deepEqual(vel.calls, [['boneTexture', bt], ['velPrevBoneTexture', prev]]);
-  const fresh = new U({ boneTexture: {}, velPrevBoneTexture: {} });
-  fresh.setValue(null, 'boneTexture', { name: 'new' });
-  assert.equal(fresh.calls[1][1].name, 'new', 'no previous yet: the bones themselves (no motion)');
+  assert.equal(vel.calls.length, 2);
+  assert.equal(vel.calls[1][0], 'velPrevBoneTexture');
+  assert.equal(vel.calls[1][1].name, 'velPrevBones');
+  const odd = new U({ boneTexture: {}, velPrevBoneTexture: {} });
+  odd.setValue(null, 'boneTexture', { name: 'no data' });
+  assert.equal(odd.calls[1][1].name, 'no data', 'nothing to copy: the bones themselves (no motion)');
   const plain = new U({ boneTexture: {} });
   plain.setValue(null, 'boneTexture', bt);
   assert.deepEqual(plain.calls, [['boneTexture', bt]], 'a program without VEL_ON: three\'s alone');
@@ -421,8 +430,8 @@ test('every fragment program: one output at location 0, one at location 1 (the h
   gl.shaderSource({ type: gl.VERTEX_SHADER }, 'void main() {}');
   gl.shaderSource({ type: gl.FRAGMENT_SHADER }, raw);
   assert.equal(gl.log.sources.at(-1), raw);
-  // the resolve and the sharpening write alpha 1 at every exit
-  for (const f of [TAA_RESOLVE, RCAS_FRAG]) {
+  // the sharpening (the screen) writes alpha 1 at every exit; the resolve (the history) its weight only on the bench
+  for (const f of [RCAS_FRAG]) {
     const writes = f.match(/gl_FragColor = [^;]+;/g);
     assert.ok(writes.length >= 2);
     for (const w of writes) assert.match(w, /, 1\.0\);$/, w);

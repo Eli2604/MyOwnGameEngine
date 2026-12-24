@@ -24,8 +24,10 @@ not in it: the motion pass adds it from the depth, so static geometry costs noth
 
 One shared patch, not one per material:
 
-1. **three's vertex chunks** (`THREE.ShaderChunk`: begin_vertex, skinning_pars_vertex, skinning_vertex,
-   project_vertex): every built-in material and every onBeforeCompile patch of one (the material library's
+1. **three's vertex chunks** (begin_vertex, skinning_pars_vertex, skinning_vertex, project_vertex), added round
+   them in the program's text by the hook (`inlineVelocity`, each found by its whole text as three put it in;
+   `THREE.ShaderChunk` itself is never changed, so a renderer without the hook (the editor stage) gets three's text to
+   the byte: WP-TAA2): every built-in material and every onBeforeCompile patch of one (the material library's
    `mat`/`matUnique`, the PBR sets, the figures' one material, the feathers, the hair) carries `velPrev` (the vertex
    last frame, in this frame's object space) and writes `vVelCur`/`vVelPrev` (both projected with this frame's
    matrices: the jitter cancels). What a patch adds to `transformed` after `velBase` was set is added to `velPrev` as
@@ -45,18 +47,25 @@ One shared patch, not one per material:
    location 1), and with both draw buffers on every pass after the scene its draw was dropped after its quad's clear
    had blackened the target: WP-TAA's black frame on the GPU (inferred from the code and the WebGL rule).
 
-The previous bones (WP-TAA2): three's bone texture stays exactly three's (size and layout). Each skeleton keeps last
-frame's bones in a texture of its own (`skeleton.velPrevTexture`, the same size, `boneTexture.velPrev`), copied at its
-first update of a frame (a skeleton not drawn last frame: this frame's bones, no motion); `bindPrevBones` wraps the
-program uniforms' `setValue` so that where three binds `boneTexture`, a program that has `velPrevBoneTexture` (only
-VEL_ON skinned ones) gets the previous bones. WP-TAA had doubled every bone texture (the previous half from size²/8
-on) in every renderer, the editor stage's too: the Rig's face came out bent on the bench.
+The previous bones (WP-TAA2): three's Skeleton and its bone texture are three's (WP-TAA had patched the prototype and
+doubled every bone texture, in every renderer). `bindPrevBones` wraps the program uniforms' `setValue` (the hooked
+renderer's programs only reach it with a `velPrevBoneTexture`): where three binds a skinned object's `boneTexture` to
+a program that reads the previous bones (only VEL_ON skinned ones), `prevBones(boneTexture)` goes beside it: a texture
+of its own (three's layout and size), holding the bones as they were at the first such bind of the last frame (not
+bound last frame: this frame's, no motion), disposed with the bone texture.
+
+The programs are checked as the GPU gets them (test/taaPrograms.test.js): three's own WebGLRenderer on a WebGL 2
+stand-in that records `shaderSource` (test/helpers/glStandIn.mjs, with a preprocessor for the `#if`s), every family
+(the bark, batched or not, the grass tufts, the fine grass, the sheep's and cow's fur, the figure and the ICT head
+skinned, three's standard skinned, morphed and instanced, a ShaderMaterial): each new declaration once, one main and
+one wrap, the two outputs, the varyings well inside D3D11's 30; and without the hook, nothing of it in the text. The
+same text compiled and linked with Khronos' glslang (ES 3.00) by hand for WP-TAA2: no error the hook brings.
 
 The moving programs:
 
 | program | how its motion is known |
 |---|---|
-| skinned figures, creatures | last frame's bones in a texture of their own (`skeletonPatch`, `velPrevBoneTexture`); `velPrevBone` in the skinning chunk. Bones are in world space, so a figure's walk and its root's motion are both in it |
+| skinned figures, creatures | last frame's bones in a texture of their own (`prevBones`, `velPrevBoneTexture`); `velPrevBone` in the skinning chunk. Bones are in world space, so a figure's walk and its root's motion are both in it |
 | trees (bark and leaf cards), the grass tufts | `withPrevTime(block)`: the wind block run a second time with `#define uTime uTimePrev` into `vVelPrev` (render/trees.js) |
 | the fine grass (render/grassFur.js) | the wind's part of the bend at the previous time, the blade rebuilt from it |
 | particles (render/particles.js) | each particle's closed-form position at the previous time |
@@ -127,9 +136,13 @@ which gives TAAU's canvas back to the renderer.
 
 ## The look bench
 
-On the bench's page (`?bench=`) any change of the view starts the history again; it is then the plain average of one
-jitter cycle's frames (unclipped) and held: the same picture however many frames the bench waits (30 frames and
-1.5 s: more than a cycle). Shots that should change: every tier; less shimmer on the grass, the crowns, the hair and
+On the bench's page (`?bench=`) any change of the view starts the history again; it is then the average of one jitter
+cycle's frames (unclipped; each frame's samples by their reconstruction weight, the weights so far in the history's
+alpha: TAAU's display pixels far from a frame's samples take little of it) and held: the same picture however many
+frames the bench waits. The bench (src/ui/lookBench.js) starts it again just before the shot, once the scene has
+settled and every program queued since the camera moved is compiled (WP-TAA2): held from the camera's move, it kept
+what was drawn then, the herds and the grass round the new view not yet built and the stand-ins of programs still
+compiling (the pasture without its animals, grass blades or bark, the shore's water smeared). Shots that should change: every tier; less shimmer on the grass, the crowns, the hair and
 the fur and feather cards; medium and low sharper (TAAU: the screenshot's pixels are the display's, not the tier's
 stretched).
 

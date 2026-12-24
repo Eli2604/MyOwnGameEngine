@@ -1,0 +1,133 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { glStandIn, canvasStandIn, preprocess, varyingsOf, varyingRows } from './helpers/glStandIn.mjs';
+import { installVelocity } from '../src/render/velocity.js';
+import { MAT } from '../src/sim/materials.js';
+
+/**
+ * Every material family's programs as the GPU gets them (WP-TAA2): three's own WebGLRenderer and WebGLProgram on a
+ * WebGL 2 stand-in that records shaderSource (test/helpers/glStandIn.mjs), the velocity's hook on one renderer and not
+ * on another. Checked on the active text (the #if's evaluated): each new declaration once, one main, the fragment's two
+ * outputs, the varyings well under the GPU's (D3D11: 30 vectors); and without the hook, three's text untouched.
+ */
+
+/** The families: [label, object] (instanced, skinned, morphed, batched trees, the fur, the figures, a ShaderMaterial). */
+async function families() {
+  const out = [];
+  const { barkMaterial, TreeRenderer } = await import('../src/render/trees.js');
+  const U = { uTime: { value: 0 }, uWindStr: { value: 0 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uPush: { value: [] }, uPushR: { value: [] } };
+  for (const batched of [false, true]) out.push([`bark${batched ? ' (batched)' : ''}`, new THREE.InstancedMesh(new THREE.BoxGeometry(), barkMaterial('oak', U, batched), 2)]);
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const sim = createSimulation({ world: { size: [8, 3, 8], h: 0.25, ground: 'grass' }, weather: { ambient: 15 }, objects: [], noFire: true });
+  const TR = new TreeRenderer(new THREE.Group());
+  TR.setWorld(sim.world);
+  for (const it of TR.items) for (const k of Object.keys(it)) if (it[k]?.isMesh) out.push([`grass tufts (${k})`, it[k]]);
+  const { GrassFur } = await import('../src/render/grassFur.js');
+  const sim2 = createSimulation({ world: { size: [20, 6, 12], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'terrain', params: { width: 20, depth: 12, base: 0.5, surface: 'grass', areas: [] }, x: 10, z: 6 }] });
+  const GF = new GrassFur(new THREE.Group(), U);
+  GF.setWorld(sim2.world);
+  for (const m of GF.meshes) out.push(['fine grass', m]);
+  const { buildAnimal } = await import('../src/render/animals.js');
+  for (const sp of ['sheep', 'cow']) {
+    const F = buildAnimal(sp, undefined, 1, { seed: 0.3 });
+    const o = F?.group ?? F?.root ?? F?.mesh ?? (F?.isObject3D ? F : null);
+    if (o) out.push([`animal ${sp}`, o]);
+  }
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  const skinned = (mat) => {
+    const g = new THREE.BoxGeometry();
+    const n = g.attributes.position.count;
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).fill(0.25), 4));
+    const b = new THREE.Bone();
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.add(b);
+    m.bind(new THREE.Skeleton([b]));
+    return m;
+  };
+  const op = makeOperatorMaterial();
+  out.push(['the figure (skinned)', skinned(op)], ['the ICT head (skinned)', skinned(makeOperatorHeadMaterial(op))]);
+  out.push(['standard, skinned', skinned(new THREE.MeshStandardMaterial())]);
+  const mg = new THREE.BoxGeometry();
+  mg.morphAttributes.position = [mg.attributes.position.clone()];
+  const mm = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ color: 0x123456 }));
+  mm.updateMorphTargets();
+  out.push(['standard, morphed', mm]);
+  out.push(['standard, instanced', new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshPhysicalMaterial(), 3)]);
+  out.push(['a ShaderMaterial', new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vUv; void main() { gl_FragColor = vec4(vUv, 0.0, 1.0); }' }))]);
+  return out;
+}
+
+/** Each family's programs (vertex, fragment) as compiled by a renderer (hooked or not). */
+async function compileAll(hook) {
+  const { gl, sources } = glStandIn();
+  const R = new THREE.WebGLRenderer({ canvas: canvasStandIn(), context: gl });
+  if (hook) assert.equal(installVelocity(R), true);
+  const progs = new Map();
+  for (const [label, o] of await families()) {
+    const S = new THREE.Scene();
+    S.add(o);
+    const n0 = sources.length;
+    R.compile(S, new THREE.PerspectiveCamera());
+    const ps = sources.slice(n0);
+    const list = [];
+    for (let i = 0; i + 1 < ps.length; i += 2) list.push({ v: ps[i].src, f: ps[i + 1].src });
+    progs.set(label, [...(progs.get(label) ?? []), ...list]);
+  }
+  return progs;
+}
+
+const count = (s, re) => (s.match(re) ?? []).length;
+
+test('every family\'s programs with the hook: each new declaration once, one main, two outputs, the varyings well inside the GPU\'s', async () => {
+  const progs = await compileAll(true);
+  let n = 0;
+  for (const [label, list] of progs) {
+    for (const { v, f } of list) {
+      n++;
+      const va = preprocess(v), fa = preprocess(f);
+      const name = `${label}: ${(v.match(/#define SHADER_NAME (.*)/) ?? [])[1] ?? ''}`;
+      for (const d of [/out highp vec4 vVelCur;/g, /out highp vec4 vVelPrev;/g, /\bvec3 velPrev = vec3\(0\.0\);/g, /\bvec3 velBase = vec3\(0\.0\);/g]) assert.equal(count(va, d), 1, `${name}: ${d}`);
+      assert.equal(count(va, /\bvoid\s+main\s*\(/g), 1, `${name}: one vertex main`);
+      // (a ShaderMaterial of its own, without three's chunks: no motion of its own, zeros)
+      const own = label === 'a ShaderMaterial';
+      assert.equal(/\bvVelPrev\s*=/.test(va) && /\bvVelCur\s*=/.test(va), !own, `${name}: writes its motion`);
+      const skin = /#define USE_SKINNING\b/.test(va) || /\bboneTexture\b/.test(va);
+      assert.equal(count(va, /uniform highp sampler2D velPrevBoneTexture;/g), skin ? 1 : 0, `${name}: the previous bones' sampler`);
+      assert.equal(count(va, /\bmat4 velPrevBone\s*\(/g), skin ? 1 : 0, `${name}: velPrevBone`);
+      assert.equal(count(va, /uniform highp sampler2D boneTexture;/g), skin ? 1 : 0, `${name}: three's bone texture as it was`);
+      assert.equal(count(fa, /layout\(location = 0\)/g), 1, `${name}: location 0`);
+      assert.equal(count(fa, /layout\(location = 1\) out highp vec4 velOut;/g), 1, `${name}: location 1`);
+      assert.equal(count(fa, /\bvoid\s+main\s*\(/g), 1, `${name}: one main`);
+      assert.equal(count(fa, /\bvoid\s+velMain_\s*\(/g), 1, `${name}: one wrap`);
+      assert.equal(count(fa, /\bin highp vec4 vVelCur;/g), own ? 0 : 1, `${name}: reads the pair`);
+      const rows = varyingRows(varyingsOf(va));
+      assert.ok(rows <= 24, `${name}: ${rows} varying rows (D3D11 has 30)`);
+    }
+  }
+  assert.ok(n >= 10, `${n} programs`);
+  for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial']) assert.ok(progs.get(k)?.length, `${k} compiled`);
+});
+
+test('without the hook (the editor stage): three\'s text, nothing of the velocity in it', async () => {
+  const progs = await compileAll(false);
+  for (const [label, list] of progs)
+    for (const { v, f } of list) {
+      // (the moving programs' own patches carry their #ifdef VEL_ON blocks: never on here)
+      for (const s of [v, f]) assert.ok(!/#define VEL_ON|velPrevBone|velOut|velMain_|\/\*vel\*\//.test(s), label);
+      assert.ok(!/\bvelPrev\b/.test(preprocess(v)), `${label}: nothing of it active`);
+    }
+  const own = ['the figure (skinned)', 'the ICT head (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial'];
+  for (const k of own) for (const { v, f } of progs.get(k) ?? []) assert.ok(!/vel/i.test(v.replace(/velvet/gi, '')) && !/VEL_/.test(f), `${k}: three's own text`);
+  assert.equal(THREE.Skeleton.prototype.velPatched, undefined, 'three\'s Skeleton as it was');
+});
+
+test('the stand-in GL and its preprocessor: #if, #ifdef, #elif, #else, defined(), values', () => {
+  const t = preprocess('#define A 2\n#if A > 1 && defined(A)\nyes1\n#elif 1\nno\n#else\nno\n#endif\n#ifndef B\nyes2\n#else\nno\n#endif\n#if defined( B ) || A == 3\nno\n#endif');
+  assert.deepEqual(t.split('\n').filter((l) => !l.startsWith('#')), ['yes1', 'yes2']);
+  const v = varyingsOf('#define varying out\nout highp vec4 a;\nvarying vec2 b, c;\nvoid main() {\n out vec4 notThis;\n}');
+  assert.deepEqual(v.map((x) => x.name), ['a', 'b', 'c']);
+  assert.equal(varyingRows(v), 2);
+  assert.ok(MAT);
+});
