@@ -1475,5 +1475,6 @@ export function climbIK(P, near = true) {
       if (G && P.hands[s]) handDir[s] = { palm: v(G.palm), fingers: v(G.fingers) };
       if (Fo && P.feet[s]) footDir[s] = { toe: v(Fo.toe), sole: v(Fo.sole) };
     }
-  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow, handDir, footDir };
+  // (limits: each limb bent about its own hinge, the joints within the human range: operator/jointLimits.js, FEAT-267)
+  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow, handDir, footDir, limits: true, wall: P.wall ? { p: v(P.wall), n: out.clone().normalize() } : null };
 }

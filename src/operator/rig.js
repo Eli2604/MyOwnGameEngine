@@ -101,6 +101,7 @@ import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatom
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
+import { hingeIK, limitEnd } from './jointLimits.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -7919,24 +7920,29 @@ export class OperatorFigure {
       const out = new THREE.Vector3(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
       const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
       const T = wh > 0 ? P.hands?.[s] : null;
-      if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
+      // (a climber's, P.limits: each limb bent about its own hinge within the human range, operator/jointLimits.js, FEAT-267)
+      const elb = P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
+      if (T) P.limits ? hingeIK(B, s, 'arm', weigh(T, B['hand' + s], wh), elb, { wall: P.wall }) : limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), elb);
       // (a climber's hand turned to its grip: palm and fingers, ai/climbTech.js handFrame; his left
       // hand's palm is its bone's −x, the right's +x, the fingers down its −y)
       const HD = T && P.handDir?.[s];
       if (HD) {
         const k = s === 'L' ? -1 : 1;
         this.orientBone(B['hand' + s], HD.palm.clone().multiplyScalar(k), HD.fingers.clone().negate());
+        if (P.limits) limitEnd(B, s, 'arm');
         // (its fingers on the hold: a climber's crimp, or the hold's own pose; operator/figureDetail.js)
         (this.ikHand ??= {})[s] = HD.pose ?? 'crimp';
       }
       const Fp = wf > 0 ? P.feet?.[s] ?? GF?.T[s] : null;
-      if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+      const kn = P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2);
+      if (Fp) P.limits ? hingeIK(B, s, 'leg', weigh(Fp, B['foot' + s], wf), kn, { wall: P.wall }) : limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), kn);
       // (a climber's foot by how it stands: the toe its bone's +z, the sole its −y; ai/climbTech.js footFrame)
       const FD = Fp && P.footDir?.[s];
       if (FD) {
         const y = FD.sole.clone().negate();
         this.orientBone(B['foot' + s], y.clone().cross(FD.toe), y);
       }
+      if (Fp && P.limits) this.keepBone(B['foot' + s]), limitEnd(B, s, 'leg');
       // (its sole turned to the floor, as much as it is down on it)
       const q = GF?.Q[s];
       if (q && !P.feet?.[s]) {

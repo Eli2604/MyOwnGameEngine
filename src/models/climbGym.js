@@ -107,6 +107,15 @@ export function gymLayout(p = {}) {
       { r: [...L(10.6, 9.5).filter((_, i) => i !== 1), ...L(14.6, 13.4).filter((_, i) => i !== 1)], h: 0.3 },
       { r: [...L(16, 10).filter((_, i) => i !== 1), ...L(22.8, 14.4).filter((_, i) => i !== 1)], h: 0.02 },
     ],
+    // the floors as the hall's file draws them (buildings/climb-gym-hall: render/climbGym.js), each over the ground's
+    // level: the polished concrete, the rope walls' rubber, the café's oak boards, the street's pavement (FEAT-267: the
+    // people's feet on them, not in them; walk boxes for you, build's walkBodies)
+    floors: [
+      { r: [...L(0.3, 0.3).filter((_, i) => i !== 1), ...L(W - 0.3, D - 0.3).filter((_, i) => i !== 1)], h: 0.01 },
+      { r: [...L(24.2, 0.3).filter((_, i) => i !== 1), ...L(W - 0.3, 9.6).filter((_, i) => i !== 1)], h: 0.03 },
+      { r: [...L(24.2, 17.4).filter((_, i) => i !== 1), ...L(W - 0.3, D - 0.3).filter((_, i) => i !== 1)], h: 0.03 },
+      { r: [...L(-60, D).filter((_, i) => i !== 1), ...L(W + 60, D + 5).filter((_, i) => i !== 1)], h: 0.12 },
+    ],
     bar: {
       staff: S(36.5, 20.0, 0, 1),
       order: S(35.2, 22.45, 0, -1),
@@ -201,9 +210,12 @@ export default {
       box([T.c[0] - 0.4, 0, T.c[2] - 0.4], [T.c[0] + 0.4, 0.74, T.c[2] + 0.4], wood);
       for (const s of T.seats) seats.push({ p: s.slice(0, 3), facing: [s[3], 0, s[4]] });
     }
+    // (what you walk on that a 0.3 m voxel cannot give: the mats' tops, the floors' (sim/walkBodies.js))
+    const walk = [...G.mats, ...G.floors].map((M) => ({ min: [M.r[0], 0, M.r[1]], max: [M.r[2], M.h, M.r[3]], kind: 'floor' }));
     return {
       prims,
       seats,
+      walkBodies: [{ id: 'climbGymFloors', boxes: walk, origin: [0, 0, 0], yaw: 0 }],
       props: [{ type: 'climbGym', p: [0, 0, 0], params: { part: 'inside', ...G } }],
       climbGyms: [{ ...G, members: p.members ?? 1 }],
       portals: p.exitTo ? [{ p: [dx, 0, z1 + 0.6], r: 0.9, to: p.exitTo, label: 'Door: out to the street', arrive: { p: [dx, 0, z1 - 1.4], yaw: -Math.PI / 2 } }] : [],

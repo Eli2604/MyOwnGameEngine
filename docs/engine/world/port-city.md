@@ -226,6 +226,9 @@ Where everything is comes from `gymLayout()` (the model, its drawing, its life a
 - the hall: a polished concrete floor, oak boards in the café, the walls' faces (a mural band), the roof's steel
   trusses and deck, ducts, rows of LED high-bays (emissive; a few real lights by the quality); beyond the glass the
   avenue and the buildings over the road, their windows lit at dusk.
+- **its floors** (`floors`, FEAT-267) as the hall's file draws them over the ground: the concrete 1 cm, the rope walls' rubber and the
+  café's oak 3 cm, the street's pavement 12 cm; with the mats, the floor its people stand on (sim/climbGym.js `floorAt`) and walk
+  boxes for you ([climbing › out of the wall, on the floor](../people/climbing-parkour-ropes.md#within-the-joints-limits-out-of-the-wall-on-the-floor-feat-267)).
 
 **The walls** are climbing rocks ([models/climbRock.js](../../../src/models/climbRock.js) with `surface: 'gym'`),
 objects of their own in the place: a plywood wall 0.3 m deep (wood voxels) where the crag's is a block of stone, **set

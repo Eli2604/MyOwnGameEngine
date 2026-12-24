@@ -225,6 +225,48 @@ its keys and does not use the plan; the rest's shake is not below/above the hear
 G-Tox).
 History: [PLAN3 phase DP](../../plans/history/plan3-do-dz.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
 
+### Within the joints' limits, out of the wall, on the floor (FEAT-267)
+
+The user saw climbers' knees bend 180°, their feet folded over, bodies stuck in the gym's walls and feet in its floor.
+What it was, and what holds him now:
+
+- **The limbs drawn as hinges.** The climbing IK (operator/rig.js applyIKPose with render/enemies.js climbIK's
+  `limits`) bent each leg and arm by two shortest-arc turns from the clip's pose: the knee point was right but the shin
+  was turned about any axis against the thigh (the knee bent sideways, backwards, a half turn about itself), and the
+  foot and the hand were turned to their hold in the world whatever the shin or forearm did. Now
+  [operator/jointLimits.js](../../../src/operator/jointLimits.js) `hingeIK` puts the knee (the elbow) towards its pole
+  and bends the shin (the forearm) about the joint's own hinge axis only, within its range; the hip's (the shoulder's)
+  swing and twist are kept in theirs by swinging the knee round the line from the hip to the foot (the hip turned the
+  other way), and the knee and elbow out of the wall's face (`joint.wallClear`); `limitEnd` turns the foot (the
+  hand) back within the ankle's (the wrist's) range of its shin.
+- **One source for the ranges**: the human rig file (public/examples/rigs/human.rig.json): the knees and elbows the
+  ragdoll's hinges (knee 2–137° from straight, elbow 2–143°), the hips and shoulders its ball joints' axes, with a
+  person's swing and twist where the ragdoll's round cone is narrower than his (`joint.hip` 125°/60°: a high step, a
+  frog; `joint.shoulder` 175°/90°: a hand overhead), the ankle (`joint.ankle` −20…+45°, `joint.ankleRoll` 15°) and
+  the wrist (`joint.wristSwing` 75°, `joint.wristTwist` 80°) in its tuning.
+- **Stances his joints allow** (ai/climb.js `climbJoints`, bodyPosition's reach): a foot no nearer his hip than his
+  knee bent `joint.kneeEase` short of its most, a hand no nearer his shoulder than his elbow folds, a foot within
+  `joint.footCone` (100°) of the line down his body (a hook within `joint.hookCone`): no foot above his hip on a
+  steep wall. The plan's worker is given them (`msg.joints`). Drawn (ai/climbAI.js poseOf): a foot that comes up
+  before his hips do eases them on towards where they go (`jointRoom`), and his hips come out from a vertical face as
+  far as his bent knees need (`kneeRoom`, at most `KNEE_ROOM` 0.25 m; under an overhang no further than his core
+  holds them).
+- **Out of the wall.** Dropped off a slab's top hold he fell straight down into its foot (the face runs back as it
+  rises) and walked off from inside it. Now sim/climbers.js `standClear` moves a man standing in a rock's solid out
+  along its face's normal: each step of a drop, where a fall lands, where he gets up, and every gym step for everyone
+  off the walls.
+- **On the floor.** The gym's floors are what its hall file draws (models/climbGym.js `floors`: the concrete 1 cm,
+  the rope walls' rubber and the café's oak 3 cm, the street's pavement 12 cm; the mats): sim/climbGym.js `floorAt`
+  for its people (and for one who fell and lies there), walk boxes (sim/walkBodies.js) for you walking in.
+
+Numbers (test/climbGymBodies.test.js, every route of the gym climbed by an elite climber, the drawn figure measured):
+before, a knee 180° turned and 179° bent sideways, an ankle 180°, an elbow 141° past its range, a forearm 10 cm in the
+wall, people dropped off the slab 0.24 m inside it; after, knees at most 137.5° and none sideways, ankles, wrists,
+elbows and shoulders within range, no bone more than 2 cm in the wall (a hand on its hold) or below the floor, no one
+standing in a wall, every landing clear of it. **Left:** the hips: ~6 % of the frames, mostly while a foot moves,
+have a hip turned past its range (worst 66° past); a ragdoll's fall onto the mats lies ~5 cm in them (the 0.3 m voxels:
+the mats' top at 0.6, not 0.65).
+
 ### Sources
 
 Fetched 2026-12-03. [GL] Wikipedia, *Glossary of climbing terms*

@@ -1,5 +1,5 @@
 import { holdsNear } from '../models/climbRock.js';
-import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY } from './climb.js';
+import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY, climbJoints } from './climb.js';
 import { gripFor, gripCost, moveKind, stepTired, REACH, TIRE } from './climbTech.js';
 import { workers as pool } from '../ui/workers.js';
 
@@ -299,6 +299,8 @@ export function planFromPlain(H, res) {
 }
 /** (the worker's side, and the main thread's when there is none) A plan from plain data. */
 export function planPlain(H, msg) {
+  // (his joints' reach, from the human rig file: the page's, given to a worker that has not read it, ai/climb.js)
+  if (msg.joints) climbJoints(msg.joints);
   // (on a gym's wall his route's colour only: msg.route)
   const allow = (h, limb) => (!limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || msg.crimp) && (msg.route == null || h.route == null || h.route === msg.route);
   for (const id of msg.broken ?? []) if (H.holds[id] && !H.holds[id].broken) breakHold(H, H.holds[id]);
@@ -311,7 +313,7 @@ export function planPlain(H, msg) {
   return planJob(H, null, { from: cl, level: msg.level, allow, top: msg.top });
 }
 export function requestPlan(H, limbs, o = {}) {
-  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, route: o.route ?? null, broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
+  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, route: o.route ?? null, joints: climbJoints(), broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
   const R = { result: null, done: false, job: null, t0: performance.now() };
   R.arrive = (res) => {
     R.result = planFromPlain(H, res);
