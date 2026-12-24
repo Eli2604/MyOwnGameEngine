@@ -88,7 +88,7 @@ export const studioMethods = {
     const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
     const T = await import('../models/teethSet.js');
     const TG = await import('../models/tongueSet.js');
-    const HP = await import('../models/headPreset.js');
+    const HP = await import('../objects/headPreset.js');
     return {
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },

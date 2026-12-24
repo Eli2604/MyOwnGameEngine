@@ -2,7 +2,7 @@
  * The head presets (FEAT-248, WP-HEADP): a male, a female, an older, a younger, a broader and a leaner head, each a
  * combination of the ICT head's identity modes, written as 📦 library objects of data only
  * (public/library/objects/anatomy/heads/<id>/entry.json, its `headPreset`: { v, base, c [32], woman, about }) and named
- * in public/library/objects/index.json. A face names one (looks.face.head: models/headPreset.js); the face sliders lie
+ * in public/library/objects/index.json. A face names one (looks.face.head: objects/headPreset.js); the face sliders lie
  * on top of it.
  *
  *   node tools/authoring/headPresets.mjs          (reads head.json and head.bin from the library; ~1 s)
@@ -158,7 +158,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('tools/authoring/headPresets.m
       id, name: `Head: ${P.name}`, tags: ['head', 'face', 'anatomy', 'preset', P.id], source: 'designed', created: CREATED, files: [], main: null,
       transform: { scale: 1, height: null, up: 'y', rot: [0, 0, 0], pivot: 'base' }, collision: { mode: 'voxels', cell: 0.05 }, parts: [], kg: null, shape: null, thumb: null,
       category: 'Anatomy: heads', design: { from: 'headPreset' }, rev: 0,
-      about: `A head preset (FEAT-248, src/models/headPreset.js): the ICT head's identity modes for ${P.name}; a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.`,
+      about: `A head preset (FEAT-248, src/objects/headPreset.js): the ICT head's identity modes for ${P.name}; a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.`,
       headPreset: { v: 1, base: 'anatomy/heads/ict-face', woman: !!P.woman, about: P.about, fit, c },
     };
     mkdirSync(new URL(`anatomy/heads/${P.id}/`, LIB), { recursive: true });

@@ -35,7 +35,7 @@ import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { faceValue } from '../sim/faceSculpt.js';
 import { tuned } from '../rig/rigTuning.js';
-import { headPreset, headPresetReady } from '../models/headPreset.js';
+import { headPreset, headPresetReady } from '../objects/headPreset.js';
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -226,7 +226,7 @@ export function setIctHead(D) {
 }
 
 /**
- * The identity's coefficients for a face (looks.face; ctx { woman }): its head preset's (face.head, models/headPreset.js,
+ * The identity's coefficients for a face (looks.face; ctx { woman }): its head preset's (face.head, objects/headPreset.js,
  * FEAT-248; none, or not read yet: the default man's look) plus each slider's combination by its value.
  */
 export function ictCoeffs(D, face = null, ctx = {}, out = new Float32Array(D.identity.K)) {

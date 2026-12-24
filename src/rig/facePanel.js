@@ -1,7 +1,7 @@
 import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
 import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
 import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
-import { HEAD_PRESET_IDS, loadHeadPreset } from '../models/headPreset.js';
+import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
@@ -98,7 +98,7 @@ export function faceTab(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
-  // (a head preset, FEAT-248, models/headPreset.js: the realistic head to start from, the sliders on top; drawn again once it is read)
+  // (a head preset, FEAT-248, objects/headPreset.js: the realistic head to start from, the sliders on top; drawn again once it is read)
   const headPick = () => {
     const s = el('select');
     s.dataset.id = 'faceHeadPreset';

@@ -450,12 +450,12 @@ FEAT-248: a realistic head to start from, chosen from six: **male** (the default
 written by `node tools/authoring/headPresets.mjs`: a base (the default man's look, the scans' mean, or half the look)
 and moves at named places (the woman: a flatter brow ridge, a narrower jaw with its angle higher, a smaller chin and
 nose, fuller lips, a slimmer neck; older: jowls down, hooded lids, a longer nose, looser under the chin; …), the modes
-fitted to them within the scans' variance. A face names one (`looks.face.head`, models/headPreset.js); the face sliders
+fitted to them within the scans' variance. A face names one (`looks.face.head`, objects/headPreset.js); the face sliders
 lie on top of it (`ictCoeffs`). Chosen in the Agent tab's **Looks · Head**, the sculpt mode's 😀 Face **Head**, and by
 the assistant (`setAgentLooks { looks: { face: { head: 'female' } } }`; `listLooks` names them).
 
 **Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`, `ictStep`), `src/operator/shader.js`
-(`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/models/headPreset.js`,
+(`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/objects/headPreset.js`,
 `tools/authoring/ictHead.mjs`, `tools/authoring/headPresets.mjs`, `test/ictHead.test.js`, `test/ictHeadDefault.test.js`,
 `test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`
 

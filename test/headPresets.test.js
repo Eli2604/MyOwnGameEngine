@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { faceView } from '../src/operator/faceAnim.js';
 import { parseIctHead, setIctHead, ictCoeffs, ictShape } from '../src/operator/ictHead.js';
-import { HEAD_PRESET_IDS, headPresetId, headPreset } from '../src/models/headPreset.js';
+import { HEAD_PRESET_IDS, headPresetId, headPreset } from '../src/objects/headPreset.js';
 import { normalizeFace } from '../src/sim/faceSculpt.js';
 import { normalizeAgent } from '../src/ai/agents.js';
 import { PRESETS, presetCoeffs } from '../tools/authoring/headPresets.mjs';

@@ -11,7 +11,7 @@ import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
 import { fail } from '../ui/dialogs.js';
-import { HEAD_PRESET_IDS, loadHeadPreset } from '../models/headPreset.js';
+import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
 
 /**
@@ -348,7 +348,7 @@ export function mountAgentPanel(el, o) {
           to.append(field(F.label, input));
         }
       }
-      // (his head preset, FEAT-248: the realistic head to start from, models/headPreset.js; the face sliders on top, the sculpt mode's Face tab)
+      // (his head preset, FEAT-248: the realistic head to start from, objects/headPreset.js; the face sliders on top, the sculpt mode's Face tab)
       head(to, 'Looks · Head');
       const hp = sel([['', 'The default man'], ...HEAD_PRESET_IDS.filter((id) => !id.endsWith('/male')).map((id) => [id, id.split('/').pop()])], A.looks.face?.head ?? '', (v) => {
         const f = { ...(A.looks.face ?? {}) };

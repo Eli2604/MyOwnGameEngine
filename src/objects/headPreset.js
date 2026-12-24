@@ -17,7 +17,7 @@
  *
  * Pure: no three.js, no DOM.
  */
-import { objectPath } from '../objects/libraryIds.js';
+import { objectPath } from './libraryIds.js';
 
 export const HEAD_FOLDER = 'anatomy/heads';
 /** The presets in the library (public/library/objects/anatomy/heads/). */

@@ -52,7 +52,7 @@ import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
-import { headPresetReady, loadHeadPreset } from '../models/headPreset.js';
+import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
@@ -6555,7 +6555,7 @@ export class OperatorFigure {
     if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
     if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
     if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
-    // (his head preset, FEAT-248, models/headPreset.js: not read yet, his face again once it is, if it still names it)
+    // (his head preset, FEAT-248, objects/headPreset.js: not read yet, his face again once it is, if it still names it)
     if (f?.head && !headPresetReady(f.head)) loadHeadPreset(f.head).then(() => (face !== undefined ? face : this.looks?.face)?.head === f.head && this.applyFace(rebuild, face), () => {});
     // (his ICT head, AAA-1 A5: its identity by his sliders; its own copy of them, the ones the identity carries zeroed)
     this.ictHead?.setFace(f, ctx);
