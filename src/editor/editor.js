@@ -1041,7 +1041,9 @@ export class Editor {
         if (this.mode !== 'objects') await this.setMode('objects');
         const st = await this.stage('objects');
         if (['import', 'cloud', 'photo'].includes(from)) {
-          st.section('io');
+          // (Import is a dialog of its own, FEAT-256)
+          if (st.panel.openImport) st.panel.openImport();
+          else st.section('io');
           st.panel.say(from === 'photo' ? 'Pick a photo (⤒ Photo…), then what to make of it.' : from === 'cloud' ? 'Pick the point cloud (⤒ Point cloud…).' : 'Pick its files (⤒ 3D files…).');
           return;
         }
