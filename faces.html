@@ -23,9 +23,12 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
-    &head=ict   the ICT-FaceKit head of real proportions at the close rung (AAA-1 A5, operator/ictHead.js; bald unless hair= is
-              given); none: the sculpted head. faceLab.head('ict' | null) switches it live
-  window.faceLab: { ready, fig, figs, head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
+    &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
+              default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
+              hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+  &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
+              click back to the start (FEAT-254)
+  window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), tongueSet(id), tongueMotion(name, loop), quality(name), cost() }
   (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
 -->
@@ -76,7 +79,7 @@ for (let i = 0; i < n; i++) {
   if (who !== 'soldier') {
     stripKit(fig, A);
     fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? (qs.get('head') === 'ict' ? 'none' : 'short'), hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
   }
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
@@ -84,17 +87,42 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
-/** The head on every face: 'ict' the ICT-FaceKit head at the close rung, null the sculpted head (AAA-1 A5). */
+/** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
 if (qs.get('head')) await lab.head(qs.get('head'));
+/**
+ * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
+ * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
+ * Further out the view looks lower, at his chest and then his middle, so the whole figure is seen.
+ */
+const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
+const orbit = (lab.view = { ...view0 });
 const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);
-  const d = num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62), yaw = (num('yaw', 12) * Math.PI) / 180;
-  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035), 0));
-  camera.position.set(c.x + Math.sin(yaw) * d, c.y + 0.02, c.z + Math.cos(yaw) * d);
+  const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
+  const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
+  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
   camera.lookAt(c);
 };
+{
+  const el = renderer.domElement;
+  let drag = null;
+  el.addEventListener('pointerdown', (e) => ((drag = { x: e.clientX, y: e.clientY }), el.setPointerCapture(e.pointerId)));
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    orbit.yaw -= (e.clientX - drag.x) * 0.35;
+    orbit.pitch = Math.max(-70, Math.min(70, orbit.pitch + (e.clientY - drag.y) * 0.25));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('pointerup', () => (drag = null));
+  el.addEventListener('wheel', (e) => (e.preventDefault(), (orbit.dist = Math.max(0.25, Math.min(8, orbit.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))))), { passive: false });
+  el.addEventListener('dblclick', () => Object.assign(orbit, view0));
+}
+/** The figures turned about their feet (degrees). */
+lab.turn = (deg) => lab.figs.forEach((f) => (f.group.rotation.y = (deg * Math.PI) / 180));
+if (qs.has('turn')) lab.turn(num('turn', 0));
 if (qs.has('clay')) clayUniform.value = num('clay', 0); // (1 the bare sculpt, 2 its material ids in colours)
 faceView.on = false; // (no view here: every face fully animated)
 let manual = null;
@@ -183,6 +211,15 @@ inp.value = 'Good evening to you, Captain. Is it your ship that sails on the eve
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
+// (the figures turned: FEAT-254)
+const turnL = document.createElement('label');
+turnL.textContent = 'Turn ';
+turnL.title = 'The figure turned about his feet; drag the view to orbit it, the wheel to come nearer, a double click to start again';
+const turn = Object.assign(document.createElement('input'), { type: 'range', min: -180, max: 180, step: 1, value: num('turn', 0) });
+turn.dataset.id = 'faceTurn';
+turn.oninput = () => lab.turn(+turn.value);
+turnL.append(turn);
+bar.append(turnL);
 if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
 let frames = 0;

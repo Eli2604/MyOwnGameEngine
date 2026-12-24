@@ -1,6 +1,7 @@
 import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
 import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
 import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
+import { HEAD_PRESET_IDS, loadHeadPreset } from '../models/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
@@ -97,6 +98,22 @@ export function faceTab(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
+  // (a head preset, FEAT-248, models/headPreset.js: the realistic head to start from, the sliders on top; drawn again once it is read)
+  const headPick = () => {
+    const s = el('select');
+    s.dataset.id = 'faceHeadPreset';
+    s.add(new Option('The default man', ''));
+    for (const id of HEAD_PRESET_IDS) if (!id.endsWith('/male')) s.add(new Option(id.split('/').pop(), id));
+    s.value = face?.head ?? '';
+    s.title = 'The head to start from (the ICT head\'s identity): a man, a woman, older, younger, broader, leaner; the sliders lie on top';
+    s.addEventListener('change', () => {
+      const { head: _h, ...rest } = face ?? {};
+      const next = s.value ? { ...rest, head: s.value } : rest;
+      if (s.value) loadHeadPreset(s.value).then(() => set(next, true, true), () => {});
+      else set(next, true, true);
+    });
+    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Head' }), s);
+  };
   // (a tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and motions; drawn again once it is read)
   const tonguePick = () => {
     const s = el('select');
@@ -125,7 +142,7 @@ export function faceTab(env) {
     whole.addEventListener('change', () => whole.value && set(applyFacePreset(face, whole.value), true, true));
     const parts = el('div', { className: 'row' });
     for (const k of FACE_PRESET_KEYS) if (FACE_PRESETS[k].part) parts.append(btn(FACE_PRESETS[k].label, () => set(applyFacePreset(face, k), true, true), 'Laid over his face', false, 'preset-' + k));
-    b.append(P, el('label', { className: 'sl ag' }, el('span', { textContent: 'Face' }), whole), parts);
+    b.append(headPick(), P, el('label', { className: 'sl ag' }, el('span', { textContent: 'Face' }), whole), parts);
     // preview
     const pv = el('div', { className: 'row' });
     pv.append(

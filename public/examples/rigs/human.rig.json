@@ -8,6 +8,51 @@
    "label": "Human: what he wears and where",
    "object": null,
    "driver": "operator/rig.js",
+   "tuning": {
+    "lash.upper": {"value": 64, "min": 0, "max": 160, "step": 1, "note": "Lashes on each upper lid (FEAT-254: cards on the ICT head's lash strips, operator/ictHead.js ictLashes)"},
+    "lash.lower": {"value": 28, "min": 0, "max": 80, "step": 1, "note": "Lashes on each lower lid"},
+    "lash.upperLen": {"value": 0.0095, "unit": "m", "min": 0.003, "max": 0.016, "step": 0.0005, "note": "The upper lashes' length in the lid's middle (shorter to its corners)"},
+    "lash.lowerLen": {"value": 0.0055, "unit": "m", "min": 0.002, "max": 0.01, "step": 0.0005, "note": "The lower lashes' length in the lid's middle"},
+    "lash.width": {"value": 0.0003, "unit": "m", "min": 0.0001, "max": 0.001, "step": 0.00005, "note": "A lash's width at its root (tapering to a point)"},
+    "lash.segs": {"value": 3, "min": 1, "max": 6, "step": 1, "note": "Segments along a lash (its curl)"},
+    "lash.curl": {"value": 0.9, "unit": "rad", "min": 0, "max": 2, "step": 0.05, "note": "How far a lash curls along its length (up on the upper lid, down on the lower)"},
+    "lash.forward": {"value": 0.62, "min": 0, "max": 1, "step": 0.02, "note": "How far forward a lash leaves the lid (0 straight out from the eye in the face's plane, 1 straight ahead)"},
+    "lash.jitter": {"value": 0.35, "min": 0, "max": 1, "step": 0.05, "note": "The lashes' spread in place and length"},
+    "skull.nA": {"value": 48, "min": 8, "max": 128, "step": 1, "note": "The hair's fit onto the ICT skull (FEAT-254, operator/ictHead.js skullWarp): directions round the head"},
+    "skull.nE": {"value": 24, "min": 4, "max": 64, "step": 1, "note": "Directions from below to above the head"},
+    "skull.reach": {"value": 0.3, "unit": "m", "min": 0.15, "max": 0.5, "step": 0.01, "note": "How far from the head's middle a vertex counts as the skull's"},
+    "skull.max": {"value": 0.03, "unit": "m", "min": 0, "max": 0.06, "step": 0.002, "note": "The most the hair is moved in or out to sit on the ICT skull"},
+    "skull.blur": {"value": 2, "min": 0, "max": 8, "step": 1, "note": "Passes smoothing the fit (the ears' and the nose's own differences spread thin)"},
+    "face.live": {"value": 0, "min": 0, "max": 0.1, "step": 0.005, "note": "A calm face's restless wobble of the jaw, brows and squint (FEAT-254: 0, a face at rest is still; was 0.015)"},
+    "face.liveStrain": {"value": 0.06, "min": 0, "max": 0.2, "step": 0.005, "note": "The same under strain or in fear"},
+    "face.livePain": {"value": 0.12, "min": 0, "max": 0.3, "step": 0.005, "note": "The same in pain"},
+    "face.ear": {"value": 0, "min": 0, "max": 1, "step": 0.05, "note": "The ears' twitch now and then at rest (0..1; FEAT-254: 0, few people move their ears; was 0.6)"},
+    "face.earSurprise": {"value": 0.25, "min": 0, "max": 1, "step": 0.05, "note": "The ears' twitch on a surprise (was 1)"},
+    "face.earEvery": {"value": 4, "unit": "s", "min": 1, "max": 60, "step": 1, "note": "The least time between two twitches (plus up to earRand)"},
+    "face.earRand": {"value": 12, "unit": "s", "min": 0, "max": 60, "step": 1, "note": "The random part of the time between two twitches"},
+    "face.glanceEvery": {"value": 1.4, "unit": "s", "min": 0.3, "max": 10, "step": 0.1, "note": "The least time between two glances of his own, a small saccade (plus up to glanceRand; was 0.7)"},
+    "face.glanceRand": {"value": 3, "unit": "s", "min": 0, "max": 10, "step": 0.1, "note": "The random part of the time between two glances (was 2.4)"},
+    "face.glanceAmp": {"value": 0.07, "unit": "rad", "min": 0, "max": 0.4, "step": 0.01, "note": "How far a glance of his own goes, across (up and down 0.8 of it; was 0.14)"},
+    "face.glanceAmpLook": {"value": 0.03, "unit": "rad", "min": 0, "max": 0.2, "step": 0.01, "note": "The same while he looks at something"},
+    "face.glanceAmpFear": {"value": 0.3, "unit": "rad", "min": 0, "max": 0.6, "step": 0.01, "note": "The same in fear (his glances also every 0.25 to 0.75 s)"},
+    "face.blinkEvery": {"value": 2.2, "unit": "s", "min": 0.5, "max": 10, "step": 0.1, "note": "The least time between two blinks (plus up to blinkRand; quicker afraid or in pain; now and then a double blink)"},
+    "face.blinkRand": {"value": 4.2, "unit": "s", "min": 0, "max": 10, "step": 0.1, "note": "The random part of the time between two blinks"},
+    "idle.period": {"value": 4.2, "unit": "s", "min": 1, "max": 10, "step": 0.1, "note": "The idle clip's length: one breath (FEAT-254: a resting breath, about 14 a minute; was 2.4)"},
+    "idle.chest": {"value": 0.018, "unit": "rad", "min": 0, "max": 0.1, "step": 0.001, "note": "The chest's rise with the breath (was 0.025)"},
+    "idle.spine": {"value": 0.006, "unit": "rad", "min": 0, "max": 0.05, "step": 0.001, "note": "The spine's with the breath (was 0.01)"},
+    "idle.headPitch": {"value": 0.01, "unit": "rad", "min": 0, "max": 0.1, "step": 0.001, "note": "The head's nod with the breath (was 0.03)"},
+    "idle.headYaw": {"value": 0.015, "unit": "rad", "min": 0, "max": 0.3, "step": 0.001, "note": "The head's turn to and fro at rest (FEAT-254: the head was never still, 0.16 rad each way; now a slight drift)"},
+    "idle.hips": {"value": 0.004, "unit": "m", "min": 0, "max": 0.02, "step": 0.001, "note": "The hips' rise with the breath (was 0.006)"},
+    "head.model": {"value": "ict", "note": "Every figure's head (FEAT-248): 'ict' the head of real proportions (operator/ictHead.js, the library's anatomy/heads/ict-face), 'sculpted' the old sculpted head; the sculpted head stays the fallback wherever the ICT files cannot be read"},
+    "head.jawFront": {"value": -0.105, "unit": "m", "min": -0.14, "max": -0.07, "step": 0.001, "note": "The jaw's underside under the chin (head-local y, the head's frame): above the jaw line the head is turned and skinned whole, so the chin moves with the head"},
+    "head.jawBack": {"value": -0.07, "unit": "m", "min": -0.12, "max": -0.03, "step": 0.001, "note": "The jaw line under the ears and at the back of the skull (head-local y)"},
+    "head.jawZ0": {"value": -0.02, "unit": "m", "min": -0.1, "max": 0.06, "step": 0.005, "note": "Behind this (head-local z) the jaw line is at jawBack"},
+    "head.jawZ1": {"value": 0.1, "unit": "m", "min": 0.04, "max": 0.14, "step": 0.005, "note": "In front of this (head-local z, the chin) the jaw line is at jawFront; between, a straight line"},
+    "head.twist": {"value": 0.08, "unit": "m", "min": 0.02, "max": 0.15, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the neck turns from the head's frame to the body's"},
+    "head.skinFade": {"value": 0.05, "unit": "m", "min": 0.02, "max": 0.1, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the skin goes from the head bone to the neck bone"},
+    "head.ownKeep": {"value": 30, "unit": "s", "min": 0, "max": 600, "step": 5, "note": "A figure's own moving face (the close rung) kept this long after he leaves the close rung, then freed (he wears the shared still copy)"},
+    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"}
+   },
    "animations": [],
    "events": [],
    "ragdoll": {
@@ -1925,22 +1970,37 @@
      }
     },
     "relaxed": {
-     "label": "Relaxed (hanging, half curled)",
+     "label": "Relaxed (hanging, half curled: the fingers curled a little more from the index to the little finger, the thumb resting by the index; FEAT-254)",
      "curl": {
-      "finger": [
-       0.3,
-       0.45,
-       0.28
+      "index": [
+       0.22,
+       0.34,
+       0.2
       ],
-      "little": [
-       0.4,
-       0.55,
+      "middle": [
+       0.32,
+       0.48,
+       0.27
+      ],
+      "ring": [
+       0.42,
+       0.58,
        0.32
       ],
+      "little": [
+       0.52,
+       0.66,
+       0.36
+      ],
+      "finger": [
+       0.32,
+       0.48,
+       0.27
+      ],
       "thumb": [
-       0.2,
-       0.18,
-       0.15
+       0.32,
+       0.26,
+       0.2
       ]
      }
     },

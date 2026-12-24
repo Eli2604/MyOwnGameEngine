@@ -35,6 +35,7 @@ import { nearestPoint, pointLabel } from './attachPoints.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
+import { RIG_OVERLAYS, loadOverlays, saveOverlays } from './viewToggles.js';
 import { mountVfxPanel } from './vfxPanel.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
@@ -1045,8 +1046,8 @@ export function mountRig(root, opts = {}) {
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
       if (this.body) f.setBody(this.body), (this.d.body = this.body);
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
-      // (the head of real proportions at the close rung, AAA-1 A5 behind its switch: rig.html?head=ict, operator/ictHead.js)
-      if (qs.get('head') === 'ict') f.setHeadModel('ict').catch((e) => console.warn('the ICT head', e));
+      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
       // what he carries of the 📦 Objects library (objects/carry.js: on a socket as the kit, his grip)
@@ -1863,8 +1864,28 @@ export function mountRig(root, opts = {}) {
       });
     },
   }));
-  // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel)
+  // (View › Overlays, FEAT-255: what is drawn over the figure, the user's choice kept in localStorage)
+  var rigOverlays = loadOverlays();
+  function setOverlay(key, on) {
+    rigOverlays = saveOverlays({ ...rigOverlays, [key]: on });
+    bench?.setOverlays(rigOverlays);
+    showHitZones();
+    viewOptionsChanged('rig');
+  }
+  globalThis.__rigOverlays = { get: () => ({ ...rigOverlays }), set: setOverlay };
+  // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
+  // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
   registerViewOptions('rig', () => [
+    {
+      title: 'Overlays',
+      items: RIG_OVERLAYS.map(({ key, label, hint }) => ({
+        key: 'overlay-' + key,
+        label,
+        hint,
+        on: rigOverlays[key],
+        select: () => setOverlay(key, !rigOverlays[key]),
+      })),
+    },
     {
       title: 'Show',
       items: [
@@ -2395,9 +2416,9 @@ export function mountRig(root, opts = {}) {
       wbDriving = false;
     }
   }
-  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on. */
+  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on (and View › Overlays › Boxes is). */
   function showHitZones() {
-    const on = zonesBySection || zonesByHand;
+    const on = (zonesBySection || zonesByHand) && rigOverlays.boxes;
     // (over the body, the one picked lit: operator/rig.js showZones)
     showZones(on, +($('zoneSel')?.value ?? -1));
     // (a stand-in's own hit areas: the View option's, or the Hit zones section's)
@@ -2820,22 +2841,22 @@ export function mountRig(root, opts = {}) {
       const K = animEdOv?.ui?.keyPhases?.() ?? [];
       const prev = [...K].reverse().find((k) => k < u - 1e-3), next = K.find((k) => k > u + 1e-3);
       [prev, next].forEach((k, i) => {
-        A.onion[i].visible = k != null;
+        A.onion[i].visible = k != null && rigOverlays.ghosts;
         if (k != null) A.onion[i].poseAt(e.fig.current.getClip(), cus, k);
       });
     } else for (const g of A.onion ?? []) g.visible = false;
     // the ghost: the clip as made, over him
     if (A.ghostOn && !A.ghost) A.ghost = new AnimGhost(e.fig, scene);
     if (A.ghost) {
-      A.ghost.visible = A.ghostOn;
+      A.ghost.visible = A.ghostOn && rigOverlays.ghosts;
       if (A.ghostOn) A.ghost.sync();
     }
     A.gizmos ??= new IKGizmos(scene);
     const on = {};
     for (const t in IK_TARGETS) on[t] = cus ? !!cus.ik[t]?.keys.length : !!a.ik?.[t];
-    A.gizmos.visible = A.gizmosOn;
+    A.gizmos.visible = A.gizmosOn && rigOverlays.ik;
     if (e.fig.adjLayer) A.gizmos.place(e.fig.adjLayer, on, camera);
-    if (!A.gizmosOn && ikDrag.object) ikDrag.detach();
+    if (!A.gizmos.visible && ikDrag.object) ikDrag.detach();
     const mk = A.gizmos.mark;
     mk.visible = !!A.bone;
     if (A.bone) e.fig.bones[A.bone].getWorldPosition(mk.position);
@@ -3236,7 +3257,7 @@ export function mountRig(root, opts = {}) {
       const D = TR.drafts[TR.id];
       const pins = {};
       for (const t in IK_TARGETS) pins[t] = !!D?.clip.ik?.[t]?.keys.length;
-      TR.gizmos.visible = TR.gizmosOn;
+      TR.gizmos.visible = TR.gizmosOn && rigOverlays.ik;
       TR.gizmos.place(e.fig.adjLayer, pins, camera);
       const mk = TR.gizmos.mark;
       mk.visible = !!TR.bone;
@@ -3277,7 +3298,7 @@ export function mountRig(root, opts = {}) {
       TR.flow.root.add(TR.lines);
     }
     const c = e && trClip(e);
-    TR.lines.visible = !!c && TR.pathsOn;
+    TR.lines.visible = !!c && TR.pathsOn && rigOverlays.paths;
     for (const l of TR.lines.children) if (l.userData.base) l.visible = TR.flowF.base !== false;
     if (c && (TR.pathsOn || flowOn()) && TR.pathsDirty && performance.now() - TR.pathsAt > 150) trSampleNow(e, c);
     trFlow(e, c);
@@ -3888,7 +3909,7 @@ export function mountRig(root, opts = {}) {
     // the animation editor open: a target ball takes the drag gizmo, a bone of his is picked
     // the transport paused on a clip: a hand or foot ball takes the drag gizmo, a bone of his is picked (the rotate gizmo on it)
     if (!animEd && TR.held && TR.e) {
-      const g = TR.gizmosOn && TR.gizmos ? ray.intersectObjects(Object.values(TR.gizmos.balls), false)[0] : null;
+      const g = TR.gizmosOn && rigOverlays.ik && TR.gizmos ? ray.intersectObjects(Object.values(TR.gizmos.balls), false)[0] : null;
       if (g) {
         boneDrag.detach();
         ikDrag.attach(g.object);
@@ -4657,6 +4678,7 @@ export function mountRig(root, opts = {}) {
   /** The workbench on what is on the stage now (its item, its zones in force, its view, its environment). */
   function syncBench() {
     bench ??= new RigBench({ scene, camera, renderer });
+    bench.setOverlays(rigOverlays);
     const T = benchTarget();
     bench.setTarget(T);
     const P = globalThis.__rigWorkbenchPanel;

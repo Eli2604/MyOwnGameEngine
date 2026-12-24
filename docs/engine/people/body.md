@@ -322,7 +322,8 @@ thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in
   pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
 - `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
   limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
-  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`.
+  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`. The hand at rest is `relaxed`: the
+  fingers curled a little more from the index to the little finger, the thumb by the index (FEAT-254).
 - `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque over
   its maximum (`jointTorque(joint, parts, g, forces)`, `muscleLoad`), from the segments' masses as posed, what the hands
   carry, the ground's answer and the clip's force tracks (FEAT-201); the human's nine: biceps (60 N·m), forearms (14),
