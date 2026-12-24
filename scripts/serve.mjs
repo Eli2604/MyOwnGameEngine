@@ -113,6 +113,16 @@ const server = http.createServer(async (req, res) => {
       const { devObjectsHandler } = await import('./devObjects.mjs');
       return await devObjectsHandler(ROOT)(req, res);
     }
+    // (the free asset sources, FEAT-336: the proxy to their allowed hosts, from this machine; the import into the repo, --dev-save)
+    if (url.pathname.startsWith('/asset-proxy/')) {
+      const { assetProxyHandler } = await import('./assetProxy.mjs');
+      return await assetProxyHandler()(req, res);
+    }
+    if (url.pathname === '/__dev/source-import') {
+      if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
+      const { sourceImportHandler } = await import('./sourceImport.mjs');
+      return await sourceImportHandler(ROOT)(req, res);
+    }
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     let file = normalize(join(ROOT, path));

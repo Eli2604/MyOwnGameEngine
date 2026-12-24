@@ -6,7 +6,8 @@
  *                   search by name, tags and materials, a filter by source; Place puts one in the
  *                   world (an 'imported' object: models/imported.js, its params the library id);
  *                   the library out as one JSON file (the files inside) and back in; online sources
- *                   (Poly Haven, Sketchfab) need an account or a key: their place is here, empty.
+ *                   (FEAT-336: Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap searched and
+ *                   imported, Kenney and Quaternius pack zips dropped here: editor/onlineSourcesUi.js).
  *   Object editor   one imported model: a 3D preview to turn about; its scale (a factor, or its
  *                   real height in metres), which way is up and quarter turns, its pivot; what
  *                   holds it in the world (a box, its convex hull, or voxels of a chosen size: shown
@@ -33,6 +34,7 @@ import { el } from '../ui/dom.js';
 import { editorStage } from '../render/stage.js';
 import { thumbOptions } from './objectThumb.js';
 import { fail, askConfirm } from '../ui/dialogs.js';
+import { mountOnlineSources } from './onlineSourcesUi.js';
 
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
 const matLabel = (m) => MATERIALS[MAT[m]]?.label ?? m;
@@ -141,7 +143,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
   const S = modelStore();
   const st = { q: '', source: 'all', mine: [], project: projectEntries(groups), status: '' };
   let alive = true;
-  let grid, status;
+  let grid, status, online = null;
   const queue = [];
   const ov = openOverlay({
     title: 'Model library',
@@ -161,6 +163,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
       const pick = el('input', { type: 'file', multiple: true, accept: ACCEPT, hidden: true, onchange: (e) => importFiles([...e.target.files]) });
       const pickLib = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: (e) => importLibrary(e.target.files[0]) });
       status = el('div', { class: 'ml-status' });
+      let sourcesBox;
       grid = el('div', { class: 'ml-grid' });
       body.append(
         el(
@@ -177,21 +180,21 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
         ),
         status,
         grid,
-        el(
-          'div',
-          { class: 'ml-sources' },
-          el('div', { class: 'ov-group' }, 'Online sources'),
-          el('div', { class: 'ml-empty' }, 'None yet.'),
-          el('small', {}, 'Poly Haven and Sketchfab need an account or an API key to browse and download from: a source can be added here once one is given. Until then, download a model there and drop its files here.'),
-        ),
+        (sourcesBox = el('div', { class: 'ml-sources' })),
       );
+      // (🌐 the free asset sources: search, licence gate, import; a pack zip dropped here, FEAT-336)
+      online = mountOnlineSources(sourcesBox, { store: S, renderThumb, onImported: () => reload(), say: (m) => say(m) });
       // files dropped anywhere on it: imported
       body.addEventListener('dragover', (e) => (e.preventDefault(), body.classList.add('drop')));
       body.addEventListener('dragleave', () => body.classList.remove('drop'));
       body.addEventListener('drop', (e) => {
         e.preventDefault();
         body.classList.remove('drop');
-        importFiles([...(e.dataTransfer?.files ?? [])]);
+        const dropped = [...(e.dataTransfer?.files ?? [])];
+        // (a pack zip, Kenney or Quaternius: its models listed in Online sources to pick from)
+        const zip = dropped.find((f) => /\.zip$/i.test(f.name));
+        if (zip && online) return void online.dropZip(zip);
+        importFiles(dropped);
       });
       setTimeout(() => search.focus(), 0);
     },
