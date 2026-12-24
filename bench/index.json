@@ -41,6 +41,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-24-garments",
+   "label": "garments",
+   "date": "2026-12-24",
+   "commit": "d7b0f110",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-rigclean-check",
    "label": "rigclean-check",
    "date": "2026-12-24",

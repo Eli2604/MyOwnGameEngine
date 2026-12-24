@@ -445,6 +445,8 @@ function lodBefore(f, e, k) {
     for (const m of f.lodHidden) m.visible = true;
     f.lodHidden.clear();
   }
+  // (the nearest: matched to how he moves, his feet held where they are down: operator/motionMatch.js, FEAT-340)
+  f.motionNear = lv === 0;
   const shadow = lv < 3;
   if (f.lodShadow !== shadow) {
     f.lodShadow = shadow;

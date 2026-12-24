@@ -90,6 +90,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | `buildStarCatalogue.mjs` | src/sim/starCatalogue.js from the Yale Bright Star Catalogue | `node scripts/buildStarCatalogue.mjs <bsc5.json>` |
 | `bakeWornGear.mjs` | the worn gear's library objects: the garments draped from the kit's patterns, the helmet and pack from his sculpt, the rest from the code that drew it (masks, footwear, scabbard, crutch, banner, the crossbow's string, the looks' jewellery) | `node scripts/bakeWornGear.mjs [name …]` |
 | `clips.mjs` | the shipped animations (list, merge, remove) | `node scripts/clips.mjs list` |
+| `motionDb.mjs` | the motion database from our clips (src/files/rules/motionMatching.json → src/files/motionDb.json; FEAT-340) | `node scripts/motionDb.mjs` (`--check`) |
 | `creatureFigures/` | the creatures' figure files made from their old builders and the checks against them (its README); `lib.mjs oldModule` (an old source file from git, imported) is shared with `tools/authoring/primFiles.mjs` and test/renderFiles.test.js | see its README |
 
 **The plan and the source layout**

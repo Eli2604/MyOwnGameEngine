@@ -684,7 +684,8 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
  */
 export const LIVE = Object.fromEntries(
-  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  // (name: the tier's, from presetOf: undefined in node and before the first setQuality; operator/motionMatch.js reads it)
+  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

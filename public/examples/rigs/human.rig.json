@@ -53,6 +53,8 @@
     "idle.headPitch": {"value": 0.01, "unit": "rad", "min": 0, "max": 0.1, "step": 0.001, "note": "The head's nod with the breath (was 0.03)"},
     "idle.headYaw": {"value": 0.015, "unit": "rad", "min": 0, "max": 0.3, "step": 0.001, "note": "The head's turn to and fro at rest (FEAT-254: the head was never still, 0.16 rad each way; now a slight drift)"},
     "idle.hips": {"value": 0.004, "unit": "m", "min": 0, "max": 0.02, "step": 0.001, "note": "The hips' rise with the breath (was 0.006)"},
+    "gait.walkKnee": {"value": 2.67, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The walk's knee bend phased after the thigh's swing (FEAT-340): bent in the swing, straight through the stance (0: as it was, the foot sliding forward while down)"},
+    "gait.runKnee": {"value": 2.51, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The run's knee bend phased after the thigh's swing (FEAT-340; 0: as it was)"},
     "head.model": {"value": "ict", "note": "Every figure's head (FEAT-248): 'ict' the head of real proportions (operator/ictHead.js, the library's anatomy/heads/ict-face), 'sculpted' the old sculpted head; the sculpted head stays the fallback wherever the ICT files cannot be read"},
     "head.jawFront": {"value": -0.105, "unit": "m", "min": -0.14, "max": -0.07, "step": 0.001, "note": "The jaw's underside under the chin (head-local y, the head's frame): above the jaw line the head is turned and skinned whole, so the chin moves with the head"},
     "head.jawBack": {"value": -0.07, "unit": "m", "min": -0.12, "max": -0.03, "step": 0.001, "note": "The jaw line under the ears and at the back of the skull (head-local y)"},
