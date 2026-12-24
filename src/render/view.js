@@ -2289,7 +2289,7 @@ export class View {
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
     this.routeProps.update(this.world);
-    this.transit.update(this.world); // (its world handed over: it was never given one, so nothing was drawn)
+    this.transit.update(this.world, this.cameraLocal()); // (its world handed over: it was never given one, so nothing was drawn; the camera: an airport's travellers near it, FEAT-272)
     this.routeTraffic.update(this.world, this.cameraLocal());
     this.airports.update(this.world, this.cameraLocal());
     this.trains.update(dt);

@@ -113,6 +113,34 @@ The ICT head is now every figure's default (`head=sculpted` for the old one; `he
   each, Ctrl+Z puts it back.
 - The new library objects need their pictures (the integrator's bake).
 
+## The region: three cities, their airports, trains, buses and a ferry (WP-REGION, FEAT-272)
+
+Tests (node, all pass): region (5), airportConvert, airports, airportsWind, airportObjects, cityBake, transportRouting,
+transportService, transportServices, scenes, srcLayout. Run with `npm run dev`. The page: [region.md](../engine/world/region.md).
+
+- `http://localhost:5173/?scenario=region`: you start at 07:45 on a Friday at Port City Airport, looking over its terminal,
+  apron and runway. In the scene list (Other examples) it is **The region: three cities, their airports, railways,
+  roads and a coast**.
+- The airport: the terminal, the parking tower behind the landside road, the bus stop and the rail station at it; the
+  runway, taxiways and apron paved. Flights (RA 100 to Saltmere, RA 200 to Eastgate on the hour and half hour, RA 7 a
+  helicopter): a plane at a gate, pushed back, taxiing, taking off west; one landing and taxiing to a gate. Speed up
+  the clock (the sky panel's time speed) to see several.
+- The travellers: near the terminal (within about 140 m of you), people walking from the stop and the parking tower in
+  at the doors, to the desks, through security, some into the shops, then to the gate a plane stands at and out to it
+  when it boards; after a landing a group walks out of a gate and away to the tower or the stops. Cars (sedans) drive
+  up the landside road into the tower, up its ramps and park on a deck; later some drive out.
+- Walk or fly south and east: Port City (as in `?scenario=portCity`), the country, Eastgate (inland) and Saltmere (a new
+  city, its buildings new library objects without pictures yet), each with its airport north of it. Trains on the Coast
+  Line between Port City and Eastgate and on the spurs to each airport's station; buses between each city's centre and
+  its airport, coaches between the cities; the ferry between Port City's and Saltmere's harbours on the sea.
+- In a city of the region (Port City, Eastgate, Saltmere): people walking and cars driving within a minute (the node test
+  sees it: test/region.test.js). If they stand still here too, it is the Port city's fault (FEAT-292), not the region's.
+- ⛰ Terrain › 🚆 Routing pane on an airport: the lines (RA, R1–R4, X1–X5, F1) with all their stations, including those
+  in the other places.
+- Tell me: does it open (how long), are the places at one ground height (no steps at their borders), do the flights,
+  trains and buses run to the timetable, do the travellers and cars look right (they walk in straight lines and take
+  the lift as a jump: known), and the frame rate at the airport.
+
 ## The crossbow's string (WP-XBOW, FEAT-198)
 
 - `?scenario=armoury`, the crossbowman behind his pavise: his crossbow carried cocked, the string from the prod's tips

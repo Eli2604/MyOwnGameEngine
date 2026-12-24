@@ -29,6 +29,24 @@
   "pushback": 45,
   "exits": 4
  },
+ "travellers": {
+  "share": { "car": 0.45, "bus": 0.3, "train": 0.25 },
+  "perFlight": 18,
+  "arriving": 14,
+  "early": [95, 45],
+  "checkin": [60, 150],
+  "security": [40, 90],
+  "shop": { "chance": 0.5, "dwell": [240, 900] },
+  "walk": [1.1, 1.5],
+  "spread": 1.2,
+  "toPlane": 25,
+  "car": { "speed": 7, "ramp": 3, "approach": 220, "bay": 2.6, "rows": [-11, 11], "x": [-20, 12], "lift": 8 },
+  "stopWait": 900,
+  "nearR": 140,
+  "maxNear": 40,
+  "maxCars": 40,
+  "note": "the airport's travellers (src/world/life/travellers.js, WP-REGION FEAT-272): for each flight leaving, `perFlight` of its passengers come `early` (minutes before it leaves, from .. to) by car, bus or train (`share`): a car up the landside road and into the parking tower to a bay on a deck (`car`: its speed m/s, the ramps' speed, the way in `approach` m along the road, the bays `bay` m apart in rows at z `rows` from x .. to on each deck, the lift's seconds), a bus or a train to the terminal's stop (they get off the next one of the service that comes in); through a door to a check-in desk (s at it, from .. to), a security lane (s), maybe a shop (`shop`: its chance and the time in it, s), to their flight's gate, where they wait and board it (the service's passengers: on when it stands there); `toPlane` m from the gate's door out to the aircraft. For each flight in, `arriving` of those off it walk from its gate out through a door to the stop of the bus or train (gone with the next one that leaves, or after `stopWait` s) or to a car in the tower that drives out. Their walking speed (m/s, from .. to); `spread`: m either side of a point they stand at. The nearest `maxNear` within `nearR` m are people of the world; at most `maxCars` cars drawn"
+ },
  "convert": {
   "terminal": { "object": "buildings/airport/terminal", "u": 0, "v": 36, "depth": 36, "length": 140 },
   "parking": { "object": "buildings/airport/parking-tower", "u": 60, "v": 104 },

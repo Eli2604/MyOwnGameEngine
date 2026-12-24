@@ -351,7 +351,9 @@ Lines and timetables with the vehicle Plane or Helicopter.
 
 **The example**: `airfield` (public/examples/scenes/airfield): Westfield, a small airfield in the scene (a 1000 m runway,
 four gates), Eastholm 24 km down the coast airway at 1500 m; WE 101 and WE 201 (jets, every 30 minutes from 08:00 and
-08:10, there and back) and WE 7 (a helicopter, hourly from 08:05) share Westfield's runway.
+08:10, there and back) and WE 7 (a helicopter, hourly from 08:05) share Westfield's runway. The big one: `region`
+([region.md](region.md)): three converted airports on one airway, with railways, bus lines, roads and a ferry between
+their cities, run across its places, and travellers in and out of the terminals.
 
 ## Tests
 

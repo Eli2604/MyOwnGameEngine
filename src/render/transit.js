@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { routeGroundY } from './routeProps.js';
 import { serviceVehicles } from '../world/transport/routes/service.js';
+import { carPoses } from '../world/life/travellers.js';
 import { VEHICLE_KINDS, pointAt } from '../world/transport/routes/routes.js';
 import { carFamily, carFamilies, FAMILY_SIZE } from './carBodies.js';
 import { buildTrain } from './railTrain.js';
@@ -32,9 +33,14 @@ import { boardPlaces, boardText, boardTuning } from '../world/transport/routes/b
  * Each station's departure board (WP-TR2): the library's board (props/signs/departure-board) stood beside its route
  * (world/transport/routes/boards.js boardPlaces), the station's next departures drawn on its two screens every few
  * seconds (routing.js stationBoards; the rig departureBoard's numbers).
+ * An airport's travellers' cars (src/world/life/travellers.js, FEAT-272: up the road, into the parking tower, parked on
+ * its decks, out again) are the city traffic's car (vehicles/road/city-sedan), instanced; the travellers near the camera
+ * are told where it is (their focus: who of them are people of the world).
  * One instanced mesh each for the plain bodies, their bands and the buses' three pieces; a train a group of its cars.
  */
 const COLOURS = [0xd8a21a, 0x2f7fd0, 0xc8402e, 0x3a9a4a, 0x8a4ac0, 0xe07a20];
+/** The travellers' cars' paints. */
+const CAR_COLOURS = [0x8c8f94, 0x1f2a36, 0xe8e8e4, 0x7a1a1a, 0x2f4f7f, 0x3a3a3a, 0xb8b0a0];
 const HEIGHT = { bus: 3.1, coach: 3.4, tram: 3.3, train: 3.8, metro: 3.6, ferry: 6, boat: 1.4, ship: 12, plane: 4, helicopter: 3.5 };
 const WIDTH = { bus: 2.5, coach: 2.5, tram: 2.6, train: 2.9, metro: 2.9, ferry: 10, boat: 2.2, ship: 12, plane: 4, helicopter: 2.5 };
 /** How each vehicle kind is drawn: 'bus' | 'train' (a library object) | 'plain' (none yet). */
@@ -42,6 +48,7 @@ export const TRANSIT_LOOKS = { bus: 'bus', coach: 'bus', tram: 'tram', train: 't
 /** A train kind's cars: as many of the railway's as its length takes (2–4). */
 export const trainCars = (kind) => Math.max(2, Math.min(4, Math.round((VEHICLE_KINDS[kind]?.length ?? 60) / TRAIN.pitch)));
 const BUS_CAP = 64;
+const CAR_CAP = 96;
 /** The library looks' rigs (their object and numbers: public/examples/rigs/transit.rig.json). */
 export const LOOK_RIGS = { tram: 'transit#tram', ferry: 'transit#ferry' };
 const OBJ_CAP = 96;
@@ -70,6 +77,7 @@ export class TransitRenderer {
     this.body = null;
     this.band = null;
     this.bus = null;
+    this.sedan = null;
     this.trains = new Map(); // vehicle id → { kind, T: buildTrain's }
     this.objs = new Map(); // look → { M: InstancedMesh, L: lookOf } (the tram, the ferry)
     this.boards = new Map(); // station id → { group, faces, text }
@@ -237,6 +245,49 @@ export class TransitRenderer {
     return (this.bus = meshes);
   }
 
+  /** The travellers' cars' three instanced pieces (render/carBodies.js 'sedan'), once its file is read; null till then. */
+  sedans() {
+    if (this.sedan) return this.sedan;
+    const G = carFamily('sedan');
+    if (!G) {
+      if (!this.asked) (this.asked = true), carFamilies().catch(() => {});
+      return null;
+    }
+    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1 });
+    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
+    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
+    const meshes = [[G.paint, paint], [G.glass, glass], [G.detail, detail]].map(([g, m]) => {
+      const M = new THREE.InstancedMesh(g, m, CAR_CAP);
+      M.castShadow = true;
+      M.frustumCulled = false;
+      M.count = 0;
+      this.group.add(M);
+      return M;
+    });
+    meshes[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAR_CAP * 3).fill(1), 3);
+    return (this.sedan = meshes);
+  }
+
+  /** An airport's travellers' cars where they are (on the road, the ramps, parked on a deck), each its own colour. */
+  drawCars(T) {
+    const list = T ? carPoses(T).slice(0, Math.min(CAR_CAP, T.R?.maxCars ?? CAR_CAP)) : [];
+    const M = list.length || this.sedan ? this.sedans() : null;
+    if (!M) return;
+    let n = 0;
+    for (const c of list) {
+      this.q.setFromAxisAngle(this.up, -c.heading);
+      this.m4.compose(this.p.set(c.x, c.y, c.z), this.q, this.s.set(1, 1, 1));
+      for (const m of M) m.setMatrixAt(n, this.m4);
+      M[0].setColorAt(n, this.c.setHex(CAR_COLOURS[[...String(c.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % CAR_COLOURS.length]));
+      n++;
+    }
+    for (const m of M) {
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+  }
+
   /** The trains no longer in the service taken away (their materials and geometry the library's: shared). */
   dropTrains(keep) {
     for (const [id, t] of this.trains) {
@@ -250,11 +301,18 @@ export class TransitRenderer {
   yAt(mode, x, z) {
     if (mode === 'sea') return this.world.sea?.level ?? 0;
     if (mode === 'air') return this.world.transit?.routes?.find((r) => r.mode === 'air')?.altitude ?? 300;
-    return routeGroundY(this.world, x, z, 0);
+    // (a vehicle in another place of a world of places, the region's (FEAT-272): the ground at this world's edge nearest it)
+    const W = this.world, e = (W?.h ?? 1) * 0.5;
+    if (W?.nx > 0) (x = Math.max(e, Math.min(W.nx * W.h - e, x))), (z = Math.max(e, Math.min(W.nz * W.h - e, z)));
+    return routeGroundY(W, x, z, 0);
   }
 
-  update(world = this.world) {
+  update(world = this.world, cam = null) {
     if (world !== this.world) this.setWorld(world);
+    // (an airport's travellers: the camera their focus, their cars drawn)
+    const T = this.world?.travellers;
+    if (T && cam) T.focus = [cam[0], cam[1], cam[2]];
+    this.drawCars(T);
     const svc = this.world?.transit?.svc;
     const V = svc ? serviceVehicles(svc) : [];
     const lines = new Map();
@@ -362,6 +420,8 @@ export class TransitRenderer {
     this.objs.clear();
     for (const m of this.bus ?? []) (this.group.remove(m), m.dispose());
     this.bus = null;
+    for (const m of this.sedan ?? []) (this.group.remove(m), m.dispose());
+    this.sedan = null;
     this.box.dispose();
     this.group.parent?.remove(this.group);
   }

@@ -11,7 +11,7 @@
  * the planner's way). Airports are stations of kind airport on an air route (their layouts: WP-RT5).
  */
 import { decodeLayer, ROUTE_DEFAULTS } from '../models/terrainLayer.js';
-import { worldTransitRoutes } from '../models/transitRoutes.js';
+import { sceneTransitRoutes } from '../models/transitRoutes.js';
 import { nearestOn, stationsOf, stopId, normalizeStop, kindsOfMode, polyline, MODE_OF_KIND, STOP_KINDS, VEHICLE_KINDS } from '../world/transport/routes/routes.js';
 import { normalizeSceneTransport, toSeconds, hhmm, DAY_KINDS, PATTERNS, DAY } from '../world/transport/routes/schedule.js';
 import { networkOf, previewService, departures, liveCounts, stationIdOf } from '../world/transport/routes/routing.js';
@@ -41,8 +41,8 @@ function takenIds(scene) {
   }
   return out;
 }
-/** The scene's routes in the world's frame (models/transitRoutes.js), from the scene's own objects. */
-const sceneRoutes = (scene) => worldTransitRoutes({ objectTree: scene?.objects ?? [] });
+/** The scene's routes in the world's frame (models/transitRoutes.js), from the scene's own objects (a world of places: all its places'). */
+const sceneRoutes = (scene) => sceneTransitRoutes(scene);
 
 /** The editor's running service (Play), or null. */
 function liveService(api) {

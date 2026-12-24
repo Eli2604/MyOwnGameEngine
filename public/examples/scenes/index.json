@@ -1714,6 +1714,22 @@
    "bytes": 18829
   },
   {
+   "id": "region",
+   "title": "The region: three cities, their airports, railways, roads and a coast",
+   "category": "Other examples",
+   "thumbnail": "region/thumbnail.svg",
+   "scene": "region.scene.json",
+   "scenes": [
+    "region.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "places": 182,
+   "summary": "A region along a coast (FEAT-272): Port City, Eastgate and Saltmere, each a city of streets, blocks and buildings with their insides, its residents, its cars and its hourly buses, a railway station…",
+   "bytes": 3301040
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",

@@ -393,8 +393,9 @@ export function buildScene(scene) {
   // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
   // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
-  // world of places, whose voyages are its file's: scene.voyages)
-  if (world.transit && !scene.voyages?.length) {
+  // world of places, whose voyages are its file's: scene.voyages; nor in a place of a world of places with lines, the
+  // region's (FEAT-272): its lines cross from place to place, the service runs its ferries itself)
+  if (world.transit && !scene.voyages?.length && !scene.zones && !scene.transitRoutes) {
     const F = ferryVoyages(world.transit);
     if (F.specs.length) {
       world.transit.voyageLines = F.lines;

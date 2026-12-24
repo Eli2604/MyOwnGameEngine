@@ -16,6 +16,7 @@ import { cityLife, cityInterior } from '../world/life/life.js';
 import { attachRail, LINE_PLACES } from '../world/transport/rail/trains.js';
 import { attachVoyages, sceneVoyages } from '../world/transport/sea/voyages.js';
 import { attachTerminal } from '../world/transport/port/terminal.js';
+import { attachTravellers } from '../world/life/travellers.js';
 import { attachCityRig } from '../world/gen/city/cityRig.js';
 
 const IGNITION_SECONDS = 40;
@@ -131,6 +132,9 @@ export function createSimulation(scene, prebuilt = null) {
   // a container terminal at work (src/world/transport/port/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
   if (term) attachTerminal(sim, term);
+  // an airport's travellers on the scene's flights, buses and trains (src/world/life/travellers.js, FEAT-272): the place's
+  const trav = scene.travellers ?? zone?.travellers;
+  if (trav && world.transit) attachTravellers(sim, trav);
   // (a city's buildings on their rig: their doors on hinges, src/world/gen/city/cityRig.js; none where there are none)
   attachCityRig(sim);
   // boats on voyages round a world of places (src/world/transport/sea/voyages.js): its service in the place that
