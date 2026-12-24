@@ -713,4 +713,7 @@ export const ROUND = [
   '**72 · WP-TAA2 · Temporal AA again, fixed (AAA roadmap A2)** ([FEAT-339](#feat-339); P1 · M): WP-TAA re-applied and fixed: its merge drew every world view black on the GPU and bent the Rig\'s face (reverted 2026-12-24). **Started 2026-12-24.**',
   '**73 · WP-HAIR · Hair cards from the groom (AAA roadmap A7)** ([FEAT-342](#feat-342); P1 · L): cards from guide strands, a strand-atlas bake, two-lobe shading, self-shadow, alpha-to-coverage; brows and lashes. **Started 2026-12-24.**',
   '**74 · WP-GI · Voxel irradiance probes (AAA roadmap A4)** ([FEAT-343](#feat-343); P1 · L): a probe grid traced over the voxels in a worker, SH in a 3D texture read by every material, specular occlusion. **Started 2026-12-24.**',
+  '**75 · WP-JIGGLE · Clothes that move with the jiggle** ([FEAT-24](#feat-24); P2 · M): pattern clothes follow the body\'s jiggle under them; flesh pressed by a belt or a seat. **Started 2026-12-24.**',
+  '**76 · WP-WALLAI · The AI using wall moves** ([FEAT-27](#feat-27); P2 · M): wall run, flip, tic-tac and cat leap as links of the squads\' route grid; hands and feet solved onto the wall. **Started 2026-12-24.**',
+  '**77 · WP-FLOWWATER · Voxel water with a velocity, stage 1** ([FEAT-26](#feat-26); P2 · L): a velocity on the voxel water itself; a breach that floods with a flow; what it pushes and floats. **Started 2026-12-24.**',
 ];
