@@ -149,10 +149,11 @@
     "type": "seaLife",
     "params": {
      "width": 84,
-     "depth": 40,
+     "depth": 56,
      "kind": "open",
-     "schools": 2,
-     "fishPerSchool": 110,
+     "schools": 3,
+     "fishPerSchool": 90,
+     "schoolRoam": 30,
      "dolphins": 1,
      "podSize": 6,
      "whales": 1,
@@ -160,7 +161,7 @@
      "seed": 2
     },
     "x": 42,
-    "z": 50
+    "z": 42
    },
    {
     "type": "tree",
