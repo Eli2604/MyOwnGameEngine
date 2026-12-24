@@ -19,6 +19,7 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
+import { coatingBuild } from './coatings.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -48,13 +49,13 @@ export function rigAnimalParams(E, size = 1) {
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
-  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null };
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}) };
 }
 /** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
 export function entryFor(p) {
   const E = getEntry(p?.id);
   if (E) return E;
-  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), embedded: true };
   return null;
 }
 
@@ -178,8 +179,11 @@ export default {
     const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
     // its light pieces (lights of the deck, cabin, lamp, headlights: their schedules)
     const lights = pieceLightsFromEntry(E, null, { scale: k });
+    // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds), boulders' stone (collision, cover)
+    const coat = coatingBuild(E, k);
     return {
-      prims,
+      prims: coat.prims.length ? [...prims, ...coat.prims] : prims,
+      ...(coat.climbRocks.length ? { climbRocks: coat.climbRocks } : {}),
       ...(ignite ? { ignite } : {}),
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)

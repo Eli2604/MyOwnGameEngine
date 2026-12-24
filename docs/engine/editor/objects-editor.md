@@ -298,6 +298,37 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
   metalness images); the stack is kept with the region (`region.layers`: the entry's part, the `.glb`'s extras, the
   `.object.json`). The region's **sim material stays as it was**: a layer changes what it shows, not what burns.
 
+#### Coatings
+
+**Coatings** (FEAT-309; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
+`src/files/rules/coatings.json`): **🌿 Ivy** and **🪨 Boulders** are brushes of this editor, not of the Terrain
+mode (the user: *"brushes in the object editor on objects which kind of applies a procedural material with specific
+code behind it to make the climbing work"*). Materials › Coatings: 🌿 Ivy, 🪨 Boulders, ⌫ Erase, the brush's size,
+and per coating a line (its dabs, its climbable wall patches or its boulders) with ✕ to take it off. A stroke is one
+step of the undo.
+
+- **The look**: a material layer of the region painted (above), made from a built-in look of the material browser
+  (the rules' `look`: ivy **Moss**, boulders **Rock**; no material of its own), masked to the dabs painted. The layer
+  carries `coat: { kind, seed, n }`, the dabs' normals beside its mask's strokes; the object is unwrapped first if
+  it has no uv (as the first layer is).
+- **The behaviour**, kept in the entry as `coatings` (`[{ kind, seed, dabs: [[x, y, z, nx, ny, nz, r]] }]`, made
+  from the layers when it is saved: `coatingsFromRegions`; the scene's copy of a small object carries it too) and
+  read when the object is built (`models/imported.js` → `coatingBuild`), so every copy has it:
+  - ivy: **climbable**. The dabs on near-vertical faces are grouped by the way they face and their plane
+    (`wallPatches`); a patch at least 0.8 m wide and 1.2 m high becomes a climb face (`models/climbRock.js`
+    `rockSpec`, easy, `coating: 'ivy'`, a little out from the wall) in `world.climbRocks`: its holds are found
+    by the existing hold interface (`extractHolds`, `ai/climbAI.js` `holdsOf`, `climbLanes`, the squads'
+    climb links), the ivy grown up it by `render/ivy.js`; `render/climbRock.js` draws no rock for it (the wall is
+    the object's own).
+  - boulders: **collision and cover**. Along the dabs, a boulder (`models/boulder.js`'s lumps, a rock of the
+    rules) every `every` m: against a painted wall at the object's foot, or on a painted top; stone voxels of the
+    placed object.
+- **In Edit world**: right-click a placed object › **🌿 Grow ivy over it…** / **🪨 Boulders against it…** opens it
+  here with that brush (`editor/editor.js` `coatInObjects`, the panel's `startCoating`). An object built in code
+  (no library entry) gets the old treatment instead: the place's ivy over it, boulder objects at its foot.
+- What was painted before (a place's `surfacePaint` ivy strokes, boulder objects, a terrain's ivy and its climb
+  faces) loads and builds as it did.
+
 ### Hair and Head
 
 - **Hair** (`objects/hairGroom.js`, FEAT-212): a hair piece (physics role `hair`, tag `hair`, or its name: hair,
@@ -452,7 +483,7 @@ Into the scene where Edit world's view looks.
   `objects/quadRemesh.js`, `objects/decimate.js`, `objects/bake.js`, `objects/meshQuery.js`, `objects/weld.js`,
   `objects/mcTables.js`, `objects/modifiers.js`, `objects/modifierPanel.js`, `objects/meshBuild.js`.
 - Looks and textures: `objects/looks.js`, `objects/objectLooks.js`, `objects/materialLayers.js` (+ `.worker.js`),
-  `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
+  `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
   `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
@@ -475,7 +506,8 @@ Into the scene where Edit world's view looks.
   `test/fakeDom.js`: sections, the module lifecycle, booleans, autosave, regions, exports, Place, layers, crease, the
   layout at 1280×720 and 1920×1080), `test/materialLayers.test.js`, `test/objectsEditMore.test.js` (edge bevels, knife,
   bridge, edge loops, slot tiling, packed roughness/metalness, ghost sized on one axis), `test/assistantObjects.test.js`,
-  `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`.
+  `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`, `test/coatings.test.js` (a coating's
+  layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone).
 
 ## Limits
 

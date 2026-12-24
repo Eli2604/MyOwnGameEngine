@@ -649,3 +649,33 @@ creatureZones, rigLayout, srcLayout, rigTuningMoved, assistantMcpLoad.
    ✊ Grab (hands): his hands go to the crate's sides. Scrub to 2.5 s: ✋ Release. ▶ the clip (a pick-up of his own
    keyed in ✏️ Edit, or any clip that lifts his hands): between 1 and 2.5 s the crate rides with his hands, after it
    stays where he let go. 🦴 Rig ▾ › 💾 Save human.rig.json, reload the page: the crate and its keys are back.
+
+## Ivy and boulders as object coatings; ✂ Cut away explained; a pin for the walk-in start (WP-OBRUSH, FEAT-309, FEAT-308)
+
+Tests (node, all pass): coatings (5, new), surfacePaint, ivyBrush, materialLayers, objects, objectsPanel,
+objectsEditMore, objectsTools, climbAI, climbRock, climb, climbGym, terrainMode, walkStart, help, srcLayout,
+rigTuningMoved, assistantMcpLoad; scenes check. Pages: [objects-editor.md](../engine/editor/objects-editor.md#coatings),
+[terrain-tools.md](../engine/editor/terrain-tools.md).
+
+1. **Ivy on an object** (`http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment`): Materials ›
+   **Coatings**: 🌿 Ivy, drag over the wall's face from its foot to its top, a metre or more across (a climbable patch needs
+   0.8 m × 1.2 m; this wall is 1.25 m high, so paint all of its height). The face turns
+   moss green where you painted (a layer *🌿 Ivy* appears in the layers below); the line under the buttons says
+   *1 climbable wall patch (w × h m)*. ⌫ Erase takes it off where you paint; Ctrl+Z undoes a stroke.
+2. **Boulders on an object**: same object, 🪨 Boulders, a few dabs along the wall's foot and one on its top: a grey
+   Rock layer there; the line says *about N boulders*.
+3. **In the world**: + Place it in Edit world (or reload a scene that has it): ivy leaves grow up the painted part of
+   the wall (no rock slab in front of it), boulders lie at its foot and on its top. Walk in (🚒) and climb the ivy
+   (walk into it): holds are offered as on a climbing rock. Every copy of the object has both.
+4. **The shortcuts**: in Edit world right-click a placed library object › *🌿 Grow ivy over it…*: the 📦 Objects
+   module opens on it with the Ivy brush picked (Materials). On an object built in code (a house of `?scenario=village`)
+   a note says so and ivy is grown over it in the scene as before.
+5. **Not in Terrain any more**: `http://localhost:5174/?scenario=catacombs`, Edit world › ⛰ Terrain: no "On objects"
+   group; Ivy and Boulders are not among the brushes. Ivy painted earlier in a saved scene still shows.
+6. **✂ Cut away** (same page): at the very top of the Terrain panel, the button *✂ Cut away: on (section view)* and
+   under it a line saying everything above N m is hidden to see and paint the floors under the roof, *(on by itself:
+   this place is underground or indoors)*, and a *Hide above* slider. Click it: *✂ Cut away: off*, the rock over the
+   galleries shows again; click again to cut.
+7. **📍 Walk-in start** (beside it): the mouse pointer is a red map pin (its tip where you click), no brush circle; a
+   green ring with a post shows on the floor under it. Click a gallery floor: the walk-in marker moves there. Pick
+   another tool: the normal pointer is back.

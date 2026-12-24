@@ -173,11 +173,11 @@ test('the catacombs: snow painted on the galleries’ floor lies there, under th
   assert.ok(w.temp[w.idx(cx, row, cz)] > 1000, 'molten lava where the floor was');
 });
 
-test('ivy and boulders are object brushes, easy to find; the walk-in start is a tool of the Terrain mode', () => {
-  const objects = TOOL_GROUPS.find(([g]) => g === 'objects');
-  assert.deepEqual(objects[2], ['ivy', 'boulders']);
-  assert.ok(!TOOL_GROUPS.find(([g]) => g === 'brushes')[2].includes('ivy'), 'ivy is not a terrain brush');
-  for (const k of ['ivy', 'boulders']) assert.match(TOOLS.find(([q]) => q === k)[2], /object/i, `${k}: its hint says it goes on an object`);
+test('ivy and boulders are not Terrain brushes (FEAT-309: coatings painted in 📦 Objects, test/coatings.test.js); the walk-in start is a tool of the Terrain mode', () => {
+  assert.ok(!TOOL_GROUPS.some(([g]) => g === 'objects'), 'no "On objects" group in the Terrain panel');
+  assert.ok(!TOOL_GROUPS.some(([, , keys]) => keys.includes('ivy') || keys.includes('boulders')), 'ivy and boulders are not terrain brushes');
+  // (what was painted before, a place's ivy strokes and boulder objects, still builds: the strokes below)
+  assert.ok(OBJECT_TOOLS.has('ivy') && OBJECT_TOOLS.has('boulders'));
   assert.ok(TOOLS.some(([k]) => k === 'walkstart'));
 });
 

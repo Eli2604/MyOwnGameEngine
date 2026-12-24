@@ -44,6 +44,9 @@ import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
+// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, models/coatings.js)
+import { drawCoatings, coatDab, coatBrushOf, coatLayer } from './coatingPanel.js';
+import { coatingsFromRegions } from '../models/coatings.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
@@ -376,6 +379,8 @@ export function mountObjectsPanel(root, o = {}) {
     D.dirty = false;
     // (its levels being made again: saved after, with them)
     if (lodJob) await lodJob;
+    // (its coatings into its entry, from their layers: what the world reads, FEAT-309)
+    if (doc.mesh?.regions) doc.entry = normalizeEntry({ ...doc.entry, coatings: coatingsFromRegions(doc.mesh.regions) });
     // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
     const { layers: _old, ...design } = doc.entry.design ?? {};
     const layers = doc.sculpt?.layersJSON();
@@ -1968,6 +1973,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(brush.kind === 'paint' ? '🖌 Painting: drag on the object' : '🖌 Paint the ★ region', () => ((brush.kind = 'paint'), draw()), 'Its faces under the brush become the region picked', brush.kind === 'paint' ? 'on' : '', 'objPaint'));
     to.append(slider('Radius (m)', brush.radius, 0.005, 1, 0.005, (v) => (brush.radius = v), 'objPaintRadius'));
     to.append(btn('Fill all with the ★ region', () => fillRegion(), '', '', 'objFill'));
+    drawCoatings(to, layerCtx);
     drawMaterialLayers(to, layerCtx);
     drawBrowser(to);
   }
@@ -3007,6 +3013,17 @@ export function mountObjectsPanel(root, o = {}) {
     assignLook,
     layerDab,
     layerCtx,
+    coatDab: (B, h) => coatDab(D, B, h, say),
+    /** The coating brush of a kind picked, in Materials (an object's menu in Edit world: 🌿 Ivy, 🪨 Boulders). */
+    startCoating: (kind) => {
+      if (!D?.mesh) return false;
+      section('materials');
+      brush.kind = coatBrushOf(kind);
+      if (!D.mesh.uv && !D.mesh.regions[brush.region]?.layers?.some((l) => l.coat?.kind === kind)) layerCtx.unwrapFirst(coatLayer(kind, 1), brush.region);
+      else draw();
+      say(`${kind === 'ivy' ? '🌿 Ivy' : '🪨 Boulders'}: drag on the object to paint it (Materials › Coatings).`);
+      return true;
+    },
     store,
     photo,
     explodeValue: () => explodeK,

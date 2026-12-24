@@ -125,9 +125,15 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **⛴ Sea route** | Polyline over the water: a boats' route, each point snapped into water deep enough for the vessel's draught, the line green where deep enough and red over land or shallows as it is drawn ([sea routes](#sea-routes)). |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
 | **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
-| **🌿 Ivy** (On objects) | An object brush: climbing plants (ivy, creeper) grown over the wall, rock or thing under the cursor, vines walking its surface from roots near the stroke, leaves from a procedural leaf texture. Also in an object's menu (**🌿 Grow ivy over it**) for the whole object. Older terrain ivy in scene files still builds. |
-| **🪨 Boulders** (On objects) | An object brush: library boulders (hill rock, basalt, sandstone, stone; sizes and spacing in `src/files/rules/surfaceBrushes.json`) laid along a wall's foot or on top of a thing; each is an ordinary object afterwards. In an object's menu: **🪨 Boulders against it**. |
-| **📍 Walk-in start** | Click any floor (ground, a gallery underground, a room, a deck) to set where the player walks in; kept in the scene (or the place) as `walkStart`. |
+| **📍 Walk-in start** | At the panel's top, beside ✂ Cut away. The pointer becomes a pin (a CSS cursor image, `editor/surfaceBrush.js` `PIN_CURSOR`, its tip the point clicked) and no brush ring: a green marker (a circle on the floor and a post to the eye's height) shows the spot under it. Click any floor (ground, a gallery underground, a room, a deck) to set where the player walks in; kept in the scene (or the place) as `walkStart`. |
+
+**🌿 Ivy and 🪨 Boulders are not Terrain brushes** (FEAT-309): they are coatings of an object, painted in
+📦 Objects › Materials › Coatings ([the Objects editor](objects-editor.md#coatings)). In Edit world an object's
+menu (**🌿 Grow ivy over it…**, **🪨 Boulders against it…**) opens a library object there with that brush; an
+object built in code (not of the library, so no entry to keep a coating) still gets the old treatment: the
+place's ivy grown over it, boulder objects at its foot. Ivy and boulders painted before (a place's
+`surfacePaint` ivy strokes, boulder objects, a terrain's ivy cells and their climb faces) load and build as they
+did: nothing to migrate.
 | **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |
 | **❄ Snow field** | Paints snow on the ground. |
 | **❄ Avalanche slope** | A snow-covered slope with an avalanche potential. |
@@ -137,8 +143,11 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 interior, a gallery under rock) the brushes paint on the surface the cursor is on: raise, lower,
 flatten, smooth, noise, paint (fluids and snow too), lava stream, snow field and swarm are kept in the
 place's `surfacePaint` list and rebuilt with it (`models/surfacePaint.js`, `editor/surfaceBrush.js`).
-Under a roof **✂ Cut away** hides the rock above a height (its slider) so the floor below can be seen and
-painted. A brush that cannot apply says why in the panel (vegetation and reefs need open ground, fish need
+**✂ Cut away** (FEAT-308; at the top of the panel, its own line saying what it does): a section view,
+everything above a height hidden (the renderer's clipping plane) so the floors under a roof can be seen and
+painted; the pointer, the brushes and the walk-in start go through what is hidden. On by itself underground and
+indoors (at the commonest covered floor plus `cutaway.aboveFloor` of `surfaceBrushes.json`; the line says so);
+its **Hide above** slider sets the height; the button reads *✂ Cut away: on (section view)* or *off*. A brush that cannot apply says why in the panel (vegetation and reefs need open ground, fish need
 water, lowering stops at the world's bottom, and so on: the texts are in `surfaceBrushes.json` under
 `refusals`).
 

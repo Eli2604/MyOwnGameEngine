@@ -49,6 +49,7 @@ import { normalizeGarment } from '../objects/garmentTag.js';
 import { normalizeObjectGroom } from '../objects/hairGroom.js';
 import { normalizeObjectHead } from '../objects/headFace.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
+import { normalizeCoatings } from './coatings.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -225,6 +226,8 @@ export function normalizeEntry(e = {}) {
     ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
     // (its hair pieces as a groom, brushed in the Objects panel's Hair section: objects/hairGroom.js, FEAT-212)
     ...(normalizeObjectGroom(e.groom) ? { groom: normalizeObjectGroom(e.groom) } : {}),
+    // (its coatings, painted in the Objects editor: 🌿 ivy (climbable holds), 🪨 boulders (collision, cover); models/coatings.js, FEAT-309)
+    ...(normalizeCoatings(e.coatings).length ? { coatings: normalizeCoatings(e.coatings) } : {}),
     // (its head piece as a face: morph targets, a simple rig, a stored lip-sync track or speech line: objects/headFace.js, FEAT-213)
     ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
