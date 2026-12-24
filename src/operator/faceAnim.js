@@ -24,6 +24,16 @@
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
+import { tuned } from '../rig/rigTuning.js';
+
+/**
+ * The face at rest (FEAT-254: a calm face is still but for its blinks, the breath and a small saccade now and then):
+ * human.rig.json's tuning, group 'face', edited in the Rig's Tuning. live, liveStrain, livePain: the restless wobble of
+ * the jaw, brows and squint calm, strained or afraid, in pain; ear, earSurprise: the ears' twitch at rest and on a
+ * surprise, earEvery + earRand s apart; glanceEvery + glanceRand s between his own glances, glanceAmp (rad) how far
+ * (glanceAmpLook while he looks at something, glanceAmpFear afraid); blinkEvery + blinkRand s between blinks.
+ */
+export const FACE_REST = tuned('human#human', { live: 0, liveStrain: 0.06, livePain: 0.12, ear: 0, earSurprise: 0.25, earEvery: 4, earRand: 12, glanceEvery: 1.4, glanceRand: 3, glanceAmp: 0.07, glanceAmpLook: 0.03, glanceAmpFear: 0.3, blinkEvery: 2.2, blinkRand: 4.2 }, { group: 'face' });
 
 /**
  * Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. Close
@@ -607,15 +617,15 @@ export class FaceAnim {
       this.earAt -= dt;
       if (this.earAt > 0 && this.expr !== 'surprise') return 0;
       this.earT = 0;
-      this.earAt = 4 + this.rand() * 12;
+      this.earAt = FACE_REST.earEvery + this.rand() * FACE_REST.earRand;
     }
     this.earT += dt;
     const u = this.earT / 0.35;
     if (u >= 1) {
       this.earT = this.expr === 'surprise' ? 0.35 : -1;
-      return this.expr === 'surprise' ? 1 : 0;
+      return this.expr === 'surprise' ? FACE_REST.earSurprise : 0;
     }
-    return Math.sin(u * Math.PI) * (this.expr === 'surprise' ? 1 : 0.6);
+    return Math.sin(u * Math.PI) * (this.expr === 'surprise' ? FACE_REST.earSurprise : FACE_REST.ear);
   }
 
   blink(dt) {
@@ -626,7 +636,7 @@ export class FaceAnim {
       this.blinkT = 0;
       // (afraid or in pain: more often; now and then a double blink)
       const k = this.expr === 'fear' ? 0.5 : this.expr === 'pain' ? 0.6 : 1;
-      this.blinkAt = this.rand() < 0.15 ? 0.18 : (2.2 + this.rand() * 4.2) * k;
+      this.blinkAt = this.rand() < 0.15 ? 0.18 : (FACE_REST.blinkEvery + this.rand() * FACE_REST.blinkRand) * k;
     }
     this.blinkT += dt;
     const t = this.blinkT;
@@ -681,7 +691,7 @@ export class FaceAnim {
     const E = EXPRESSIONS[ex], C = this.cur;
     const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
     for (const key of EKEYS) C[key] += (E[key] - C[key]) * k;
-    const live = ex === 'pain' ? 0.12 : ex === 'strain' || ex === 'fear' ? 0.06 : 0.015;
+    const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' ? FACE_REST.liveStrain : FACE_REST.live;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
     const M = this.mouth;
@@ -739,8 +749,8 @@ export class FaceAnim {
         this.glanceAt -= dt;
         if (this.glanceAt <= 0) {
           const fear = this.expr === 'fear';
-          this.glanceAt = fear ? 0.25 + this.rand() * 0.5 : 0.7 + this.rand() * 2.4;
-          const amp = this.look ? 0.04 : fear ? 0.3 : 0.14;
+          this.glanceAt = fear ? 0.25 + this.rand() * 0.5 : FACE_REST.glanceEvery + this.rand() * FACE_REST.glanceRand;
+          const amp = this.look ? FACE_REST.glanceAmpLook : fear ? FACE_REST.glanceAmpFear : FACE_REST.glanceAmp;
           this.glance[0] = (this.rand() - 0.5) * 2 * amp;
           this.glance[1] = (this.rand() - 0.5) * amp * 0.8;
         }

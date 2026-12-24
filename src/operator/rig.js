@@ -48,6 +48,7 @@ import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../ren
 import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
+import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
@@ -3582,10 +3583,15 @@ export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
 const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', haulRope: 'Haul a windlass' };
 
+/** The idle clip's numbers (human.rig.json tuning, group idle: period s, chest, spine, headPitch, headYaw rad, hips m). */
+export const IDLE = tuned('human#human', { period: 4.2, chest: 0.018, spine: 0.006, headPitch: 0.01, headYaw: 0.015, hips: 0.004 }, { group: 'idle' });
+
 const CLIPS = {
-  idle: [2.4, (t, u) => {
+  // (at rest: a breath, the head nearly still; its numbers human.rig.json's tuning, group idle: FEAT-254, the head had
+  // turned 0.16 rad to and fro every 2.4 s)
+  idle: [IDLE.period, (t, u) => {
     const p = pose0(), f = TAU * u;
-    p.chest = [0.025 * sin(f), 0, 0]; p.spine = [0.01 * sin(f), 0, 0]; p.head = [0.03 * sin(f), 0.16 * sin(f), 0]; p.wOff = [0, 0.006 * sin(f), 0];
+    p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0]; p.wOff = [0, IDLE.hips * sin(f), 0];
     return p;
   }],
   walk: [1.1, (t, u) => {
