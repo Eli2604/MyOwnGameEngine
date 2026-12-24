@@ -341,7 +341,7 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   assert.deepEqual(tabs(), ['agent', 'skills', 'tuning', 'skeleton', 'body', 'animations', 'events', 'hitZones', 'hit', 'physics', 'view', 'gear', 'looks'], 'his sections in the navigation’s order (a person: no layout, no munitions)');
   assert.deepEqual(tabs(), rigNavIds('human', [...RIG_SECTIONS, ...ownSections(sectionsFor('human'))]));
   const groups = P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-group')).filter(Boolean);
-  assert.deepEqual(groups, ['item', 'skeleton', 'motion', 'damage', 'physics', 'view', 'made']);
+  assert.deepEqual(groups, ['item', 'skeleton', 'motion', 'damage', 'test', 'physics', 'view', 'made']);
   assert.match(P.panel.textContent, /Wears & looks/);
   assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
   P.openSection('looks');
@@ -368,7 +368,7 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // the dragon: the same sections, none of its own; motion capture says why; its keys on the timeline
   kind = 'dragon';
   P.setItem('dragon', 'dragon');
-  assert.deepEqual(tabs(), ['tuning', 'skeleton', 'animations', 'events', 'hitZones', 'hit', 'munitions', 'physics', 'view'], 'a creature’s layout: no agent’s own, no layout');
+  assert.deepEqual(tabs(), ['tuning', 'skeleton', 'animations', 'events', 'hitZones', 'munitions', 'hit', 'physics', 'view'], 'a creature’s layout: no agent’s own, no layout');
   assert.deepEqual(tabs(), rigNavIds('dragon'));
   P.openNewClip(true, { from: 'record' });
   assert.ok(!byAttr('data-id', 'wbMocapGo'));

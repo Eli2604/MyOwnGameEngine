@@ -9,6 +9,8 @@
  *   bench.setLodForce(rung | null)                              (FEAT-202: View › LOD previews a rung: the ladder forced)
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
+ *   bench.hit(result, force, aim?)                              (FEAT-315: aim { dir, blow }: the blow's way and how hard)
+ *   bench.setHover(zone | null); bench.aim(at, dir, strength)   (FEAT-315: Test physics on the stage: the zone lit, the arrow)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
  *   (a flyer, T.flyer: the dragon, the phoenix, the helicopter, rig/flyerEnv.js: moved in its own simulation)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
@@ -40,6 +42,7 @@ import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
 import { maskView } from './viewToggles.js';
 import { zoneOverlay } from './zoneOverlay.js';
+import { TP } from './testPhysics.js';
 import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
@@ -146,6 +149,8 @@ export class RigBench {
     }
     this.goLimp(false);
     this.ragEdit = null;
+    this.setHover(null);
+    this.aim(null);
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
@@ -523,17 +528,66 @@ export class RigBench {
    * A hit: the kind's own hit (its wounds, its parts' damage: what the simulation does to it) and the
    * zone's effect played here with its amount. → the readout's text.
    */
-  hit(result, forceKey = 'bullet') {
+  hit(result, forceKey = 'bullet', aim = null) {
     const z = result.zone;
     const at = this.zoneWorld(z);
     const own = this.T?.hit?.(z.id, forceKey, result) ?? null;
     this.playHit(result, at);
-    // the blow pushes it (its environment's body): the force's momentum, from the camera's side
+    // the blow pushes it (its environment's body): the force's momentum, from the camera's side, or (FEAT-315) along the
+    // arrow it was aimed with on the stage, × how hard (aim.blow)
     const F = FORCES[forceKey] ?? FORCES.bullet;
-    const dir = at.clone().sub(this.camera.position).setY(0).normalize();
+    const dir = aim?.dir ? new THREE.Vector3(...aim.dir).normalize() : at.clone().sub(this.camera.position).setY(0).normalize();
     const m = this.T?.mass ?? 100;
-    this.impulse(dir.multiplyScalar(Math.min(4, (F.damage * 4) / m)).toArray());
+    this.impulse(dir.multiplyScalar(Math.min(4 * (aim?.blow ?? 1), (F.damage * 4 * (aim?.blow ?? 1)) / m)).toArray());
     return own;
+  }
+  /**
+   * FEAT-315: the hit zone under the cursor (Test physics) lit on the stage: a see-through mesh of its size at its place
+   * (on its bones or parts: zoneWorld), whatever its kind draws of its own; null: none.
+   */
+  setHover(z) {
+    if (!z) {
+      if (this.hover) this.hover.group.visible = false;
+      this.hoverZone = null;
+      return null;
+    }
+    if (!this.hover) {
+      this.hover = zoneOverlay();
+      this.hover.group.name = 'rigBench.hover';
+      this.scene.add(this.hover.group);
+    }
+    if (this.hoverZone !== z.id) this.hover.set([{ ...z, center: [0, 0, 0] }]), this.hover.light(z.id), (this.hoverZone = z.id);
+    const frame = this.T?.frame?.() ?? this.root();
+    this.hover.place(frame, this.T?.frameScale ?? 1);
+    this.hover.group.matrix.setPosition(this.zoneWorld(z));
+    this.hover.group.visible = true;
+    return this.hover.meshes[0] ?? null;
+  }
+  /**
+   * FEAT-315: the arrow of an aim on the stage: into the point at (world), along dir, as long as strength (0..1) of
+   * rigLayout.json testPhysics.arrow.length; null: away.
+   */
+  aim(at, dir = null, strength = 0) {
+    if (!at || !dir) {
+      if (this.arrow) this.arrow.visible = false;
+      return null;
+    }
+    const A = TP.arrow;
+    const len = Math.max(0.05, A.length * Math.max(0.05, strength));
+    const d = new THREE.Vector3(...(dir.isVector3 ? dir.toArray() : dir)).normalize();
+    const from = (at.isVector3 ? at.clone() : new THREE.Vector3(...at)).addScaledVector(d, -len);
+    if (!this.arrow) {
+      this.arrow = new THREE.ArrowHelper(d, from, len, A.colour, len * 0.25, len * 0.15);
+      this.arrow.name = 'rigBench.aim';
+      this.arrow.renderOrder = 40;
+      this.arrow.traverse((o) => o.material && ((o.material.depthTest = false), (o.material.transparent = true)));
+      this.scene.add(this.arrow);
+    }
+    this.arrow.position.copy(from);
+    this.arrow.setDirection(d);
+    this.arrow.setLength(len, len * 0.25, len * 0.15);
+    this.arrow.visible = true;
+    return { from: from.toArray(), dir: d.toArray(), length: len };
   }
   playHit(r, at) {
     const k = Math.min(3, 0.6 + (r.amount || 1) * 0.25);
