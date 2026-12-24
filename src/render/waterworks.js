@@ -49,6 +49,24 @@ export function brinkSpeed(Q, b) {
   return { v: q / (0.715 * yc), depth: 0.715 * yc };
 }
 
+/**
+ * A wheel's shape (models/waterWorks.js wheelShapes) as a geometry about its own centre, the axle along z: a ring (a
+ * felloe, a shroud, the sole board: its thickness along z), a torus (a band), a box (an arm, a paddle), a cylinder (the
+ * hub, the axle); seg its segments round.
+ */
+export function shapeGeometry(s, seg) {
+  if (s.type === 'ring') {
+    const sh = new THREE.Shape().absarc(0, 0, s.outer, 0, Math.PI * 2, false);
+    sh.holes.push(new THREE.Path().absarc(0, 0, s.inner, 0, Math.PI * 2, true));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: s.thick, bevelEnabled: false, curveSegments: seg });
+    g.translate(0, 0, -s.thick / 2);
+    return g;
+  }
+  if (s.type === 'torus') return new THREE.TorusGeometry(s.r, s.tube, 6, seg);
+  if (s.type === 'box') return new THREE.BoxGeometry(...s.size);
+  return new THREE.CylinderGeometry(s.r, s.r, s.length, Math.max(8, Math.round(seg / 3))).rotateX(Math.PI / 2);
+}
+
 export class WaterworksRenderer {
   /** live: the place being simulated (wheels at the simulation's angle), else a frozen one. */
   constructor(parent, { live = true } = {}) {
@@ -62,10 +80,6 @@ export class WaterworksRenderer {
     this.sheetMat = this.waterMaterial('sheet');
     this.ribbonMat = this.waterMaterial('ribbon');
     this.sprayMat = sprayMaterial(this.uniforms);
-    // (a mill's timber, the wheel's soaked paddles, its iron bands: render/materials.js)
-    this.wood = mat('wood', { color: 0x5e4129, wear: 0.2, dirt: 0.3 });
-    this.wetWood = mat('woodDark', { color: 0x3f2b1b, rough: 0.55, wet: 0.7 });
-    this.iron = mat('rust', { color: 0x4a3226, wet: 0.4 });
   }
 
   setWorld(world) {
@@ -288,48 +302,44 @@ export class WaterworksRenderer {
     const full = new THREE.Group();
     const simple = new THREE.Group();
     spin.add(full, simple);
-    const add = (grp, geo, mat, x = 0, y = 0, z = 0, rz = 0) => {
-      const o = new THREE.Mesh(geo, mat);
-      o.position.set(x, y, z);
-      o.rotation.z = rz;
-      o.castShadow = o.receiveShadow = true;
-      grp.add(o);
-      return o;
+    // the wheel as its model (FEAT-324): rims, iron bands, arms, hub, paddles or (overshot) buckets, axle, from its
+    // numbers and the water wheel's library entry (models/waterWorks.js wheelShapes: m.drawn), in the material
+    // library's kinds; near by its full round, further off fewer segments and no bands
+    const D = m.drawn;
+    const looks = new Map();
+    const look = (k) => {
+      if (!looks.has(k)) {
+        const { kind, ...opts } = D.looks[k];
+        looks.set(k, mat(kind, opts));
+      }
+      return looks.get(k);
     };
-    // two rims with iron bands, spokes on each side, the hub, the paddles across between the rims
-    for (const z of [-W / 2, W / 2]) {
-      add(full, new THREE.TorusGeometry(R - pd * 0.5, 0.06, 6, 40), this.wood, 0, 0, z);
-      add(full, new THREE.TorusGeometry(R - pd, 0.035, 5, 40), this.iron, 0, 0, z);
-      for (let k = 0; k < 8; k++) add(full, new THREE.BoxGeometry(0.08, R - pd * 0.5, 0.07), this.wood, ((Math.cos((k / 8) * Math.PI * 2) * (R - pd * 0.5)) / 2), ((Math.sin((k / 8) * Math.PI * 2) * (R - pd * 0.5)) / 2), z, (k / 8) * Math.PI * 2 - Math.PI / 2);
-      add(simple, new THREE.TorusGeometry(R - pd * 0.5, 0.07, 4, 16), this.wood, 0, 0, z);
+    const [segNear, segFar] = D?.segments ?? [40, 16];
+    for (const s of D?.shapes ?? []) {
+      for (const [grp, seg] of [[full, segNear], [simple, segFar]]) {
+        if (s.type === 'torus' && grp === simple) continue;
+        const geo = shapeGeometry(s, seg);
+        const o = new THREE.Mesh(geo, look(s.look));
+        o.name = s.part;
+        if (s.pos) o.position.set(...s.pos);
+        else o.position.z = s.z ?? 0;
+        o.rotation.z = s.rz ?? 0;
+        o.castShadow = o.receiveShadow = true;
+        grp.add(o);
+      }
     }
-    add(full, new THREE.CylinderGeometry(0.2, 0.2, W + 0.1, 12), this.wood, 0, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
-    const paddle = new THREE.BoxGeometry(pd, 0.04, W);
-    const paddleS = new THREE.BoxGeometry(pd, 0.05, W);
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2;
-      const r = R - pd / 2;
-      add(full, paddle, this.wetWood, Math.cos(a) * r, Math.sin(a) * r, 0, a);
-      add(simple, paddleS, this.wetWood, Math.cos(a) * r, Math.sin(a) * r, 0, a);
-    }
-    // an overshot wheel's buckets (sim/river.js overshot): the sole board round inside its paddles, closing
-    // each pair into a bucket, and the water in each (its fill: updateWheel)
+    // an overshot wheel's buckets (sim/river.js overshot): the water in each (its fill: updateWheel)
     let fills = null;
-    if (m.kind === 'overshot') {
-      add(full, new THREE.CylinderGeometry(R - pd, R - pd, W, 32, 1, true), this.wetWood, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
-      add(simple, new THREE.CylinderGeometry(R - pd, R - pd, W, 12, 1, true), this.wetWood, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
-      this.bucketWater ??= mat('glass', { color: [0.2, 0.32, 0.34], opacity: 0.8, rough: 0.05 });
+    if (m.kind === 'overshot' && D?.looks?.water) {
       const geo = new THREE.BoxGeometry(pd * 0.8, 1, W * 0.94);
       geo.translate(0, 0.5, 0);
       fills = [];
       for (let k = 0; k < n; k++) {
-        const o = new THREE.Mesh(geo, this.bucketWater);
+        const o = new THREE.Mesh(geo, look('water'));
         full.add(o);
         fills.push(o);
       }
     }
-    // the axle (it does not turn with... it does: on the wheel)
-    add(full, new THREE.CylinderGeometry(0.1, 0.1, W + 0.9, 8), this.iron, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
     // oriented: local z along the axle
     root.position.set(...m.p);
     root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...m.axis).normalize());

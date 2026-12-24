@@ -292,3 +292,15 @@ Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sin
 The sluice gate's leaf swings in the water: the water it carries and its drag, the levels it feels smoothed (the
 `gate` block of props/water/sluice-gate). The ground's sheet of water is stepped 15 times a second while it runs and drawn
 at each step (src/files/rules/waterSheet.json), 4 when still (FEAT-298).
+
+## The water wheels drawn
+
+A water wheel (props/water/water-wheel, and the mill's, buildings/mill) is drawn as its model, turning at the
+simulation's angle (render/waterworks.js): two felloes with an iron band inside each, the arms from the hub, the paddles
+across between them and, on an overshot wheel, the shrouds and the sole board that close them into buckets, with the
+water in each; the axle through the hub (the layout's hidden axle, its size). Its shapes come from the placement's
+radius, width, paddles and paddle depth and the entry's `wheel` block (the felloe, band, arm, hub, board sizes, the
+segments near and far, the looks: kinds of the material library), laid by models/waterWorks.js `wheelShapes`. The wheel
+has no voxels of its own: the water's push on it is the mill's (sim/river.js, sim/waterForce.js); its piers, axle and
+flume are hidden voxels (simulated, collided with) drawn as their boxes (FEAT-298). Further off fewer segments and no
+bands; far off nothing (render/lod.js `WHEEL_LOD`). test/waterWheelDrawn.test.js (FEAT-324).
