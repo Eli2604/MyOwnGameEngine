@@ -14,8 +14,8 @@
  *
  * Hit it has the Splat beside it (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
- * once or by a click on the figure; time sped up or paused, what is on him read out, Reset to clean (the stage's
- * onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
+ * once or by a click on the figure; time sped up or paused, what is on him read out; washed off by Hit it's one ↺ Reset hits and splats (FEAT-273: resetAll, the stage's
+ * onReset and onSplatReset together; the stage's onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
  *
  * Hit it has the Forces under it (FEAT-201): the item's force clips (its rig file's `forces`: push, grip, pull, strike,
  * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
@@ -1057,24 +1057,32 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
+    /** The Splat's reset: the one reset of Hit it (FEAT-273: everything Hit it and the Splat did undone). */
     splatReset() {
-      this.splatOut = o.onSplatReset?.() ?? '';
-      this.status = 'Clean and dry again.';
-      this.render();
+      this.resetAll();
     },
     splatSpeed(v) {
       this.splatSpeedV = +v;
       o.onSplatSpeed?.(+v);
       this.render();
     },
+    /** (the old name: the one reset of Hit it) */
     resetZones() {
+      this.resetAll();
+    },
+    /**
+     * FEAT-273: ↺ Reset: the item as it started: its zones whole (their hp), the stage's own reset (its hp, alive and
+     * standing, the parts broken off back, the effects out, at rest where it stood) and the Splat's (clean and dry, no drips).
+     */
+    resetAll() {
       const it = this.curItem();
       it.entry = resetZonesTo(it.entry);
       this.saveItem();
       o.onReset?.(it);
+      this.splatOut = o.onSplatReset?.() ?? '';
       this.glow = null;
       this.last = null;
-      this.status = 'Zones reset to whole.';
+      this.status = '↺ As it started: whole, at rest, clean and dry.';
       this.render();
     },
     // view
@@ -1422,7 +1430,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const fSel = el('select', { title: 'The weapon or force', 'data-id': 'wbForce', onchange: (e) => { this.force = e.target.value; } }, ...FORCE_KEYS.map((k) => el('option', { value: k, selected: k === this.force }, FORCES[k].label)));
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit it'), el('span', { class: 'wbSmall' }, 'with'), fSel,
           el('span', { class: 'wbSmall' }, 'then click the item on the stage (or a zone’s 💥 here): its damage and effect play'),
-          el('button', { title: 'The item whole again: its zones, its parts, the effects', onclick: () => this.resetZones() }, '↺ Reset to whole')));
+          el('button', { title: 'Everything the hits and the splats did undone: its zones and hp whole, alive and standing where it stood, broken parts back, the effects out, clean and dry', 'data-id': 'wbReset', onclick: () => this.resetAll() }, '↺ Reset hits and splats')));
         if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No hit zones yet: add them under Hit zones.'));
         for (const z of zones) {
           const pct = z.hpMax > 0 ? Math.round((100 * z.hp) / z.hpMax) : 0;
@@ -1443,7 +1451,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             ...((this.splatFluid ?? '') === 'paint' && !this.splatPreset ? [el('input', { type: 'color', value: this.splatColour ? '#' + this.splatColour.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#d9d9d9', title: 'The paint’s colour', onchange: (e) => { const h = e.target.value; this.splatColour = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); } })] : []),
             el('button', { title: 'Throw it now (the preset, or at his chest from the front)', 'data-id': 'wbSplatThrow', onclick: () => this.splat(this.splatPreset ? {} : { from: [0.1, 1.35, 1], at: [0, 1.32, 0.1] }) }, '💦 Throw'),
             el('label', { class: 'wbField', title: 'A click on the figure throws it there (instead of a hit)' }, el('input', { type: 'checkbox', checked: !!this.splatClick, 'data-id': 'wbSplatClick', onchange: (e) => (this.splatClick = e.target.checked) }), 'by a click on him'),
-            sp, el('button', { title: 'Washed clean and dry', 'data-id': 'wbSplatReset', onclick: () => this.splatReset() }, '↺ Reset to clean')));
+            sp));
           const out = this.splatOut ?? o.splatReadout?.() ?? '';
           B.append(el('p', { class: 'wbOut', 'data-id': 'wbSplatOut' }, out || 'Throw something at him: it soaks, runs, spreads, sticks, dries and washes off; the readout says what is where.'));
           // (the readout kept up while it runs and dries)

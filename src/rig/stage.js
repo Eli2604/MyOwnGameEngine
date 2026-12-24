@@ -4286,12 +4286,28 @@ export function mountRig(root, opts = {}) {
           const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);
           return m ? m.getWorldPosition(new THREE.Vector3()) : null;
         },
+        // (FEAT-273: what it played before the first hit kept: a reset plays that again, not the hit or the fall)
         hit: () => {
-          S()?.play?.('hit');
+          const s = S();
+          if (s) s.beforeHit ??= { clip: s.clip, playing: s.playing };
+          s?.play?.('hit');
           return `${standInName ?? 'It'} is hit.`;
         },
-        kill: () => S()?.play?.('die'),
-        reset: () => S()?.play?.(S()?.clip ?? 'idle'),
+        kill: () => {
+          const s = S();
+          if (s) s.beforeHit ??= { clip: s.clip, playing: s.playing };
+          s?.play?.('die');
+        },
+        reset: () => {
+          const s = S();
+          if (!s) return;
+          const b = s.beforeHit;
+          s.beforeHit = null;
+          if (!b) return;
+          s.play?.(b.clip ?? 'stand');
+          if (!b.playing) s.pause?.();
+          s.t = 0;
+        },
       });
     }
     if (man) {
@@ -4364,7 +4380,8 @@ export function mountRig(root, opts = {}) {
         kill: () => {
           for (let i = 0; i < 30 && st.dragon.health > 0; i++) st.hitZone('head', 'rocket');
         },
-        reset: () => st.revive(),
+        // (FEAT-273: whole again, and its blood washed off the ground)
+        reset: () => (st.revive(), st.clean?.()),
       });
     }
     if (kind === 'phoenix' && phoenixRig) {
@@ -4590,7 +4607,7 @@ export function mountRig(root, opts = {}) {
   /**
    * FEAT-197: the workbench's Splat (beside Hit it) on the figure on the stage: a throw (a preset of
    * sim/traceMap.js THROWS, or what and how much at where the canvas was clicked), his trace map stepped
-   * at the chosen speed (0: paused), drips off him, a readout, Reset to clean. Also the assistant's splat.
+   * at the chosen speed (0: paused), drips off him, a readout, reset (with the hits': FEAT-273). Also the assistant's splat.
    */
   const SPLAT = { speed: 1, drips: null };
   const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && m.visible !== false && m.parent);

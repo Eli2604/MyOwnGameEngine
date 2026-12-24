@@ -593,12 +593,17 @@ export class RigBench {
     // (a flyer blown away goes home: the environment's drift undone, the stage's camera brought back with it, WP-B)
     const B = this.body, Y = this.T?.flyer;
     if (B?.fly && Y && !Y.off()) this.flyHome = bringHome(B.p, B.fly.v, (dp) => Y.move(dp)) > 1 || !!this.flyHome;
-    this.T?.reset?.();
+    // (FEAT-273: limp after the hits: up again, by the kind's reset, which goLimp(false) does)
+    if (this.limp) this.goLimp(false);
+    else this.T?.reset?.();
     this.restoreBroken();
     this.fires = [];
     this.fx.clear();
     this.stagger = 0;
     this.body = null;
+    // (where the blows pushed it: back where it stood now, not at the next step)
+    const W = this.wrap?.W;
+    if (W) W.position.set(0, 0, 0), W.rotation.set(0, 0, 0);
   }
 
   /* ---------------- physics and environment (FEAT-179) ---------------- */

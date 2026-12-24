@@ -402,13 +402,16 @@ ray: stage.js `benchPick`) or a zone's 💥. The kind's own hit runs (the soldie
 and blood, a vehicle part's damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays
 where the zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken off and
 falling, a stagger, death); the blow pushes it; the readout gives what was hit, the damage, the hit points before and
-after and what followed. **↺ Reset to whole**: the zones, the kind's own reset (revive, repair), broken parts back,
-effects out.
+after and what followed. **↺ Reset hits and splats** (FEAT-273; the one reset of Hit it): the item as it started: its
+zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
+and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
+a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
+off. (Before, the Splat's own "Reset to clean" only washed the splats and left the hits: test/rigResetAfterHits.test.js.)
 
 - **Splat** (on the human): a fluid (water, rain, puddle, mud, sand, blood, oil, fuel, wine, paint) or a throw as it is
   done (wineInFace, mudFall, bloodSpatter, bucket, sandKick, puddleStep), how much, how wide, the paint's colour; Throw,
-  or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60; Reset to
-  clean; a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
+  or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60 (washed off by
+  Hit it's ↺ Reset hits and splats); a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
   (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
   assistant's `splat` tool does the same (stage.js `__rigSplat`).
   **On a creature stand-in** (FEAT-243: a dog, an animal, a hoofed beast, a bird, an ape, a monkey): the throw goes
