@@ -16,7 +16,8 @@ import { stepZoneModelled } from './zoneModelled.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
 import { stepZoneWater } from './zoneWater.js';
-import { stepWaterForce } from './waterForce.js';
+import { stepWaterForce, carsInWater } from './waterForce.js';
+import { stepVoxelFlow, VOXEL_FLOW } from './voxelFlow.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
@@ -568,6 +569,13 @@ export class Simulation {
     if (w.waterDrops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
     lap('structure (collapse)');
     this.structure(dt);
+    // the voxel water's own flow on its columns: a breach floods with a front, the current pushes what is in it (sim/voxelFlow.js, FEAT-26)
+    if (this.movers.length || w.voxelFlow?.awake) stepVoxelFlow(this, dt, this.movers);
+    // (the cars standing in it: their hulls' lift, a parked one woken to float off: sim/waterForce.js carsInWater)
+    if (w.cars?.length && w.voxelFlow?.stats.wet > 0 && (w._carsWetAcc = (w._carsWetAcc ?? 0) + dt) >= VOXEL_FLOW.car.check) {
+      w._carsWetAcc = 0;
+      carsInWater(this);
+    }
     lap('debris, rigid bodies, furniture');
     // (what moves in a gravity zone moves as a modelled thing, before the voxels' debris fly: loose things as bodies, debris as
     // fragments, a basin's water across the pull: sim/zoneModelled.js, FEAT-261)

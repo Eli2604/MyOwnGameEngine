@@ -1313,4 +1313,13 @@ export const CHECKS = {
       steps: ['In the console: `faceLab.set(\'surprise\')`: lines across the forehead; `faceLab.set(\'joy\')`: crow\'s feet and the folds from the nose; `faceLab.set(\'anger\')`: the frown between the brows; `faceLab.set(\'disgust\')`: the folds by the nose.'],
       answer: 'Do the creases come and go with the expressions, in the right places?', state: 'waiting' },
   ],
+  'FEAT-26': [
+    { wp: 'WP-FLOWWATER', title: 'A pond\'s bank breached', link: '/?scenario=terrainWater',
+      steps: ['Edit world: dig through a pond\'s bank down to its bed (Terrain › dig), or Play and blow a hole in it (a grenade or C4 at the bank).', 'Play: the water runs out through the gap as a stream with a front, the surface drawn moving along it (ripples and streaks running downhill), not voxel by voxel at random.', 'Leave it a minute: the pond settles to a level and the running stops.'],
+      answer: 'Does the water run out as a flow, and settle again?', state: 'waiting',
+      note: 'The flow is per column of voxels (0.25 m here): the front is a few voxels deep and steps a voxel at a time.' },
+    { wp: 'WP-FLOWWATER', title: 'A car in the pond', link: '/?scenario=terrainWater',
+      steps: ['Edit world: Add › Vehicles › Car into a pond where it is about a metre deep, and another where it is shallow (under half a metre).', 'Play: the deep one lifts off its wheels, rides nose or tail down and turns or drifts; the shallow one stays on its wheels.', 'Breach the bank near the deep one: it is carried towards the gap.'],
+      answer: 'Does the car float off in deep water and stay parked in shallow?', state: 'waiting' },
+  ],
 };

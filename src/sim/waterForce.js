@@ -6,6 +6,7 @@ import { HingeJoint } from '../physics/joints.js';
 import { fling } from './flung.js';
 import { simRandom } from './rng.js';
 import { MAT } from './materials.js';
+import FLOW from '../files/rules/voxelFlow.json' with { type: 'json' };
 
 /**
  * Water with weight and force (PLAN3 FL): the water of the voxel world carries
@@ -16,8 +17,9 @@ import { MAT } from './materials.js';
  *  - **The flow pushes.** physics/forces.js buoyancy drags every body in the water by its velocity
  *    relative to the current, plus the form drag of the part under, ½·ρ·Cd·A·|u − v|·(u − v): a crate
  *    in a stream is carried, a flood's surge shoves and floats the furniture. A body asleep in water
- *    that starts to run is woken (every WAKE_DT s). A car in a flood (its chassis is not buoyant: the
- *    tyres' own model) gets the lift of its sealed lower body and the flow's drag here (carWater).
+ *    that starts to run is woken (every WAKE_DT s). A car in water (its chassis is not buoyant: the
+ *    tyres' own model) gets the lift of its hull's volume under the water and the flow's drag here
+ *    (carWater, FEAT-26: in the sheet and in the voxel water alike; carsInWater wakes it).
  *  - **Hydrostatic pressure** on a face by depth: F = ½·ρ·g·b·(d₁² − d₂²) (the water on both sides),
  *    its moment about a hinge at the top, ρ·g·b·(d²·H/2 − d³/6) (hydrostatic, hingeMoment).
  *  - **Containers** (a furniture piece whose def has `holds`: a bucket, a water butt, a tipping
@@ -652,7 +654,6 @@ function wakeInWater(sim) {
   const w = sim.world;
   const P = w.puddles;
   if (!P?.vx || !(P.total > 0)) return;
-  const U = [0, 0];
   const wet = (x, z) => {
     const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
     if (cx < 0 || cz < 0 || cx >= P.nx || cz >= P.nz) return 0;
@@ -664,47 +665,119 @@ function wakeInWater(sim) {
     if (!b?.sleeping || F.state !== 'ok') continue;
     if (wet(b.pos[0], b.pos[2]) > 0.15) b.wake();
   }
+  carsInWater(sim);
+}
+
+/**
+ * The cars standing in water (the sheet's or the voxel water's, FEAT-26): each gets its hull's lift and the current's
+ * drag (carWater, once), and a parked one asleep is woken when the water would lift more than voxelFlow.json
+ * car.wakeLift of its weight or runs past car.wakeFlow m/s by it.
+ */
+export function carsInWater(sim) {
+  const w = sim.world ?? sim;
+  const R = FLOW.car;
+  const U = [0, 0];
   for (const c of w.cars ?? []) {
     const B = c.core?.body;
     if (!B) continue;
     const W = waterBody(w, c.x, c.z, { flow: false });
-    const d = W ? W.surface - (c.y ?? B.pos[1] - 0.5) : 0;
-    if (d > 0.12) {
-      if (!B._carWater) {
-        B._carWater = carWater(w, c);
-        B.forceGenerators.push(B._carWater);
-      }
-      waterStirAt(w, c.x, c.z, U);
-      if (B.sleeping && Math.hypot(U[0], U[1]) > 0.2) B.wake();
+    const base = (c.y ?? B.pos[1]) + R.floor;
+    const d = W ? W.surface - base : 0;
+    if (d <= 0) continue;
+    if (!B._carWater) {
+      B._carWater = carWater(w, c);
+      B.forceGenerators.push(B._carWater);
     }
+    if (!B.sleeping) continue;
+    const S = c.spec ?? {};
+    const lift = RHO * G * (S.L ?? 4.3) * (S.W ?? 1.8) * Math.min(d, R.sill - R.floor) * R.sealed;
+    currentRound(w, B, S.L ?? 4.3, S.W ?? 1.8, U);
+    if (lift > R.wakeLift * B.mass * G || Math.hypot(U[0], U[1]) > R.wakeFlow) B.wake();
   }
 }
 
+const RT = [0, 0];
 /**
- * A car standing in water: the lift of its sealed lower body (up to its sills, ~0.45 m over the road:
- * a car floats in ~0.6 m), and the current's drag on its side, at its middle. Its tyres are its own.
+ * The current round a hull (out [vx, vz]): the mean of the one current at its two ends and its two sides, `round` m out
+ * (voxelFlow.json car.round): the voxel water under a hull is covered and carries no flow of its own.
+ */
+export function currentRound(w, B, L, Wd, out = [0, 0]) {
+  const R = B.R, k = FLOW.car.round, ax = L / 2 + k, az = Wd / 2 + k;
+  out[0] = out[1] = 0;
+  for (const [a, b] of [[ax, 0], [-ax, 0], [0, az], [0, -az]]) {
+    waterStirAt(w, B.pos[0] + R[0] * a + R[2] * b, B.pos[2] + R[6] * a + R[8] * b, RT);
+    out[0] += RT[0] / 4;
+    out[1] += RT[1] / 4;
+  }
+  return out;
+}
+
+/**
+ * A car standing in water: the lift of its hull's volume under the water, per footprint cell (voxelFlow.json car: nx ×
+ * nz cells, each at its own corner of the hull and its own water's surface, so it lists and trims as it floats): its
+ * sealed lower body from its floor to its sills at `sealed` of its volume, its cabin over the sills at `cabinAir`, that
+ * air let out while the water stands over the sills (`cabinFlood` s: a car floats off, then sinks); the water's linear
+ * drag against bobbing and the current's form drag on its side or end (cd), at its wet middle. Its tyres are its own:
+ * lifted, they bear nothing and grip nothing, so a car that floats is carried off by the current, not shoved.
  */
 export function carWater(w, c) {
-  const U = [0, 0];
-  return (B) => {
+  const R = FLOW.car;
+  const U = [0, 0], loc = [0, 0, 0], X = [0, 0, 0], v = [0, 0, 0], at = [0, 0, 0];
+  return (B, dt = 1 / 120) => {
     const S = c.spec ?? {};
-    const L = S.L ?? 4.3, Wd = S.W ?? 1.8;
-    const W = waterBody(w, B.pos[0], B.pos[2], { flow: false });
-    if (!W) return;
-    const base = (c.y ?? B.pos[1]) + 0.2; // (its floor over the road)
-    const d = Math.max(0, Math.min(0.5, W.surface - base));
-    if (d <= 0) return;
-    waterStirAt(w, B.pos[0], B.pos[2], U);
-    const lift = RHO * G * L * Wd * d * 0.85;
-    const at = [B.pos[0], base + d / 2, B.pos[2]];
-    const v = B.velocityAt(at, [0, 0, 0]);
+    const L = S.L ?? 4.3, Wd = S.W ?? 1.8, H = S.H ?? 1.45;
+    const sill = R.sill - R.floor, high = Math.max(sill, H - R.floor), cellA = (L * Wd) / (R.nx * R.nz);
+    const air = (c._cabinAir ??= 1);
+    const off = B.shapeOffset ?? [0, 0, 0];
+    let wetV = 0, cx = 0, cy = 0, cz = 0, over = 0, sub = 0, n = 0, px = 0, pz = 0;
+    currentRound(w, B, L, Wd, U);
+    for (let i = 0; i < R.nx; i++)
+      for (let k = 0; k < R.nz; k++) {
+        loc[0] = -L / 2 + ((i + 0.5) * L) / R.nx + off[0];
+        loc[1] = R.floor + off[1];
+        loc[2] = -Wd / 2 + ((k + 0.5) * Wd) / R.nz + off[2];
+        B.toWorld(loc, X);
+        const W = waterBody(w, X[0], X[2], { flow: false });
+        if (!W) continue;
+        const s = Math.min(high, W.surface - X[1]);
+        if (s <= 0) continue;
+        const V = cellA * (Math.min(s, sill) * R.sealed + Math.max(0, s - sill) * R.cabinAir * air);
+        at[0] = X[0];
+        at[1] = X[1] + s / 2;
+        at[2] = X[2];
+        B.velocityAt(at, v);
+        const kd = R.drag * RHO * V;
+        B.applyForce([kd * (U[0] - v[0]), RHO * G * V - kd * v[1], kd * (U[1] - v[2])], at);
+        px += kd * (U[0] - v[0]);
+        pz += kd * (U[1] - v[2]);
+        wetV += V;
+        cx += at[0] * V;
+        cy += at[1] * V;
+        cz += at[2] * V;
+        sub += s;
+        n++;
+        if (s > sill) over++;
+      }
+    // (its push, for the tyres' hold at rest: sim/carPhysics.js)
+    c.waterPush = null;
+    if (!(wetV > 0)) return;
+    // the cabin's air let out while the water stands over its sills
+    if (over * 2 >= R.nx * R.nz) c._cabinAir = air * Math.exp(-dt / R.cabinFlood);
+    // the current's form drag on its side or end, at its wet middle (no more than takes it to the water's speed in the step)
+    at[0] = cx / wetV;
+    at[1] = cy / wetV;
+    at[2] = cz / wetV;
+    B.velocityAt(at, v);
     const dx = U[0] - v[0], dz = U[1] - v[2];
     const sp = Math.hypot(dx, dz);
-    // its frontal area to the flow: its side or its end, as the flow meets it
-    const fx = Math.abs(dx * B.R[0] + dz * B.R[6]) / Math.max(1e-6, sp);
-    const A = (fx * Wd + (1 - fx) * L) * Math.max(d, W.surface - (c.y ?? B.pos[1]));
-    const k = 0.5 * RHO * 1.1 * A * sp;
-    B.applyForce([k * dx, lift - 3 * RHO * d * v[1], k * dz], at);
+    c.waterPush = [px, pz];
+    if (sp < 1e-4) return;
+    const fx = Math.abs(dx * B.R[0] + dz * B.R[6]) / sp;
+    const A = (fx * Wd + (1 - fx) * L) * (sub / n);
+    const k = Math.min(0.5 * RHO * R.cd * A * sp, (B.mass / Math.max(1e-4, dt)) * 0.5);
+    B.applyForce([k * dx, 0, k * dz], at);
+    c.waterPush[0] += k * dx;
+    c.waterPush[1] += k * dz;
   };
 }
 

@@ -1,5 +1,6 @@
 import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
 import { nearestStation } from '../sim/river.js';
+import { voxelFlowAt } from '../sim/voxelFlow.js';
 
 /**
  * The one small-water shader (FEAT-335, the AAA roadmap's A11): ponds, streams, rivers and the races (voxel water,
@@ -13,6 +14,7 @@ import { nearestStation } from '../sim/river.js';
  *   SMALL_WATER_GLSL           swFlow(p, flow, time, depth) -> vec4(the normal's tilt x, z; foam; unused): needs WATER_GLSL's wNoise
  *   smallWaterFlow(w, x, z)    the flow drawn at (x, z): [vx, vz] (m/s) along the nearest water path's stations (its
  *                              direction from the path, its speed the simulation's, or its kind's before it has run);
+ *                              elsewhere the voxel water's own flow where it runs (sim/voxelFlow.js, FEAT-26: a breach's flood);
  *                              [0, 0] on still water (a pond, a path with no source, one dammed to nothing)
  *   smallWaterCost()           the noise lookups a pixel at most
  */
@@ -45,6 +47,12 @@ export function smallWaterFlow(w, x, z, out = [0, 0]) {
     out[0] += s.t[0] * sp * prof;
     out[1] += s.t[2] * sp * prof;
     break;
+  }
+  // (off the paths: the voxel water's own velocity, FEAT-26)
+  if (!out[0] && !out[1] && w.voxelFlow?.awake) {
+    voxelFlowAt(w, x, z, out);
+    const sp = Math.hypot(out[0], out[1]);
+    if (sp > SMALL_WATER.maxSpeed) (out[0] *= SMALL_WATER.maxSpeed / sp), (out[1] *= SMALL_WATER.maxSpeed / sp);
   }
   return out;
 }
