@@ -48,3 +48,21 @@ test('the idle clip: one slow breath, the head nearly still (it turned 0.16 rad 
   const a = clipPose('idle', 0), b = clipPose('idle', 1);
   assert.ok(Math.abs(a.head[1] - b.head[1]) < 1e-9 && Math.abs(a.chest[0] - b.chest[0]) < 1e-9);
 });
+
+test('the hands at rest: a relaxed natural curl, a little more from the index to the little finger, the thumb by the index', async () => {
+  const { poseCurl } = await import('../src/rig/rigDetail.js');
+  const H = JSON.parse(readFileSync(new URL('../public/examples/rigs/human.rig.json', import.meta.url), 'utf8')).rigs.human;
+  const sum = (c) => c.reduce((a, b) => a + b, 0);
+  for (const s of ['R', 'L']) {
+    const c = ['index', 'middle', 'ring', 'little'].map((f) => sum(poseCurl(H, 'relaxed', f + s)));
+    for (let i = 1; i < 4; i++) assert.ok(c[i] > c[i - 1] + 0.1, `${s}: the cascade ${c.map((v) => v.toFixed(2)).join(' < ')}`);
+    assert.ok(c[0] > 0.5 && c[3] < 2, 'half curled, not a fist');
+    const t = sum(poseCurl(H, 'relaxed', 'thumb' + s));
+    assert.ok(t > 0.5 && t < 1.2, `the thumb ${t.toFixed(2)}`);
+  }
+});
+
+test('faces.html: the view orbited with the mouse and the figures turned', () => {
+  const page = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+  for (const k of ['pointerdown', 'pointermove', 'wheel', 'dblclick', 'lab.turn = ', "dataset.id = 'faceTurn'"]) assert.ok(page.includes(k), k);
+});

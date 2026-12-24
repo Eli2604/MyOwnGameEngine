@@ -1970,22 +1970,37 @@
      }
     },
     "relaxed": {
-     "label": "Relaxed (hanging, half curled)",
+     "label": "Relaxed (hanging, half curled: the fingers curled a little more from the index to the little finger, the thumb resting by the index; FEAT-254)",
      "curl": {
-      "finger": [
-       0.3,
-       0.45,
-       0.28
+      "index": [
+       0.22,
+       0.34,
+       0.2
       ],
-      "little": [
-       0.4,
-       0.55,
+      "middle": [
+       0.32,
+       0.48,
+       0.27
+      ],
+      "ring": [
+       0.42,
+       0.58,
        0.32
       ],
+      "little": [
+       0.52,
+       0.66,
+       0.36
+      ],
+      "finger": [
+       0.32,
+       0.48,
+       0.27
+      ],
       "thumb": [
-       0.2,
-       0.18,
-       0.15
+       0.32,
+       0.26,
+       0.2
       ]
      }
     },
