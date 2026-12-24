@@ -333,7 +333,12 @@ function dressNow(who, world) {
   const P = who.kit ? PRIMARY[who.kit.primary] : null;
   const lo = who.loadout ?? (P ? P.loadout ?? 'rifle' : 'rifle');
   const armed = lo !== 'unarmed' && lo !== 'none';
-  if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) return { outfit: null, looks: who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+  // (built from scratch, not the painted soldier with its boots, headset and gloves: his sculpt's body and
+  // clothes by patterns, his own looks' fields over them, and only the kit his own file lists: WP-FIT, the armoury)
+  if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) {
+    const key = sculptKeyOf(who);
+    return { outfit: null, looks: !bare && SCULPTS[key] ? sculptedLooks(key, who.looks ?? null) : who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+  }
   const k = seedNum(who.id ?? who.name);
   if (C.era != null && C.era < 1900) return { outfit: seamanOutfit(k, { skin: who.looks?.skin ?? 'medium' }), looks: who.looks ?? null, kit: { ...CIVIL_KIT }, bare: true, source: 'seaman' };
   const D = dressedAs(C.cold ? 'winter' : 'home', k);
