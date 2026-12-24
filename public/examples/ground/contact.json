@@ -15,17 +15,18 @@
     "toeShift": 0.6,
     "runPeak": 1.2,
     "heelStrike": 0.15,
+    "snowDepthK": 4,
     "crr": { "snow": 0.06, "mud": 0.15, "sand": 0.12, "soil": 0.04, "grass": 0.05, "default": 0.02 },
-    "note": "tractionK: the horizontal stress (traction / area) adds this much to the pressure that compacts the ground (slip sinkage: a man pushing a crate presses deeper); toeShift: how far a pushing or running foot's load goes to its toe (0 even, 1 all); runPeak: a running foot's extra load (× its share of the weight at full run); heelStrike: a walking foot's extra load at the heel strike; crr: a rolling part's resistance (of its load) by the surface, which the one pulling it pushes into the ground through its feet; a sliding part's is the surface's own friction (sim/groundContact.js SURFACE muSlide)"
+    "note": "tractionK: the horizontal stress (traction / area) adds this much to the pressure that compacts the ground (slip sinkage: a man pushing a crate presses deeper); toeShift: how far a pushing or running foot's load goes to its toe (0 even, 1 all); runPeak: a running foot's extra load (× its share of the weight at full run); heelStrike: a walking foot's extra load at the heel strike; snowDepthK: a ball or a wheel rolling through snow resists more, × (1 + snowDepthK · its depth in m); crr: a rolling part's resistance (of its load) by the surface, which the one pulling it pushes into the ground through its feet; a sliding part's is the surface's own friction (sim/groundContact.js SURFACE muSlide)"
   },
   "surfaces": {
     "snow": {
-      "rho0": 230,
+      "rhoFresh": 100,
       "rhoMax": 550,
       "p0": 40000,
       "plough": 0.35,
       "reach": 0.35,
-      "note": "the snow packed to rhoMax − (rhoMax − rho0) · exp(−p / p0) kg/m³ (its mass kept: thinner), a boot (~35 kPa) to ~420, a tyre to ~550; a sliding part ploughs this share of what it takes aside and ahead; only the snow within reach m of the part's height"
+      "note": "the snow packed to rhoMax − (rhoMax − rhoFresh) · exp(−p / p0) kg/m³ where it is less dense (its mass kept: thinner): a boot (~40 kPa) to ~390, a hoof (~150 kPa) to ~540, a ball (~1 kPa) to ~110; pressed again as hard it packs no more; a sliding part ploughs this share of what it takes aside and ahead; only the snow within reach m of the part's height"
     },
     "soft": {
       "maxSink": 0.15,
@@ -37,7 +38,7 @@
     "wet": { "mark": 0.7, "rain": 0.3, "note": "a wet road (rain over 0.3) takes the mark of a moving part, this dark" },
     "dust": {
       "kinds": ["sand", "tephra", "soil"],
-      "kgPerM2": 0.06,
+      "kgPerM2": 0.03,
       "soil": 0.4,
       "dryUnder": 0.4,
       "note": "dry loose ground kicks up dust off a part that slides or pushes off: kgPerM2 × its area × its slip (m/s) a frame, soil × less on soil, none wetter than dryUnder"

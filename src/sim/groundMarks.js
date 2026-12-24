@@ -587,7 +587,8 @@ const BERM = { w: null, list: null, n: 0 };
  *   grass     laid flat by the pressure
  *   wet road  a moving part's mark, dark, drying in a minute
  *   dust      off dry loose ground under a part that slides or kicks off
- *   prints    a part with a print (a sole, a hoof, a paw) leaves it, as deep as it pressed
+ *   prints    a part with a print (a sole, a hoof, a paw) leaves it, as deep as it pressed; a part that
+ *             stays on it (part.printRec: the print it made) deepens it as it presses harder
  * Hard ground, ice and water take nothing. The image's cell must be the field's (MARK_CELL).
  * → { cells (field cells pressed), pressed (m³), crushed, snow (snow cells packed), sank (m: the most
  * snow taken), prints }. Each part: _d (m pressed under it), _sank (m of snow), _print.
@@ -738,6 +739,11 @@ export function applyContactImage(w, I) {
     if (c.print) {
       const pr = printOf(w, M, c, S, wetRoad);
       if (pr) (c._print = pr), out.prints++;
+    } else if (c.printRec) {
+      // (a part still pressing on the print it made as it landed: the print as deep as it is now pressed)
+      const pr = c.printRec;
+      if (S.snow && c._sank > 0) (pr.d += c._sank), (pr.d0 += c._sank), (pr.y -= c._sank), M.printsV++;
+      else if (!S.snow && c._d > pr.d0) (pr.d = Math.max(pr.d, c._d)), (pr.d0 = c._d), M.printsV++;
     }
   }
   return out;

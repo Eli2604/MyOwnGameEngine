@@ -1,0 +1,52 @@
+{
+  "kind": "fireSim.groundTraces",
+  "version": 1,
+  "note": "FEAT-246: scenes of things moving together over the ground, each part of each one drawn into one contact image and applied to the surface (sim/traceRigs.js; sim/contactImage.js). A body is a rig (its mass, gait and ground contacts from its rig file: rig 'file#rig') or a library object (its mass the library entry's kg, else mass here; cargo kg more on it) with its parts on the ground here. links: carry (a rider's weight onto his horse), hitch (a cart's tongue weight onto the horse, its rolling resistance pulled by it), push (a crate's friction pushed through the man's feet), pull. Hand-written, the source.",
+  "image": { "size": 128, "note": "texels a side of a scene's image (of the cell in contact.json: 6.4 m), framed round the scene's middle each step" },
+  "examples": {
+    "horseCart": {
+      "label": "A horse pulling a cart",
+      "bodies": [
+        { "id": "horse", "rig": "horse#horse", "speed": 1.4 },
+        {
+          "id": "cart", "object": "props/village/cart", "cargo": 250, "follow": "horse", "hitch": 1.0, "behind": 1.9,
+          "parts": [
+            { "id": "wheelL", "shape": "box", "across": 0.62, "along": 0, "L": 0.14, "W": 0.07, "rolling": true },
+            { "id": "wheelR", "shape": "box", "across": -0.62, "along": 0, "L": 0.14, "W": 0.07, "rolling": true }
+          ]
+        }
+      ],
+      "links": [{ "kind": "hitch", "from": "cart", "to": "horse", "share": 0.1 }]
+    },
+    "football": {
+      "label": "A man playing with a football",
+      "bodies": [
+        { "id": "man", "rig": "human#human", "speed": 1.5, "chase": "ball" },
+        {
+          "id": "ball", "object": "props/ball", "mass": 0.43, "ball": { "start": 1.2, "reach": 0.55, "kick": 4.5, "rest": 0.08 },
+          "parts": [{ "id": "ball", "shape": "disc", "r": 0.02, "rolling": true, "note": "the patch a ball bears on: a few cm² (it marks fresh powder, hardly settled snow)" }]
+        }
+      ],
+      "links": []
+    },
+    "crate": {
+      "label": "A man pushing a crate",
+      "bodies": [
+        { "id": "man", "rig": "human#human", "speed": 0.8 },
+        {
+          "id": "crate", "object": "props/village/crate", "cargo": 60, "lead": "man", "ahead": 0.85,
+          "parts": [{ "id": "base", "shape": "box", "across": 0, "along": 0, "L": 0.6, "W": 0.6, "mu": 0.3 }]
+        }
+      ],
+      "links": [{ "kind": "push", "from": "man", "to": "crate" }]
+    },
+    "rider": {
+      "label": "A man riding a horse",
+      "bodies": [
+        { "id": "horse", "rig": "horse#horse", "speed": 1.4 },
+        { "id": "rider", "rig": "human#human", "on": "horse" }
+      ],
+      "links": [{ "kind": "carry", "from": "rider", "to": "horse" }]
+    }
+  }
+}

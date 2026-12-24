@@ -56,9 +56,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /* ------------------------------------------------------------------ the surfaces' rules (shared by the world and the Rig's bed) */
 
-/** The density (kg/m³) snow is packed to under a pressure p (Pa): towards rhoMax, a boot to ~420, a tyre to ~550. */
+/** The density (kg/m³) snow is packed to under a pressure p (Pa): from fresh snow's towards rhoMax (a ball ~110, a boot ~390, a hoof or a tyre ~540); denser snow is not packed by it. */
 export function snowTarget(p, R = GC.surfaces.snow) {
-  return R.rhoMax - (R.rhoMax - R.rho0) * Math.exp(-Math.max(0, p) / R.p0);
+  return R.rhoMax - (R.rhoMax - R.rhoFresh) * Math.exp(-Math.max(0, p) / R.p0);
 }
 /** Bekker's sinkage (m) of a plate b m wide at p Pa on a soil { n, kc, kphi } (kN units), no deeper than maxSink. */
 export function bekkerSink(bek, p, b, maxSink = GC.surfaces.soft.maxSink) {
@@ -267,7 +267,8 @@ export function slipState(c) {
  *   push   to's resistance pushed by from (a man pushing a crate)
  * A part's resistance: rolling, the surface's crr × its load; sliding, its friction (part.mu, else the
  * surface's muSlide, else 0.4) × its load. The one pulling or pushing takes it as traction through his
- * planted parts (by their load), his load shifted to his toes (toeShift). Sets each part's load (N),
+ * planted parts (by their load), his load shifted to his toes (toeShift); a sliding part's friction is
+ * also the shear it puts into the ground under it (its own traction). Sets each part's load (N),
  * traction (N) and bias; → { ground: { id: N on the ground }, resist: { id: N } }.
  */
 export function shareLoads(bodies, links = []) {
@@ -313,7 +314,12 @@ export function shareLoads(bodies, links = []) {
       const st = slipState(c);
       const kind = c.S?.kind ?? c.kind;
       if (st === 'rolling') R += rollingResistance(kind) * c.load;
-      else if (st === 'sliding') R += (c.mu ?? c.S?.muSlide ?? 0.4) * c.load;
+      else if (st === 'sliding') {
+        // (its friction is the shear it puts into the ground under it too)
+        const f = (c.mu ?? c.S?.muSlide ?? 0.4) * c.load;
+        c.traction = f;
+        R += f;
+      }
     }
     resist[b.id] = R;
   }
