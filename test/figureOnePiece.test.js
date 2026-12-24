@@ -220,7 +220,9 @@ test('a figure in one piece: every example group’s men, their skin not through
     // vertices out (to 3 cm), after it 4–896 (forearms where the sleeve droops off the bent bind-pose arm,
     // the pikeman's calves above his sandals); kit 0.4–3.1 % inside, deepest ~4 cm (helmet rim, carrier
     // plates): both left in PLAN FEAT-257. Every man here is built from scratch (the rifleman was the painted soldier: no garments). The feet through the boots are fixed: none, hard.
-    assert.ok(r.skinOut <= 1000 && r.skinMax < 0.035, `${who}: his skin not through his garments (${r.skinOut}, ${(r.skinMax * 100).toFixed(1)} cm)`);
+    // WP-GARMENTS (A3, 2026-12-24): the joins cut too (garments.json skinMask): 0–556 (the legionary 188 → 1, the
+    // pikeman 947 → 368, the horse archer 84 → 0, the foot soldiers ~560 → ~370)
+    assert.ok(r.skinOut <= 700 && r.skinMax < 0.035, `${who}: his skin not through his garments (${r.skinOut}, ${(r.skinMax * 100).toFixed(1)} cm)`);
     assert.ok(r.kitShare < 0.04 && r.kitMax < 0.045, `${who}: his kit on him (${(r.kitShare * 100).toFixed(1)} % inside, ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst})`);
   }
 });

@@ -1,6 +1,6 @@
 # Scanned PBR textures (CC0)
 
-Every set here is CC0 1.0 (public domain dedication): free to use, modify and redistribute, no attribution required (credited anyway). Fetched and packed by `scripts/fetch-textures.mjs`; used by `src/render/pbrScans.js` (the material library, `src/render/pbr.js`).
+Every set here is CC0 1.0 (public domain dedication): free to use, modify and redistribute, no attribution required (credited anyway). Fetched and packed by `scripts/fetch-textures.mjs`; used by `src/render/pbrScans.js` (the material library, `src/render/pbr.js`). The `fabric*` sets (and `burlap` for canvas) are the garments' fabrics, drawn in each garment's pattern (`src/operator/clothFigure.js` clothMaterial; `src/files/rules/garments.json` scans).
 
 Per layer folder: `albedo.jpg` (colour, 1024²), `nh.jpg` (normal xy, OpenGL, + height in blue, 1024²), `arm.jpg` (occlusion, roughness, metalness, 512²).
 
@@ -30,5 +30,13 @@ Per layer folder: `albedo.jpg` (colour, 1024²), `nh.jpg` (normal xy, OpenGL, + 
 | burlap | [ph:hessian_230](https://polyhaven.com/a/hessian_230) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
 | roofTiles | [ph:clay_roof_tiles](https://polyhaven.com/a/clay_roof_tiles) | Amal Kumar | 4 | CC0 1.0 |
 | gravel | [ph:gravel](https://polyhaven.com/a/gravel) | Dimitrios Savva | 2 | CC0 1.0 |
+| fabricCotton | [ph:stretch_poplin](https://polyhaven.com/a/stretch_poplin) | colormass, Rico Cilliers | 0.29 | CC0 1.0 |
+| fabricDenim | [ph:denim_fabric_04](https://polyhaven.com/a/denim_fabric_04) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
+| fabricWool | [ph:poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | colormass, Rico Cilliers | 0.28 | CC0 1.0 |
+| fabricKnit | [ph:knitted_fleece](https://polyhaven.com/a/knitted_fleece) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
+| fabricNylon | [ph:bi_stretch](https://polyhaven.com/a/bi_stretch) | colormass, Rico Cilliers | 0.26 | CC0 1.0 |
+| fabricSilk | [ph:crepe_satin](https://polyhaven.com/a/crepe_satin) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
+| fabricLeather | [ph:leather_white](https://polyhaven.com/a/leather_white) | Rob Tuytel | 0.3 | CC0 1.0 |
+| fabricSheer | [ph:crepe_georgette](https://polyhaven.com/a/crepe_georgette) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
 
 Poly Haven license: https://polyhaven.com/license — ambientCG license: https://docs.ambientcg.com/license/

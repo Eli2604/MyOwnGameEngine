@@ -30,6 +30,7 @@
  *   edgeCurve(panel, e, seg)     an edge's points
  *   sewn(g)                      whether every panel edge that is not a hem, an opening or pinned is sewn
  */
+import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 
@@ -47,6 +48,14 @@ export const CLOTH_MATERIALS = {
   silk: { label: 'Silk', stretch: 0.86, bend: 0.03, weight: 0.07, friction: 0.2, rough: 0.35, sheen: 1, thick: 0.3 },
   nylon: { label: 'Nylon', stretch: 0.9, bend: 0.1, weight: 0.1, friction: 0.25, rough: 0.45, sheen: 0.7, thick: 0.5 },
 };
+// the sheer cloths (AAA-4: voile, organza, chiffon, gauze; src/files/rules/garments.json sheer.cloths): open, the share of
+// light through the weave (operator/clothFigure.js clothMaterial draws them see-through; their skin is not cut under them)
+for (const [k, c] of Object.entries(GARMENT_RULES.sheer.cloths)) {
+  const { fabric, ...rest } = c;
+  CLOTH_MATERIALS[k] = rest;
+}
+/** How open a cloth is (0: opaque; the sheer cloths' open). */
+export const clothOpen = (mat) => CLOTH_MATERIALS[mat]?.open ?? 0;
 export const CLOTH_MATERIAL_KEYS = Object.keys(CLOTH_MATERIALS);
 /** The prints (drawn in its shader: operator/clothFigure.js). */
 export const PRINTS = ['plain', 'stripes', 'check', 'camo', 'dots', 'herringbone', 'cross'];

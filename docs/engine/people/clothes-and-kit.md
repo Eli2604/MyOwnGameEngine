@@ -106,7 +106,27 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   fabric by cloth (`FABRICS`: plain cotton, denim twill with gold topstitching, wool twill or knit, canvas, nylon
   ripstop, silk satin, leather grain): the weave's relief as a bump in the pattern's metres, the yarn's streaks, a soft
   crumple, and a fold and welt along every panel edge with a row of stitches (`seamNearness`), each band-limited to
-  the pixel and off on low/lowest. Every garment is still opaque: no sheer cloth (voile, organza, chiffon).
+  the pixel and off on low/lowest.
+- *Fabric scans* (AAA A3, WP-GARMENTS; `src/files/rules/garments.json` `scans`): each fabric's CC0 scan from the
+  material library's sets (assets/textures/: `fabricCotton` Poly Haven stretch_poplin, `fabricDenim` denim_fabric_04,
+  `fabricWool` poly_wool_herringbone, `fabricKnit` knitted_fleece, `fabricNylon` bi_stretch, `fabricSilk`
+  crepe_satin, `fabricLeather` leather_white, `fabricSheer` crepe_georgette; canvas the library's `burlap`; fetched by
+  scripts/fetch-textures.mjs, 5.4 MB, credited in assets/CREDITS.md) drawn in the pattern's metres at its real size
+  (~0.27 m a tile) in place of the procedural weave: its light and dark over its mean (the garment keeps its colour)
+  and its normal's slope; the crumple, the seams and the stitching stay procedural. Loaded once a set
+  (`fabricScan`, render/pbrScans.js `loadScans`), shared by every garment of the fabric; the procedural weave meanwhile,
+  in node, with `?scans=0`. Medium and up (the library's detail); low and lowest neither. Cost: two texture reads a
+  fragment, fewer instructions than the procedural weave it replaces; GPU memory ~5.6 MB a set (albedo and nh, mips).
+- *Wrinkles from the strain* (`garments.json` `wrinkle`): each drape vertex's squeeze (sim/clothDrape.js
+  `clothStrain`: the pattern's metres to the drape's, the least stretch and its way, or a pull the other way) in the
+  attribute `aStr`; the shader lays ridges across that way, their spacing by the cloth's stiffness (1.2 cm for silk to
+  4 cm for leather), wandering, in and out along their length, faded under ~2 pixels, off on low/lowest. Baked, the
+  drape's own (made once a design, under a millisecond); live, taken again from where the simulated cloth lies every
+  0.25 s (`liveStrain`): the posed creases where the cloth is simulated. A shell (the boots) has none.
+- *Sheer cloths* (`garments.json` `sheer`): voile, organza, chiffon and gauze (sim/clothPattern.js `CLOTH_MATERIALS`,
+  `clothOpen`; in the Rig's cloth picker and the assistant's), each with its openness: the material blended over what is
+  under it (his skin, the garments under it), `open ^ (1 / cos)` of the light through it (opaque edge on), more when
+  wet. His skin is not cut under a sheer cloth. Light through the weave (the cloth lit from behind) is not drawn.
 
 ### In one piece and across the rungs
 
@@ -126,7 +146,17 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
   (`cloth.press`): a dead man's cloak lies on him when the camera comes close.
 - *No flicker while things settle*: the rungs' cut-offs are planned from this frame's own asks (render/people.js `plan`)
   before a figure picks his rung, and the cloth is told at once when his meshes switch (`setDetail` → `cloth.update(0)`).
-- Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js.
+- *The joins* (AAA-9, A3; `garments.json` `skinMask`, sim/clothDrape.js `joinCover`): a covered run stops short where
+  two limbs meet (trousers' legs fail all round at the crotch, a sleeve under the armhole), so the skin of the join was
+  drawn and a deep posed crease (a buttock on the thigh in a crouch, the armpit in an aim) came through the cloth. Where
+  the trunk is covered over the join, the leg's skin is cut up to the trunk's top and the arm's from the shoulder; along
+  an arm a bend half covered for up to 12 bands (`armGap`) counts as covered (a shirt over trousers stood off the inside
+  of the elbow: its whole upper arm was drawn). The same spans the shader reads: nothing per frame, every rung that cuts.
+- *The boots* (A3): the shell drawn onto his build's feet and calves (opts.L, as the patterns'), its place in metres
+  round and down (the leather's grain at its size), its edges kept so the fit (`fitDrapes`) takes it too: pushed out of
+  his sculpted feet as drawn (the Rig's sculpt) and skinned as his skin, against his body only (not over the trousers).
+- Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
+  test/garmentsA3.test.js.
 
 ### Outfits as files
 
@@ -199,9 +229,10 @@ live in the wind, saved with the agent, the carrier over the cloth, period garme
 cost per frame).
 
 **Limits:**
-- Posed, the deep creases where the body meets itself (the buttock on the thigh, the armpit in a crouch or an aim) can
-  still show the skin through a garment; at rest the fit keeps every garment outside the body. In sculpt mode the
-  gloves are his bare hands.
+- Posed, a deep crease where the body meets itself is cut at the joins under one closed cloth (above); where no cloth
+  runs over the join (a crop top over low trousers, a sleeveless top's armhole) the skin can still come through, and a
+  garment can still pass through another in a crease. Baked cloth's wrinkles are the drape's at rest (live cloth's
+  follow the pose). In sculpt mode the gloves are his bare hands.
 - A garment is not ripped by a pull or a snag; a piece cut right off does not fall (it stays within its tether).
 - The period figures without patterns (operator/garment.js: clothes drawn on the skinned body, faces painted) are still
   the soldier's sculpt underneath: a seaman's or gentleman's legs keep a trace of the combat trousers' thigh pockets and

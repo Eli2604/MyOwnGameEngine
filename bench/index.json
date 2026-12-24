@@ -28,6 +28,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-benchfix",
+   "label": "benchfix",
+   "date": "2026-12-24",
+   "commit": "08db920a",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 1
+  },
+  {
    "dir": "2026-12-24-rigclean-check",
    "label": "rigclean-check",
    "date": "2026-12-24",
