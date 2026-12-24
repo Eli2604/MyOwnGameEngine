@@ -6072,5 +6072,6 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "agent": "guard"
 }

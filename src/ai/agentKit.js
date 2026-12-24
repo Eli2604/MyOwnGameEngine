@@ -726,4 +726,5 @@ export function shieldStrike(m, zone, kind, dir, { v = null, E = null, rand = Ma
   return { outcome: 'stuck', E: 0, dir: null };
 }
 
-/* the kitted agents to start from (the armoury, the agent presets) are files: public/examples/kits/ (ai/kitPresets.js, WP-O) */
+/* the kitted agents to start from (the armoury, the agent presets) are agent files: public/examples/agents/ (the kits that
+   were are agents since WP-KITS: ai/kitAgents.js) */

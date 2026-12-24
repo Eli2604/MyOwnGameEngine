@@ -85,8 +85,8 @@ import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeet
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
-import { attachCloth, drapedPiece } from './clothFigure.js';
-import { templateGarment } from '../sim/clothPattern.js';
+import { attachCloth } from './clothFigure.js';
+import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
@@ -5593,76 +5593,6 @@ export function coatSkirtGeometry() {
   g.computeBoundingSphere();
   return (SKIRT_GEO = g);
 }
-/**
- * A round hat's brim (head frame, about its crown): r1 its radius, its edge rolled and turned up by curl; 64
- * segments (a 24-sided disc 12 mm thick, its square edge dark against the sky, read as a black jagged rim).
- */
-const ROUND_BRIMS = new Map();
-/** A linear rgb as the '#rrggbb' (sRGB) a garment's colour is kept in. */
-const srgbHex = (c) => '#' + c.map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
-/** A knight's breastplate (buildOutfit's box on his chest) as a distance, for his tabard to drape over. */
-const BREASTPLATE = (p) => {
-  const qx = Math.abs(p[0]) - 0.185 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.18 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.135 + 0.03;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
-};
-/** A village woman's long skirt (the skirt's pattern lengthened to the ankles, fuller at the hem). */
-function longSkirt(col) {
-  const g = templateGarment('skirt', { col, mat: 'wool', thick: 1.5 });
-  for (const p of g.panels) p.pts = p.pts.map(([u, v, b]) => [v > 0.01 ? u * 1.35 : u, v * 1.72, b]);
-  return g;
-}
-function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
-  const key = r1 + ':' + curl;
-  if (ROUND_BRIMS.has(key)) return ROUND_BRIMS.get(key);
-  const P = [[r0, -0.006], [r1 * 0.72, -0.005], [r1 - 0.007, -0.002 + curl * 0.55], [r1, curl], [r1 + 0.0032, 0.0045 + curl], [r1, 0.0085 + curl], [r1 - 0.007, 0.006 + curl * 0.55], [r1 * 0.72, 0.004], [r0, 0.005]];
-  const g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 64);
-  ROUND_BRIMS.set(key, g);
-  return g;
-}
-/**
- * A knight's great helm (headFrame space: y up, the face towards +z): plate turned on a profile, a little
- * fuller at the cheeks than at its rim, its crown rounded over to a low dome; open at the bottom.
- */
-export function greatHelmGeometry() {
-  const prof = [[0.127, -0.088], [0.131, -0.05], [0.136, 0.02], [0.137, 0.09], [0.134, 0.14], [0.126, 0.168], [0.106, 0.186], [0.07, 0.197], [0.03, 0.201], [0.001, 0.202]];
-  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28);
-  g.computeVertexNormals();
-  return g;
-}
-/** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
-let BRIM_GEO = null;
-function cockedBrimGeometry() {
-  if (BRIM_GEO) return BRIM_GEO;
-  const NA = 72, NR = 8, pos = [], idx = [];
-  for (let k = 0; k <= NA; k++) {
-    const th = (k / NA) * Math.PI * 2;
-    // (the points at 0 (the front) and ±120°: far out and low; between them the brim stands up against the crown)
-    const c = Math.cos(3 * th);
-    const out = 0.185 + 0.04 * c, up = 0.08 * (1 - c) * 0.5;
-    for (let r = 0; r <= NR; r++) {
-      const t = r / NR;
-      const flat = 0.45 + 0.4 * (1 + c) * 0.5; // (how far out it lies flat before it turns up)
-      let rad, y;
-      if (t < flat) (rad = 0.1 + (out - 0.1) * (t / flat)), (y = 0.003 * t);
-      else {
-        const v = (t - flat) / (1 - flat);
-        rad = out - up * 0.35 * v;
-        y = 0.003 + up * v;
-      }
-      pos.push(Math.sin(th) * rad, y, Math.cos(th) * rad);
-    }
-  }
-  for (let k = 0; k < NA; k++)
-    for (let r = 0; r < NR; r++) {
-      const a = k * (NR + 1) + r, b = a + 1, c = a + NR + 1, d = c + 1;
-      idx.push(a, b, c, b, d, c);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return (BRIM_GEO = g);
-}
 
 let FACE_SEED = 0;
 // (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
@@ -6710,10 +6640,14 @@ export class OperatorFigure {
       this.hair = null;
       this.cloth?.dispose();
       this.cloth = null;
+      this.outfitClothOn = undefined;
+      this.wearOutfitCloth();
       return this;
     }
-    // his clothes by patterns (sim/clothPattern.js, operator/clothFigure.js): over his bare body near the camera
-    attachCloth(this, L, loadAnatAssets);
+    // his clothes by patterns (sim/clothPattern.js, operator/clothFigure.js): over his bare body near the camera; none of
+    // his own: his outfit's (wearOutfitCloth)
+    this.outfitClothOn = L.cloth ? undefined : this.outfitDressed?.cloth ?? null;
+    attachCloth(this, L.cloth ? L : { cloth: this.outfitClothOn }, loadAnatAssets);
     const add = (bone, mesh) => {
       mesh.castShadow = true;
       this.bones[bone]?.add(mesh);
@@ -8202,11 +8136,13 @@ export class OperatorFigure {
    * with them: needsRebuild says so). Simple meshes, made the first time. Returns the flags shown.
    */
   /**
-   * What he is deployed as (ai/archetypes.js outfit): the same sculpt with an outfit over it.
-   * Pieces on the bones (a knight's helm, breastplate, pauldrons and greaves; a samurai's kabuto,
-   * dō, sode and skirt plates; a magician's robe, hood and staff; a kung-fu fighter's sash,
-   * headband and wraps), the uniform recoloured (the shader's uCloth over the camouflage), and
-   * the soldier's carrier, helmet and pack off. 'soldier' (or none): as he was.
+   * What he is deployed as or dressed in (ai/archetypes.js outfit; a crew's, a feast's, a crowd's): the outfit's
+   * library entry (public/library/objects/kit/outfits/<id>, people/kit/outfits.js outfitDress, WP-KITS: none built here
+   * any more): its cloth garments by patterns on his bare body (his looks' own clothes win: wearOutfitCloth), the kit's
+   * objects it names (a helm, armour, a staff: under his own kit's gear, operator/kitGear.js wearKitGear), the drill's
+   * shield and pike (makeDrillProps); the uniform recoloured on his far meshes (the shader's uCloth) and the period
+   * garments painted there (garment.js garmentOf); the soldier's carrier, helmet and pack off. 'soldier' (or none): as
+   * he was.
    */
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
@@ -8214,16 +8150,16 @@ export class OperatorFigure {
     // (its own cloth kept: his looks' clothing colour, when he has none, gives this back)
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
     if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
+    // (what it wears, by its file; the soldier as he was)
+    const D = id === 'soldier' ? { cloth: null, gear: null, props: null } : outfitDress(o);
+    this.outfitDressed = D;
     const P = (this.outfitParts ??= {});
-    // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
-    const key = id === 'sailor' || id === 'period' || id === 'pirate' || id === 'royal' || id === 'jester' ? `${id}:${JSON.stringify(o)}` : id;
-    if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
-    // (its cloth-like pieces, a robe, a sash, a tabard, give way to his clothes by patterns where they are drawn: ClothRig.update)
-    const sewn = !!this.cloth?.mode && this.cloth.mode !== 'painted';
-    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key && !(sewn && m.userData.clothLike);
+    if (D.props && !P[id]) P[id] = this.makeDrillProps(id, o ?? {});
+    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;
     this.outfit = id;
-    this.outfitKey = key;
-    // the clothes drawn on the body (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
+    this.outfitKey = id;
+    this.wearOutfitCloth();
+    // the clothes painted on the body far off (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
     this.setGarment(garmentOf(id, o ?? {}));
     if (id !== 'soldier') {
       // (none of the soldier's kit shows under it)
@@ -8244,9 +8180,24 @@ export class OperatorFigure {
     } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
-    // (what the Agent tab's kit has of its own hides the outfit's: its helm under a chosen hat, its shield: operator/kitGear.js)
+    // the kit's objects the outfit names, under his own kit's gear (what his kit has of its own wins: his hat over its helm)
+    if (D.gear || this.outfitGearOn) wearKitGear(this, withOutfitGear(this.kitOwn ?? {}, D.gear));
+    this.outfitGearOn = !!D.gear;
+    // (what the Agent tab's kit has of its own hides the outfit's: its shield over the drill's, operator/kitGear.js)
     kitCover(this, true);
     return id;
+  }
+  /**
+   * His outfit's cloth garments on his bare body (fig.cloth: operator/clothFigure.js), when his looks have no clothes of
+   * their own; none: his own (setLooks), or none at all.
+   */
+  wearOutfitCloth() {
+    if (this.looks?.cloth) return;
+    const C = this.outfitDressed?.cloth ?? null;
+    if (this.outfitClothOn === C) return;
+    this.outfitClothOn = C;
+    if (!this.skel) return;
+    attachCloth(this, C ? { cloth: C } : null, loadAnatAssets);
   }
 
   /** The garment's uniforms (garment.js garmentOf) on his material. */
@@ -8256,368 +8207,65 @@ export class OperatorFigure {
     const map = { uGOn: G.on, uGShirt: G.shirt, uGWaist: G.waist, uGCoat: G.coat, uGFace: G.facing, uGLegs: G.legs, uGStock: G.stock, uGTrim: G.trim, uGSash: G.sash, uGStripe: G.stripe, uGShoe: G.shoe };
     for (const [k, v] of Object.entries(map)) if (U[k]) U[k].value = v.slice();
   }
-  /** A garment by a pattern draped on him and skinned (operator/clothFigure.js drapedPiece: cached by its design). */
-  clothPiece(g, opts = {}) {
-    return drapedPiece(this, g, opts);
-  }
-  /** A long coat's skirts, to the knee (coatSkirtGeometry: skinned to the hips and thighs, drawn by the garment shader). */
-  coatSkirts() {
-    const m = new THREE.SkinnedMesh(coatSkirtGeometry(), this.mat);
-    m.frustumCulled = false;
-    m.castShadow = m.receiveShadow = true;
-    (this.group.children.find((c) => c.name === 'person') ?? this.group).add(m);
-    m.bind(this.skel, BIND_I);
-    return m;
-  }
-  /**
-   * A cocked hat (a tricorne): the crown, the brim turned up on three sides into a point at the front
-   * and two behind; an officer's a black cockade on its left with a gilt button (cockade: its colour).
-   */
-  cockedHat(put, std, cockade = null) {
-    const felt = std([0.035, 0.032, 0.03], { roughness: 0.92, side: THREE.DoubleSide });
-    put(new THREE.CylinderGeometry(0.098, 0.108, 0.085, 20), felt, [0, 0.128, -0.008], 'headFrame');
-    put(cockedBrimGeometry(), felt, [0, 0.088, -0.012], 'headFrame');
-    if (cockade) {
-      put(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 16).rotateX(Math.PI / 2), std([0.06, 0.06, 0.07], { roughness: 0.7 }), [0.105, 0.128, 0.05], 'headFrame', [0, 0.9, 0]);
-      put(new THREE.SphereGeometry(0.009, 10, 8), std(cockade, { metalness: 0.7, roughness: 0.35 }), [0.112, 0.13, 0.056], 'headFrame');
-    }
-  }
 
-  /** The pieces of an outfit, each on its bone (a list; shown and hidden together). */
-  buildOutfit(id, o = {}) {
+  /**
+   * The drill's props of an outfit (its file's `props`: a legionary's scutum, a phalangite's aspis and sarissa), set
+   * where the stance holds them (setDrillStance): a list, shown and hidden with the outfit. The shield's face painted
+   * (the paint of the library), its boss and rim the metal's.
+   */
+  makeDrillProps(id, o = {}) {
     const out = [];
-    const T = (w, bone) => V3(w).sub(REST[bone]);
-    const std = (color, o2 = {}) => mat((o2.metalness ?? 0) >= 0.5 ? 'steel' : (o2.roughness ?? 0.75) < 0.5 ? 'paint' : 'fabric', { color: new THREE.Color(...color), roughness: 0.75, ...o2 });
-    const metal = std(o.metal ?? [0.6, 0.6, 0.62], { metalness: 0.85, roughness: 0.35 });
-    const cloth = std(o.cloth ?? [0.3, 0.3, 0.3]);
-    const trim = std(o.trim ?? [0.7, 0.55, 0.2], { metalness: 0.6, roughness: 0.4 });
-    const lacq = std(o.lacquer ?? [0.4, 0.08, 0.06], { roughness: 0.3 });
-    const dark = std([0.05, 0.05, 0.05]);
-    const put = (geo, material, at, bone, rot = null, scale = null) => {
-      const m = new THREE.Mesh(geo, material);
-      if (bone === 'headFrame') m.position.set(...at);
-      else m.position.copy(T(at, bone));
-      if (rot) m.rotation.set(...rot);
-      if (scale) m.scale.set(...scale);
-      m.castShadow = true;
-      (bone === 'headFrame' ? this.headFrame : this.bones[bone]).add(m);
-      out.push(m);
-      return m;
-    };
-    const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-    const C = (rt, rb, h, n = 14, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
-    const S = (r) => new THREE.SphereGeometry(r, 14, 10);
-    // (a piece that is cloth, not plate: hidden near the camera when he wears clothes by patterns, ai/archetypes.js SCULPTS)
-    const soft = (m) => ((m.userData.clothLike = true), m);
-    if (id === 'knight') {
-      // the great helm (browser check round 5: it was a plain cylinder): a barrel of plate turned on a
-      // profile, swelling a little at the cheeks, its crown rounded over; a riveted brow band, a ridge
-      // down the face between the two eye slits, the breaths pierced in a cross on the right cheek
-      put(greatHelmGeometry(), metal, [0, 0, 0.005], 'headFrame');
-      const band = std(o.metal ? o.metal.map((c) => c * 0.8) : [0.48, 0.48, 0.5], { metalness: 0.9, roughness: 0.3 });
-      put(C(0.139, 0.139, 0.02, 28, true), band, [0, 0.094, 0.005], 'headFrame'); // the brow band
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        put(new THREE.SphereGeometry(0.0055, 6, 4), band, [Math.sin(a) * 0.14, 0.094, 0.005 + Math.cos(a) * 0.14], 'headFrame'); // its rivets
+    const metal = mat('steel', { color: new THREE.Color(...(o.metal ?? [0.6, 0.6, 0.62])), roughness: 0.35, metalness: 0.85 });
+    const bronze = mat('steel', { color: new THREE.Color(...(o.metal ?? [0.72, 0.55, 0.3])), roughness: 0.32, metalness: 0.85 });
+    const trim = mat('steel', { color: new THREE.Color(...(o.trim ?? [0.7, 0.55, 0.2])), roughness: 0.4, metalness: 0.6 });
+    const legion = id === 'legionary';
+    const props = {};
+    // (the scutum's face painted on its hide: red, the paint's kind of the library)
+    const wood = mat('paint', { color: legion ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
+    const sh = new THREE.Group();
+    if (legion) {
+      // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
+      const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
+      sh.add(face);
+      for (const x of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
+        wing.position.set(x * 0.27, 0, -0.03);
+        wing.rotation.y = x * 0.45;
+        sh.add(wing);
       }
-      put(B(0.024, 0.25, 0.012), band, [0, 0.03, 0.137], 'headFrame', [-0.03, 0, 0]); // the ridge down the face
-      for (const x of [-1, 1]) put(B(0.072, 0.011, 0.03), dark, [x * 0.05, 0.068, 0.13], 'headFrame', [0, x * 0.37, 0]); // the eye slits
-      for (const [dx, dy] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.015], [0, -0.015], [0, -0.03]]) {
-        const a = -0.55 + dx / 0.135;
-        put(B(0.007, 0.007, 0.02), dark, [Math.sin(a) * 0.131, 0.0 + dy, 0.005 + Math.cos(a) * 0.131], 'headFrame', [0, a, 0]); // the breaths
+      const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
+      boss.rotation.x = Math.PI / 2;
+      boss.position.z = 0.005;
+      sh.add(boss);
+      for (const y of [-0.52, 0.52]) {
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
+        rim.position.set(0, y, -0.005);
+        sh.add(rim);
       }
-      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // breast- and backplate
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(S(0.095), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // pauldron
-        put(C(0.058, 0.05, 0.26), metal, [x * 0.11, 0.3, 0.05], 'shin' + sd); // greave
-        put(B(0.08, 0.06, 0.1), metal, REST['hand' + sd].toArray(), 'hand' + sd); // gauntlet
-      }
-      // the tabard: cloth by a pattern (sim/clothPattern.js), front and back sewn at the shoulders, draped over
-      // his breastplate to the knee, a cross on it (operator/clothFigure.js drapedPiece; it was two boxes)
-      out.push(soft(this.clothPiece(templateGarment('tabard', { col: srgbHex(o.cloth ?? [0.3, 0.3, 0.3]), col2: srgbHex(o.trim ?? [0.7, 0.55, 0.2]), print: 'cross' }), { off: 0.016, extra: BREASTPLATE, tag: 'knight' })));
-      put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
-    } else if (id === 'king') {
-      // a crown (a gilt band, its points), a crimson robe to the ground with an ermine collar, gilt armour under it
-      put(C(0.105, 0.1, 0.07, 18, true), metal, [0, 0.12, 0], 'headFrame');
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        put(new THREE.ConeGeometry(0.018, 0.06, 6), metal, [Math.sin(a) * 0.1, 0.18, Math.cos(a) * 0.1], 'headFrame');
-      }
-      put(S(0.016), std([0.7, 0.05, 0.08], { roughness: 0.2 }), [0, 0.13, 0.105], 'headFrame'); // a ruby on its band
-      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // the gilt breastplate
-      soft(put(B(0.56, 1.2, 0.03), cloth, [0, 0.88, -0.17], 'chest', [0.06, 0, 0])); // the robe down his back
-      for (const x of [-1, 1]) soft(put(B(0.04, 1.15, 0.2), cloth, [x * 0.27, 0.9, -0.07], 'chest')); // its sides
-      put(C(0.2, 0.24, 0.1, 18), trim, [0, 1.49, -0.01], 'chest'); // the ermine collar
-      for (const [sd, x] of [['L', 1], ['R', -1]]) put(S(0.09), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]);
-      put(C(0.17, 0.17, 0.05), metal, [0, 0.97, 0], 'hips'); // a gilt belt
-    } else if (id === 'samurai') {
-      put(S(0.135), lacq, [0, 0.05, 0], 'headFrame', null, [1, 0.8, 1.05]); // kabuto bowl
-      put(C(0.15, 0.22, 0.09, 16, true), lacq, [0, -0.03, -0.02], 'headFrame'); // its neck guard (shikoro)
-      put(B(0.02, 0.12, 0.2), trim, [0, 0.16, 0.08], 'headFrame', [0.3, 0, 0]); // the crest (maedate)
-      put(B(0.36, 0.34, 0.27), lacq, [0, 1.28, 0.005], 'chest'); // dō
-      for (let k = 0; k < 4; k++) put(B(0.34, 0.025, 0.28), trim, [0, 1.15 + k * 0.07, 0.005], 'chest'); // its lacing rows
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(B(0.035, 0.18, 0.15), lacq, [x * 0.24, 1.32, 0], 'upperArm' + sd); // sode
-        put(C(0.055, 0.05, 0.28), lacq, [x * 0.11, 0.3, 0.05], 'shin' + sd); // suneate
-      }
-      for (const [x, z, ry] of [[0, 0.15, 0], [0, -0.15, 0], [0.16, 0, Math.PI / 2], [-0.16, 0, Math.PI / 2]]) put(B(0.2, 0.26, 0.02), lacq, [x, 0.84, z], 'hips', [0, ry, 0]); // kusazuri
-      soft(put(C(0.17, 0.17, 0.06), cloth, [0, 0.98, 0], 'hips')); // obi
-    } else if (id === 'magician') {
-      soft(put(C(0.2, 0.44, 0.88, 18, true), cloth, [0, 0.53, 0.01], 'hips')); // the robe's skirt
-      soft(put(C(0.15, 0.27, 0.32, 16), cloth, [0, 1.36, 0], 'chest')); // its mantle over the shoulders
-      soft(put(new THREE.ConeGeometry(0.15, 0.32, 16, 1, true), cloth, [0, 0.11, -0.03], 'headFrame', [-0.25, 0, 0])); // the hood
-      put(C(0.175, 0.175, 0.04), trim, [0, 0.98, 0], 'hips'); // a gold cord
-      const hr = REST.handR;
-      put(C(0.014, 0.018, 1.7), std([0.33, 0.22, 0.12]), [hr.x, hr.y + 0.2, hr.z], 'handR'); // the staff, upright in his hand
-      put(S(0.045), std([0.5, 0.7, 1], { emissive: new THREE.Color(0.2, 0.4, 0.9), emissiveIntensity: 0.6 }), [hr.x, hr.y + 1.07, hr.z], 'handR'); // its stone
-    } else if (id === 'kungfu') {
-      soft(put(C(0.165, 0.165, 0.07), trim, [0, 0.98, 0], 'hips')); // the sash
-      soft(put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips')); // its knot hanging
-      put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
-      for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
-    } else if (id === 'police') {
-      // a patrol officer (src/world/life/police.js): the peaked cap, the hi-vis vest, the duty belt
-      const navy = std([0.06, 0.08, 0.18]);
-      put(C(0.125, 0.12, 0.06), navy, [0, 0.1, 0], 'headFrame'); // the cap's crown
-      put(C(0.127, 0.127, 0.022), std([0.92, 0.92, 0.94]), [0, 0.08, 0], 'headFrame'); // its band
-      put(B(0.2, 0.012, 0.09), dark, [0, 0.07, 0.12], 'headFrame', [0.15, 0, 0]); // its peak
-      put(B(0.38, 0.3, 0.29), std([0.82, 0.92, 0.12]), [0, 1.28, 0.005], 'chest'); // the vest
-      put(B(0.385, 0.03, 0.295), std([0.78, 0.8, 0.82], { metalness: 0.5, roughness: 0.3 }), [0, 1.2, 0.005], 'chest'); // its reflective band
-      put(C(0.17, 0.17, 0.06), dark, [0, 0.98, 0], 'hips'); // the duty belt
-    } else if (id === 'riotPolice') {
-      // the riot police (src/world/life/riot.js): helmet and visor, body armour, pads, the shield on the left arm
-      const navy = std([0.05, 0.06, 0.1]);
-      put(S(0.14), navy, [0, 0.06, 0], 'headFrame', null, [1, 0.95, 1.08]); // the helmet
-      put(B(0.25, 0.17, 0.012), std([0.6, 0.7, 0.8], { transparent: true, opacity: 0.45, roughness: 0.1 }), [0, 0, 0.15], 'headFrame', [-0.15, 0, 0]); // its visor, down
-      put(B(0.39, 0.37, 0.3), navy, [0, 1.28, 0.005], 'chest'); // the armour
-      for (const [sd, x] of [['L', 1], ['R', -1]]) {
-        put(S(0.09), navy, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // a shoulder pad
-        put(C(0.06, 0.05, 0.3), navy, [x * 0.11, 0.3, 0.06], 'shin' + sd); // a shin guard
-      }
-      const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
-      put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
-    } else if (id === 'sailor') {
-      // a seaman of the 1780s (src/ai/crews/crew.js): his shirt (the cloth), striped or not, knee breeches,
-      // stockings and shoes or bare calves and feet, a coat (a captain's, with its facings, gold lace and
-      // buttons; the master shipwright's plain one) are drawn on the body itself (garment.js garmentOf:
-      // they bend with him); here what stands off it: a kerchief at his neck, a knitted cap or a tarred
-      // round hat or a cocked hat, a shipwright's leather apron, a coat's skirts (skinned: coatSkirts)
-      if (!o.coat) {
-        const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1], { roughness: 0.85 });
-        put(new THREE.TorusGeometry(0.075, 0.02, 8, 20), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
-        put(new THREE.ConeGeometry(0.04, 0.09, 8), kerchief, [0, 1.395, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
-      }
-      if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
-      else if (o.hat === 'tarred') {
-        const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
-        put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.096, -0.012], 'headFrame'); // a tarred round hat
-        put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.058, -0.012], 'headFrame'); // its brim
-      } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
-      // a shipwright's leather apron (src/world/transport/sea/shipyard.js): the bib on his chest, the skirt to his knees
-      if (o.apron) {
-        const ap = std(o.apron, { roughness: 0.9 });
-        put(B(0.3, 0.3, 0.02), ap, [0, 1.24, 0.15], 'chest');
-        put(B(0.36, 0.5, 0.02), ap, [0, 0.84, 0.15], 'hips');
-        put(C(0.172, 0.172, 0.03, 16, true), ap, [0, 1.07, 0.004], 'chest', null, [1.09, 1, 0.84]); // its string round his waist
-      }
-      if (o.coat) out.push(this.coatSkirts());
-    } else if (id === 'pirate') {
-      // a pirate of the 1780s (src/ai/crews/crew.js pirateLook): what he took or bought, worn to rags. Drawn on
-      // the body (garment.js): the shirt (the cloth), striped or not; loose trousers to the calf, their hems
-      // ragged; the sash round his waist; perhaps an open waistcoat; bare feet or sea boots. Here: the
-      // sash's knot and ends, a baldric across his chest, an earring; a bandana knotted at the back of his
-      // head (or a battered cocked hat, a knitted cap, bare-headed)
-      const leather = std([0.2, 0.13, 0.08], { roughness: 0.6 });
-      const sash = std(o.sash ?? [0.66, 0.1, 0.08], { roughness: 0.85 });
-      put(S(0.035), sash, [0.13, 0.99, 0.12], 'hips', null, [1, 0.8, 0.7]); // its knot at his left hip
-      put(B(0.06, 0.24, 0.012), sash, [0.12, 0.86, 0.14], 'hips', [0.05, 0, 0.12]);
-      put(B(0.05, 0.19, 0.012), sash, [0.15, 0.88, 0.125], 'hips', [0.1, 0, -0.18]);
-      // a baldric: the broad belt over his right shoulder to his left hip, for the cutlass
-      if (o.baldric) put(B(0.055, 0.62, 0.01), leather, [0.0, 1.22, 0.163], 'chest', [0, 0, 0.62]);
-      if (o.baldric) put(B(0.055, 0.5, 0.01), leather, [0.0, 1.22, -0.158], 'chest', [0, 0, -0.62]);
-      if (o.earring) put(new THREE.TorusGeometry(0.012, 0.003, 6, 14), std([0.85, 0.66, 0.2], { metalness: 0.9, roughness: 0.3 }), [0.082, -0.035, 0.005], 'headFrame', [0, Math.PI / 2, 0]);
-      if (o.hat === 'bandana') {
-        // the bandana: tight over the crown, knotted at the back, its two ends hanging
-        const bd = std(o.bandana ?? [0.62, 0.08, 0.06], { roughness: 0.85 });
-        put(S(0.107), bd, [0, 0.095, -0.012], 'headFrame', null, [1.02, 0.6, 1.08]);
-        put(S(0.03), bd, [0, 0.06, -0.12], 'headFrame');
-        put(B(0.035, 0.12, 0.012), bd, [0.02, -0.01, -0.125], 'headFrame', [0.25, 0, 0.2]);
-        put(B(0.03, 0.1, 0.012), bd, [-0.025, 0.0, -0.122], 'headFrame', [0.2, 0, -0.25]);
-      } else if (o.hat === 'tricorne') {
-        // a cocked hat gone shapeless with weather
-        const felt = std([0.1, 0.085, 0.07], { roughness: 0.95 });
-        put(C(0.1, 0.11, 0.08, 14), felt, [0, 0.125, -0.008], 'headFrame', [0.06, 0, 0.04]);
-        put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
-      } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
-    } else if (id === 'period') {
-      // a villager of the same age (the voyages' taverns, src/world/transport/sea/ashore.js: its keeper, its locals): the
-      // shirt (the cloth) and knee breeches, stockings and shoes, a waistcoat over the shirt, drawn on the
-      // body (garment.js); here a long apron (a keeper's); or a long skirt and a shawl over the shoulders
-      // (a woman's); a cap or a felt hat
-      const dark = std([0.12, 0.1, 0.08], { roughness: 0.4 });
-      if (o.dress) {
-        const skirt = std(o.dress, { roughness: 0.9 });
-        // the long skirt to the ankles: cloth by a pattern, gathered at the waist and falling in folds (it was a cone)
-        void skirt;
-        out.push(this.clothPiece(longSkirt(srgbHex(o.dress)), { off: 0.009, tag: 'period' }));
-        for (const sd of ['L', 'R']) put(B(0.1, 0.07, 0.25), dark, [REST['foot' + sd].x, REST['foot' + sd].y - 0.06, REST['foot' + sd].z + 0.04], 'foot' + sd); // shoes
-      }
-      // the long apron: cloth by a pattern, tied at his waist and hanging to below his knees (it was a stiff board)
-      if (o.apron) out.push(this.clothPiece(templateGarment('apron', { col: srgbHex(o.apron), mat: 'cotton', thick: 0.8 }), { off: 0.009, tag: 'period' }));
-      if (o.shawl) {
-        const sh = std(o.shawl, { roughness: 0.95 });
-        put(C(0.15, 0.25, 0.2, 24, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
-        put(new THREE.ConeGeometry(0.07, 0.16, 8), sh, [0, 1.2, 0.15], 'chest', [Math.PI, 0, 0]); // its point in front
-      }
-      if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82], { roughness: 0.9 }), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
-      else if (o.hat === 'felt') {
-        const felt = std([0.15, 0.12, 0.1], { roughness: 0.95 });
-        // (sat on his head: its band where the head is as wide as the crown, not floating over his crown)
-        put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.098, -0.012], 'headFrame'); // a felt hat
-        put(roundBrimGeometry(0.17), felt, [0, 0.056, -0.012], 'headFrame'); // its brim
-      }
-    } else if (id === 'gentleman') {
-      // a townsman of the 1780s (the intro movie's passengers, public/examples/scenes/intro/): his long coat (the cloth), its
-      // waistcoat of brocade, the white stock at his neck, knee breeches, white stockings, buckled shoes
-      // drawn on the body (garment.js); the coat's skirts to the knee (skinned: coatSkirts); a tricorne or
-      // a round hat (or none)
-      const felt = std([0.07, 0.065, 0.06], { roughness: 0.9 });
-      out.push(this.coatSkirts());
-      if (o.hat === 'tricorne') this.cockedHat(put, std, null);
-      else if (o.hat === 'round') {
-        put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.103, -0.012], 'headFrame');
-        put(roundBrimGeometry(0.175), felt, [0, 0.056, -0.012], 'headFrame');
-      }
-    } else if (id === 'royal') {
-      // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)
-      // to the floor, a mantle of ermine over the shoulders (white, black-flecked), a gold chain, a crown
-      // of gold with points and jewels over a velvet cap, a belt; a queen (o.queen): a circlet
-      const robe = cloth;
-      const gold = std(o.gold ?? [0.95, 0.72, 0.25], { metalness: 0.9, roughness: 0.28 });
-      const ermine = std([0.95, 0.94, 0.9], { roughness: 0.95 });
-      const fleck = std([0.04, 0.04, 0.04]);
-      const gem = std(o.gem ?? [0.7, 0.05, 0.08], { roughness: 0.15, metalness: 0.2 });
-      put(C(0.18, 0.18, 0.44, 16), robe, [0, 1.25, 0.004], 'chest', null, [1.12, 1, 0.9]); // the robe's body
-      put(C(0.2, 0.34, 0.95, 20, true), robe, [0, 0.52, -0.01], 'hips', null, [1.1, 1, 0.92]); // its skirts to the floor
-      put(C(0.15, 0.27, 0.22, 18, true), ermine, [0, 1.36, 0.0], 'chest', null, [1.12, 1, 0.95]); // the ermine mantle
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        put(B(0.012, 0.03, 0.012), fleck, [Math.cos(a) * 0.24, 1.3, Math.sin(a) * 0.22], 'chest'); // its tails, black
-      }
-      put(new THREE.TorusGeometry(0.12, 0.012, 6, 20), gold, [0, 1.3, 0.06], 'chest', [Math.PI / 2 - 0.5, 0, 0]); // the chain
-      put(C(0.172, 0.172, 0.05), gold, [0, 0.98, 0], 'hips', null, [1.08, 1, 0.86]); // the belt
-      for (const sd of ['L', 'R']) put(C(0.07, 0.075, 0.12), ermine, REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.75).toArray(), 'foreArm' + sd); // ermine cuffs
-      if (o.queen) put(C(0.105, 0.105, 0.035, 18, true), gold, [0, 0.12, -0.01], 'headFrame');
-      else {
-        put(C(0.108, 0.104, 0.06, 18, true), gold, [0, 0.13, -0.008], 'headFrame'); // the crown's band
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          put(new THREE.ConeGeometry(0.018, 0.06, 4), gold, [Math.sin(a) * 0.104, 0.185, Math.cos(a) * 0.104 - 0.008], 'headFrame'); // its points
-          put(S(0.011), k % 2 ? gem : std([0.1, 0.25, 0.7], { roughness: 0.15 }), [Math.sin(a) * 0.11, 0.13, Math.cos(a) * 0.11 - 0.008], 'headFrame'); // jewels
-        }
-        put(S(0.095), std(o.cap ?? [0.55, 0.06, 0.1]), [0, 0.15, -0.008], 'headFrame', null, [1, 0.5, 1]); // its velvet cap
-      }
-    } else if (id === 'jester') {
-      // a jester in motley (the feast's fire show, src/sim/feast.js): doublet and hose halved in two colours
-      // (left one, right the other), a three-pointed cap with a bell on each point, a dagged collar,
-      // pointed shoes with bells
-      const A = std(o.a ?? [0.75, 0.08, 0.08]), Bc = std(o.b ?? [0.95, 0.75, 0.1]);
-      const bell = std([0.95, 0.8, 0.3], { metalness: 0.9, roughness: 0.3 });
-      for (const [sd, x, m] of [['L', 1, A], ['R', -1, Bc]]) {
-        put(C(0.09, 0.088, 0.44, 12), m, [x * 0.085, 1.25, 0.004], 'chest', null, [1, 1, 0.9]); // half the doublet
-        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-        const o2 = sd === 'L' ? Bc : A;
-        put(C(0.09, 0.07, a.y - b.y + 0.06), o2, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // hose, the other colour
-        put(C(0.06, 0.047, b.y - f.y), o2, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd);
-        put(new THREE.ConeGeometry(0.05, 0.34, 8), m, [f.x, f.y - 0.06, f.z + 0.12], 'foot' + sd, [Math.PI / 2, 0, 0]); // a pointed shoe
-        put(S(0.018), bell, [f.x, f.y - 0.04, f.z + 0.29], 'foot' + sd); // its bell
-        put(C(0.07, 0.06, 0.26), m, REST['upperArm' + sd].clone().lerp(REST['foreArm' + sd], 0.5).toArray(), 'upperArm' + sd); // a sleeve
-      }
-      put(C(0.17, 0.2, 0.18, 14, true), A, [0, 0.9, 0], 'hips', null, [1.06, 1, 0.86]); // the doublet's skirt
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        put(new THREE.ConeGeometry(0.035, 0.08, 4), k % 2 ? A : Bc, [Math.sin(a) * 0.13, 1.42, Math.cos(a) * 0.11], 'chest', [Math.PI, 0, 0]); // the dagged collar
-      }
-      put(S(0.106), A, [0, 0.1, -0.01], 'headFrame', null, [1, 0.62, 1.05]); // the cap's crown
-      [[0.85, 0.35, 0], [-0.85, 0.35, 0], [0, 0.55, -0.85]].forEach(([ax, ay, az], k) => {
-        put(new THREE.ConeGeometry(0.045, 0.3, 8), k % 2 ? Bc : A, [ax * 0.16, 0.16 + ay * 0.12, az * 0.16 - 0.01], 'headFrame', [az * 0.9, 0, -ax * 1.1]); // a point, drooping
-        put(S(0.022), bell, [ax * 0.3, 0.12 + ay * 0.1, az * 0.3 - 0.01], 'headFrame'); // its bell
-      });
-    } else if (id === 'rioter') {
-      // a rioter (src/world/life/riot.js): his hood up, a scarf over his face
-      put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
-      put(C(0.105, 0.1, 0.09, 14), std([0.08, 0.08, 0.09]), [0, -0.05, 0.015], 'headFrame'); // the scarf
-    } else if (id === 'legionary' || id === 'phalangite') {
-      // the historic formations (ai/formations.js): a legionary's galea (its bowl, neck guard, cheek pieces and
-      // crest), the lorica's iron bands round his chest and shoulders; a pikeman's bronze helmet and linen cuirass
-      const iron = id === 'legionary' ? metal : std(o.metal ?? [0.72, 0.55, 0.3], { metalness: 0.85, roughness: 0.32 });
-      put(new THREE.SphereGeometry(0.128, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), iron, [0, 0.055, 0], 'headFrame'); // the bowl
-      put(C(0.13, 0.15, 0.06, 18, true), iron, [0, 0.02, -0.06], 'headFrame', [0.5, 0, 0], [1, 1, 0.6]); // the neck guard
-      for (const x of [-1, 1]) put(B(0.012, 0.11, 0.08), iron, [x * 0.115, -0.03, 0.05], 'headFrame', [0, x * 0.25, 0]); // a cheek piece
-      if (id === 'legionary') {
-        put(B(0.025, 0.09, 0.2), std([0.62, 0.08, 0.06]), [0, 0.2, -0.01], 'headFrame'); // the crest
-        for (let k = 0; k < 4; k++) put(C(0.17 - k * 0.004, 0.172 - k * 0.004, 0.05, 18, true), iron, [0, 1.38 - k * 0.07, 0.005], 'chest', null, [1.08, 1, 0.82]); // the lorica's bands
-        for (const x of [-1, 1]) put(S(0.085), iron, [x * 0.2, 1.43, 0], 'upperArm' + (x > 0 ? 'L' : 'R'), null, [1.1, 0.7, 1.15]); // its shoulder plates
-        soft(put(C(0.18, 0.24, 0.26, 16, true), cloth, [0, 0.82, 0], 'hips')); // the tunic's skirt
-      } else {
-        put(C(0.172, 0.175, 0.3, 16, true), std([0.86, 0.82, 0.72]), [0, 1.3, 0.005], 'chest', null, [1.06, 1, 0.84]); // the linothorax
-        soft(put(C(0.18, 0.23, 0.22, 16, true), std([0.86, 0.82, 0.72]), [0, 0.86, 0], 'hips')); // its pteruges
-      }
-      // the drill's props: the shield and the pike, set where the stance holds them (setDrillStance)
-      const props = {};
-      // (the scutum's face painted on its hide: red, the paint's kind of the library)
-      const wood = mat('paint', { color: id === 'legionary' ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
-      const sh = new THREE.Group();
-      if (id === 'legionary') {
-        // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
-        const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
-        sh.add(face);
-        for (const x of [-1, 1]) {
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
-          wing.position.set(x * 0.27, 0, -0.03);
-          wing.rotation.y = x * 0.45;
-          sh.add(wing);
-        }
-        const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
-        boss.rotation.x = Math.PI / 2;
-        boss.position.z = 0.005;
-        sh.add(boss);
-        for (const y of [-0.52, 0.52]) {
-          const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
-          rim.position.set(0, y, -0.005);
-          sh.add(rim);
-        }
-      } else {
-        // the aspis: round, 0.9 m (a pikeman's smaller, 0.65 m, hung from his neck), bronze-faced
-        const face = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 22), iron);
-        face.rotation.x = Math.PI / 2;
-        sh.add(face);
-        // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
-        const pk = new THREE.Group();
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
-        shaft.position.y = 0.9;
-        pk.add(shaft);
-        const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), metal);
-        head.position.y = 3.8;
-        pk.add(head);
-        for (const m of [shaft, head]) m.castShadow = true;
-        this.bones.chest.add(pk);
-        out.push(pk);
-        props.pike = pk;
-      }
-      for (const m of sh.children) m.castShadow = true;
-      this.bones.chest.add(sh);
-      out.push(sh);
-      props.shield = sh;
-      (this.drillProps ??= {})[id] = props;
-      this.drillHold = null;
-    } else if (id === 'horseArcher') {
-      // a horse archer of the steppe: a fur-trimmed cap, the bow case and quiver at his left hip
-      put(new THREE.ConeGeometry(0.12, 0.22, 14), cloth, [0, 0.14, -0.01], 'headFrame'); // the cap
-      put(C(0.125, 0.125, 0.05, 16), std([0.35, 0.27, 0.18], { roughness: 0.95 }), [0, 0.06, -0.01], 'headFrame'); // its fur rim
-      put(B(0.12, 0.5, 0.08), std([0.36, 0.22, 0.12]), [0.2, 0.85, -0.12], 'hips', [0.3, 0, 0.15]); // the quiver
-      for (let k = 0; k < 5; k++) put(C(0.004, 0.004, 0.2, 4), std([0.8, 0.76, 0.66]), [0.19 + (k % 3) * 0.015, 1.18, -0.21 + (k % 2) * 0.012], 'hips', [0.3, 0, 0.15]); // its fletchings
+    } else {
+      // the aspis: round, 0.65 m, hung from his neck, bronze-faced
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 22), bronze);
+      face.rotation.x = Math.PI / 2;
+      sh.add(face);
+      // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
+      const pk = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
+      shaft.position.y = 0.9;
+      pk.add(shaft);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), metal);
+      head.position.y = 3.8;
+      pk.add(head);
+      for (const m of [shaft, head]) m.castShadow = true;
+      this.bones.chest.add(pk);
+      out.push(pk);
+      props.pike = pk;
     }
+    for (const m of sh.children) m.castShadow = true;
+    this.bones.chest.add(sh);
+    out.push(sh);
+    props.shield = sh;
+    (this.drillProps ??= {})[id] = props;
+    this.drillHold = null;
     return out;
   }
   /**
@@ -8907,7 +8555,9 @@ export class OperatorFigure {
     this.kitFlags = flags;
     // what the Agent tab chose beyond the loadout (operator/kitGear.js: armour layers, the cloth over them, a shield,
     // headgear and masks, a second weapon, a scabbard, tools, a wand, accessories, footwear, a crutch)
-    wearKitGear(this, k);
+    // (the kit's objects his outfit names under his own: people/kit/outfits.js withOutfitGear)
+    this.kitOwn = k;
+    wearKitGear(this, withOutfitGear(k, this.outfitDressed?.gear ?? null));
     return flags;
   }
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */

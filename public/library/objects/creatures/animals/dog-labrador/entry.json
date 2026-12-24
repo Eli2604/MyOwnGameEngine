@@ -3540,5 +3540,17 @@
  "savedAt": "2026-12-17T07:09:53.440Z",
  "notes": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (creatures/animals/dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS).",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "coat",
+   "harness",
+   "blanket"
+  ],
+  "bags": [
+   "pack",
+   "pouches"
+  ]
+ }
 }
