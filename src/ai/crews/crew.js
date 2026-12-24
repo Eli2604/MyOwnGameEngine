@@ -63,7 +63,7 @@ export const CREW_ORDERS = mergeOrders({}, [
   { id: 'furl', label: 'Furl a sail: the gang hauls it up to its yard, the topmen lay out and pass the gaskets', priority: 40, claim: { role: ['topman', 'seaman'], n: 13, min: 3, near: 'mast' }, do: ['start', 'haulUp', 'furlAloft', 'belay'], drives: { control: 'sail.set', by: 'share', rate: 1 } },
   { id: 'setAll', label: 'All plain sail, a few at a time', priority: 40, do: ['working'] },
   { id: 'furlAll', label: 'All sail in, a few at a time', priority: 40, do: ['working'] },
-  { id: 'brace', label: 'Brace the yards round, mast by mast', priority: 45, claim: { role: ['seaman', 'topman'], n: 8, min: 2, near: 'braces' }, do: ['start', 'haul', 'belay', 'next'], drives: { control: 'yard.brace', by: 'share', rate: 1 } },
+  { id: 'brace', label: 'Brace the yards round, mast by mast', priority: 45, claim: { role: ['seaman', 'topman'], n: 8, min: 2, near: 'braces' }, do: ['start', 'haul', 'belay', 'next'], drives: { control: 'yard.brace', by: 'share', rate: 1 }, preempt: [{ after: 0, below: 61 }] },
   { id: 'tack', label: 'Tack: the helm over, the yards braced round as she comes through the wind', priority: 45, do: ['turning', 'bracing'] },
   { id: 'wear', label: 'Wear: her stern through the wind, the yards braced round', priority: 45, do: ['turning', 'bracing'] },
   { id: 'letGo', label: 'Let go the anchor: the pawls out, the stopper knocked off', priority: 35, claim: { role: ['seaman'], n: 2, min: 2, near: 'stopper' }, do: ['start', 'pawls', 'running', 'stopper'] },
@@ -2032,6 +2032,27 @@ class QuartersTask extends Task {
       return;
     }
     if (this.state === 'manned' || this.state === 'securing') {
+      // (a man called away from his gun to another task (the braces, the fire party) back to it when that is done)
+      if (this.state === 'manned' && this.lent?.size)
+        for (const [m, at] of this.lent) {
+          if (m.task && m.task !== this) at.away = true;
+          if (!at.away || m.task || m.hurt || m.dead || m.aloft || m.body) continue;
+          this.lent.delete(m);
+          const gc = at.gc;
+          if (at.boy) {
+            // (a powder boy: his guns his again, taken back from the boy who stood in)
+            const mine = at.boy.filter((g) => this.crews.includes(g) && !g.securing);
+            if (!mine.length) continue;
+            for (const o of this.boys) o.crews = o.crews.filter((g) => !mine.includes(g));
+            for (const g of mine) g.noBoy = false;
+            crew.claim(this, [m]);
+            this.boys.push(new PowderBoy(this, m, mine));
+            continue;
+          }
+          if (!this.crews.includes(gc) || gc.securing) continue;
+          crew.claim(this, [m]);
+          gc.manUp(m);
+        }
       for (const gc of this.crews) gc.tick(this.dtNow ?? 1 / 30);
       for (const b of this.boys) b.tick();
       if (this.state === 'securing' && this.crews.every((gc) => gc.state === 'secured')) {
@@ -2043,10 +2064,15 @@ class QuartersTask extends Task {
   }
   /** A man called off (the fire party, after a while): his gun's crew doubles up without him; a powder boy's guns go to another boy. */
   onPreempt(m) {
-    for (const gc of this.crews) if (gc.has(m)) gc.manDown(m);
+    for (const gc of this.crews)
+      if (gc.has(m)) {
+        gc.manDown(m);
+        (this.lent ??= new Map()).set(m, { gc, away: false });
+      }
     const b = this.boys.find((x) => x.m === m);
     if (b) {
       this.boys = this.boys.filter((x) => x !== b);
+      (this.lent ??= new Map()).set(m, { boy: b.crews.slice(), away: false });
       if (this.boys.length) this.boys[0].crews.push(...b.crews);
       else for (const gc of b.crews) gc.noBoy = true;
     }
@@ -2146,6 +2172,25 @@ class GunCrew {
     this.say(`a man down: ${left.length} at the gun`);
     if (this.state === 'secured' || this.state === 'recoil') return;
     for (const x of left) {
+      x.plan = [];
+      x.cur = null;
+    }
+    if (this.state === 'muster') this.muster();
+    else this.begin();
+  }
+  /** A man of hers back (called away, the braces hauled): at his post again, the step in hand begun again with him. */
+  manUp(m) {
+    if (this.hands.includes(m)) return;
+    this.setPosts([...this.hands, m]);
+    this.say(`a man back: ${this.hands.length} at the gun`);
+    if (this.state === 'recoil') return;
+    if (this.state === 'secured') {
+      // (the gun stood, nobody at it: mustered again)
+      this.state = 'muster';
+      this.muster();
+      return;
+    }
+    for (const x of this.hands) {
       x.plan = [];
       x.cur = null;
     }
