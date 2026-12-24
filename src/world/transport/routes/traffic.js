@@ -146,6 +146,8 @@ function planRoute(city, c) {
           // (the shared net uses the layout's node ids; the street edges use them too)
           rn.push([ei, S.edges[ei].a === step.from ? 1 : -1]);
         }
+        // (no turning back along its own street where it could go on: the net knows no lanes, carRoute's rule above)
+        if (ok && rn.length > 1 && rn[1][0] === c.e && S.nodes[n].deg > 1) ok = false;
         if (ok) {
           const last = rn[rn.length - 1];
           if (!(last[0] === D.e && last[1] === D.dir)) rn.push([D.e, D.dir]);
@@ -685,6 +687,7 @@ function arrived(city, c, t) {
   } else if (c.emergency) {
     c.state = 'scene';
     c.v = 0;
+    c.aside = 1; // (at the kerb, as a patrol car at its call: the traffic goes by, not stuck behind it)
     c.wait = t + 900;
     c.log.push('on scene');
     c.onArrive?.(c, t);
@@ -866,6 +869,7 @@ export function dispatch(city, service, p) {
 }
 function goBack(city, c) {
   c.state = 'drive';
+  c.aside = 0;
   c.dest = { ...c.home, slot: null };
   c.onArrive = (car) => removeCar(city, car);
   planRoute(city, c);

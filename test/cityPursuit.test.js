@@ -44,15 +44,26 @@ test('a car theft called in while the thief drives: a patrol car goes after the 
   assert.equal(C.state, 'committed');
   const T = C.car;
   assert.ok(T.thief === r, 'he drives it');
-  // (a long way to go: to the farthest free bay, so that the chase is on the road)
-  let far = null;
+  // (a long way to go, so that the chase is on the road. Since the city's traffic takes the route network's fastest
+  // way (docs/engine/editor-and-tools.md, Route features: the network drives the city's traffic, traffic.js planRoute)
+  // the avenues bring him to the farthest bay of this small town before the patrol car closes: so he drives by the
+  // far corners first, each the farthest from the last, and only then to the farthest bay)
+  const corners = [];
   for (const [x, z] of [[-140, -140], [140, 140], [-140, 140], [140, -140]]) {
     const q = freeSlot(city.S, city.S.O[0] + x + 150, city.S.O[2] + z + 150, 80);
-    if (q && (!far || Math.hypot(q.x - T.x, q.z - T.z) > Math.hypot(far.x - T.x, far.z - T.z))) far = q;
+    if (q) corners.push(q);
   }
-  if (far) {
+  const farthest = (p, qs) => qs.reduce((b, q) => (!b || Math.hypot(q.x - p.x, q.z - p.z) > Math.hypot(b.x - p.x, b.z - p.z) ? q : b), null);
+  const legs = [];
+  for (let p = T, k = 0; k < 3 && corners.length; k++) legs.push((p = farthest(p, corners.filter((q) => !legs.includes(q)))));
+  if (legs.length) {
     if (T.dest?.slot) T.dest.slot.car = null;
-    driveCar(city, T, far, { onArrive: () => ((T.thief = null), (r.drivingCar = null)) });
+    const leg = (k) => {
+      const q = legs[k];
+      if (k === legs.length - 1) driveCar(city, T, q, { onArrive: () => ((T.thief = null), (r.drivingCar = null)) });
+      else driveCar(city, T, { e: q.e, dir: q.dir, s: q.s }, { onArrive: () => leg(k + 1) });
+    };
+    leg(0);
   }
   // called in at once (a passer-by saw it)
   policeCall(city, { crime: 'carTheft', at: C.at, record: C });

@@ -16,20 +16,37 @@ import { terminalRun } from './fixtures/makeAgentPresetsMoved.mjs';
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/agentPresetsMoved.json', import.meta.url), 'utf8'));
 
+// WP-KITS (FEAT-274, docs/engine/people/clothes-and-kit.md "No kits: the kitted people are agents") changed the presets
+// on purpose after the move: the five kitted agents rebuilt from scratch and the kits' people added as agents (WP-KITS 1:
+// eleven; WP-KITS 3: the baked guard, pirate and jet pilot). The move is still checked on every other preset.
+const KITS_REBUILT = ['Crusader', 'Viking', 'Two-sword samurai', 'Riot officer', 'Miner'];
+const KITS_NEW = ['Halberdier', 'Flemish militiaman', 'Crossbowman', 'Wizard', 'Veteran', 'Carnival reveller', 'Shaman', 'Raider',
+  'Standard-bearer', 'Climber', 'Ninja', 'Guard', 'Pirate', 'Jet pilot'];
+const notNew = (name) => !KITS_NEW.includes(name);
+
 test('the agents’ presets read from their files are the code’s, in its order; the Agent tab’s templates the same', () => {
-  assert.deepEqual(AGENT_PRESETS.map((a) => a.name), FIX.names);
-  assert.deepEqual(AGENT_PRESETS.map((a) => normalizeAgent(a)), FIX.normalized);
+  const names = AGENT_PRESETS.map((a) => a.name);
+  assert.deepEqual(names.filter(notNew), FIX.names);
+  assert.deepEqual(names.filter((n) => !notNew(n)), KITS_NEW, 'WP-KITS’s agents, in their order');
+  const now = new Map(AGENT_PRESETS.map((a) => [a.name, normalizeAgent(a)]));
+  for (const want of FIX.normalized) {
+    if (KITS_REBUILT.includes(want.name)) assert.equal(now.get(want.name).kind, want.kind, want.name);
+    else assert.deepEqual(now.get(want.name), want, want.name);
+  }
   // (a file's agent is already sound: normalized again it is itself)
   for (const a of AGENT_PRESETS) assert.deepEqual(normalizeAgent(a), a, a.name);
-  for (const [k, want] of Object.entries(FIX.templates)) assert.deepEqual(templatesFor([], k), want, k);
+  for (const [k, want] of Object.entries(FIX.templates)) {
+    assert.deepEqual(templatesFor([], k).filter(([key]) => notNew(key.slice(2))), want, k);
+  }
   const mem = new Map();
   const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
-  assert.deepEqual(ensureLibrary(storage), FIX.normalized, 'the library seeded with them');
+  assert.deepEqual(ensureLibrary(storage), AGENT_PRESETS.map((a) => normalizeAgent(a)), 'the library seeded with them');
 });
 
 test('the agents’ index marks the presets; the rescue team’s people are not', () => {
   const idx = JSON.parse(fs.readFileSync(new URL('../public/examples/agents/index.json', import.meta.url), 'utf8'));
-  assert.deepEqual(idx.items.filter((it) => it.preset).map((it) => it.title), FIX.names);
+  assert.deepEqual(idx.items.filter((it) => it.preset).map((it) => it.title), AGENT_PRESETS.map((a) => a.name));
+  assert.deepEqual(idx.items.filter((it) => it.preset && notNew(it.title)).map((it) => it.title), FIX.names);
   assert.ok(idx.items.filter((it) => !it.preset).every((it) => it.category === 'The rescue team'));
 });
 
