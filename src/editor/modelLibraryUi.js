@@ -14,7 +14,7 @@
  *                   breaks, conducts); its weight, name and tags. Saved into the library.
  *
  * Pictures are rendered by the editor's one stage (render/stage.js: its studio's light, the world's
- * exposure and grade), queued one a frame, at 128 px, and kept with the entry (editor/modelStore.js:
+ * exposure and grade), queued one a frame, the whole object framed (editor/objectThumb.js), and kept with the entry (editor/modelStore.js:
  * IndexedDB). The object editor's preview is a view of the same stage.
  */
 import * as THREE from 'three';
@@ -31,6 +31,7 @@ import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTR
 import { importedParams } from '../models/imported.js';
 import { el } from '../ui/dom.js';
 import { editorStage } from '../render/stage.js';
+import { thumbOptions } from './objectThumb.js';
 import { fail, askConfirm } from '../ui/dialogs.js';
 
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
@@ -40,11 +41,13 @@ const matColor = (m) => new THREE.Color(...(MATERIALS[MAT[m]]?.color ?? [0.6, 0.
 /* ---------------- pictures ---------------- */
 
 /**
- * An object's picture (a promise of a data URL), 128 px, from a three-quarter view, on the panels'
- * grey: the editor's stage's (render/stage.js thumb), queued one a frame, lit as the world is.
+ * An object's picture (a promise of a data URL), from a three-quarter view, on the panels' grey, the
+ * whole object framed (FEAT-270: editor/objectThumb.js, the library's pictures' numbers; size: a square
+ * of that many pixels, else theirs): the editor's stage's (render/stage.js thumb), queued one a frame,
+ * lit as the world is. Saved with an object, it is the picture beside its files (scripts/devObjects.mjs).
  */
-export function renderThumb(object, size = 128) {
-  return editorStage().thumb(object, { size });
+export function renderThumb(object, size = null) {
+  return editorStage().thumb(object, thumbOptions({ size }));
 }
 
 /**

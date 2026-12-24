@@ -18,9 +18,9 @@ puts one in the world: click where it goes, as with the palette. An imported mod
 an `.obj` with its `.mtl` (and textures); an `.fbx`, `.stl` or `.ply` (a PLY of points only is a point cloud: 📦
 Objects meshes it), picked or dropped together. They are read with three.js's loaders (`models/meshTools.js`
 `parseModel`: the files the model names are found among those given) and the original files kept in the browser's
-IndexedDB (`editor/modelStore.js`; localStorage is too small). A picture (128 px) is rendered by the editor's one
+IndexedDB (`editor/modelStore.js`; localStorage is too small). A picture (256 × 192, the whole model framed: `editor/objectThumb.js`) is rendered by the editor's one
 stage (`render/stage.js`: its studio light, the world's exposure and grade), queued one a frame, and kept with the
-entry. A model taller than 30 m is taken to be in centimetres. A rigged `.glb` written by this engine is read back
+entry ([the library objects' pictures](projects-and-files.md#the-library-objects-pictures)). A model taller than 30 m is taken to be in centimetres. A rigged `.glb` written by this engine is read back
 with its rig ([objects-rigging.md](objects-rigging.md#the-rigged-glb-export-and-import)).
 
 **Export library** writes the whole library as one JSON file (`fireSim.modelLibrary`, version 1): the entries with
