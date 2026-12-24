@@ -16,6 +16,12 @@ The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File s
   car, a jet, a boat, the helicopter…), every dog breed, species and stand-in vehicle, and the rigged objects of
   📦 Objects (editor/libraryFileMenu.js `rigOthers`, `openRig`).
 - **Export**, **Import**.
+- **File · Rig file** (FEAT-314, rig/rigFileMenu.js `rigFileActions`): the rig file of what is on the stage, as the
+  other editors keep their files here: **📂 Load <name>.rig.json** (its animations, events, zones, joints and numbers
+  into the item), **💾 Save** (the changes made in the workbench into the file, kept in this browser and played from the
+  next load), **Export…** (the same, downloaded), **Import rig file…** (a .rig.json of your own in its place, kept in
+  this browser, its rig loaded; an item without a file takes its rig) and, once you have a copy, **↺ The built-in**.
+  The workbench's Animations only names the file.
 
 **⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
 once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. The presets
@@ -305,8 +311,9 @@ name and health). Its tab row is the Rig's only one: its sections grouped by wha
 rig/rigWorkbench.js `rigNav`, the groups, layouts and texts in src/files/rules/rigLayout.json):
 
 **The item** (Agent · Skills · Tuning · Layout) · **Skeleton & IK** (Skeleton & IK · Body) · **Animations & events**
-(Animations · Events) · **Hits & forces** (Hit zones · Hit it · Munitions) · **Physics** (Physics & environment) ·
-**View** · **Wears & looks** (Gear & loadout · Looks: references to where they are made)
+(Animations · Events) · **Hit zones & munitions** (Hit zones · Munitions) · **Test physics** (FEAT-315: a hit, a push, a
+splat, going limp, a force clip, tried on the stage) · **Environment** (where it is: gravity, buoyancy, wind, drag, the
+weather) · **View** · **Wears & looks** (Gear & loadout · Looks: references to where they are made)
 
 One layout per kind of item (`rigLayoutOf`: a person, an animal, a creature, a vehicle, a machine or object, a plant)
 shows only what applies: a person and an animal have no Layout or Munitions, a creature no Layout, a plant no
@@ -315,7 +322,7 @@ skeleton or hits; a kind not listed is a machine. The same order for every kind.
 `rowBoat`, the parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person. A
 kind's own controls sit under the shared sections (stage.js `ownPaneFor`): speed, flight, crew and the parts' clips
 under Animations; the table's sliders under Hit zones; the weapon, damage on click, revive or repair, the last hit and
-the parts' damage under Hit it. They return to their pane when another section or kind comes. The acts stay in the
+the parts' damage under Test physics. They return to their pane when another section or kind comes. The acts stay in the
 outliner's Acts list, the same for every kind. A section opened by the stage itself (🌳 Skills…) opens in the workbench
 (`sectionOfAgentPane`; `agentPaneOf` maps the other way).
 
@@ -335,16 +342,41 @@ Animations list and play on its pieces (rig/jointPieces.js `jointPoser`); 'At re
 
 ### Animations
 
-The item's animations (＋, name, target, clip, ✕; ▶ and the transport: play, stop, scrub, speed, loop), its acts
-(played on the stage) and its rig file (📂 Load from the file, 💾 Save the rig file). Then:
+The item's **Clips** (name, target, clip, ✕; ▶ and the transport: play, stop, scrub, speed, loop), its acts (played on
+the stage) and the name of its rig file (loaded, saved, exported and imported in the 🦴 Rig ▾ picker's File section,
+FEAT-314). Then:
 
-- **🎥 Record from motion capture**: a video or GIF of a person (whole body in view), its name, the pose model (lite,
-  full, heavy), mirror, ⏺ Record. Tracked by MediaPipe (rig/videoMocapRun.js), retargeted onto his skeleton
-  (rig/videoMocap.js), made his clip (stage.js `createFromVideo`, as + New animation › From a video does). Only for a
-  person's skeleton; the others say why (`mocapWhyNot`).
+- **＋ New clip** (FEAT-314): its form: start from **Blank**, **A copy of one of its clips**, or **🎥 Recorded from
+  motion capture**: a video or GIF of a person (whole body in view), its name, the pose model (lite, full, heavy),
+  mirror, ⏺ Record. Tracked by MediaPipe (rig/videoMocapRun.js), retargeted onto his skeleton (rig/videoMocap.js), made
+  his clip (stage.js `createFromVideo`, as + New animation › From a video does) and put in its clips. Only for a
+  person's skeleton; the others have the option greyed and say why (`mocapWhyNot`). (Before, recording was a row of
+  its own under the clips.)
+- **Objects with it** (FEAT-316): other 📦 library objects on the bench, animated with it in its clips: a man and a
+  crate he picks up. See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
+- **👣 Footprints** (FEAT-314): the traces it leaves as its clips play (View › Ground's bed of soil, below), switched on
+  here and in the top bar's View › Show › 👣 Footprints; where it cannot (in the air, on the sea) it says why.
 - **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
   its saved clips listed and opened on the timeline (`api.open`). A person's: ✏️ Edit the clip (at the frame shown) and
   his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+
+### Objects with it: a man picking up a crate
+
+FEAT-316, rig/benchProps.js (pure), rig/benchPropsStage.js (the stage), the rules in src/files/rules/rigLayout.json
+`benchProps`. Under the clips: a 📦 library object picked and **＋ Add object** puts it on the bench beside the item
+(at most six; in front of him by default), its **grip points** on its two sides at 60 % of its height (by its shape's
+box). Each object's row: where it is (x, y, z in m, turned about up), **◆ Key** (its transform keyed in the clip at the
+transport's time: as typed, or as it is drawn now), the carrier (**hands**: between both hands; one hand, the chest, the
+hips), **✊ Grab** (from this time it is attached to the carrier where it is then and follows it) and **✋ Release**
+(let go: it stays where it was, or goes on to its keys after). Its keys and events are listed under it (click: the
+transport to there; ⇧-click: removed).
+
+On the stage the objects are drawn in the item's frame and posed at the transport's time each frame (`propPose`); while
+held, and from 0.3 s before the grab to 0.3 s after the release, his hands are put on its grip points over the clip
+(`gripTargets`, objects/carry.js `armTo`). A grab made at a time the clip has not yet passed while playing uses his
+hands as they are now; played once through, scrubbing reads them back. Saved with the rig and in its rig file
+(`benchProps`, `propTracks`: { clip: { object: { keys, events } } }). Test: test/rigBenchProps.test.js (a pick-up clip:
+the crate on the floor, then on his hands between grab and release, then left where he put it down).
 
 ### Events
 
@@ -373,7 +405,14 @@ Switches, any mix, for every kind: the **object** (its meshes; off draws only th
 the dragon's spine; a kind without bones its parts' tree), its **hit zones** (the kind's own drawing and the added
 zones), its **IK handles**, its **physics parts** (each part's box; a ragdoll's bodies and joints: rig/ragdollView.js),
 and, off by default, **Forces**, **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint))
-and **Ground**.
+and **👣 Ground traces (footprints)**.
+
+**Zones (hit areas)** and the top bar's **View › Show › Hit areas** are one switch, the item's (FEAT-317): on, the
+figure's own zones are drawn over him (operator/rig.js `figureZoneMeshes`: a see-through capsule per zone on its bone;
+a dog's or an animal's balls on its bones: rig/creatureHitZones.js) and the zones its own drawing does not know (a
+tank's, a rigged object's, a zone the user added) as one see-through mesh per zone in its frame (rig/zoneOverlay.js).
+Before, the menu's flag was put back off each time the workbench's view was applied again (an overlay switched, the
+item synced), and Overlays › Boxes off hid them as well, so the soldier's never showed (test/rigHitAreas.test.js).
 
 **Ground** (FEAT-246, rig/groundView.js): a bed of soil under what is on the stage, its traces drawn live as its clips
 play: **Ground** picks the soil (snow, dust, mud, sand, grass, wet ground) and its depth (the snow's height, the mud's
@@ -389,7 +428,7 @@ space, a fish, a whale, a boat (contact.json `noGround`), and hidden while a fly
 leaves its prints). The soil and depth are kept with the item.
 
 **View › Overlays** (FEAT-255, the top bar's View menu, rig/viewToggles.js): what is drawn over the figure switched off
-so he can be seen: **Boxes** (the physics parts and hit zones above, the figures' hit areas), **IK handles** (the IK
+so he can be seen: **Boxes** (the physics parts above; the hit areas are their own switch), **IK handles** (the IK
 targets, the clip editors' hand and foot balls: not picked while hidden), **Bones** (the skeleton's lines), **Ghosts**
 (the clip as made over him, the onion skins) and **Motion paths**. An overlay off is off whatever the item's own View
 says; on, the item's choice stands. All on until the user switches one off; the choice is kept for him (localStorage
@@ -404,14 +443,28 @@ stage's camera, Follow on or not, till it is all but still again (rig/flyerEnv.j
 it back. **↺ Reset** or a revive brings it home: its drift is undone (sim/flightEnv.js `bringHome`, `jumpedHome`) and
 the camera glides back with it.
 
-### Hit it
+<a id="hit-it"></a>
+
+### Test physics
+
+FEAT-315: one pane for trying physics on the item, apart from the [Environment](#environment) (rig/testPhysics.js; the
+tools and numbers in src/files/rules/rigLayout.json `testPhysics`). Pick a tool: **💥 Hit**, **➡ Push**, **💦 Splat**,
+**🫠 Go limp** or **🧲 Force clip**; then on the stage point at the item: the hit zone under the cursor is lit (a
+see-through mesh of its size at its place: rig/rigBench.js `setHover`). **Click** to use the tool there; **drag** from
+it to aim: an arrow comes into the point along the drag (in the view plane) and its length is how hard (a full
+220 px drag is full strength; `gesture`, `dragDirection`, `testAction`). A hit pushes along the arrow, 0.5× to 2× the
+weapon's blow; a push is up to 6 m/s; a splat is thrown from the side the drag comes from, more the longer it is; going
+limp falls from the pose and the drag pushes it as it falls. The camera does not orbit while aiming; a drag off the
+item still orbits. Hit's weapon, the splat's what (fluid, preset), the force clip's choice and the ragdoll show with
+their tool. **▸ Advanced** has the old fields as numbers: each zone's 💥, the splat's how much and how wide and Throw,
+a push along +x or down, the tow, the force clips and the ragdoll.
 
 A weapon or force (fist, knife, rifle bullet, tank shell, fire, water), then a click on the item (the zone nearest the
 ray: stage.js `benchPick`) or a zone's 💥. The kind's own hit runs (the soldier's damage and fall, the dragon's wound
 and blood, a vehicle part's damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays
 where the zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken off and
 falling, a stagger, death); the blow pushes it; the readout gives what was hit, the damage, the hit points before and
-after and what followed. **↺ Reset hits and splats** (FEAT-273; the one reset of Hit it): the item as it started: its
+after and what followed. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
 zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
 and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
 a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
@@ -420,7 +473,7 @@ off. (Before, the Splat's own "Reset to clean" only washed the splats and left t
 - **Splat** (on the human): a fluid (water, rain, puddle, mud, sand, blood, oil, fuel, wine, paint) or a throw as it is
   done (wineInFace, mudFall, bloodSpatter, bucket, sandKick, puddleStep), how much, how wide, the paint's colour; Throw,
   or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60 (washed off by
-  Hit it's ↺ Reset hits and splats); a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
+  Test physics' ↺ Reset hits and splats); a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
   (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
   assistant's `splat` tool does the same (stage.js `__rigSplat`).
   **On a creature stand-in** (FEAT-243: a dog, an animal, a hoofed beast, a bird, an ape, a monkey): the throw goes
@@ -436,11 +489,13 @@ off. (Before, the Splat's own "Reset to clean" only washed the splats and left t
 Bones (name, parent, hinge or slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js), the **Weights** block
 and **Level of detail**: all saved into the rig file; see [Rig files › skeleton, weights](rig-files.md#skeleton-ik-and-weights).
 
-### Physics & environment
+<a id="physics--environment"></a>
+
+### Environment
 
 Where it is (land, sea, air, space, custom), gravity, buoyancy (on the sea the water's density, in the air its lift ×
-its weight), wind, drag, the weather, and custom forces (a steady force, a push, a push down, a tow line; a hit pushes
-too). rig/rigBench.js moves the item's root (in a group of its own, its animation going on inside):
+its weight), wind, drag, the weather and a steady force (FEAT-315: the push, the tow, a hit and going limp are tried in
+[Test physics](#test-physics)). rig/rigBench.js moves the item's root (in a group of its own, its animation going on inside):
 
 - on the sea a hull of its size and mass floats by Archimedes (sim/buoyancy.js `makeBody`, `stepBody`, the weather's
   waves); the motor boat and the rowing boat float so on the stage's sea (rig/vehicles.js `boat`), the wind on their
@@ -497,7 +552,7 @@ the world lays over them (aim, IK to a ledge).
 
 | Path | What |
 |------|------|
-| src/editor/editor.js (`rigMenu`), src/editor/libraryFileMenu.js | the 🦴 Rig picker |
+| src/editor/editor.js (`rigMenu`), src/editor/libraryFileMenu.js, src/rig/rigFileMenu.js | the 🦴 Rig picker; its File · Rig file |
 | src/ai/agents.js | the agent library, kinds, presets, companions |
 | src/rig/stage.js | the Rig's stage: `applyAgent`, `benchItem`, `ownPaneFor`, `viewFit`, `benchPick`, `createFromVideo`, the .glb export |
 | src/rig/agentPanel.js | the agent's own sections (`sectionsFor`), New agent, squad designer |
@@ -512,7 +567,10 @@ the world lays over them (aim, IK to a ledge).
 | src/rig/creatureHitZones.js, src/models/creatureZones.js, src/models/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
 | src/rig/rigWorkbench.js, src/rig/rigWorkbenchPanel.js, src/rig/rigBench.js, src/rig/benchOverlays.js, src/rig/ragdollView.js | the workbench |
 | src/rig/videoMocap.js, src/rig/videoMocapRun.js | motion capture from video |
-| src/rig/flyerEnv.js, src/sim/flightEnv.js, src/sim/buoyancy.js | Physics & environment |
+| src/rig/flyerEnv.js, src/sim/flightEnv.js, src/sim/buoyancy.js | Environment |
+| src/rig/testPhysics.js | Test physics: the tools, a gesture on the stage as a zone, a direction and a strength |
+| src/rig/zoneOverlay.js | the hit areas drawn, one mesh per zone |
+| src/rig/benchProps.js, src/rig/benchPropsStage.js | objects with it on the bench, keyed, grabbed and released |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
 | src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
 | src/operator/figureGlb.js | ⤓ .glb |
@@ -524,6 +582,8 @@ the world lays over them (aim, IK to a ledge).
 - Undo: the Rig's panels have no undo of their own, except the clip edits (rig/clipHistory.js: see the
   [animation editor](animation-editor.md)), the sculpt mode (by stroke) and the Layout section (one step per change).
 - Motion capture is for a person's skeleton only.
+- Objects with it (FEAT-316) play on the Rig's stage only: not yet in the world; they are moved by numbers and
+  ◆ Key (no gizmo), their grip points are their sides.
 - The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
 - Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
   into public/examples/rigs/.

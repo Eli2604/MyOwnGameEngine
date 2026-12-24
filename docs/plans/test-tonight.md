@@ -568,3 +568,38 @@ ninja, projects, heldGrips, heldClear, figureOnePiece, srcLayout, rigTuningMoved
 - `?scenario=winterMorning` (FEAT-299): the driver walks to the car and gets in without spinning round at the door; he
   turns towards the door as he walks; getting out he turns back to the door and closes it.
 
+## The Rig from the user's check: hit areas, files, footprints, test physics, objects with it (WP-RIG2, FEAT-317, 314, 315, 316)
+
+Tests (node, all pass): rigHitAreas (4), rigFileMenu (4), rigTestPhysics (4), rigBenchProps (5), rigOverlays,
+rigWorkbench, rigLooksMoved, rigResetAfterHits, rigOverlay, rigWorkbenchItems, rigForces, rigFiles, rigTuning,
+creatureZones, rigLayout, srcLayout, rigTuningMoved, assistantMcpLoad.
+
+1. **Hit areas (FEAT-317)**: `?mode=rig`, the soldier. The top bar's **View › Show › Hit areas**: his zones drawn over
+   him (red head, yellow torso and pelvis, blue arms, green legs, see-through). Switch **View › Overlays › Boxes** off
+   and on: the hit areas stay. The workbench's **View › Zones (hit areas)** is the same switch (ticked with the menu).
+   Then a dog (🦴 Rig ▾ › Open… › a dog): its balls on its head, neck, heart, belly, haunch, legs. The tank: its armour
+   and tracks boxes. Off again: all gone.
+2. **The rig file in the picker (FEAT-314)**: the dragon. **🦴 Rig ▾**: under File · Agents a **File · Rig file**
+   section: 📂 Load dragon.rig.json, 💾 Save dragon.rig.json, Export dragon.rig.json…, Import rig file…. Export: a
+   download. Import the downloaded file back: "Imported …". Then **↺ The built-in dragon.rig.json** appears; press it.
+   The workbench's Animations no longer has the Load/Save buttons (it names the file and points to 🦴 Rig ▾ › File).
+3. **New clip (FEAT-314)**: Animations › **＋ New clip**: the form (Blank / A copy of one of its clips / 🎥 Recorded from
+   motion capture). Blank "Lift": in the list. On the soldier choose 🎥, a short video of a person, ⏺ Record: the clip
+   made and listed. On the dragon the 🎥 option is greyed and the reason shown. No separate "Record from motion
+   capture" row any more.
+4. **Footprints (FEAT-314)**: Animations › **👣 Footprints** ticked (or View › Show › 👣 Footprints): a bed of soil
+   under him; ▶ his walk: prints. The dragon in flight, a boat: "not here (…)".
+5. **Test physics (FEAT-315)**: the tabs read … Animations & events · **Hit zones & munitions** · **Test physics** ·
+   **Environment** · View …. Open Test physics on the soldier: the tools 💥 Hit · ➡ Push · 💦 Splat · 🫠 Go limp ·
+   🧲 Force clip. Move the mouse over him: the zone under the cursor lights up (a see-through box). Click his head:
+   hit there. Press on his chest and drag to the right: a yellow arrow grows into the chest; let go: hit, he is pushed
+   to the right, harder the longer the drag. The camera does not turn while aiming; a drag beside him still turns it.
+   ➡ Push: a drag shoves him that way. 💦 Splat: the fluid picker shows; a click throws at the point clicked, a drag
+   from the side it comes from (more the longer). 🫠 Go limp: a click drops him. **▸ Advanced**: each zone's 💥, the
+   splat's numbers, Push +x / down, Tow, the force clips, the ragdoll. **↺ Reset hits and splats** still resets all.
+   **Environment**: only where it is (gravity, buoyancy, wind, drag, weather, a steady force), no push or ragdoll.
+6. **Objects with it (FEAT-316)**: the soldier, Animations: ＋ New clip "Lift" (blank, 3 s). Under **Objects with it**
+   pick *Wooden crate*, **＋ Add object**: a crate in front of him. With the transport at 0 s: ◆ Key. Scrub to 1 s:
+   ✊ Grab (hands): his hands go to the crate's sides. Scrub to 2.5 s: ✋ Release. ▶ the clip (a pick-up of his own
+   keyed in ✏️ Edit, or any clip that lifts his hands): between 1 and 2.5 s the crate rides with his hands, after it
+   stays where he let go. 🦴 Rig ▾ › 💾 Save human.rig.json, reload the page: the crate and its keys are back.
