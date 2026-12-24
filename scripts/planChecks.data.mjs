@@ -1438,4 +1438,18 @@ export const CHECKS = {
       steps: ['The bench\'s house-windows shot at tier=high and ultra: each window a sill under it standing out of the wall, a pale frame round it, a lintel over it on the brick; the roof\'s edge a fascia board.', 'Behind the glass a room (walls, floor, ceiling, a darker doorway at the back) that moves with the view as a real room would; walking up to a window the fake room fades out and the real one shows within ~6 m.', 'At night (time 23:00): a lamp lit in some of the rooms. Medium and low: the sills, frames and fascia, no rooms. Lowest: neither.', 'The city-street shot: the city buildings\' windows with sills and frames (and rooms on high), nothing floating off a wall.'],
       answer: 'Do the windows and eaves read as built (sills, frames, lintels, fascia), the rooms behind the glass convincing, nothing floating or misplaced?', state: 'waiting' },
   ],
+  'FEAT-7': [
+    { wp: 'WP-ASSISTRIG', title: 'Rig this', link: '/?mode=objects',
+      steps: ['📦 Objects: open a person-shaped object (one made from a photo, or a figure from the library) and the Assistant pane (Ollama running, a model that can use tools).', 'Ask "rig this". The answer names a person (or a four-legged animal for a horse-shaped one), its bones and its check (all bones inside it, weights summing to 1), and the Rig opens on it.', 'In the Rig play a walk: the mesh follows its bones, nothing torn or left behind.'],
+      answer: 'Was the right template fitted, and does it move with the Rig\'s clips?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'A wave keyed from a sentence', link: '/?mode=rig',
+      steps: ['The Rig, a person; the Assistant pane: "make a clip Wave of 2 s and wave the right hand twice over it" (apply the previews).', 'Play the clip Wave: the right arm up, the hand waving twice; nothing bent past what a person can.', 'Ask for an impossible key ("turn his head 150° to the left at 1 s"): the answer says it was clamped to its limit.'],
+      answer: 'Does the wave look like a wave, and are the impossible turns clamped?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'The camera moved by the assistant', link: '/?scenario=reef',
+      steps: ['Edit world; the Assistant pane: "orbit the camera 90° round what it looks at over 3 seconds", then "dolly in 5 m", then select an object and "frame it".', 'Each move goes smoothly (the orbit swings round, the dolly goes straight in, the frame shows the object whole); a new move started during one takes over.'],
+      answer: 'Do the moves go where asked, smoothly?', state: 'waiting' },
+    { wp: 'WP-ASSISTRIG', title: 'The reply as it comes, and Stop', link: '/?mode=edit',
+      steps: ['The Assistant pane: ask something with a long answer ("describe the scene in detail").', 'The words appear as the model writes them, in one bubble.', 'Ask again and press ■ Stop half-way: the words so far stay, "Stopped." under them, the model stops at once.'],
+      answer: 'Does the reply stream in, and does Stop stop it at once keeping what came?', state: 'waiting' },
+  ],
 };

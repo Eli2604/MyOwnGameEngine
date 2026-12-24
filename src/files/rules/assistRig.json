@@ -1,0 +1,37 @@
+{
+  "_": "The assistant's rigging, clip keys and camera moves (FEAT-7, WP-ASSISTRIG): src/objects/rigTemplate.js, src/rig/clipKeys.js, src/editor/cameraMove.js.",
+  "template": {
+    "_": "rigModel's template when none is asked: a person when the mesh stands at least humanTall times as high as its longest side across (a horse is long, a man is tall); a fitted bone counts as inside the mesh when within its bounds grown by insideMargin of its size; weights are checked to sum to 1 within weightTolerance.",
+    "humanTall": 1.4,
+    "insideMargin": 0.05,
+    "weightTolerance": 0.001
+  },
+  "limits": {
+    "_": "keyClip's joint limits: a key's turn over the base pose, degrees [min, max] about x, y, z (ai/customAnims.js clips), the same both sides (a mirrored pose flips y and z). Wide where a joint bends one way only (an elbow, a knee: the sign of its bend is the figure's), tight where it cannot go at all (a knee sideways). A key past them is clamped and the call says so. A simpler gate than operator/jointLimits.js (the ragdoll's cones and hinges on quaternions).",
+    "hips": [[-60, 60], [-90, 90], [-45, 45]],
+    "spine": [[-45, 60], [-45, 45], [-35, 35]],
+    "chest": [[-35, 45], [-40, 40], [-30, 30]],
+    "neck": [[-45, 60], [-70, 70], [-40, 40]],
+    "head": [[-45, 45], [-70, 70], [-35, 35]],
+    "upperArmR": [[-180, 90], [-100, 100], [-180, 180]],
+    "upperArmL": [[-180, 90], [-100, 100], [-180, 180]],
+    "foreArmR": [[-160, 160], [-100, 100], [-160, 160]],
+    "foreArmL": [[-160, 160], [-100, 100], [-160, 160]],
+    "handR": [[-80, 80], [-80, 80], [-45, 45]],
+    "handL": [[-80, 80], [-80, 80], [-45, 45]],
+    "thighR": [[-120, 60], [-45, 45], [-45, 45]],
+    "thighL": [[-120, 60], [-45, 45], [-45, 45]],
+    "shinR": [[-160, 160], [-15, 15], [-15, 15]],
+    "shinL": [[-160, 160], [-15, 15], [-15, 15]],
+    "footR": [[-45, 30], [-20, 20], [-20, 20]],
+    "footL": [[-45, 30], [-20, 20], [-20, 20]]
+  },
+  "camera": {
+    "_": "moveCamera: the seconds a move takes when none is given (0: at once), the longest it may take, the frames a second it is stepped at when no browser frame clock is there, the nearest a dolly or an orbit comes to its target (m), the steepest it looks up or down (degrees).",
+    "seconds": 0,
+    "maxSeconds": 30,
+    "stepHz": 60,
+    "minDistance": 0.3,
+    "maxPitchDeg": 89
+  }
+}
