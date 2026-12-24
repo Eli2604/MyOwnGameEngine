@@ -1,3 +1,4 @@
+import CLOCK from '../../files/rules/clock.json' with { type: 'json' };
 import { LIVE as QUALITY } from '../../render/quality.js';
 import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
@@ -1638,9 +1639,16 @@ export function stepCity(sim, dt) {
     t += (wt - t) * 0.05;
   }
   dtc = t - city.t;
-  city.t = t;
   city.rate = rate;
-  advanceCity(city, sim, dt, dtc);
+  // (a fast clock (the time pane's 600×, FEAT-301): its life in sub-steps of at most subStep clock seconds, at most
+  // subMax of them, so its cars and people do not jump through the crossings; files/rules/clock.json `city`)
+  const S = CLOCK.city;
+  const n = Math.max(1, Math.min(S.subMax, Math.ceil(dtc / S.subStep)));
+  for (let k = 0; k < n; k++) {
+    city.t += dtc / n;
+    advanceCity(city, sim, dt / n, dtc / n);
+  }
+  city.t = t;
 }
 
 /**

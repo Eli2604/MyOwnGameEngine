@@ -126,7 +126,9 @@ next vehicle going their way while it has room and leave it at theirs.
   before. The leg's length (and so its scheduled run) is the way's.
 - **In Play**: `models/voxelizer.js` gives a world whose scene has lines its `world.transit` (its routes in the world's
   frame: `models/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
-  at most ten minutes a step, begun again when the clock is set back, or when the routing pane's preview was showing);
+  at most ten minutes a step, begun again when the clock is set back or jumps on more than half an hour (the time pane,
+  below), or when the routing pane's preview was showing; begun **warm**: `warmService` makes it two hours before the
+  clock and runs it up to it, so what is under way stands on its route where the timetable has it; clock.json `service`);
   `render/transit.js` draws each vehicle on the ground, on the sea or at an air route's height, from the library where
   its kind has an object (`TRANSIT_LOOKS`; a ferry line the voyages' boats run is theirs, below): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
   `render/carBodies.js`, instanced, its paint the line's colour, scaled to the kind's size); a train or a metro is the
@@ -165,6 +167,27 @@ next vehicle going their way while it has room and leave it at theirs.
   every, first, last }` (`busTimetableOf`; `true` as before: no timetable); **the Port city's buses run hourly**, 06:00 to
   23:00 from each bus's first stop (public/examples/scenes/portCity: `zones.city.city.buses`, `zones.city2.city.buses`).
   A resident's choice of the bus counts the wait for its next departure (`busEta(c, st, t)`, `nextBusAt`).
+
+## The time pane (FEAT-301)
+
+In Play and Edit world: **K** (not while walking: the walk's own K), the **⏱ button** at the foot of the view (it shows
+the clock; a laptop's F-keys want Fn), or the Play panel's *⏱ Time pane* (src/ui/timePane.js; its numbers
+src/files/rules/clock.json). It shows the scene's clock (the sky's, sim/sky.js: date, time of day, its speed) and:
+
+- **Speed**: ⏸, 1×, 10×, 60×, 600× real time (`speeds`). The simulation keeps its own rate (Play's time scale); the
+  sky's `timeSpeed` is set to the speed over it (sim/clockControl.js `setClockSpeed`: the settings put at the moment
+  shown, the clock running from there). Every schedule reads that clock: the service (`stepTransit`, its legs in
+  half-second sub-steps), a city's life (world/life/life.js stepCity: at a fast clock in sub-steps of at most 5 clock
+  seconds, at most 6 a step, `city`), the travellers (by the service's clock), and, once the pane has set a speed, the
+  weather's drift too.
+- **Jump to** a time of day (hh:mm: today, or tomorrow if it has gone by), or **⏭ Next departure**.
+- **The coming departures** (world/transport/routes/departures.js `comingDepartures`: the active place's service's
+  trips from the clock on, the next 8: time, line, its kind's icon, from → to). A click jumps to `lead` (60) s before it
+  (`departureJump`; the service begun again, warm, when that is more than half an hour on) and the camera follows its
+  vehicle (`tripVehicle`): behind and over it at first, then kept as you orbit, till its trip is run (*Stop following*).
+
+`test/timePane.test.js`: the clock's speed and jumps; in the region a jump to a flight two hours on begins the service
+again and the flight departs; a service begun warm has its vehicles under way.
 
 ## The routing pane
 

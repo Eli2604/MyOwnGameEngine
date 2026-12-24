@@ -32,7 +32,7 @@ import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
 import { initSnow } from './sim/snow.js';
 import { skyFolder } from './skyGui.js';
-import { dayOfDate } from './sim/sky.js';
+import { dayOfDate, clockAt, hhmm as hhmmOf } from './sim/sky.js';
 import { PATCH } from './sim/patches.js';
 import { lod } from './render/lod.js';
 import { levelOf, presetOf, AUTO_BEST, LIVE } from './render/quality.js';
@@ -45,6 +45,10 @@ import { vehicleOfVoxel } from './sim/inspectVehicles.js';
 import { heatmapCss, legendTemps } from './render/colors.js';
 import { ProxyRenderer } from './render/proxies.js';
 import { PlacesOverlay, placeNear } from './render/places.js';
+import { farGroup, farPlan, farRung, placeSwitch, boxGap, keptView } from './render/farView.js';
+import { TimePane } from './ui/timePane.js';
+import { CLOCK_RULES, clockSeconds, clockSpeed, setClockSpeed, setClockTo } from './sim/clockControl.js';
+import { comingDepartures, departureJump, tripVehicle } from './world/transport/routes/departures.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
@@ -326,12 +330,13 @@ function activateZone(name, keepView = false, soft = false) {
   view.setWorld(sim.world, zd.view?.camera, true, sim.markers);
   M.setWorld = performance.now();
   if (keepView && from && zd.origin) {
-    // the same spot in the world, in the new zone's frame; looking the same way, at the place
-    const d = new Vector3(...from.map((v, k) => v - zd.origin[k]));
-    view.camera.position.copy(cam.add(d));
-    const dir = target.add(d).sub(view.camera.position).normalize();
-    const c = new Vector3(...zd.world.size.map((v) => v / 2)).sub(view.camera.position);
-    view.controls.target.copy(view.camera.position).addScaledVector(dir, Math.max(1, c.dot(dir)));
+    // the same spot in the world, in the new zone's frame, looking at the same point: the camera and what it orbits
+    // moved together (FEAT-318: the target was put along the view at the depth of the new place's middle, a metre
+    // ahead of the camera when that middle was behind it, the region's start: the mouse then turned the view
+    // about the camera, zoomed by centimetres and panned by millimetres)
+    const K = keptView(cam.toArray(), target.toArray(), from, zd.origin);
+    view.camera.position.fromArray(K.camera);
+    view.controls.target.fromArray(K.target);
     view.controls.update();
   }
   fitPlaces();
@@ -670,7 +675,7 @@ function prepareNext(sch, overloaded) {
     // not in the crossing's; render/proxies.js prepare)
     else if (sim?.world) {
       const z = scene.zones[scene.zone];
-      view.proxies.prepare({ name: scene.zone, offset: [0, 0, 0], world: sim.world, sea: sim.world.sea?.level ?? z.proxy?.sea ?? 0, hint: z.proxy, size: z.world.size });
+      view.proxies.prepare({ name: scene.zone, offset: [0, 0, 0], world: sim.world, sea: sim.world.sea?.level ?? z.proxy?.sea ?? 0, hint: z.proxy, size: z.world.size, far: farOf(z) });
     }
   }
 }
@@ -716,6 +721,14 @@ const zonesApi = {
   activate: (name) => activateZone(name),
 };
 
+/** A place's far rung (render/farView.js farRung), made once a place; null for a place not of a far group. */
+const FAR_RUNGS = new WeakMap();
+function farOf(z) {
+  if (!farGroup(z)) return null;
+  if (!FAR_RUNGS.has(z)) FAR_RUNGS.set(z, farRung(z));
+  return FAR_RUNGS.get(z);
+}
+
 /** Distant stand-ins for the other open-air zones (what you see from the jet). */
 let proxyNext = 0;
 function updateProxies(now = false, light = false) {
@@ -747,14 +760,23 @@ function updateProxies(now = false, light = false) {
   view.setSurround(around ? surroundGround(around, zd) : null);
   if (!here) return view.proxies.update([]);
   const list = [];
+  // (a world seen from afar, the region's (render/farView.js, FEAT-318): its places built ahead only near the camera,
+  // the nearest first; the others their far rung. Each place a kilometre wide was big on the screen from anywhere:
+  // all twelve were built at the start, each drawn as hundreds of thousands of columns till its scenery came in)
+  const plan = !light && !around && lod.cam && farGroup(zd) ? new Map(farPlan(scene.zones, scene.zone, view.cameraLocal(), { built: new Set(Object.keys(scene.zones).filter((n) => prebuild.world(n))) }).map((q) => [q.name, q])) : null;
   for (const [name, z] of Object.entries(scene.zones)) {
     if (!z.origin || name === scene.zone) continue;
     const s = zoneSims[name];
     const offset = z.origin.map((v, k) => v - here[k]);
     // (a place in the open not built yet, big enough on the screen: built ahead, the biggest first)
     const ahead = s ? null : prebuild.world(name);
+    const P = plan?.get(name);
+    if (P?.far) {
+      if (!s && P.build) wantPlace(name, 10000 - P.gap);
+      else if (!s && !areaStats.near?.has(name)) prebuild.drop(name);
+    }
     // (not from inside a building: the places round it seen only through its windows stay their stand-ins)
-    if (!light && !s && !around && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
+    else if (!light && !s && !around && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
       const [sx, sy, sz] = z.world.size;
       const px = lod.size(offset[0] + sx / 2, offset[1] + sy / 2, offset[2] + sz / 2, 0.5 * Math.hypot(sx, sz));
       if (px > 36) wantPlace(name, px); // (as it comes up to its coarse level: render/scenery.js)
@@ -767,6 +789,7 @@ function updateProxies(now = false, light = false) {
       sea: (s?.world ?? ahead)?.sea?.level ?? z.proxy?.sea ?? 0,
       hint: z.proxy,
       size: z.world.size,
+      far: farOf(z),
     });
   }
   view.proxies.update(list);
@@ -839,11 +862,25 @@ function updatePlaces(dt) {
   // (nor while the intro movie plays: it takes its ship from place to place itself, public/examples/scenes/intro/)
   if (!group || editor.mode !== 'play' || walk.active || nearTimer > 0 || view.cinema?.kind === 'script') return;
   nearTimer = 0.4;
-  const near = placeNear(
-    list.filter((q) => q.active || (q.group === group && !q.schematic)).map((q) => ({ name: q.name, active: q.active, min: q.offset, max: q.offset.map((v, k) => v + q.size[k]) })),
-    cam,
-  );
-  if (near) activateZone(near, true);
+  const boxes = list.filter((q) => q.active || (q.group === group && !q.schematic)).map((q) => ({ name: q.name, active: q.active, min: q.offset, max: q.offset.map((v, k) => v + q.size[k]) }));
+  // (the place you look at (the orbit's target), not the one the camera hangs over (FEAT-318): the region's and
+  // Fantasy's start cameras stand outside their place, over or beside a neighbour, which took over at once; from
+  // 90 m up every neighbour was as near as the place you were in and it changed every 0.4 s, the orbit's point
+  // moved each time. A world seen from afar (render/farView.js): only with the camera near it and the place built,
+  // a place built on the main thread was a second's stall)
+  const farZ = farGroup(scene.zones[scene.zone]);
+  const tg = view.root.worldToLocal(view.controls.target.clone());
+  const near = placeNear(boxes, [tg.x, tg.y, tg.z]);
+  if (!near) return;
+  if (farZ) {
+    const b = boxes.find((q) => q.name === near);
+    const built = !!(zoneSims[near] || prebuild.world(near));
+    if (!placeSwitch({ dCam: boxGap(cam, b.min, b.max.map((v, k) => v - b.min[k])), built, far: farGroup(scene.zones[near]) })) {
+      if (!built) wantPlace(near, 4000);
+      return;
+    }
+  }
+  activateZone(near, true);
 }
 
 /** Go to a place of the world: it runs, the camera on it (a click on its box or in the outliner). */
@@ -1055,6 +1092,8 @@ fFire.add({ none: () => { scene.noFire = true; delete scene.fireStarts; restart(
 const fSim = gui.addFolder('Simulation');
 fSim.add(state, 'running').name('Running');
 fSim.add(state, 'timeScale', 0.1, 200, 0.1).name('Time scale (×)');
+// (the scene's clock, its speed and its departures: the time pane, ui/timePane.js, FEAT-301; also K and its ⏱ button)
+fSim.add({ time: () => timePane.toggle(true) }, 'time').name('⏱ Time pane: the clock, its speed, the departures (K)');
 fSim.add({ step: () => sim.advance(1) }, 'step').name('Advance 1 s');
 // the grid solvers (the air: gas temperature, flow, smoke, oxygen, the radiation field) on the
 // CPU or the GPU (WebGPU); what runs them now is shown below it (sim/solverBackend.js)
@@ -1557,6 +1596,81 @@ function updateToolHint() {
 }
 
 // ---------------------------------------------------------------------------
+// The time pane (FEAT-301, ui/timePane.js): the scene's clock (the sky's: sim/clockControl.js), its speed, a jump to a
+// time or a departure (world/transport/routes/departures.js), the departure's vehicle followed by the camera.
+const timeClock = { weather: false, follow: null, name: null, placed: false, t: 0 };
+const simRate = () => (walk.active ? 1 : state.timeScale);
+/** The clock changed by hand: the sky, the light and the read-outs from it now. */
+function clockChanged() {
+  syncWeather(false);
+  if (sim) view.applySky(sim.weather);
+  skyCtl?.update();
+}
+function clockLabel(W) {
+  const c = clockAt(W, drift.clock);
+  const d = new Date(Date.UTC(c.year, 0, c.day));
+  const day = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ';
+  const s = Math.floor((c.time * 3600) % 60);
+  return `${day}${hhmmOf(c.time)}:${String(s).padStart(2, '0')}`;
+}
+function timeJump(t) {
+  const W = settingsNow();
+  drift.clock = setClockTo(W, drift.clock, t);
+  clockChanged();
+}
+const timePane = new TimePane({
+  shown: () => !!scene && (editor.mode === 'play' || editor.mode === 'edit') && !view.cinema?.active,
+  clock: () => {
+    const W = settingsNow();
+    return { t: clockSeconds(W, drift.clock), label: clockLabel(W), speed: clockSpeed(W, simRate()), running: W.clock === 'running' };
+  },
+  setSpeed: (sp) => {
+    drift.clock = setClockSpeed(settingsNow(), drift.clock, sp, simRate());
+    timeClock.weather = true;
+    clockChanged();
+  },
+  jumpTo: timeJump,
+  departures: () => comingDepartures(sim?.world?.transit?.svc, clockSeconds(settingsNow(), drift.clock)),
+  follow: (d) => {
+    timeJump(departureJump(d.dep));
+    Object.assign(timeClock, { follow: d.trip, name: `${d.line} ${d.time} (${d.from} → ${d.to})`, placed: false, t: 0 });
+  },
+  following: () => timeClock.name,
+  unfollow: () => Object.assign(timeClock, { follow: null, name: null }),
+});
+/** Each frame: the followed vehicle kept under the camera's orbit point (the offset you orbit to kept); the read-out. */
+function timeFrame(dt) {
+  if ((timeClock.t -= dt) <= 0) {
+    timeClock.t = 0.5;
+    timePane.update();
+  }
+  if (!timeClock.follow || walk.active || !sim) return;
+  const svc = sim.world?.transit?.svc;
+  const v = tripVehicle(svc, timeClock.follow);
+  if (!v) {
+    // (its trip run (done, or its vehicle on to the next): following ends; before it starts: waiting for it)
+    const trip = svc?.trips.find((q) => q.id === timeClock.follow);
+    if (timeClock.placed || trip?.done) Object.assign(timeClock, { follow: null, name: null });
+    return;
+  }
+  const tg = view.root.worldToLocal(view.controls.target.clone());
+  const at = view.root.localToWorld(new Vector3(v.x, v.y ?? tg.y, v.z));
+  if (!timeClock.placed) {
+    // (the camera behind it and over it, then kept where you orbit it to)
+    const C = CLOCK_RULES;
+    const back = new Vector3(-Math.cos(v.heading), 0, -Math.sin(v.heading)).multiplyScalar(C.followBack);
+    view.camera.position.copy(at).add(back).add(new Vector3(0, C.followHeight, 0));
+    view.controls.target.copy(at);
+    timeClock.placed = true;
+  } else {
+    const d = at.clone().sub(view.controls.target);
+    view.camera.position.add(d);
+    view.controls.target.add(d);
+  }
+  view.controls.update();
+}
+
+// ---------------------------------------------------------------------------
 // Pointer tools (a click without dragging, so orbiting still works)
 let down = null;
 const canvas = $('view');
@@ -1788,7 +1902,8 @@ function frame(now) {
       }
     }
     if (W.vary && W.vary !== 'fixed' && outdoor) {
-      drift.step(simDt, W.vary);
+      // (the time pane's speed set (FEAT-301): the weather on the same clock as the schedules)
+      drift.step(timeClock.weather && W.clock === 'running' ? simDt * clockSpeed(W, 1) : simDt, W.vary);
       syncWeather(false);
       weatherClock += dt;
       if (weatherClock > 1) {
@@ -1812,6 +1927,7 @@ function frame(now) {
     sim.patches?.update(view.cameraLocal(), overloaded ? PATCH.work / 4 : PATCH.work);
   } else speed *= 0.9;
   lap('places, proxies, trains, ships');
+  timeFrame(dt); // (the time pane: the vehicle of a departure followed, its read-out: ui/timePane.js, FEAT-301)
   // (the follow cam put where its round is after the step: player/walk.js reframeFollow)
   if (walk.active && walk.follow) walk.reframeFollow?.();
   if (scene.zones) updateProxies();
@@ -2484,6 +2600,10 @@ window.addEventListener('keydown', (e) => {
   if (is('help')) {
     e.preventDefault();
     helpOverlay.toggle(helpTopic());
+  } else if (e.code === 'KeyK' && !walk.active && !e.ctrlKey && !e.metaKey && !e.altKey && timePane.host.shown()) {
+    // (the time pane, FEAT-301: K in Play and Edit world, not walking (the walk's K); its ⏱ button too)
+    e.preventDefault();
+    timePane.toggle();
   } else if (is('info')) {
     e.preventDefault();
     document.getElementById('hud').classList.toggle('shown');

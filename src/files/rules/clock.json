@@ -1,0 +1,30 @@
+{
+ "format": "fireSim.clock",
+ "version": 1,
+ "note": "The scene's clock as the time pane runs it (FEAT-301: src/ui/timePane.js, src/sim/clockControl.js, src/world/transport/routes/departures.js; the service's catching up: world/transport/routes/service.js stepTransit; the city's sub-steps: world/life/life.js stepCity). Times in seconds.",
+ "speeds": [
+  0,
+  1,
+  10,
+  60,
+  600
+ ],
+ "speedsNote": "the pane's speeds: clock seconds a real second (0: paused); the simulation itself keeps its own rate (the sky's timeSpeed is set to the speed over the simulation's time scale)",
+ "lead": 60,
+ "leadNote": "a departure jumped to: the clock put this long before it",
+ "departures": 8,
+ "departuresNote": "the coming departures listed",
+ "followHeight": 60,
+ "followBack": 120,
+ "followNote": "the camera following a vehicle: this high over it and this far back from it when it starts following (then kept as you orbit)",
+ "service": {
+  "warm": 7200,
+  "rebuildAhead": 1800
+ },
+ "serviceNote": "a service begun (the scene opened, or the clock jumped more than rebuildAhead ahead or back): begun warm seconds before the clock and run up to it, so the vehicles already under way stand on their routes where the timetable has them",
+ "city": {
+  "subStep": 5,
+  "subMax": 6
+ },
+ "cityNote": "a city's life stepped in sub-steps of at most subStep clock seconds (at most subMax a step; the rest in the last) at a fast clock: its cars and people no jumps through the crossings"
+}

@@ -139,6 +139,16 @@ not been measured again. What is left:
   surfacings and the fox's "each kind spawns…" are seeded (PLAN3 [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)).
   Other tests that draw from Math.random unseeded may still flake.
 
+## The view from afar
+
+A world of many places seen from afar (the region, FEAT-318): its budget, in src/files/rules/farView.json `budget`, for
+the frame at medium on the user's laptop (AMD Radeon 780M), the shadow pass included: **at most 600 draws and 3 M
+triangles**, under the city's measured frame (576–980 draws, 3.2 M triangles above). What keeps it there: only the
+places within 300 m of the camera built and drawn as they are, the others their far rung (one instanced mesh each: from
+the region's start view 9 draws, ~4 600 triangles, where their stand-ins' voxel columns had been ~2.4 M instances), far
+trains plain bodies, far departure boards not drawn ([the region](../world/region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2)).
+The built places' own draws are not measured in node: F3 in the browser (to be filled in from the user's check).
+
 ## Texture units per program
 
 A GPU binds a fixed number of textures to one draw (16 on the Radeon 780M). A material's own maps, the environment, the

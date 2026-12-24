@@ -568,3 +568,33 @@ ninja, projects, heldGrips, heldClear, figureOnePiece, srcLayout, rigTuningMoved
 - `?scenario=winterMorning` (FEAT-299): the driver walks to the car and gets in without spinning round at the door; he
   turns towards the door as he walks; getting out he turns back to the door and closes it.
 
+
+## The region usable from afar, the mouse camera in worlds of places, and the time pane (WP-REGION2, FEAT-318, FEAT-301)
+
+Tests (node, all pass): farView (6), timePane (3), region, places, scenery3, seamlessAhead, transportService(s),
+transportRouting, airports, cityLife, portCityLife, srcLayout, rigTuningMoved, assistantMcpLoad, settings, help; scenes
+check. Pages: [region.md](../engine/world/region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2),
+[transport.md](../engine/world/transport.md#the-time-pane-feat-301).
+
+- `http://localhost:5174/?scenario=region`: left-drag orbits round the airport, right-drag pans, the wheel zooms, as in
+  `?scenario=reef`. It should no longer feel as if the view turns about the camera itself. Pan over to Port City: it
+  takes over (its people and cars) once the camera is within ~250 m of it; from high up the place you started in keeps
+  running.
+- `http://localhost:5174/?scenario=fantasy`: the same mouse camera as in other scenes from the start (it was taken over
+  by the great forest at once, the orbit point a metre ahead of the camera). Pan to the castle or the temple: they take
+  over as you look at them, and the orbit carries on smoothly.
+- The region's load: note how long until the loading screen goes (before: all 13 places built at the start; now the
+  airport and the three near it). `fire.loadTimes` in the console. From the start view the far cities are boxes (their
+  buildings as blocks, walls and roofs) on plates; flying or panning near one, its real buildings come in.
+- F3 (the profiler) at the start view: the draws and triangles (the budget 600 draws, 3 M triangles); tell me the FPS.
+  Trains far off are plain coloured bodies, near ones the railway's cars; departure boards only near the stations.
+- The time pane (FEAT-301): the ⏱ button at the bottom middle of the view (it shows the clock), or K in Play and Edit
+  world (not while walking), or the Play panel's *⏱ Time pane*. ⏸ / 1× / 10× / 60× / 600×: the clock's speed; the sun,
+  the buses and the planes follow it. *Jump to* 08:00 › Go. The list of coming departures: click a flight (✈): the
+  clock goes to a minute before it and the camera follows the plane from its gate, its push back, taxi and take-off;
+  orbit round it as it goes; *Stop following*. *⏭ Next departure* does it for the first in the list.
+- `http://localhost:5174/?project=airfield`: the same pane there (the user's check 13): its flights listed, a click
+  follows one.
+- Tell me: is the mouse right in both scenes, how long the region takes to open and its FPS from afar, whether the far
+  cities' blocks look acceptable, and whether the pane's speeds stay smooth at 600× (the city's people and cars
+  stepping in 5 s steps there).
