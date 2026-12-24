@@ -268,8 +268,62 @@ floor, elevation, strength }`, `drips [{ x, y, z, to, rate }]`, `streams [{ a, x
 Tiers: render/quality.js `cenote` (0..3: what hangs, the pours, the drops; render/cenote.js `CENOTE_TIERS`).
 Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
 
+## The voxel water's own flow (FEAT-26)
+
+Stage 1 of [FEAT-26](../../plans/PLAN.md#feat-26). The voxel water (ponds, a flooded room, water from a breach;
+sim/simulation.js `structure`: a cellular liquid, a cell a step by chance) has a velocity of its own, on its columns
+(sim/voxelFlow.js; numbers src/files/rules/voxelFlow.json):
+
+- **The columns.** Each step after `structure`, the free water voxels (liquid water, not falling, not in a vessel) are
+  gathered into columns from the step's list of movers: a column's water is its top run of voxels, its depth their fill
+  × h, its bed the lowest one's floor. A dry column beside a wet one has its floor (the first solid down).
+- **The faces.** Between two columns a discharge per metre q (m²/s), the local inertial form of the shallow-water
+  equations as the sheet's (sim/runoff.js): driven by the surfaces' difference less a dead band of one voxel (a level
+  pond's one-voxel steps drive nothing), slowed by Manning's n (0.03), no faster than twice the shallow wave speed,
+  through the layers open on both sides; only a wet column gives. Within the dead band what is left of q dies away over
+  `bandDamp` s. Sub-stepped by the waves' stability limit (0.7·h/√(g·d), at most 8 a step). All faces' discharges are
+  worked out from the columns as they stand, then carried (a sweep that moved water as it went would carry it along
+  its own direction).
+- **The voxels moved.** What a face has carried moves as whole voxels: the giving column's top voxel to the first free
+  cell of the other up to its height (`w.moveVoxel`, the solids' list kept in step). The water is moved, never made or
+  lost. A column that gets water joins the field in the same step, and the water that crossed carries its momentum to
+  the next face the same way: a breach floods with a front (the test channel's metre-deep reservoir: ~1.7 m/s over the
+  first three seconds against ~0.7 m/s for the cellular water alone). No room on the other side though its water is
+  lower (a hull, a wall): the face is shut. A covered column (a solid right over its water: a car's or a boat's hull, a
+  roof) has no head across its faces: its water is under the pressure of the water round it.
+- **The velocity.** Each wet column's discharge (the mean of its faces each way), over the depth, across the column and
+  its eight neighbours, capped: `voxelFlowAt(w, x, z)`. It is the one current's (sim/stirrers.js `waterStirAt`): the
+  buoyancy's drag (physics/forces.js `buoyancy` flow: crates, debris, a box), the men wading and swimming
+  (sim/wading.js), boats, blood and bubbles read it; a body asleep where the water runs is woken (the rigid bodies'
+  world and every world sim/waterBody.js `waterForces` serves). The drawn flow (render/smallWater.js `smallWaterFlow`,
+  the voxel water's `aIWF` per corner) reads it off the water paths.
+- **A parked car** standing in it (sim/waterForce.js `carsInWater`, every 0.25 s; the sheet's too): `carWater` lifts it
+  by its hull's volume under the water, cell by cell over its footprint (3 × 2): its sealed lower body from its floor
+  (0.2 m) to its sills (0.7 m) at 85 %, its cabin over the sills at 60 % with its air let out over ~150 s while the water
+  stands over the sills; the water's drag against bobbing and the current's (read round its hull, 0.4 m out: the water
+  under it is covered) on its side or end. Its tyres bear what the springs carry (physics/carCore.js), and its hold at
+  rest (sim/carPhysics.js) holds only as far as that load's grip outlasts the slope, the wind and the water's push: a
+  car in a metre of water floats off and goes with the current; in 40 cm it stays parked.
+- **Asleep while still**: no face driven, no flow over 3 cm/s, it sleeps 0.5 s between looks at its voxels (a level
+  pond: a look and back to sleep).
+
+**Costs** (node, h 0.25): the test channel's flood (~600 wet columns, 4 sub-steps) ~0.7–0.9 ms a step; a basin of
+~3000 wet columns breached ~2.5–3.5 ms a step while it runs; a level pond 40 × 40 m a metre deep (100 k water voxels)
+~3 ms a look every 0.5 s (~1.2 ms a step on average at the 0.2 s step), nothing between looks; more than 60 000 wet
+columns: not run (the water stays cellular). test/voxelFlow.test.js: the face law, the breach's front against the
+cellular water, the water's voxels and fill unchanged over 60 steps, a floating box carried off (not without the
+flow), a car floated off in a metre and parked in 40 cm, the costs.
+
+**Left for later stages**: turbines, and a wheel's work driving something (millstones, saws); hydrostatic pressure on
+a dam's or a hull's voxels; voxel tubs (containers as voxels, their hollow's lift counted); the sheet's beams (the
+sheet is 2.5-D: a beam over a column is its floor); and of this stage: the flow is per column (no flow under a
+covered column; water under a lifted hull refilled by the cellular spread), the water is moved in whole voxels (a film a
+voxel deep stands, settled by the cellular spread), the column flow and the sheet are still two models at the bank.
+
 ## Limits
 
+- The voxel water's flow is per column ([its own flow](#the-voxel-waters-own-flow-feat-26)): a breach floods with a front,
+  not a 3-D flow.
 - The run-off's sheet and the ponds' voxels are two models joined at the bank (a pond rises a voxel layer at a
   time, its surface spreading by the voxels' own slow random walk; the sheet over the banks is handed back to
   the run-off every 2 s).
