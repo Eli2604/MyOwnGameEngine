@@ -199,6 +199,11 @@ three's TRAANode where the tier has TAA (the scene pass's velocity as its second
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
 
+**Stage 3: the grid solvers** (render/tslAir.js; src/files/rules/gpuSolvers.json): the air model's compute kernels
+run on this renderer's device through three's node compute, not on a second device, and read back to the sim only the
+fields it needs each step ([GPU solvers](gpu-solvers.md#on-the-webgpu-path)). The renderer asks the adapter for its
+largest storage buffers for them (`requiredLimits`).
+
 **The adapter** (render/gpuAdapter.js): what the code read from the WebGL renderer, asked of either. Anything not a
 `WebGPURenderer` answers as before. The places:
 

@@ -140,6 +140,12 @@ const gpuNodes =
   gpuOpen.path === 'webgpu'
     ? await Promise.all([import('./render/tslMaterials.js'), import('./render/nodePost.js'), import('./render/pbr.js'), import('./render/gpuPath.js')]).then(([T, P, B, G]) => ({ ...T, NodePost: P.NodePost, pbrContext: B.pbrContext, pbrContextFill: B.pbrContextFill, PBR_NAMES: B.PBR_NAMES, RULES: G.GPU_RULES }))
     : null;
+// on the WebGPU path the air model's kernels run on the renderer's own device through three's node compute
+// (render/tslAir.js, ENG-15 stage 3; gpuSolvers.json air.onWebGPU), not on a second device (useSolver)
+const airGpu =
+  gpuOpen.path === 'webgpu'
+    ? await import('./render/tslAir.js').then((m) => (m.SOLVER_RULES.air.onWebGPU === 'tsl' ? m.rendererGpuContext(gpuOpen.renderer) : null))
+    : null;
 const view = new View($('view'), { renderer: gpuOpen.renderer, gpu: gpuOpen, nodes: gpuNodes });
 view.playerMageFound = () => sim?.playerMage ?? null;
 view.spellFx.meFound = () => sim?.playerMage ?? null;
@@ -993,8 +999,9 @@ function switchZone(pt) {
  */
 function useSolver(s) {
   if (!s) return;
-  const ctx = sharedGpu();
-  if (state.solver !== 'cpu') initGpu(ctx);
+  // (the WebGPU path: the renderer's device, render/tslAir.js; else a device of the air's own, asked for once)
+  const ctx = airGpu ?? sharedGpu();
+  if (state.solver !== 'cpu' && !airGpu) initGpu(ctx);
   s.airSolver.configure(state.solver, ctx);
 }
 
@@ -1540,7 +1547,7 @@ function airSolverText() {
   const a = sim.airSolver;
   const g = a.gpu;
   const cells = `${sim.world.NA.toLocaleString()} cells`;
-  if (a.active === 'gpu' && g) return `${a.label}, ${cells}: ${g.stats.roundTripMs.toFixed(1)} ms round trip, ${g.stats.uploadKB.toFixed(0)} KB up`;
+  if (a.active === 'gpu' && g) return `${a.label}, ${cells}: ${g.stats.roundTripMs.toFixed(1)} ms round trip, ${g.stats.uploadKB.toFixed(0)} KB up${g.stats.readKB !== undefined ? `, ${g.stats.readKB.toFixed(0)} KB back` : ''}`;
   return `${a.label}, ${cells}`;
 }
 
