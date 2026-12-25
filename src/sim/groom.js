@@ -54,11 +54,8 @@ export const HAIR_STYLES = {
 };
 // (the styles that hang as strands: long, a bob, curls, tied back; src/files/rules/hairStyles.json, FEAT-289)
 for (const [k, v] of Object.entries(HAIR_RULES.styles)) HAIR_STYLES[k] ??= { ...v.groom };
-export const BEARD_STYLES = {
-  clean: { len: 0, dens: 0 },
-  stubble: { len: 0.0025, dens: 0.5, clump: 0, curl: 0, lie: 0.3 },
-  full: { len: 0.02, dens: 0.95, clump: 0.35, curl: 0.3, lie: 0.65 },
-};
+// (clean, stubble, short, full, a moustache: src/files/rules/hairStyles.json beard.styles; FEAT-357: a style's zone, moustache, kept on the region)
+export const BEARD_STYLES = Object.fromEntries(Object.entries(HAIR_RULES.beard.styles).map(([k, v]) => [k, { ...v }]));
 export const BROWS = { len: 0.007, dens: 0.75, clump: 0.2, curl: 0.05, lie: 0.88 };
 export const BODY_HAIR = { len: 0.012, dens: 0, clump: 0.1, curl: 0.5, lie: 0.75 };
 

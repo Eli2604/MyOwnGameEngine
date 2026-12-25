@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { matUnique } from '../render/materials.js';
 import { patchShader } from '../render/shaderPatch.js';
-import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, furUniforms } from '../render/furShade.js';
+import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, furUniforms, wetGloss } from '../render/furShade.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
 
@@ -191,6 +191,17 @@ ${FUR_FRAG_COLOUR}`;
  * After lights_fragment_end: the two lobes (R and TRT) along the strand, shifted along the tangent; the self-shadow on
  * the direct light; the scatter from behind; the indirect light darker in the inner layers.
  */
+/** (FEAT-357) The wet R lobe's cap (hairCards.json shade.wetMax): its peak at most this × the dry one, the beard's and the head hair's. */
+const WET_MAX = (CARD_RULES.shade.wetMax ?? 1.6).toFixed(3);
+/**
+ * (FEAT-357) How much brighter the cards' R highlight peaks wet than dry (the shader's: the gloss, furShade.js wetGloss, ×
+ * the lobe's narrowing 1 + wet), capped at shade.wetMax. Dry 1.
+ */
+export function cardWetPeak(wet = 0) {
+  const w = Math.max(0, Math.min(1, wet));
+  const raw = wetGloss(w) * (1 + w);
+  return Math.min(raw, Math.max(1, CARD_RULES.shade.wetMax ?? 1.6));
+}
 export const HAIR_CARD_LIGHT = `{
   float hcAo = mix(uHcSelf.w, 1.0, clamp(vLay.x + 0.35 * hcDepth, 0.0, 1.0));
   reflectedLight.indirectDiffuse *= hcAo;
@@ -221,8 +232,9 @@ export const HAIR_CARD_LIGHT = `{
     float hcJ = ((hcSid - 0.5) * 2.0 + (vHcId - 0.5)) * uHcVary.z;
     float dR = (thH - uHcShade.x - hcJ) / bR;
     float dT = (thH - uHcShade.y - hcJ * 1.5) / bT;
-    float mR = exp(-0.5 * dR * dR) / (bR * 2.5066283);
-    float mT = exp(-0.5 * dT * dT) / (bT * 2.5066283);
+    // (FEAT-357: wet, each lobe's peak (its gloss × its narrowing) at most shade.wetMax × the dry one: was up to ~3.2 ×)
+    float mR = exp(-0.5 * dR * dR) / (bR * 2.5066283) * min(1.0, ${WET_MAX} / max((1.0 + hcWet) * furGloss, 1e-3));
+    float mT = exp(-0.5 * dT * dT) / (bT * 2.5066283) * min(1.0, ${WET_MAX} / (1.0 + 0.5 * hcWet));
     float nR = 0.25 * sqrt(clamp(0.5 + 0.5 * cosPhi, 0.0, 1.0));
     // (TRT: through the strand and back, tinted by what it absorbs; strongest towards the light's side)
     vec3 lobeTRT = sqrt(max(diffuseColor.rgb, vec3(1e-4))) * exp(3.65 * cosPhi - 3.98);

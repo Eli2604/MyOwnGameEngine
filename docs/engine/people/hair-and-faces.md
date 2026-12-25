@@ -325,7 +325,7 @@ builds each one.
 | curly | flat ribbons waving round the lock | twisting ringlets from the curly pictures, narrower |
 | ponytail | the tail's cards a guide each, even | locks in the tail, flyaways off it |
 | short, beard look's hair | a painted cap of stripes | 1–3 layers of 900 short cards lying back from the crown over the cap |
-| beard | shells | shells (cards for beards left) |
+| beard | shells | shells (cards for beards left; done in [FEAT-357](#beards-that-hold-up-feat-357)) |
 
 **By tier** (Ines's long hair: 371 guides, 14 segments a card; short hair: 900 cards a layer, 3 segments):
 
@@ -356,14 +356,85 @@ one three's node path gives.
 - **coats**: unchanged (coatCards.js is apart).
 - **faces.html** (the man): short strands lying back over a dark cap, the outline broken.
 
-**Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (still
-shells); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
+**Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
+[FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
 
 **Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/hairGroom.js` (the level by
 distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
 `src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
 the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.
+
+### Beards that hold up (FEAT-357)
+
+The user, 2026-12-25: "no try to make AAA now". The head's hair became cards with WP-HAIR2; the beard was still
+shells over the ICT head's skin (`hairStrands.js ictBeardArrays`), its line on the cheeks and the neck a shell's outline
+4 mm soft, and the wet highlight on hair cards could still reach about 3.2 × the dry one.
+
+**What it is now** (`src/operator/hairCards.js` `beardCardArrays`, `beardFollow`, `beardFlow`; `src/operator/hairGroom.js`
+`ensureBeardCards`, `beardCardsAt`; numbers in `src/files/rules/hairCards.json` `beard` and `hairStyles.json` `beard`):
+- **The styles** (`hairStyles.json beard.styles`, `sim/groom.js BEARD_STYLES`): clean, stubble, short (8 mm), full
+  (2 cm) and a **moustache** (1.3 cm, `zone: moustache`: only the upper lip between the corners, a little lower at
+  them, `beard.moustache`; `hairBuild.js beardZone`, the sculpted head's shells too). The editor's Beard choice, the
+  face test's, the assistant's `setAgentLooks` and the crowd (`personLooks.json beard`: short 1.5, moustache 1 by
+  weight) offer them.
+- **Cards and strands from the groom**: rooted on the ICT head's own skin where the beard grows (`ictBeardMask`, the
+  style's zone), area-weighted by the density, resampled where the groom is brushed thin; each a lock from the strand
+  atlas (`beard.width` 4.8 → 2 mm, 3 segments), so the beard gets WP-HAIR2's look as it is: locks and per-strand value,
+  darker roots, broken R/TRT highlights, the TAA-aware dither, the ragged tips. On high and ultra single strands on thin
+  cards (aLay.z 2, `strandWidth` 0.6 mm) over them. The beard's shells stay under the cards as a layer of density.
+- **The face's flow** (`beardFlow`, `beard.flow`): down; outward at the jaw from the chin's sides (`out`, by |x| over
+  `outFrom`); forward under the jaw (`under`); the moustache outward from the philtrum (`moOut`). Each card rises off the
+  skin by `tilt` × (1 − lie) and curves back to it (`droop`), less over the jaw's edge (`flare`: the beard's volume
+  there, not hugging the jaw). The groom's comb where brushed; the curl a sideways wave.
+- **By the lips**: a hair is no longer than 0.7 × its room to the lips (`lipDistance`), so none lies over the lower lip
+  and an open mouth stays open; the moustache may hang `lipOver` (2.5 mm) over the upper lip (it moves with that lip).
+- **The soft line** (`hairStyles.json beard.edge`): the mask falls off across the line on the cheeks and under the jaw
+  over `band` (14 mm, 0.6 of it inside; under the nose only the 4 mm soft width, the moustache's top stays crisp). Out to
+  it the density goes as mask^`pow` (1.6) and the length to `lenMin` (0.4): fewer and shorter hairs, for the shells and
+  the cards. Test: the band holds under half the hairs a square metre of the inside, at under 0.8 their length.
+- **With the jaw and the lips**: each card is hung on its root's triangle (its corners and barycentre) with its vertices,
+  side and normal in that triangle's frame. `beardFollow` puts it on the head as drawn now (its identity, the expression
+  shapes of speech and of faceLife.json's emotions) when the drawn positions change, so the roots stay on the skin and
+  the cards turn with it (the chin's hairs turn when the jaw opens). Skinned as the triangle's nearest corner.
+- **Stubble**: its shells and the painted stubble as before; close up on high and ultra 1.5 × the counts of very short
+  cards (1.6 → 0.7 mm wide, 0.8–1.3 × its 2.5 mm).
+- **The wet highlight capped** (`shade.wetMax` 1.6, `hairCardMaterial.js cardWetPeak`): wet, the R lobe narrows (1 +
+  wet) and its gloss rises (`fur.json wet`, at most 1.6), so its peak reached 3.2 × the dry one; each lobe's peak is now
+  at most `wetMax` × the dry one, for the beard's cards and the head hair's alike, on WebGL and WebGPU.
+- **The WebGPU path**: the cards share the head hair's material, so `tslLook.js hairCardNode` draws them; its lobes
+  carry the same cap.
+
+**By tier** (a full beard, 268 cm² of skin with the neck; a short beard the same counts; a moustache ~5 % of them; the
+shells, 3038 triangles × their layers, under the cards wherever they are drawn):
+
+| Tier | Level | Full or short beard | Moustache | Stubble | Draws |
+|---|---|---|---|---|---|
+| ultra | 4 | 1600 cards + 420 strands (16 k vertices, 12 k triangles) | 84 + 22 | 2400 short cards (14 k triangles) | +1 |
+| high | 3 | 1100 + 260 (11 k vertices, 8 k triangles) | 58 + 14 | 1650 | +1 |
+| medium | 2 | 520 cards (3 k triangles) | 27 | none (shells) | +1 |
+| low | 1 | 340 opaque cards within hairNear × lowNear | 18 | none | +1 |
+| lowest | 0 | painted | none | painted | 0 |
+
+Building them takes 13–37 ms in node the first time a rest head and a groom meet (kept with the rest head). Following
+the head costs about 0.5–0.9 ms a frame on the CPU for a talking full beard on ultra (the drawn cards only; nothing when
+the face is still).
+
+**Bench shots that should change**: rig-face only if its figure has a beard (Ines has none: unchanged). Shots with
+bearded men near: teaser-team (if one of the team has a beard, level 2 at their distance: 520 cards over the shells),
+and crowds with `personLooks` people (a few more short beards and moustaches, drawn as before at their distance).
+faces.html with Beard set (`?quality=high&head=ict&dist=1`): a full beard as locks with a soft line on the cheeks and
+neck, the moustache over the lip, following the mouth.
+
+**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone; the far-face bake does not read the cards;
+the moustache's own paint on the far head (it has none: tiny there).
+
+**Files:** `src/operator/hairCards.js`, `src/operator/hairGroom.js`, `src/operator/hairStrands.js` (`ictBeardMask`
+edge and zone, `beardEdge`), `src/operator/hairBuild.js` (`beardZone`), `src/operator/hairCardMaterial.js`
+(`cardWetPeak`), `src/render/tslLook.js`, `src/sim/groom.js`, `src/files/rules/hairCards.json`,
+`src/files/rules/hairStyles.json`, `src/files/rules/personLooks.json`, `src/ai/agents.js`, `src/operator/garment.js`
+(a short beard painted far), `src/audio/voice.js`. **Tests:** test/hairCards.test.js (every style, the flow, the
+edge, the jaw and the smile, the levels, the wet cap), test/ictHair.test.js (on the figure), test/faceTest.test.js.
 
 ## Faces that move
 

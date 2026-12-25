@@ -145,7 +145,7 @@ test('hair: every hairStyles.json style is offered, with short and none, the bea
   const opts = sel.children.map((o) => o.value);
   for (const k of Object.keys(HAIR.styles)) assert.ok(opts.includes(k), k);
   for (const k of ['none', 'short']) assert.ok(opts.includes(k), k);
-  assert.deepEqual(box.querySelector('[data-id="ft-beard"]').children.map((o) => o.value), ['clean', 'stubble', 'full']);
+  assert.deepEqual(box.querySelector('[data-id="ft-beard"]').children.map((o) => o.value), ['clean', 'stubble', 'short', 'full', 'moustache']);
   assert.ok(box.querySelector('[data-id="ft-hairColour"]'));
   sel.value = 'curly';
   sel.dispatch('change');

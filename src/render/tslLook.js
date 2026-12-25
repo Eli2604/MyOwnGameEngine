@@ -10,6 +10,9 @@ import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 const FUR_WET = FUR_RULES.wet;
+import HAIR_CARDS from '../files/rules/hairCards.json' with { type: 'json' };
+// (FEAT-357: the hair cards' wet lobe cap, hairCards.json shade.wetMax)
+const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
@@ -442,7 +445,10 @@ export function hairCardNode(m, n) {
       const bR = shade.z.div(wet.add(1)), bT = shade.w.div(wet.mul(0.5).add(1));
       const jit = sid.sub(0.5).mul(2).add(vId.sub(0.5)).mul(vary.z);
       const dR = thH.sub(shade.x).sub(jit).div(bR), dT = thH.sub(shade.y).sub(jit.mul(1.5)).div(bT);
-      const mR = exp(dR.mul(dR).mul(-0.5)).div(bR.mul(2.5066283)), mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283));
+      // (FEAT-357: wet, each lobe's peak at most shade.wetMax × the dry one, as the WebGL path's: hairCardMaterial.js cardWetPeak)
+      const wMax = float(CARD_WET_MAX);
+      const mR = exp(dR.mul(dR).mul(-0.5)).div(bR.mul(2.5066283)).mul(min(1.0, wMax.div(max(wet.add(1).mul(gloss), 1e-3))));
+      const mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283)).mul(min(1.0, wMax.div(wet.mul(0.5).add(1))));
       const nR = sqrt(clamp(cosPhi.mul(0.5).add(0.5), 0.0, 1.0)).mul(0.25);
       const dc = diffuseColor.rgb;
       const lobeTRT = sqrt(max(dc, vec3(1e-4))).mul(exp(cosPhi.mul(3.65).sub(3.98)));

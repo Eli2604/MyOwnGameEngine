@@ -11,7 +11,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { clumpCardArrays, browCardArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
+import { clumpCardArrays, browCardArrays, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 
@@ -469,6 +469,15 @@ function strandsOnIct(R, D, G, style, key, seed, bones) {
   if (g) (R.hairOwn ??= []).push(g);
   return g;
 }
+/** (FEAT-357) The beard's cards and strands on an ICT rest head for a groom (hairCards.js beardCardArrays; shared by every figure wearing both). */
+function beardCardsOnIct(R, D, G) {
+  const M = (R.hairBeardCards ??= new Map());
+  if (M.has(G.key)) return M.get(G.key);
+  HAIR_STATS.built++;
+  const r = beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine });
+  M.set(G.key, r);
+  return r;
+}
 /** The beard's fields on an ICT rest head for a groom (its attributes and index, shared by every figure wearing both). */
 function ictBeard(R, D, G) {
   const M = (R.hairBeard ??= new Map());
@@ -484,6 +493,9 @@ function ictBeard(R, D, G) {
   M.set(key, B);
   return B;
 }
+
+/** (FEAT-357) The highest level the beard's rules have. */
+const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Number));
 
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
@@ -505,6 +517,7 @@ export class HairRig {
     this.waiting = 0; // (his shells or cards being made in a worker)
     this.clump = null; // (FEAT-342) the cards from the guides and the scalp's cap: a mesh, false where none, null not made yet
     this.browCards = null; // (FEAT-342) the brow cards on his ICT head: { mesh, B (the arrays), geo, ver }
+    this.beardCards = null; // (FEAT-357) the beard's cards on his ICT head: { mesh, B, R, drawn, ver, n }; false: none for this head and groom
     this.level = 0; // (FEAT-342) the cards' level drawn now (render/quality.js figureLadder.hairCards, hairCards.js cardLevel)
   }
   /** His looks (ai/agents.js LOOKS, with `groom`): the groom resolved, the meshes made again where it changed. */
@@ -699,6 +712,74 @@ export class HairRig {
     a.needsUpdate = true;
     C.ver = P.version;
   }
+  /**
+   * (FEAT-357) his beard's cards on the ICT head, made the first time a level draws them (ensureBeardCards): each card hung
+   * on its root's triangle of the head as drawn (beardFollow: the roots on the skin, turning with the jaw and the lips),
+   * skinned as that triangle's nearest corner; the hair cards' material (the head hair's: one look, one wet cap).
+   */
+  fitBeardCards(R, D, drawn) {
+    const C = this.beardCards;
+    if (C?.mesh && (C.R !== R || C.drawn !== drawn)) {
+      C.mesh.parent?.remove(C.mesh);
+      this.meshes = this.meshes.filter((x) => x !== C.mesh);
+      C.mesh.geometry.dispose();
+    }
+    if (C === null || C?.R !== R || C?.drawn !== drawn) this.beardCards = R && D && drawn ? { R, D, drawn, mesh: null } : null;
+  }
+  ensureBeardCards() {
+    const C = this.beardCards;
+    if (!C || C.mesh || C.none || !this.fig.ictMesh) return C?.mesh ?? null;
+    const B = beardCardsOnIct(C.R, C.D, this.G);
+    if (!B) return ((C.none = true), null);
+    const g = new THREE.BufferGeometry();
+    const own = new Set(['position', 'normal', 'aSide', 'skinIndex', 'skinWeight']);
+    for (const [k, [a, w, nz]] of Object.entries(B.attrs)) g.setAttribute(k, new THREE.BufferAttribute(own.has(k) ? a.slice() : a, w, nz));
+    g.setIndex(new THREE.BufferAttribute(B.index, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 0.5);
+    // (skinned as the corner of its triangle its root is nearest)
+    const SI = C.drawn.getAttribute('skinIndex')?.array, SW = C.drawn.getAttribute('skinWeight')?.array;
+    if (SI && SW) {
+      const si = g.getAttribute('skinIndex').array, sw = g.getAttribute('skinWeight').array, perV = B.userData.perV;
+      for (let c = 0; c < B.sgn.length; c++) {
+        const w = [B.bary[c * 3], B.bary[c * 3 + 1], B.bary[c * 3 + 2]];
+        const a = B.tri[c * 3 + w.indexOf(Math.max(...w))];
+        for (let v = c * perV; v < (c + 1) * perV; v++) for (let k = 0; k < 4; k++) (si[v * 4 + k] = SI[a * 4 + k]), (sw[v * 4 + k] = SW[a * 4 + k]);
+      }
+    }
+    const head = this.fig.ictMesh;
+    const mat = (this.clumpMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.frustumCulled = false;
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.hair = 'beardCards';
+    m.visible = false;
+    const U = mat.userData.hair;
+    m.onBeforeRender = (r) => cardMsaa(U, r);
+    head.parent?.add(m);
+    m.bind(head.skeleton ?? this.fig.skel, head.bindMatrix ?? IDENT);
+    this.meshes.push(m);
+    Object.assign(C, { mesh: m, B, ver: -1, n: 0 });
+    return m;
+  }
+  /** (FEAT-357) the beard's cards drawn at a level (none at 0): its prefix, on the head as drawn now. */
+  beardCardsAt(level) {
+    const C = this.beardCards;
+    const m = level > 0 && this.fig.ictMesh?.visible ? this.ensureBeardCards() : C?.mesh;
+    if (!m) return;
+    const B = C.B, cnt = level > 0 ? B.userData.byLevel[Math.min(level, MAX_BEARD_LEVEL)] ?? 0 : 0;
+    m.visible = cnt > 0 && !!this.fig.ictMesh?.visible;
+    if (!m.visible) return;
+    m.geometry.setDrawRange(0, cnt);
+    const n = Math.round(cnt / B.userData.perCard);
+    const P = C.drawn.getAttribute('position');
+    if (!P || (P.version === C.ver && n <= C.n)) return;
+    const g = m.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), side = g.getAttribute('aSide');
+    beardFollow(B, P.array, pos.array, nrm.array, side.array, n);
+    pos.needsUpdate = nrm.needsUpdate = side.needsUpdate = true;
+    C.ver = P.version;
+    C.n = n;
+  }
   /** The worker's job for his shells or cards (null: made here; a live groom, his looks not set). */
   job(kind, X, more = {}) {
     if (!this.looks) return null;
@@ -732,6 +813,8 @@ export class HairRig {
     this.beardIct = null;
     this.browCards?.mesh.geometry.dispose();
     this.browCards = null;
+    this.beardCards?.mesh?.geometry.dispose();
+    this.beardCards = null;
     this.meshes = [];
     this.ictR = undefined;
     this.shells = null;
@@ -776,7 +859,7 @@ export class HairRig {
     this.ictDrawn = drawn;
     const D = R ? ictHeadReady() : null;
     for (const m of this.meshes) {
-      if (m === this.beardIct || m === this.browCards?.mesh) continue;
+      if (m === this.beardIct || m === this.browCards?.mesh || m === this.beardCards?.mesh) continue;
       const src = (m.userData.src ??= m.geometry);
       // (FEAT-342: the cards from the guides grown on the head he wears, as the strands are)
       if (m === this.clump) m.geometry = (R && face && D ? this.clumpGeo(R, D) : this.clumpGeo(null, null)) ?? src;
@@ -793,6 +876,7 @@ export class HairRig {
     }
     this.fitBeard(R, D, drawn);
     this.fitBrows(R, D, drawn);
+    this.fitBeardCards(R, D, drawn);
     this.lodNow = null;
   }
   /** (fitIct's) his face's shells without the regions the ICT head grows itself (ictShellDrop: the beard, the brows): cached as the shells are; an empty one where only those grow. */
@@ -891,6 +975,8 @@ export class HairRig {
       if (m.visible) m.geometry.setDrawRange(0, Math.min(this.browCards.B.userData.cards, nb * 2) * this.browCards.B.userData.perCard);
       this.browsFollow();
     }
+    // (FEAT-357: the beard's cards and strands at the cards' level, over its shells; following his jaw and lips)
+    if (this.beardCards) this.beardCardsAt(level);
     // the wind and his head's motion, sprung; in his frame
     const head = this.fig.bones?.head;
     if (head && dt > 0) {
@@ -920,7 +1006,8 @@ export class HairRig {
     const k = this.clump?.visible ? this.clump.geometry : null, ku = k?.userData;
     const clump = ku?.perCard ? Math.max(0, Math.round((Math.min(k.drawRange.count, k.index.count) - ku.capIndex) / ku.perCard)) : 0;
     const brows = this.browCards?.mesh.visible ? Math.round(this.browCards.mesh.geometry.drawRange.count / this.browCards.B.userData.perCard) : 0;
-    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows };
+    const bm = this.beardCards?.mesh, beard = bm?.visible ? Math.round(bm.geometry.drawRange.count / this.beardCards.B.userData.perCard) : 0;
+    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard };
   }
 }
 

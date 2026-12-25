@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure } from '../src/operator/ictHead.js';
-import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules } from '../src/operator/hairStrands.js';
-import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, isCurly, MAX_LEVEL } from '../src/operator/hairCards.js';
-import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa } from '../src/operator/hairCardMaterial.js';
+import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
+import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules, ictBeardMask, beardEdge, lipDistance } from '../src/operator/hairStrands.js';
+import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
+import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa, cardWetPeak } from '../src/operator/hairCardMaterial.js';
+import { wetGloss } from '../src/render/furShade.js';
+import { BEARD_STYLES } from '../src/sim/groom.js';
 import { strandStyle } from '../src/operator/hairStrands.js';
 import { browMask, toHead } from '../src/operator/hairBuild.js';
 import { resolveGroom } from '../src/sim/groom.js';
@@ -375,4 +377,201 @@ test('short hair as short cards over the cap: rooted on the scalp, lying along i
   }
   assert.ok(onScalp > n * 0.9, `${onScalp} of ${n} rooted on the scalp`);
   assert.ok(low > n * 0.9, `${low} of ${n} lying along it`);
+});
+
+/* ---------- FEAT-357 (WP-BEARD): beards that hold up ---------- */
+// The user, 2026-12-25: "no try to make AAA now". The beard was shells over the ICT head's skin, its line a shell's outline.
+// Now cards and short strands from the strand atlas, rooted on the skin by the face's flow, thinning out to its line,
+// hung on their roots' triangles so they move with the jaw and the lips; the wet highlight capped.
+const beardOf = (beard) => resolveGroom('human', { hair: 'short', beard, hairColour: '#3b2a1a' }, null);
+const beards = {};
+const beardCards = (beard) => (beards[beard] ??= beardCardArrays(H, P, N, I, se, beardOf(beard), { jawLine }));
+/** A card's root (its first segment's middle) and tip (its last's), figure space, from positions pos. */
+const ends = (B, c, pos = B.attrs.position[0]) => {
+  const per = B.userData.perV, v0 = c * per, v1 = v0 + per - 2;
+  const mid = (v) => [0, 1, 2].map((k) => (pos[v * 3 + k] + pos[(v + 1) * 3 + k]) / 2);
+  return [mid(v0), mid(v1)];
+};
+const headOf = (p) => toHead(p[0], p[1], p[2]);
+
+test('every beard style builds cards: stubble (short cards on high and ultra only), short, full, a moustache in its zone; clean none', () => {
+  assert.deepEqual(Object.keys(BEARD_STYLES).sort(), ['clean', 'full', 'moustache', 'short', 'stubble']);
+  assert.equal(beardCardArrays(H, P, N, I, se, beardOf('clean'), { jawLine }), null, 'clean: none');
+  const BR = CARD_RULES.beard;
+  for (const beard of ['stubble', 'short', 'full', 'moustache']) {
+    const B = beardCards(beard), U = B?.userData;
+    assert.ok(B && U.cards > 0, `${beard}: cards`);
+    assert.equal(B.index.length, U.cards * U.perCard);
+    assert.equal(B.sgn.length, U.cards);
+    // a prefix a level, growing
+    const lv = Object.keys(BR.levels).map(Number).sort();
+    for (let i = 1; i < lv.length; i++) assert.ok(U.byLevel[lv[i]] >= U.byLevel[lv[i - 1]], `${beard}: level ${lv[i]} draws at least level ${lv[i - 1]}'s`);
+    assert.equal(U.byLevel[lv.at(-1)], B.index.length);
+    for (let c = 0; c < U.cards; c++) for (let k = 0; k < 3; k++) assert.ok(B.tri[c * 3 + k] < se, 'rooted on the skin');
+  }
+  const st = beardCards('stubble').userData;
+  assert.ok(st.stubble && st.byLevel[1] === 0 && st.byLevel[2] === 0 && st.byLevel[3] > 0, 'stubble: short cards from high only (its shells and the painted stubble below)');
+  assert.equal(st.strands, 0);
+  const full = beardCards('full').userData;
+  assert.deepEqual(full.counts[4], BR.levels[4], 'a full beard: the rules\' counts');
+  assert.ok(full.strands > 0, 'single strands over the cards');
+  // a moustache: only on the upper lip, between the corners
+  const M = beardCards('moustache'), L = HAIR_RULES.beard.lips, Z = HAIR_RULES.beard.moustache;
+  for (let c = 0; c < M.userData.cards; c++) {
+    const r = headOf(ends(M, c)[0]);
+    assert.ok(Math.abs(r[0]) < Z.x + Z.soft && r[1] > L.y - 0.01, `a moustache root at ${r.map((x) => x.toFixed(3))}`);
+  }
+  assert.ok(M.userData.cards < full.cards * 0.2, 'far fewer than a full beard\'s');
+  // lengths: stubble short, a full beard long
+  const meanLen = (B) => {
+    let t = 0;
+    for (let c = 0; c < B.userData.cards; c++) t += B.attrs.aCard[0][c * B.userData.perV * 4 + 3];
+    return t / B.userData.cards / BR.wind;
+  };
+  assert.ok(meanLen(beardCards('stubble')) < 0.004 && meanLen(beardCards('full')) > 0.008, `stubble ${meanLen(beardCards('stubble')).toFixed(4)} m, full ${meanLen(beardCards('full')).toFixed(4)} m`);
+});
+
+test('the beard lies by the face\'s flow: down on the chin, outward at the jaw, the moustache outward from the philtrum; none over the lower lip', () => {
+  const B = beardCards('full');
+  let chin = 0, chinDown = 0, jaw = 0, jawOut = 0;
+  for (let c = 0; c < B.userData.cards; c++) {
+    const [r, t] = ends(B, c).map(headOf), d = t.map((x, k) => x - r[k]);
+    if (Math.abs(r[0]) < 0.015 && r[1] < -0.075 && r[1] > jawLine(r[2]) + 0.005) (chin++, d[1] < 0 && chinDown++);
+    // (the jaw's sides, along its line round the chin: outward, away from the chin's middle)
+    if (Math.abs(r[0]) > 0.02 && Math.abs(r[0]) < 0.05 && r[1] > jawLine(r[2]) && r[1] < jawLine(r[2]) + 0.03) (jaw++, Math.sign(r[0]) * d[0] > 0 && jawOut++);
+    // (no tip over the lower lip: under the mouth they grow away from it)
+    if (r[1] < HAIR_RULES.beard.lips.y) assert.ok(lipDistance(t) > -0.001, 'a tip over the lower lip');
+  }
+  assert.ok(chin > 20 && chinDown / chin > 0.9, `${chinDown}/${chin} on the chin lie down`);
+  assert.ok(jaw > 20 && jawOut / jaw > 0.65, `${jawOut}/${jaw} at the jaw lie outward`);
+  const M = beardCards('moustache');
+  let side = 0, out = 0, down = 0;
+  for (let c = 0; c < M.userData.cards; c++) {
+    const [r, t] = ends(M, c).map(headOf);
+    if (t[1] < r[1]) down++;
+    if (Math.abs(r[0]) > 0.012) (side++, Math.sign(r[0]) * (t[0] - r[0]) > 0 && out++);
+  }
+  assert.ok(down / M.userData.cards > 0.9, 'the moustache hangs down');
+  assert.ok(side > 5 && out / side > 0.8, `${out}/${side} of its sides outward from the philtrum`);
+});
+
+test('the beard\'s line thins over a band: fewer and shorter hairs out to it, not a shell\'s outline', () => {
+  const E = HAIR_RULES.beard.edge;
+  // the mask across the cheek's line falls off over the band, not at once
+  const at = (y) => ictBeardMask([0.06, y, 0.05], HAIR_RULES.beard, jawLine);
+  let y90 = null, y10 = null;
+  for (let y = -0.07; y < 0.02; y += 0.0002) {
+    const m = at(y);
+    if (m < 0.9 && y90 == null) y90 = y;
+    if (m < 0.1 && y10 == null) y10 = y;
+  }
+  assert.ok(y10 - y90 > E.band * 0.5, `the cheek's edge ${((y10 - y90) * 1000).toFixed(1)} mm wide`);
+  const [d0, l0] = beardEdge(0.2), [d1, l1] = beardEdge(1);
+  assert.ok(d0 < 0.15 && d1 === 1 && l0 < l1 * 0.6, 'thinner and shorter at the edge');
+  // the cards: density per area and length out at the line against inside it
+  const B = beardCards('full');
+  const area = [0, 0], count = [0, 0], len = [0, 0];
+  for (let t = 0; t < I.length; t += 3) {
+    const v = [I[t], I[t + 1], I[t + 2]];
+    if (v.some((x) => x >= se)) continue;
+    const c = [0, 1, 2].map((k) => (H[v[0] * 3 + k] + H[v[1] * 3 + k] + H[v[2] * 3 + k]) / 3);
+    const m = ictBeardMask(c, HAIR_RULES.beard, jawLine), bin = m > 0.85 ? 1 : m > 0.05 && m < 0.4 ? 0 : -1;
+    if (bin < 0) continue;
+    const e1 = [0, 1, 2].map((k) => H[v[1] * 3 + k] - H[v[0] * 3 + k]), e2 = [0, 1, 2].map((k) => H[v[2] * 3 + k] - H[v[0] * 3 + k]);
+    area[bin] += Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]) / 2;
+  }
+  for (let c = 0; c < B.userData.cards; c++) {
+    const [r, t] = ends(B, c).map(headOf);
+    const m = ictBeardMask(r, HAIR_RULES.beard, jawLine), bin = m > 0.85 ? 1 : m > 0.05 && m < 0.4 ? 0 : -1;
+    if (bin < 0) continue;
+    count[bin]++;
+    len[bin] += Math.hypot(...t.map((x, k) => x - r[k]));
+  }
+  const dens = count.map((x, i) => x / area[i]), ml = len.map((x, i) => x / count[i]);
+  assert.ok(count[0] > 10, `${count[0]} hairs in the band`);
+  assert.ok(dens[0] < dens[1] * 0.5, `the band ${dens[0].toFixed(0)}/m², inside ${dens[1].toFixed(0)}/m²`);
+  assert.ok(ml[0] < ml[1] * 0.8, `the band's hairs ${(ml[0] * 1000).toFixed(1)} mm, inside ${(ml[1] * 1000).toFixed(1)} mm`);
+});
+
+test('the beard\'s roots sit on the skin and follow the jaw and the lips: the mouth open, a smile', () => {
+  const B = beardCards('full'), U = B.userData, BR = CARD_RULES.beard;
+  const pos = new Float32Array(B.attrs.position[0].length), nrm = new Float32Array(pos.length), side = new Float32Array(pos.length);
+  const rootOn = (Pp, c) => [0, 1, 2].map((k) => Pp[B.tri[c * 3] * 3 + k] * B.bary[c * 3] + Pp[B.tri[c * 3 + 1] * 3 + k] * B.bary[c * 3 + 1] + Pp[B.tri[c * 3 + 2] * 3 + k] * B.bary[c * 3 + 2]);
+  // at rest, following gives the vertices as built
+  beardFollow(B, P, pos, nrm, side);
+  let worst = 0;
+  for (let i = 0; i < pos.length; i++) worst = Math.max(worst, Math.abs(pos[i] - B.attrs.position[0][i]));
+  assert.ok(worst < 1e-5, `at rest as built (${worst})`);
+  for (let c = 0; c < U.cards; c += 7) {
+    const d = Math.hypot(...ends(B, c, pos)[0].map((x, k) => x - rootOn(P, c)[k]));
+    assert.ok(d < BR.lift * 1.5 + 1e-5, `a root ${(d * 1000).toFixed(2)} mm off the skin`);
+  }
+  // the mouth wide open and a smile: the face's own shapes (faceLife.json's visemes and emotions drive these)
+  for (const [names, w] of [[['jawOpen'], 1], [['mouthSmile_L', 'mouthSmile_R'], 1], [['jawOpen', 'mouthStretch_L', 'mouthStretch_R'], 0.7]]) {
+    const H2 = Float32Array.from(H);
+    for (const nm of names) {
+      const e = D.exprs[D.byName[nm]];
+      assert.ok(e, nm);
+      e.idx.forEach((v, j) => {
+        for (let k = 0; k < 3; k++) H2[v * 3 + k] += w * e.d[j * 3 + k];
+      });
+    }
+    const P2 = headToFigure(H2, n);
+    beardFollow(B, P2, pos, nrm, side);
+    let moved = 0, off = 0, turned = 0, chin = 0;
+    for (let c = 0; c < U.cards; c++) {
+      const r = rootOn(P2, c), [r2, t2] = ends(B, c, pos), [r0, t0] = ends(B, c);
+      off = Math.max(off, Math.hypot(...r2.map((x, k) => x - r[k])));
+      const m = Math.hypot(...r.map((x, k) => x - rootOn(P, c)[k]));
+      if (m > 0.003) moved++;
+      // (the length kept, the card turned with its skin)
+      const a = t0.map((x, k) => x - r0[k]), b = t2.map((x, k) => x - r2[k]);
+      assert.ok(Math.abs(Math.hypot(...a) - Math.hypot(...b)) < 1e-3, 'its length kept');
+      if (names[0] === 'jawOpen' && headOf(r0)[1] < -0.08 && Math.abs(headOf(r0)[0]) < 0.02) {
+        chin++;
+        const cos = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b));
+        if (cos < Math.cos(0.05)) turned++;
+      }
+    }
+    assert.ok(off < BR.lift * 1.5 + 1e-4, `${names}: the roots on the skin (${(off * 1000).toFixed(2)} mm)`);
+    assert.ok(moved > 30, `${names}: ${moved} roots moved with the face`);
+    if (names[0] === 'jawOpen') assert.ok(chin > 10 && turned / chin > 0.5, `${turned}/${chin} chin hairs turned with the jaw`);
+  }
+});
+
+test('the levels per tier: ultra and high cards and strands, medium fewer cards, low opaque ones near; far painted', () => {
+  const B = beardCards('full'), U = B.userData, BR = CARD_RULES.beard;
+  const per = U.perCard;
+  const at = (tier) => {
+    const lvl = cardLevel(QUALITY_PRESETS[tier].figureLadder.hairCards, 'strands');
+    return lvl ? U.byLevel[lvl] / per : 0;
+  };
+  assert.equal(at('ultra'), BR.levels[4].cards + BR.levels[4].strands);
+  assert.equal(at('high'), BR.levels[3].cards + BR.levels[3].strands);
+  assert.equal(at('medium'), BR.levels[2].cards);
+  assert.equal(BR.levels[2].strands, 0, 'medium: no single strands');
+  assert.ok(at('medium') < at('high') && at('high') < at('ultra'));
+  // low: level 1, opaque (its level's solid), within the near reach only (cardLevel's lowNear); lowest none
+  assert.equal(levelRules(1).solid, 1);
+  assert.equal(cardLevel(QUALITY_PRESETS.low.figureLadder.hairCards, 'painted', true), 1);
+  assert.equal(cardLevel(QUALITY_PRESETS.low.figureLadder.hairCards, 'painted', false), 0, 'far: painted');
+  assert.equal(at('lowest'), 0);
+  // the strands are single strands (aLay.z 2), after the level's cards
+  const lay = B.attrs.aLay[0];
+  let strands = 0;
+  for (let c = 0; c < U.cards; c++) if (lay[c * U.perV * 4 + 2] === 2) strands++;
+  assert.equal(strands, U.strands);
+});
+
+test('the wet highlight capped (hair cards: the beard\'s and the head hair\'s): at most shade.wetMax × the dry one, was ~3.2 ×', () => {
+  const max = CARD_RULES.shade.wetMax;
+  assert.ok(max > 1 && max <= 1.7);
+  assert.equal(cardWetPeak(0), 1);
+  assert.ok(wetGloss(1) * 2 > 3, 'uncapped it would be the gloss × the lobe\'s narrowing (~3.2)');
+  for (const w of [0.25, 0.5, 1]) assert.ok(cardWetPeak(w) <= max + 1e-9 && cardWetPeak(w) >= 1, `wet ${w}: ${cardWetPeak(w)}`);
+  assert.ok(cardWetPeak(1) > 1.3, 'still glossier wet');
+  // the shaders: the WebGL path's and the WebGPU port's
+  assert.match(HAIR_CARD_LIGHT, new RegExp(`min\\(1\\.0, ${max.toFixed(3).replace('.', '\\.')} / max\\(\\(1\\.0 \\+ hcWet\\) \\* furGloss`));
+  const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.match(tsl, /wMax\.div\(max\(wet\.add\(1\)\.mul\(gloss\)/, 'the WebGPU port capped too');
 });
