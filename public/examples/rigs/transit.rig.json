@@ -42,6 +42,7 @@
         "launch.stripeColor": { "value": "#f1efe8", "note": "Its stripe along the sheer" },
         "launch.cruise": { "value": 3.2, "unit": "m/s", "min": 0.5, "max": 8, "note": "Its cruising speed off stage (the voyages' arithmetic)" },
         "launch.crew": { "value": 2, "min": 1, "max": 4, "step": 1, "note": "Its crew (a skipper and a hand)" },
+        "launch.places": { "value": 12, "min": 1, "max": 30, "step": 1, "note": "Passengers the launch takes: a boat line asking more (its vehicle's capacity) is sailed by the 40 m ferry afloat (world/transport/routes/ferryAfloat.js isFerryLine, WP-SEASTOP)" },
         "afloat.depth": { "value": 4.2, "unit": "m", "min": 1, "max": 20, "note": "Afloat: its hull's depth, keel to the main deck (sim/buoyancy.js shipHull, its length and beam the ferry's)" },
         "afloat.run": { "value": 0.5, "unit": "m", "min": 0, "max": 4, "note": "Its run aft: how far its bottom lifts to the transom" },
         "afloat.kg": { "value": 3, "unit": "m", "min": 0.5, "max": 12, "note": "Its centre of mass over the keel (its weight that of the water it displaces at its draught)" },

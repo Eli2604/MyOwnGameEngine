@@ -35,12 +35,17 @@
  * they cross or one's end meets the other), straight across only when none do (WP-TR2). Its scheduled run is its time at cruise with the time to speed up and slow down, plus SERVICE.recovery,
  * rounded up to SERVICE.round seconds.
  */
-import { stationsOf, polyline, pointAt, VEHICLE_KINDS } from './routes.js';
+import { stationsOf, polyline, pointAt, stopPlace, VEHICLE_KINDS } from './routes.js';
 import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, DAY, hhmm } from './schedule.js';
 import { routeNetwork, networkWay } from './network.js';
 import { yearSeconds } from '../../../sim/clock.js';
 import { airLeg, parkAt, startFlight, stepFlight } from '../air/flights.js';
-import { ferryFleet, stepFerries } from './ferryAfloat.js';
+import { ferryFleet, stepFerries, isFerryLine, ferryAfloat } from './ferryAfloat.js';
+import { voyageRiders, voyageLoad, voyageExpected } from './voyageLine.js';
+import { seaRoutePath } from '../sea/drawnRoute.js';
+import { voxelDepth } from '../sea/route.js';
+import { MATERIALS } from '../../../sim/materials.js';
+import SEA_STOPS from '../../../files/rules/seaStops.json' with { type: 'json' };
 import CLOCK from '../../../files/rules/clock.json' with { type: 'json' };
 
 export const SERVICE = {
@@ -88,12 +93,45 @@ function subPath(route, s0, s1) {
   return out;
 }
 
+/** The keel's depth a sea line's legs are planned for: its vehicle's (a ferry's its rig's; seaStops.json draught). */
+function seaDraught(line) {
+  if (isFerryLine(line)) return ferryAfloat().draught;
+  return SEA_STOPS.draught[line.vehicle?.kind] ?? SEA_STOPS.draught.boat;
+}
+
+/**
+ * A sea line's leg (WP-SEASTOP): from its station's moor point (its place off the line: routes.js stopPlace) along the
+ * route both stand on to the next's moor point; on two routes the way of the routes that join them, else straight
+ * across. With the world's sea (svc.depthAt) and the leg inside its box, what crosses land or shallows for the line's
+ * vessel is the sea planner's way round (drawnRoute.js seaRoutePath): where the user drew no way between two stops,
+ * the planner fills it in. The planned ways kept (svc.ways) while the world is the same.
+ */
+function seaPoints(svc, a, b, line) {
+  let points;
+  if (a.route === b.route) {
+    points = subPath(a.route, a.s, b.s);
+    if (Math.hypot(points[0][0] - a.x, points[0][1] - a.z) > 0.5) points.unshift([a.x, a.z]);
+    if (Math.hypot(points.at(-1)[0] - b.x, points.at(-1)[1] - b.z) > 0.5) points.push([b.x, b.z]);
+  } else {
+    const net = (svc.nets.sea ??= routeNetwork(svc.routes, { modes: ['sea'] }));
+    points = networkWay(net, a, b) ?? [[a.x, a.z], [b.x, b.z]];
+  }
+  const D = svc.depthAt, box = svc.box, m = SEA_STOPS.planBox;
+  if (!D || !box || !points.every(([x, z]) => x > box[0] + m && z > box[1] + m && x < box[2] - m && z < box[3] - m)) return points;
+  const draught = seaDraught(line);
+  const key = JSON.stringify([points, draught]);
+  let way = svc.ways.get(key);
+  if (!way) svc.ways.set(key, (way = seaRoutePath({ kind: 'sea', points, draught, loop: false }, D).pts));
+  return way.map((p) => p.slice());
+}
+
 /** The leg from station a to station b: { from, to, path (a route-like line), len, run (s, scheduled) }. */
 function legOf(svc, a, b, speed, mode, line) {
   // (a flight between two airports: its phases' plan, WP-RT5: air/flights.js)
   if (mode === 'air') return airLeg(svc, a, b, line, SERVICE);
   let points;
-  if (a.route === b.route) points = subPath(a.route, a.s, b.s);
+  if (mode === 'sea') points = seaPoints(svc, a, b, line);
+  else if (a.route === b.route) points = subPath(a.route, a.s, b.s);
   else {
     // (stations on two routes: along the routes that join them, WP-TR2: network.js; none join them: straight across)
     const net = (svc.nets[mode] ??= routeNetwork(svc.routes, { modes: [mode, ...(VEHICLE_KINDS[line.vehicle.kind]?.also ?? [])] }));
@@ -115,8 +153,10 @@ function buildLine(svc, line) {
       svc.errors.push(`${line.name}: no station ${q.station}`);
       continue;
     }
-    const p = pointAt(S.route, S.stop.s);
-    st.push({ id: S.stop.id, name: S.stop.name, route: S.route, s: S.stop.s, x: p.x, z: p.z, dwell: q.dwell ?? S.stop.dwell, platforms: S.stop.platforms });
+    // (a sea line's station: its moor point and the way its boat lies there, WP-SEASTOP; the others on the route's line)
+    const sea = line.mode === 'sea';
+    const p = sea ? stopPlace(S.route, S.stop) : pointAt(S.route, S.stop.s);
+    st.push({ id: S.stop.id, name: S.stop.name, route: S.route, s: S.stop.s, x: p.x, z: p.z, ...(sea ? { heading: p.heading } : {}), dwell: q.dwell ?? S.stop.dwell, platforms: S.stop.platforms });
   }
   if (st.length < 2) {
     svc.errors.push(`${line.name}: fewer than two stations`);
@@ -132,7 +172,7 @@ function buildLine(svc, line) {
 
 /* ------------------------------------------------------------------ the service */
 
-export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 2026, voyageLines = null, wind = null } = {}) {
+export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 2026, voyageLines = null, wind = null, depthAt = null, box = null, ways = null } = {}) {
   const T = normalizeSceneTransport(transport);
   const svc = {
     t,
@@ -143,6 +183,10 @@ export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 
     firstWeekday: firstWeekdayOf(T, year),
     routes,
     nets: {},
+    // (the world's sea: a sea line's legs planned where they cross land, inside its box [x0, z0, x1, z1]; kept ways)
+    depthAt,
+    box,
+    ways: ways ?? new Map(),
     // (lines whose boats are the voyages' (a ferry line in a world with a sea, WP-TR2: ferryVoyages.js): their trips
     // laid out for the boards, no vehicle of the service's run on them; the voyages' boats shown in their place)
     voyageLines: new Set(voyageLines ?? []),
@@ -275,9 +319,11 @@ function exchange(svc, v) {
 function assign(svc) {
   for (const trip of svc.trips) {
     if (trip.vehicle || trip.done) continue;
-    // (a line the voyages' boats run: its trip on the boards till its time is a minute gone)
+    // (a line the voyages' boats run: its trip on the boards till its last departure is a minute gone, a late boat's
+    // expected one when it is late: voyageLine.js, WP-SEASTOP)
     if (svc.voyageLines.has(trip.L.line.id)) {
-      if (svc.t - trip.dep > 60) trip.done = true;
+      const k = trip.ord.length - 2;
+      if (svc.t - trip.times[k].dep > 60 && svc.t - voyageExpected(svc, trip, k, trip.times[k].dep) > 60) trip.done = true;
       else if (trip.dep - 2 * 3600 > svc.t) break;
       continue;
     }
@@ -438,7 +484,7 @@ export function holdVehicle(svc, id, s) {
 
 /** What to draw: each vehicle of the service now. */
 export function serviceVehicles(svc) {
-  const own = svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.afloat?.body?.pose ? { pose: v.afloat.body.pose } : {}), ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
+  const own = svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, ...(v.kind !== 'ferry' && isFerryLine(v.L.line) ? { look: 'ferry' } : {}), x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.afloat?.body?.pose ? { pose: v.afloat.body.pose } : {}), ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
   // (a line's boats that are the voyages': where each is, `voyage` set: render/voyages.js draws them, not render/transit.js)
   for (const V of svc.voyageBoats ?? []) {
     const L = svc.lines.find((q) => q.line.id === V.line);
@@ -448,7 +494,7 @@ export function serviceVehicles(svc) {
       id: V.id, line: V.line, lineName: L.line.name, kind: L.line.vehicle.kind, x: V.pos[0], z: V.pos[1],
       // (a voyage's heading is the boat's yaw, its bow along (cos, −sin): the service's is atan2(dz, dx))
       heading: -(V.heading ?? 0), phase: V.phase === 'underway' ? 'run' : 'dwell', station: V.phase === 'underway' ? null : stop?.station ?? null,
-      load: 0, capacity: L.line.vehicle.capacity, delay: 0, speed: V.phase === 'underway' ? V.cruise ?? 0 : 0, voyage: true,
+      load: voyageLoad(svc, V.id), capacity: L.line.vehicle.capacity, delay: 0, speed: V.phase === 'underway' ? V.cruise ?? 0 : 0, voyage: true,
     });
   }
   return own;
@@ -465,9 +511,12 @@ export function boardAt(svc, stationId, t = svc.t, n = 6) {
     const k = trip.ord.findIndex((i, j) => trip.L.st[i].id === stationId && j < trip.ord.length - 1);
     if (k < 0) continue;
     const time = trip.times[k].dep;
-    if (time < t - 60) continue;
+    // (a line the voyages' boats run: its boat's expected time, a late one's later, WP-SEASTOP: voyageLine.js)
+    const voy = svc.voyageLines.has(trip.L.line.id);
+    if (time < t - 60 && !voy) continue;
     const v = trip.vehicle;
-    const expected = v && v.trip === trip ? Math.max(time, (v.departAt ?? time), time + (v.k <= k ? v.delay : 0)) : time;
+    const expected = voy ? voyageExpected(svc, trip, k, time) : v && v.trip === trip ? Math.max(time, (v.departAt ?? time), time + (v.k <= k ? v.delay : 0)) : time;
+    if (expected < t - 60) continue;
     out.push({ line: trip.L.line.name, time, expected, to: trip.L.st[trip.ord[trip.ord.length - 1]].name, vehicle: v?.id ?? null });
   }
   return out.sort((a, b) => a.time - b.time).slice(0, n);
@@ -487,6 +536,15 @@ export function warmService(opts, warm = CLOCK.service.warm) {
   return svc;
 }
 
+/** The world's sea for the service's sea legs: { depthAt, box, ways } (none: no sea, no voxels; WP-SEASTOP). */
+function worldSea(w, T) {
+  if (!w?.sea || !w.mat || typeof w.idx !== 'function' || !w.size) return {};
+  const wat = new Set();
+  MATERIALS.forEach((m, i) => (m?.fluidity ?? 0) >= 0.95 && wat.add(i));
+  const level = +w.sea.level || 0;
+  return { depthAt: voxelDepth(w, level, (i) => w.mat[i] && !wat.has(w.mat[i])), box: [0, 0, w.size[0], w.size[2]], ways: (T.seaWays ??= new Map()) };
+}
+
 /** A world's service (sim/simulation.js, each step): made the first time; the sky's clock it keeps to while it runs. */
 export function stepTransit(sim, dt) {
   const T = sim.world.transit;
@@ -496,9 +554,20 @@ export function stepTransit(sim, dt) {
   if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + CLOCK.service.rebuildAhead)) T.svc = null;
   // (the routing panel's preview of a time of day, world/transport/routes/routing.js: Play begins its own)
   if (T.svc?.preview) T.svc = null;
-  if (!T.svc) T.svc = warmService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines });
-  // (the lines the voyages' boats run: their boats, where they are now: sea/voyages.js, ferryVoyages.js)
+  if (!T.svc) {
+    // (a sea line's legs planned where they cross land: the world's sea, its ways kept with the world's transit, WP-SEASTOP)
+    const sea = worldSea(sim.world, T);
+    T.svc = warmService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines, ...sea });
+  }
+  // (the lines the voyages' boats run: their boats, where they are now: sea/voyages.js, ferryVoyages.js; their
+  // passengers off and on, the voyages' clock and how many clock seconds one of theirs is (sea/voyages.js rateOf),
+  // WP-SEASTOP: voyageLine.js)
   T.svc.voyageBoats = T.voyageLines?.length ? (sim.world.voyages?.svc?.voyages ?? []).filter((V) => V.line) : null;
+  if (T.svc.voyageBoats) {
+    T.svc.voyageT = sim.world.voyages?.svc?.t ?? 0;
+    T.svc.voyageRate = W?.clock === 'running' ? Math.max(1, W.timeSpeed ?? 60) : 1;
+    voyageRiders(T.svc);
+  }
   // (the wind over the ground: the airports' runway ends into it, WP-AIR2: air/flights.js runwayEndOf)
   T.svc.wind = W ? { speed: Math.max(0, +W.windSpeed || 0), dir: ((+W.windDir || 0) * Math.PI) / 180 } : null;
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)

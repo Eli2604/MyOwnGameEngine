@@ -25,7 +25,8 @@
  *
  *   ferryAfloat()                the rig's numbers: { length, width, height, draught, cruise, …, afloat: {…}, fleet: {…} }
  *   ferrySpec()                  the float spec (sim/buoyancy.js bodyFromSpec): { hull, loads, windage, keelY }
- *   isFerryLine(line)            a line its ferries sail afloat (mode sea, a ferry)
+ *   isFerryLine(line)            a line its ferries sail afloat (mode sea, a ferry; a boat line asking more places than the
+ *                                voyages' launch has, transit.rig.json `launch.places`: WP-SEASTOP)
  *   ferryFleet(line)             the line's fleet when it gives none: two on a there-and-back line, one on a loop (fleet.*)
  *   quayBerth(world, st, F)      a station's berth alongside its quay: { p: [x, z], heading, quay (m off the station) | null }
  *   sAlongLine(line, x, z)       the way along a polyline (routes.js polyline's) of the point of it nearest (x, z)
@@ -40,19 +41,20 @@ import { polyline, pointAt } from './routes.js';
 const BASE = { length: 40, width: 10, height: 12.6, draught: 1.8, cruise: 5 };
 const AFLOAT = { depth: 4.2, run: 0.5, kg: 3, motorPower: 1500, speed: 6, brake: 0.06, slow: 0.7, lookahead: 40, lead: 25, intercept: 8, turnSpeed: 0.3, turnPull: 0.35, round: 100, approach: 90, dock: 12, fender: 2, clear: 8, held: 20, quay: 40, warp: 0.1, helm: 1.6, damp: 3, keel: 0.025, throttle: 0.8, edge: 30, rate: 1.5 };
 const FLEET = { thereAndBack: 2, loop: 1 };
+const LAUNCH = { places: 12 };
 
 let RIG = null;
 /** The ferry's numbers (its rig file's, kept live: the Rig workbench's edit, rigTuning.js retune, reaches them). */
 export function ferryAfloat() {
   if (!RIG) {
     try {
-      RIG = { base: tuned('transit#ferry', BASE), afloat: tuned('transit#ferry', AFLOAT, { group: 'afloat' }), fleet: tuned('transit#ferry', FLEET, { group: 'fleet' }) };
+      RIG = { base: tuned('transit#ferry', BASE), afloat: tuned('transit#ferry', AFLOAT, { group: 'afloat' }), fleet: tuned('transit#ferry', FLEET, { group: 'fleet' }), launch: tuned('transit#ferry', { places: LAUNCH.places }, { group: 'launch' }) };
     } catch (e) {
       console.warn('ferry rig', e?.message ?? e);
-      RIG = { base: { ...BASE }, afloat: { ...AFLOAT }, fleet: { ...FLEET } };
+      RIG = { base: { ...BASE }, afloat: { ...AFLOAT }, fleet: { ...FLEET }, launch: { ...LAUNCH } };
     }
   }
-  return { ...RIG.base, afloat: RIG.afloat, fleet: RIG.fleet };
+  return { ...RIG.base, afloat: RIG.afloat, fleet: RIG.fleet, launchPlaces: Math.max(1, Math.round(+RIG.launch.places || LAUNCH.places)) };
 }
 
 const SPECS = new Map();
@@ -82,8 +84,15 @@ export function ferrySpec(F = ferryAfloat()) {
   return spec;
 }
 
-/** A line its ferries sail afloat: a sea line whose vehicle is a ferry (a boat's line: the voyages' launch, ferryVoyages.js). */
-export const isFerryLine = (line) => line?.mode === 'sea' && (line.vehicle?.kind ?? 'ferry') === 'ferry';
+/**
+ * A line its ferries sail afloat: a sea line whose vehicle is a ferry (a boat's line: the voyages' launch, ferryVoyages.js),
+ * or a boat line asking more places than the launch has (WP-SEASTOP: a 7 m launch cannot carry it; the 40 m ferry does).
+ */
+export const isFerryLine = (line) => {
+  if (line?.mode !== 'sea') return false;
+  const kind = line.vehicle?.kind ?? 'ferry';
+  return kind === 'ferry' || (kind === 'boat' && +line.vehicle?.capacity > ferryAfloat().launchPlaces);
+};
 
 /** The ferries on a line that gives no fleet: the rig's (two on a there-and-back line, one on a loop); others: no limit. */
 export function ferryFleet(line) {
@@ -131,7 +140,8 @@ const solidAt = (w, x, y, z) => {
  */
 export function quayBerth(w, st, F = ferryAfloat()) {
   const A = F.afloat;
-  const heading = pointAt(st.route, st.s).heading;
+  // (a stop's own heading, its boat's at its moor point (WP-SEASTOP), else the route's there)
+  const heading = Number.isFinite(st.heading) ? st.heading : pointAt(st.route, st.s).heading;
   const nx = -Math.sin(heading), nz = Math.cos(heading);
   const level = w.sea?.level ?? 0;
   const step = Math.max(0.25, w.h / 2);

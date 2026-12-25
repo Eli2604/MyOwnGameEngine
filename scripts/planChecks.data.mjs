@@ -541,6 +541,15 @@ export const CHECKS = {
     { wp: 'WP-TR2', title: 'A ferry line by the voyages\' boats', link: '/?mode=edit',
       steps: ['A single scene with deep water: a ⛴ Sea route ~600 m, a 🚏 pier at each end, a Ferry line every 30 min there and back.', 'Play: a motor launch at each pier casts off on the half hour, sails the line, rocks on the waves, steered (not slid).', 'Departures listed for a pier; in the editor *show in the view* draws the 40 m ferry, bow first, down to its waterline.'],
       answer: 'Do the launches run the line?', state: 'waiting' },
+    { wp: 'WP-SEASTOP', title: 'A pier on a sea route, moored at the quay', link: '/?mode=edit',
+      steps: ['A terrain with a lake or sea and a quay (a raised bank): a ⛴ Sea route ~30 m off the quay.', '🚏 Station, kind Pier: click on the quay beside the route. The hint says where it is moored (in the water alongside) and its heading; the panel shows the moor point and edits the heading (°) and how far off the line it lies.', 'Ctrl+Z takes it away in one step; save and reload: the pier where it was.'],
+      answer: 'Does the pier sit in the water alongside the quay, lying along it?', state: 'waiting' },
+    { wp: 'WP-SEASTOP', title: 'A line between two harbours with no way drawn between them', link: '/?mode=edit',
+      steps: ['Two short ⛴ Sea routes in two harbours, an island or headland between them; a 🚏 pier on each, a Boat line through both every 30 min.', 'Play: the launches leave on the half hour and sail round the island (the planner\'s way), not across it; the routing pane\'s run is the way round.', 'Make it a Ferry line (or a Boat line of capacity 50): the 40 m ferry sails it, round the island, berthing at the quays.'],
+      answer: 'Do the boats go round the land between the harbours?', state: 'waiting' },
+    { wp: 'WP-SEASTOP', title: 'Passengers aboard and a late launch on the boards', link: '/?mode=edit',
+      steps: ['The launch line above with demand 60: in Play the routing pane\'s counts show passengers boarding and leaving at the piers; a launch\'s load in the pane goes up at a pier and down at the next.', 'Slow a launch (hold it, or the clock at 10×) so it misses its slot: the board at its next pier shows the departure in red with "+n min", and it leaves for that slot when it comes in.'],
+      answer: 'Do the launches carry the line\'s passengers, and does a late one show late?', state: 'waiting' },
   ],
 
   // ---- a rally point as a camp (WP-CAMP)
