@@ -447,7 +447,7 @@ export class FlightAI {
       const c = P.chute;
       if (P.state === 'chute') {
         const h = c.p[1] - ground(c.p[0], c.p[2]).y;
-        const ev = c.step(dt, chuteInput(c, h, null, wind), wind, ground);
+        const ev = c.step(dt, chuteInput(c, h, null, wind), wind, ground, this.chuteEnv());
         const M = this.members[P.m];
         if (ev.includes('splashdown')) {
           P.state = 'afloat';
@@ -458,6 +458,9 @@ export class FlightAI {
           this.say(M, `${P.call}, on the ground, evading`, 'pilot', 1);
           this.o.pilotLanded?.(P);
         }
+      } else if (P.state === 'evade' && c.attached) {
+        // (his canopy still on him: in the wind it fills and drags him until he gets it off: sim/ejection.js)
+        c.step(dt, {}, wind, ground, this.chuteEnv());
       } else if (P.state === 'evade') {
         // away from where his jet came down, then down in cover
         const w = P.wreck ?? this.members[P.m].p;
@@ -473,8 +476,14 @@ export class FlightAI {
     }
   }
 
+  /** The world for a pilot's parachute (sim/ejection.js Chute.step env): the eye (its net near it), the world's air. */
+  chuteEnv() {
+    return { eye: this.o.eye?.() ?? null, sim: this.o.sim ?? null };
+  }
+
   /** What a pilot's figure does (render/pilotFigure.js poses). */
   pilotPose(P) {
+    if (P.state === 'evade' && P.chute.attached) return P.chute.pose();
     if (P.state === 'evade') return P.chute.phase === 'plf' ? 'plf' : 'walk';
     if (P.state === 'hide') return 'crouch';
     return P.chute.pose();
@@ -1149,6 +1158,9 @@ export function stepWorldFlights(sim, dt) {
       f.ai = new FlightAI({
         ...f,
         floor: () => seaY,
+        // (the pilots' parachutes: their nets near the eye, the world's air: sim/ejection.js)
+        eye: () => w.eye ?? null,
+        sim,
         wind: () => {
           const D = deriveWeather(sim.weather);
           return [D.windX ?? 0, D.windZ ?? 0];

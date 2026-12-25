@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 13100
+   "size": 8064
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 7396
+   "size": 5220
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4532
+   "size": 3780
   }
  ],
  "main": "object.glb",
@@ -254,7 +254,7 @@
    {
     "file": "lod1.glb",
     "triangles": 130,
-    "vertices": 71,
+    "vertices": 147,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -267,7 +267,7 @@
    {
     "file": "lod2.glb",
     "triangles": 38,
-    "vertices": 25,
+    "vertices": 74,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -344,5 +344,7 @@
    }
   }
  ],
- "notes": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece clip lampSway swings it. Light pieces: Light."
+ "notes": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece clip lampSway swings it. Light pieces: Light.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

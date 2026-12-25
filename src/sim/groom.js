@@ -34,6 +34,8 @@
  * **The weather** (phase 5 drives the values; `wetGroom` is what they do, the shaders the same):
  * wet clumps and flattens the strands, darkens and glosses them; snow whitens their tops.
  */
+import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -47,16 +49,13 @@ const F0 = { len: 0, dens: 0, clump: 0, curl: 0, lie: 0.6, root: null, tip: null
 export const HAIR_STYLES = {
   none: { len: 0, dens: 0 },
   short: { len: 0.022, dens: 0.92, clump: 0.25, curl: 0.12, lie: 0.72 },
-  long: { len: 0.34, dens: 0.92, clump: 0.45, curl: 0.12, lie: 0.92 },
-  ponytail: { len: 0.3, dens: 0.92, clump: 0.5, curl: 0.08, lie: 0.95 },
   // (LOOKS.hair 'beard': short hair and a full beard)
   beard: { len: 0.02, dens: 0.92, clump: 0.25, curl: 0.12, lie: 0.72 },
 };
-export const BEARD_STYLES = {
-  clean: { len: 0, dens: 0 },
-  stubble: { len: 0.0025, dens: 0.5, clump: 0, curl: 0, lie: 0.3 },
-  full: { len: 0.02, dens: 0.95, clump: 0.35, curl: 0.3, lie: 0.65 },
-};
+// (the styles that hang as strands: long, a bob, curls, tied back; src/files/rules/hairStyles.json, FEAT-289)
+for (const [k, v] of Object.entries(HAIR_RULES.styles)) HAIR_STYLES[k] ??= { ...v.groom };
+// (clean, stubble, short, full, a moustache: src/files/rules/hairStyles.json beard.styles; FEAT-357: a style's zone, moustache, kept on the region)
+export const BEARD_STYLES = Object.fromEntries(Object.entries(HAIR_RULES.beard.styles).map(([k, v]) => [k, { ...v }]));
 export const BROWS = { len: 0.007, dens: 0.75, clump: 0.2, curl: 0.05, lie: 0.88 };
 export const BODY_HAIR = { len: 0.012, dens: 0, clump: 0.1, curl: 0.5, lie: 0.75 };
 
@@ -107,8 +106,10 @@ export function groomBase(kind, ctx = {}, models = {}) {
     tail = S.kind === 'squirrel' ? 2.2 : 1;
     mane = ctx.coat === 'lion' || ctx.species === 'lion' ? 6 : 0;
   }
-  const part = { trunk: 1, leg: 0.5, head: 0.6, tail, muzzle: 0.25, mane: mane || 1, pale: 0.6 };
-  for (const k of CREATURE_REGIONS) R[k] = { ...F0, len: fur * part[k], dens: 1, clump: k === 'tail' ? 0.3 : k === 'mane' ? 0.45 : 0.15, curl: 0, lie: k === 'muzzle' ? 0.8 : 0.6 };
+  // (each region's length × the fur's and its clump: rules fur.json parts; a dog's legs short and lying, WP-FUR)
+  const PL = FUR_RULES.parts.len, PC = FUR_RULES.parts.clump;
+  const part = { ...PL, tail, mane: mane || PL.mane };
+  for (const k of CREATURE_REGIONS) R[k] = { ...F0, len: fur * part[k], dens: 1, clump: PC[k] ?? 0.15, curl: 0, lie: k === 'muzzle' ? 0.8 : 0.6 };
   return R;
 }
 
@@ -120,6 +121,20 @@ function cleanRegion(r, base) {
   for (const k of ['root', 'tip', 'patCol']) if (r[k] === null || hexRe.test(String(r[k] ?? ''))) o[k] = r[k] === null ? null : '#' + hexRe.exec(r[k])[1].toLowerCase();
   if (PATTERNS.includes(r.pattern)) o.pattern = r.pattern;
   return o;
+}
+
+/**
+ * Whether a groom is a bare coat (FEAT-322: an elephant's hide): every region it has shorter than `below` m or of no
+ * density. false for none or no regions (not known to be bare), or a region without a length.
+ */
+export function groomBare(g, below) {
+  const R = g?.regions;
+  if (!R || typeof R !== 'object' || !Object.keys(R).length) return false;
+  for (const r of Object.values(R)) {
+    if (r?.dens === 0) continue;
+    if (!Number.isFinite(r?.len) || r.len >= below) return false;
+  }
+  return true;
 }
 
 /**

@@ -116,7 +116,7 @@ test('read-only tools read the editor and change nothing (the scene, the undo st
   // (the scripts' and the clips' reads take one: test/assistantScripts.test.js; the pictures (screenshot,
   // objectPicture) open their module's view, which this stub editor has not)
   for (const T of TOOLS.filter((t) => t.kind === 'read' && !['screenshot', 'objectPicture', 'getScript', 'listScriptEvents', 'getClip'].includes(t.name))) {
-    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : T.name === 'groundAt' ? { points: [[5, 6]] } : {};
+    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : T.name === 'groundAt' ? { points: [[5, 6]] } : T.name === 'getRigTuning' ? { rig: 'frigate' } : {};
     const r = await api.call(T.name, args);
     assert.ok(r && !r.error, `${T.name}: ${r?.error}`);
   }
@@ -129,7 +129,7 @@ test('read-only tools read the editor and change nothing (the scene, the undo st
   const sel = await api.call('getSelection');
   assert.equal(sel.selected.type, 'wall');
   assert.equal(sel.selected.params.material.value, 'concrete');
-  assert.deepEqual(sel.selected.params.material.options, ['brick', 'concrete', 'steel', 'wood']);
+  assert.deepEqual(sel.selected.params.material.options, ['brick', 'concrete', 'steel', 'wood', 'plaster']); // plaster: WP-BREAK1's thin walls
   const mats = await api.call('listMaterials');
   assert.ok(mats.simulation.includes('brick') && mats.object.params.some((p) => p.param === 'material'));
   assert.ok((await api.call('listObjectTypes', { query: 'wall' })).groups.some((g) => g.types.some((t) => t.type === 'wall')));
@@ -694,4 +694,147 @@ test('the assistant grows ivy on the terrain: the Ivy brush, and placeIvy with i
   assert.equal(L().ivies[1].kind, 'creeper');
   assert.equal(L().ivies[1].climb, false);
   assert.ok(pickToolGroups('grow ivy up the cliff').includes('terrain'));
+});
+
+test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout on it, works them; laid again, the old channel filled (FEAT-235 W4)', async () => {
+  const { ed, api } = await makeApi();
+  const { decodeLayer } = await import('../src/models/terrainLayer.js');
+  ed.ctx.scene.objects.unshift({ type: 'terrain', params: { width: 40, depth: 40, base: 1, surface: 'grass', areas: [] }, x: 20, z: 20 });
+  const L = () => decodeLayer(ed.ctx.scene.objects[0].params.layer);
+  const pv = await api.call('layWaterPath', { name: 'Mill race', kind: 'race', points: [[5, 20], [35, 20]], width: 2, depth: 1, flow: 0.4 });
+  assert.ok(pv.preview, pv.error);
+  assert.ok(!ed.ctx.scene.objects[0].params.layer, 'a preview changes nothing');
+  const r = await api.call('layWaterPath', { name: 'Mill race', kind: 'race', points: [[5, 20], [35, 20]], width: 2, depth: 1, flow: 0.4, apply: true });
+  assert.ok(r.applied, r.error);
+  assert.equal(r.length, 30);
+  assert.equal(r.flow, 0.4);
+  assert.match(r.summary, /race “Mill race”.*timber.*400 l\/s/);
+  const path = L().rivers[0];
+  assert.deepEqual([path.kind, path.lining, path.width], ['race', 'timber', 2]);
+  // (its channel dug in the middle of the terrain)
+  const D0 = L();
+  const mid = (D) => D.dh[Math.floor((0 - D.x0) / D.cell) + D.nx * Math.floor((0 - D.z0) / D.cell)];
+  assert.ok(mid(D0) < -0.9, `dug ${mid(D0)}`);
+  // a gate, a wheel, a lock on it; a spout on its bank
+  const g = await api.call('putOnPath', { type: 'sluice', path: 'Mill race', at: 8, params: { openAt: 0 }, apply: true });
+  assert.ok(g.applied, g.error);
+  const gate = ed.ctx.scene.objects[g.id];
+  assert.deepEqual(gate.onPath, { path: path.id, s: 8, terrain: 0 });
+  assert.equal(gate.params.gateWidth, 2, 'its width the channel’s');
+  assert.ok(Math.abs(gate.x - 13) < 0.2 && Math.abs(gate.z - 20) < 0.2, `${gate.x}, ${gate.z}`);
+  const w = await api.call('putOnPath', { type: 'waterWheel', at: 16, params: { kind: 'undershot', wings: 3 }, apply: true });
+  assert.ok(w.applied, w.error);
+  assert.match(w.summary, /not its parameters: wings/);
+  assert.equal(ed.ctx.scene.objects[w.id].params.axleHeight, 1, 'an undershot wheel’s axle at the water level');
+  const k = await api.call('putOnPath', { type: 'canalLock', path: path.id, at: 24, apply: true });
+  assert.ok(k.applied, k.error);
+  const sp = await api.call('putOnPath', { type: 'spout', waypoint: 2, apply: true });
+  assert.ok(sp.applied, sp.error);
+  const spout = ed.ctx.scene.objects[sp.id];
+  assert.ok(spout.z > 21 && spout.z < 23, `on its left bank: ${spout.z}`);
+  // (linked by its side: it follows the path, WP-W5)
+  assert.ok(spout.onPath?.path === path.id && spout.onPath.lat > 1 && spout.onPath.s === 30, JSON.stringify(spout.onPath));
+  const tf = await api.call('putOnPath', { type: 'tipFrame', at: 20, apply: true });
+  assert.ok(tf.applied, tf.error);
+  const trough = ed.ctx.scene.objects[tf.id];
+  assert.ok(trough.onPath?.lat > 1 && trough.z > 21, `a tipping trough's frame on its bank too: ${trough.z}`);
+  assert.match(tf.summary, /Tipping trough on the bank.*following it/);
+  assert.match((await api.call('putOnPath', { type: 'sluice', path: 'Nowhere' })).error, /No water path "Nowhere"/);
+  assert.match((await api.call('putOnPath', { type: 'weir', waypoint: 5 })).error, /has 2 waypoints/);
+  // worked outside Play: their saved times, an undo step each
+  const n = ed.undo.length;
+  const rel = await api.call('operateWater', { id: g.id, action: 'release', seconds: 12 });
+  assert.equal(rel.live, false, rel.error);
+  assert.equal(gate.params.openAt, 12);
+  assert.equal((await api.call('operateWater', { action: 'hold' })).params.openAt, 0, 'the first gate');
+  assert.equal(ed.undo.length, n + 2);
+  assert.match((await api.call('operateWater', { id: g.id, action: 'cycle' })).error, /A gate: hold or release/);
+  assert.match((await api.call('operateWater', { id: w.id, action: 'hold' })).error, /only a sluice or a canalLock/);
+  assert.equal((await api.call('operateWater', { id: k.id, action: 'cycle', seconds: 40 })).params.cycle, 40);
+  // in Play: the running world's gate and keeper, nothing saved
+  const S = { owner: g.id, open: false, path: path.id, openAt: 30 };
+  const keeper = { owner: k.id, cycle: 0, stage: 'idle', t: 9, up: {} };
+  ed.ctx.state.running = true;
+  ed.ctx.sim = { world: { h: 0.25, sluices: [S], locks: [{ owner: k.id, cycle: 0 }], rivers: [{ reach: { locks: [keeper] } }] } };
+  const live = await api.call('operateWater', { id: g.id, action: 'release' });
+  assert.ok(live.live && S.release, JSON.stringify(live));
+  S.open = true;
+  await api.call('operateWater', { id: g.id, action: 'hold' });
+  assert.ok(S.shutNow);
+  await api.call('operateWater', { id: k.id, action: 'cycle', seconds: 20 });
+  assert.deepEqual([keeper.cycle, keeper.stage, keeper.t], [20, 'start', 0]);
+  await api.call('operateWater', { id: k.id, action: 'stop' });
+  assert.equal(keeper.cycle, 0);
+  assert.equal(gate.params.openAt, 0, 'not saved');
+  ed.ctx.state.running = false;
+  ed.ctx.sim = null;
+  // laid again 6 m on in z: the old channel filled, what stands on it moved with it
+  const again = await api.call('layWaterPath', { name: 'Mill race', points: [[5, 26], [35, 26]], apply: true });
+  assert.ok(again.applied, again.error);
+  assert.equal(L().rivers[0].flow, 0.4, 'what was not given as it was');
+  assert.match(again.summary, /laid again.*5 structure\(s\) on it follow it/);
+  assert.equal(L().rivers.length, 1);
+  assert.ok(Math.abs(mid(L())) < 0.15, `the old channel filled: ${mid(L())}`);
+  assert.ok(Math.abs(ed.ctx.scene.objects[g.id].z - 26) < 0.2, `the gate followed: ${ed.ctx.scene.objects[g.id].z}`);
+  assert.ok(spout.z > 27 && spout.z < 29 && Math.abs(spout.x - 35) < 0.3, `the spout followed on its bank: ${spout.x}, ${spout.z}`);
+  assert.ok(trough.z > 27 && Math.abs(trough.x - 25) < 0.3, `the trough followed: ${trough.x}, ${trough.z}`);
+  for (const q of ['put a sluice gate on the mill race', 'lay a canal with a lock', 'add a water wheel to the stream', 'open the lock gates']) assert.ok(pickToolGroups(q).includes('terrain'), q);
+});
+
+test('lookAt (FEAT-355): someone in the world looks at a person (followed), an object, a point, the camera; off lets go; age in years', async () => {
+  const { ed, api } = await makeApi();
+  const ann = { name: 'Ann', p: [0, 0, 0] }, bob = { name: 'Bob', p: [3, 0, 4] };
+  ed.ctx.sim = { world: { enemies: [ann, bob] } };
+  let r = await api.call('lookAt', { who: 'ann', at: 'Bob' });
+  assert.ok(!r.error, r.error);
+  assert.equal(ann.lookAtWho, bob);
+  assert.equal(ann.lookAt, null);
+  r = await api.call('lookAt', { who: 'Ann', point: [1, 2, 3] });
+  assert.deepEqual(ann.lookAt, [1, 2, 3]);
+  assert.equal(ann.lookAtWho, null);
+  r = await api.call('lookAt', { who: 'Ann', id: 1 });
+  assert.ok(!r.error, r.error);
+  assert.equal(ann.lookAt[0], 5);
+  assert.equal(ann.lookAt[2], 6);
+  r = await api.call('lookAt', { who: 'Ann', at: 'camera' });
+  assert.equal(ann.lookAtCam, true);
+  r = await api.call('lookAt', { who: 'Ann', off: true });
+  assert.ok(!ann.lookAt && !ann.lookAtWho && !ann.lookAtCam);
+  assert.match((await api.call('lookAt', { who: 'Nobody', at: 'Bob' })).error, /No one called/);
+  assert.match((await api.call('lookAt', { who: 'Ann', at: 'Ann' })).error, /himself/);
+  // (age in years: the stored share from it, an old script's share as before)
+  const { ageInput, ageOf } = await import('../src/sim/ageYears.js');
+  assert.equal(ageInput(45), ageOf(45));
+  assert.match(TOOLS.find((t) => t.name === 'setAgentLooks').description, /age \(years\)/);
+});
+
+test('setWipers (FEAT-356): a car\'s wipers set by name or id, the one driven by default; the rear one; bad modes refused', async () => {
+  const { ed, api } = await makeApi();
+  const { newCar } = await import('../src/sim/cars.js');
+  const { wiperState } = await import('../src/sim/carWipers.js');
+  const a = newCar({ length: 4.4, width: 1.85, height: 1.8 }), b = newCar({ length: 5.2, width: 2, height: 2 });
+  a.obj = { type: 'car', name: 'Blue' };
+  b.obj = { type: 'car', name: 'Van' };
+  b.owner = 1;
+  ed.ctx.sim = { world: { cars: [a, b] } };
+  let r = await api.call('setWipers', { car: 'blue', mode: 'fast', rear: 'on' });
+  assert.ok(!r.error, r.error);
+  assert.equal(wiperState(a).set, 'fast');
+  assert.equal(wiperState(a).rear, 'on');
+  assert.equal(r.cars[0].car, 'Blue');
+  assert.equal(wiperState(b).set, 'auto');
+  r = await api.call('setWipers', { car: '1', mode: 'int' });
+  assert.equal(wiperState(b).set, 'int');
+  // none named: the one driven, else all
+  b.player = true;
+  await api.call('setWipers', { mode: 'off' });
+  assert.equal(wiperState(b).set, 'off');
+  assert.equal(wiperState(a).set, 'fast');
+  b.player = false;
+  await api.call('setWipers', { mode: 'slow' });
+  assert.ok([a, b].every((c) => wiperState(c).set === 'slow'));
+  assert.ok((await api.call('setWipers', { car: 'Blue', mode: 'turbo' })).error);
+  assert.match((await api.call('setWipers', { car: 'Nobody', mode: 'off' })).error, /No car/);
+  assert.ok(TOOL_GROUPS.world.tools.includes('setWipers'));
+  for (const q of ['turn the wipers on fast on the blue car', 'set the van\'s wiper to intermittent']) assert.ok(pickToolGroups(q).includes('world'), q);
 });

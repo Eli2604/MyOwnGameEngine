@@ -249,7 +249,7 @@ export function liftPlaces(scene) {
   if (!scene.zones) {
     if (!hasPlaces(scene)) return scene;
     const main = { name: scene.name ?? 'Main', world: scene.world, objects: scene.objects ?? [], view: scene.view, origin: [0, 0, 0] };
-    for (const k of ['indoor', 'exposure', 'walkStart']) if (scene[k] !== undefined) main[k] = scene[k];
+    for (const k of ['indoor', 'exposure', 'walkStart', 'surfacePaint']) if (scene[k] !== undefined) main[k] = scene[k];
     scene.zones = { main };
     scene.startZone ??= 'main';
     scene.zone ??= 'main';

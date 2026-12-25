@@ -652,6 +652,7162 @@
     "z": 21.5,
     "y": "auto"
    }
-  ]
+  ],
+  "film": {
+   "hooks": "spellHall",
+   "director": {
+    "seed": 2412,
+    "substep": true,
+    "build": true,
+    "magic": true
+   },
+   "handOver": [
+    {
+     "act": "handOver",
+     "from": {
+      "spot": "floor",
+      "x": 18,
+      "z": 24,
+      "from": 2.35
+     },
+     "yaw": 3.141592653589793
+    }
+   ],
+   "beats": [
+    {
+     "id": "intro",
+     "title": "The spell hall",
+     "dur": 7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:all",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.6,
+       "do": [
+        {
+         "act": "caption",
+         "text": "The spell hall: the 28 spells of the Magic branch, one after the other"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "move",
+       "name": "the hall",
+       "from": [
+        34,
+        9.75,
+        31
+       ],
+       "to": [
+        27,
+        5.75,
+        27.5
+       ],
+       "look": [
+        18,
+        2.35,
+        13
+       ],
+       "dur": 7,
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:gust",
+     "title": "Gust",
+     "dur": 7.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:gust",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "1/28 · Gust — Magic › gust (tier 1)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "gust",
+         "at": {
+          "spot": "floor",
+          "x": 13,
+          "z": 10.5,
+          "up": 1.1,
+          "from": 2.35
+         },
+         "r": 1.5,
+         "mark": "cast:gust"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        20.78,
+        3.95,
+        18.48
+       ],
+       "look": [
+        15.5,
+        2.95,
+        13.75
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        22.84,
+        5.15,
+        11.78
+       ],
+       "look": [
+        13,
+        2.85,
+        10.5
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:fireBolt",
+     "title": "Fire bolt",
+     "dur": 11.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:fireBolt",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "2/28 · Fire bolt — Magic › fireBolt (tier 2)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "fireBolt",
+         "at": {
+          "spot": "floor",
+          "x": 25,
+          "z": 12.5,
+          "up": 1.25,
+          "from": 2.35
+         },
+         "r": 0.8,
+         "mark": "cast:fireBolt"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        16.25,
+        3.95,
+        19.67
+       ],
+       "look": [
+        21.5,
+        2.95,
+        14.75
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        15.24,
+        5.15,
+        10.38
+       ],
+       "look": [
+        25,
+        2.85,
+        12.5
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:ward",
+     "title": "Ward (a wall of mist)",
+     "dur": 13.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:ward",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "3/28 · Ward (a wall of mist) — Magic › ward (tier 2)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "ward",
+         "at": {
+          "spot": "floor",
+          "x": 23.5,
+          "z": 20,
+          "from": 2.35
+         },
+         "r": 2.5,
+         "mark": "cast:ward"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        14.92,
+        3.95,
+        16.8
+       ],
+       "look": [
+        20.75,
+        2.95,
+        18.5
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        21.03,
+        5.15,
+        11.6
+       ],
+       "look": [
+        23.5,
+        2.85,
+        20
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:telekinesis",
+     "title": "Telekinesis",
+     "dur": 8.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:telekinesis",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "4/28 · Telekinesis — Magic › telekinesis (tier 2)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "grab",
+         "who": "magus",
+         "spell": "telekinesis",
+         "furniture": "chair",
+         "at": {
+          "spot": "furniture",
+          "of": "chair"
+         },
+         "aimUp": 1.4,
+         "mark": "cast:telekinesis"
+        }
+       ]
+      },
+      {
+       "at": 4.8,
+       "do": [
+        {
+         "act": "fling",
+         "who": "magus",
+         "at": {
+          "spot": "floor",
+          "x": 18,
+          "z": 4.8,
+          "up": 1.3,
+          "from": 2.35
+         },
+         "speed": 14,
+         "mark": "thrown"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        21.06,
+        3.95,
+        16.58
+       ],
+       "look": [
+        14.75,
+        2.95,
+        16
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        18.99,
+        5.15,
+        17.92
+       ],
+       "look": [
+        14.75,
+        2.85,
+        9.9
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:blink",
+     "title": "Blink",
+     "dur": 6.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:blink",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "5/28 · Blink — Magic › blink (tier 3, after ward)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "blink",
+         "at": {
+          "spot": "floor",
+          "x": 18,
+          "z": 11,
+          "from": 2.35
+         },
+         "mark": "cast:blink"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the magician",
+       "pos": [
+        21.2,
+        3.65,
+        21.2
+       ],
+       "look": [
+        18,
+        3.05,
+        16.5
+       ],
+       "lens": {
+        "fov": 44
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "round him",
+       "pos": [
+        24.5,
+        5.15,
+        24.5
+       ],
+       "look": [
+        18,
+        2.75,
+        14
+       ],
+       "lens": {
+        "fov": 50
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:invisibility",
+     "title": "Invisibility (cost 40, 20 s)",
+     "dur": 16.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:invisibility",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "6/28 · Invisibility (cost 40, 20 s) — Magic › invisibility (tier 3, after ward)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "invisibility",
+         "at": {
+          "spot": "floor",
+          "x": 18,
+          "z": 18.2,
+          "from": 2.35
+         },
+         "r": 2.5,
+         "mark": "cast:invisibility"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the magician",
+       "pos": [
+        21.2,
+        3.65,
+        21.2
+       ],
+       "look": [
+        18,
+        3.05,
+        16.5
+       ],
+       "lens": {
+        "fov": 44
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "round him",
+       "pos": [
+        24.5,
+        5.15,
+        24.5
+       ],
+       "look": [
+        18,
+        2.75,
+        17.6
+       ],
+       "lens": {
+        "fov": 50
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:passThrough",
+     "title": "Pass through a wall (cost 30, 14 s)",
+     "dur": 22.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 6,
+        "z": 7.6,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:passThrough",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "7/28 · Pass through a wall (cost 30, 14 s) — Magic › passThrough (tier 3, after blink)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "passThrough",
+         "power": 0.6,
+         "at": {
+          "spot": "floor",
+          "x": 6,
+          "z": 4.77,
+          "up": 1.2,
+          "from": 2.35
+         },
+         "mark": "cast:passThrough"
+        }
+       ]
+      },
+      {
+       "at": 3.4,
+       "do": [
+        {
+         "act": "walk",
+         "who": "magus",
+         "to": [
+          {
+           "spot": "floor",
+           "x": 6,
+           "z": 5.5,
+           "from": 2.35
+          },
+          {
+           "spot": "floor",
+           "x": 6,
+           "z": 3.1,
+           "from": 2.35
+          },
+          {
+           "spot": "floor",
+           "x": 7.6,
+           "z": 2.3,
+           "from": 2.35
+          }
+         ],
+         "speed": 1.1
+        }
+       ]
+      },
+      {
+       "at": 8.8,
+       "do": [
+        {
+         "act": "shoot",
+         "from": {
+          "spot": "floor",
+          "x": 5.85,
+          "z": 10,
+          "up": 1.25,
+          "from": 2.35
+         },
+         "dir": [
+          0,
+          -0.005,
+          -1
+         ],
+         "weapon": "rifle",
+         "range": 20,
+         "mark": "shot"
+        }
+       ]
+      },
+      {
+       "at": 9.8,
+       "do": [
+        {
+         "act": "throwStone",
+         "from": {
+          "spot": "floor",
+          "x": 6.25,
+          "z": 7.7,
+          "up": 1.5,
+          "from": 2.35
+         },
+         "v": [
+          0,
+          2.2,
+          -7.5
+         ],
+         "mark": "stone"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder at the wall",
+       "pos": [
+        7.4,
+        3.75,
+        10.6
+       ],
+       "look": [
+        6,
+        2.85,
+        4.77
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "the wall turned fluid",
+       "pos": [
+        9.6,
+        3.45,
+        7.97
+       ],
+       "look": [
+        5.8,
+        2.85,
+        4.57
+       ],
+       "lens": {
+        "fov": 46
+       }
+      },
+      {
+       "at": 6.6,
+       "cam": "static",
+       "name": "out the far side",
+       "pos": [
+        9.4,
+        3.55,
+        1.17
+       ],
+       "look": [
+        5.8,
+        2.85,
+        4.37
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 8.5,
+       "cam": "static",
+       "name": "a round and a stone through it",
+       "pos": [
+        10.2,
+        3.35,
+        6.97
+       ],
+       "look": [
+        5.6,
+        2.95,
+        4.57
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 18.2,
+       "cam": "static",
+       "name": "it sets again",
+       "pos": [
+        8.6,
+        3.35,
+        8.17
+       ],
+       "look": [
+        6,
+        2.85,
+        4.77
+       ],
+       "lens": {
+        "fov": 46
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:telekinesisPerson",
+     "title": "Telekinesis on people",
+     "dur": 9.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:telekinesisPerson",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "8/28 · Telekinesis on people — Magic › telekinesisPerson (tier 4, after telekinesis)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "grab",
+         "who": "magus",
+         "spell": "telekinesisPerson",
+         "person": "brute1",
+         "at": {
+          "spot": "cast",
+          "of": "brute1",
+          "live": true,
+          "add": [
+           0,
+           1.1,
+           0
+          ]
+         },
+         "mark": "cast:telekinesisPerson"
+        }
+       ]
+      },
+      {
+       "at": 4.4,
+       "do": [
+        {
+         "act": "fling",
+         "who": "magus",
+         "at": {
+          "spot": "floor",
+          "x": 6.5,
+          "z": 16,
+          "up": 2.6,
+          "from": 2.35
+         },
+         "speed": 14,
+         "mark": "thrown"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        14.34,
+        3.95,
+        17.38
+       ],
+       "look": [
+        22.75,
+        2.95,
+        18.25
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        8.95,
+        5.15,
+        3.96
+       ],
+       "look": [
+        17,
+        2.85,
+        17.75
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:bookPull",
+     "title": "Spell book: pull objects in, vanish them (cost 25, 3 s)",
+     "dur": 8.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:bookPull",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "9/28 · Spell book: pull objects in, vanish them (cost 25, 3 s) — Magic › bookPull (tier 3, after telekinesis)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "bookPull",
+         "at": {
+          "spot": "floor",
+          "x": 15,
+          "z": 21.5,
+          "up": 0.5,
+          "from": 2.35
+         },
+         "mark": "cast:bookPull"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        18.47,
+        3.95,
+        13.95
+       ],
+       "look": [
+        16.5,
+        2.95,
+        19.25
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        13.33,
+        5.15,
+        13.17
+       ],
+       "look": [
+        15,
+        2.85,
+        21.5
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:forcePush",
+     "title": "Force push (cost 25, 4 s)",
+     "dur": 7.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:forcePush",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "10/28 · Force push (cost 25, 4 s) — Magic › forcePush (tier 3, after telekinesis)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "forcePush",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:forcePush"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        5.15,
+        10.41
+       ],
+       "look": [
+        28.17,
+        2.85,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:shield",
+     "title": "Shield round himself (cost 35, 12 s)",
+     "dur": 10.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:shield",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "11/28 · Shield round himself (cost 35, 12 s) — Magic › shield (tier 3, after bookPull, ward)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "shield",
+         "self": true,
+         "mark": "cast:shield"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the magician",
+       "pos": [
+        21.2,
+        3.65,
+        21.2
+       ],
+       "look": [
+        18,
+        3.05,
+        16.5
+       ],
+       "lens": {
+        "fov": 44
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "round him",
+       "pos": [
+        24.5,
+        5.15,
+        24.5
+       ],
+       "look": [
+        18,
+        2.75,
+        17
+       ],
+       "lens": {
+        "fov": 50
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:windStorm",
+     "title": "Storm wind (cost 40, 25 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:windStorm",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "12/28 · Storm wind (cost 40, 25 s) — Magic › windStorm (tier 2, after gust)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "windStorm",
+         "dir": [
+          1,
+          0,
+          0
+         ],
+         "mark": "cast:windStorm"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:fogCall",
+     "title": "Call the fog (cost 35, 25 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:fogCall",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "13/28 · Call the fog (cost 35, 25 s) — Magic › fogCall (tier 2, after ward)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "fogCall",
+         "mark": "cast:fogCall"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:clearSky",
+     "title": "Clear the sky (cost 40, 30 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:clearSky",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "14/28 · Clear the sky (cost 40, 30 s) — Magic › clearSky (tier 2, after gust)"
+        }
+       ]
+      },
+      {
+       "at": 0,
+       "do": [
+        {
+         "act": "weather",
+         "clouds": 1,
+         "cloudKind": "stratus",
+         "sunshine": 0.12,
+         "fog": 0.35,
+         "rain": 2,
+         "humidity": 0.92
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "clearSky",
+         "mark": "cast:clearSky"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:rainCall",
+     "title": "Call the rain (cost 45, 30 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:rainCall",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "15/28 · Call the rain (cost 45, 30 s) — Magic › rainCall (tier 3, after windStorm)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "rainCall",
+         "mark": "cast:rainCall"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:snowCall",
+     "title": "Call the snow (cost 50, 40 s)",
+     "dur": 26.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:snowCall",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "16/28 · Call the snow (cost 50, 40 s) — Magic › snowCall (tier 3, after rainCall)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "snowCall",
+         "mark": "cast:snowCall"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 24.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:hailCall",
+     "title": "Call the hail (cost 55, 40 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:hailCall",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "17/28 · Call the hail (cost 55, 40 s) — Magic › hailCall (tier 4, after rainCall)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "hailCall",
+         "mark": "cast:hailCall"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:timeShift",
+     "title": "Turn the day: dawn, noon, dusk, night (cost 60, 60 s)",
+     "dur": 14.7,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:timeShift",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "18/28 · Turn the day: dawn, noon, dusk, night (cost 60, 60 s) — Magic › timeShift (tier 4, after clearSky)"
+        }
+       ]
+      },
+      {
+       "at": 2.5,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "timeShift",
+         "to": "dusk",
+         "mark": "cast:timeShift"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the court, the sky over it",
+       "pos": [
+        20,
+        3.25,
+        25.2
+       ],
+       "look": [
+        17,
+        8.25,
+        6
+       ],
+       "lens": {
+        "fov": 62
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the hall in its weather",
+       "from": [
+        31,
+        4.75,
+        25
+       ],
+       "to": [
+        29,
+        8.75,
+        27
+       ],
+       "look": [
+        16,
+        3.25,
+        11
+       ],
+       "dur": 12.2,
+       "lens": {
+        "fov": 58
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:dispel",
+     "title": "Dispel a zone (cost 15, 3 s)",
+     "dur": 8.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:dispel",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "19/28 · Dispel a zone (cost 15, 3 s) — Magic › dispel (tier 2, after ward)"
+        }
+       ]
+      },
+      {
+       "at": 0.6,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "heavy",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:heavy"
+        }
+       ]
+      },
+      {
+       "at": 4.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "dispel",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:dispel"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 4.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        5.15,
+        10.41
+       ],
+       "look": [
+        28.17,
+        2.85,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:weightless",
+     "title": "Weightless (cost 30, 12 s)",
+     "dur": 16.46,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:weightless",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "20/28 · Weightless (cost 30, 12 s) — Magic › weightless (tier 2, after telekinesis)"
+        }
+       ]
+      },
+      {
+       "at": 0.8,
+       "do": [
+        {
+         "act": "walk",
+         "who": "brute1",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute1",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute2",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute2",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute3",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute3",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "weightless",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:weightless"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        5.15,
+        10.41
+       ],
+       "look": [
+        28.17,
+        2.85,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:light",
+     "title": "Light gravity (cost 20, 10 s)",
+     "dur": 16.46,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:light",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "21/28 · Light gravity (cost 20, 10 s) — Magic › light (tier 2, after telekinesis)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "light",
+         "at": {
+          "spot": "floor",
+          "x": 11.833333,
+          "z": 18.3,
+          "up": 1.2,
+          "from": 2.35
+         },
+         "mark": "cast:light"
+        }
+       ]
+      },
+      {
+       "at": 3.1,
+       "do": [
+        {
+         "act": "toss",
+         "kinds": [
+          "vase",
+          "pot",
+          "sideTable"
+         ],
+         "v": 5,
+         "spread": 0.4,
+         "drift": 0.3,
+         "mark": "tossed"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        20.47,
+        3.95,
+        15.15
+       ],
+       "look": [
+        14.92,
+        2.95,
+        17.65
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        16.63,
+        5.15,
+        10.94
+       ],
+       "look": [
+        11.83,
+        2.85,
+        18.3
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:heavy",
+     "title": "Heavy gravity (cost 30, 12 s)",
+     "dur": 16.46,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:heavy",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "22/28 · Heavy gravity (cost 30, 12 s) — Magic › heavy (tier 3, after light)"
+        }
+       ]
+      },
+      {
+       "at": 0.8,
+       "do": [
+        {
+         "act": "walk",
+         "who": "brute1",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute1",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute2",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute2",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute3",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute3",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "heavy",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:heavy"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        5.15,
+        10.41
+       ],
+       "look": [
+        28.17,
+        2.85,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:lift",
+     "title": "Lift (cost 35, 14 s)",
+     "dur": 10.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:lift",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "23/28 · Lift (cost 35, 14 s) — Magic › lift (tier 3, after weightless)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "lift",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:lift"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        6.65,
+        10.41
+       ],
+       "look": [
+        28.17,
+        4.35,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:well",
+     "title": "Gravity well (cost 40, 16 s)",
+     "dur": 16.46,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:well",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "24/28 · Gravity well (cost 40, 16 s) — Magic › well (tier 4, after heavy)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "well",
+         "at": {
+          "spot": "floor",
+          "x": 25.5,
+          "z": 20,
+          "up": 1,
+          "from": 2.35
+         },
+         "mark": "cast:well"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        14.89,
+        3.95,
+        17.16
+       ],
+       "look": [
+        21.75,
+        2.95,
+        18.5
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        21.62,
+        5.15,
+        10.95
+       ],
+       "look": [
+        25.5,
+        2.85,
+        20
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:push",
+     "title": "Gravity push (cost 35, 14 s)",
+     "dur": 10.2,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:push",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "25/28 · Gravity push (cost 35, 14 s) — Magic › push (tier 4, after lift)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "push",
+         "at": {
+          "spot": "floor",
+          "x": 31,
+          "z": 21.5,
+          "up": 1,
+          "from": 2.35
+         },
+         "mark": "cast:push"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.32,
+        3.95,
+        16.76
+       ],
+       "look": [
+        24.5,
+        2.95,
+        19.25
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        25.76,
+        5.15,
+        10.71
+       ],
+       "look": [
+        31,
+        2.85,
+        21.5
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:slow",
+     "title": "Slow time (cost 35, 15 s)",
+     "dur": 17.3,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:slow",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "26/28 · Slow time (cost 35, 15 s) — Magic › slow (tier 3, after blink)"
+        }
+       ]
+      },
+      {
+       "at": 0.4,
+       "do": [
+        {
+         "act": "walk",
+         "who": "brute1",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute1",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute2",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute2",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        },
+        {
+         "act": "walk",
+         "who": "brute3",
+         "to": [
+          {
+           "spot": "cast",
+           "of": "brute3",
+           "live": true,
+           "add": [
+            -5.5,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.1
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "slow",
+         "at": {
+          "spot": "middle",
+          "of": [
+           "brute1",
+           "brute2",
+           "brute3"
+          ],
+          "add": [
+           0,
+           1,
+           0
+          ]
+         },
+         "mark": "cast:slow"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        13.97,
+        3.95,
+        16.81
+       ],
+       "look": [
+        23.08,
+        2.95,
+        19
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        23.55,
+        5.15,
+        10.41
+       ],
+       "look": [
+        28.17,
+        2.85,
+        21
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:haste",
+     "title": "Haste (cost 35, 18 s)",
+     "dur": 16.46,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:haste",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "27/28 · Haste (cost 35, 18 s) — Magic › haste (tier 3, after slow)"
+        }
+       ]
+      },
+      {
+       "at": 0.4,
+       "do": [
+        {
+         "act": "walk",
+         "who": "ada",
+         "to": [
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            -2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            -2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            2.2,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.2
+        },
+        {
+         "act": "walk",
+         "who": "bo",
+         "to": [
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            -2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            -2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            -1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            2.2,
+            0,
+            0
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            0,
+            0,
+            2.2
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -1.555635,
+            0,
+            1.555635
+           ]
+          },
+          {
+           "spot": "floor",
+           "x": 18,
+           "z": 17,
+           "from": 2.35,
+           "add": [
+            -2.2,
+            0,
+            0
+           ]
+          }
+         ],
+         "speed": 1.2
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "haste",
+         "self": true,
+         "mark": "cast:haste"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "the magician",
+       "pos": [
+        21.2,
+        3.65,
+        21.2
+       ],
+       "look": [
+        18,
+        3.05,
+        16.5
+       ],
+       "lens": {
+        "fov": 44
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "round him",
+       "pos": [
+        24.5,
+        5.15,
+        24.5
+       ],
+       "look": [
+        18,
+        2.75,
+        17
+       ],
+       "lens": {
+        "fov": 50
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell:stasis",
+     "title": "Stasis (cost 50, 25 s)",
+     "dur": 17.3,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:stasis",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.3,
+       "do": [
+        {
+         "act": "caption",
+         "text": "28/28 · Stasis (cost 50, 25 s) — Magic › stasis (tier 4, after slow)"
+        }
+       ]
+      },
+      {
+       "at": 2.2,
+       "do": [
+        {
+         "act": "cast",
+         "who": "magus",
+         "spell": "stasis",
+         "at": {
+          "spot": "floor",
+          "x": 11.833333,
+          "z": 18.3,
+          "up": 1.2,
+          "from": 2.35
+         },
+         "mark": "cast:stasis"
+        }
+       ]
+      },
+      {
+       "at": 2.7,
+       "do": [
+        {
+         "act": "toss",
+         "kinds": [
+          "vase",
+          "pot",
+          "sideTable"
+         ],
+         "v": 5,
+         "spread": 0.4,
+         "drift": 0.3,
+         "mark": "tossed"
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "static",
+       "name": "over his shoulder",
+       "pos": [
+        20.47,
+        3.95,
+        15.15
+       ],
+       "look": [
+        14.92,
+        2.95,
+        17.65
+       ],
+       "lens": {
+        "fov": 50
+       }
+      },
+      {
+       "at": 2.8,
+       "cam": "static",
+       "name": "on its target",
+       "pos": [
+        16.63,
+        5.15,
+        10.94
+       ],
+       "look": [
+        11.83,
+        2.85,
+        18.3
+       ],
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    },
+    {
+     "id": "end",
+     "title": "The hall is yours",
+     "dur": 5,
+     "enter": [
+      {
+       "act": "adopt",
+       "named": {
+        "magus": "Magus",
+        "ada": "Ada",
+        "bo": "Bo",
+        "brute1": "Brute 1",
+        "brute2": "Brute 2",
+        "brute3": "Brute 3"
+       },
+       "loose": [
+        "brute1",
+        "brute2",
+        "brute3"
+       ],
+       "side": "blue"
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "restore"
+      },
+      {
+       "act": "put",
+       "who": "magus",
+       "at": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "from": 2.35
+       },
+       "yaw": 3.141592653589793
+      },
+      {
+       "act": "put",
+       "who": "ada",
+       "at": {
+        "spot": "floor",
+        "x": 15.8,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "bo",
+       "at": {
+        "spot": "floor",
+        "x": 20.2,
+        "z": 18.6,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute1",
+       "at": {
+        "spot": "floor",
+        "x": 27.5,
+        "z": 19.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute2",
+       "at": {
+        "spot": "floor",
+        "x": 30,
+        "z": 21,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "put",
+       "who": "brute3",
+       "at": {
+        "spot": "floor",
+        "x": 27,
+        "z": 22.5,
+        "from": 2.35
+       },
+       "face": {
+        "spot": "floor",
+        "x": 18,
+        "z": 17,
+        "up": 1.5,
+        "from": 2.35
+       }
+      },
+      {
+       "act": "set",
+       "who": "magus",
+       "fields": {
+        "focus": 100,
+        "spellReady": {},
+        "casting": null,
+        "magicSkill": 0.3
+       }
+      },
+      {
+       "act": "mark",
+       "kind": "reset:all",
+       "again": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.4,
+       "do": [
+        {
+         "act": "caption",
+         "text": "All 28 spells cast. The hall is yours to walk."
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "cam": "move",
+       "name": "the hall at the end",
+       "from": [
+        18,
+        4.75,
+        27
+       ],
+       "to": [
+        18,
+        9.25,
+        31
+       ],
+       "look": [
+        18,
+        2.35,
+        12
+       ],
+       "dur": 5,
+       "lens": {
+        "fov": 55
+       }
+      }
+     ]
+    }
+   ]
+  }
  }
 }

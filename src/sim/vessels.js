@@ -1039,6 +1039,8 @@ export function stepDebris(sim, dt) {
         gone = true;
         break;
       }
+      // (a punched sheet's piece thrown on ahead of the vehicle through it: its voxels passed a moment, FEAT-363)
+      if (d.passFor > d.age && y >= 1 && w.mat[w.idx(x, y, z)] && w.carOwners?.has(w.owner[w.idx(x, y, z)])) continue;
       if (y < 1 || w.mat[w.idx(x, y, z)]) {
         landed = true;
         if (d.clod) clodLanded(w, d, y < 1 ? h : (Math.floor(d.p[1] / h) + 1) * h); // (a lump where it lands)

@@ -9,9 +9,11 @@ import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
 import { isStationSlot } from './stations.js';
 import { normalizeOrders } from './orders.js';
+import { FACTIONS, relationOf } from './factions.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
+import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -25,7 +27,13 @@ import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
  *   side           friend (blue: yours), enemy (red), neutral (nobody's)
  *   unit           a squad's call sign (two squads with one call sign are one squad)
  *   members        [{ agent: name, count }] agents of the library (humans, dogs, animals, vehicles),
- *                  or [{ species, count }] (GROUP_SPECIES: a bird, a deer, a wolf, a sardine, a gorilla…).
+ *                  or [{ species, count }] (GROUP_SPECIES: a bird, a deer, a wolf, a sardine, a gorilla…),
+ *                  or (FEAT-193: groups of groups) [{ group, count, label? }] a sub-group: a library
+ *                  group's id or name, or the group itself written in (its own members, sub-groups
+ *                  in turn, to src/files/rules/fleets.json depth.max), or [{ vessel, crew, name?,
+ *                  faction?, seed? }] a vessel (VESSELS) with her crew (a crew group's id or name, or
+ *                  the group written in; none: her own default crew). memberList leaves both out (they
+ *                  are not men of this group): subUnits lists them, ai/fleets.js commandTree runs them.
  *                  Placed, each agent's definition is copied into the group (agentDef), so a scene
  *                  stands on its own without the library.
  *   formation      its shape (FORMATIONS: a line, a wedge, a column, a circle, a loose herd, a flock
@@ -56,12 +64,28 @@ export const GROUP_KINDS = {
   // the historic formations (ai/formations.js, sim/formations.js: PLAN3 EM): a body of foot, a troop of horse
   cohort: { label: 'Cohort (foot in close order)', icon: '🛡', cat: 'units', formation: 'testudo', behaviour: 'drill', members: 'agents' },
   horse: { label: 'Horse (a troop of riders)', icon: '🐎', cat: 'units', formation: 'cantabrian', behaviour: 'drill', members: 'agents' },
+  // a fleet (FEAT-193): its members vessels with their crews and squadrons (sub-groups of vessels): ai/fleets.js, ai/commanders/fleet.js
+  fleet: { label: 'Fleet (vessels with their crews, squadrons)', icon: '⚓', cat: 'units', formation: 'column', behaviour: 'hold', members: 'groups' },
   // rigged objects of the 📦 library (FEAT-181: a grove of palms, a platoon of tanks, a squadron of ships), each with its rig file
   objects: { label: 'Rigged objects (a grove, a platoon, a squadron)', icon: '📦', cat: 'things', formation: 'line', behaviour: 'hold', members: 'objects' },
 };
 /** The picker's headings, in its order. */
 export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' };
 export const SIDES = { friend: { label: 'Friend (on your side)', side: 'blue' }, enemy: { label: 'Enemy', side: 'red' }, neutral: { label: 'Neutral (nobody’s)', side: 'neutral' } };
+/**
+ * A group's faction (FEAT-268): an id of the factions file (src/files/rules/factions.json: a nation, an army's side),
+ * or 'neutral' (nobody's). The AI takes friend and foe from it (ai/sides.js hostile, ai/factions.js relationOf); none
+ * given: its side's (friend: blue, enemy: red, neutral). Its side then follows from it: friend when it is yours (blue)
+ * or allied with you, neutral when neutral to you, else enemy.
+ */
+export const isFaction = (f) => f === 'neutral' || (typeof f === 'string' && !!FACTIONS[f]);
+export function sideOfFaction(f) {
+  if (f === 'neutral') return 'neutral';
+  const r = relationOf(f, SIDES.friend.side);
+  return r === 'self' || r === 'allied' ? 'friend' : r === 'neutral' ? 'neutral' : 'enemy';
+}
+/** The side the world's AI gives its members (a faction's id: ai/sides.js). */
+export const groupSide = (G) => (isFaction(G?.faction) ? G.faction : SIDES[G?.side]?.side ?? 'red');
 export const UNITS = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
 
 /** The formations (spacing: the default between members, m). */
@@ -240,8 +264,29 @@ const r2 = (v) => Math.round(v * 100) / 100 + 0; // (+ 0: no -0)
 let seq = 1;
 const newId = () => `g${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-function normalizeMember(m) {
+/** A sub-group or a vessel's crew as a member gives it: a library group's id or name (a string), or the group written in (normalized, one level deeper). */
+function subGroupRef(v, depth) {
+  if (typeof v === 'string' && v.trim()) return v.trim().slice(0, 80);
+  if (v && typeof v === 'object' && depth < FLEET_RULES.depth.max) return normalizeGroupAt(v, depth + 1);
+  return null;
+}
+function normalizeMember(m, depth = 0) {
   if (!m || typeof m !== 'object') return null;
+  // (FEAT-193: a sub-group; a vessel with her crew)
+  if (m.group != null) {
+    const ref = subGroupRef(m.group, depth);
+    return ref ? { group: ref, count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.label ? { label: String(m.label).slice(0, 60) } : {}) } : null;
+  }
+  if (typeof m.vessel === 'string' && VESSELS[m.vessel]) {
+    const crew = m.crew != null ? subGroupRef(m.crew, depth) : null;
+    return {
+      vessel: m.vessel,
+      ...(crew ? { crew } : {}),
+      ...(m.name ? { name: String(m.name).slice(0, 60) } : {}),
+      ...(isFaction(m.faction) ? { faction: m.faction } : {}),
+      ...(Number.isFinite(+m.seed) && m.seed !== null && m.seed !== '' ? { seed: Math.round(+m.seed) } : {}),
+    };
+  }
   if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}) };
   if (GROUP_SPECIES[m.species]) return { species: m.species, count: Math.round(clamp(m.count, 1, 200, 1)) };
   // (a 📦 library object, rigged: its id, its rig file 'file' or 'file#rig' (rig/rigFiles.js), its name to show)
@@ -255,7 +300,11 @@ function normalizeRoute(R) {
     .map((q) => ({ x: r2(+q.x), z: r2(+q.z), wait: clamp(q.wait, 0, 600, 0), ...(q.post ? { post: true } : {}) }));
 }
 
+/** A group made sound (old files load as they were; a sub-group's members one level deeper: FEAT-193). */
 export function normalizeGroup(g = {}) {
+  return normalizeGroupAt(g, 0);
+}
+function normalizeGroupAt(g, depth) {
   const kind = GROUP_KINDS[g?.kind] ? g.kind : 'squad';
   const K = GROUP_KINDS[kind];
   const units = K.cat === 'units';
@@ -327,9 +376,11 @@ export function normalizeGroup(g = {}) {
     name: String(g?.name || K.label).slice(0, 40),
     kind,
     notes: String(g?.notes ?? '').slice(0, 500),
-    side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    side: isFaction(g?.faction) ? sideOfFaction(g.faction) : SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    // (its faction when not its side's own: friend blue, enemy red, neutral; groupSide reads either)
+    ...(isFaction(g?.faction) && g.faction !== SIDES[sideOfFaction(g.faction)].side ? { faction: g.faction } : {}),
     unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
-    members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
+    members: (Array.isArray(g?.members) ? g.members : []).map((m) => normalizeMember(m, depth)).filter(Boolean),
     formation: { shape, spacing: clamp(F.spacing, 0.3, kind === 'objects' ? 200 : 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
     behaviour: beh,
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}), ...(typeof H.area === 'string' && H.area.trim() ? { area: H.area.trim().slice(0, 120) } : {}) },
@@ -348,10 +399,30 @@ export function memberList(g, lib = []) {
       for (let k = 0; k < m.count; k++) out.push({ as, agent: a, ...(a.kind === 'animal' ? { ref: a.animal.species } : a.kind === 'dog' ? { ref: a.dog.breed } : {}) });
     } else if (m.object) {
       for (let k = 0; k < m.count; k++) out.push({ as: 'object', object: m.object, ...(m.rig ? { rig: m.rig } : {}), label: m.label ?? m.object });
+    } else if (m.group != null || m.vessel) {
+      // (a sub-group, a vessel: not men of this group, subUnits)
+      continue;
     } else {
       const S = GROUP_SPECIES[m.species];
       for (let k = 0; k < m.count; k++) out.push({ as: S.as, species: m.species, ref: S.ref, ...(S.flies ? { flies: true } : {}) });
     }
+  }
+  return out;
+}
+/**
+ * Its sub-groups and vessels (FEAT-193), one by one (a count of 2 is two): [{ as: 'group', group, label? } |
+ * { as: 'vessel', vessel, crew, name?, faction?, seed? }]; a group or crew given by its id or name resolved from
+ * groups (a library of groups; not found: null, a vessel then has her own default crew).
+ */
+export function subUnits(g, groups = []) {
+  const find = (r) => (typeof r === 'string' ? groupById(groups, r) ?? groupByName(groups, r) : r) ?? null;
+  const out = [];
+  for (const m of normalizeGroup(g).members) {
+    if (m.group != null) {
+      const G = find(m.group);
+      if (!G) continue;
+      for (let k = 0; k < m.count; k++) out.push({ as: 'group', group: normalizeGroup(G), ...(m.label ? { label: m.label } : {}) });
+    } else if (m.vessel) out.push({ as: 'vessel', vessel: m.vessel, crew: m.crew != null ? find(m.crew) : null, ...(m.name ? { name: m.name } : {}), ...(m.faction ? { faction: m.faction } : {}), ...(m.seed != null ? { seed: m.seed } : {}) });
   }
   return out;
 }
@@ -365,7 +436,7 @@ export function describeGroup(g, lib = []) {
     by[k] = (by[k] ?? 0) + 1;
   }
   const what = Object.entries(by).map(([k, n]) => `${n} × ${k}`).join(', ') || 'no members';
-  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}`;
+  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}${G.faction ? ` (${FACTIONS[G.faction]?.name ?? G.faction})` : ''}`;
 }
 
 /** A little seeded random (the same group spreads the same way). */
@@ -465,6 +536,11 @@ export function withAgentDefs(g, lib = []) {
   }
   // (a man's companion of the library, 'agent:Rex': its copy in him too)
   for (const m of G.members) if (m.agentDef?.companion) m.agentDef = withCompanionDef(m.agentDef, lib);
+  // (a sub-group or a vessel's crew written in: its agents' definitions in it too)
+  for (const m of G.members) {
+    if (m.group && typeof m.group === 'object') m.group = withAgentDefs(m.group, lib);
+    if (m.crew && typeof m.crew === 'object') m.crew = withAgentDefs(m.crew, lib);
+  }
   return G;
 }
 
@@ -494,10 +570,22 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
 /** The group's vehicles (a crew's, its vehicle members): scene objects beside it (the object's children). */
 export function groupVehicles(g, lib = []) {
   const G = normalizeGroup(g);
-  const side = SIDES[G.side].side;
+  const side = groupSide(G);
   // (a ship's crew: the vessel itself, at sea, its crew this group at her stations: src/ai/crews/crewGroups.js)
   if (G.behaviour.vessel === 'frigate') return [{ type: 'frigate', params: { hull: false, sails: 'furled', crewGroup: withAgentDefs(G, lib) }, x: 0, z: 0 }];
   if (G.behaviour.vessel === 'submarine') return [{ type: 'submarine', params: {}, x: 0, z: 0 }];
+  // (a fleet, FEAT-193: its vessels in line ahead, each with her crew written in and her flag, tagged with the
+  // fleet and her place in it; the first carries the fleet's definition: src/ai/commanders/fleet.js binds them)
+  const ves = subUnits(G).filter((u) => u.as === 'vessel');
+  if (ves.length) {
+    const S = formationSlots('column', ves.length, FLEET_RULES.line.spacing, { facing: G.formation.facing });
+    return ves.map((u, k) => ({
+      type: u.vessel,
+      params: { ...(u.vessel === 'frigate' ? { hull: false, sails: 'set' } : {}), ...(u.faction || G.faction ? { nation: u.faction ?? G.faction } : {}), ...(u.crew ? { crewGroup: withAgentDefs(u.crew, lib) } : {}), ...(u.seed != null ? { seed: u.seed } : {}), ...(u.name ? { label: u.name } : {}), fleet: G.id, fleetSlot: k, ...(k === 0 ? { fleetDef: withAgentDefs(G, lib) } : {}) },
+      x: S[k][0],
+      z: S[k][2],
+    }));
+  }
   const vs = memberList(G, lib).filter((m) => m.as === 'vehicle').map((m) => ({ type: m.agent.vehicle.type, params: VEHICLE_TYPES[m.agent.vehicle.type]?.paint ? { bodyColor: m.agent.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[G.behaviour.vehicle];
   if (V) vs.unshift(V);

@@ -1,0 +1,49 @@
+{
+  "about": "Fur that holds up (WP-FUR, AAA-10's fur half; docs/engine/creatures/fur.md): the creatures' shells by their kind's groom, the dogs' legs, the fur's shadow and the wet highlight's cap. Read by sim/kindGroom.js, sim/groom.js, render/furGroom.js, render/furShade.js, render/furShadow.js, render/dogs.js, render/beasts.js, render/apes.js.",
+  "parts": {
+    "about": "A creature's base groom (sim/groom.js groomBase): each region's hair length × the breed's or species' fur (a dog's legs short and lying, not half the body's: the shaggy columns), its clump.",
+    "len": { "trunk": 1, "leg": 0.3, "head": 0.6, "muzzle": 0.25, "mane": 1, "pale": 0.6 },
+    "clump": { "trunk": 0.15, "leg": 0.04, "head": 0.1, "tail": 0.3, "muzzle": 0.05, "mane": 0.45, "pale": 0.12 }
+  },
+  "dogLeg": {
+    "about": "A dog's legs (render/dogs.js dogLegColour): pale its share of the belly's colour in the leg's (was 0.3: pale columns, the legs brighter than the flank), shade the leg a little darker than the flank (in the body's shade).",
+    "pale": 0.06,
+    "shade": 0.9
+  },
+  "clump": {
+    "about": "The merged fur's locks (render/furGroom.js groomStrandPoint): cell the lock's cell × the strands' (was 0.25: 18 mm locks, patchy on a dog), pull how far a strand is drawn into its lock at its tip (was 0.85).",
+    "cell": 0.5,
+    "pull": 0.6
+  },
+  "flow": {
+    "about": "The way a coat lies by region, in the creature's rest frame (+z its nose, +y up): the default of every kind's groomFlow (its library entry, sim/kindGroom.js), a strand laid back along the surface by its region's lie. Legs: down; the trunk, the tail: back to the tail; the head: back over the poll; the mane: down the neck.",
+    "trunk": [0, -0.35, -1],
+    "leg": [0, -1, -0.15],
+    "head": [0, 0.15, -1],
+    "tail": [0, -0.4, -1],
+    "muzzle": [0, 0.2, -1],
+    "mane": [0, -1, -0.3],
+    "pale": [0, -0.3, -1]
+  },
+  "hide": {
+    "about": "The shells over a skinned hide by its kind's groom (render/beasts.js, render/apes.js, render/monkeys.js; sim/kindGroom.js hideGroom): lean how far the outer shell slides along the flow (× the region's lie: the strands slanted, the coat's direction read), lenMin and lenMax the groom's length over the hide's own (its region's mean) kept within, tipMin and tipMax the tip's shade (the groom's tip over its root by luminance) kept within, long the hide's own long hair (a mane, a tail: its aHair.z over it) kept as it is.",
+    "lean": 0.9,
+    "lenMin": 0.3,
+    "lenMax": 3,
+    "tipMin": 0.55,
+    "tipMax": 1.25,
+    "long": 0.25
+  },
+  "shadow": {
+    "about": "The fur's shadow (render/furShadow.js): on the tiers whose hair and coat cards cast theirs (shadows.json tiers' cards: high and ultra) the shells cast into the shadow map as drawn (out along the groom's length and lean), each shell past the skin dithered by opacity × (1 − how far out)^fade (an opacity shadow: the PCF averages it); below them the hide's own shape. contact: the skin under the fur darkened at the root (1 the tip's light), self: the strands deep in the coat on its side away from the light darkened down to it.",
+    "opacity": 0.7,
+    "fade": 1.5,
+    "contact": 0.6,
+    "self": 0.55
+  },
+  "wet": {
+    "about": "The wet highlight (render/furShade.js FUR_FRAG_COLOUR, every hair's and coat's: a beard's too): its gloss 1 + gain × wet, at most max (was 1 + 2 × wet: a glare on a wet beard).",
+    "gain": 2,
+    "max": 1.6
+  }
+}

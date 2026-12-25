@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 159376
+   "size": 69376
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 43072
+   "size": 30528
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 15152
+   "size": 6428
   }
  ],
  "main": "object.glb",
@@ -453,14 +453,14 @@
     8.23067
    ]
   ],
-  "tris": 2520
+  "tris": 2844
  },
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 5,
- "savedAt": "2026-12-18T17:43:53.844Z",
+ "rev": 11,
+ "savedAt": "2026-12-25T20:21:44.637Z",
  "kind": "building",
  "layout": {
   "points": {
@@ -2809,8 +2809,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 944,
-    "vertices": 302,
+    "triangles": 1116,
+    "vertices": 1147,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -2822,8 +2822,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 276,
-    "vertices": 146,
+    "triangles": 224,
+    "vertices": 196,
     "method": "decimate",
     "params": {
      "ratio": 0.3

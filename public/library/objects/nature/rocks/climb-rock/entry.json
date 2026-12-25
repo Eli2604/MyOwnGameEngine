@@ -14,22 +14,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 220864
+   "size": 111356
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 101200
+   "size": 51576
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 37432
+   "size": 19684
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 1736
+   "size": 1836
   }
  ],
  "main": "object.glb",
@@ -1655,7 +1655,7 @@
    {
     "file": "lod1.glb",
     "triangles": 3197,
-    "vertices": 1654,
+    "vertices": 2565,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1668,7 +1668,7 @@
    {
     "file": "lod2.glb",
     "triangles": 959,
-    "vertices": 509,
+    "vertices": 1027,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1681,7 +1681,7 @@
    {
     "file": "lod3.glb",
     "triangles": 8,
-    "vertices": 8,
+    "vertices": 16,
     "method": "billboard",
     "params": {
      "planes": 2
@@ -1829,5 +1829,7 @@
    "value": false,
    "label": "A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)"
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
 }

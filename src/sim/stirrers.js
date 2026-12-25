@@ -17,6 +17,8 @@
 import { MAT } from './materials.js';
 import { riverCurrent, onSill } from './river.js';
 import { groundAt } from './ground.js';
+import { voxelFlowAt } from './voxelFlow.js';
+import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 const LO = 1.256; // Lamb-Oseen: the peak of (1 - e^(-a x²)) / x is at x = 1 for this a
@@ -164,12 +166,15 @@ export function airStirAt(w, p, out = [0, 0, 0]) {
 /**
  * The surface current at (x, z): [vx, vz] (m/s): the rivers' (sim/river.js), the whirlpools', and the
  * water running over the ground (the rain's and a flood's sheet, sim/runoff.js: its own discharge over
- * its depth, the shallow-water flow's momentum; PLAN3 FL, sim/waterForce.js). The one current every
+ * its depth, the shallow-water flow's momentum; PLAN3 FL, sim/waterForce.js), the voxel water's own flow (sim/voxelFlow.js,
+ * FEAT-26). The one current every
  * floating, wading or dragged thing reads.
  */
 export function waterStirAt(w, x, z, out = [0, 0]) {
   out[0] = out[1] = 0;
   if (w.rivers?.length) riverCurrent(w, x, z, out);
+  // (the voxel water's own flow: a breach's flood, a pond running out, FEAT-26: sim/voxelFlow.js)
+  if (w.voxelFlow?.awake) voxelFlowAt(w, x, z, out);
   const P = w.puddles;
   if (P?.vx && P.total > 0) {
     const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
@@ -188,6 +193,12 @@ export function waterStirAt(w, x, z, out = [0, 0]) {
   const t = [0, 0];
   for (const s of w.stirrers ?? []) {
     if (s.kind !== 'vortex') continue;
+    vortexCurrent(s, x, z, t);
+    out[0] += t[0];
+    out[1] += t[1];
+  }
+  // (the swirl where something big went down: sim/seaDisplace.js, FEAT-265; no funnel drawn)
+  for (const s of w.seaSwirls ?? []) {
     vortexCurrent(s, x, z, t);
     out[0] += t[0];
     out[1] += t[1];
@@ -299,6 +310,8 @@ export function stepStirrers(sim, dt) {
   for (const s of list) if (s.kind === 'hose') s.p = hoseCentre(s, w.time, w.size);
   const u = [0, 0, 0];
   const cur = [0, 0];
+  // (what the stream carries this step: they knock against each other after, knockLoose)
+  const wet = [];
   for (const o of w.loose ?? []) {
     if (o.held || o.gone || (o.flying && !o.whirled)) continue;
     // the air: drag ½ρ·Cd·A·|u-v|·(u-v) against its weight
@@ -358,6 +371,7 @@ export function stepStirrers(sim, dt) {
       let dip = 0;
       for (const s of list) if (s.kind === 'vortex') dip += funnelDepth(s, Math.hypot(o.p[0] - s.p[0], o.p[2] - s.p[2]));
       streamStep(w, o, water, ground, dt, u, cur, dip);
+      wet.push(o);
       continue;
     }
     // over a river's sill (the water running thin over the rock): swept along and over it
@@ -408,6 +422,89 @@ export function stepStirrers(sim, dt) {
       o.v[2] = cur[1];
     }
   }
+  if (wet.length > 1) knockLoose(wet);
+}
+
+/**
+ * The closest points of two segments in the plane, A..B and C..D (either may be a point): out [px, pz, qx, qz], the
+ * one on A..B, then the one on C..D (Ericson's clamped parameters).
+ */
+export function segClosest(ax, az, bx, bz, cx, cz, dx, dz, out = [0, 0, 0, 0]) {
+  const ux = bx - ax, uz = bz - az, vx = dx - cx, vz = dz - cz, rx = ax - cx, rz = az - cz;
+  const a = ux * ux + uz * uz, e = vx * vx + vz * vz, f = vx * rx + vz * rz;
+  let s = 0, t = 0;
+  if (a <= 1e-12 && e <= 1e-12) s = t = 0;
+  else if (a <= 1e-12) t = Math.max(0, Math.min(1, f / e));
+  else {
+    const c = ux * rx + uz * rz;
+    if (e <= 1e-12) s = Math.max(0, Math.min(1, -c / a));
+    else {
+      const b = ux * vx + uz * vz, den = a * e - b * b;
+      s = den > 1e-12 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) (t = 0), (s = Math.max(0, Math.min(1, -c / a)));
+      else if (t > 1) (t = 1), (s = Math.max(0, Math.min(1, (b - c) / a)));
+    }
+  }
+  out[0] = ax + ux * s;
+  out[1] = az + uz * s;
+  out[2] = cx + vx * t;
+  out[3] = cz + vz * t;
+  return out;
+}
+
+const SEG = [0, 0, 0, 0];
+/** A thing's footprint on the water: the segment along its length (a log, a body) and its radius about it. */
+function footOf(o) {
+  const H = hullOf(o);
+  const rad = H.width / 2, hl = Math.max(0, H.length / 2 - rad);
+  const ex = Math.cos(o.rot?.[1] ?? 0) * hl, ez = -Math.sin(o.rot?.[1] ?? 0) * hl;
+  return { rad, hl, ax: o.p[0] - ex, az: o.p[2] - ez, bx: o.p[0] + ex, bz: o.p[2] + ez, top: o.p[1] + H.height / 2, bot: o.p[1] - H.height / 2 };
+}
+
+/**
+ * Loose things in the stream knock against each other (WP-W5): each a disc on the water, a log or a body a capsule
+ * along its length; where two overlap they are pushed apart (by their masses: the light one moves more) and their
+ * closing speed along the line between them taken away, waterPaths.json loose.restitution of it given back. A log
+ * drifting onto a crate shoves it aside, a raft of them jostles down the stream. In place.
+ */
+export function knockLoose(list) {
+  const { restitution: e, slop } = RULES.loose;
+  const F = list.map(footOf);
+  for (const o of list) o.knocked = false;
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const A = F[i], B = F[j];
+      const reach = A.hl + A.rad + B.hl + B.rad;
+      const o = list[i], q = list[j];
+      if (Math.abs(o.p[0] - q.p[0]) > reach || Math.abs(o.p[2] - q.p[2]) > reach || A.bot > B.top || B.bot > A.top) continue;
+      segClosest(A.ax, A.az, A.bx, A.bz, B.ax, B.az, B.bx, B.bz, SEG);
+      let nx = SEG[0] - SEG[2], nz = SEG[1] - SEG[3];
+      let d = Math.hypot(nx, nz);
+      const pen = A.rad + B.rad - d;
+      if (pen <= slop) continue;
+      if (d < 1e-6) (nx = o.p[0] - q.p[0]), (nz = o.p[2] - q.p[2]), (d = Math.hypot(nx, nz));
+      if (d < 1e-6) (nx = 1), (nz = 0), (d = 1);
+      nx /= d;
+      nz /= d;
+      const wa = 1 / (o.mass ?? 50), wb = 1 / (q.mass ?? 50);
+      const k = (pen - slop) / (wa + wb);
+      o.p[0] += nx * k * wa;
+      o.p[2] += nz * k * wa;
+      q.p[0] -= nx * k * wb;
+      q.p[2] -= nz * k * wb;
+      // (their footprints moved with them, for the next pair)
+      for (const [G, sg, w] of [[A, 1, wa], [B, -1, wb]]) (G.ax += sg * nx * k * w), (G.bx += sg * nx * k * w), (G.az += sg * nz * k * w), (G.bz += sg * nz * k * w);
+      const vn = (o.v[0] - q.v[0]) * nx + (o.v[2] - q.v[2]) * nz;
+      if (vn < 0) {
+        const J = (-(1 + e) * vn) / (wa + wb);
+        o.v[0] += J * nx * wa;
+        o.v[2] += J * nz * wa;
+        q.v[0] -= J * nx * wb;
+        q.v[2] -= J * nz * wb;
+      }
+      o.knocked = q.knocked = true;
+    }
 }
 
 /** The ground (or the top of whatever is solid: a roof, a car, a crown) under a loose thing (sim/ground.js; off the world −∞, none 0). */

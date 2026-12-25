@@ -1,0 +1,102 @@
+{
+  "id": "anatomy/teeth/crowded",
+  "name": "Teeth: crowded (turned, overlapping, a high canine)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "crowded",
+    "crooked"
+  ],
+  "source": "designed",
+  "created": 1798156800000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, FEAT-376: src/models/teethSet.js): crowded front teeth, turned and overlapping, the upper left canine high and out; a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "slots": [
+      {
+        "i": 5,
+        "out": 0.5,
+        "turn": 0.3
+      },
+      {
+        "i": 6,
+        "turn": 0.55,
+        "out": -0.45
+      },
+      {
+        "i": 7,
+        "turn": -0.3,
+        "out": 0.35,
+        "along": -0.35,
+        "len": 1.05
+      },
+      {
+        "i": 8,
+        "turn": 0.45,
+        "out": 0.55,
+        "along": -0.45
+      },
+      {
+        "i": 9,
+        "turn": -0.6,
+        "out": -0.55
+      },
+      {
+        "i": 10,
+        "out": 0.8,
+        "turn": 0.35,
+        "len": 1.08
+      },
+      {
+        "i": 22,
+        "turn": 0.6,
+        "out": -0.35
+      },
+      {
+        "i": 23,
+        "turn": -0.45,
+        "out": 0.5,
+        "along": -0.4
+      },
+      {
+        "i": 24,
+        "turn": 0.5,
+        "out": -0.5,
+        "along": -0.35,
+        "len": 0.92
+      },
+      {
+        "i": 25,
+        "turn": -0.5,
+        "out": 0.45
+      }
+    ]
+  }
+}

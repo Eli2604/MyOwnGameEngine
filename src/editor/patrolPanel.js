@@ -460,8 +460,15 @@ export class PatrolEditing {
     else return false;
     return true;
   }
+  /** Is this object's patrol area being drawn (in its own frame till it is done: then a place in the world, ai/placeConvert.js)? */
+  drawingArea(node) {
+    return this.tool === 'area' && !!node && this.ed.node?.() === node;
+  }
   setTool(t) {
+    const was = this.tool;
     this.tool = this.tool === t ? null : t;
+    // (an area drawn: a place in the world now, FEAT-232; the rebuild makes it one, editor/editor.js)
+    if (was === 'area' && this.tool !== 'area' && this.target()?.A.length >= 3) (this.pick = null), this.ed.rebuild();
     this.ed.setHint(this.tool === 'path' ? 'Drawing the patrol path: click the ground to add a waypoint · click a leg to put one in · drag a point to move it · Del deletes the picked one · Enter / Esc: done' : this.tool === 'area' ? 'Drawing the patrol area: click the ground to add a corner (into the nearest edge) · drag a corner to move it · Del deletes the picked one · Enter / Esc: done' : null);
     this.ed.select(this.ed.sel);
   }

@@ -40,6 +40,7 @@
  *   FACE_VERT               the same in GLSL (garment.js puts it in the operator's vertex shader)
  */
 import { addTeeth, teethPartPoint, isTeethPart, teethRow, TEETH_SHOW, TONGUE_TE, TEETH_VERT } from './faceTeeth.js';
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 
 export const FC = {
   // the eyes: the middle of the left one (the right mirrored), the eyeball's and the lids' radii
@@ -101,6 +102,30 @@ export const FC = {
  * small eye is mostly the lids' opening: the arcs).
  */
 export const EYE_SCALE = 0.08;
+/**
+ * The tongue out over the lower lip (FEAT-286; src/files/rules/face.json tongue): lifted by lift × tongueOut where it is
+ * past z0 (head-local, before the jaw turns it), all of it past z1. The lower lip turns with the jaw as the tongue does,
+ * so in the jaw's frame its top stays where it is: one lift for any jaw.
+ */
+export const TONGUE_LIP = FACE_RULES.tongue;
+export const tongueLift = (z, T) => Math.min(Math.max(T?.[1] ?? 0, 0), 1) * TONGUE_LIP.lift * sstepF(TONGUE_LIP.z0, TONGUE_LIP.z1, z);
+/**
+ * The light in the mouth (FEAT-286; face.json mouthLight): the inside's normals (its walls, gums, tongue: id 21; the teeth:
+ * 22) turned towards the head's forward by `forward`, as the light that reaches in comes through the lips: lit dimly, not
+ * black. → n (head-local) turned, unit.
+ */
+export const MOUTH_LIGHT = FACE_RULES.mouthLight;
+export function mouthNormal(n, out = [0, 0, 0]) {
+  const k = MOUTH_LIGHT.forward, x = n[0] * (1 - k), y = n[1] * (1 - k), z = n[2] * (1 - k) + k, l = Math.hypot(x, y, z) || 1;
+  out[0] = x / l;
+  out[1] = y / l;
+  out[2] = z / l;
+  return out;
+}
+function sstepF(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 /** The sculpt's spacing up to which a head gets the rig's parts (operator/rig.js LOD: full and game; far and low are painted). */
 export const FACE_REAL_H = 0.0035;
 /** Ids (shader.js): a lid, the mouth's inside, teeth, an eyeball. */
@@ -323,6 +348,7 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
       x += _lc[0];
       y += _lc[1];
       z += _lc[2];
+      y += tongueLift(z, pose.T);
     }
     const a = A[0] * FC.JAW * w;
     if (a !== 0) {
@@ -525,11 +551,12 @@ const f = (v) => {
  * normal turned with it; `fH` its place at rest in the head (for the face's own shape after it).
  */
 export const FACE_VERT = `
-vec3 fP=position;vec3 fH=vec3(0.);bool fHead=aG.x>2.5&&aG.x<3.5;
+vec3 fP=position;vec3 fH=vec3(0.);bool fHead=aG.x>2.5&&aG.x<3.5,fIct=aG.x>3.1&&aG.x<3.5;
 if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,HY),dot(fq,HZ));fH=h;
  vec3 fn=vec3(dot(objectNormal,HX),dot(objectNormal,HY),dot(objectNormal,HZ));float fsx=h.x<0.?-1.:1.;
  const vec3 FE=vec3(${f(FC.E[0])},${f(FC.E[1])},${f(FC.E[2])});const vec3 FJ=vec3(${f(FC.J[0])},${f(FC.J[1])},${f(FC.J[2])});
- if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;float cp=cos(uFG.y),sp=sin(uFG.y),cy=cos(uFG.x),sy=sin(uFG.x);
+ // (FEAT-348: each eye its own aim over the gaze, uEyA his left xy, his right zw: the vergence, a lazy eye; operator/eyeShade.js)
+ if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;vec2 eg=uFG.xy+(fsx>0.?uEyA.xy:uEyA.zw);float cp=cos(eg.y),sp=sin(eg.y),cy=cos(eg.x),sy=sin(eg.x);
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
  else if(fid==${FID.lid}){float yv=aUV.y;int pk=yv<3.5?0:yv<7.5?1:yv<11.5?2:yv<13.5?3:4;float u=aUV.x;bool ly=u>2.;if(ly)u-=4.;
@@ -547,7 +574,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
   else if(pk==2){float t=yv-(up?8.:10.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*cs*(1.+.45*uFX[13].x)*${f(FC.CARD_LEN)}*(ly?.85:1.);
    h+=normalize(fn+vec3(0.,(ly?.5:.25)*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*cs,0.);}}
  else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
-  if(fid<3){float ax=abs(h.x);float front=smoothstep(.04,.06,h.z);
+  if(fid<3&&fIct)w=0.;else if(fid<3){float ax=abs(h.x);float front=smoothstep(.04,.06,h.z);
    float s=.03*clamp((ax-${f(FC.MW)})/.02,0.,1.)+1e-6;float ym=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*h.x));
    float tt=smoothstep(.55,1.,ax/${f(FC.MW)})*(1.-smoothstep(${f(FC.MW)},${f(FC.MW + 0.012)},ax));
    float w0=.35*tt+(1.-tt)*(1.-smoothstep(ym-s,ym+s,h.y));w=w0*smoothstep(0.,.04,h.z)*smoothstep(-.14,-.112,h.y);
@@ -561,7 +588,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
     d+=vec3(-h.x*.22*uFT.z,.0022*uFT.z*sg-dl*min(.8,.4*uFT.w+.5*rr)+.0015*uFR.y*w0,.005*uFT.z-.001*uFT.w-.0035*rr)*gL;w*=1.-min(1.,uFT.w+.6*uFR.y)*gL*w0;}
    h+=d;}
   else{if(fid==${FID.teeth}){${TEETH_VERT}}else w=aUV.x;if(fid==${FID.teeth}){float y0=w>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
-  if(fid==${FID.mouth}&&aUV.y>2.5){float tv=aUV.y>4.5?aUV.y-5.:aUV.y-3.,op=max(uFT.y,0.),bk=max(-uFT.y,0.);
+  if(fid==${FID.mouth}&&aUV.y>2.5&&!fIct){float tv=aUV.y>4.5?aUV.y-5.:aUV.y-3.,op=max(uFT.y,0.),bk=max(-uFT.y,0.);
    vec4 TS=uTE[36];float tl=max(TS.x,0.),tp=floor(TS.w+1e-4),fk=max(TS.w-tp,.01);
    if(TS!=vec4(0.)){float yc=${f(FC.MY - FC.TY)}+.001*tv;h.x*=1.+TS.y;h.y=yc+(h.y-yc)*(1.+TS.z);
     if(tp==1.){h.x*=1.-.55*smoothstep(.45,1.,tv);h.z+=.002*smoothstep(.6,1.,tv)*(1.-aUV.x*aUV.x);}
@@ -569,13 +596,15 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
     else if(tp==3.){float k=1.+1.3*exp(-sq((tv-.85)/.12));h.x*=k;h.y=yc+(h.y-yc)*k;}}
    if(uFR.z!=0.||uFR.w!=0.){float g=tp==2.?smoothstep(1.-fk,1.,tv):smoothstep(.7,1.,tv);h.x+=uFR.z*.012*tv*tv+sign(aUV.x)*uFR.w*.004*g;h.y+=uFR.w*.003*tv*tv;}
    h+=vec3(-h.x*.3*min(op,1.)*tv,uFT.x*(.011*tv*tv+.002*sin(3.14159265*tv))*(1.+tl*op)+op*.006*tv+bk*(.006*exp(-sq((tv-.35)/.3))-.002*tv),uFT.x*.003*tv*tv+op*(.012+.016*tv)-bk*.008*(.4+.6*tv)+tl*${f(FC.TL)}*tv*min(op,1.));
+   h.y+=min(op,1.)*${f(TONGUE_LIP.lift)}*smoothstep(${f(TONGUE_LIP.z0)},${f(TONGUE_LIP.z1)},h.z);
    w=1.-max(uFT.x,0.)*.85*smoothstep(.35,1.,tv);}
-  float a=uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
+  float a=fIct?0.:uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
  if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+${f(EYE_SCALE)}*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
   if(fid==${FID.eye}||fid==${FID.lid}||fid==16){vec3 q=h-E0;h=E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z);fn=vec3(fn.x*ce-fn.y*se,fn.x*se+fn.y*ce,fn.z);}
   else{vec3 q=fH-E0;float ew=(1.-smoothstep(.016,.034,length(q)))*smoothstep(.035,.045,fH.z);h+=ew*(E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z)-fH);}}
  FACE_SHAPE
+ if(fid==${FID.mouth}||fid==${FID.teeth})fn=normalize(mix(fn,vec3(0.,0.,1.),${f(MOUTH_LIGHT.forward)}));
  fP=HO+HX*h.x+HY*h.y+HZ*h.z;objectNormal=HX*fn.x+HY*fn.y+HZ*fn.z;}
 `;
 

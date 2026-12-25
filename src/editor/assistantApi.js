@@ -28,20 +28,27 @@ import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
 import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { transportMethods, transportPlans } from './assistantTransport.js';
+import { waterMethods, waterPlans } from './assistantWater.js';
+import { groundMethods } from './assistantGround.js';
+import { cityTrafficMethods, cityTrafficPlans } from './assistantCityTraffic.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
 import { rigEventMethods, rigEventPlans, RIG_EVENT_LIBRARY } from '../rig/rigEvents.js';
 import { rigDetailMethods, rigDetailPlans, RIG_DETAIL_LIBRARY } from '../rig/rigDetail.js';
+import { rigTuningMethods, rigTuningPlans, RIG_TUNING_LIBRARY } from '../rig/rigTuningTools.js';
 import { rigLayoutMethods, rigLayoutPlans, RIG_LAYOUT_LIBRARY } from '../rig/rigLayoutEdit.js';
 import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js';
 import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
 import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
 import { lipSyncMethods } from './assistantLipsync.js';
+import { rigToolMethods } from './assistantRigTools.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { paramSpecs, setParam } from '../objects/fileParams.js';
 import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
+import { stampAirportStation } from '../models/transitRoutes.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
@@ -226,6 +233,11 @@ export class AssistantApi {
       const { loadStories } = await import('../story/story.js');
       return { lib: loadStories(this.o.storage), live: !copy };
     }
+    // (the factions, FEAT-268: ai/factions.js, the file's with the browser's edits; a copy, put in place whole)
+    if (lib === 'factions') {
+      const { loadFactions } = await import('../ai/factions.js');
+      return { lib: loadFactions(this.o.storage), live: !copy };
+    }
     // (the material library: render/materialLibrary.js)
     if (lib === 'materials') {
       const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
@@ -329,6 +341,18 @@ export class AssistantApi {
           if (this.ed.mode === 'story') this.ed.stages?.story?.show?.();
         } catch (e) {
           console.warn('assistant: the Story page not refreshed', e);
+        }
+      };
+    }
+    if (kind === 'factions') {
+      const { saveFactions } = await import('../ai/factions.js');
+      return (v) => {
+        saveFactions(v, this.o.storage);
+        try {
+          this.ed.stages?.story?.refresh?.();
+          this.ed.stages?.groups?.reload?.();
+        } catch (e) {
+          console.warn('assistant: the factions not shown again', e);
         }
       };
     }
@@ -487,13 +511,14 @@ export class AssistantApi {
     const e = this.entry(id);
     const n = e.node;
     const M = MODELS[n.type];
-    const p = resolveParams(M ?? { params: {} }, n.params ?? {});
     const params = {};
-    for (const [k, spec] of Object.entries(M?.params ?? {})) {
-      const f = { value: p[k] };
+    // (its model's, then an object from a file its file's: FEAT-227, objects/fileParams.js; file: its role)
+    for (const { key: k, spec, from, role, value } of paramSpecs(n, M, n.type === 'imported' ? getEntry(n.params?.id) : null)) {
+      const f = { value };
       if (spec.label) f.label = spec.label;
       if (spec.options) f.options = spec.options;
       if (spec.min !== undefined) (f.min = spec.min), (f.max = spec.max);
+      if (from === 'file') f.file = role;
       params[k] = f;
     }
     const rec = this.rec(e.id);
@@ -533,6 +558,8 @@ export class AssistantApi {
     const { anim, sculpt, ...rest } = a;
     // (his looks' heavy parts in short: the cloth patterns, a face's sculpt)
     const looks = Object.fromEntries(Object.entries(a.looks ?? {}).map(([k, v]) => [k, typeof v === 'object' && JSON.stringify(v).length > 300 ? '(set)' : v]));
+    // (FEAT-355: his age as a person reads it, in years: sim/ageYears.js; setAgentLooks takes years)
+    if (Number.isFinite(looks.age)) looks.age = (await import('../sim/ageYears.js')).yearsOf(looks.age);
     return { ...rest, looks, anim: anim ? Object.keys(anim) : null, sculpt };
   }
   async listMaterials({ id } = {}) {
@@ -752,7 +779,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_TUNING_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -834,7 +861,12 @@ AssistantApi.prototype.plans = {
     for (const [k, v] of Object.entries(a.params ?? {})) {
       const s = M?.params?.[k];
       if (!s) {
-        bad.push(`${k} (no such parameter)`);
+        // (an object from a file: its file's pose and place parameters kept in the scene; a shape one makes a new file, the editor's panel writes it)
+        const E = n.type === 'imported' ? getEntry(n.params?.id) : null;
+        const F = E ? paramSpecs(n, null, E).find((q) => q.key === k) : null;
+        const r = !F ? { error: 'no such parameter' } : F.role === 'shape' ? { error: 'a shape parameter: a new file (the editor’s panel writes it)' } : setParam(n, k, v, null, E);
+        if (r.error) bad.push(r.error === 'no such parameter' ? `${k} (no such parameter)` : `${k}: ${r.error}`);
+        else set.push(`${k} = ${JSON.stringify(r.value)}`);
         continue;
       }
       if (s.options && !s.options.includes(v)) {
@@ -1197,15 +1229,23 @@ Object.assign(AssistantApi.prototype, {
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
-Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, rigLayoutMethods, sceneMethods, speechMethods);
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, rigTuningMethods, rigLayoutMethods, sceneMethods, speechMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
-Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigLayoutPlans, scenePlans, speechPlans);
+Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigTuningPlans, rigLayoutPlans, scenePlans, speechPlans);
 // the game logic's tools (FEAT-152: logic/logicTools.js): the scene's rules and scripts
 Object.assign(AssistantApi.prototype, logicMethods);
 Object.assign(AssistantApi.prototype.plans, logicPlans);
 // the transport tools (FEAT-238 RT4: editor/assistantTransport.js): routes with stations, lines, departures
 Object.assign(AssistantApi.prototype, transportMethods);
 Object.assign(AssistantApi.prototype.plans, transportPlans);
+// the water path tools (FEAT-235 W4: editor/assistantWater.js): lay a path, a structure on it, work a gate or lock
+Object.assign(AssistantApi.prototype, waterMethods);
+Object.assign(AssistantApi.prototype.plans, waterPlans);
+// the Rig's View › Ground (FEAT-258: editor/assistantGround.js): done when called
+Object.assign(AssistantApi.prototype, groundMethods);
+// (a road's traffic density, the city's flow distance and buses' hours, FEAT-247: editor/assistantCityTraffic.js)
+Object.assign(AssistantApi.prototype, cityTrafficMethods);
+Object.assign(AssistantApi.prototype.plans, cityTrafficPlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called
@@ -1214,6 +1254,8 @@ Object.assign(AssistantApi.prototype, generateMethods);
 Object.assign(AssistantApi.prototype, worldMethods);
 // the lip sync / face capture tools (rig/faceMocapRun.js): done when called
 Object.assign(AssistantApi.prototype, lipSyncMethods);
+// FEAT-7: "rig this" (rigModel) and the camera moved (moveCamera): editor/assistantRigTools.js, done when called
+Object.assign(AssistantApi.prototype, rigToolMethods);
 /** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
 AssistantApi.prototype.placeLibraryObject = function (a, T) {
   // (one of its looks: look, or '<id>#<look>', PLAN3 HL: objects/objectLooks.js)
@@ -1233,6 +1275,8 @@ AssistantApi.prototype.placeLibraryObject = function (a, T) {
   if (typeof a.y === 'number') o.y = r2(a.y);
   const S = T.scene;
   uniquifyPlaces(o, placeKeys(S));
+  // (a 📦 airport: its station's id unique in the scene, for flights to name)
+  stampAirportStation(o, S.objects);
   S.objects.push(o);
   const at = this.entries(S).findIndex((e) => e.node === o);
   const [sx, sy, sz] = (E.shape.size ?? [1.2, 1.2, 1.2]).map((v) => v * sc);

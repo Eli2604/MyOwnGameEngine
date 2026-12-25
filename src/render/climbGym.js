@@ -17,8 +17,7 @@ import { objectModel, wantObjectFile, drawsFrom } from './objectFiles.js';
  *  - buildings/climb-gym-exterior: the building in the city (cladding, glass front, the sign, canopy).
  *
  * In code, what is not the file's: the real lights (a few by the quality), and what moves: the drinks
- * (made, carried, on the tables, the empties on the tray), the people's gear (chalk bags, harnesses),
- * chalk dust in the air where they climb and chalk up (more on higher tiers); G.focus (the camera) for
+ * (made, carried, on the tables, the empties on the tray), chalk dust in the air where they climb and chalk up (more on higher tiers); G.focus (the camera) for
  * the climbers' detail (sim/climbGym.js climbLod). The walls to climb are the climbing rocks'
  * (render/climbRock.js, render/climbGymWall.js: models/climbRock.js surface 'gym'), drawn as the
  * procedural region `climbFace` of nature/rocks/climb-rock (objects/procedural.js); its people the
@@ -115,14 +114,8 @@ export class ClimbGymDrawing {
       tray: () => mk([tray], [this.M.black]),
     };
     this.drinks = new Map();
-    // the people's gear: a chalk bag at the back of the waist, a harness (its belt and leg loops, the belay loop)
-    this.gearGeo = {
-      bag: lathe([[0.001, 0], [0.06, 0], [0.065, 0.14], [0.055, 0.16], [0.001, 0.16]], 12),
-      belt: ring(0.19, 0.02, 24, 5),
-      loop: ring(0.085, 0.014, 16, 4),
-    };
-    this.gearMat = { bag: [mat('fabric', { color: 0x9a2f3a, rain: 0 }), mat('fabric', { color: 0x2a6a4a, rain: 0 }), mat('fabric', { color: 0x3a3a46, rain: 0 })], harness: mat('fabric', { color: 0x2b2f3a, rough: 0.75, rain: 0 }), loop: mat('plastic', { color: 0xd8b12a, rough: 0.6, rain: 0 }) };
-    this.gear = new Map();
+    // (the people's gear, the chalk bag and the harness, is their kit's: the climber agent's 📦 objects on their figures,
+    // sim/climbGym.js gymKit; FEAT-306)
     // chalk dust: a few hundred motes, puffed where a hand goes into a bag and round the climbers, drifting, settling
     const N = Math.round(260 * Math.max(0.5, LIVE.crowdNear ?? 1));
     this.dust = { n: N, p: new Float32Array(N * 3), v: new Float32Array(N * 3), life: new Float32Array(N), k: 0 };
@@ -185,50 +178,6 @@ export class ClimbGymDrawing {
       this.tray.visible = bar.carry === 'tray';
       if (this.tray.visible) this.tray.position.set(...this.toL(this.handOf(bar, 1.05, 0.32, 0)));
     }
-    // their gear: the chalk bag at the back of the waist, the harness on the roped
-    const gseen = new Set();
-    const cam = lod.cam;
-    for (const P of G.people ?? []) {
-      const e = P.e;
-      if (!e?.gear) continue;
-      // (only near the camera: a chalk bag 20 m off is a pixel)
-      if (cam && Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) > 22) continue;
-      let g = this.gear.get(e);
-      if (!g) {
-        g = new THREE.Group();
-        const bag = new THREE.Mesh(this.gearGeo.bag, this.gearMat.bag[P.id % 3]);
-        bag.position.set(0, -0.08, -0.17);
-        g.add(bag);
-        if (e.gear.harness) {
-          const belt = new THREE.Mesh(this.gearGeo.belt, this.gearMat.harness);
-          belt.scale.set(1, 1, 0.82);
-          g.add(belt);
-          for (const s of [-1, 1]) {
-            const lp = new THREE.Mesh(this.gearGeo.loop, this.gearMat.harness);
-            lp.position.set(0.09 * s, -0.16, 0.01);
-            lp.rotation.z = 0.25 * s;
-            g.add(lp);
-          }
-          const bl = new THREE.Mesh(this.gearGeo.loop, this.gearMat.loop);
-          bl.scale.setScalar(0.4);
-          bl.rotation.x = Math.PI / 2;
-          bl.position.set(0, -0.07, 0.15);
-          g.add(bl);
-        }
-        this.group.add(g);
-        this.gear.set(e, g);
-      }
-      gseen.add(e);
-      // (his hips: the climb's pose on the wall, else standing, seated, hanging)
-      const hips = e.onRock?.pose?.hips ?? [e.p[0], e.p[1] + (e.anim === 'sitChair' || e.anim === 'talkSit' ? 0.5 : 0.98), e.p[2]];
-      g.position.set(...this.toL(hips));
-      g.rotation.y = (e.onRock?.pose?.yaw ?? e.yaw) - head;
-    }
-    for (const [e, g] of this.gear)
-      if (!gseen.has(e)) {
-        this.group.remove(g);
-        this.gear.delete(e);
-      }
     this.stepDust(dt, G);
   }
 
