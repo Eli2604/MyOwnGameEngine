@@ -14,6 +14,8 @@
  *  - flume:      a timber trough on trestles (FEAT-325): its head at the end of a water path, it carries that path's water
  *                (up to its own flow) to its lip and pours it there: into a pond (the waterWorks scene's is fed only by
  *                one), onto a wheel, onto the ground. An overshot wheel's flume does the same from its head
+ *  - cistern:    a stone tank on a plinth (FEAT-325): its water a flume at its outlet takes, emptying it; refilled by its
+ *                pipe and a water path ending at its back wall; its keeper shuts the outlet when low, opens it when full
  *  - tipFrame:   the posts a tipping trough swings between
  *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank.
  *    On a path (FEAT-235 W3, sim/pathReaches.js) a gate, a weir and a lock hold back the path's own water: the path is cut
@@ -221,6 +223,36 @@ export const flume = layoutModel('props/water/flume', {
     speed: { value: 0.9, min: 0.1, max: 4, step: 0.1, label: 'Speed over its lip (m/s)' },
     from: { value: 0, min: 0, max: 600, step: 1, label: 'Opened at (s)' },
     until: { value: 0, min: 0, max: 3600, step: 1, label: 'Shut at (s; 0: never)' },
+  },
+});
+
+/**
+ * A cistern (FEAT-325: a flume's source of its own): a stone tank on a plinth, its water the sheet's over its floor (laid
+ * to `depth` at the start: sim/cisterns.js). Its `cisterns` entry (sim/cisterns.js): its box inside, its floor, its walls'
+ * top, its outlet (the stub through its front wall, +x: a flume's head there takes its water, by its head over the sill,
+ * up to the flume's own), its inlet (its back wall's top, -x: a water path ending there feeds it), its pipe's refill and its
+ * keeper (the outlet shut at `low` m of water, opened again at `high`). The outlet's numbers: the library entry's cistern.
+ */
+export const cistern = layoutModel('props/water/cistern', {
+  label: 'Cistern (a stone tank holding water: a flume at its outlet takes it)',
+  pass(out, p, { h }) {
+    const E = objectEntry('props/water/cistern')?.cistern ?? {};
+    const L = p.length / 2, W = p.width / 2, T = Math.max(0.3, 2 * h), fl = p.plinth, top = fl + p.wallHeight;
+    const depth = Math.max(0, Math.min(p.depth, p.wallHeight - 0.05));
+    out.cisterns = [{
+      label: 'cistern', min: [-L, -W], max: [L, W], floor: fl, top, sill: fl + p.sill,
+      outlet: [L + T + 0.3, fl + p.sill, 0], inlet: [-L - T, top, 0],
+      cd: E.cd ?? 0.62, area: E.area ?? 0.06, reach: E.reach ?? 1.5, rise: E.rise ?? 1.2,
+      depth0: depth, refill: p.refill / 1000, keeper: p.keeper ? { low: p.low, high: Math.max(p.low + 0.05, p.high) } : null,
+    }];
+    return out;
+  },
+  params: {
+    depth: { value: 1.2, min: 0, max: 4, step: 0.05, label: 'Water in it at the start (m)' },
+    refill: { value: 20, min: 0, max: 2000, step: 5, label: 'Its pipe from a spring (l/s; 0: none)' },
+    keeper: { value: true, label: 'Its keeper shuts the outlet when it is low, opens it when it is full again' },
+    low: { value: 0.3, min: 0, max: 3.5, step: 0.05, label: 'Shut at (m of water)' },
+    high: { value: 1.1, min: 0.1, max: 4, step: 0.05, label: 'Opened again at (m of water)' },
   },
 });
 

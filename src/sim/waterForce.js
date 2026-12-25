@@ -7,6 +7,7 @@ import { fling } from './flung.js';
 import { simRandom } from './rng.js';
 import { MAT } from './materials.js';
 import FLOW from '../files/rules/voxelFlow.json' with { type: 'json' };
+import { stepCisterns, cisternAt, drawFrom } from './cisterns.js';
 
 /**
  * Water with weight and force (PLAN3 FL): the water of the voxel world carries
@@ -34,7 +35,8 @@ import FLOW from '../files/rules/voxelFlow.json' with { type: 'json' };
  *    (x = v·t, y = −½·g·t²) lands in the first container mouth, wheel bucket or water surface under
  *    it; else on the ground as the sheet's water (it runs off with the rest). A flume (its `head`) takes
  *    the water of the water path ending at its head, up to its own Q (FEAT-325: a pond fills only from
- *    its feed, the race it comes from on the terrain); a pond's feed is shut while its flushing gate is open.
+ *    its feed, the race it comes from on the terrain); a pond's feed is shut while its flushing gate is open. A flume at
+ *    a cistern's outlet takes its water from the cistern (sim/cisterns.js: by its head over the sill, emptying it).
  *  - **Jets** (a hose, a fountain: sim/zoneWater.js drops, each with its kg and its velocity): a drop
  *    that meets a body gives it its momentum kg·(v − v_body) (a hose's 12 kg/s at 25 m/s is ~300 N),
  *    a man in the stream takes the push on his chest: past what he can stand against (JET.knock N
@@ -426,8 +428,8 @@ function stepSpouts(sim, dt) {
   for (const S of w.spouts) {
     // (a pond's feed: shut while its flushing gate is open, sim/waterForce.js stepSluices)
     if (S.feed && S.sluice === undefined) S.sluice = feedGate(w, S);
-    // (a flume: its water from the path ending at its head, FEAT-325)
-    if (S.head && S.source === undefined) S.source = pathEndingAt(w.rivers, S.head);
+    // (a flume: its water from the cistern whose outlet is at its head, or the path ending there, FEAT-325)
+    if (S.head && S.source === undefined) S.source = cisternAt(w.cisterns, S.head) ?? pathEndingAt(w.rivers, S.head);
     const Q = (S.Qnow = spoutFlow(S));
     if (S.on === false || !(Q > 0) || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
       S.flowing = false;
@@ -439,7 +441,9 @@ function stepSpouts(sim, dt) {
       S.stream = streamOf(sim, S);
       S.streamT = now;
     }
-    const m3 = Q * dt;
+    // (from a cistern: what it holds over its outlet's sill, taken out of it: sim/cisterns.js)
+    const m3 = S.source?.cistern ? drawFrom(w, S.source, Q * dt) : Q * dt;
+    if (S.source?.cistern) S.Qnow = m3 / dt;
     const T = S.stream;
     if (T.kind === 'container') {
       const got = fillContainer(T.C, m3);
@@ -799,6 +803,11 @@ export function stepWaterForce(sim, dt) {
   // the hoses: on and off at their times
   for (const J of w.waterJets ?? []) if (J.push && (J.from != null || J.until != null)) J.on = (J.from == null || (w.time ?? 0) >= J.from) && (J.until == null || (w.time ?? 0) < J.until);
   if (w.containers?.length) stepContainers(sim, dt);
+  // (the cisterns: their water, their keepers, what their outlets pass, their refill: sim/cisterns.js)
+  if (w.cisterns?.length) {
+    sheetOf(w);
+    stepCisterns(w, dt, (p) => pathEndingAt(w.rivers, p));
+  }
   if (w.spouts?.length) stepSpouts(sim, dt);
   if (w.sluices?.length) stepSluices(sim, dt);
   if (w.waterDrops?.length) stepJetHits(sim, dt);
@@ -822,4 +831,4 @@ export function stepWaterForce(sim, dt) {
 }
 
 /** Does this world have anything for stepWaterForce? */
-export const hasWaterForce = (w) => !!(w.spouts?.length || w.mills?.some?.((m) => m.kind === 'overshot') || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));
+export const hasWaterForce = (w) => !!(w.spouts?.length || w.cisterns?.length || w.mills?.some?.((m) => m.kind === 'overshot') || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));

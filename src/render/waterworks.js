@@ -3,6 +3,7 @@ import { mat } from './materials.js';
 import { lod } from './lod.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { cullDynamic } from './culling.js';
+import { PathLinings } from './pathLinings.js';
 
 /**
  * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, models/mill.js):
@@ -72,6 +73,9 @@ export class WaterworksRenderer {
   constructor(parent, { live = true } = {}) {
     this.group = new THREE.Group();
     parent.add(this.group);
+    // (the paths' stone and timber linings: a mesh of their own beside it, not in its group: the water's mirror leaves
+    // its group out, render/view.js; FEAT-325)
+    this.linings = new PathLinings(parent);
     this.live = live;
     this.items = [];
     this.wheels = [];
@@ -86,10 +90,12 @@ export class WaterworksRenderer {
     this.clear();
     this.world = world;
     for (const r of world.rivers ?? []) this.items.push(this.buildRiver(world, r));
+    this.linings.setWorld(world);
     for (const m of world.mills ?? []) this.wheels.push(this.buildWheel(m));
   }
 
   clear() {
+    this.linings?.clear();
     for (const it of this.items) {
       for (const o of [it.sheet, it.ribbon, it.spray?.points]) {
         if (!o) continue;

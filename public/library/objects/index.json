@@ -1643,6 +1643,13 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "props/water/cistern",
+   "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "buildings/city-apartments",
    "name": "City building (apartments)",
    "rev": 2,

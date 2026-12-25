@@ -74,7 +74,10 @@ poured }.
 - **Spouts** (`w.spouts`: models/waterWorks.js `spout`, a flume's lip; { p, v, Q, spread, from,
   until, feed }): the stream's arc every 0.5 s (or at once when what it feeds moves) to a container's mouth, an
   overshot wheel's top (`mill.inflow`), a water surface or the ground: the sheet's water there (`pourIntoSheet`,
-  across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open.
+  across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open. A flume (`head`) takes
+  its water from the cistern whose outlet is at its head (`w.cisterns`, sim/cisterns.js: by the outlet's head over its sill,
+  emptying it; refilled by its pipe and a path ending at it; its keeper shuts and opens the outlet) or from the path ending
+  there ([where the water comes from](land-water.md#where-the-water-works-water-comes-from)).
 - **Sluice gates** (`w.sluices`: models/waterWorks.js `sluice`, and a lock's two, `canalLock`): the leaf is wood
   voxels across an opening in the pond's front wall (or across a channel); the sheet stands against it (`reservoirs`: the pond's water laid on the sheet up to its level
   when the world is whole, `fillSheet`). The depths each side (`up`, `down`), the force and the moment are kept;

@@ -235,9 +235,11 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   fills by its upper paddles to the upper level, opens its upper gate, and so on. An undershot wheel is turned by
   the path's flow at its axle; an overshot one by its flume, its tail water the path; its flume's head at the end of
   another path (a leat on its bank) carries that path's flow. A **flume** (*+ Add › Water*) with its head at a path's
-  end carries the path's water to its lip, up to its own flow: the waterWorks pond is fed so (FEAT-325,
+  end carries the path's water to its lip, up to its own flow: the waterWorks pond is fed so; at a **cistern**'s outlet it
+  carries the cistern's water (FEAT-325,
   [where the water comes from](../weather/land-water.md#where-the-water-works-water-comes-from)). Details:
-  [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
+  [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path). A stone or timber
+  path's lining is drawn as its own bed, walls and copings along it (render/pathLinings.js), not the terrain's cubes.
 - **On its bank** (WP-W5, `BANK_STRUCTURES`): a **spout** or a **tipping trough's frame** dropped or dragged within
   4 m of a path's edge (waterPaths.json `bank.reach`) is linked by its side, `onPath: { path, s, lat, turn }`
   (`lat` + its left bank, − its right; `turn` ° beyond facing the path): it keeps that place beside the path and
