@@ -1544,4 +1544,9 @@ export const CHECKS = {
       steps: ['Quality High; stand on her deck in the storm until a topsail splits.', 'Watch the tear run across it to its leeches: it runs in shorter steps (~1.5 m), and a dark slit grows ahead of the opening before each step opens.'],
       answer: 'Does the tear run on smoothly, with the dark slit growing ahead of it?', state: 'waiting' },
   ],
+  'ENG-139': [
+    { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',
+      steps: ['Open the scene, set the speed to ×40 and note when each frigate beats to quarters and when the first broadside goes (the events list).'],
+      answer: 'Do both ships sight each other and fight, the first pass doing damage to a hull?', state: 'waiting' },
+  ],
 };

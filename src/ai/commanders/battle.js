@@ -5,7 +5,7 @@ import { Pilot, headToWind } from './sailingMaster.js';
 import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './naval.js';
 import { piratical } from '../nations.js';
 import { getUnderWay } from '../../vehicles/ship/frigateWorld.js';
-import { simRandom } from '../../sim/rng.js';
+import { hash01 } from '../../sim/rng.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
@@ -94,6 +94,11 @@ export function springTo(F, want, dt) {
   s.impulse(bow, [-zW[0] * f, 0, -zW[2] * f]);
   s.impulse(stern, [zW[0] * f, 0, zW[2] * f]);
   return e;
+}
+
+/** Her lookouts' first sweep's phase (0..1): from her seed and her index among the ships, no state. */
+export function lookPhase(seed = 1, index = -1) {
+  return hash01(Math.floor(seed * 104729), index + 1, 0x6c6f6f6b);
 }
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -193,9 +198,9 @@ function lookout(sim, F) {
 
 /** The battle's step for one ship (after her ship's and her crew's). */
 export function stepBattle(sim, F, dt) {
-  // (her first look's phase from the simulation's own seeded stream, as frigateWorld's jitter: the process-wide
-  // simRandom is seeded from Math.random when no game seeds it, and this phase decides how a fight goes)
-  F._look = (F._look ?? (sim.rand ? sim.rand() : simRandom()) * BATTLE.lookEvery) - dt;
+  // (her first look's phase from her own seed and her place among the ships, drawing on no stream: the
+  // same every run whether or not a game seeds simRandom, and nothing drawn after it moved; ship by ship apart)
+  F._look = (F._look ?? lookPhase(F.pr?.params?.seed, sim.world.frigates?.indexOf(F) ?? -1) * BATTLE.lookEvery) - dt;
   if (F._look <= 0) {
     F._look = BATTLE.lookEvery;
     if (!F.struck) lookout(sim, F);
