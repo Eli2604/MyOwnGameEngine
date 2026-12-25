@@ -81,7 +81,9 @@
    "rev": 4,
    "savedAt": "2026-12-23T10:37:24.988Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -91,7 +93,9 @@
    "rev": 4,
    "savedAt": "2026-12-23T10:37:26.645Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -920,7 +924,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:22.437Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -930,7 +936,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:33.276Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -940,7 +948,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:27.264Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -950,7 +960,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:30.525Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -960,7 +972,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:37.478Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1003,7 +1017,9 @@
    "rev": 3,
    "savedAt": "2026-12-12T18:48:34.227Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1119,7 +1135,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:01.261Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1129,7 +1147,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:34:04.322Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1139,7 +1159,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:37:07.332Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1149,7 +1171,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:37:09.844Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1159,7 +1183,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:37:11.526Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1169,7 +1195,9 @@
    "rev": 2,
    "savedAt": "2026-12-23T10:43:36.981Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1179,7 +1207,9 @@
    "rev": 2,
    "savedAt": "2026-12-23T10:43:37.306Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1238,7 +1268,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:33:51.127Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1306,7 +1338,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:36.444Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -1316,7 +1350,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:35.595Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -4981,7 +5017,9 @@
    "rev": 3,
    "savedAt": "2026-12-20T18:28:09.368Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -5478,7 +5516,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:46.778Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -5830,7 +5870,9 @@
    "rev": 4,
    "savedAt": "2026-12-23T10:37:38.613Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -5840,7 +5882,9 @@
    "rev": 4,
    "savedAt": "2026-12-23T10:37:41.007Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -6096,7 +6140,9 @@
    "rev": 2,
    "savedAt": "2026-12-23T08:49:00.370Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -6106,7 +6152,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:55.794Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -6116,7 +6164,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:37:01.915Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -6126,7 +6176,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:57.629Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -7977,7 +8029,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:34.606Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -7987,7 +8041,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:33.456Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -8081,7 +8137,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:29.532Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -8091,7 +8149,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:37.114Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -8101,7 +8161,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:32.688Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -8431,7 +8493,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:14.333Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -8441,7 +8505,9 @@
    "rev": 8,
    "savedAt": "2026-12-23T10:35:22.383Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -9399,7 +9465,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:15.025Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -9409,7 +9477,9 @@
    "rev": 6,
    "savedAt": "2026-12-23T10:36:17.644Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },

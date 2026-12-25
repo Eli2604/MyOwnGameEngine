@@ -32,6 +32,7 @@ piece is in its PLAN3 phase, linked from the file.
 - [draw-calls-and-culling.md](draw-calls-and-culling.md): draw calls (batched trees, merged creatures and doors,
   matrices), culling (bounds, empty pools, occlusion by the voxels).
 - [materials.md](materials.md): the material library for hand-made meshes (`mat`, `matUnique`).
+- [model-pipeline.md](model-pipeline.md): the library's models optimised in plain JS (reindexing, vertex-cache order, quantisation, the lower rungs; `scripts/optimizeModels.mjs`) and the texture rungs by tier (FEAT-330, AAA A8).
 - [particles-fire-media.md](particles-fire-media.md): one particle system, one fire look, one media pass.
 - [people-drawn.md](people-drawn.md): render/people.js levels and ladder, the figure pool, the far crowd instanced.
 - [reflections-and-mirrors.md](reflections-and-mirrors.md): reflections by distance; the cars' mirrors.

@@ -610,7 +610,7 @@ async function bakeLayers(renderer, mine, todo) {
   const t0 = performance.now();
   const { size, A, B } = mine;
   // scanned sets (render/pbrScans.js) first, then the cache, then the procedural programs
-  const scans = await loadScans(todo.map((k) => PBR_LAYERS[k].name)).catch(() => new Map());
+  const scans = await loadScans(todo.map((k) => PBR_LAYERS[k].name), { size }).catch(() => new Map());
   const scanOf = PBR_LAYERS.map((l, k) => (todo.includes(k) ? scans.get(l.name) ?? null : null));
   const rest = todo.filter((k) => !scanOf[k]);
   const tScan = performance.now();

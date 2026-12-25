@@ -15,7 +15,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10232
+   "size": 6224
   }
  ],
  "main": "object.glb",

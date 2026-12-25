@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 2268
+   "size": 1932
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 1824
+   "size": 1764
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 1512
+   "size": 1628
   }
  ],
  "main": "object.glb",
@@ -205,7 +205,7 @@
    {
     "file": "lod1.glb",
     "triangles": 10,
-    "vertices": 7,
+    "vertices": 22,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -218,7 +218,7 @@
    {
     "file": "lod2.glb",
     "triangles": 4,
-    "vertices": 4,
+    "vertices": 12,
     "method": "decimate",
     "params": {
      "ratio": 0.3
