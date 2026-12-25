@@ -193,8 +193,11 @@ and buntlines when clewed up; a headsail's luff along its stay, its clew on its 
 on the gaff, luff to the mizzen, clew at the boom's end (gaff and boom swing to leeward).
 
 The cloth is a net of the one line simulation (sim/lines.js `makeCloth`; see
-[lines, cloth and soft bodies](../physics/lines-cloth-and-soft-bodies.md)): an 8 × 8 grid in the ship's
-frame, held edges pinned where the rig has them, each clew tethered within its sheet's eased length,
+[lines, cloth and soft bodies](../physics/lines-cloth-and-soft-bodies.md)): a grid in the ship's
+frame by the quality tier (FEAT-100, src/files/rules/sailNet.json: 8 × 8 on low and lowest and with no tier set,
+node and the tests, the rig file's `sail.n`; 10 medium, 12 high, 16 ultra; `gridOf(s)`, the ship's `env.tier`:
+`s.gridWant`; a whole sail's net is made again at a new tier's grid, a torn, holed or burning one keeps its own
+until it is mended or let go; each tier steps the same every time), held edges pinned where the rig has them, each clew tethered within its sheet's eased length,
 thread lengths the sail's cut as spread now, gravity in her heeled frame (`env.gv`), stepped at most 30
 times a second. Wind on each panel is the net's outer force (`net.force`): the apparent wind V (true wind
 at its height on a log profile, less the ship's motion there, rolling included) at angle of attack α
@@ -212,7 +215,10 @@ thread by thread from its ends, faster in a gale, in wet (`s.wet`), old (`s.stre
 (`s.burn` → `net.weak`); bolt ropes round the edges and reef bands (`net.reefRows`) stop a tear, seams slow
 one running across the cloths (× 1.4). A 2-cell slit in the main topsail holds in 12 m/s (14 dry), runs to
 the leeches' bolt ropes in ~4 s in 22 m/s, ~15 s wet in 14 m/s; a round shot's hole starts one in a gale,
-a musket ball's does not. **Torn right across, it blows out** (`s.blownOut`, the note "splits right across
+a musket ball's does not; on the finer nets the same (12 × 12: across in ~4.4 s in 22 m/s, holds in 12 m/s). **The front part way
+across a cell is drawn** (render/hangingCloth.js `drawFronts`, simulated cloth only: a dark slit, a round's hole's
+mark stretched, on from the opening as far as `tearProgress` has run). The seams (one every ~0.6 m, finer than
+any tier's cell) stay a toughness on the down threads, not lines of their own. **Torn right across, it blows out** (`s.blownOut`, the note "splits right across
 and blows out"): what no longer hangs between head and clews flogs (pressure × 0.25, hard flutter) and
 draws nothing: `s.rent` (1 − (whole cells still spanned + 0.25 of the rest) / cells) takes its share off
 the force on the ship with `s.torn` (the larger of the two; when the net is dropped far off it stays as
@@ -230,8 +236,9 @@ her hull; 14 points inside her without them). Far off (no net stepped) nothing c
 on a new heading in a beat's new weather, and her state's wind was the last step's: she was braced aback, the
 intro's night).
 
-**By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`, `sailPoints`): simulated near while
-the fleet's point budget lasts, laid as it fills and swayed by the drawing farther off, no net far off;
+**By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`; the tier's `points`, src/files/rules/sailNet.json):
+simulated near while the fleet's point budget lasts (a frigate's 14 sails: 896 points at 8 × 8, 2016 at 12, 3584 at
+16; her step with all of them stepped in a gale, node: ~1.7, ~2.5, ~5 ms), laid as it fills and swayed by the drawing farther off, no net far off;
 drawn by render/hangingCloth.js with a sail's look, the far ones as one mesh. **The force on the ship is
 always the sailing model's**: the same law on one flat panel between the sail's corners (a jib
 weathercocking within its sheet's swing). Yards brace to ±35° (`SAIL.braceMax`: shrouds and stays stop

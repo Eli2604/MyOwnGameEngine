@@ -19,7 +19,8 @@
  * gone: src/vehicles/ship/frigateSim.js).
  *
  * Its cloth is a net of the one line simulation (sim/lines.js makeCloth, PLAN3 FG: no solver of
- * its own), an 8 × 8 grid of points in the ship's frame: its edges pinned where they are held,
+ * its own), a grid of points in the ship's frame (8 × 8 on the low tiers, finer on the better ones:
+ * src/files/rules/sailNet.json, FEAT-100; gridOf): its edges pinned where they are held,
  * each clew tethered to where its sheet leads it (no farther than the sheet is eased), its lengths
  * the sail's cut as it is spread now (clewed up, reefed, handed down: shorter), gravity given in
  * her frame (she heels), and the wind as an outer force on every point (net.force: the pressure on
@@ -51,14 +52,20 @@ import { contactAt, contactRim } from '../../sim/rigForces.js';
 import { rigTear } from '../../sim/rigForceSinks.js';
 import { tuned } from '../../rig/rigTuning.js';
 import { halfBreadth, stemX, sternX, DECK_Y, BREAKS } from './frigateLayout.js';
+import NET_RULES from '../../files/rules/sailNet.json' with { type: 'json' };
 
 export const RHO_AIR = 1.2;
 
 // its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'sail.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
 export const SAIL = tuned('frigate#frigate', {}, { group: 'sail' });
 
-const N = SAIL.n;
-const NN = N * N;
+// its net's size by the quality tier (FEAT-100): src/files/rules/sailNet.json
+export const SAIL_NET = NET_RULES;
+const NONE = { grid: SAIL.n, points: NET_RULES.none.points };
+/** The tier's { grid, points } (world.lineTier; none set: node, the tests: the rig file's sail.n, 8 × 8 as it was). */
+export const sailNetTier = (tier) => NET_RULES.tiers[tier] ?? NONE;
+/** A sail's grid (points along each edge of its cloth): its net's, else the one it is to have (s.gridWant: its ship's tier). */
+export const gridOf = (s) => s.net?.cols ?? (s.grid ??= s.gridWant ?? NONE.grid);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp3 = (a, b, t, o = [0, 0, 0]) => {
   o[0] = a[0] + (b[0] - a[0]) * t;
@@ -146,7 +153,10 @@ export function spread(s) {
  * its four corners (a b along the head, c d along the foot) for the flat panel and the net's cut.
  */
 export function sailAnchors(s, rig, A = null) {
-  A ??= { pin: new Float32Array(NN * 3), pinned: new Uint8Array(NN), ropes: [], a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] };
+  // (A.n: its grid, the sail's: a sail made again at another tier's grid has its anchors made again too)
+  const N = gridOf(s), NN = N * N;
+  if (A && A.n !== N) A = null;
+  A ??= { n: N, pin: new Float32Array(NN * 3), pinned: new Uint8Array(NN), ropes: [], a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] };
   const C = s.def.corners;
   const sp = clamp(s.set, 0, 1);
   A.pinned.fill(0);
@@ -244,6 +254,9 @@ const Cc = [0, 0, 0];
  * net.look: its drawing (render/hangingCloth.js 'sail').
  */
 export function makeSailNet(s, A) {
+  // (its grid: its anchors', made at the sail's: gridOf)
+  const N = A.n, NN = N * N;
+  s.grid = N;
   // (touch: its mast, its yards and her hull push it back, sailColliders)
   const net = makeCloth({ material: 'sailcloth', width: N - 1, height: N - 1, spacing: 1, touch: true, sub: 3, damp: SAIL.netDamp, name: `the ${s.id}`, owner: s });
   net.sail = s.id;
@@ -281,6 +294,7 @@ function shapeNet(s, net, A) {
   const key = `${dist(A.a, A.b).toFixed(2)}|${dist(A.c, A.d).toFixed(2)}|${dist(A.a, A.c).toFixed(2)}|${dist(A.b, A.d).toFixed(2)}|${s.strength ?? 1}`;
   if (net._key === key) return;
   net._key = key;
+  const N = net.cols, NN = N * N;
   const M = CLOTHS.sailcloth;
   const area = Math.max(1, quadArea(A));
   // (a thread's share of the cloth: the sail's mean cell)
@@ -371,6 +385,7 @@ export function fillSail(s, A, x) {
   const full = Math.min(1, Math.hypot(s.F[0], s.F[2]) / Math.max(1, s.q * s.area * 0.8));
   const depth = (0.03 + 0.07 * full) * Math.max(dist(A.a, A.b), dist(A.c, A.d));
   const top = [0, 0, 0], bot = [0, 0, 0];
+  const N = A.n;
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1), v = j / (N - 1);
@@ -410,6 +425,7 @@ function loadNet(s, net, wind, t) {
   const rent = net.torn > 0;
   // (blown out: the pieces no longer held between its head and its clews flog: PLAN3 GD)
   const spans = s.blownOut ? net._held?.spans : null;
+  const N = net.cols;
   for (let j = 0; j < N - 1; j++)
     for (let i = 0; i < N - 1; i++) {
       if (rent && !cellWhole(net, i, j)) continue;
@@ -536,7 +552,7 @@ function tornOf(s, net) {
   if (net._tv === net.version) return;
   net._tv = net.version;
   let gone = 0;
-  const B = net.broken, sh = net.structEnd, n1 = N - 1;
+  const N = net.cols, B = net.broken, sh = net.structEnd, n1 = N - 1;
   const open = (i, j) => {
     if (i < 0 || j < 0 || i >= n1 || j >= n1) return;
     const q = sh + 2 * (i + j * n1);
@@ -634,7 +650,7 @@ export function sailNet(s, rig = null) {
   if (!A || s.lost) return s.net ?? null;
   if (!s.net) {
     s.net = makeSailNet(s, A);
-    s.cloth = { P: s.net.x };
+    s.cloth = { P: s.net.x, n: s.net.cols };
     s.clothAcc = SAIL.sub;
     s.lod = s.net.lod = 'still';
     tearTo(s, s.net);
@@ -697,8 +713,8 @@ export function nodeNearSegment(x, n, a, b, r) {
 }
 
 let _limb = new Float64Array(96);
-const _lay = new Float64Array(NN * 3);
-const cellOf = (s) => Math.sqrt(Math.max(1, s.area || quadArea(s.anchors))) / (N - 1);
+let _lay = new Float64Array(64 * 3);
+const cellOf = (s) => Math.sqrt(Math.max(1, s.area || quadArea(s.anchors))) / (gridOf(s) - 1);
 const nodeAt = (net, k) => [net.x[k * 3], net.x[k * 3 + 1], net.x[k * 3 + 2]];
 
 /**
@@ -738,7 +754,7 @@ function gustTear(s, rig, A, gust) {
   const net = sailNet(s, rig);
   if (!net) return null;
   const c = cellOf(s);
-  const mid = (N >> 1) * N + (N >> 1);
+  const N = net.cols, mid = (N >> 1) * N + (N >> 1);
   const r = (_gustC.size[0] = c / 2);
   return tearSailAt(s, rig, _gustC, q * 2 * Math.PI * r, nodeAt(net, mid), 'gale');
 }
@@ -820,8 +836,8 @@ export function limbOnSails(ship, pts, n, r, contact, F, k = 1, step = 2) {
       const q = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
       if ((q[0] - s.ce[0]) ** 2 + (q[1] - s.ce[1]) ** 2 + (q[2] - s.ce[2]) ** 2 > R2) continue;
       // (its cloth where it is: its net's, or laid as it fills, no net made for a look)
-      x ??= s.net ? s.net.x : fillSail(s, A, _lay);
-      const hit = nodeNearSegment(x, NN, q, q, reach);
+      x ??= s.net ? s.net.x : fillSail(s, A, _lay.length < A.n * A.n * 3 ? (_lay = new Float64Array(A.n * A.n * 3)) : _lay);
+      const hit = nodeNearSegment(x, s.net ? s.net.n : A.n * A.n, q, q, reach);
       if (!hit) continue;
       const net = sailNet(s, ship.rig);
       if (net) parted += tearSailAt(s, ship.rig, contact, F, nodeAt(net, hit.k), 'grip', k)?.parted ?? 0;
@@ -851,7 +867,7 @@ export function shotThroughSails(sails, a, b, r = 0.08, tool = 'round') {
     roundThroughLines({ lines: [net], lineTier: 'ultra' }, a, d, len, tool);
     if (net.holes?.length > n0 || net.holes?.length) net.holes[net.holes.length - 1].r = r;
     // (the cell it went through: its threads weakened)
-    const c = N, i = H.i, j = H.j;
+    const c = net.cols, i = H.i, j = H.j;
     for (const q of [i + j * (c - 1), i + (j + 1) * (c - 1), net.downStart + i + j * c, net.downStart + i + 1 + j * c]) if (!net.broken[q]) net.dmg[q] = Math.min(0.9, net.dmg[q] + Math.min(0.9, 0.15 + 9 * r));
     net.events.length = 0;
     net._front = undefined; // (where a tear can start: sim/lines.js frontOf)
@@ -893,6 +909,7 @@ function measure(s, A, P, wind) {
   const nn = [(sg * n[0]) / l, (sg * n[1]) / l, (sg * n[2]) / l];
   let best = 0;
   const top = [0, 0, 0], bot = [0, 0, 0], q = [0, 0, 0];
+  const N = A.n;
   // the cloth's depth out of the flat sail between its corners
   for (let j = 1; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -1011,6 +1028,16 @@ function zero(s) {
 export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3, gust = null) {
   if (lod === true) lod = 'sim';
   else if (!lod) lod = 'still';
+  // (its ship's tier's grid, s.gridWant: a whole sail's net made again at it; a torn, holed or burning one kept
+  // at its own until it is mended or let go: FEAT-100)
+  if (s.gridWant != null && s.gridWant !== gridOf(s)) {
+    const N0 = s.net;
+    const marked = N0 && ((s.torn ?? 0) > 0 || N0.tornTo > 0 || N0.holes?.length || N0.flame || N0.broken.some((b, c) => b && c < N0.structEnd) || N0.dmg.some((d, c) => d > 0 && c < N0.structEnd));
+    if (!marked) {
+      if (N0) dropNet(s);
+      s.grid = s.gridWant;
+    }
+  }
   s.anchors = sailAnchors(s, rig, s.anchors);
   const A = s.anchors;
   if (spread(s) < 0.03 || s.lost) {
@@ -1043,7 +1070,7 @@ export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3, gust = nu
   }
   if (!s.net) {
     s.net = makeSailNet(s, A);
-    s.cloth = { P: s.net.x };
+    s.cloth = { P: s.net.x, n: s.net.cols };
     s.clothAcc = SAIL.sub;
   }
   const net = s.net;
@@ -1084,6 +1111,7 @@ export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3, gust = nu
 
 /** A node of a sail's cloth (i across from the luff / port yardarm, j down from the head), or its flat place. */
 export function clothNode(s, i, j, o = [0, 0, 0]) {
+  const N = s.cloth?.n ?? gridOf(s);
   const k = (j * N + i) * 3;
   if (s.cloth) {
     o[0] = s.cloth.P[k];
@@ -1106,7 +1134,7 @@ export function clothNode(s, i, j, o = [0, 0, 0]) {
  */
 export function resampleSail(s, nu, nv, out) {
   const A = s.anchors;
-  const P = s.cloth?.P ?? null;
+  const P = s.cloth?.P ?? null, N = s.cloth?.n ?? gridOf(s);
   const tmp = [0, 0, 0], a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], d = [0, 0, 0];
   let nrm = null;
   if (!P && A) {
@@ -1124,10 +1152,10 @@ export function resampleSail(s, nu, nv, out) {
         const x = u * (N - 1), y = v * (N - 1);
         const i0 = Math.min(N - 2, Math.floor(x)), j0 = Math.min(N - 2, Math.floor(y));
         const fu = x - i0, fv = y - j0;
-        node(P, i0, j0, a);
-        node(P, i0 + 1, j0, b);
-        node(P, i0, j0 + 1, c);
-        node(P, i0 + 1, j0 + 1, d);
+        node(P, N, i0, j0, a);
+        node(P, N, i0 + 1, j0, b);
+        node(P, N, i0, j0 + 1, c);
+        node(P, N, i0 + 1, j0 + 1, d);
         for (let q = 0; q < 3; q++) out[o + q] = (a[q] * (1 - fu) + b[q] * fu) * (1 - fv) + (c[q] * (1 - fu) + d[q] * fu) * fv;
       } else if (A) {
         lerp3(A.a, A.b, u, a);
@@ -1140,7 +1168,7 @@ export function resampleSail(s, nu, nv, out) {
   return out;
 }
 
-function node(P, i, j, o) {
+function node(P, N, i, j, o) {
   const k = (j * N + i) * 3;
   o[0] = P[k];
   o[1] = P[k + 1];

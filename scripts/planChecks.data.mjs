@@ -1536,4 +1536,12 @@ export const CHECKS = {
       steps: ['Fly the camera to the hill in the middle of the road (east of your car, before the bridge) and look along the road up its side at a low angle.', 'The paved road runs up the hill as a smooth slope, like the snowy fields beside it: no steps of a hand\'s height across it.', 'Watch the cars lapping over the hill (or drive yours, E at its door): they roll up and down it on their wheels, no bump at each step, the wheels on the drawn road (not sunk in it, not floating over it).', 'At the bridge: its deck and parapets as square as before.'],
       answer: 'Is the hill road a smooth slope, with the cars driving on it without bumps?', state: 'waiting' },
   ],
+  'FEAT-100': [
+    { wp: 'WP-SAILNET', title: 'Her sails finer on High and Ultra', link: '/?scenario=krakenStorm',
+      steps: ['Set the quality to High (⚙ the quality menu), then to Ultra, then to Low.', 'Stand on her deck near the mainmast in the storm; look up at her topsails as they fill.', 'On High and Ultra the sails\' belly is smoother (12 × 12 and 16 × 16 points: no long straight facets); on Low as before.'],
+      answer: 'Do her sails look smoother on High and Ultra, and the frame rate still fine?', state: 'waiting' },
+    { wp: 'WP-SAILNET', title: 'A tear runs across a topsail in finer steps', link: '/?scenario=krakenStorm',
+      steps: ['Quality High; stand on her deck in the storm until a topsail splits.', 'Watch the tear run across it to its leeches: it runs in shorter steps (~1.5 m), and a dark slit grows ahead of the opening before each step opens.'],
+      answer: 'Does the tear run on smoothly, with the dark slit growing ahead of it?', state: 'waiting' },
+  ],
 };

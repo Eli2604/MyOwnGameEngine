@@ -319,7 +319,7 @@ function apart(pts) {
 function sheetSlack(ship, R) {
   const s = ship.sails[R.sail];
   if (!s?.cloth || !s.anchors) return 0.3;
-  const N = 8;
+  const N = s.cloth.n ?? s.anchors.n; // (its net's grid: the tier's, src/files/rules/sailNet.json)
   let i = N * N - 1;
   if (s.kind === 'square') i = R.side === 'port' ? (N - 1) * N : N * N - 1;
   else if (R.side && R.side !== (s.F[2] >= 0 ? 'port' : 'starboard')) return 1.5; // (the weather sheet: let fly)

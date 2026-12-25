@@ -1,5 +1,5 @@
 import { frigateLayout } from './frigateLayout.js';
-import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR, sailColliders } from './sails.js';
+import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR, sailColliders, sailNetTier, gridOf } from './sails.js';
 import { CLOTH_TIERS } from '../../sim/lines.js';
 import { makeHullModel, makeHullBody, stepHull, shipToWorld, worldToShip, pointVelocity, mulv, mulvT } from '../../physics/floating/hullDynamics.js';
 import { makeAnchor, stepAnchor, makeCapstan, turnCapstan } from './anchors.js';
@@ -371,7 +371,8 @@ export class Frigate {
     const CT = CLOTH_TIERS[env.tier] ?? CLOTH_TIERS.high;
     const lod = env.cloth ?? (env.near === true ? 'sim' : env.near === false ? 'still' : !eye || eyeD < CT.sailSim ? 'sim' : eyeD < CT.sailSway ? 'sway' : 'still');
     const budget = env.clothBudget ?? null;
-    const NN = SAIL.n * SAIL.n;
+    // (her sails' nets by the tier: src/files/rules/sailNet.json, FEAT-100)
+    const gridWant = sailNetTier(env.tier).grid;
     // (rain on her canvas: wet in a few minutes, heavier; dry again in the wind)
     const rain = env.rain ?? 0;
     this.clothLod = lod;
@@ -388,7 +389,9 @@ export class Frigate {
         sl = 'sim';
         if (!colliders) (sailColliders(this), (colliders = true));
       }
+      s.gridWant = gridWant;
       if (sl === 'sim' && budget && spread(s) >= 0.03 && !s.lost) {
+        const NN = (s.net ? gridOf(s) : gridWant) ** 2;
         if (budget.points < NN) sl = 'sway';
         else budget.points -= NN;
       }
