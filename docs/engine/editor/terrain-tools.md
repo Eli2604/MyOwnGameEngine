@@ -118,7 +118,7 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **🌲 Plant** (8) | Trees by kind or a mix (density, age, how much the ages vary), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones: the settings are each stroke's. Planting nothing clears it, the areas' vegetation too. The three forests and the bamboo grove in one click (below). |
 | **⌫ Erase** (9) | Undoes the brushes where you paint (heights back, paint and planting away). |
 | **⛙ Road** (0) | Click the points of a road or path; **Enter** (or a double click) lays it: a strip of its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (smoothed along it), blending back over its shoulders, its vegetation cleared. **Backspace** takes back the last point, **Esc** drops it. |
-| **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
+| **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `layWaterPath` lays one with all of them ([from the assistant](#water-paths-from-the-assistant)); `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
 | **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
 | **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
 | **🚏 Station** | Polyline menu: click beside a drawn route to put a named station on it (railway or metro station, tram or bus stop, port, pier, landing stage, beach, anchorage, airport), snapped to its line, with its platforms (berths, gates) and dwell; lines through a route's stations with their timetables, run in Play ([routes, stations and services](../world/transport.md)). The 🚆 Routing pane (the scene's tools; a button here too) shows the network, a line's timetable as a table and its time–distance graph, its stations reordered, the departure boards and a time of day previewed ([the routing pane](../world/transport.md#the-routing-pane)). |
@@ -180,7 +180,11 @@ The **New path** fields:
 
 **A kept path** (the *Water paths in this terrain* folder) has the same fields. A change to its shape (kind,
 width, depth, banks, lining, level, fall) lays its channel again, as one undo step. Its **waypoints** show as
-handles in the view. Drag one to move it, and the path is laid again along the new points. Pick one (click it,
+handles in the view. Drag one to move it, and the path is laid again along the new points: its old channel is
+filled first where the new one does not run (FEAT-235 W4, models/terrainLayer.js `fillRiver`: each cell of the old
+bed and banks given the layer's height change of the ground just beyond its banks, interpolated across the path,
+so the terrain's own shape comes back; its water, lining and bank surfaces taken off; a cell of another path's
+channel kept). The same holds for a path made narrower or shallower. Pick one (click it,
 or use the Waypoint list) to give it its own width, depth, bank height, lining from there on, and water level.
 The path's values apply between the waypoints that set none, and **Back to the path's values** clears a
 waypoint's own values. The info line gives the flow and the speed at each waypoint. The arrows in the view show
@@ -236,6 +240,31 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 - The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
   its structures where they stood, their link kept (it holds again if a path of that id comes back).
+
+### Water paths from the assistant
+
+Three tools in the assistant's `terrain` group (FEAT-235 W4, `editor/assistantWater.js`;
+[the assistant](assistant.md#scene-terrain-and-world)):
+
+- `layWaterPath { points: [[x, z], …], name, kind, width, depth, lining, level, fall, flow, source, id }`: a path
+  laid along the waypoints (world metres) as the 〰 River tool lays it. Previewed, then applied as one undo step.
+  The same name lays it again: its id is kept, the fields not given stay as they were, its old channel is filled,
+  and what stands on it follows. Its result gives its id, length, flow (m³/s) and speed at its start.
+- `putOnPath { type, path, waypoint | at, params }`: a `sluice`, `weir`, `waterWheel`, `canalLock` or `culvert`
+  put on the path (by name or id; the first if none) at waypoint n (1 the first) or `at` m along it (the middle if
+  neither), linked to it as one placed from the terrain editor (above). A `spout` or a `tipFrame` (the tipping
+  trough's frame) stands on its left bank there, turned to pour across into it; it is not linked and stays where it
+  is if the path moves. `params` are the structure's own (a gate's `openAt`, a wheel's `kind`, a lock's `cycle`);
+  a name it does not have is named back in the summary.
+- `operateWater { id, action, seconds }`: a sluice gate held (`hold`) or let go (`release`), a lock's keeper set
+  to work (`cycle`, each gate open `seconds`, 30 by default) or stopped (`stop`); `id` the object's (the first
+  gate or lock if none). In Play it works the running world at once (sim/waterForce.js: the gate's `release` or
+  `shutNow`; sim/pathReaches.js: the keeper's `cycle` and stage) and saves nothing. In the editor it sets the
+  placement's `openAt` (`release` at `seconds`, 1 by default; `hold`: 0, held by its latch) or `cycle` (0 on
+  `stop`), one undo step.
+
+Tests: `test/assistant.test.js` (a path laid, a gate, a wheel, a lock and a spout put on it, worked in the editor
+and in Play, laid again with its old channel filled).
 
 ### Route features and the waypoint network
 
@@ -422,10 +451,11 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
   group (2026-12-23, WP-M).
 - **Structures on a path** (W2, W3, above): a reach has one level (no slope along it while it is held, no wave
   down the path when a gate opens); the levels show a voxel layer at a time. A pond as a path's reach does not pour
-  into a yard (the waterWorks scene's pond and flushing gate stay the sheet's, props/water/reservoir). The
-  assistant's tool is W4 ([FEAT-235](../../plans/PLAN.md#feat-235)).
-- **Water paths:** a waypoint moved or a path narrowed leaves its old channel dug and painted with water. Smooth or
-  fill it with the brushes. The current has no lateral detail at the surface: the foam streaks run across the
+  into a yard (the waterWorks scene's pond and flushing gate stay the sheet's, props/water/reservoir). Not seen in
+  the browser yet ([FEAT-235](../../plans/PLAN.md#feat-235): the checks are waiting).
+- **Water paths:** an old channel filled again (a waypoint moved) takes the ground's height beyond its banks in a
+  straight line across: a channel laid along a slope's foot or in a hollow comes back as a plain slope, and the
+  vegetation it cleared stays cleared. The current has no lateral detail at the surface: the foam streaks run across the
   whole width, and the white water at a rock covers that whole stretch, not just the rock.
   The source's pond, lake or pump, and the mouth's area, are only recorded (the path's flow is its own `flow`).
   A pump draws no power yet.

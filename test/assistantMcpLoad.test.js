@@ -230,7 +230,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 1404 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4) */, lights: 1300, world: 2400, terrain: 2950 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces) */,
+  const ceiling = { look: 1100, scene: 1404 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4) */, lights: 1300, world: 2400, terrain: 3667 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
     lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2449 /* WP-ASSISTRIG (FEAT-7): keyClip's setKeys, its keys (+49) */, layout: 700 /* HH: getRigLayout, editRigLayout */, tuning: 500 /* WP-ANS (FEAT-247 (3)): getRigTuning, setRigTuning */, groups: 1760 /* WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3150, generate: 2635 /* WP-ASSISTRIG (FEAT-7): rigModel, "rig this" (+235) */, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2934 /* WP-ASSISTRIG (FEAT-7): moveCamera (+284) */, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1550 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures; WP-ANS (FEAT-247): + setRoadTraffic, getCityLife, setCityLife (1477) */, ground: 300 /* FEAT-258: setRigGround */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
@@ -252,5 +252,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (46403 with WP-ANS's FEAT-247: getRigTuning, setRigTuning (the tuning group), setRoadTraffic, getCityLife, setCityLife)
   // (+ the ground group, FEAT-258 WP-TRACE2: setRigGround, about 154)
   // (+ WP-ASSISTRIG, FEAT-7: rigModel, moveCamera, keyClip's setKeys: 567, 46644 → 47211)
-  assert.ok(mcpToolTokens(TOOLS) < 47367,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ WP-W4, FEAT-235: layWaterPath, putOnPath, operateWater: 717, 47211 → 47928)
+  assert.ok(mcpToolTokens(TOOLS) < 48084,`all ${mcpToolTokens(TOOLS)}`);
 });

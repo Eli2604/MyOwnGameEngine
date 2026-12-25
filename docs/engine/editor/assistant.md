@@ -59,11 +59,11 @@ and tool groups, the object-to-rig workflow, motion capture and model generation
   (rivers, lights, camera keys, VFX), `assistantSpeech.js` (text lines and speech),
   `assistantGenerate.js` (models from photos or point clouds, clips from video, a house),
   `assistantWorld.js` (house from a floor plan, terrain from a map area), `assistantLipsync.js` (face
-  capture from video).
+  capture from video), `assistantWater.js` (water paths, the structures on them, working a gate or lock).
 
 ## The tools, by group
 
-171 tools (48 read, 33 view, 90 edit on 2026-12-23), each in at least one group. A local model gets the
+186 tools (49 read, 37 view, 100 edit on 2026-12-25), each in at least one group. A local model gets the
 groups its request's words call for (`look` always, `scene` when nothing else is called), and can load
 another. The groups (`TOOL_GROUPS`, the code is the reference):
 
@@ -73,7 +73,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | scene | place, move, change, paint or delete objects; apply or discard a preview; undo, redo | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `applyPreview`, `discardPreview`, `undo`, `redo` |
 | lights | the scene's lights: add, change, key over time | `addLight`, `editLight`, `keyLight` |
 | world | weather, time of day, play and pause, who is in the world | `getWeather`, `setWeather`, `setTime`, `play`, `pause`, `setMode`, `setPanes`, `listPeople` |
-| terrain | paint the terrain, rivers, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
+| terrain | paint the terrain, rivers, water paths and their gates, weirs, wheels and locks, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `layWaterPath`, `putOnPath`, `operateWater`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
 | vfx | the Rig's VFX particle effects | `listVfx`, `setVfx`, `keyVfx` |
 | speech | text lines with text-to-speech by emotion | `listSpeechLines`, `getSpeechLine`, `listEmotionVoices`, `addSpeechLine`, `updateSpeechLine`, `removeSpeechLine`, `speakLine` |
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
@@ -113,7 +113,14 @@ The bridge adds `bridgeStatus` (connected?, port, token), and with a subset `loa
 
 `paintTerrain` does the Terrain mode's brushes (raise, lower, smooth, flatten, noise, paint, vegetation,
 erase); `placeForest` the forests (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation
-patch without a terrain); `placeReef` refuses on land ([terrain-tools.md](terrain-tools.md)). `describe`
+patch without a terrain); `placeReef` refuses on land ([terrain-tools.md](terrain-tools.md)). Water paths
+(FEAT-235 W4, `editor/assistantWater.js`; [terrain-tools.md](terrain-tools.md#water-paths-from-the-assistant)):
+`layWaterPath` lays a path along waypoints as the 〰 River tool does (kind, width, depth, lining, level, fall, flow,
+source; the same name lays it again, its old channel filled, what stands on it following); `putOnPath` puts a
+sluice, weir, waterWheel, canalLock or culvert on it at a waypoint or m along it (linked: on its bed, its width the
+path's), or a spout or tipFrame on its bank pouring in (not linked); `operateWater` holds or lets go a gate, cycles
+or stops a lock's keeper: in Play the running world's (not saved), else the placement's `openAt` / `cycle` (one
+undo step). `describe`
 gives an object's parameters with their options and ranges; `screenshot` a JPEG of the view.
 
 ### The studio: a scene, people, a team and a movie from nothing

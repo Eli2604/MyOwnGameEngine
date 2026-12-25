@@ -44,6 +44,7 @@ import { LIPSYNC_SOURCE_KEYS } from './lipSyncSources.js';
 import { SCRIPT_KINDS, STEP_KINDS, SCRIPT_EVENT_KINDS } from './assistantScripts.js';
 import { LOGIC_TOOLS, LOGIC_TOOL_NAMES } from '../logic/logicTools.js';
 import { TRANSPORT_TOOLS, TRANSPORT_TOOL_NAMES } from './assistantTransport.js';
+import { WATER_TOOLS, WATER_TOOL_NAMES } from './assistantWater.js';
 import { GROUND_TOOLS, GROUND_TOOL_NAMES } from './assistantGround.js';
 import { CITY_TRAFFIC_TOOLS, CITY_TRAFFIC_TOOL_NAMES } from './assistantCityTraffic.js';
 import { FACE_SPOT_KEYS, GROOM_SPOT_KEYS } from './assistantAuthoring.js';
@@ -278,6 +279,7 @@ export const TOOLS = [
   // ---------------------------------------------------------------- game logic (FEAT-152: logic/logicTools.js): the scene's rules and scripts
   ...LOGIC_TOOLS,
   ...TRANSPORT_TOOLS,
+  ...WATER_TOOLS,
   // ---------------------------------------------------------------- the Rig's View › Ground (FEAT-258: editor/assistantGround.js)
   ...GROUND_TOOLS,
   ...CITY_TRAFFIC_TOOLS,
@@ -369,7 +371,7 @@ export const TOOL_GROUPS = {
   scene: { about: 'place, move, change, paint or delete objects; apply or discard a preview; undo, redo', tools: ['placeObject', 'moveObject', 'deleteObject', 'setParams', 'setMaterial', 'applyPreview', 'discardPreview', 'undo', 'redo'] },
   lights: { about: 'the scene’s lights: add one, change it, key it over time', tools: ['addLight', 'editLight', 'keyLight'] },
   world: { about: 'weather, time of day, play and pause the simulation, who is in the world', tools: ['getWeather', 'setWeather', 'setTime', 'play', 'pause', 'setMode', 'setPanes', 'listPeople'] },
-  terrain: { about: 'the terrain: paint it (raise, lower, flatten, its ground, ivy on a cliff), rivers, a reef under water, dunes, lava streams, forests, route waypoints', tools: ['paintTerrain', 'paintRiver', 'editRiver', 'placeReef', 'placeDunes', 'placeLava', 'placeLavaStream', 'placeIvy', 'placeForest', 'groundAt', 'waypointProps'] },
+  terrain: { about: 'the terrain: paint it (raise, lower, flatten, its ground, ivy on a cliff), rivers, water paths and their gates, weirs, wheels and locks, a reef under water, dunes, lava streams, forests, route waypoints', tools: ['paintTerrain', 'paintRiver', 'editRiver', ...WATER_TOOL_NAMES, 'placeReef', 'placeDunes', 'placeLava', 'placeLavaStream', 'placeIvy', 'placeForest', 'groundAt', 'waypointProps'] },
   vfx: { about: 'Rig VFX particle effect shaders: list effects and presets, make or change an effect and its settings, key it over time', tools: ['listVfx', 'setVfx', 'keyVfx'] },
   speech: { about: 'text lines with text-to-speech: write text for characters, choose an emotion (it sets the voice type, tone and speed), speaker and trigger; change, delete, and speak a line aloud', tools: ['listSpeechLines', 'getSpeechLine', 'listEmotionVoices', 'addSpeechLine', 'updateSpeechLine', 'removeSpeechLine', 'speakLine'] },
   files: { about: 'a new scene, open one, export it; the examples and files of agents, groups, objects and stories: list, open, export, import', tools: ['newScene', 'loadScene', 'exportScene', 'listExamples', 'openExample', 'exportItem', 'importItem'] },
@@ -420,7 +422,7 @@ const GROUP_WORDS = {
   scene: /\b(add|place|put|insert|spawn|drop|build|move|shift|push|slide|turn|rotate|face|delete|remove|erase|resiz|scal|bigger|smaller|taller|wider|longer|shorter|paint|colou?r|repaint|change|set|replace|swap|duplicate|copy|undo|redo|apply|discard|on top|next to|beside|behind|in front)/i,
   lights: /\b(lights?\b(?! (rain|snow|wind|breeze|fog|mist))|lamps?\b|lanterns?|spot ?lights?|flood ?lights?|lighting|brighter|dimmer)/i,
   world: /\b(weather|rain(s|ing|y)?\b|snow|storm|wind(s|y)?\b|fog|mist\b|misty|sun(ny|shine|rise|set)?\b|cloud|temperature|time of day|night|dawn|dusk|morning|evening|noon|midnight|o['’]?clock|rivers?\b|simulat|people\b|who is|(play|pause|resume)\b(?! (the |a |his |her )?(movie|film|script|clip|animation|video|recording|story|conversation|sequence)))|°c/i,
-  terrain: /\b(terrain|rivers?\b|waypoints?\b|roundabouts?\b|reefs?\b|coral|dunes?\b|hills?\b|mountain|valley|(?<!on the )ground\b|flatten|dig\b|crater|forest|trees?\b|woods\b|ivy|creeper|vine[sd]?\b|climbing plants?|plant(s|ed)?\b(?! (a|the) (bomb|charge|mine|explosive)))/i,
+  terrain: /\b(terrain|rivers?\b|water ?paths?|sluices?|weirs?\b|water ?wheels?|mill ?(race|pond)s?|culverts?|canals?\b|(canal |lock )(locks?|gates?|chambers?|keepers?)\b|tipping troughs?|waypoints?\b|roundabouts?\b|reefs?\b|coral|dunes?\b|hills?\b|mountain|valley|(?<!on the )ground\b|flatten|dig\b|crater|forest|trees?\b|woods\b|ivy|creeper|vine[sd]?\b|climbing plants?|plant(s|ed)?\b(?! (a|the) (bomb|charge|mine|explosive)))/i,
   vfx: /\b(vfx|particles?\b|shaders?\b|smoke\b|sparks?\b|explosion|portal|visual effects?|magic effect|fire effect)\b/i,
   speech: /\b(text[- ]to[- ]speech|tts|speech|speak(s|ing)?\b|voice lines?|dialogue lines?|subtitles?|voice type|say(s|ing)?\b|spoken line)/i,
   files: /\b(new scene|save|export|import|files?\b|examples?\b|load\b|open\b(?! (the |a |that |this )?(door|window|gate|hatch|fire|lid))(?! up))/i,

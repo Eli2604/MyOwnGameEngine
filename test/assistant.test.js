@@ -695,3 +695,79 @@ test('the assistant grows ivy on the terrain: the Ivy brush, and placeIvy with i
   assert.equal(L().ivies[1].climb, false);
   assert.ok(pickToolGroups('grow ivy up the cliff').includes('terrain'));
 });
+
+test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout on it, works them; laid again, the old channel filled (FEAT-235 W4)', async () => {
+  const { ed, api } = await makeApi();
+  const { decodeLayer } = await import('../src/models/terrainLayer.js');
+  ed.ctx.scene.objects.unshift({ type: 'terrain', params: { width: 40, depth: 40, base: 1, surface: 'grass', areas: [] }, x: 20, z: 20 });
+  const L = () => decodeLayer(ed.ctx.scene.objects[0].params.layer);
+  const pv = await api.call('layWaterPath', { name: 'Mill race', kind: 'race', points: [[5, 20], [35, 20]], width: 2, depth: 1, flow: 0.4 });
+  assert.ok(pv.preview, pv.error);
+  assert.ok(!ed.ctx.scene.objects[0].params.layer, 'a preview changes nothing');
+  const r = await api.call('layWaterPath', { name: 'Mill race', kind: 'race', points: [[5, 20], [35, 20]], width: 2, depth: 1, flow: 0.4, apply: true });
+  assert.ok(r.applied, r.error);
+  assert.equal(r.length, 30);
+  assert.equal(r.flow, 0.4);
+  assert.match(r.summary, /race “Mill race”.*timber.*400 l\/s/);
+  const path = L().rivers[0];
+  assert.deepEqual([path.kind, path.lining, path.width], ['race', 'timber', 2]);
+  // (its channel dug in the middle of the terrain)
+  const D0 = L();
+  const mid = (D) => D.dh[Math.floor((0 - D.x0) / D.cell) + D.nx * Math.floor((0 - D.z0) / D.cell)];
+  assert.ok(mid(D0) < -0.9, `dug ${mid(D0)}`);
+  // a gate, a wheel, a lock on it; a spout on its bank
+  const g = await api.call('putOnPath', { type: 'sluice', path: 'Mill race', at: 8, params: { openAt: 0 }, apply: true });
+  assert.ok(g.applied, g.error);
+  const gate = ed.ctx.scene.objects[g.id];
+  assert.deepEqual(gate.onPath, { path: path.id, s: 8, terrain: 0 });
+  assert.equal(gate.params.gateWidth, 2, 'its width the channel’s');
+  assert.ok(Math.abs(gate.x - 13) < 0.2 && Math.abs(gate.z - 20) < 0.2, `${gate.x}, ${gate.z}`);
+  const w = await api.call('putOnPath', { type: 'waterWheel', at: 16, params: { kind: 'undershot', wings: 3 }, apply: true });
+  assert.ok(w.applied, w.error);
+  assert.match(w.summary, /not its parameters: wings/);
+  assert.equal(ed.ctx.scene.objects[w.id].params.axleHeight, 1, 'an undershot wheel’s axle at the water level');
+  const k = await api.call('putOnPath', { type: 'canalLock', path: path.id, at: 24, apply: true });
+  assert.ok(k.applied, k.error);
+  const sp = await api.call('putOnPath', { type: 'spout', waypoint: 2, apply: true });
+  assert.ok(sp.applied, sp.error);
+  const spout = ed.ctx.scene.objects[sp.id];
+  assert.ok(!spout.onPath && spout.z > 21 && spout.z < 23, `on its left bank: ${spout.z}`);
+  assert.match((await api.call('putOnPath', { type: 'sluice', path: 'Nowhere' })).error, /No water path "Nowhere"/);
+  assert.match((await api.call('putOnPath', { type: 'weir', waypoint: 5 })).error, /has 2 waypoints/);
+  // worked outside Play: their saved times, an undo step each
+  const n = ed.undo.length;
+  const rel = await api.call('operateWater', { id: g.id, action: 'release', seconds: 12 });
+  assert.equal(rel.live, false, rel.error);
+  assert.equal(gate.params.openAt, 12);
+  assert.equal((await api.call('operateWater', { action: 'hold' })).params.openAt, 0, 'the first gate');
+  assert.equal(ed.undo.length, n + 2);
+  assert.match((await api.call('operateWater', { id: g.id, action: 'cycle' })).error, /A gate: hold or release/);
+  assert.match((await api.call('operateWater', { id: w.id, action: 'hold' })).error, /only a sluice or a canalLock/);
+  assert.equal((await api.call('operateWater', { id: k.id, action: 'cycle', seconds: 40 })).params.cycle, 40);
+  // in Play: the running world's gate and keeper, nothing saved
+  const S = { owner: g.id, open: false, path: path.id, openAt: 30 };
+  const keeper = { owner: k.id, cycle: 0, stage: 'idle', t: 9, up: {} };
+  ed.ctx.state.running = true;
+  ed.ctx.sim = { world: { h: 0.25, sluices: [S], locks: [{ owner: k.id, cycle: 0 }], rivers: [{ reach: { locks: [keeper] } }] } };
+  const live = await api.call('operateWater', { id: g.id, action: 'release' });
+  assert.ok(live.live && S.release, JSON.stringify(live));
+  S.open = true;
+  await api.call('operateWater', { id: g.id, action: 'hold' });
+  assert.ok(S.shutNow);
+  await api.call('operateWater', { id: k.id, action: 'cycle', seconds: 20 });
+  assert.deepEqual([keeper.cycle, keeper.stage, keeper.t], [20, 'start', 0]);
+  await api.call('operateWater', { id: k.id, action: 'stop' });
+  assert.equal(keeper.cycle, 0);
+  assert.equal(gate.params.openAt, 0, 'not saved');
+  ed.ctx.state.running = false;
+  ed.ctx.sim = null;
+  // laid again 6 m on in z: the old channel filled, what stands on it moved with it
+  const again = await api.call('layWaterPath', { name: 'Mill race', points: [[5, 26], [35, 26]], apply: true });
+  assert.ok(again.applied, again.error);
+  assert.equal(L().rivers[0].flow, 0.4, 'what was not given as it was');
+  assert.match(again.summary, /laid again.*3 structure\(s\) on it follow it/);
+  assert.equal(L().rivers.length, 1);
+  assert.ok(Math.abs(mid(L())) < 0.15, `the old channel filled: ${mid(L())}`);
+  assert.ok(Math.abs(ed.ctx.scene.objects[g.id].z - 26) < 0.2, `the gate followed: ${ed.ctx.scene.objects[g.id].z}`);
+  for (const q of ['put a sluice gate on the mill race', 'lay a canal with a lock', 'add a water wheel to the stream', 'open the lock gates']) assert.ok(pickToolGroups(q).includes('terrain'), q);
+});
