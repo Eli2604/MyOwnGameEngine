@@ -4,6 +4,31 @@ import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, DRY_GLSL, DRY_MAX, DRY_NX, D
 import { SWASH_GLSL } from './oceanShore.js';
 import { patchShader } from './shaderPatch.js';
 import { smallWaterFlow, useSmallWater } from './smallWater.js';
+import { nearestStation } from '../sim/river.js';
+import { RAMPED_M } from '../sim/groundRamp.js';
+import { F_GROUND } from '../sim/world.js';
+import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
+
+/** A pond's sheet (AAA-6): how far it is carried under its bank, its least murk (src/files/rules/horizon.json pond). */
+export const POND = HORIZON.pond;
+/** Per material id: 1 where it is a tree's crown (horizon.json pond.canopy: leaves, needles, twigs), which the sky's light and the rain pass through to the water under it. */
+export const CANOPY_M = Uint8Array.from(MATERIALS, (m) => (POND.canopy.includes(m.name) ? 1 : 0));
+/**
+ * The top of what stands in a column under any crown over it (its voxel's y; -1: nothing): a tree's leaves
+ * reaching over a pond's edge are not its surface. Under them the water's sheet stopped at the first leaf (the column
+ * not water), the water's voxels drawn as an opaque slab (render/voxels.js waterTops): the near-left wedge of the
+ * bench's teaser-pond, AAA-6.
+ */
+export function topUnderCanopy(w, cx, cz) {
+  const { nx, ny, mat, colTop } = w;
+  let y = colTop[cx + nx * cz];
+  while (y >= 0) {
+    const m = mat[cx + nx * (y + ny * cz)];
+    if (m && !CANOPY_M[m]) break;
+    y--;
+  }
+  return y;
+}
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -379,6 +404,59 @@ export function basinsOf(w) {
   return out;
 }
 
+// (how far over the water's level a bank's column is looked down for its ground's top, voxels: what stands on it)
+const GROUND_LOOK = 2;
+
+/** Is (x, z) in a water path's channel (a river, a stream, a race: sim/river.js stations)? Then its water is not a pond's. */
+export function onWaterPath(w, x, z) {
+  for (const r of w.rivers ?? []) {
+    if (!r.stations?.length) continue;
+    const k = nearestStation(r, x, z);
+    if (k < 0) continue;
+    const s = r.stations[k];
+    const dx = x - s.p[0], dz = z - s.p[2];
+    if (Math.abs(dx * s.t[0] + dz * s.t[2]) <= 1.2 && Math.abs(-dx * s.t[2] + dz * s.t[0]) <= (s.half ?? 1) + 0.5) return true;
+  }
+  return false;
+}
+
+/**
+ * A pond's bank under its sheet (AAA-6): from the still water's columns (pond: Map c → column, off every water
+ * path) out over its bank's columns of ground (earth, grass, sand, mud: sim/groundRamp.js RAMPED_M, or laid as
+ * ground) whose top stands at the water's level or a voxel over it, ring by ring, `reach` columns at most. The
+ * ground's smooth surface (render/mesher.js: its height field blurred over the columns) dips under the voxels' tops
+ * round a hollow; the sheet ending at the water's columns left that dip open under its edge (a dark band, a slab's
+ * side) and drew its outline as the voxels' coverage (a digitised ellipse cut at its corners: an octagon). Carried
+ * on under the bank, the ground hides it where it stands over the water: the outline is the ground's.
+ * Returns Map c → { cx, cz, y, depth: 0, floor, bank: true, pond: true }.
+ */
+export function pondBank(w, pond, reach) {
+  const { nx, nz, ny, mat, flags, colTop } = w;
+  const out = new Map();
+  let ring = [...pond.values()];
+  for (let r = 0; r < reach && ring.length; r++) {
+    const next = [];
+    for (const C of ring)
+      for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const bx = C.cx + ox, bz = C.cz + oz, b = bx + nx * bz;
+        if (bx < 0 || bz < 0 || bx >= nx || bz >= nz || pond.has(b) || out.has(b)) continue;
+        // (its ground's top: under a crown, a trunk, a stone standing on it, which hide the sheet where they stand)
+        let t = Math.min(colTop[b], C.y + 1 + GROUND_LOOK);
+        while (t >= C.y && !(RAMPED_M[mat[bx + nx * (t + ny * bz)]] === 1 || (flags && flags[bx + nx * (t + ny * bz)] & F_GROUND))) {
+          if (mat[bx + nx * (t + ny * bz)] === MAT.water) t = -1;
+          t--;
+        }
+        if (t < C.y || t > C.y + 1) continue;
+        const i = bx + nx * (t + ny * bz);
+        const B = { cx: bx, cz: bz, y: C.y, depth: 0, floor: (MATERIALS[mat[i]]?.color ?? [0.4, 0.35, 0.28]).map((v) => v * 0.9), bank: true, pond: true };
+        out.set(b, B);
+        next.push(B);
+      }
+    ring = next;
+  }
+  return out;
+}
+
 /** The basin a column's water (its middle x, z, its top y m) belongs to, or null. */
 export const basinAt = (basins, x, z, y) => basins.find((B) => Math.hypot(x - B.c[0], z - B.c[1]) <= B.out && Math.abs(y - B.level) < 1.2) ?? null;
 
@@ -434,17 +512,20 @@ export class InlandWaterRenderer {
     this.mesh = null;
     this.key = '';
     this.t = 0;
+    // (the water's voxels under its surface not drawn: render/view.js setWaterReflections; then a pond's sheet sits at
+    // its level within its top voxel, POND.sink; drawn, their top is the surface)
+    this.seeThrough = true;
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0 });
     patchShader(this.material, 'waterSurface:329', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\nattribute vec2 aIWF;\nvarying vec2 vIWF;\n${WAKE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\nattribute vec2 aIWF;\nvarying vec2 vIWF;\nattribute float aIWM;\nvarying float vIWM;\n${WAKE_GLSL}`)
         // (the waves of bodies moving through it: a real height on the surface, sim/waterWake.js; their
         // slope and the blood in it read here, handed on: the fragment shader takes no more textures)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIWK = wWakeVary(transformed.xz);\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;\nvIWF = aIWF;');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;\nvIWF = aIWF;\nvIWM = aIWM;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nvarying vec2 vIWF;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${DRY_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nvarying vec2 vIWF;\nvarying float vIWM;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${DRY_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -490,7 +571,8 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     // the rest goes in: the bed (the scene drawn behind the water) where the bent ray reaches it,
     // dimmed and tinted over the light's path down to it and back up, the water's own scattered
     // light in front (lit as the surface is lit), the caustics' net of light on it
-    float t = wTurbidAt(vIWD);
+    // (a pond's murk, AAA-6: its silt and plankton at least, vIWM; 0 on every other water)
+    float t = max(wTurbidAt(vIWD), vIWM);
     vec3 a = wAbsorb(t);
     float s = wScatter(t);
     float k = wPathIn(V);
@@ -513,7 +595,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         );
     });
     useSmallWater(this.material, patchShader); // (the one small-water shader: render/smallWater.js)
-    this.material.customProgramCacheKey = () => 'inland-water-v9';
+    this.material.customProgramCacheKey = () => 'inland-water-v10';
   }
 
   setWorld(world) {
@@ -548,7 +630,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     const vort = (w.stirrers ?? []).filter((q) => q.kind === 'vortex');
     // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea; a fountain basin's tilt in a gravity zone as it eases)
     const sl = drownedBySea(w, 0);
-    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20), (w.waterJets ?? []).map((J) => (J.tilt ? Math.round(J.tilt[0] * 40) + ',' + Math.round(J.tilt[1] * 40) : '')).join(';')].join('|');
+    const key = [w.geomVersion, this.seeThrough, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20), (w.waterJets ?? []).map((J) => (J.tilt ? Math.round(J.tilt[0] * 40) + ',' + Math.round(J.tilt[1] * 40) : '')).join(';')].join('|');
     if (key === this.key) return;
     this.key = key;
     this.build(s, vort);
@@ -579,11 +661,11 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
         // (down past a hull's voxels, and past the air a vehicle has just left: its column's top not
-        // yet lowered)
+        // yet lowered; past a tree's crown reaching over it)
         let y = colTop[c];
         for (; y >= 0; y--) {
           const k = cx + nx * (y + ny * cz);
-          if (mat[k] && !(own && own.has(w.owner[k]))) break;
+          if (mat[k] && !CANOPY_M[mat[k]] && !(own && own.has(w.owner[k]))) break;
         }
         if (y < 0 || mat[cx + nx * (y + ny * cz)] !== water) continue;
         if (ice && ice.thick[c] > 0.003) continue; // frozen: the ice is drawn (render/ice.js)
@@ -602,12 +684,27 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         cols.set(c, { cx, cz, y, depth: (y + 1 - yb) * h, floor: (bed?.color ?? [0.4, 0.35, 0.28]).map((v) => v * 0.9) });
       }
     const sm = smoothWaterColumns(cols, nx, Math.max(1, Math.round(WATER_SMOOTH / h)));
+    // a pond (AAA-6): its still water off every water path, its sheet carried under its bank of ground (pondBank),
+    // the columns there counted as its water for the outline (depth 0: the shore), its murk on all of it
+    const pond = new Map();
+    // (its level within its top voxel: the terrain's water level rounds up to a whole voxel, and its bank's ledge of
+    // columns as high stood flush with it, the shore drawn where the two met within millimetres, along the voxels' rows)
+    const sink = this.seeThrough ? POND.sink * h : 0;
+    for (const [c, C] of sm)
+      if (!onWaterPath(w, (C.cx + 0.5) * h, (C.cz + 0.5) * h)) {
+        C.depth = Math.max(0, C.depth - sink);
+        pond.set(c, C);
+      }
+    const pb = pond.size ? pondBank(w, pond, Math.max(1, Math.round(POND.bankReach / h))) : new Map();
+    const colAt = (c) => sm.get(c) ?? pb.get(c);
     // (each corner: the mean of the columns round it at its level)
     const corner = (cx, cz, y) => {
-      let d = 0, f0 = 0, f1 = 0, f2 = 0, k = 0;
+      let d = 0, f0 = 0, f1 = 0, f2 = 0, k = 0, pk = 0;
       for (const [ox, oz] of CORNER_COLS) {
-        const C = sm.get(cx + ox + nx * (cz + oz));
+        const cc = cx + ox + nx * (cz + oz);
+        const C = colAt(cc);
         if (!C || C.y !== y || cx + ox < 0 || cx + ox >= nx) continue;
+        if (C.pond || pond.has(cc)) pk++;
         d += C.depth;
         f0 += C.floor[0];
         f1 += C.floor[1];
@@ -616,19 +713,19 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
       }
       // (its coverage: the share of the four columns round it that are water at this level; the
       // outline is where it is a half, aIWE = (0.75 − coverage) / 0.25: 1 there, 0 well inside)
-      if (!k) return { depth: 0, floor: [0.4, 0.35, 0.28], edge: 3 };
-      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k], edge: (0.75 - k / 4) / 0.25 };
+      if (!k) return { depth: 0, floor: [0.4, 0.35, 0.28], edge: 3, murk: 0, sink: 0 };
+      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k], edge: (0.75 - k / 4) / 0.25, murk: (POND.murk * pk) / k, sink: (sink * pk) / k };
     };
     // the bank's columns round the water at its level or higher (the outline may cut across their
     // corner: a stair of columns along a slanting shore drawn as the slant it is); their sheet under
     // the bank's ground where that stands over it
     const bank = new Map();
-    for (const C of sm.values())
+    for (const C of [...sm.values(), ...pb.values()])
       for (let oz = -1; oz <= 1; oz++)
         for (let ox = -1; ox <= 1; ox++) {
           const bx = C.cx + ox, bz = C.cz + oz, b = bx + nx * bz;
-          if (bx < 0 || bz < 0 || bx >= nx || bz >= nz || sm.has(b) || bank.has(b)) continue;
-          if (colTop[b] >= C.y) bank.set(b, { cx: bx, cz: bz, y: C.y, bank: true });
+          if (bx < 0 || bz < 0 || bx >= nx || bz >= nz || sm.has(b) || pb.has(b) || bank.has(b)) continue;
+          if (topUnderCanopy(w, bx, bz) >= C.y) bank.set(b, { cx: bx, cz: bz, y: C.y, bank: true });
         }
     // each column in S × S quads (a 1 m voxel's water in quarters: the bow waves and rings of
     // sim/waterWake.js, a real height at the vertices, need ~0.25 m), fewer on a big water
@@ -638,17 +735,18 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
       let V = corners.get(key);
       if (!V) {
         V = corner(cx, cz, y);
-        V.rgb = waterColour(V.depth, V.floor, s);
+        V.rgb = waterColour(V.depth, V.floor, V.murk > 0 ? { ...s, turbidity: Math.max(s.turbidity, V.murk) } : s);
         V.flow = smallWaterFlow(w, cx * h, cz * h, [0, 0]);
         corners.set(key, V);
       }
       return V;
     };
     let S = Math.max(1, Math.min(4, Math.round(h / 0.25)));
-    while (S > 1 && (sm.size + bank.size) * S * S > 48000) S--;
+    while (S > 1 && (sm.size + pb.size + bank.size) * S * S > 48000) S--;
     const S1 = S + 1;
     let vn = 0;
-    for (const C of [...sm.values(), ...bank.values()]) {
+    const mur = []; // (a pond's murk: aIWM)
+    for (const C of [...sm.values(), ...pb.values(), ...bank.values()]) {
       if (vn >= 240000) break;
       const { cx, cz, y } = C;
       const x0 = cx * h;
@@ -663,10 +761,11 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         for (let i = 0; i <= S; i++) {
           const u = i / S, v = j / S;
           const a = (1 - u) * (1 - v), b = u * (1 - v), c = (1 - u) * v, e = u * v;
-          pos.push(x0 + u * h, top, z0 + v * h);
+          pos.push(x0 + u * h, top - (Q[0].sink * a + Q[1].sink * b + Q[2].sink * c + Q[3].sink * e), z0 + v * h);
           for (let q = 0; q < 3; q++) col.push(rgbQ[0][q] * a + rgbQ[1][q] * b + rgbQ[2][q] * c + rgbQ[3][q] * e);
           dep.push(Q[0].depth * a + Q[1].depth * b + Q[2].depth * c + Q[3].depth * e);
           edg.push(Q[0].edge * a + Q[1].edge * b + Q[2].edge * c + Q[3].edge * e);
+          mur.push(Q[0].murk * a + Q[1].murk * b + Q[2].murk * c + Q[3].murk * e);
           for (let q = 0; q < 2; q++) flo.push(Q[0].flow[q] * a + Q[1].flow[q] * b + Q[2].flow[q] * c + Q[3].flow[q] * e);
         }
       for (let j = 0; j < S; j++)
@@ -678,14 +777,15 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
       if (C.bank) continue;
       n++;
       // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
-      const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
+      const pd = pond.has(cx + nx * cz);
+      const L = (levels[pd ? 'p' + y : y] ??= { y: top - (pd ? sink : 0), n: 0, box: [x0, z0, x0 + h, z0 + h] });
       L.n++;
       L.box[0] = Math.min(L.box[0], x0);
       L.box[1] = Math.min(L.box[1], z0);
       L.box[2] = Math.max(L.box[2], x0 + h);
       L.box[3] = Math.max(L.box[3], z0 + h);
     }
-    this.stats = { columns: n, bank: bank.size, sub: S, vertices: vn };
+    this.stats = { columns: n, bank: bank.size, pondBank: pb.size, pond: pond.size, sub: S, vertices: vn };
     // the basins: each one round sheet at its level, inside its ring, one colour over its bed
     basins.forEach((B, k) => {
       if (ice && ice.thick[Math.floor(B.c[0] / h) + nx * Math.floor(B.c[1] / h)] > 0.003) return;
@@ -696,6 +796,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         col.push(rgb[0], rgb[1], rgb[2]);
         dep.push(B.depth);
         edg.push(0);
+        mur.push(0);
         flo.push(0, 0);
       }
       for (const q of S.idx) idx.push(vn + q);
@@ -712,6 +813,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     g.setAttribute('aIWD', new THREE.Float32BufferAttribute(dep, 1)); // the depth down to the bed (m)
     g.setAttribute('aIWE', new THREE.Float32BufferAttribute(edg, 1)); // its edge (1 at a corner on the bank)
     g.setAttribute('aIWF', new THREE.Float32BufferAttribute(flo, 2)); // its flow (m/s in x and z: render/smallWater.js)
+    g.setAttribute('aIWM', new THREE.Float32BufferAttribute(mur, 1)); // a pond's murk (its least turbidity; 0 elsewhere)
     g.setIndex(idx);
     g.computeBoundingSphere();
     this.mesh = new THREE.Mesh(g, this.material);

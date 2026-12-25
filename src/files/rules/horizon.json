@@ -45,6 +45,18 @@
     "still": 0.02,
     "kindSpeed": { "stream": 0.4, "race": 0.8, "channel": 0.6, "canal": 0.1, "river": 0.5 }
   },
+  "areaFeather": {
+    "_": "a terrain area's ragged edge (models/terrain.js featherIn, the area's feather m): its surface where a noise of patches is under how far in it is over its feather. scales: the octaves' size (m), weights: their shares (summing to 1).",
+    "scales": [0.9, 0.35],
+    "weights": [0.65, 0.35]
+  },
+  "pond": {
+    "_": "AAA-6 (WP-POND2): still water in a hollow of the ground (render/waterSurface.js InlandWaterRenderer: a column of water off every water path, its banks earth, grass, sand or mud). bankReach (m): its sheet carried on under the bank's columns at its level or a voxel over it, so the ground's smooth surface, not the voxels' coverage, is its outline (a digitised ellipse cut at its corners drew an octagon) and no dip of the bank shows under its edge. murk: the turbidity (0..1) its water has at least (silt and plankton: the bed seen in the shallows, hidden over the depth, never in hard patches). sink: its sheet that share of a voxel under its top voxel's top (the terrain's level rounds up to a whole voxel; the bank's ledge as high stood flush with it), where its voxels are not drawn. canopy: a tree crown's materials, which the water's surface is found under.",
+    "bankReach": 1.25,
+    "murk": 0.3,
+    "sink": 0.4,
+    "canopy": ["leaves", "needles", "twigs"]
+  },
   "budgets": {
     "_": "at most, per tier: the far ring's triangles; texture taps a pixel the parallax adds (its steps and the refinement, × 3 where hex-tiled); the small water's noise lookups a pixel.",
     "ultra": { "farTris": 24000, "pomTaps": 60, "waterNoise": 24 },

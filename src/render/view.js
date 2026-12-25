@@ -2085,6 +2085,8 @@ export class View {
   setWaterReflections(mode) {
     this.waterMirror.setMode(mode);
     this.voxels.seeThroughWater = this.waterMirror.mode !== 'off';
+    // (a pond's sheet at its level within its top voxel only where that voxel is not drawn: render/waterSurface.js POND.sink)
+    if (this.inland) this.inland.seeThrough = this.voxels.seeThroughWater;
     // (and the smooth surface: render/worldSurface.js waterTop)
     if (this.surface && this.surface.seeThroughWater !== this.voxels.seeThroughWater) {
       this.surface.seeThroughWater = this.voxels.seeThroughWater;
