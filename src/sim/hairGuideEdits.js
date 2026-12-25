@@ -1,0 +1,193 @@
+import RULES from '../files/rules/hairGuideEdit.json' with { type: 'json' };
+
+/**
+ * Hair strands edited by hand (FEAT-374, WP-HAIRSTRAND): a groom's guide strands (the locks' guides that operator/hairStrands.js
+ * strandArrays grows for the styles that hang as strands; the strands and the clump cards of operator/hairCards.js are
+ * drawn round them) moved point by point, lengthened, made thicker or thinner and given another cross-section. Kept with
+ * the groom, `groom.guides` (sim/groom.js normalizeGroom): a list of edits, each found again by its guide's root (head-local
+ * m), so an edit stays with the place on the scalp it was made at when the guides are grown again.
+ *
+ * An edit: { at: [x, y, z] (its guide's root, head-local m), k (× the guide's length, 1 when absent), w (× its cards' width),
+ * x (its cross-section: 'flat' when absent, 'round', 'ribbon'), off: [[dx, dy, dz], …] (each point of the guide moved,
+ * head-local m, from the root (kept 0) to the tip; the points past the list's end not moved) }. Its numbers:
+ * src/files/rules/hairGuideEdit.json. Pure (no three.js).
+ *
+ *   normalizeGuideEdits(list)               → the edits cleaned (numbers in range, rounded, the empty ones dropped) or null
+ *   guideEditsKey(list)                     → a short key of the edits (the drawn meshes' cache)
+ *   matchGuideEdits(guides, edits)          → Map(guide index → edit index): each edit's guide, the nearest root within match
+ *   applyGuideEdits(guides, edits, collide) → how many guides were edited; each edited guide's pts, len, wK and section set
+ *                                             (its pts and len before the edit kept as raw and rawLen, its lengthened pts as base)
+ *   lengthened(pts, k)                      → the polyline with each step × k (the root kept)
+ *   guideSection(name)                      → the cross-section's numbers (flat when unknown)
+ *   sectionTurn(S, order, tt)               → the angle (rad) a card of the lock is turned about its line at tt (0 root .. 1 tip)
+ *   editAt(edits, guide)                    → the index of the guide's edit in edits (-1: none)
+ *   withGuideEdit(edits, guide, fn)         → a new list: the guide's edit (a new one if it had none) changed by fn(edit)
+ *   dragGuide(edit, guide, j, d, wgt)       → the edit with point j moved by d (head-local), the tail with it, the points
+ *                                             before it by their share; × wgt (a clump's falloff)
+ *   pullGuide(edit, guide, d, wgt)          → the edit lengthened by how far d pulls the tip out along its line
+ *   clumpOf(guides, i, radius)              → [[guide index, weight], …] the guides whose roots are within radius of i's
+ */
+export const GUIDE_EDIT = RULES;
+export const GUIDE_SECTIONS = Object.keys(RULES.sections);
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const fin = (v) => Number.isFinite(v);
+const round = (v, d = RULES.digits) => {
+  const r = Math.round(v * 10 ** d) / 10 ** d;
+  return r === 0 ? 0 : r;
+};
+const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(fin);
+
+/** One edit cleaned, or null (nothing left to do). */
+function cleanEdit(e) {
+  if (!e || typeof e !== 'object' || !vec3(e.at)) return null;
+  const o = { at: e.at.map((x) => round(x)) };
+  if (fin(e.k) && Math.abs(e.k - 1) > 1e-3) o.k = round(clamp(e.k, RULES.len[0], RULES.len[1]), 3);
+  if (fin(e.w) && Math.abs(e.w - 1) > 1e-3) o.w = round(clamp(e.w, RULES.width[0], RULES.width[1]), 3);
+  if (typeof e.x === 'string' && e.x !== 'flat' && RULES.sections[e.x]) o.x = e.x;
+  if (Array.isArray(e.off)) {
+    const M = RULES.offMax;
+    const off = e.off.map((p, i) => (i === 0 || !vec3(p) ? [0, 0, 0] : p.map((x) => round(clamp(x, -M, M)))));
+    while (off.length && off.at(-1).every((x) => x === 0)) off.pop();
+    if (off.length) o.off = off;
+  }
+  return o.k || o.w || o.x || o.off ? o : null;
+}
+/** The edits cleaned: numbers in range and rounded, the empty ones dropped; two at one root: the later kept. null: none. */
+export function normalizeGuideEdits(list) {
+  if (!Array.isArray(list)) return null;
+  const out = [], seen = new Map();
+  for (const e of list) {
+    const o = cleanEdit(e);
+    if (!o) continue;
+    const k = o.at.join(',');
+    if (seen.has(k)) out[seen.get(k)] = o;
+    else (seen.set(k, out.length), out.push(o));
+  }
+  return out.length ? out : null;
+}
+/** A short key of the edits (FNV-1a of their JSON and its length). */
+export function guideEditsKey(list) {
+  if (!list?.length) return '';
+  const s = JSON.stringify(list);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36) + s.length;
+}
+const rootOf = (L) => L.r?.h ?? L.pts[0];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/**
+ * Each edit's guide: the nearest pairs first (an edit and a guide whose roots are within match), each edit and each guide
+ * taken once; the same guides grown again find their own edits exactly, guides grown on another head the nearest.
+ * → Map(guide index → edit index).
+ */
+export function matchGuideEdits(guides, edits, match = RULES.match) {
+  const pairs = [];
+  (edits ?? []).forEach((e, ei) => {
+    for (let i = 0; i < guides.length; i++) {
+      const d = dist(rootOf(guides[i]), e.at);
+      if (d <= match) pairs.push([d, i, ei]);
+    }
+  });
+  pairs.sort((a, b) => a[0] - b[0]);
+  const out = new Map(), used = new Set();
+  for (const [, gi, ei] of pairs) if (!out.has(gi) && !used.has(ei)) (out.set(gi, ei), used.add(ei));
+  return out;
+}
+/** The polyline with each of its steps × k (the root kept): a guide as much longer, its shape kept. */
+export function lengthened(pts, k) {
+  const out = [pts[0].slice()];
+  for (let s = 1; s < pts.length; s++) out.push([0, 1, 2].map((m) => out[s - 1][m] + (pts[s][m] - pts[s - 1][m]) * k));
+  return out;
+}
+/**
+ * The edits on the guides (strandArrays' guides, head-local): each edited guide lengthened (× k), its points moved (off),
+ * kept off the head and body by collide(h, pad, side) (its own: strandArrays'), its width (wK) and cross-section (section)
+ * set. Its points before the edit kept (raw) and lengthened (base: what off is added to). → how many were edited.
+ */
+export function applyGuideEdits(guides, edits, collide = null) {
+  if (!guides?.length || !edits?.length) return 0;
+  const M = matchGuideEdits(guides, edits);
+  for (const [gi, ei] of M) {
+    const L = guides[gi], e = edits[ei], k = e.k ?? 1;
+    L.raw = L.pts;
+    L.base = k === 1 ? L.pts.map((p) => p.slice()) : lengthened(L.pts, k);
+    const side = (L.r?.h?.[0] ?? 0) >= 0 ? 1 : -1;
+    L.pts = L.base.map((p, s) => {
+      const o = e.off?.[s];
+      const q = o ? [p[0] + o[0], p[1] + o[1], p[2] + o[2]] : p.slice();
+      return s > 0 && (o || k !== 1) && collide ? collide(q, L.pad ?? 0.002, side) : q;
+    });
+    L.rawLen = L.len ?? 0;
+    L.len = L.rawLen * k;
+    if (e.w) L.wK = e.w;
+    if (e.x) L.section = e.x;
+    L.edit = ei;
+  }
+  return M.size;
+}
+/** A cross-section's numbers (flat when unknown). */
+export const guideSection = (name) => RULES.sections[name] ?? RULES.sections.flat;
+/** The angle (rad) a card of the lock (order: its place in the lock, 0 the guide's own) is turned about its line at tt. */
+export function sectionTurn(S, order, tt) {
+  if (!S) return 0;
+  return (S.alternate ? (order % 2) * S.turn : S.turn) + S.twist * tt * 2 * Math.PI;
+}
+/**
+ * The index of the guide's edit in edits, -1 none: the one matched to it (L.edit, as applyGuideEdits found it), else one at
+ * its very root (within a millimetre: an edit just made for it), never a neighbour's.
+ */
+export function editAt(edits, L) {
+  if (L.edit != null && edits?.[L.edit] && dist(edits[L.edit].at, rootOf(L)) <= RULES.match) return L.edit;
+  let best = -1, d = 0.001;
+  (edits ?? []).forEach((e, i) => {
+    const di = dist(e.at, rootOf(L));
+    if (di <= d) (d = di), (best = i);
+  });
+  return best;
+}
+/** A new list of edits: the guide's (a new one at its root if it had none) changed by fn(edit) → the edit; cleaned. */
+export function withGuideEdit(edits, L, fn) {
+  const list = (edits ?? []).map((e) => ({ ...e, off: e.off?.map((p) => p.slice()) }));
+  const i = editAt(list, L);
+  const e = i >= 0 ? list[i] : { at: rootOf(L).map((x) => round(x)) };
+  const o = fn(e) ?? e;
+  if (i >= 0) list[i] = o;
+  else list.push(o);
+  return normalizeGuideEdits(list) ?? [];
+}
+/**
+ * The edit with the guide's point j (1 .. its last; the root stays) moved by d (head-local m) × wgt: the points after it
+ * moved as much (drag.tail), the ones between the root and it by their share of the way (^ drag.head).
+ */
+export function dragGuide(e, L, j, d, wgt = 1) {
+  const n = L.pts.length;
+  j = clamp(Math.round(j), 1, n - 1);
+  const off = Array.from({ length: n }, (_, s) => (e.off?.[s] ?? [0, 0, 0]).slice());
+  const D = RULES.drag;
+  for (let s = 1; s < n; s++) {
+    const f = (s <= j ? (s / j) ** D.head : D.tail) * wgt;
+    for (let m = 0; m < 3; m++) off[s][m] += d[m] * f;
+  }
+  return { ...e, off };
+}
+/** The edit lengthened by how far d (head-local m) pulls the tip out along its last step (in: shorter), × wgt. */
+export function pullGuide(e, L, d, wgt = 1) {
+  const P = L.pts, a = P.at(-2), b = P.at(-1);
+  const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(...t) || 1;
+  const along = (d[0] * t[0] + d[1] * t[1] + d[2] * t[2]) / tl;
+  const len = L.len || 1e-3, k0 = e.k ?? 1;
+  return { ...e, k: clamp(k0 * (1 + (along * wgt) / len), RULES.len[0], RULES.len[1]) };
+}
+/** The guides whose roots are within radius of guide i's: [[index, weight]] (i first, 1; edgeW at the edge). */
+export function clumpOf(guides, i, radius) {
+  const out = [[i, 1]];
+  if (!(radius > 0)) return out;
+  const r0 = rootOf(guides[i]), eW = RULES.clump.edgeW;
+  guides.forEach((L, k) => {
+    if (k === i) return;
+    const d = dist(rootOf(L), r0);
+    if (d <= radius) out.push([k, 1 - (1 - eW) * (d / radius) ** 2]);
+  });
+  return out;
+}

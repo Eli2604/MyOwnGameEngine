@@ -11,6 +11,7 @@
  */
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { LAYER_KINDS, MASK_SOURCES, BLEND_MODES, DECAL_SHAPES, MAX_LAYERS, newLayer, normalizeLayer } from './materialLayers.js';
+import { drawEdgeDecalFields } from './edgeDecalPanel.js';
 
 const btn = (text, fn, title = '', id = '', cls = '') => {
   const b = mk('button', cls, text);
@@ -139,7 +140,8 @@ export function drawLayers(to, ctx) {
       if (L.length >= MAX_LAYERS) return ctx.say(`At most ${MAX_LAYERS} layers.`);
       const l = newLayer(layerUi.addKind);
       layerUi.picked.set(k, l.id);
-      if (!ctx.doc().mesh.uv) return ctx.unwrapFirst(l, k);
+      // (edge decals need no uv: strips of their own, FEAT-366)
+      if (!ctx.doc().mesh.uv && l.kind !== 'edgeDecal') return ctx.unwrapFirst(l, k);
       change((list) => [...list, l], `${r.name}: + ${l.name} (${MASK_SOURCES[l.mask.src].toLowerCase()}).`);
     }, 'A layer of this kind on top (its preset: colour, roughness, its mask)', 'objMatLayerAdd'),
   );
@@ -155,6 +157,11 @@ export function drawLayers(to, ctx) {
   cr.append(mk('span', null, 'Colours'), colour(cur.color, (v, c) => set({ color: v }, c), 'objMatLayerColor'), colour(cur.color2, (v, c) => set({ color2: v }, c), 'objMatLayerColor2'), select(Object.entries(BLEND_MODES), cur.blend, (v) => set({ blend: v }), 'objMatLayerBlend'));
   to.append(cr);
   to.append(s('Opacity', cur.opacity, 0, 1, 0.01, 'opacity', 'objMatLayerOpacity'));
+  // (edge decals, FEAT-366: strips along the edges by a rule, not a mask baked: objects/edgeDecalPanel.js; the brush below)
+  if (cur.kind === 'edgeDecal') {
+    drawEdgeDecalFields(to, { layer: cur, mesh: D.mesh, region: k, set });
+    return paintRow(to, ctx, cur, set, M_EDGE);
+  }
   to.append(s('Roughness', cur.rough, 0, 1, 0.01, 'rough', 'objMatLayerRough'));
   to.append(s('Metal', cur.metal, 0, 1, 0.01, 'metal', 'objMatLayerMetal'));
   // (relief in mm on the slider, metres kept)
@@ -209,16 +216,22 @@ export function drawLayers(to, ctx) {
     fb.append(btn(d.image ? `Image: ${d.image.name}` : 'Its image…', () => f.click(), 'A PNG with transparency, a JPG', 'objMatDecalImage'), f);
     to.append(fb);
   }
+  paintRow(to, ctx, cur, set, null);
+}
+const M_EDGE = { title: 'Add or take away strips', paint: '🖌 Add strips', erase: '⌫ Take away', paintTip: 'Drag along the edges: the brush gives the edges under it a strip (Ctrl: takes them away)', eraseTip: 'Drag along the edges: the brush takes their strips away (Ctrl: adds)', clear: 'The dabs taken off: the rule\'s edges only' };
+/** The brush's row: the picked layer's mask painted (an edge-decal layer's: its strips added or taken away, FEAT-366). */
+function paintRow(to, ctx, cur, set, T) {
+  const M = cur.mask;
   // painted with the brush
-  to.append(mk('div', 'sub', 'Paint its mask'));
+  to.append(mk('div', 'sub', T?.title ?? 'Paint its mask'));
   const pr = mk('div', 'row');
   pr.append(
-    btn(ctx.brush.kind === 'layer' ? '🖌 Painting: drag on the object' : '🖌 Paint', () => ((ctx.brush.kind = 'layer'), ctx.redraw()), 'The brush adds to its mask where you drag (Ctrl: erases)', 'objMatLayerPaint', ctx.brush.kind === 'layer' ? 'on' : ''),
-    btn(ctx.brush.kind === 'layerErase' ? '⌫ Erasing: drag on the object' : '⌫ Erase', () => ((ctx.brush.kind = 'layerErase'), ctx.redraw()), 'The brush takes its mask away where you drag (Ctrl: paints)', 'objMatLayerErase', ctx.brush.kind === 'layerErase' ? 'on' : ''),
-    btn('Clear painted', () => set({ mask: { strokes: [] } }, true, `${cur.name}: its painted mask cleared.`), 'The dabs painted taken off (its procedural mask stays)', 'objMatLayerClear'),
+    btn(ctx.brush.kind === 'layer' ? '🖌 Painting: drag on the object' : T?.paint ?? '🖌 Paint', () => ((ctx.brush.kind = 'layer'), ctx.redraw()), T?.paintTip ?? 'The brush adds to its mask where you drag (Ctrl: erases)', 'objMatLayerPaint', ctx.brush.kind === 'layer' ? 'on' : ''),
+    btn(ctx.brush.kind === 'layerErase' ? '⌫ Erasing: drag on the object' : T?.erase ?? '⌫ Erase', () => ((ctx.brush.kind = 'layerErase'), ctx.redraw()), T?.eraseTip ?? 'The brush takes its mask away where you drag (Ctrl: paints)', 'objMatLayerErase', ctx.brush.kind === 'layerErase' ? 'on' : ''),
+    btn('Clear painted', () => set({ mask: { strokes: [] } }, true, `${cur.name}: its painted mask cleared.`), T?.clear ?? 'The dabs painted taken off (its procedural mask stays)', 'objMatLayerClear'),
   );
   to.append(pr);
   to.append(rangeRow('Brush radius (m)', { value: ctx.brush.radius, min: 0.005, max: 1, step: 0.005, id: 'objMatLayerRadius' }, (v) => (ctx.brush.radius = v)));
   to.append(rangeRow('Brush strength', { value: ctx.brush.strength, min: 0.05, max: 1, step: 0.05, id: 'objMatLayerStrength' }, (v) => (ctx.brush.strength = v)));
-  to.append(mk('p', 'hint', `${M.strokes?.length ?? 0} dabs painted. The stack is baked into its maps (base colour, normal, roughness + metalness) in its uv: drawn here and in the world, exported in the GLB and OBJ.`));
+  if (!T) to.append(mk('p', 'hint', `${M.strokes?.length ?? 0} dabs painted. The stack is baked into its maps (base colour, normal, roughness + metalness) in its uv: drawn here and in the world, exported in the GLB and OBJ.`));
 }

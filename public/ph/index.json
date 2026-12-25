@@ -1,0 +1,5 @@
+{
+ "note": "The copy of the Poly Haven files next to the page (render/assets.js localCopy reads this index first; FEAT-319): none here, so the page loads them from Poly Haven. scripts/mirror-assets.mjs <dir> writes the files and this index with what it copied into <dir>/ph/ (a hosted page that cannot reach Poly Haven).",
+ "models": [],
+ "textures": []
+}

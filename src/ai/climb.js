@@ -1,6 +1,8 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
 import { GRIPS, gripFor, flagOptions, footEdges, supportOf } from './climbTech.js';
+import { rigFile } from '../rig/rigFiles.js';
+import { tuningOf } from '../rig/rigTuning.js';
 
 /**
  * The climber on a rock face (docs/plans/history/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -360,6 +362,46 @@ export function footTech(contacts, com, F) {
 }
 
 /**
+ * What his joints let a stance ask of his limbs (FEAT-267), from the human rig file (the ragdoll's legs and arms: their
+ * lengths, the knee's and the elbow's hinge, operator/jointLimits.js the same; its tuning's joint.footCone, hookCone,
+ * kneeEase): a foot no nearer his hip than his knee bent to kneeEase short of its most (legMin, m: the hip to the ankle,
+ * as a share of the leg: × BODY.leg), a hand no nearer his shoulder than his elbow bent as far as it goes (armMin, ×
+ * BODY.arm); a foot within footCone (rad) of the line down his body from his hip (a high step: the knee up, the foot
+ * under it), a heel or toe hook within hookCone. Read once (none: the plan's worker is given it, climbJoints(set)).
+ */
+let JOINTS = null;
+const KNEE_ROOM = false;
+export function climbJoints(set = null) {
+  if (set) return (JOINTS = set);
+  if (JOINTS) return JOINTS;
+  const rig = Object.values(rigFile('human')?.rigs ?? {})[0];
+  const R = rig?.ragdoll;
+  if (!R?.limbs?.legL || !R.parts?.shinL?.joint) return null;
+  const T = tuningOf(rig, {}, { group: 'joint' });
+  const D = Math.PI / 180;
+  // (a limb's root to its end with the hinge bent as far as it goes less ease, as a share of its length)
+  const least = (L, J, ease) => {
+    const u = sub(L.knee, L.root), l = sub(L.end, L.knee);
+    const a = len(u), b = len(l);
+    const ax = J.axis;
+    const phi0 = Math.atan2(dot(cross(u, l), ax) / (len(ax) || 1), dot(u, l));
+    const bend = Math.min(Math.PI, phi0 + J.upper - ease);
+    return Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(bend))) / (a + b);
+  };
+  return (JOINTS = {
+    legMin: least(R.limbs.legL, R.parts.shinL.joint, (T.kneeEase ?? 10) * D),
+    armMin: least(R.limbs.armL, R.parts.foreArmL.joint, 0),
+    footCone: (T.footCone ?? 100) * D,
+    hookCone: (T.hookCone ?? 120) * D,
+    // (the thigh's share of the leg; how far the hip turns about the thigh (the wider of the ragdoll's and a person's:
+    // operator/jointLimits.js); a knee's thickness off the wall)
+    thigh: len(sub(R.limbs.legL.knee, R.limbs.legL.root)) / (len(sub(R.limbs.legL.knee, R.limbs.legL.root)) + len(sub(R.limbs.legL.end, R.limbs.legL.knee))),
+    hipTwist: Math.max(R.parts.thighL.joint.twist ?? 0, (T.hip?.[1] ?? 0) * D),
+    wallClear: T.wallClear ?? 0.07,
+  });
+}
+
+/**
  * Where his body goes for these contacts: the CoM across the face, up and out from it (the hips),
  * the one with the least work for the arms that is in equilibrium and keeps every limb in reach
  * (his torso: torsoDir). Two regimes on an overhang (overhang technique, above):
@@ -392,18 +434,35 @@ export function bodyPosition(contacts, F, opts = {}) {
   const offAt = F.off ?? (() => 0);
   const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t)) - offAt(com[0], com[1]);
   const onFace = (x, y, d) => add([x, y, faceZ(y)], mul(F.N, d + offAt(x, y)));
+  const JL = climbJoints();
+  // (how far a knee bent between hip and foot would be in the face, turned out as far as the hip lets it: m)
+  const kneeIn = (hip, foot, dl) => {
+    const a = JL.thigh * BD.leg, b = BD.leg - a;
+    const c = Math.max(-1, Math.min(1, (a * a + dl * dl - b * b) / (2 * a * (dl || 1))));
+    const r = a * Math.sqrt(1 - c * c);
+    const mid = outOf(hip) + (outOf(foot) - outOf(hip)) * (a * c / (dl || 1));
+    return JL.wallClear - (mid - r * Math.cos(JL.hipTwist));
+  };
   const reachOk = (com, up, tech) => {
     for (const k of contacts) {
       const side = sideX(k.limb);
       if (HANDS.has(k.limb)) {
         const sh = add(add(com, mul(up, BD.shoulderUp)), [side * BD.shoulderW, 0, 0]);
-        if (len(sub(k.p, sh)) > BD.arm + 0.04) return false;
+        const dh = len(sub(k.p, sh));
+        if (dh > BD.arm + 0.04 || (JL && dh < JL.armMin * BD.arm)) return false;
       } else {
         const hip = add(com, [side * BD.hipW, 0, 0]);
-        if (len(sub(k.p, hip)) > BD.leg + 0.04) return false;
+        const v = sub(k.p, hip), dl = len(v);
+        if (dl > BD.leg + 0.04) return false;
         // (his feet below his hips: a high step, no higher; a hook out to the side, up to above them)
         const hook = tech[k.limb] === 'heel' || tech[k.limb] === 'toeHook';
         if (!hook && k.p[1] > com[1] - BD.footBelow) return false;
+        // (and as his hip and knee let him: not so near that the knee would fold past its range, nor out past the hip's
+        // range from the line down his body, which leans with him: FEAT-267)
+        if (JL && (dl < JL.legMin * BD.leg || Math.acos(Math.max(-1, Math.min(1, -dot(v, up) / (dl || 1)))) > (hook ? JL.hookCone : JL.footCone))) return false;
+        // (and room for the knee: bent forward towards the face, turned out no further than the hip turns, it stays out
+        // of the face; else his hips must come out further, or the foot go elsewhere)
+        if (JL && KNEE_ROOM && !hook && kneeIn(hip, k.p, dl) > 0) return false;
       }
     }
     return true;
@@ -678,7 +737,12 @@ export const handAllows = (knows) => (h, limb) => !limb.startsWith('hand') || ![
 
 /** Holds to start on from where you stand (local p, your feet): hands up, feet low. */
 export function startHolds(H, p, allow = () => true) {
-  const pick = (q, foot, not) => holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'))[0];
+  // (a gym's route: the hands on its taped start holds where they are in reach, not a foot chip above them:
+  // models/climbRock.js gymRoutes `start`, FEAT-306)
+  const pick = (q, foot, not) => {
+    const near = holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'));
+    return (!foot && near.find((h) => h.start)) || near[0];
+  };
   const y = p[1];
   // (on the face: an overhang's face is further out the higher it is)
   const t = Math.tan(H.spec.lean);

@@ -4,6 +4,7 @@ import { makeCloth, makeMeshCloth, stepNet, part, seamCloth, clothHeld, frontOf,
 import { addBuiltNets } from '../src/sim/hangingCloth.js';
 import { bladeStroke } from '../src/sim/clothCut.js';
 import { Frigate } from '../src/vehicles/ship/frigateSim.js';
+import { SAIL_NET, sailNetTier, gridOf } from '../src/vehicles/ship/sails.js';
 
 /*
  * PLAN3 GD: a hole or a slit in a cloth of the one line solver (sim/lines.js) widens under its load,
@@ -119,15 +120,16 @@ test('a hole is where a tear starts; the clothes (a cloth of any mesh) tear on t
 });
 
 /** A frigate held still in a wind on her beam, all plain sail, her sails stepped near the eye. */
-function heldShip(speed) {
+function heldShip(speed, tier) {
   const s = new Frigate({ sails: 'set' });
   s.hold = { x: 0, z: 0, yaw: 0, period: 6 };
   s.braceAll(-0.5, 10);
-  const env = { wind: { speed, dir: windDirFor(90) }, near: true };
+  const env = { wind: { speed, dir: windDirFor(90) }, near: true, tier };
   for (let k = 0; k < 30 * 8; k++) s.step(1 / 30, env);
   return { s, env };
 }
-const NS = 8;
+// (the grid with no tier set: the rig file's sail.n; the tiers' own: the last test)
+const NS = sailNetTier().grid;
 const slitAcross = (net, j = 3) => {
   for (const i of [3, 4]) part(net, net.downStart + i + j * NS, 'cut');
 };
@@ -242,4 +244,48 @@ test('the cost: six torn sails in a gale', () => {
   const blown = Object.values(B.s.sails).filter((q) => q.blownOut).length;
   console.log(`cost in 22 m/s, ${nets} sails stepped: her step ${(ta / steps).toFixed(3)} ms whole, ${(tb / steps).toFixed(3)} ms with ${B.n} slit (${blown} blown out); the tear fronts alone ${((tf / steps) * 1000).toFixed(1)} µs a step for all ${nets} nets`);
   assert.ok(tf / steps < 0.15, 'the fronts a small share of her step');
+});
+
+// FEAT-100: the net by the quality tier (src/files/rules/sailNet.json)
+test('a sail\'s net is finer on the better tiers: its tier\'s grid, made again at a new tier while whole, kept torn; the same tier steps the same; a slit runs across the finer net and its front is part way across a cell', () => {
+  const T = SAIL_NET.tiers;
+  assert.equal(T.low.grid, NS, 'low: the net as it was');
+  assert.ok(T.lowest.grid <= T.low.grid && T.low.grid <= T.medium.grid && T.medium.grid <= T.high.grid && T.high.grid <= T.ultra.grid && T.ultra.grid > T.low.grid, 'finer up the tiers');
+  assert.equal(sailNetTier('no such tier').grid, NS, 'no tier: the rig file\'s');
+  const G = T.high.grid;
+  const { s, env } = heldShip(10, 'high');
+  for (const q of Object.values(s.sails)) if (q.net) assert.equal(q.net.cols, G, `the ${q.id}: ${G} × ${G}`);
+  // (a slit in one: kept at its grid when the tier drops; the whole ones made again at the low tier's)
+  const top = s.sails.mainTopsail;
+  part(top.net, top.net.downStart + (G >> 1) + 5 * G, 'cut');
+  for (let k = 0; k < 3; k++) s.step(1 / 30, { ...env, tier: 'low' });
+  assert.equal(top.net.cols, G, 'the torn one kept as it is');
+  assert.equal(s.sails.mainCourse.net.cols, T.low.grid, 'a whole one at the low tier\'s grid');
+  assert.equal(gridOf(s.sails.mainCourse), T.low.grid);
+  // the same tier, the same slit: the same steps
+  const slit = (net) => {
+    const g = net.cols, j = Math.round((3 / 7) * (g - 1));
+    for (const i of [(g >> 1) - 1, g >> 1]) part(net, net.downStart + i + j * g, 'cut');
+    return j;
+  };
+  const run = () => {
+    const H = heldShip(22, 'high');
+    const q = H.s.sails.mainTopsail;
+    const j = slit(q.net);
+    let t = 0, part0 = 0;
+    for (; t < 30 * 30 && !q.blownOut; t++) {
+      H.s.step(1 / 30, H.env);
+      const P = q.net._tearP;
+      if (P) for (let c = 0; c < q.net.structEnd; c++) if (P[c] > 0.05 && P[c] < 0.95 && !q.net.broken[c]) part0++;
+    }
+    return { q, j, t, part0 };
+  };
+  const a = run(), b = run();
+  assert.deepEqual(Array.from(a.q.net.x), Array.from(b.q.net.x), 'deterministic at its tier');
+  assert.equal(a.q.net.gone, b.q.net.gone);
+  assert.equal(a.q.net.cols, G);
+  assert.ok(a.q.blownOut, `torn across the ${G} × ${G} net in ${(a.t / 30).toFixed(1)} s (${a.q.net.gone} threads)`);
+  assert.ok(a.part0 > 0, 'its fronts part way across their cells on the way (drawn: render/hangingCloth.js drawFronts)');
+  for (const i of [0, G - 1]) assert.ok(!a.q.net.broken[a.q.net.downStart + i + a.j * G], `stopped at the bolt rope at its ${i ? 'lee' : 'weather'} leech`);
+  console.log(`the main topsail at ${G} × ${G} (high), slit 2 cells across in 22 m/s: across in ${(a.t / 30).toFixed(1)} s, ${a.q.net.gone} threads; ${a.part0} steps × fronts part way across a cell`);
 });

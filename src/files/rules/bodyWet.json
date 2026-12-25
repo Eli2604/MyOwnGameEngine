@@ -1,0 +1,116 @@
+{
+  "_": "Wet skin from sweat, rain or a shower (FEAT-379 stage 2, WP-BODYSCULPT2; src/sim/bodyWet.js, over the body weather's wet and sweat per region, sim/bodyWeather.js; the look src/render/bodySkin.js on both paths; docs/engine/people/body.md 'Body hair and wet skin'). hold: the wet a region holds before the water runs off it (0..1); runK: the share of the wet over the hold that runs on a second; flow: where each region's running water goes (a region of sim/bodyWeather.js BW_REGIONS, or a drip site: chin, elbowL, elbowR, fingersL, fingersR; ground: off his feet, the belly's lost), shares summing to 1. sweat: bead the sweat over which it stands in beads on the skin, run over which it runs as the water does (the same flow; the brow's off the chin). drips: drops a second per (wet a second run off at a site), each site's most a second, and how fast the rate follows (s). shower: a shower's water from above (mm/h as the rain's: sim/bodyWeather.js BW.wetK), each region's catch its share facing up (REGION_GEO.up) × up plus side (the spray off him). test: faces.html's air for the wet test (sim/bodyWet.js bodyWetTest: no rain, standing; the heat's T, the effort's exertion) and the shower's rate when only on. look: the shader's numbers: base (wet skin darker × dark, its roughness, the sweat's sheen's roughness), bead (the sweat's and the rain's beads: cells a metre, from the sweat they start at, their size in a cell [least, most], roughness, height m), rainBead (the beads on rain-wet skin under the hold: × its wet), run (the rivulets: from the wet they start at and are full at, their noise across and along (per m: thin and long), the stripe's edges in the noise, darker ×, roughness, height m).",
+  "hold": 0.72,
+  "runK": 0.6,
+  "flow": {
+    "head": [
+      ["neck", 0.7],
+      ["chin", 0.3]
+    ],
+    "neck": [
+      ["chest", 0.5],
+      ["back", 0.4],
+      ["chin", 0.1]
+    ],
+    "chest": [
+      ["belly", 1]
+    ],
+    "belly": [
+      ["thighL", 0.45],
+      ["thighR", 0.45],
+      ["ground", 0.1]
+    ],
+    "back": [
+      ["seat", 1]
+    ],
+    "seat": [
+      ["thighL", 0.5],
+      ["thighR", 0.5]
+    ],
+    "upperArmL": [
+      ["foreArmL", 0.7],
+      ["elbowL", 0.3]
+    ],
+    "upperArmR": [
+      ["foreArmR", 0.7],
+      ["elbowR", 0.3]
+    ],
+    "foreArmL": [
+      ["handL", 0.55],
+      ["elbowL", 0.45]
+    ],
+    "foreArmR": [
+      ["handR", 0.55],
+      ["elbowR", 0.45]
+    ],
+    "handL": [
+      ["fingersL", 1]
+    ],
+    "handR": [
+      ["fingersR", 1]
+    ],
+    "thighL": [
+      ["shinL", 1]
+    ],
+    "thighR": [
+      ["shinR", 1]
+    ],
+    "shinL": [
+      ["footL", 1]
+    ],
+    "shinR": [
+      ["footR", 1]
+    ],
+    "footL": [
+      ["ground", 1]
+    ],
+    "footR": [
+      ["ground", 1]
+    ]
+  },
+  "sites": ["chin", "elbowL", "elbowR", "fingersL", "fingersR"],
+  "sweat": {
+    "bead": 0.3,
+    "run": 0.7
+  },
+  "drips": {
+    "per": 260,
+    "max": 9,
+    "tau": 0.6
+  },
+  "shower": {
+    "up": 1,
+    "side": 0.12
+  },
+  "test": {
+    "T": 21,
+    "RH": 0.55,
+    "hotT": 34,
+    "shower": 60
+  },
+  "look": {
+    "base": {
+      "dark": 0.85,
+      "rough": 0.2,
+      "sweatRough": 0.22
+    },
+    "bead": {
+      "freq": 330,
+      "from": 0.3,
+      "size": [0.16, 0.42],
+      "rough": 0.04,
+      "height": 0.00012
+    },
+    "rainBead": 0.55,
+    "run": {
+      "from": 0.72,
+      "full": 0.95,
+      "across": 240,
+      "along": 9,
+      "edge": [0.8, 0.88],
+      "dark": 0.82,
+      "rough": 0.03,
+      "height": 0.00008
+    }
+  }
+}

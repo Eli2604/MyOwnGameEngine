@@ -158,6 +158,11 @@ export class CityProps {
         }
       }
     }
+    // the park's benches (src/world/life/life.js parkBenches: those resting in the park sit on them; FEAT-292)
+    for (const B of city.benches ?? []) {
+      put('benchWood', B.x, B.z, B.yaw);
+      put('benchIron', B.x, B.z, B.yaw);
+    }
     // the flat roofs' plant
     const [ox, , oz] = S.O ?? [0, 0, 0];
     for (const b of city.layout?.buildings ?? []) {
@@ -232,7 +237,9 @@ export class CityProps {
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
       // (y given: as it is (the windows); else on the ground there, yAt)
       list.forEach(([x, y, z, yaw], i) => mesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), one)));
-      mesh.castShadow = kind !== 'lens';
+      // (the lamps' glass casts none; nor the window frames and sills, 6 cm off the wall: ~10 000 of them in the Port
+      // city, 0.8 M triangles drawn again into the shadow map for a shadow the map cannot show; FEAT-319)
+      mesh.castShadow = !NO_SHADOW.has(kind);
       mesh.receiveShadow = true;
       mesh.name = `cityProps.${kind}`;
       mesh.computeBoundingSphere();
@@ -248,6 +255,9 @@ export class CityProps {
     this.built = null;
   }
 }
+
+/** The props that throw no shadow (build: mesh.castShadow). */
+export const NO_SHADOW = new Set(['lens', 'winFrame', 'winSill']);
 
 // ---- the window frames' shape (metres; the others are files: CITY_PROP_FILES)
 

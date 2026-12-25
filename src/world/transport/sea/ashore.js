@@ -1,6 +1,7 @@
 import { boardSeat, leaveSeat, seatWorld } from '../../../sim/boats.js';
 import { voiceOf } from '../../../audio/voice.js';
 import { sit, stand } from '../../../sim/acts.js';
+import { touchBar } from '../../../sim/handContacts.js';
 import { F_BURNING, F_SMOLDER } from '../../../sim/world.js';
 import { newConversation, addLine } from '../../../story/dialogue.js';
 
@@ -423,6 +424,8 @@ function doTask(sim, svc, V, c, dt, land) {
       e.moving = false;
       e.yaw = Math.atan2(b[3], b[4]);
       S.t = (S.t ?? 0) + dt;
+      // (his left forearm on the counter before him: his hand reaches it, sim/handContacts.js, AAA-23)
+      touchBar(w, e);
       // drinking and talking with the keeper (he answers)
       const talk = Math.floor(S.t / 6) % 2 === 1;
       e.anim = talk ? 'talk' : 'drinkBar';
@@ -673,8 +676,8 @@ function freeSeat(w, T, e) {
   return best;
 }
 
-/** Walk (or run) to p by the world's paths; → true there. */
-function goTo(sim, e, p, dt, run = false) {
+/** Walk (or run) to p by the world's paths; → true there. (Also a group's men at their home camp: sim/homeCamp.js.) */
+export function goTo(sim, e, p, dt, run = false) {
   const d = Math.hypot(p[0] - e.p[0], p[2] - e.p[2]);
   // (there; or near enough and held up a while: someone else stands on the spot)
   if (d < 0.45 || (d < 1.6 && (e.stuckT ?? 0) > 2.5)) {

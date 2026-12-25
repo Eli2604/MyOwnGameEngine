@@ -399,7 +399,7 @@ function stepLive(fig, it, dt, L) {
     const src = it.mesh.geometry, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
-    for (const k of ['aCl', 'aSeam', 'aWxR', 'aBind', 'uv']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
+    for (const k of ['aCl', 'aSeam', 'aStr', 'aWxR', 'aBind', 'uv']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index);
     const m = new THREE.Mesh(g, it.mat);
     m.name = 'garment:live';

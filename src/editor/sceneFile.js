@@ -39,6 +39,8 @@
  */
 import { renameObjectIds } from '../objects/libraryIds.js';
 import { playsFilm } from '../cinema/filmKinds.js';
+import { citiesSaved } from '../models/citySaved.js';
+import { liftPlaces } from '../models/composite.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -92,7 +94,14 @@ export function toSceneFile(scene, opts = {}) {
   if (s.zones) {
     delete s.world;
     delete s.objects;
+    // (a place lifted out of its object, models/composite.js liftPlaces: kept once, in its object; liftPlaces lifts it
+    // again on reading and drops such copies, so an older file holding both still reads the same. FEAT-220: a city's
+    // insides and their furniture were stored twice)
+    for (const [k, z] of Object.entries(s.zones)) if (z?.type === 'place') delete s.zones[k];
   }
+  // (a city placed in the editor: what the generator made for it as it opened kept in the file, read the next time;
+  // models/citySaved.js, FEAT-220)
+  citiesSaved(s);
   const f = { format: SCENE_FORMAT, version: SCENE_VERSION };
   if (opts.id) f.id = opts.id;
   f.name = s.name ?? 'Untitled scene';
@@ -158,6 +167,8 @@ export function readSceneFile(text) {
 export function applyAt(baseScene, at = {}, weathers = {}) {
   const sc = clone(baseScene);
   const zone = at.zone;
+  // (a place in an object, kept there by its file: lifted to be started in, FEAT-220)
+  if (zone && sc.zones && !sc.zones[zone]) liftPlaces(sc);
   if (zone && sc.zones?.[zone]) {
     sc.startZone = zone;
     const w = typeof at.weather === 'string' ? weathers[at.weather] : at.weather;

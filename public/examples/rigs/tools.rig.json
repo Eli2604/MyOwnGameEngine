@@ -1,0 +1,408 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The small tools an agent carries on his belt or in his hand (ai/agentKit.js TOOLS, read live: the Rig’s edit plays at once; FEAT-206 WP-MUN): per tool, as its tuning’s group, its name, kg, what it lets him do (use) and whether it has a long handle. A new tool is a group here (its kit model: operator/kitGear.js). A tool held in the hand by its grips (the pickaxe, the torch): its own rig here with the grip tuning a long shaft has (polearms.rig.json; operator/heldItems.js gripShafts).",
+  "rigs": {
+    "tools": {
+      "id": "tools",
+      "label": "Small tools (hammer, pickaxe, lantern …)",
+      "driver": "ai/agentKit.js",
+      "tuning": {
+        "hammer.label": {
+          "value": "Hammer"
+        },
+        "hammer.kg": {
+          "value": 0.9,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "hammer.use": {
+          "value": "build",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pickaxe.label": {
+          "value": "Pickaxe"
+        },
+        "pickaxe.kg": {
+          "value": 2.7,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "pickaxe.use": {
+          "value": "dig",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pickaxe.long": {
+          "value": true,
+          "note": "A long handle: carried slung on his back, not hung from the belt (operator/kitGear.js)"
+        },
+        "shovel.label": {
+          "value": "Shovel"
+        },
+        "shovel.kg": {
+          "value": 2.2,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "shovel.use": {
+          "value": "dig",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "shovel.long": {
+          "value": true,
+          "note": "A long handle: carried slung on his back, not hung from the belt (operator/kitGear.js)"
+        },
+        "crowbar.label": {
+          "value": "Crowbar (a pry bar)"
+        },
+        "crowbar.kg": {
+          "value": 1.8,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "crowbar.use": {
+          "value": "pry",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "lantern.label": {
+          "value": "Lantern (oil)"
+        },
+        "lantern.kg": {
+          "value": 1.2,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "lantern.use": {
+          "value": "light",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "torch.label": {
+          "value": "Torch (a burning brand)"
+        },
+        "torch.kg": {
+          "value": 0.6,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "torch.use": {
+          "value": "light",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "rope.label": {
+          "value": "Rope coil (30 m)"
+        },
+        "rope.kg": {
+          "value": 3.5,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "rope.use": {
+          "value": "rope",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "flask.label": {
+          "value": "Water flask (1 l)"
+        },
+        "flask.kg": {
+          "value": 1.05,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "flask.use": {
+          "value": "water",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pouch.label": {
+          "value": "Pouch"
+        },
+        "pouch.kg": {
+          "value": 0.3,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "pouch.use": {
+          "value": "carry",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "radio.label": {
+          "value": "Radio (handheld)"
+        },
+        "radio.kg": {
+          "value": 0.5,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "radio.use": {
+          "value": "radio",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        }
+      }
+    },
+    "pickaxe": {
+      "id": "pickaxe",
+      "label": "Pickaxe in the hand",
+      "object": "kit/tools/pickaxe",
+      "driver": "operator/heldItems.js",
+      "gear": "heldTool",
+      "grip": {"radius": 0.017, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the haft"},
+      "tuning": {
+        "grip.main": {
+          "value": -0.78,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length; −: down the handle from its top): near the haft's end, the head up beyond it (operator/heldItems.js gripShafts, FEAT-313)"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.35,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.08,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.2,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 0.95,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.22,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.3,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0.32,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 0.95,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
+        }
+      }
+    },
+    "torch": {
+      "id": "torch",
+      "label": "Torch in the hand",
+      "object": "kit/tools/torch",
+      "driver": "operator/heldItems.js",
+      "gear": "heldTool",
+      "grip": {"radius": 0.018, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the torch’s handle"},
+      "tuning": {
+        "grip.main": {
+          "value": -0.25,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length; −: down the handle from its top): the handle under its pitch head, the flame up (operator/heldItems.js gripShafts, FEAT-313)"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.06,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.24,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.1,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.15,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.24,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1.05,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.2,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.3,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
+        }
+      }
+    },
+    "crutch": {
+      "id": "crutch",
+      "label": "Crutch in the hand",
+      "object": "kit/tools/crutch",
+      "driver": "operator/kitGear.js",
+      "gear": "heldTool",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the crutch’s handle"}
+    }
+  }
+}

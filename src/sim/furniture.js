@@ -3,14 +3,14 @@ import { enableRigidBodies } from '../physics/simPhysics.js';
 import { MATERIALS, MAT, cpAt } from './materials.js';
 import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
-import { spotsOf } from '../models/furniturePieces.js';
+import { spotsOf } from '../files/furniturePieces.js';
 import { radiantSources } from './farRadiation.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
- * catalogue in models/furniturePieces.js: chairs, sofas, tables, lamps, bookshelves and their
+ * catalogue in files/furniturePieces.js: chairs, sofas, tables, lamps, bookshelves and their
  * books, vases, plants, a TV, beds, the kitchen's pots, plates and glasses) is a body of the
  * simulation's rigid-body world (physics/simPhysics.js: one world with the debris and the
  * vehicles), a compound of its parts' boxes (a round part an eight-sided hull: a vase rolls),
@@ -351,7 +351,7 @@ export function breakPiece(sim, P, why = 'impact') {
   w.noises?.push({ p: c, loud: 18, time: w.time, kind: 'glass' });
   // a pot's earth spills: a few voxels of soil where it lies
   if (P.def.parts.some((q) => q.material === 'soil')) spill(w, c, MAT.soil, 3);
-  // glassware with a liquid in it (a lab's: models/furniturePieces.js flask, beaker, reagent): it splashes
+  // glassware with a liquid in it (a lab's: files/furniturePieces.js flask, beaker, reagent): it splashes
   // and leaves a stain of its colour on the floor under it (a decal, render/blood.js draws it)
   if (P.def.liquid) spillLiquid(sim, c, b.vel, P.def.liquid);
   removePiece(sim, P);

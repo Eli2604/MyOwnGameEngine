@@ -61,7 +61,7 @@ function onKey(e) {
   o.close();
 }
 
-export function openOverlay({ title = '', subtitle = '', mount, onClose = null, wide = false, dock = null, host = null, stack = false, section } = {}) {
+export function openOverlay({ title = '', subtitle = '', mount, onClose = null, wide = false, compact = false, dock = null, host = null, stack = false, section } = {}) {
   const scope = { module: ACTIVE.module, section: section !== undefined ? section : ACTIVE.sections[ACTIVE.module] ?? null };
   const same = (o) => o.scope.module === scope.module && o.scope.section === scope.section;
   // one at a time: the one shown here closed (or, stacked, covered: its "← Back" uncovers it)
@@ -76,7 +76,8 @@ export function openOverlay({ title = '', subtitle = '', mount, onClose = null, 
   const back = document.createElement('div');
   back.className = 'ov-back' + (dock === 'left' ? ' dock' : '') + (host ? ' in' : '');
   const panel = document.createElement('div');
-  panel.className = 'ov-panel' + (wide ? ' wide' : '') + (dock === 'left' ? ' dock' : '');
+  // (compact: a small dialog sized to what it holds, FEAT-256: the 📦 Objects' New and Import)
+  panel.className = 'ov-panel' + (wide ? ' wide' : '') + (compact ? ' compact' : '') + (dock === 'left' ? ' dock' : '');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', title);
   const head = document.createElement('div');
@@ -126,7 +127,7 @@ export function openOverlay({ title = '', subtitle = '', mount, onClose = null, 
     keyOn = true;
     window.addEventListener('keydown', onKey, true);
   }
-  movable(panel, head, boxKey(title));
+  movable(panel, head, boxKey(title), { size: !compact });
   mount?.(body, close);
   return me;
 }
@@ -161,8 +162,10 @@ function applyBox(panel, b) {
   S.maxHeight = b.h ? 'none' : '';
   S.maxWidth = b.w ? 'none' : '';
 }
-function movable(panel, head, key) {
-  let box = { x: 0, y: 0, ...(loadBoxes()[key] ?? {}) };
+function movable(panel, head, key, { size = true } = {}) {
+  // (a compact one keeps its place, not a size: it is sized to what it holds)
+  const kept = loadBoxes()[key] ?? {};
+  let box = { x: 0, y: 0, ...(size ? kept : { x: kept.x ?? 0, y: kept.y ?? 0 }) };
   applyBox(panel, box);
   head.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target?.closest?.('button, input, select, a, textarea')) return;
@@ -217,6 +220,8 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-back { position: fixed; inset: 0; z-index: 60; background: rgba(6, 8, 10, 0.5); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
 .ov-panel { width: min(980px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); display: flex; flex-direction: column; background: rgb(22, 24, 28); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #e8e8e8; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
 .ov-panel.wide { width: min(1240px, calc(100vw - 32px)); }
+.ov-panel.compact { width: min(440px, calc(100vw - 32px)); height: auto; max-height: calc(100vh - 32px); }
+.ov-panel.compact .ov-body { overflow: auto; }
 .ov-head { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); cursor: move; user-select: none; touch-action: none; }
 .ov-panel { resize: both; overflow: hidden; min-width: 280px; min-height: 160px; }
 .ov-head h2 { margin: 0; font-size: 18px; }

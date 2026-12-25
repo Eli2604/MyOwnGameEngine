@@ -5,7 +5,8 @@ meteors and the aurora, the cloud layer that grows and dies with the weather, an
 Snow, ice and hail are in [snow, ice and hail](snow-ice-and-hail.md); the weather panel itself in
 [the editor and tools](../editor/play.md#the-play-panel).
 
-History: [PLAN3 BW](../../plans/history/plan3-ba-bz.md#phase-bw--clouds-with-shading),
+History: [FEAT-345](../../plans/history/AAA-plan.md#4-the-roadmap) (the physical sky and the aerial perspective, AAA A13),
+[PLAN3 BW](../../plans/history/plan3-ba-bz.md#phase-bw--clouds-with-shading),
 [DE](../../plans/history/plan3-da-dn.md#phase-de--clouds-by-the-weather-the-wind-on-the-map-bamboo),
 [CI](../../plans/history/plan3-ca-cz.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check).
 
@@ -130,6 +131,74 @@ lowest: the catalogue is brightest first, a draw range), the Milky Way's noise o
 planets, one for the meteors, a draw per curtain; the catalogue decoded once, the matrix and the planets per
 moment, the twinkle, meteors and the aurora's motion per frame.
 
+## The physical sky
+
+FEAT-345, the AAA roadmap's step A13 ([the AAA plan](../../plans/history/AAA-plan.md#4-the-roadmap), §1.13). Files:
+`src/render/atmosphere.js` (the LUTs: pure maths, no three.js), `src/render/sky.js` (the dome draws them),
+`src/render/aerialPerspective.js` (the far land's air, below); numbers in `src/files/rules/sky.json`; test:
+`test/skyAerialTrim.test.js`.
+
+**Before it** the dome was a keyed gradient by the sun's elevation (`KEYS` in render/sky.js: zenith, horizon, the glow
+round the sun), the far land faded to one grey (the fog's colour, the horizon's) by the quality's haze (`preset.fog`, a
+FogExp2 at least 0.0011/m on high and ultra), the same grey towards the sun and away from it.
+
+**Now**, Hillaire's model (*A Scalable and Production Ready Sky and Atmosphere Rendering Technique*, EGSR 2020; written
+from the paper, his MIT sample UnrealEngineSkyAtmosphere a reference for the LUTs' mappings):
+
+- **The air**: Earth's (6360 km to 6460 km): Rayleigh (5.8, 13.6, 33.1 per 1000 km, 8 km scale height), Mie (4.0
+  scattering, 4.4 extinction, 1.2 km, g 0.8, × 1 + 4 × the weather's fog as haze), ozone (a tent at 25 km), the ground's
+  albedo 0.3. `atmosphere` in the rules.
+- **The LUTs**: the transmittance (64 × 16, Bruneton's mapping) and the multi-scattering (16 × 16: the light scattered
+  twice and more, Hillaire §5.5, 32 directions) baked when the haze changes (by 0.1: ~4 + ~24 ms, rare); the sky-view
+  (its size the tier's, Hillaire's non-linear mapping: the horizon the middle row, the azimuth from the sun) baked when
+  the sun has moved 0.5°, a tier's rows a frame (the old one drawn till the new one is whole; whole at once the first
+  time). Never each frame: at the clock's normal pace a bake every ~2 minutes of the day.
+- **Drawn into the dome**: by day the LUT's colour replaces the keyed gradient (`uSkyLutK.x`), its brightness matched to
+  the keyed sky's (the LUT's zenith and horizon as bright as the keys', `matchGain`; at most `peak` 3 × the keys'
+  brightest, so the low sun's glow does not blaze); the keyed twilight and night kept (the LUT's share fades from −2° to
+  −8°), less of it under cloud (× 1 − grey), none in an eclipse or below the horizon. The sun's disc, the Milky Way, the
+  clouds, the moon, the stars and the aurora are drawn over it as before. The environment map (PMREM of the dome) and so
+  the sky's light on everything follow.
+- **The same sun**: the LUT is baked for `state.sun.dir` (sim/sky.js), the one the dome's disc, the sunlight
+  (render/view.js `lightDir`) and the clouds (render/clouds.js `setCloudLight`, `updateClouds(…, skyR.sunDir)`) take.
+
+### The aerial perspective
+
+Every material that takes the scene's fog (the library's, the PBR sets, the voxels and the smooth surface, the trees,
+the figures, the ShaderMaterials built on three's fog chunks) fades with distance to **the sky's colour that way**, the
+blue lost first: one named addition to three's fog chunks (`installAerialPerspective`, kept apart from the irradiance
+probes' in the lights chunks), no patch of its own, no program key changed:
+
+- the vertex hands the fragment the eye's ray in the world (`vFogWorldDir`: its length the distance);
+- the fragment reads the sky's colour along it from a small table (`apSky`: 6 azimuths from the sun × 3 elevations, 0°,
+  8°, 30°: the dome's own colour there, worked out on the CPU each frame by `SkyRenderer.domeAt`), multiplies the
+  surface by the air's transmittance `exp(−apExt × d)` per channel (the atmosphere's extinction at the eye × `scale` 25:
+  the land 3 km off as blue as 75 km would be) and adds the sky's colour × (1 − it);
+- then the weather's fog as before over it, its colour turned to the sky's that way by `1 − 1.5 × fog` (a foggy day
+  stays grey).
+
+On the tiers with it (medium and up, an outdoor sky with a clock) it stands in for the quality's haze
+(render/view.js `hazeOf`: `preset.fog` not applied). With `apParams.x` 0 (low, lowest, indoors, underground, under the
+sea, in space, a ShaderMaterial that does not carry the uniforms) the fog chunk does exactly what three's did. On the
+WebGPU path the same sums from the same arrays are a node in the scene's fog slot (render/tslAerial.js, WP-WGPU4:
+[the WebGPU path](../rendering/renderer-core.md#the-webgpu-path)).
+
+### By tier
+
+`TIER_SECTIONS.skyLut` (render/quality.js, `tiers` in the rules); the costs are estimates (the bake on the CPU measured
+in node, the GPU's by the instructions):
+
+| tier | sky-view LUT | steps | rows a frame | aerial perspective | CPU: bake when the sun moves | GPU a frame |
+| --- | --- | --- | --- | --- | --- | --- |
+| ultra | 128 × 64 | 24 | 4 | on | ~40 ms over 16 frames (~2.5 ms each) | dome: one texture read; every fogged pixel ~25 ALU and 4 uniform reads (~0.2–0.4 ms at 1080p on an iGPU) |
+| high | 96 × 48 | 20 | 6 | on | ~18 ms over 8 frames (~2.3 ms) | as ultra |
+| medium | 64 × 32 | 16 | 16 | on | ~4 ms over 2 frames | as ultra |
+| low | 48 × 24 | 12 | 24 | off: no haze (as before) | ~2 ms in one frame | the dome's texture read only |
+| lowest | none: the keyed sky | | | off: the old fog | none | as before |
+
+The table of the aerial perspective: 18 directions a frame on the CPU (~0.02 ms); the textures 64 KB at most (half
+floats).
+
 ## Clouds
 
 Files: `src/sim/clouds.js`, `src/render/clouds.js`, `src/render/lightningFlash.js`. Try it:
@@ -214,6 +283,11 @@ Files: `src/render/nightLight.js`, `src/render/lightBeams.js`, `src/sim/lights.j
 
 ## Limits
 
+- The physical sky (FEAT-345): the WebGPU path has the LUT (WP-HEADGPU) and the aerial perspective (WP-WGPU4), not the
+  volume clouds yet; no aerial-perspective froxels (the table by direction stands in: no light
+  shafts, the shadowed air not darker); the LUTs on the CPU (a GPU bake would let the sky-view follow the sun every frame);
+  the clouds not in the aerial perspective; the multi-scattering bake (~24 ms) is a hitch when the weather's fog
+  changes; the eye's height fixed (200 m), not the camera's.
 - The night's beams: no soft edge where one meets a wall or the ground (a soft-particle depth test), no
   shadow inside it (a window's frame does not cut it); the weather zones' local fog not read; a signal
   flare's light still soldierFx's own.

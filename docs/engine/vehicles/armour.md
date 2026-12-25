@@ -91,7 +91,7 @@ is drawn.
 
 ### The rounds and their impacts
 
-- **Flight** (`sim/tankGun.js ROUNDS`): **HE** at 1050 m/s (10 MJ) and **APFSDS** at 1700 m/s (a
+- **Flight** (`sim/tankGun.js ROUNDS`: tank.rig.json's munitions, their lumped drag `drag.k`, [munitions](../editor/rig-files.md#munitions-what-it-fires-as-data)): **HE** at 1050 m/s (10 MJ) and **APFSDS** at 1700 m/s (a
   penetrator of 0.65 m steel equivalent), each under gravity and drag (dv/dt = −k|v|v), stepped in straight
   pieces of at most 30 m tested against the voxels (`ordnance.firstHit`, the tank's own voxels skipped).
   One that leaves the world is a `roundLost` event. The shot is a 140 dB report, a `cannon` event and a

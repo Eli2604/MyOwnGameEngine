@@ -9,6 +9,10 @@
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.4,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.7,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -221,6 +225,12 @@
       "object": "creatures/birds/crow",
       "driver": "sim/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.6,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.8,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
+        "look.glance":{"value":0.44,"min":0,"max":1,"step":0.01,"note":"FEAT-360: a bird looking round at rest turns its head this share of its look.yaw (0.44 × 1.6: 0.7 rad, as before)"},
+        "look.species":{"value":{"owl":{"yaw":2.36,"glance":0.6}},"note":"FEAT-360: a species' own look over the kind's (an owl turns its head about 135 degrees each way)"},
         "takeoffRate": {
           "value": 1.35,
           "unit": "×",
@@ -277,6 +287,10 @@
       "object": "creatures/animals/sheep",
       "driver": "render/beasts.js",
       "tuning": {
+        "look.yaw":{"value":1.2,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1.2,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.3,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -312,6 +326,14 @@
           },
           "unit": "of the stride",
           "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
+        },
+        "bareBelow": {
+          "value": 0.002,
+          "unit": "m",
+          "min": 0,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "A coat whose groom (its creature's library entry) is all shorter than this, or of no density, is a bare hide: drawn without fur shells at any distance (an elephant's; render/beasts.js coatIsBare, FEAT-322)"
         },
         "walkDuty": {
           "value": 0.62,
@@ -510,11 +532,41 @@
               0.5,
               -1.6,
               0.2
+            ],
+            "goat": [
+              1.8,
+              0.2,
+              -1.5,
+              0.15
             ]
           },
           "unit": "rad",
           "note": "How far down each lowers its neck to graze: [the neck, its upper half, the head, the chest pitched down] (the nose to the ground)"
-        }
+        },
+        "browse": {"value":[-0.2,-0.15,-0.45,-0.03],"unit":"rad","note":"WP-GOAT: how a browser (a goat) reaches up into a shrub or a low branch on its four feet: [the neck, its upper half, the head, the chest] turned from its stance (negative: up; sim/herds.js its act browse)"},
+        "browseUp": {"value":[0.75,0.1,-0.55,0],"unit":"rad","note":"WP-GOAT: the same up on its hind legs (its body pitched up already: the neck forward over its fore feet, the head up into the branch)"},
+        "browseRear":{"value":1.05,"unit":"rad","min":0,"max":1.5,"step":0.01,"note":"WP-GOAT: how far up on its hind legs a goat rears to browse (its body's pitch, rad): its fore feet off the ground, on the trunk or in the air"},
+        "browseLift":{"value":0.13,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body rises as it rears to browse (× its shoulder height; with browseBack its hind feet kept where they stood)"},
+        "browseBack":{"value":0.28,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body moves back as it rears to browse (× its shoulder height)"},
+        "browseFore": {"value":[-0.35,-0.3,1.3,0.4],"unit":"rad","note":"WP-GOAT: its fore legs as it rears to browse: [the shoulder, the elbow, the knee, the fetlock] (folded)"},
+        "browseHind": {"value":[0.95,0.45,-0.7],"unit":"rad","note":"WP-GOAT: its hind legs as it rears to browse: [the hip, the stifle, the hock] (under it, a little bent)"},
+        "ambleBob":{"value":0.012,"unit":"× shoulder","min":0,"max":0.1,"step":0.001,"note":"FEAT-215: how far the body dips twice a stride at an amble (an elephant's fast walk: smooth, never a bound)"},
+        "ambleNod":{"value":0.05,"unit":"rad","min":0,"max":0.5,"step":0.01,"note":"FEAT-215: how far the head nods twice a stride at an amble"},
+        "elephant.walkStride":{"value":0.85,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: an elephant's stride walking (its own: shorter for its height than a horse's; a placed 📦 Elephant moves so too)"},
+        "elephant.walkSwing":{"value":0.22,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far an elephant's legs swing walking (little: pillars)"},
+        "elephant.walkFold":{"value":0.35,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much an elephant's legs fold coming forward walking (little: its legs straight)"},
+        "elephant.walkDuty":{"value":0.68,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long an elephant's foot is down walking (long: three feet down most of the time)"},
+        "elephant.ambleStride":{"value":1.1,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: an elephant's stride at its amble (its fast walk; it never trots or gallops)"},
+        "elephant.ambleSwing":{"value":0.27,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far an elephant's legs swing at its amble"},
+        "elephant.ambleFold":{"value":0.45,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much an elephant's legs fold at its amble (still nearly straight)"},
+        "elephant.ambleDuty":{"value":0.55,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long an elephant's foot is down at its amble (over half: no moment in the air)"},
+        "boar.walkStride":{"value":0.8,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a boar's stride walking (short legs, short steps)"},
+        "boar.walkSwing":{"value":0.27,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a boar's legs swing walking"},
+        "boar.trotStride":{"value":1.1,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a boar's stride at a trot (its short quick trot: more steps a second than a sheep's at the same speed)"},
+        "boar.trotSwing":{"value":0.3,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a boar's legs swing at a trot"},
+        "boar.trotFold":{"value":0.85,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a boar's legs fold coming forward at a trot"},
+        "boar.trotDuty":{"value":0.42,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a boar's foot is down at a trot"},
+        "boar.moveHead":{"value":[0.3,0.12],"unit":"rad","note":"FEAT-215: a boar's head carried low on the move: [the neck, the head] pitched down (render/beasts.js poseBeast; not in a charge, which has its own)"}
       }
     },
     "dog": {
@@ -523,6 +575,10 @@
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
       "tuning": {
+        "look.yaw":{"value":1.3,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -570,6 +626,30 @@
           "max": 12,
           "step": 0.1,
           "note": "From this it gallops"
+        },
+        "speed.walk": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "note": "Its walk on the ground (sim/dogs.js GAITS: a pet padding round its yard, at heel; its legs a walk under the trot's speed, trotFrom)"
+        },
+        "speed.trot": {
+          "value": 3.6,
+          "unit": "m/s",
+          "min": 1.5,
+          "max": 6,
+          "step": 0.05,
+          "note": "Its trot (going to you, after a cat, to its corner, on a scent): between trotFrom and gallopFrom, its legs a trot"
+        },
+        "speed.gallop": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 4,
+          "max": 16,
+          "step": 0.1,
+          "note": "Its gallop (catching up with its handler, the hunt): over gallopFrom, its legs a gallop"
         },
         "strideWalk": {
           "value": 0.75,

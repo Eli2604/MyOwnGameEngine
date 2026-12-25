@@ -1,0 +1,81 @@
+{
+  "id": "anatomy/heads/male",
+  "name": "Head: a man (the default man's look)",
+  "tags": [
+    "head",
+    "face",
+    "anatomy",
+    "preset",
+    "male"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: heads",
+  "design": {
+    "from": "headPreset"
+  },
+  "rev": 0,
+  "about": "A head preset (FEAT-248, src/models/headPreset.js): the ICT head's identity modes for a man (the default man's look); a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.",
+  "headPreset": {
+    "v": 1,
+    "base": "anatomy/heads/ict-face",
+    "woman": false,
+    "about": "The default man: lean, a strong brow ridge, high cheekbones, deep-set eyes, a defined jaw and chin, a muscular neck (the ICT head's own look).",
+    "fit": 1,
+    "c": [
+      -0.6759,
+      -0.7811,
+      0.3668,
+      0.9244,
+      -1.7623,
+      0.6174,
+      -0.3307,
+      0.3259,
+      0.7369,
+      0.0001,
+      -0.1046,
+      -1.4844,
+      -1.0215,
+      0.2349,
+      0.2115,
+      -0.605,
+      0.7613,
+      0.6491,
+      0.139,
+      -1.6681,
+      0.0031,
+      -0.0553,
+      -2.4613,
+      1.0252,
+      -0.8649,
+      -0.0002,
+      0.9864,
+      -0.0766,
+      -0.0002,
+      0.5416,
+      -0.7871,
+      -0.6013
+    ]
+  }
+}

@@ -146,7 +146,9 @@ test('the waterWorks scene rebuilt on water paths: its wheels on its races, its 
   const S = JSON.parse(readFileSync(new URL('../public/examples/scenes/waterWorks/waterWorks.scene.json', import.meta.url), 'utf8')).scene;
   const T = S.objects.find((o) => o.type === 'terrain');
   const paths = decodeLayer(T.params.layer).rivers;
-  assert.deepEqual(paths.map((r) => [r.id, r.kind]), [['head-race', 'race'], ['tail-race', 'race']]);
+  // (and the overshot wheel's leat on its bank, FEAT-325; the pond's feed race on a bank of its own)
+  assert.deepEqual(paths.map((r) => [r.id, r.kind]), [['head-race', 'race'], ['tail-race', 'race'], ['wheel-leat', 'channel']]);
+  assert.deepEqual(decodeLayer(S.objects.filter((o) => o.type === 'terrain')[1].params.layer).rivers.map((r) => [r.id, r.kind]), [['pond-feed', 'race']]);
   const wheels = S.objects.filter((o) => o.type === 'waterWheel');
   assert.deepEqual(wheels.map((o) => [o.params.kind, o.onPath?.path]), [['undershot', 'head-race'], ['overshot', 'tail-race']], 'each wheel linked to its race');
   assert.ok(!JSON.stringify(S).includes('raceLength'), 'no race of its own left');
