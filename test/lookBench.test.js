@@ -25,7 +25,7 @@ test('the shot list: its tiers are the quality levels, its shots well formed', (
   const weatherKeys = new Set(Object.keys(json('public/examples/scenes/rescueTeam/rescueTeam.scene.json').scene.weather));
   for (const s of BENCH.shots) {
     assert.match(s.id, /^[a-z0-9-]+$/, s.id);
-    assert.ok(['teaser', 'rig', 'outdoor'].includes(s.group), `${s.id}: group`);
+    assert.ok(['teaser', 'rig', 'outdoor', 'indoor'].includes(s.group), `${s.id}: group`);
     assert.ok(s.tiers === 'all' || (Array.isArray(s.tiers) && s.tiers.every((t) => BENCH.tiers.includes(t))), `${s.id}: tiers`);
     assert.ok(Number.isFinite(s.fov) && s.fov >= 10 && s.fov <= 120, `${s.id}: fov`);
     if (s.kind === 'scene') {

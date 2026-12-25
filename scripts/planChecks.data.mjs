@@ -1981,4 +1981,9 @@ export const CHECKS = {
       steps: ['Let the pasture run a minute: the mounted knight rides past the horse herd near x 70, z 74.', 'The horses look up but graze on; they shy away only if he rides within a few metres of one. Any other man on foot still puts them off at their usual distance.'],
       answer: 'Do the horses let the rider pass without bolting?', state: 'waiting' },
   ],
+  'FEAT-371': [
+    { wp: 'WP-TONE', title: 'The tone curves on fire and skin: ACES, AgX, PBR Neutral', link: '/?scenario=feast&tone=aces&quality=high',
+      steps: ['Open the feast hall with ?tone=aces, then the same link with tone=agx and tone=neutral (each a reload); look at the fireplace and the faces of the people near it.', 'Under ACES the fire\'s bright orange goes towards yellow and the faces flatten; under AgX the fire keeps its orange into the bright parts, under PBR Neutral its colours stay as made with a soft roll-off. The hall\'s overall brightness is about the same under all three (the mid-grey is matched).', 'Graphics › Tone curve does the same without the link; the film looks\' Tone group (Play\'s Look) too.'],
+      answer: 'Which curve shows fire and skin best: keep ACES, or AgX or PBR Neutral as the default?', state: 'waiting' },
+  ],
 };

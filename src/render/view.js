@@ -17,6 +17,8 @@ import { SprayRenderer } from './spray.js';
 import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
+import { resolveTone } from './toneCurve.js';
+import { lookNamed } from '../cinema/filmLook.js';
 import { installSkinSSS } from './skinSSS.js';
 // (FEAT-346, AAA A12: the sun's near cascades, the contact shadows, the cards' shadow pools)
 import { NearCascades, CASCADES_INSTALLED } from './shadowCascades.js';
@@ -329,6 +331,13 @@ export class View {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
+    // the tone curve (render/toneCurve.js, FEAT-371): ACES above unless ?tone=, a film look or Graphics › Tone curve choose
+    // another (applyTone, each frame); the eye's exposure kept apart from the curve's mid-grey factor (setExposure)
+    this.exposure = 1;
+    this.toneUrl = qs;
+    this.toneSetting = null; // (main.js: the Graphics setting)
+    this.tone = null;
+    this.applyTone();
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.01, 1000);
@@ -1361,7 +1370,7 @@ export class View {
     // (the faces' level of detail: the camera in the scene's metres, the tier's distances, the lens)
     const cw = cam.matrixWorld.elements;
     setFaceView(cw[12], cw[13], cw[14], this.preset ?? presetOf(this.quality.level), fov);
-    EYE_VIEW.exposure = this.renderer.toneMappingExposure; // (the eyes' pupils by it too: operator/eyeAim.js, FEAT-348)
+    EYE_VIEW.exposure = this.exposure; // (the eyes' pupils by it too: operator/eyeAim.js, FEAT-348)
     lod.begin(this.cameraLocal(), projection(h, fov), (x, y, z, r) => F.intersectsSphere(S.set(S.center.set(x, y, z), r)));
   }
 
@@ -1505,6 +1514,37 @@ export class View {
    * eye's adaptation (the night dark, never so dark you cannot see); elsewhere (no clock,
    * underground) the scene's own fixed light. Cheap: called each frame while the clock runs.
    */
+  /** The eye's exposure (1 by day, wider by night): the renderer's is it times the tone curve's mid-grey factor. */
+  setExposure(e) {
+    this.exposure = e;
+    this.renderer.toneMappingExposure = e * (this.tone?.exposure ?? 1);
+  }
+
+  /** The film look's tone curve, while one is drawn: a world camera looked through (its frame's), else Play's view option's. */
+  lookTone() {
+    if (this.cinema?.active) return this.cinema.frameSettings?.tone ?? null;
+    const L = this.playLook?.look && (this.playLookGate?.() ?? true) ? lookNamed(this.playLook.look) : null;
+    return L?.tone ?? null;
+  }
+
+  /**
+   * The tone curve in force (render/toneCurve.js resolveTone: ?tone=, the film look's, Graphics › Tone curve, the rules'
+   * default) put on the renderer: its toneMapping (WebGL: post.js's OutputPass and the materials drawn straight to the
+   * screen read it; WebGPU: render/nodePost.js's renderOutput, its chain built again by toneChanged) and its exposure
+   * times the curve's mid-grey factor. this.tone: { curve, from, exposure, three }.
+   */
+  applyTone() {
+    const T = resolveTone({ url: this.toneUrl, look: this.lookTone(), settings: this.toneSetting });
+    const changed = this.tone?.curve !== T.curve;
+    this.tone = T;
+    if (changed) {
+      this.renderer.toneMapping = THREE[T.three];
+      this.post?.toneChanged?.();
+    }
+    this.renderer.toneMappingExposure = this.exposure * T.exposure;
+    return T;
+  }
+
   applySky(weather = this.weatherNow) {
     if (!weather) return;
     const grey = this.grey ?? 0;
@@ -1575,7 +1615,7 @@ export class View {
       }
       // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out);
       // the darker the night, the wider open, within bounds
-      this.renderer.toneMappingExposure = exposureAt(dayF, NL);
+      this.setExposure(exposureAt(dayF, NL));
     } else {
       this.skyR.group.visible = false;
       sky.copy(SKY_CLEAR).lerp(SKY_GREY, grey).lerp(SKY_FOG, weather.fog * 0.7).lerp(SKY_STORM, storm * 0.85);
@@ -1586,7 +1626,7 @@ export class View {
       this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * sunK;
       this.hemi.intensity = this.dark ? 0.32 : 0.9 + 0.3 * light;
       this.hemi.color.set(0xdfeeff);
-      this.renderer.toneMappingExposure = 1;
+      this.setExposure(1);
       this.placeSun(this.lightDir(weather));
     }
     this.dayF = dayF;
@@ -1597,7 +1637,7 @@ export class View {
     // the smoke and mist lit as a matt thing is in this light; the flames' own light against it (render/flames.js)
     const white = sceneWhite(this.sun.intensity, this.hemi.intensity);
     this.smoke.light = SMOKE_LIT * white;
-    this.flameK = flameAdapt(white, this.renderer.toneMappingExposure);
+    this.flameK = flameAdapt(white, this.exposure);
     this.smoke.glow = this.volume.adapt = this.flameK;
     setFlameGain(this.flameK); // (the hand-made flames by the same rule: torches, candles, the jester's, the fire bolt's core: render/flameLook.js)
     this.ocean.uniforms.uSky.value.copy(sky);
@@ -1726,7 +1766,7 @@ export class View {
     // shots' ×2.5 took a flash's capped light to white on the kraken's wet arms and the smoke round
     // them, spread by the lens's bloom into white blobs: render/lightningFlash.js flashExposure)
     const cineGain = this.cinema?.active ? this.cinema.frameSettings?.final?.gainExp ?? 1 : 1;
-    const F = flashLight(k, { exposure: flashExposure(this.renderer.toneMappingExposure, cineGain), sun: this.sun.intensity, hemi: this.hemi.intensity });
+    const F = flashLight(k, { exposure: flashExposure(this.exposure, cineGain), sun: this.sun.intensity, hemi: this.hemi.intensity });
     const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background, fog: this.scene.fog?.color.getHex() };
     const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
     // (its share of the light now: all of it by night, little at noon)
@@ -2231,6 +2271,7 @@ export class View {
     this.time += dt;
     // a world camera looked through, a movie playing (cinema/director.js): the camera put there
     if (this.cinema?.active) this.cinema.update(dt);
+    this.applyTone();
     this.natureFx.unshake(this.camera);
     if (this.controls.enabled) this.controls.update();
     // (the ground's tremble on the orbit camera: a quake, a blast near: render/natureFx.js)

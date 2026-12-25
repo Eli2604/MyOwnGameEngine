@@ -11,6 +11,7 @@
 import { LOOK_NAMES } from '../cinema/filmLook.js';
 import { normalizeVoice } from '../audio/voice.js';
 import { SWITCH_RULES } from '../render/gpuChoice.js';
+import { TONE_CURVES } from '../render/toneCurve.js';
 
 /** [id, label, default keys, default gamepad (button index or stick direction), group] */
 const A = [
@@ -72,6 +73,8 @@ export const WORLD_SURFACES = ['smooth', 'cubes'];
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 /** Motion matching and foot locking (operator/motionMatch.js, FEAT-340): the tier's (auto), on, off. */
 export const MOTION_MATCHING = ['auto', 'on', 'off'];
+/** The tone curve (render/toneCurve.js, FEAT-371): auto (the rules' default, ACES) or a curve by name. */
+export const TONES = ['auto', ...TONE_CURVES];
 /**
  * The renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto (WebGPU where the adapter passes gpuSwitch.json auto,
  * else WebGL2), WebGPU (WebGL2 where the browser has none) or WebGL2; taken at the next load, ?gpu= over it for one visit.
@@ -95,7 +98,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', tone: 'auto', renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
@@ -140,6 +143,7 @@ export function load(storage = globalThis.localStorage) {
       fov: clamp(g.fov, 50, 110, 72),
       viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
+      tone: TONES.includes(g.tone) ? g.tone : 'auto',
       renderer: RENDERERS.includes(g.renderer) ? g.renderer : D.graphics.renderer,
       look: LOOK_NAMES.includes(g.look) ? g.look : '',
       flare: !!g.flare,

@@ -30,8 +30,9 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `shore` | the beach from the sea: its sand meeting the causeway's rubble, the soil behind, the far land over it (`?scenario=seaSpray`; FEAT-335; the wind at 8 m/s) | 39, 12.2, 19 → 32, 9.8, 10.5; 50° | 16:30 |
 | `dunes` | dunes' opening view: the dry sand and the dunes where two dotted dark lines were seen (`?scenario=dunes`; AAA-13) | 9, 5.4, 53 → 30, 3.2, 38; 50° | 17:30 |
 | `snow-far` | skyValley's opening view: the far snow under a high clear sun, its border with the grass (`?scenario=skyValley`; AAA-16) | 80, 34, 150 → 80, 5.3, 60; 50° | 13:00 |
+| `feast-fire` (group `indoor`) | the feast hall's fireplace burning, the faces it lights (`?scenario=feast`, its scene file's own fireplace shot; FEAT-371) | 7.5, 2.2, 8.4 → 2.4, 1.2, 6.6; 45° | 20:30 |
 
-Each is shot at every tier (ultra, high, medium, low, lowest): 100 pictures a run (20 shots), 1280 × 720. A scene's camera and
+Each is shot at every tier (ultra, high, medium, low, lowest): 105 pictures a run (21 shots), 1280 × 720. A scene's camera and
 target are in its place's frame (as a scene file's `view`); a Rig close-up is framed from the figure's bones as the
 assistant's `showAgent` frames it (editor/assistantStudio.js frameShot), so it follows the body. A shot's `weather` is
 merged into the place's own (no rain or fog, a set wind and cloud), the sky's clock is fixed at its time, and the world
@@ -130,7 +131,7 @@ node scripts/lookBench.mjs --label before-A3
 node scripts/lookBench.mjs --label after-A3 --url http://localhost:5173 --gpu
 ```
 
-Options: `--only teaser-land,rig-face`, `--group teaser|rig|outdoor`, `--tiers high,low`, `--url` (a dev server
+Options: `--only teaser-land,rig-face`, `--group teaser|rig|outdoor|indoor`, `--tiers high,low`, `--url` (a dev server
 already running; else Vite is started on a free port), `--browser` (Edge or Chrome), `--gpu` (the machine's GPU; else
 software WebGL as the object pictures), `--out bench`, `--date`. `--dry` prints the links it would open and the files it
 would write, nothing opened; `--help`. The browser is started and closed as scripts/objectThumbs.mjs does (its
@@ -139,6 +140,21 @@ helpers). A shot that does not settle in `settle.timeoutSec` is skipped and list
 A run is `bench/<date>-<label>/<shot>-<tier>.png` with its `run.json` (the label, the date, the commit, each picture's
 camera and fov, the failures); `bench/index.json` lists the runs. The pictures are kept out of git (.gitignore: `bench/*`
 but its index).
+
+### The tone curves compared
+
+FEAT-371 ([the tone curve](lighting-and-frame.md#the-tone-curve)): `--tone aces,agx,neutral` (or `all`) makes one run
+per curve, `bench/<date>-<label>-<curve>/`, all shot in the one browser, each link with `&tone=<curve>`. Without
+`--only` or `--group` it shoots the rules' `toneSet` (lookBench.json): `feast-fire` (fire), `rig-face` (skin),
+`teaser-land` (the dusk sky), `pasture` and `snow-far`; without `--tiers` its tiers (high). Each picture's run.json entry
+says the curve the view drew with (`view.tone`), each run's its `tone`. Compare two curves as two runs:
+
+```
+node scripts/lookBench.mjs --label tone --tone all --gpu
+```
+
+then `/tools/lookBench.html?a=<date>-tone-aces&b=<date>-tone-agx` (and `-neutral`). `feast-fire`'s camera is the
+scene file's own fireplace shot, not yet seen in a browser; the fire burns from the start (its wood pile `ignite`).
 
 ## Comparing two runs
 

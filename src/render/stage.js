@@ -11,6 +11,8 @@ import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
 import { openRenderer, gpuWanted } from './gpuPath.js';
 import { stageSetting } from './gpuChoice.js';
+import { resolveTone } from './toneCurve.js';
+import { load as loadSettings } from '../ui/settings.js';
 import { isWebGPU, makePMREM, rendererLabel, setWebGPUModule } from './gpuAdapter.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
@@ -50,7 +52,7 @@ import './lightLoops.js'; // (three's chunks as the view has them: the point lig
  * blueprint view (drawn plain). S.gpu: { path, want, from, reason, auto, surface, label }.
  */
 export const STUDIO = {
-  // the world's (render/view.js): ACES filmic, its exposure by day
+  // the world's (render/view.js): ACES filmic (or the tone curve chosen: setTone), its exposure by day
   exposure: 1.0,
   // the sky the environment map is made from: the sun this high (°), clear
   sunEl: 40,
@@ -93,6 +95,7 @@ class EditorStage {
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = STUDIO.exposure;
+    this.setTone();
     r.shadowMap.enabled = true;
     // (the world's: PCF, softened by the light's radius)
     r.shadowMap.type = THREE.PCFShadowMap;
@@ -126,6 +129,27 @@ class EditorStage {
     this.env = null;
     this.queue = [];
     this.pumping = false;
+  }
+
+  /**
+   * The world's tone curve on the stage too (render/toneCurve.js, FEAT-371): the page's ?tone= (the look bench's rig
+   * close-ups), else Graphics › Tone curve (ui/settings.js, this browser's), else the rules' default; the exposure times
+   * the curve's mid-grey factor. settings: the setting to use instead of the saved one.
+   */
+  setTone(settings) {
+    const r = this.renderer;
+    let saved = settings;
+    if (saved === undefined) {
+      try {
+        saved = loadSettings().graphics.tone;
+      } catch {
+        saved = null;
+      }
+    }
+    const T = (this.tone = resolveTone({ url: typeof location !== 'undefined' ? location.search : null, settings: saved }));
+    r.toneMapping = THREE[T.three];
+    r.toneMappingExposure = STUDIO.exposure * T.exposure;
+    return T;
   }
 
   /** The studio's environment map: the world's sky dome (render/sky.js) at STUDIO.sunEl, clear, over a dark ground, prefiltered (as render/view.js initEnvironment). */

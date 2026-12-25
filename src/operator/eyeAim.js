@@ -19,7 +19,7 @@ import { LIVE } from '../render/quality.js';
 import { pupilScaleOf } from '../sim/faceSculpt.js';
 
 const L = EYE_RULES.light;
-/** The view's exposure (render/view.js: renderer.toneMappingExposure each frame; 1 elsewhere). */
+/** The view's exposure (render/view.js: its eye's exposure each frame, the tone curve's mid-grey factor left out; 1 elsewhere). */
 export const EYE_VIEW = { exposure: 1 };
 
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
