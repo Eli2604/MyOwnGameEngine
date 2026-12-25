@@ -4,6 +4,7 @@
  * groups' examples, files/exampleItems.js). In node (tests, scripts) from the disk; in the page fetched next to it.
  *
  *   readPublicJson('examples/rigs/index.json')   → its JSON (throws with the reason)
+ *   readPublicBytes(path)                        → its bytes (Uint8Array; throws with the reason)
  *   servedBase(href)                             where the page is served from, for a module worker's address
  *
  * Pure: no three.js, no DOM.
@@ -27,4 +28,15 @@ export async function readPublicJson(path) {
   const r = await fetch(new URL(path, pageBase()));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
+}
+
+/** A file of public/ (its path there) read as bytes (a Uint8Array): from the disk in node, else fetched next to the page. */
+export async function readPublicBytes(path) {
+  if (isNode) {
+    const fs = process.getBuiltinModule('node:fs');
+    return new Uint8Array(fs.readFileSync(new URL(`../../public/${path}`, import.meta.url)));
+  }
+  const r = await fetch(new URL(path, pageBase()));
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
 }

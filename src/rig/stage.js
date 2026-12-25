@@ -45,7 +45,7 @@ import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
-import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
+import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
 import { DragonRig, dragonChains } from './dragon.js';
 import { DRAGON_ACTS } from './dragonStage.js';
@@ -321,10 +321,10 @@ body[data-mode="rig"] #editHint{display:none}
 const HTML = `
 <div class="stage" data-id="stage"></div>
 <div class="build" data-id="build" role="status" aria-live="polite">
-  <div class="l lab"><span>Sculpting torso &amp; kit</span><span data-id="pb-body">0%</span></div><div class="bar"><i data-id="bb-body"></i></div>
-  <div class="l lab"><span>Sculpting legs</span><span data-id="pb-legs">0%</span></div><div class="bar"><i data-id="bb-legs"></i></div>
-  <div class="l lab"><span>Sculpting head &amp; helmet</span><span data-id="pb-head">0%</span></div><div class="bar"><i data-id="bb-head"></i></div>
-  <div class="l lab"><span>Sculpting carbine &amp; hands</span><span data-id="pb-rifle">0%</span></div><div class="bar"><i data-id="bb-rifle"></i></div>
+  <div class="l lab"><span>His body</span><span data-id="pb-body">0%</span></div><div class="bar"><i data-id="bb-body"></i></div>
+  <div class="l lab"><span>Legs</span><span data-id="pb-legs">0%</span></div><div class="bar"><i data-id="bb-legs"></i></div>
+  <div class="l lab"><span>Head</span><span data-id="pb-head">0%</span></div><div class="bar"><i data-id="bb-head"></i></div>
+  <div class="l lab"><span>Hands</span><span data-id="pb-hands">0%</span></div><div class="bar"><i data-id="bb-hands"></i></div>
 </div>
 <div class="fps" data-id="fps" aria-label="Performance"><b data-id="fpsN" class="g">--</b> fps<div data-id="fpsD">-- ms</div><div data-id="fpsT">--</div><canvas data-id="fpsG" width="150" height="28"></canvas></div>
 <div class="toast" data-id="toast" role="status" aria-live="polite"></div>
@@ -5058,12 +5058,15 @@ export function mountRig(root, opts = {}) {
     el.textContent = v;
     $('bb-' + n).style.width = v;
   }
-  const BAR = { person: 'body', carrier: 'body', pack: 'body', legs: 'legs', face: 'head', helmet: 'head', hands: 'rifle', gun: 'rifle', mag: 'rifle' };
+  // (the body's parts only: the kit is added as it comes, once he shows (operator/rig.js loadOperatorBody, askKit))
+  const BAR = { person: 'body', legs: 'legs', face: 'head', hands: 'hands' };
   const prog = {};
   const LATER = [];
   let disposed = false, ready = false;
-  // the soldiers' sculpt only when a human or a squad is shown (a dog's, an animal's, a vehicle's stand-in, the dragon,
-  // a jet need none of it); kept in this browser after the first time (operator/sculptCache.js)
+  // the soldiers' body only when a human or a squad is shown (a dog's, an animal's, a vehicle's stand-in, the dragon,
+  // a jet need none of it); read from its baked files (files/figureSculpt.js: no sculpt, WP-RIGFAST, FEAT-372), his kit
+  // (armour, helmet, carbine) only as a man shows it (OperatorFigure.askKit); sculpted only where a part has no file of
+  // the sculpt's code now (kept in this browser then: operator/sculptCache.js)
   // (var: asked for by the panels being set up above, before this runs: then once it has)
   // eslint-disable-next-line no-var
   var readyOk = null, humansAsked = false, humansInit = false, humansEarly = false;
@@ -5073,14 +5076,15 @@ export function mountRig(root, opts = {}) {
     if (!humansInit) return void (humansEarly = true);
     if (humansAsked || disposed) return;
     humansAsked = true;
-    $('build').hidden = false;
+    // (the progress only if it takes a while: read from the files, the body is up at once)
+    setTimeout(() => !A && !disposed && ($('build').hidden = false), 300);
     loadHumans().then(() => readyOk());
   }
   humansInit = true;
   if (humansEarly) setTimeout(needHumans, 0);
   // (nothing asked for once the editor has said what to show: a human, as ever)
   setTimeout(() => !standInFor && (kind === 'human' || kind === 'squad') && needHumans(), 0);
-  const loadHumans = () => loadOperatorAssets({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), onProgress: (n, p) => {
+  const loadHumans = () => loadOperatorBody({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), kit: [], onProgress: (n, p) => {
     prog[n] = p;
     const groups = {};
     for (const [k, b] of Object.entries(BAR)) (groups[b] ??= []).push(prog[k] ?? 0);
@@ -5132,6 +5136,8 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
+    // (ready (a script's, a bench shot's) once the kit the men show is in too: each asks for his, the rest never read)
+    return Promise.all(soldiers.map((e) => e.fig.askKit?.())).then(() => !disposed && (kind === 'human' || kind === 'squad') && (statsEl.textContent = humanStats()));
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
   if (['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(qs.get('tab'))) clickTab(qs.get('tab'));

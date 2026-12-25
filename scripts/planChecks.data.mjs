@@ -2126,4 +2126,9 @@ export const CHECKS = {
       steps: ['Mid-afternoon, the sun on the water in front of the quay.', 'Look at the quay wall and the frigate\'s hull just above the water: a faint, moving flicker of light thrown up by the water, strongest at the waterline, gone a few metres up.', 'Below the waterline on the hull the net of light rides the swells.', 'Quality medium: the flicker above the water goes, the net under it stays; low: both go.', 'The same link with &gpu=webgpu: the same light.'],
       answer: 'Do the quay wall and the hull show a faint flicker from the water close above it, and the net under it?', state: 'waiting' },
   ],
+  'FEAT-372': [
+    { wp: 'WP-RIGFAST', title: 'The Rig opens at once', link: '/?mode=rig',
+      steps: ['Open the Rig (🦴) on the default soldier: he stands there within about a second, with no "Sculpting torso & kit / legs / head & helmet / carbine" bars (a box of Body, Legs, Head, Hands shows only if it takes longer than 0.3 s).', 'His helmet, armour and carbine are on him as before (they come a moment after his body if at all visibly).', 'Pick an agent without a helmet or a weapon (a civilian): he shows at once and nothing of the soldier\'s kit is drawn on him; give him armour or a rifle in Gear & loadout: it appears on him.', 'For comparison: `/?mode=rig&sculptLive=1` sculpts everything as before (several seconds of bars).'],
+      answer: 'Does the Rig show the man at once, with his kit as before?', state: 'waiting' },
+  ],
 };

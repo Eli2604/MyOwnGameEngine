@@ -111,6 +111,7 @@ import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { cachedParts, keepPart } from './sculptCache.js';
+import { loadBakedParts } from '../files/figureSculpt.js';
 import { loadWornGear } from './wornGear.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
@@ -4761,20 +4762,72 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
   if (distant && lod !== 'low' && lod !== 'far') {
     const p = loadOperatorAssets({ lod, onProgress, sync, distant: false });
     return (cache[lod] = p.then((A) => {
-      A.loReady = loadOperatorAssets({ lod: 'low', sync, distant: false }).then((lo) => (A.lo = lo));
+      A.loReady ??= loadOperatorAssets({ lod: 'low', sync, distant: false }).then((lo) => (A.lo = lo));
       return A;
     }));
   }
-  cache[lod] = Promise.all([sculptParts(PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync)]).then(([R, W]) => Object.assign(assemble({ ...R, ...W }), { lod }));
+  // (the body, then all his kit: the same assets loadOperatorBody shows the body of first)
+  cache[lod] = stagedAssets(lod, onProgress, sync).body.then((A) => A.loadKit());
   return cache[lod];
 }
 /**
- * His helmet and pack at a spacing: their 📦 library files' level (operator/wornGear.js: kit/headgear/military-helmet,
- * kit/tools/backpack; WP-D), as the sculpt's part data; what hangs on the pack its file's too (packExtras). Files that
- * can't be read: sculpted as before (WORN_SCULPT).
+ * The kit a man can be shown without (WP-RIGFAST, FEAT-372): a unit → the sculpt's parts it is (sculpt.js CHUNKS; the
+ * helmet his 📦 library file's). What loadOperatorBody leaves out till it is asked for.
  */
-function wornGearParts(lod, sync) {
-  return loadWornGear(lod, REST.chest.toArray()).then((G) => (G ? { helmet: G.helmet, pack: G.pack, packExtras: G.pack.extras, wornFrom: 'file' } : sculptParts(WORN_SCULPT, LOD[lod], { sync })));
+export const KIT_UNITS = { armour: ['carrier'], carbine: ['gun', 'mag'], helmet: ['helmet'] };
+/** The body's parts (sculpt.js CHUNKS): what every man shows (the gloved hands too: the bare ones are the sailor's set). */
+const BODY_PARTS = ['person', 'legs', 'face', 'hands'];
+const staged = {};
+/**
+ * The operator's assets with the body first (the Rig, FEAT-372: "is all of this required immediately when opening
+ * it?"): resolves once his body, legs, face, hands and pack are in (their baked files: files/figureSculpt.js), with
+ * the kit units (KIT_UNITS) wanted (kit: their names; [] none, the default all) asked for but not waited on. The rest
+ * are empty geometries until A.loadKit(units) (→ Promise of A) fills them in place: a figure built already shows them
+ * as they come. A.kitIn(unit): there. The same A loadOperatorAssets resolves to (once its kit is all in). Unless
+ * distant is false the 'low' set follows (A.loReady, A.lo), its kit as A's.
+ */
+export function loadOperatorBody({ lod = 'game', onProgress, sync = false, distant = !sync, kit = Object.keys(KIT_UNITS) } = {}) {
+  const S = stagedAssets(lod, onProgress, sync);
+  return S.body.then((A) => {
+    A.loadKit(kit);
+    if (distant && lod !== 'low' && lod !== 'far' && !A.loReady) {
+      A.loReady = loadOperatorBody({ lod: 'low', sync, distant: false, kit: [] }).then((lo) => {
+        A.lo = lo;
+        // (the far set's kit follows the near one's: what is asked for there, here too)
+        for (const u of Object.keys(KIT_UNITS)) if (S.units[u]) lo.loadKit([u]);
+        return lo;
+      });
+    }
+    return A;
+  });
+}
+function stagedAssets(lod, onProgress, sync) {
+  if (staged[lod]) return staged[lod];
+  const S = (staged[lod] = { lod, units: {}, A: null });
+  S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
+    const A = Object.assign(assemble({ ...R, ...W }), { lod });
+    /** His kit units (KIT_UNITS names; none: all) loaded and filled in. → Promise of A. */
+    A.loadKit = (units = Object.keys(KIT_UNITS)) =>
+      Promise.all([].concat(units).map((u) => {
+        if (!KIT_UNITS[u]) return null;
+        // (asked for here: the far set's too, once it is there)
+        if (!S.units[u]) A.lo?.loadKit?.([u]);
+        return (S.units[u] ??= { p: (u === 'helmet' ? wornGearParts(lod, sync, ['helmet']) : sculptParts(KIT_UNITS[u], LOD[lod], { onProgress, sync })).then((R) => (fillKit(A, R), (S.units[u].done = true))) }).p;
+      })).then(() => A);
+    A.kitIn = (u) => !!S.units[u]?.done;
+    return (S.A = A);
+  });
+  return S;
+}
+/**
+ * His helmet and pack at a spacing (which: those of them): their 📦 library files' level (operator/wornGear.js:
+ * kit/headgear/military-helmet, kit/tools/backpack; WP-D), as the sculpt's part data; what hangs on the pack its
+ * file's too (packExtras). Files that can't be read: sculpted as before (WORN_SCULPT).
+ */
+function wornGearParts(lod, sync, which = WORN_SCULPT) {
+  return loadWornGear(lod, REST.chest.toArray(), which).then((G) =>
+    G ? { ...G, ...(G.pack ? { packExtras: G.pack.extras } : {}), wornFrom: 'file' } : sculptParts(WORN_SCULPT.filter((n) => which.includes(n)), LOD[lod], { sync }),
+  );
 }
 
 /**
@@ -4785,12 +4838,12 @@ function wornGearParts(lod, sync) {
  * stand-ins for minutes.) Time the page itself stood still (a long compile) is not counted against it.
  */
 export const SCULPT_WATCH = { stallMs: 30000, firstMs: 60000, tries: 2 };
-const sculptState = { pending: new Map(), restarts: 0, onPage: 0, lost: [] };
+const sculptState = { pending: new Map(), restarts: 0, onPage: 0, fromFiles: 0, lost: [] };
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /**
  * What the sculpt is waiting on (main.js figuresStatus): each part still out (its name@spacing, seconds since
  * it was asked for and since its worker last spoke, how far it is, which try, where: a worker or the page),
- * the workers given up (and why), the parts sculpted on the page.
+ * the workers given up (and why), the parts sculpted on the page, the parts read from their baked files.
  */
 export function sculptStatus() {
   const t = nowMs();
@@ -4798,6 +4851,7 @@ export function sculptStatus() {
     pending: [...sculptState.pending].map(([k, s]) => ({ part: k, s: Math.round((t - s.t0) / 100) / 10, quiet: Math.round((t - s.last) / 100) / 10, p: Math.round(s.p * 100) / 100, tries: s.tries, where: s.where })),
     restarts: sculptState.restarts,
     onPage: sculptState.onPage,
+    fromFiles: sculptState.fromFiles,
     lost: sculptState.lost.slice(-6),
   };
 }
@@ -4805,9 +4859,11 @@ export function sculptStatus() {
 /**
  * Sculpt parts (sculpt.js CHUNKS: names) at their spacings (H[name]), in workers (up to four at
  * once) or, where there are none (Node, sync), on the main thread a part at a time. → { name: data }.
- * Watched (SCULPT_WATCH): it always comes back.
+ * Watched (SCULPT_WATCH): it always comes back. A part baked to a file of the sculpt's code now is read
+ * from it instead (files/figureSculpt.js, scripts/bakeFigureParts.mjs: the same data; WP-RIGFAST,
+ * FEAT-372), unless live; then the ones kept in this browser (sculptCache.js); only the rest sculpted.
  */
-export function sculptParts(names, H, { onProgress, sync = false } = {}) {
+export function sculptParts(names, H, { onProgress, sync = false, live = false } = {}) {
   return new Promise((resolve) => {
     const results = {};
     const key = (n) => n + '@' + H[n];
@@ -4903,14 +4959,36 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
       if (!todo.length) return;
       dealOut(todo);
     };
-    if (sync) return void start(names);
-    cachedParts(names.map(key)).then(
-      (got) => {
-        const todo = [];
-        names.forEach((n, i) => (got[i] ? done({ ...got[i], n }, true) : todo.push(n)));
-        start(todo);
+    // (the baked files first: read, not sculpted; then what this browser kept; the rest sculpted)
+    const fromCache = (names) => {
+      if (!names.length) return;
+      if (sync) return void start(names);
+      cachedParts(names.map(key)).then(
+        (got) => {
+          const todo = [];
+          names.forEach((n, i) => (got[i] ? done({ ...got[i], n }, true) : todo.push(n)));
+          start(todo);
+        },
+        () => start(names),
+      );
+    };
+    if (live) return void fromCache(names);
+    for (const n of names) P.get(key(n)).where = 'file';
+    loadBakedParts(names, H).then(
+      (F) => {
+        const rest = [];
+        for (const n of names) {
+          if (!F[n]) {
+            rest.push(n);
+            continue;
+          }
+          sculptState.fromFiles++;
+          delete F[n].meta;
+          done(Object.assign(F[n], { n }), true);
+        }
+        fromCache(rest);
       },
-      () => start(names),
+      () => fromCache(names),
     );
     function dealOut(names) {
     const pool = Math.max(1, Math.min(4, names.length, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
@@ -4978,22 +5056,25 @@ export function operatorStub() {
  * The soldier is untouched. Cached per lod. → Promise of assets OperatorFigure is built from.
  */
 /** Where setBare gets the bare head and body (the seaman's set at a sculpt level); tests put their own. */
-export const BARE = { load: (lod) => loadSailorAssets({ lod }) };
-export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
+// (setBare takes only his bare person from it: the kit is the operator's own set's, asked for as he shows it)
+export const BARE = { load: (lod) => loadSailorAssets({ lod, kit: [] }) };
+export function loadSailorAssets({ lod = 'game', sync = false, kit } = {}) {
   const key = 'sailor:' + lod;
-  if (cache[key]) return cache[key];
+  // (kit: the units asked for (KIT_UNITS) not waited on; left out: all, waited on, as before)
   // (his bare hands their own sculpt, FEAT-284 WP-HANDS2: each digit apart on its own bones, not the gloves recoloured)
-  const bare = (H) => sculptParts(['personBare', 'faceBare', 'handsBare'], { personBare: H.person, faceBare: H.face, handsBare: H.handsBare }, { sync });
-  // (sculpted alongside the operator's parts, not after them: they wait on nothing of his)
-  const bareNow = bare(LOD[lod]);
-  cache[key] = loadOperatorAssets({ lod, sync }).then((A) =>
-    bareNow.then((R) => {
-      const S = { ...A, person: bareSet(A, R), sailor: true };
-      if (A.loReady) S.loReady = A.loReady.then(() => bare(LOD.low)).then((r) => (S.lo = { ...A.lo, person: bareSet(A.lo, r) }));
-      return S;
-    }),
-  );
-  return cache[key];
+  if (!cache[key]) {
+    const bare = (H) => sculptParts(['personBare', 'faceBare', 'handsBare'], { personBare: H.person, faceBare: H.face, handsBare: H.handsBare }, { sync });
+    // (sculpted alongside the operator's parts, not after them: they wait on nothing of his)
+    const bareNow = bare(LOD[lod]);
+    cache[key] = loadOperatorBody({ lod, sync, kit: [] }).then((A) =>
+      bareNow.then((R) => {
+        const S = { ...A, person: bareSet(A, R), sailor: true };
+        if (A.loReady) S.loReady = A.loReady.then(() => bare(LOD.low)).then((r) => (S.lo = { ...A.lo, person: bareSet(A.lo, r) }));
+        return S;
+      }),
+    );
+  }
+  return kit ? cache[key].then((S) => (S.loadKit(kit), S)) : cache[key].then((S) => S.loadKit().then(() => S));
 }
 /**
  * The bare body for sculpting (the Rig's sculpt mode, operator/sculptLayers.js startSculpt): sculpt.js
@@ -5025,7 +5106,12 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     if (!sync) await nextFrame();
     const face = geometryOf(R.faceBare, null, 'face');
     if (!sync) await nextFrame();
-    return [body, null, face, geometryOf(R.handsBare, null, 'hands')];
+    // (his bare hands' digits capsule chains on their own bones, as the seaman's: figureDetail.js fineSkin keeps each
+    // segment rigid past its knuckle; without it the nails were blended onto the joint before, black: WP-RIGFAST found
+    // it once the body came from its file in time for the tests)
+    const hands = geometryOf(R.handsBare, null, 'hands');
+    hands.userData.digitsRigid = true;
+    return [body, null, face, hands];
   });
   return cache[key];
 }
@@ -5152,17 +5238,15 @@ export function beardGeometry(face) {
 
 function assemble(R) {
   toFigure(P.H, R.face);
-  toFigure(P.H, R.helmet);
-  toFigure(P.R, R.gun);
-  toFigure(P.R, R.mag);
   toFigure(P.R, R.hands);
+  // (the kit not in yet (loadOperatorBody): empty geometries, filled in place as it comes, fillKit)
   const A = {
     person: [geometryOf(R.person, null, 'body'), geometryOf(R.legs, null, 'legs'), geometryOf(R.face, null, 'face'), geometryOf(R.hands, null, 'hands')],
-    carrier: geometryOf(R.carrier, null, 'body'),
+    carrier: emptyGeometry('body'),
     pack: geometryOf(R.pack, REST.chest),
-    helmet: geometryOf(R.helmet, REST.head),
-    rifle: geometryOf(R.gun, REST.weapon),
-    mag: geometryOf(R.mag, MGRAB),
+    helmet: emptyGeometry(),
+    rifle: emptyGeometry(),
+    mag: emptyGeometry(),
   };
   // (the soldier's own face: what he is deployed as wears on it, his sunglasses, operator/kitGear.js wearDefaultFace)
   A.person[2].userData.soldierFace = true;
@@ -5224,17 +5308,48 @@ function assemble(R) {
   A.flashTex = flashTexture();
   Object.assign(A, secondaryAndTorch(A), weaponKit());
   A.clips = operatorClips();
-  A.tris = [...A.person, A.carrier, A.pack, A.helmet, A.rifle, A.mag].reduce((s, g) => s + g.index.count / 3, 0);
+  fillKit(A, R);
   return A;
+}
+/** An empty geometry with the part's attributes (skin: skinned as that part), for a kit part not in yet. */
+function emptyGeometry(skin = null) {
+  const e = new Float32Array(0);
+  return geometryOf({ pos: e, nrm: e, id: e, uv: e, ao: e, idx: new Uint16Array(0), lb: new Uint8Array(0) }, null, skin);
+}
+/** A geometry's attributes, index and data taken over by another (the kit filled in place: what shows it already shows it). */
+function fillGeometry(to, from) {
+  for (const k of Object.keys(to.attributes)) if (!from.attributes[k]) to.deleteAttribute(k);
+  for (const [k, a] of Object.entries(from.attributes)) to.setAttribute(k, a);
+  to.setIndex(from.index);
+  Object.assign(to.userData, from.userData);
+  to.boundingBox = null;
+  to.boundingSphere = from.boundingSphere;
+}
+/**
+ * The kit parts in R (the sculpt's data: carrier, helmet, gun, mag) into A's geometries, in place (WP-RIGFAST); the
+ * compact carbine follows the rifle. A.tris counted again.
+ */
+function fillKit(A, R) {
+  if (R.carrier) fillGeometry(A.carrier, geometryOf(R.carrier, null, 'body'));
+  if (R.helmet) (toFigure(P.H, R.helmet), fillGeometry(A.helmet, geometryOf(R.helmet, REST.head)));
+  if (R.gun) {
+    toFigure(P.R, R.gun);
+    fillGeometry(A.rifle, geometryOf(R.gun, REST.weapon));
+    if (A.secondary) fillGeometry(A.secondary, compactCarbine(A.rifle));
+  }
+  if (R.mag) (toFigure(P.R, R.mag), fillGeometry(A.mag, geometryOf(R.mag, MGRAB)));
+  A.tris = [...A.person, A.carrier, A.pack, A.helmet, A.rifle, A.mag].reduce((s, g) => s + g.index.count / 3, 0);
 }
 /** Rifle-local (x along the barrel) to weapon-bone space. */
 function rl2w(x, y, z) {
   return new THREE.Vector3(...[0, 1, 2].map((k) => P.R.x[k] * x + P.R.y[k] * y + P.R.z[k] * z));
 }
-function secondaryAndTorch(A) {
-  // the compact carbine: the rifle with its stock folded short and its barrel cut down; the
-  // grips stay where they are, so the hands fit it as they do the rifle
-  const g = A.rifle.clone();
+/**
+ * The compact carbine: the rifle with its stock folded short and its barrel cut down; the
+ * grips stay where they are, so the hands fit it as they do the rifle. → a new geometry.
+ */
+function compactCarbine(rifle) {
+  const g = rifle.clone();
   const pos = g.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
@@ -5247,6 +5362,11 @@ function secondaryAndTorch(A) {
   }
   pos.needsUpdate = true;
   g.computeBoundingSphere();
+  return g;
+}
+function secondaryAndTorch(A) {
+  const g = compactCarbine(A.rifle);
+  const v = new THREE.Vector3();
   // where it rides on the back (the weapon bone's slung pose, relative to the chest)
   const sl = solve(Object.assign(pose0(), { sling: 1 }));
   // the flame gun, along the rifle's axis with its grips where the rifle's are
@@ -6023,7 +6143,11 @@ export class OperatorFigure {
     // each frame, just before the body is drawn: full meshes near the camera, the low ones further off
     // (takes effect from the next frame; the shadow pass does not call it)
     this.autoDetail = true;
-    person.children[0].onBeforeRender = (r, s, cam) => this.autoDetail && this.detailFor(cam);
+    // (and the kit he shows asked for, where his assets came body first: askKit)
+    person.children[0].onBeforeRender = (r, s, cam) => {
+      if (this.autoDetail) this.detailFor(cam);
+      if (this.A.loadKit && this.kitAll !== this.A) this.askKit();
+    };
     this.sling = new THREE.SkinnedMesh(A.sling, opMat);
     this.sling.frustumCulled = false;
     this.sling.castShadow = true;
@@ -7639,6 +7763,23 @@ export class OperatorFigure {
     const lod = this.A0?.lod ?? this.A.lod;
     if (!lod || !BARE.load) return;
     BARE.load(lod).then(put, (e) => console.warn('bare set', e));
+  }
+  /**
+   * The kit he shows asked for (WP-RIGFAST, FEAT-372): assets made body first (loadOperatorBody) hold only the kit
+   * asked for, the rest empty geometries till it comes (A.loadKit fills them in place). His armour, helmet and carbine
+   * as they show now (a man unarmed, bare-headed, without armour asks for none of them). Before each frame he is drawn;
+   * nothing once all is in. → Promise (what he shows, in).
+   */
+  askKit() {
+    const A = this.A;
+    if (!A?.loadKit) return Promise.resolve();
+    if (Object.keys(KIT_UNITS).every((u) => A.kitIn(u))) return ((this.kitAll = A), Promise.resolve());
+    const P = this.parts, want = [];
+    if (P.carrier?.visible) want.push('armour');
+    if (P.helmet?.visible) want.push('helmet');
+    if ((P.rifle?.visible && P.rifle.material !== HIDDEN) || P.mag?.visible || P.secondary?.visible) want.push('carbine');
+    const ask = want.filter((u) => !A.kitIn(u));
+    return ask.length ? A.loadKit(ask) : Promise.resolve();
   }
   setDetail(hi) {
     const lo = this.A.lo;
