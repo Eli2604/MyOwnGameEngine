@@ -1,6 +1,7 @@
 import RULES from '../files/rules/hairCards.json' with { type: 'json' };
 import { groomAt } from '../sim/groom.js';
 import { lcg } from '../sim/rng.js';
+import { guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
 import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge } from './hairStrands.js';
 
@@ -297,9 +298,11 @@ export function clumpCardArrays(src, G, style, o = {}) {
     const k = 0.25 + 0.75 * sstep(-0.02, 0.03, h[1]);
     return norm([h[0], h[1] * k, h[2] + 0.01]);
   };
-  // the ribbon along head-local points: across the lock (facing out), narrowing by wd(tt); twisted by angS × tw
-  const ribbon = (L, wd, tw, card, lay) => {
+  // the ribbon along head-local points: across the lock (facing out), narrowing by wd(tt); twisted by angS × tw; (FEAT-374)
+  // turned by its guide's cross-section (ord: its pass, every other one crossed for a round lock) and as wide as its guide's width
+  const ribbon = (L, wd, tw, card, lay, ord = -1) => {
     const v0 = W.v;
+    const X = ord >= 0 && L.section ? guideSection(L.section) : null, wK = ord >= 0 ? (L.wK ?? 1) * (X?.widthK ?? 1) : 1;
     for (let s = 0; s <= segs; s++) {
       const q = ptsH[s];
       const dd = norm(s < segs ? q.map((x, m) => ptsH[s + 1][m] - x) : q.map((x, m) => x - ptsH[s - 1][m]));
@@ -311,7 +314,9 @@ export function clumpCardArrays(src, G, style, o = {}) {
         const a = angS[s] * tw, ca = Math.cos(a), sa = Math.sin(a);
         sd = sd.map((x, m) => x * ca + fn[m] * sa);
       }
-      const tt = s / segs, w = wd(tt);
+      const tt = s / segs, w = wd(tt) * wK;
+      const ta = X ? sectionTurn(X, ord, tt) : 0;
+      if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
       const qF = fromHead(q), nF = fromHeadDir(fn), sF = fromHeadDir(sd).map((x) => x * w);
       const skin = skinOf(qF, src.bones ?? { head: 0, neck: 0, chest: 0 });
       for (let e = 0; e < 2; e++) W.vert(qF, nF, sF, [tt, e, card[0], card[1]], lay, skin, L.root, L.tip);
@@ -363,7 +368,7 @@ export function clumpCardArrays(src, G, style, o = {}) {
       }
       // the ribbon: across the lock (facing out from the head), narrowing to the tip by the clump; curly: twisting
       const id = rnd(), slot = slotOf(rnd(), curly), wj = (1 + (rnd() - 0.5) * 2 * CR.widthJitter) * (curly ? CU.widthK : 1);
-      ribbon(L, (tt) => (CR.width[0] + (CR.width[1] - CR.width[0]) * tt * (0.5 + 0.5 * C.clump)) * wj, curly ? CU.twist : 0, [id, len], [layer, slot, 0, 1]);
+      ribbon(L, (tt) => (CR.width[0] + (CR.width[1] - CR.width[0]) * tt * (0.5 + 0.5 * C.clump)) * wj, curly ? CU.twist : 0, [id, len], [layer, slot, 0, 1], c);
     }
     // (the levels without flyaways that draw this many cards a guide)
     for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1 && !(R.fly > 0)) byLevel[lv] = W.i;

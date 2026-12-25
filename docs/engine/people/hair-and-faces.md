@@ -440,6 +440,83 @@ edge and zone, `beardEdge`), `src/operator/hairBuild.js` (`beardZone`), `src/ope
 (a short beard painted far), `src/audio/voice.js`. **Tests:** test/hairCards.test.js (every style, the flow, the
 edge, the jaw and the smile, the levels, the wet cap), test/ictHair.test.js (on the figure), test/faceTest.test.js.
 
+### Hair strands edited by hand (FEAT-374)
+
+The user, 2026-12-25: "hair strands, allow to make strands longer, change the polyshape,.." and "hair strands and
+emotions via view as overlay so these can be tweaked". The styles that hang as strands (long, longWoman, bob, curly,
+ponytail) grow a few hundred **guide strands** (`hairStrands.js strandArrays`: the locks' guides, ~370 for long hair;
+the strands and the clump cards of `hairCards.js` are drawn round them). Those guides can now be picked and tweaked
+over the head, and the edits are kept with the groom.
+
+**What the user can do** (in the Rig's Groom tab, its 🧵 Strands block, and in faces.html, its 🧵 Strands button):
+- **See the guides as an overlay** on his head: a line for each guide, drawn over the hair, following the head as it
+  moves (the head bone's skinning, as the cards' scalp). Only the guides whose roots face the camera are drawn
+  (`overlay.frontOnly`). The picked guide is yellow, its clump orange, edited guides green. The picked guide's points
+  are shown as handles.
+- **Move** (✥): grab any point of a guide and drag it. It moves in the plane facing the camera. The points after it
+  move as much (`drag.tail`) and the points between the root and it move by their share of the way (^ `drag.head`).
+  The root stays where it is. This is how the polyline is changed.
+- **Lengthen** (↕): drag a guide out along its own line and it gets as much longer; drag it in and it gets shorter.
+  ＋ Longer and － Shorter change it by a fifth.
+- **Clumps**: the **Clump** radius (mm, `clump.radius`: 0 to 50, 12 by default) edits the guides whose roots are
+  within it together with the picked one. Each is weighted by its distance (1 at the middle, `edgeW` at the edge).
+- **Thickness** (× the cards' width, `width` 0.25 to 4) and **Cross-section** of the picked clump:
+  - **flat**: the cards along the head, as grown;
+  - **round**: every other card of the lock turned 90° across the first, so the lock reads round from every side
+    (`widthK` 0.7);
+  - **ribbon**: a wider band (`widthK` 1.4) twisting 1.5 turns from root to tip.
+  The lighting normal stays the outward one.
+- ↺ Reset (the picked clump), ↺ All, and ↶ / ↷ undo and redo.
+- **Saved with the groom**: in the Rig, in his looks' `groom.guides` (saved as each drag or button ends, like the
+  brushes). In faces.html, 💾 Save groom writes `groom.json` (his groom with the strands) and 📂 Load groom reads one
+  back. `faceLab.strands` exposes `{ tab, groom(), load(g), save() }`.
+
+**How it is kept** (`src/sim/hairGuideEdits.js`, numbers in `src/files/rules/hairGuideEdit.json`): `groom.guides` is a
+list of edits, each `{ at (its guide's root, head-local m), k (× length), w (× width), x (section), off ([[dx, dy, dz]]
+each point moved, head-local) }`. Numbers are rounded to 0.1 mm. The root's offset is always 0 and empty edits are
+dropped (`normalizeGuideEdits`, read by `sim/groom.js normalizeGroom`).
+- **Matching edits to guides**: an edit finds its guide again by its root (`matchGuideEdits`). The nearest pairs within
+  `match` (12 mm) are taken first, and each guide and each edit is used once. The same guides grown again find their
+  own edits exactly. Guides grown on the other head (ICT or sculpted) get the nearest edit.
+- **The guides' seed is the style base's alone**: `resolveGroom`'s `seedKey` (`groomKey` without the stored groom).
+  Brushing or editing the groom therefore grows the same guides again. Before this, a groom with brushed cells or
+  region fields reseeded its strands; for a groom stored with neither, the seed is the same as before.
+  - `shapeKey` (no edits) keys the shells and the ICT head's brow and beard caches, so an edit does not rebuild them.
+  - `key` (with the edits) keys the strands and the clump cards.
+- **Applying edits** (`applyGuideEdits`, in `strandArrays` right after the guides are grown, before any card): each
+  edited guide is lengthened (each step × k, its shape kept), its points are moved, and every point is kept off the
+  skull, face and body by the guides' own `collide`. Its width (`wK`) and section are set, and its points before the
+  edit are kept (`raw`, `rawLen`, `base`) for the overlay. The randoms are drawn as before, so a guide that is not
+  edited stays as it was (test: every other guide's points are identical).
+- **Both kinds of card follow**: the strands (`strandArrays`) and the clump cards (`clumpCardArrays`) read the edited
+  guide's points and length, × its width and its section's `widthK`, turned by `sectionTurn`. A tied style's clump
+  cards use every so-many guides (`maxGuides`), so an edit on a skipped guide shows only in the strands.
+
+**The overlay** (`src/operator/hairGuideOverlay.js`, `HairGuideOverlay`): it reads the guides from
+`HairRig.guideSet()` (as grown on the head he wears now, with the edits). Drawing is one `LineSegments` with vertex
+colours plus instanced octahedron handles a few pixels across. Both use unlit basic materials, so no new lit material.
+- **Picking**: the guide point nearest the pointer's ray, within `pick.angle` (or `minPx` pixels).
+- **Dragging**: the pointer's step on the camera-facing plane is taken back to the bind pose and turned into the head's
+  frame (`toHeadDir`). While dragging, only the overlay shows the edit; when the drag ends,
+  `HairRig.setGuides(edits)` (faces.html) or the Groom tab's live groom (the Rig) grows the hair again.
+- **Pointer routing**: in the Rig, a pick on a guide takes the pointer from the brush (`groomTab.down`). In faces.html
+  it takes it from the orbit (a capture-phase listener). The editor UI is `src/rig/strandEditTab.js` (`strandEditTab`,
+  `mountStrandPanel`).
+
+**Bench shots**: none change; nothing is edited unless the user does it. `faces.html?hair=long&dist=0.9&yaw=150` with
+🧵 Strands: the guides over the back of the head. Drag one down: its lock hangs lower; round or ribbon on a clump.
+
+**Left**: mirrored edits (a symmetry for the strands, as the brushes have); short hair has no guides to edit (its
+cards come from the brushes); the overlay draws every guide on the head bone (long hair hanging over a turned neck is
+drawn as if the neck were straight); the emotions' overlay (FEAT-375) is a package of its own.
+
+**Files:** `src/sim/hairGuideEdits.js`, `src/files/rules/hairGuideEdit.json`, `src/sim/groom.js`,
+`src/operator/hairStrands.js`, `src/operator/hairCards.js`, `src/operator/hairGroom.js` (`guideSet`, `setGuides`, the
+keys), `src/operator/hairGuideOverlay.js`, `src/rig/strandEditTab.js`, `src/rig/groomPanel.js`,
+`src/rig/sculptPanel.js`, `faces.html`. **Tests:** test/hairStrandEdit.test.js (the edits cleaned and matched, dragged
+and lengthened, every other guide as grown, the strands and the clump cards following, the overlay's pick, drag and
+undo, the Groom tab's strands).
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,

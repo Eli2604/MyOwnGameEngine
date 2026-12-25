@@ -2,6 +2,7 @@ import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { groomAt } from '../sim/groom.js';
 import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild.js';
 import { lcg } from '../sim/rng.js';
+import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 
 /**
  * Hair that hangs as hair (FEAT-289, WP-HAIR): long hair, a bob, curls, a tied tail as many fine cards (2–3 mm wide at the
@@ -169,7 +170,10 @@ export function combAt(S, h) {
  * The cards' arrays. src: { P, N (figure space), I (index), tri(a, b, c) → how much of the triangle is scalp (0..1), H (its
  * head-local positions; else toHead of P), skull (skullField), caps (bodyCapsules), bones { head, neck, chest } (the
  * skeleton's indices) }; G the groom (its scalp's length, density, colours and brushes); style a strandStyle's name.
- * o: { seed, count, guides (FEAT-342: → { guides, collide, style, tris, rnd }, the lock guides alone for operator/hairCards.js) }. → { attrs (position, normal, aSide, aCard, skinIndex, skinWeight, aRoot, aTip), index, userData:
+ * o: { seed, count, guides (FEAT-342: → { guides, collide, style, tris, rnd }, the lock guides alone for operator/hairCards.js) }.
+ * (FEAT-374) The groom's guides edited by hand (G.guides, sim/hairGuideEdits.js) on its guides as grown: lengthened, their
+ * points moved, their cards' width and cross-section; the cards follow them. The randoms are drawn as before the edits, so
+ * a guide not edited is as it was. → { attrs (position, normal, aSide, aCard, skinIndex, skinWeight, aRoot, aTip), index, userData:
  * { cards, perCard, strands } } or null.
  */
 export function strandArrays(src, G, style, o = {}) {
@@ -306,6 +310,8 @@ export function strandArrays(src, G, style, o = {}) {
     const pad = pad0 + (pad1 - pad0) * clamp(crown * 0.8 + rnd() * 0.3);
     guides.push({ r, len, pad, pts: walk(r, len, pad), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len });
   }
+  // (FEAT-374: the guides edited by hand, kept off the head and body as grown)
+  if (G.guides?.length) applyGuideEdits(guides, G.guides, collide);
   // (FEAT-342, AAA A7: the guides alone, for the clump cards of operator/hairCards.js: head-local paths, the style, how a point is kept off the head and body)
   if (o.guides) return { guides, collide, style: S, tris, rnd };
   const nv = full * perV;
@@ -318,6 +324,8 @@ export function strandArrays(src, G, style, o = {}) {
   let ii = 0;
   for (let k = 0; k < full; k++) {
     const L = guides[tie ? k : k % nLocks];
+    // (FEAT-374: its guide's cross-section, its place in the lock)
+    const X = L.section ? guideSection(L.section) : null, ord = tie ? 0 : Math.floor(k / nLocks), wK = (L.wK ?? 1) * (X?.widthK ?? 1);
     // (this card's place in its lock: round the guide's root on the scalp, drawn in to it towards the tip)
     const own = tie || k < nLocks;
     const spread = own ? [0, 0, 0] : [(rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.01, (rnd() - 0.5) * 0.012];
@@ -359,7 +367,10 @@ export function strandArrays(src, G, style, o = {}) {
       if (Math.hypot(...sd) < 1e-4) sd = cross(dd, [1, 0, 0]);
       sd = norm(sd);
       const fn = norm(cross(sd, dd));
-      const tt = s / segs, wdt = C.width[0] + (C.width[1] - C.width[0]) * tt;
+      const tt = s / segs, wdt = (C.width[0] + (C.width[1] - C.width[0]) * tt) * wK;
+      // (FEAT-374: the card turned about the lock's line by its cross-section: crossed cards a round lock, twisting a ribbon; its normal the outward one)
+      const ta = X ? sectionTurn(X, ord, tt) : 0;
+      if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
       const wH = sstep(SK.head[0], SK.head[1], q[1]), wC = sstep(SK.chest[0], SK.chest[1], q[1]), wN = Math.max(0, 1 - wH - wC);
       const W = [[B.head, wH], [B.neck, wN], [B.chest, wC]].filter((e) => e[1] > 1e-4).sort((x, y) => y[1] - x[1]);
       const ws = W.reduce((x, e) => x + e[1], 0) || 1;

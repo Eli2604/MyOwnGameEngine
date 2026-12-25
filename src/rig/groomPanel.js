@@ -4,6 +4,7 @@ import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGION
 import { setFurWind, FUR_WIND } from '../render/furShade.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { dryFur, WET_TEST } from '../sim/headWet.js';
+import { strandEditTab } from './strandEditTab.js';
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -16,14 +17,16 @@ import { dryFur, WET_TEST } from '../sim/headWet.js';
  *  - **Regions** (a man: scalp, brows, beard, body hair; a creature: its parts): length, density,
  *    clump, curl, lie, the colour at the root and at the tip, a pattern and its colour.
  *  - **Preview**: wet and snow (phase 5's values, on his head's mask or the creature's fur), wind.
+ *  - **🧵 Strands** (FEAT-374, a man's: env.fig given): his guide strands as an overlay on his head, picked and tweaked
+ *    (rig/strandEditTab.js): their points moved, lengthened, thickness and cross-section; kept in the groom's `guides`.
  * Every dab drawn at once (the creature's coat at each dab; a man's hair at most every 120 ms while
  * the stroke goes on, whole at its end); the groom saved as each stroke or slider ends (env.save).
  *
  * groomTab(env) → { draw(container), down(ray) → bool, move(ray), up(), undo(), redo(), close(),
  *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
  *   mirror(hit), ctx() (looks, { breed, size } or { species, coat }), stored() (the groom saved),
- *   save(groom), live(regions, doc), setBase(key, value), bases (the style base's choices),
- *   weather(wet, snow), scene, camera, models }.
+ *   save(groom), live(regions, doc, guides), setBase(key, value), bases (the style base's choices),
+ *   weather(wet, snow), scene, camera, models, fig (a man's figure: the 🧵 Strands block) }.
  */
 export function groomTab(env) {
   const kind = env.kind ?? 'human';
@@ -32,10 +35,12 @@ export function groomTab(env) {
   const h = st0?.h ?? env.h ?? (kind === 'human' ? HUMAN_CELL : 0.012);
   const doc = st0?.cells ? GroomDoc.decode(st0.cells, h) : new GroomDoc(h);
   let regions = JSON.parse(JSON.stringify(st0?.regions ?? {}));
+  // (FEAT-374: the guide strands edited by hand, rig/strandEditTab.js; kept with the groom)
+  let guides = st0?.guides ?? null;
   const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null, dries: true, drySpeed: WET_TEST.speed.start };
   // (FEAT-360: an animal's wet fur dries over time, sim/headWet.js dryFur; a man's head: the 😀 Face tab's face test)
   let dryT = null;
-  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h }, kind);
+  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined }, kind);
   // the brush's ring (turned to the camera) where it is on him
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 21;
@@ -55,7 +60,7 @@ export function groomTab(env) {
     const go = () => {
       liveRaf = 0;
       liveT = performance.now();
-      env.live?.(regions, doc);
+      env.live?.(regions, doc, guides);
       readOut();
     };
     if (now || kind !== 'human') return go();
@@ -72,6 +77,8 @@ export function groomTab(env) {
   };
   let stroke = null;
   const dab = (hit) => doc.dab(state.brush, hit, env.mirror);
+  // (FEAT-374: the strands' overlay, a man's; a pick on a guide is the strands', not a brush stroke)
+  const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true)) }) : null;
   const api = {
     doc,
     state,
@@ -80,7 +87,9 @@ export function groomTab(env) {
     },
     stored,
     /** The pointer down on him: a stroke begins (false: not on him). */
+    strands,
     down(R) {
+      if (strands?.on && strands.down(R)) return true;
       const hit = env.pick?.(R);
       showRing(hit);
       if (!hit) return false;
@@ -92,6 +101,7 @@ export function groomTab(env) {
       return true;
     },
     move(R) {
+      if (strands?.overlay?.drag) return strands.move(R);
       const hit = env.pick?.(R);
       showRing(hit);
       if (!stroke || !hit) return;
@@ -104,6 +114,7 @@ export function groomTab(env) {
       live();
     },
     up() {
+      if (strands?.up()) return true;
       if (!stroke) return false;
       stroke = null;
       const ch = doc.end();
@@ -157,6 +168,7 @@ export function groomTab(env) {
       clearTimeout(saveT);
       clearTimeout(liveRaf);
       if (stroke) api.up();
+      strands?.close();
       env.save?.(stored());
       env.scene?.remove(ring);
       ring.geometry.dispose();
@@ -269,6 +281,14 @@ export function groomTab(env) {
     col.addEventListener('input', () => (state.brush.colour = col.value));
     box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Falloff' }), fall), el('label', { className: 'sl ag' }, el('span', { textContent: 'Symmetry' }), sym), el('label', { className: 'sl ag' }, el('span', { textContent: 'Paint colour' }), col));
     box.append(el('div', { className: 'row' }, btn('↶ Undo', api.undo, 'Ctrl+Z', false, 'groomUndo'), btn('↷ Redo', api.redo, 'Ctrl+Y', false, 'groomRedo'), btn('⇄ Invert mask', () => (doc.invertMask(), draw()), 'What is held is free, what is free held'), btn('✕ Clear mask', () => (doc.clearMask(), draw()), 'No mask')));
+    // (FEAT-374) the strands: his guides as an overlay, picked and tweaked
+    if (strands) {
+      box.append(head('Strands (guides)'));
+      const sb = el('div');
+      sb.dataset.id = 'groomStrands';
+      strands.draw(sb);
+      box.append(sb);
+    }
     // the regions
     const G = resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {});
     box.append(head('Region'));

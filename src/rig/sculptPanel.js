@@ -762,7 +762,9 @@ export function openSculpt(env) {
     ctx: looksOf,
     stored: () => looksOf().groom ?? null,
     save: (g) => setLooks({ ...looksOf(), groom: g ?? undefined }),
-    live: (regions, doc) => fig.hair?.live(looksOf(), regions, doc),
+    live: (regions, doc, guides) => fig.hair?.live(looksOf(), regions, doc, guides),
+    // (FEAT-374: the 🧵 Strands block, his guides as an overlay on him)
+    fig,
     bases: humanBases(looksOf),
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
@@ -844,6 +846,8 @@ export function openSculpt(env) {
     paintCursor(null);
     ring.visible = false;
     groom.showRing(null);
+    // (FEAT-374: the strands' overlay hidden off the Groom tab)
+    if (t !== 'groom' && groom.strands?.on) groom.strands.setOn(false);
     draw();
   };
   showCloth();

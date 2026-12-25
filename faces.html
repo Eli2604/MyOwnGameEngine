@@ -85,6 +85,7 @@ import { dressedAs } from './src/ai/archetypes.js';
 import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
 import { loadTeethSet } from './src/models/teethSet.js';
+import { mountStrandPanel } from './src/rig/strandEditTab.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -452,6 +453,9 @@ scI.dataset.id = 'faceScar';
 scI.oninput = () => lab.scars(+scI.value < 0 ? null : [{ x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: +scI.value }]);
 scL.append(scI);
 bar.append(scL);
+// (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
+// &hair=long|bob|curly|ponytail|longWoman for a style with strands)
+lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';

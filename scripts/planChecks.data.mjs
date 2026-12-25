@@ -2196,6 +2196,14 @@ export const CHECKS = {
       steps: ['Two hours out at -8 °C, dry and windy: his lips paler, rougher, more and deeper cracks, dry flakes on them.', 'In the console: faceLab.cold(2, { indoor: true }): they heal, most of the chapping gone.', 'faceLab.lick(): for a minute they are glossy, then dry again.', 'In the Rig\'s 😀 Face tab, 🎬 Face test, 👄 Lips: 🥶 An hour in the cold twice, 🏠 An hour indoors; the mouth group\'s Lip balm keeps the weather off them.'],
       answer: 'Do his lips look chapped after the cold, heal indoors and shine for a moment when licked?', state: 'waiting' },
   ],
+  'FEAT-374': [
+    { wp: 'WP-HAIRSTRAND', title: 'The guide strands over his head, picked and dragged', link: '/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150',
+      steps: ['Press 🧵 Strands: blue lines over the back of his head, one a guide strand, following his head as he breathes; the ones on the far side left out.', 'Click a line: it turns yellow, its points white handles, the strands round it orange (Clump 12 mm). Drag a handle down and out: the lines follow the pointer, the tip with it; let go: his hair there grows again along them.', '↕ Lengthen, then drag a strand\'s tip out along it: that lock gets as much longer; ＋ Longer and － Shorter step it.'],
+      answer: 'Can you pick a strand on his head and move it or make it longer, the hair following?', state: 'waiting' },
+    { wp: 'WP-HAIRSTRAND', title: 'Thickness and cross-section, saved with the groom', link: '/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150',
+      steps: ['🧵 Strands, pick a strand, Clump 30 mm: Thickness × 2.5 makes that clump\'s locks wider; Cross-section Round crosses its cards (a round lock from the side), Ribbon a wide band twisting down.', '↶ and ↷ undo and redo; ↺ Reset puts the clump back.', '💾 Save groom writes groom.json; reload the page, 🧵 Strands, 📂 Load groom: the same edits back. In the Rig (sculpt mode, ✂ Groom tab, long hair), Strands (guides): the same tools; close and reopen the Rig: the edits are kept in his looks.'],
+      answer: 'Do the thickness and the cross-section change the locks as named, and do the edits come back after saving?', state: 'waiting' },
+  ],
   'FEAT-376': [
     { wp: 'WP-MOUTH', title: 'Crowded, gap-toothed and a missing front tooth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=crowded',
       steps: ['His front teeth turned and overlapping, the upper left canine high and out; none through the lips or the gums.', 'teethPreset=gapToothed: a gap between the two upper front teeth; teethPreset=missingFront: the upper right front tooth gone, a dark gap.', '&crooked=1&uneven=1 on the straight preset: every tooth a little turned and of a different length, the front ones most.', 'In the Rig\'s 😀 Face tab, 🦷 Teeth: the presets, then A tooth of his own: pick Upper 5, turn it and make it longer: only that tooth moves.'],
