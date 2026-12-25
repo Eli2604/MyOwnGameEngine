@@ -74,9 +74,16 @@ Math.random and the simulation's from one seeded generator, so the films play as
 Until main.js seeds it, the stream starts from `Math.random` (a node test that does not call `seed`
 gets a different stream each run). A draw that decides how a scene goes and is made in its
 simulation's step takes the simulation's own `sim.rand()` (seeded, kept with the simulation), with
-`simRandom()` only when there is no simulation: the frigates' jitter (vehicles/ship/frigateWorld.js)
-and a frigate's first lookout in a fight (ai/commanders/battle.js `stepBattle`, ENG-139: drawn from
-simRandom, the boarding in test/frigateTactics.test.js failed about one run in three).
+`simRandom()` only when there is no simulation: the frigates' jitter (vehicles/ship/frigateWorld.js).
+A number that only needs to differ thing by thing takes no stream at all: a frigate's first lookout
+in a fight (ai/commanders/battle.js `stepBattle`, `lookPhase(seed, index)`: `hash01` of her seed and
+her index in `world.frigates`). ENG-139: drawn from simRandom, the boarding in
+test/frigateTactics.test.js failed about one run in three; drawn from `sim.rand()`, the one draw moved
+everything the kraken drew after it (test/krakenForces.test.js's golden: drag → lurk, no submerge);
+from the ship's own seeded `rnd` both ships got the same phase. The phase decides how the first pass
+goes: over a 4 × 4 grid of the two ships' phases the seaBattle scene's first pass gave 2 to 14 hits in
+720 s (fewer than 4 when the British first looks at about 0.6 of a sweep and the Spaniard sooner: one pass, the
+ships draw apart past `battle.open` and take minutes to close again).
 
 Not yet on the simulation's stream: the player's own code in walk/ (a shot's spread, the jet's and
 the car's controls: it runs per frame, not per step) and the rig's stages (rig/).

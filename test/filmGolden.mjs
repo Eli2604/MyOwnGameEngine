@@ -19,6 +19,9 @@
 // men in its cab and out by their doors (arrival: out:b1–b4 marks), the fast ropes paid out first (the roof's marks
 // 2 s later), the film's men giving way to each other (creaks, the cast within a metre or so), the monitors guard on
 // his chair (heliCall), the breach's door in bits (carPark: two spills fewer), the lab's choking 0.4 s sooner.
+// The intro's kraken re-recorded 2026-12-25 (WP-SEEDFIX, ENG-139) after a frigate's first lookout took its phase from
+// her seed and her place (ai/commanders/battle.js lookPhase), drawing on no stream: the kraken's draws after it no
+// longer moved by one, its dragging under and the wreck beat 0.8 s earlier, the ships and the other marks the same.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
