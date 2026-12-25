@@ -165,7 +165,13 @@ offers a reload.
   (render/tslMaterials.js, the PBR sets with the stage's copies, filled from the world's renderer or its baker), the
   studio's environment prefiltered by three/webgpu's PMREM (gpuAdapter.js `makePMREM`, the look bench's HDRI too). Its
   views are drawn into the top of its canvas (WebGPU's viewport is from the top, WebGL's from the foot) and copied out
-  as on WebGL. Left: the skin's SSS pass (the node skin's wrapped light) and the blueprint view (drawn plain).
+  as on WebGL, in the same task as the frame (before WebGPU presents and clears its canvas; a view's `renderAsync`
+  draws as `render`). A view's renderer on WebGPU is `rendererFacade(renderer, overrides)` (WP-GPUSWITCH2), not
+  `Object.create(renderer)` as on WebGL2: three's WebGPURenderer keeps its state on `this`, so a method run on the view
+  (faces.html's `compileAsync`, a `setRenderTarget` for the camp's monitors) left the renderer's own state unset and
+  drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
+  it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
+  WebGPU pass). Left: the skin's SSS pass (the node skin's wrapped light) and the blueprint view (drawn plain).
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
