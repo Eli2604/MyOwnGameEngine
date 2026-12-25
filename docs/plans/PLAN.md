@@ -2578,6 +2578,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **169 · WP-CLIMB2 · climbers within their hips, on the mats** ([FEAT-267](#feat-267); P0 · S): the hip turned past its range in ~6 % of the climbing frames (worst 66°, mostly while a foot moves) brought within it; the fallen climber's ragdoll on the mats, not ~5 cm in them. **Started 2026-12-25.**
 - **170 · WP-SCENEBAR · fire, deploy and walk-in in the sub navigation** ([FEAT-380](#feat-380); P0 · S): the user's browser check: Fire at start, Deploy here and the 📍 walk-in start side by side in the scene editor's sub navigation, each dropped in the screen by a click. **Started 2026-12-25.**
 - **171 · WP-FIX9 · two faces.html pages that hang** ([ENG-139](#eng-139)): the lead's shots: faces.html with &emote=1 (WP-EMOTE) and with the hand parameters (&fingerLen, &nails, &polish: WP-HANDSCULPT) block the page's main thread (no screenshot, no script answer in 120 s). **Started 2026-12-25.**
+- **172 · WP-BENCHOBJ · objects on the Rig's bench, next** ([FEAT-316](#feat-316); P1 · M): a man's pick-up, carry and put-down of a crate played in the world; a gizmo to move the object on the stage; grip points edited on the object; a person's own pick-up clip keyed with it; the grab's moment read from his clip without playing it through. **Started 2026-12-25.**
 
 ## How a round runs
 
