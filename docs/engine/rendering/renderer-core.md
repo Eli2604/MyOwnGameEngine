@@ -217,6 +217,20 @@ offers a reload.
   That brought a shared group to nought while others still drew with it. Not caused by the failed pipelines (a failed
   one is only skipped at draw), so it would not have gone with them: render/gpuVertexBuffers.js `guardSharedBindings`
   (installed by `openRenderer`) lets `deleteForRender` uncount only what was counted.
+- *The bones a skinned draw* (WP-GPUSWITCH5): three's skinning sizes a draw's bone matrices' uniform buffer (and its
+  WGSL's `array<mat4x4f, n>`) by `skeleton.bones.length` when the draw's nodes are built, and writes the object's
+  `skeleton.boneMatrices` into it each frame. The count is in the render object's key, but three compares the key only
+  when the material's version moves. The close rung's digit bones (operator/figureDetail.js) put his hands' and feet's
+  meshes on a skeleton of 54 bones where they had been built (faces.html compiles before his first frame) on his 22: the
+  old build was kept, `Write range (size: 3456) does not fit in [Buffer UniformBuffer_N (vertex)] size (1408)` every
+  frame, those bones never written and the hands drawn black. render/gpuVertexBuffers.js `guardBoneCounts` (installed
+  by `openRenderer`) rebuilds a render object whose object's skeleton has another count than when it was made, as three
+  rebuilds one whose key changed (its version reset: three compares the keys, disposes it and makes a new one; the
+  builds are cached by key, so going back and forth between the rungs builds each once). The console's `AttributeNode:
+  Vertex attribute "aG" not found on geometry` with it: built in node, the only draws missing `aG` are the operator's
+  kit (rifle, magazine, carbine, pack, helmet, sling: the figure's material on geometries without `aG`, read as nought
+  as WebGL reads a missing attribute; hidden on the sailor), not the head, the hands or anything shown: every attribute
+  their materials read is on their geometries, through the packing guard as well (test/webgpuVertexBuffers.test.js).
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a

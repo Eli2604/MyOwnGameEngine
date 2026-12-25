@@ -27,6 +27,8 @@ import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
  *                                               sees its geometry's packed attributes; installed once (openRenderer)
  *   guardSharedBindings(renderer)             -> three's Bindings.deleteForRender only for a render object whose
  *                                               bindings were made (see there): the writeBuffer fault
+ *   guardBoneCounts(renderer)                 -> a skinned draw rebuilt when its object's skeleton has another count of
+ *                                               bones than it was built for (the close rung's digit bones; WP-GPUSWITCH5)
  */
 const PLANS = new WeakMap();
 
@@ -252,6 +254,43 @@ export function guardVertexBuffers(r, onSkip = null, rules = RULES) {
   }
   if (onSkip) g.listeners.push(onSkip);
   return g;
+}
+
+/**
+ * The bones a skinned draw was built for (WP-GPUSWITCH5): three's skinning node sizes the bone matrices' uniform buffer
+ * (and the WGSL's array<mat4x4f, n>) by skeleton.bones.length when the draw's nodes are built, then writes the object's
+ * skeleton.boneMatrices into it each frame. The count is in the render object's cache key, but three compares that key
+ * only when the material's version moves; a skeleton swapped on the object (operator/figureDetail.js: the close rung's
+ * digit bones, his hands' and feet's meshes put on a skeleton of 54 bones where they were built on his 22) kept the old
+ * build: "Write range (size: 3456) does not fit in [Buffer UniformBuffer_N (vertex)] size (1408)" every frame, the
+ * bones never written, the hands drawn black. Here a render object whose object's skeleton has another count than when
+ * it was made is rebuilt as three rebuilds on a changed key (its version reset: RenderObjects.get compares the keys,
+ * disposes it and makes a new one). → whether installed.
+ */
+export function guardBoneCounts(r) {
+  const objs = r?._objects;
+  if (!objs?.get) return false;
+  if (objs.__boneGuard) return true;
+  const made = new WeakMap();
+  const get = objs.get;
+  objs.get = function (...a) {
+    let ro = get.apply(this, a);
+    const n = ro?.object?.skeleton?.bones?.length;
+    if (n === undefined) return ro;
+    const was = made.get(ro);
+    if (was === undefined) made.set(ro, n);
+    else if (was !== n) {
+      // (three's own path for a changed key: the version moved, the keys compared, the stale one disposed)
+      ro.version = -1;
+      const again = get.apply(this, a);
+      if (again !== ro) ro = again;
+      else ro.dispose?.(), (ro = get.apply(this, a));
+      made.set(ro, n);
+    }
+    return ro;
+  };
+  objs.__boneGuard = true;
+  return true;
 }
 
 /**
