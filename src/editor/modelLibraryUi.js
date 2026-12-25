@@ -191,6 +191,8 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
         e.preventDefault();
         body.classList.remove('drop');
         const dropped = [...(e.dataTransfer?.files ?? [])];
+        // (FEAT-369: a file downloaded on Fab, CGTrader, Mixamo or Agora while that source is chosen: its local-only import)
+        if (online?.wantsFiles?.()) return void online.dropFiles(dropped);
         // (a pack zip, Kenney or Quaternius: its models listed in Online sources to pick from)
         const zip = dropped.find((f) => /\.zip$/i.test(f.name));
         if (zip && online) return void online.dropZip(zip);
@@ -224,7 +226,9 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
     const a = el('a', { href: URL.createObjectURL(blob), download: 'model-library.json' });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    say(`Exported ${json.entries.length} model${json.entries.length === 1 ? '' : 's'}.`);
+    // (FEAT-369: local-only models, their licences forbid redistribution, are left out of the file)
+    const local = st.mine.filter((e) => e.design?.localOnly).length;
+    say(`Exported ${json.entries.length} model${json.entries.length === 1 ? '' : 's'}${local ? ` (${local} local-only left out: their licences do not allow sharing)` : ''}.`);
   }
   async function importLibrary(file) {
     if (!file) return;
@@ -256,7 +260,9 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
         : null,
     );
     const sub = mine ? [`${(e.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m`, ...e.tags].filter(Boolean).join(' · ') : `project · ${e.tags.slice(1).join(', ')}`;
-    return el('div', { class: 'ml-card', title: e.about ?? e.name }, img, el('div', { class: 'ml-name' }, e.name), el('small', {}, sub), actions);
+    // (FEAT-369: a local-only import marked: its licence forbids redistribution, so it stays on this machine)
+    const local = e.design?.localOnly ? el('span', { class: 'ml-local', title: `Local-only: ${e.design.license ?? 'its licence'} does not allow redistribution. Kept in this browser (and local-assets/), left out of exports, the project and builds.` }, '🔒 local-only') : null;
+    return el('div', { class: `ml-card${local ? ' ml-islocal' : ''}`, title: e.about ?? e.name }, img, el('div', { class: 'ml-name' }, e.name), local, el('small', {}, sub), actions);
   }
 
   function draw() {
@@ -529,6 +535,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ml-style')) {
   st.id = 'ml-style';
   st.textContent = `
 .ml-body.drop { outline: 2px dashed #e8673a; outline-offset: -8px; }
+.ml-local { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #4a3d1e; color: #f5d98a; justify-self: start; }
 .ml-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .ml-search { flex: 1; min-width: 200px; background: #2a2d33; color: #eee; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 10px; font: inherit; }
 .ml-source { background: #2a2d33; color: #eee; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 7px 8px; font: inherit; }

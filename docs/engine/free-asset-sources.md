@@ -5,6 +5,10 @@ Where free models, textures and HDRIs come from, what their licences allow, and 
 📦 Model library) searches the sources with an API and imports a pick into the repo; the sources without an
 API are imported from the pack zip the user downloads. See [the model library](editor/model-library.md).
 
+Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [Mixamo](#mixamo) and
+[the Agora community](#the-agora-community). None of their files may be redistributed, so they come in
+**local-only** (below).
+
 ## The rules this follows
 
 - **CC0 only into the repo.** The repo has a public remote, so what is committed is redistributed, and there is
@@ -16,6 +20,21 @@ API are imported from the pack zip the user downloads. See [the model library](e
 - **Every import carries its licence.** A `LICENSE.txt` beside the object (or the folder's `LICENSE` and
   `manifest.json` for textures and HDRIs) and the source, URL, author, licence and date in its `entry.json`
   (`design`). `node scripts/credits.mjs` (run by the import) lists it in [assets/CREDITS.md](../../assets/CREDITS.md).
+- **Local-only (decision, the user 2026-12-25).** An asset whose licence does not allow redistribution (Fab's
+  Standard licence, CGTrader's Royalty Free, Mixamo, the Agora community; and CC-BY, which the repo cannot credit)
+  is imported **local-only**, and only from a source marked `localOnly` in the rules:
+  - kept in this browser's library and, with a dev server that writes, in the git-ignored folder
+    `local-assets/<source>-<id>/` (`object.glb`, a `LICENSE.txt` saying why it is local, `entry.json`);
+  - marked: `design.localOnly`, the tag `local-only`, a 🔒 badge on its card;
+  - left out of everything that publishes: the library's export file (`ModelStore.exportJson`), **Save to the
+    project** (`scripts/devObjects.mjs` `writeObject` refuses it; `objects/projectLibrary.js` too), the clips
+    written to the project (`ai/customAnims.js` `projectLibrary`), `assets/CREDITS.md`, the repo and the builds
+    (`local-assets/` is outside `public/`).
+  - `importMode(source, licence)` (`src/objects/sources/index.js`) decides: `repo` (the CC0 gate), `local`
+    (the rules' `localOnly.licences`) or `no` (`localOnly.refused`: Editorial, unknown).
+- **Never a login.** Where a download needs an account (Fab, CGTrader, Mixamo, Agora), the user signs in on the
+  site in their own browser and downloads the file; the pane only opens the page and takes the file. No token of
+  theirs is asked for or kept.
 - **Keys stay on this machine.** A key or token (Sketchfab, BlendKit, Blend Swap) is pasted by the user into the
   pane and kept in the browser's localStorage. It is sent only to that source's API host, through the local
   proxy, and never logged or committed. Nothing logs in anywhere; no personal details go to any site.
@@ -31,6 +50,10 @@ API are imported from the pack zip the user downloads. See [the model library](e
 | [Blend Swap](https://blendswap.com/) | per upload, declared by the uploader | CC0 only | API search + import | mostly .blend; some glTF/FBX | yes, for search too |
 | [Kenney](https://kenney.nl/assets) | CC0 | yes, all | pack zip dropped on the library | GLB/glTF, FBX, OBJ, DAE | — |
 | [Quaternius](https://quaternius.com/) | CC0 | yes, all | pack zip dropped on the library | FBX, OBJ, Blend, sometimes glTF | — |
+| [Fab](https://www.fab.com/) (Epic) | per listing: CC-BY or Fab Standard; no CC0 | **local-only** | search here (the site's own, undocumented) + open the listing + drop the file | GLB, FBX, OBJ, Blender, Unreal | none here (Epic account on the site) |
+| [CGTrader](https://www.cgtrader.com/free-3d-models) | per model: Royalty Free, Editorial, custom | **local-only** (Royalty Free); Editorial refused | open the site + drop the file | FBX, OBJ, GLB/glTF, Blend, Max… | none here (account on the site) |
+| [Mixamo](https://www.mixamo.com/) (Adobe) | free; royalty free in games; raw files not redistributable | **local-only** | open the site + drop the FBX (a model) or make a clip of it (Rig) | FBX (with or without skin), DAE | none here (Adobe account on the site) |
+| [Agora community](https://agora.community/) | personal, non-commercial; no redistribution | **local-only** | open the site + export from Blender + drop the FBX/GLB | Maya and Blender scenes | none here (account on the site) |
 | [FreePBR](https://freepbr.com/) | free non-commercial, no redistribution | **no** | link only | PBR sets | — |
 | [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) | CC BY 4.0 | **no** (not CC0) | by hand, outside the repo | OpenUSD | — |
 
@@ -152,6 +175,107 @@ API are imported from the pack zip the user downloads. See [the model library](e
 - **In the editor:** as Kenney: the pack zip dropped on the library, its models picked. FBX and OBJ are read by
   three's loaders and written as GLB.
 
+## Fab
+
+- **What it is:** Epic's marketplace (fab.com), which took in the Unreal Marketplace, Sketchfab's store, Quixel's
+  Megascans and ArtStation's. Free and paid listings: 3D models, materials, animations, Unreal content.
+- **Licences** ([Fab's licences and pricing](https://dev.epicgames.com/documentation/en-us/fab/licenses-and-pricing-in-fab),
+  [the EULA's summary](https://www.fab.com/eula)): two, "Creative Commons Attribution" (CC-BY, free) and
+  "Standard" (free or for sale, Personal and Professional tiers). **No CC0.** The Standard licence's summary allows
+  "Commercially distribute your Projects with the Fab assets incorporated into it" and sharing "directly, via a
+  private repository or in the Project with your collaborators", and forbids: "Resell or redistribute the asset for
+  free on a standalone basis or allow others to do the same". A public repo is not a private one, so a free
+  Standard listing may **not** go into this repo; a CC-BY one could only with credits the repo does not show.
+  Listings with the NoAI tag "must not be used for generative AI data collection".
+- **API:** **none public.** The site's own search, `https://www.fab.com/i/listings/search` (`q`, `is_free=1`,
+  `listing_types` 3d-model, material, animation…, `licenses=cc-by` (the only licence filter it accepts: `cc0`
+  and `standard` are refused), `count`, `cursor`), answers JSON without an account: `results[]` with `uid`,
+  `title`, `listingType`, `licenses[]` (`name` CC-BY, or Personal and Professional for the Standard licence;
+  `isCc`), `user.sellerName`, `thumbnails[0].images[]` (on media.fab.com), `assetFormats[]` (glb, fbx, obj,
+  blender, unreal-engine…), `tags`; `cursors.next`. It is undocumented (an open-source client,
+  [egs-api](https://docs.rs/egs-api/latest/egs_api/), wraps it) and may change. robots.txt allows `/`
+  (`Content-Signal: search=yes, ai-train=no`). No CORS header: through the proxy.
+- **Downloads:** need the user's Epic account (add to library on the listing, then download a format). Not
+  automated.
+- **Confirmed live (2026-12-25):** the search's shape above (recorded in
+  `test/fixtures/assetSources/fab-search.json`), `licenses=cc-by` filters (every result CC-BY), its pictures load
+  straight from media.fab.com.
+- **In the editor:** Fab is a source of the pane with a search (models, textures, animations; "all licences"
+  adds the Standard listings). A result's **↗ Open + import** opens the listing and fills the import form (its
+  title, seller, URL and licence). Download it on Fab, then drop the file (GLB, FBX, OBJ or a zip of them) on the
+  pane: it comes in **local-only**. `src/objects/sources/fab.js`.
+
+## CGTrader
+
+- **What it is:** a marketplace of 3D models, with a free section (cgtrader.com/free-3d-models).
+- **Licences** ([terms and conditions](https://www.cgtrader.com/terms-and-conditions)): a free product "shall be
+  licensed with the applicable license as chosen by the Seller"; mostly **Royalty Free** (§21A), some
+  **Editorial** (§22), sometimes custom.
+  - Royalty Free is "strictly limited to Incorporated Product": "Products may not be sold, given, or assigned to
+    another person or entity in the form it is downloaded from the Site"; in games it must be "contained inside a
+    proprietary format", and the buyer "must take all commercially reasonable measures to prevent the end user from
+    gaining access to the Product". So **local-only**.
+  - Editorial: only "for legitimate, editorial purposes" (news), and "may contain material that is not released
+    from its rights holders". **Refused.**
+  - "The Buyer may not use Products which are offered as a free download for machine learning."
+- **API:** [CGTrader for developers](https://www.cgtrader.com/developers): OAuth 2.0 for partners, by
+  application (a form), mainly for sellers' uploads ([its docs](https://api.cgtrader.com/docs/overview.html)).
+  Not open. The terms forbid "automated mass download (crawling)" of free products and to "mine, hack, spider, or
+  survey the Site". So no search here.
+- **In the editor:** **↗ Open CGTrader** opens the free models; sign in there, download (FBX, OBJ, GLB/glTF or a
+  zip), drop it on the pane with its licence (Royalty Free), author and URL: **local-only**.
+
+## Mixamo
+
+- **What it is:** Adobe's free auto-rigging (upload a humanoid mesh, mark its joints, get a skeleton and skin
+  weights) and a library of characters and mocap animations. "Free for anyone with an Adobe ID", no Creative Cloud
+  subscription needed ([Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html)).
+- **Licence** (the FAQ, quoted in [Adobe's community FAQ](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400)):
+  "available for free, with no licensing or royalty fees, for unlimited commercial or non commercial use", video
+  games included. Not allowed: "really the only thing you can't do is distribute the raw character and animation
+  files", nor "Blueprints, templates, or asset packages for video game engines which redistribute character or
+  animation raw files"; nor "training machine-learning models". So a game may ship them baked in, but this repo,
+  which is public, may not hold the files: **local-only**.
+- **API:** **none official** (Adobe: Mixamo is only the website). Scripts use its internal `/api/v1` with the
+  page's own login token (`localStorage.access_token`, header `X-Api-Key: mixamo2`), e.g.
+  [mixamo_anims_downloader](https://github.com/gnuton/mixamo_anims_downloader); they break when the site changes
+  and go against its terms. **Not used**: nothing here logs in or takes the user's Adobe token.
+- **Formats:** FBX (binary; "with skin" or "without skin", the motion only), DAE; 30 fps by default; the bones
+  `mixamorig:Hips`, `mixamorig:Spine`… (three's FBXLoader leaves them `mixamorigHips`).
+- **In the editor:**
+  - a character (or a mesh rigged there): **↗ Open Mixamo**, download the FBX with skin, drop it on the pane:
+    a local-only model;
+  - an animation: **Rig › + New clip › 🦴 From a BVH or FBX file** (or the animation editor's **+ New animation ›
+    A BVH or FBX file**). Its skeleton is told by its prefix, its bones mapped onto our rig by
+    `src/files/rules/skeletonMaps.json` (`mixamorig:Hips` → hips, `LeftArm` → upperArmL, `LeftUpLeg` → thighL…)
+    and retargeted as a BVH is ([the animation editor](editor/animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs)).
+    The clip is local-only: kept in this browser, never written into the project.
+
+## The Agora community
+
+- **What it is:** [agora.community](https://agora.community/), by Agora Communauté Inc. (Montréal; Agora Studio,
+  an animation studio, behind it): a **learning community for animators**, not a mocap library. Courses, a video
+  library, mentors, guilds, an "AnimChallenge", and a store of **free training rigs** (Omega, Alpha, Beta, Mizu,
+  Rex…) as **Maya and Blender scenes** (some Unreal), downloaded with an account (assets cost "digital tokens"; the
+  free ones none). No animation files, no BVH or FBX library was found.
+- **Licence** ([terms](https://agora.community/terms)): digital assets are licensed "solely for personal,
+  non-commercial purposes" (4.1), "remain the exclusive property of Agora" (4.2), and may not be resold,
+  sublicensed, distributed or transferred; "Most content is not available for commercial use" (5.1). Some rig
+  pages state their own terms (Alpha: "free for all students to learn with"; commercial use only "if explicitly
+  stated"). The terms forbid "automated means, such as bots and crawlers". So **local-only**, and for personal
+  use.
+- **API:** none.
+- **In the editor:** **↗ Open Agora**; sign in, download a rig, open it in Blender, export an FBX or GLB (the rig,
+  or an animation made with it); drop it on the pane (a model), or use it for a clip (Rig › + New clip › From a
+  BVH or FBX file, ticked **🔒 local-only**). Its bone names were not seen (no account used), so its joints are
+  found by name (`bvhNames.json`); add them to `skeletonMaps.json` `agora` once one is seen.
+- **Not confirmed:** whether every free rig needs an account; the rigs' bone names. If "Agora" meant something
+  else (another community), the candidates for free animations are: [Mixamo](#mixamo), the
+  [CMU motion capture database](http://mocap.cs.cmu.edu/) (free BVH conversions), Rokoko's
+  [Motion Library](https://www.rokoko.com/motion-library) (150 free moves), Perception Neuron's
+  [mocap market](https://neuronmocap.com/pages/mocap-market) and Movella's
+  [free Xsens animations](https://www.xsens.com/entertainment/free-xsens-motion-capture-animation-assets).
+
 ## FreePBR
 
 - **Licence:** the free sets may be used "As long as you don't use these commercially". Also: "don't
@@ -180,7 +304,7 @@ API are imported from the pack zip the user downloads. See [the model library](e
     only to the source's `keyHosts`.
   - It streams the answer and takes a key out of an upstream error before passing it on.
 - **The adapters** (`src/objects/sources/`): `polyhaven.js`, `ambientcg.js`, `sketchfab.js`, `blendkit.js`,
-  `blendswap.js`. Each has `search(get, { q, type, page }) → { items, more }`, items with
+  `blendswap.js`, `fab.js` (search only; `cursor` for its next page). Each has `search(get, { q, type, page }) → { items, more }`, items with
   `{ id, title, thumb, licence, author, url, formats }`, and `files(get, item)`, which says what to download.
   `index.js` holds the licence gate and the proxied `get`.
 - **Fetching and converting** (`fetchAsset.js`, `glbPack.js`, `zip.js`, `packs.js`, `texturePack.js`):
@@ -205,7 +329,12 @@ API are imported from the pack zip the user downloads. See [the model library](e
   so it can be placed straight away.
 - **Without a dev server that writes** (a static build): models go into the browser's library only; textures and
   HDRIs are not imported.
-- **Tests:** `test/assetSources.test.js` (fetch stubbed, no network; fixtures in `test/fixtures/assetSources/`).
+- **A local-only import** (`op: 'local'` on the same endpoint, `importLocal`): `importMode` again, then
+  `local-assets/<source>-<id>/` only. A file dropped while Fab, CGTrader, Mixamo or Agora is the pane's source goes
+  to that source's import form (a zip: each model in it).
+- **Tests:** `test/assetSources.test.js` (fetch stubbed, no network; fixtures in `test/fixtures/assetSources/`);
+  `test/assetSources3.test.js` (Fab's recorded search, the gate's new decisions, the local-only import and what
+  keeps it out); `test/mixamoRetarget.test.js` (the Mixamo bone map and retarget on a synthetic skeleton).
 
 ## See also
 

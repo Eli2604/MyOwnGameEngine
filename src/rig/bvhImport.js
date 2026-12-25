@@ -20,6 +20,11 @@ import { retarget, LM } from './videoMocap.js';
  *
  * The clip is in place (no travel) unless o.travel: then the hips' travel over the ground goes into its root keys
  * (figure space, scaled to our size; turned as the clip is turned to face ahead).
+ *
+ * A skeleton from another file (rig/skeletonMotion.js, FEAT-369: a Mixamo FBX) comes as the same { joints, frames,
+ * frameTime } with bvh.bind, its bind pose's row (its bones' rest turns: a BVH's is all zeros), and o.jointMap, its joints
+ * for our roles by its skeleton's map (src/files/rules/skeletonMaps.json) instead of by name. Points fixed to a joint
+ * (the ears, the toes' fallback) turn with it as it turns from its bind pose.
  */
 
 /** The text of a .bvh → { joints: [{ name, parent, offset, channels, at, end }], frames: [[…]], frameTime }. */
@@ -130,10 +135,10 @@ export function mapJoints(bvh, names = NAMES) {
  */
 export function retargetBVH(bvh, o = {}) {
   const { rest, restLocal = {}, travel = false, names = NAMES } = o;
-  const { map, missing } = mapJoints(bvh, names);
+  const { map, missing } = o.jointMap ? { map: o.jointMap, missing: [] } : mapJoints(bvh, names);
   if (missing.length) throw new Error(`BVH: no joint for ${missing.join(', ')} (src/files/rules/bvhNames.json names them)`);
   // its axes and size from its bind pose: up from the hips to the head, left from the right hip to the left
-  const B = poseBVH(bvh, null);
+  const B = poseBVH(bvh, bvh.bind ?? null);
   const up = B.P[map.head].clone().sub(B.P[map.hips]).normalize();
   const left = B.P[map.hipL].clone().sub(B.P[map.hipR]);
   left.addScaledVector(up, -left.dot(up)).normalize();
@@ -145,7 +150,7 @@ export function retargetBVH(bvh, o = {}) {
   /** A BVH point into ours (metres, our axes). */
   const ours = (p) => new THREE.Vector3(p.dot(left), p.dot(up), p.dot(fwd)).multiplyScalar(scale);
   /** A point fixed to joint j (ours: x his left, y up, z ahead, m), as the frame has the joint. */
-  const on = (F, j, x, y, z) => F.P[j].clone().add(left.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(fwd, z).multiplyScalar(1 / scale).applyQuaternion(F.Q[j]));
+  const on = (F, j, x, y, z) => F.P[j].clone().add(left.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(fwd, z).multiplyScalar(1 / scale).applyQuaternion(F.Q[j].clone().multiply(B.Q[j].clone().invert())));
   // (the hands' and feet's directions in the bind pose: a wrist's from its elbow; a toe from its ankle, the heel under the ankle at the toe's height)
   const toeOf = (F, s) => (map['toe' + s] !== undefined ? F.P[map['toe' + s]] : F.E[map['ankle' + s]] ?? on(F, map['ankle' + s], 0, -0.06, 0.15));
   const bindDir = {}, heelDrop = {};

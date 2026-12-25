@@ -60,6 +60,8 @@ export async function readIndex(root) {
  */
 export async function writeObject(root, { entry, files = [], compact = false }) {
   if (!entry || typeof entry !== 'object') throw new Error('entry: the object’s library entry');
+  // (FEAT-369: an asset imported local-only, its licence forbids redistributing it, never goes into the repo)
+  if (entry.design?.localOnly) throw new Error(`${entry.name ?? entry.id}: local-only (its licence does not allow redistribution, docs/engine/free-asset-sources.md): not saved to the project`);
   const id = safeId(entry.id);
   const dir = join(root, ...LIBRARY_DIR, ...id.split('/'));
   await mkdir(dir, { recursive: true });

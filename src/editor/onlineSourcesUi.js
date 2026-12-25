@@ -13,9 +13,17 @@
  * A material becomes a set of the material library's (assets/textures/imported/, or in place of a layer); an HDRI
  * goes to assets/hdri/. A key or token (Sketchfab, BlendKit, Blend Swap) is pasted by the user and kept in this
  * browser's localStorage only.
+ *
+ * Local-only (FEAT-369, WP-SOURCES3; the user's decision 2026-12-25): Fab (searched here), CGTrader, Mixamo and the Agora
+ * community have no download we may automate (an account on the site; no open API), and their licences forbid
+ * redistributing the files. Their place in the pane: the site opened, the file the user downloaded there dropped or
+ * picked (GLB/glTF, FBX, OBJ or a zip; FBX and OBJ made a GLB), its licence, author and URL asked for. What importMode
+ * lets in as 'local' goes into this browser's library marked local-only (design.localOnly, the tag) and, with a dev
+ * server that writes, into the git-ignored local-assets/<source>-<id>/ with its LICENSE.txt and entry.json; never into
+ * the repo, the library's export or a build. Nothing logs in anywhere for the user.
  */
 import { el } from '../ui/dom.js';
-import { RULES, sourceList, sourceGet, searchSource, licenceGate, ADAPTERS, slug } from '../objects/sources/index.js';
+import { RULES, sourceList, sourceGet, searchSource, licenceGate, importMode, licenceKey, ADAPTERS, slug } from '../objects/sources/index.js';
 import { fetchAsset } from '../objects/sources/fetchAsset.js';
 import { readZip } from '../objects/sources/zip.js';
 import { listPackModels, packModelFiles, packName } from '../objects/sources/packs.js';
@@ -23,7 +31,7 @@ import { packFromBlobs } from '../objects/sources/texturePack.js';
 import { isGlb } from '../objects/sources/glbPack.js';
 import { parseModel, placedModel } from '../models/meshTools.js';
 
-const TYPE_LABEL = { models: 'Models', textures: 'Textures', hdris: 'HDRIs' };
+const TYPE_LABEL = { models: 'Models', textures: 'Textures', hdris: 'HDRIs', animations: 'Animations' };
 const keyOf = (src) => {
   try {
     return localStorage.getItem(RULES.keyStorage + src) || null;
@@ -72,13 +80,14 @@ const slim = (it) => ({ id: it.id, title: it.title, author: it.author, url: it.u
  */
 export function mountOnlineSources(box, { store, renderThumb, onImported = () => {}, say = () => {} }) {
   const sources = sourceList();
-  const st = { src: 'polyhaven', type: 'models', q: '', page: 0, items: [], more: false, all: false, busy: false, server: null };
+  const st = { src: 'polyhaven', type: 'models', q: '', page: 0, items: [], more: false, all: false, busy: false, server: null, cursor: null, form: null };
   const src = () => sources.find((s) => s.id === st.src);
   const pick = el('select', { class: 'ml-source', onchange: (e) => ((st.src = e.target.value), (st.type = src().types[0]), (st.items = []), drawTop(), drawGrid()) }, ...sources.map((s) => el('option', { value: s.id }, s.label)));
   const top = el('div', { class: 'os-top' });
   const grid = el('div', { class: 'ml-grid os-grid' });
   const foot = el('div', { class: 'os-foot' });
-  box.replaceChildren(el('div', { class: 'ov-group' }, 'Online sources'), el('div', { class: 'ml-bar' }, pick, top), foot, grid);
+  const formBox = el('div', { class: 'os-form' });
+  box.replaceChildren(el('div', { class: 'ov-group' }, 'Online sources'), el('div', { class: 'ml-bar' }, pick, top), foot, formBox, grid);
   fetch(RULES.importEndpoint)
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => ((st.server = j), drawFoot()))
@@ -87,7 +96,10 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
   function drawTop() {
     const S = src();
     const kids = [];
-    if (S.linkOnly) {
+    st.form = S.manual ? { id: '', title: '', author: '', url: '', licence: S.licences?.[0] ?? '' } : null;
+    if (S.manual && !S.search) {
+      kids.push(el('button', { class: 'ov-btn main', onclick: () => window.open(S.site, '_blank', 'noopener') }, `↗ Open ${S.label.replace(/ \(.*\)$/, '')}`), el('small', {}, S.howTo ?? ''));
+    } else if (S.linkOnly) {
       kids.push(el('small', {}, `${S.label}: its terms (non-commercial, no redistribution) do not fit this repo, so nothing is imported from it. `, el('a', { href: S.site, target: '_blank', rel: 'noopener' }, 'Open the site'), ' (docs/engine/free-asset-sources.md).'));
     } else if (S.pack) {
       const file = el('input', { type: 'file', accept: '.zip,application/zip', hidden: true, onchange: (e) => openPack(e.target.files[0]) });
@@ -108,6 +120,81 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
     }
     top.replaceChildren(...kids);
     drawFoot();
+    drawForm();
+  }
+
+  /** The local-only import of a file downloaded on the site (FEAT-369): its licence, author and URL, then the file. */
+  function drawForm() {
+    const S = src();
+    if (!S.manual) return void formBox.replaceChildren();
+    const F = st.form;
+    const input = (k, ph, w = 160) => el('input', { class: 'os-key', style: `width:${w}px`, placeholder: ph, value: F[k] ?? '', onchange: (e) => (F[k] = e.target.value.trim()) });
+    const lic = el('select', { class: 'ml-source', onchange: (e) => ((F.licence = e.target.value), drawForm()) }, ...(S.licences ?? []).map((l) => el('option', { value: l, selected: l === licenceKey(F.licence) }, l)));
+    const m = importMode(S.id, F.licence);
+    const file = el('input', { type: 'file', accept: RULES.localOnly.accept, multiple: true, hidden: true, onchange: (e) => importLocalFiles([...e.target.files]) });
+    formBox.replaceChildren(
+      el('div', { class: 'os-formrow' }, el('b', {}, 'Import a file you downloaded'), ' ', input('title', 'its name'), input('author', 'author / seller', 120), input('url', 'its page (URL)', 220), lic),
+      el('div', { class: 'os-formrow' },
+        el('button', { class: 'ov-btn main', disabled: m.mode === 'no', title: m.why, onclick: () => file.click() }, m.mode === 'local' ? '⤒ Pick or drop the file (local-only)' : '⤒ Pick or drop the file'),
+        file,
+        el('span', { class: `os-lic ${m.mode === 'no' ? 'no' : 'local'}` }, m.mode === 'local' ? '🔒 local-only' : m.mode === 'repo' ? 'into the repo' : 'refused'),
+        el('small', {}, ` ${m.why}${S.types.includes('animations') ? ' · An animation: Rig › + New clip › From a BVH or FBX file (retargeted onto our rig, kept local-only).' : ''}`),
+      ),
+    );
+  }
+
+  /** Files dropped or picked for a manual source: each model (a zip's too) a GLB, kept as importMode says. */
+  async function importLocalFiles(files) {
+    const S = src();
+    const F = st.form ?? {};
+    const m = importMode(S.id, F.licence);
+    if (m.mode === 'no') return say(`Not imported: ${m.why}`);
+    if (!files.length) return;
+    try {
+      let groups;
+      const zip = files.find((f) => /\.zip$/i.test(f.name));
+      if (zip) {
+        const Z = readZip(new Uint8Array(await zip.arrayBuffer()));
+        const models = listPackModels(Z.entries.map((e) => e.name));
+        if (!models.length) return say(`${zip.name}: no GLB, glTF, FBX or OBJ in it.`);
+        groups = [];
+        for (const mm of models) groups.push({ name: mm.name, files: await packModelFiles(Z, mm) });
+      } else {
+        const data = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
+        const models = data.filter((f) => /\.(glb|gltf|fbx|obj)$/i.test(f.name));
+        if (!models.length) return say('No GLB, glTF, FBX, OBJ or zip among the files.');
+        const extra = data.filter((f) => !models.includes(f));
+        groups = models.map((mm) => ({ name: mm.name.replace(/\.[^.]+$/, ''), files: [mm, ...extra] }));
+      }
+      let n = 0;
+      for (const g of groups) {
+        say(`Importing ${g.name} (${++n}/${groups.length})…`);
+        const glb = g.files.length === 1 && isGlb(g.files[0].data) ? g.files[0].data : await filesToGlb(g.files);
+        const id = F.id || slug(`${F.title || g.name}${groups.length > 1 ? `-${g.name}` : ''}`);
+        const item = { id, title: groups.length > 1 || !F.title ? `${F.title ? `${F.title} ` : ''}${g.name.replace(/[_-]+/g, ' ')}`.trim() : F.title, author: F.author || null, url: F.url || S.site, licenceLabel: F.licence, type: 'models' };
+        const where = m.mode === 'local' ? await importLocalGlb(S.id, item, glb) : await importGlb(S.id, item, glb, 'imported');
+        say(`Imported ${item.title}: ${where}.`);
+      }
+      onImported();
+    } catch (e) {
+      say(`Could not import: ${e.message}`);
+    }
+  }
+
+  /** A local-only model: this browser's library (marked), and local-assets/ when the dev server writes. */
+  async function importLocalGlb(source, item, glb) {
+    const L = RULES.localOnly;
+    const lic = licenceKey(item.licenceLabel);
+    const [{ entry }] = await store.importFiles([{ name: `${slug(item.id)}.glb`, data: glb }], {
+      thumb: async (r, e) => renderThumb(placedModel(r, e)),
+      fields: { name: String(item.title).slice(0, 60), tags: [L.tag, source, lic.toLowerCase()], design: { from: 'source', source, id: String(item.id), license: lic, licenceLabel: item.licenceLabel, by: item.author ?? null, url: item.url, localOnly: true } },
+    });
+    let where = "this browser's library, local-only";
+    if (st.server) {
+      const r = await postImport({ op: L.endpointOp, source, item: slim(item), entry, glb: toBase64(glb) });
+      where += ` and ${r.notes.join('; ')}`;
+    }
+    return where;
   }
 
   function drawFoot() {
@@ -122,14 +209,15 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
 
   async function search(page) {
     const S = src();
-    if (S.pack || S.linkOnly || st.busy) return;
+    if (S.pack || S.linkOnly || !S.search || st.busy) return;
     st.busy = true;
     say(`Searching ${S.label}…`);
     try {
       const get = sourceGet(S.id, { key: keyOf(S.id) });
-      const r = await searchSource(S.id, get, { q: st.q, type: st.type, page, all: st.all });
+      const r = await searchSource(S.id, get, { q: st.q, type: st.type, page, all: st.all, cursor: page ? st.cursor : null });
       st.items = page ? [...st.items, ...r.items] : r.items;
       st.more = r.more;
+      st.cursor = r.cursor ?? null;
       st.page = page;
       say(`${S.label}: ${st.items.length} shown${r.total != null ? ` of ${r.total}` : ''}.`);
     } catch (e) {
@@ -146,6 +234,18 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
     const lic = el('span', { class: `os-lic ${it.importable ? 'ok' : 'no'}`, title: it.why }, it.licenceLabel ?? it.licence);
     const sub = el('small', {}, it.author ? `by ${it.author}` : '', it.author ? ' · ' : '', el('a', { href: it.url, target: '_blank', rel: 'noopener' }, 'page'));
     const actions = el('div', { class: 'ml-actions' });
+    if (it.manual) {
+      // (FEAT-369: a Fab listing: opened on the site to download it there, then its file dropped with these details)
+      const lic = el('span', { class: `os-lic ${it.importable ? 'local' : 'no'}`, title: it.why }, `${it.importable && it.localOnly ? '🔒 ' : ''}${it.licenceLabel}`);
+      const use = () => {
+        st.form = { id: it.id, title: it.title, author: it.author ?? '', url: it.url, licence: it.licence };
+        drawForm();
+        say(`${it.title}: download it on ${S.label} (the page opened), then drop the file here: it comes in as ${it.mode === 'local' ? 'local-only' : it.mode}.`);
+        window.open(it.url, '_blank', 'noopener');
+      };
+      actions.append(el('button', { class: 'ov-btn main', disabled: !it.importable, title: it.why, onclick: use }, '↗ Open + import'));
+      return el('div', { class: `ml-card ${it.importable ? '' : 'os-off'}`, title: `${it.title}\n${it.why}` }, img, el('div', { class: 'ml-name' }, it.title), el('div', {}, lic), sub, actions);
+    }
     if (it.type === 'models') actions.append(el('input', { class: 'os-cat', value: 'imported', title: 'Its folder in the library: public/library/objects/<this>/<source>-<id>/' }));
     if (it.type === 'textures') actions.append(el('input', { class: 'os-cat', value: '', placeholder: 'layer (none)', title: 'Empty: kept in assets/textures/imported/. A layer name (rock, brick…): replaces that layer of the material library' }));
     actions.prepend(el('button', { class: 'ov-btn main', disabled: !it.importable, title: it.importable ? `Import into the library (${S.label}, ${it.licence})` : it.why, onclick: (e) => importItem(it, e.target.closest('.ml-card')) }, 'Import'));
@@ -154,7 +254,7 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
 
   function drawGrid() {
     const S = src();
-    if (S.pack || S.linkOnly) return void grid.replaceChildren();
+    if (S.pack || S.linkOnly || !S.search) return void grid.replaceChildren();
     grid.replaceChildren(...st.items.map(card));
     if (!st.items.length) grid.append(el('div', { class: 'ml-empty' }, 'Search to list what the source has.'));
     if (st.more) grid.append(el('button', { class: 'ov-btn', onclick: () => search(st.page + 1) }, 'More…'));
@@ -254,6 +354,10 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
     onImported();
   }
 
+  /** Files dropped on the library while a manual source (Fab, CGTrader, Mixamo, Agora) is chosen: its import. */
+  const wantsFiles = () => !!src().manual;
+  const dropFiles = (files) => importLocalFiles(files);
+
   /** A zip dropped on the library while a pack source is chosen (or any zip: Kenney is assumed). */
   function dropZip(file) {
     if (!src().pack) {
@@ -267,7 +371,7 @@ export function mountOnlineSources(box, { store, renderThumb, onImported = () =>
   pick.value = st.src;
   drawTop();
   drawGrid();
-  return { dropZip };
+  return { dropZip, dropFiles, wantsFiles };
 }
 
 if (typeof document !== 'undefined' && !document.getElementById('os-style')) {
@@ -282,6 +386,9 @@ if (typeof document !== 'undefined' && !document.getElementById('os-style')) {
 .os-lic { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
 .os-lic.ok { background: #2d5a3a; color: #cfe; }
 .os-lic.no { background: #5a2d2d; color: #fcc; }
+.os-lic.local { background: #4a3d1e; color: #f5d98a; }
+.os-form { display: grid; gap: 4px; margin: 4px 0 8px; }
+.os-formrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .os-off { opacity: 0.45; }
 .os-foot { margin: 4px 0 8px; }
 .os-all { color: #9aa0a6; font-size: 12px; }

@@ -260,7 +260,7 @@ export function mountRigWorkbenchPanel(o = {}) {
     async createClip(spec = this.newClipSpec ?? {}) {
       const S = { ...(this.newClipSpec ?? {}), ...spec };
       if (S.from === 'record' || S.from === 'bvh') {
-        const r = await this.recordMocap({ name: S.name, model: S.model, mirror: S.mirror, file: S.file, bvh: S.from === 'bvh', travel: !!S.travel });
+        const r = await this.recordMocap({ name: S.name, model: S.model, mirror: S.mirror, file: S.file, bvh: S.from === 'bvh', travel: !!S.travel, localOnly: !!S.localOnly });
         if (r && !/^Error|Choose|not/.test(r)) this.newClipOpen = false;
         this.render();
         return r;
@@ -280,7 +280,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const rec = (S.from === 'record' || S.from === 'bvh') && !mwhy;
       const B = el('div', { class: 'wbBox', 'data-id': 'wbNewClipForm', style: 'display:grid;gap:4px;border:1px solid #445;padding:4px;border-radius:4px' });
       const from = el('select', { 'data-id': 'wbNewClipFrom', title: 'What the new clip starts from', onchange: (e) => this.openNewClip(true, { from: e.target.value }) },
-        ...[['blank', 'Blank'], ['clip', 'A copy of one of its clips'], ['record', '🎥 Recorded from motion capture'], ['bvh', '🦴 From a BVH file']].map(([k, l]) => el('option', { value: k, selected: k === S.from, disabled: (k === 'record' || k === 'bvh') && !!mwhy }, l)));
+        ...[['blank', 'Blank'], ['clip', 'A copy of one of its clips'], ['record', '🎥 Recorded from motion capture'], ['bvh', '🦴 From a BVH or FBX file']].map(([k, l]) => el('option', { value: k, selected: k === S.from, disabled: (k === 'record' || k === 'bvh') && !!mwhy }, l)));
       B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'New clip'), from,
         el('input', { type: 'text', placeholder: 'its name', value: S.name, style: 'width:100px', 'data-id': 'wbNewClipName', onchange: (e) => (S.name = e.target.value) })));
       if (S.from === 'clip') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'from'),
@@ -291,10 +291,12 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (S.file = e.target.files?.[0] ?? null) }),
         el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (S.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === S.model }, k))),
         el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: S.mirror, onchange: (e) => (S.mirror = e.target.checked) }), ' mirror')));
-      // (FEAT-340: a BVH the user brings, retargeted onto the skeleton as the video is: rig/bvhImport.js)
+      // (FEAT-340: a BVH the user brings, retargeted onto the skeleton as the video is: rig/bvhImport.js; FEAT-369: or a
+      // Mixamo / Agora FBX or a rigged GLB, its skeleton's motion by its map: rig/skeletonMotion.js)
       else if (S.from === 'bvh') B.append(el('div', { class: 'wbRow', 'data-id': 'wbBvh' },
-        el('input', { type: 'file', accept: '.bvh', 'data-id': 'wbBvhFile', title: 'A BVH motion file (its joints found by name: src/files/rules/bvhNames.json), retargeted onto the skeleton', onchange: (e) => (S.file = e.target.files?.[0] ?? null) }),
-        el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: !!S.travel, onchange: (e) => (S.travel = e.target.checked) }), ' keep its travel')));
+        el('input', { type: 'file', accept: '.bvh,.fbx,.glb,.gltf', 'data-id': 'wbBvhFile', title: 'A BVH motion file, or an FBX / GLB with a skeleton and an animation (Mixamo: mixamorig bones, src/files/rules/skeletonMaps.json; else its joints by name: src/files/rules/bvhNames.json), retargeted onto the skeleton', onchange: (e) => (S.file = e.target.files?.[0] ?? null) }),
+        el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: !!S.travel, onchange: (e) => (S.travel = e.target.checked) }), ' keep its travel'),
+        el('label', { class: 'wbSmall', title: 'Its licence forbids sharing it (Agora, Fab Standard…): kept in this browser, never written to the project. A Mixamo file is local-only by itself.' }, el('input', { type: 'checkbox', 'data-id': 'wbBvhLocal', checked: !!S.localOnly, onchange: (e) => (S.localOnly = e.target.checked) }), ' 🔒 local-only')));
       B.append(el('div', { class: 'wbRow' },
         el('button', { 'data-id': rec ? 'wbMocapGo' : 'wbNewClipGo', title: rec ? 'Make the clip from the video or the BVH: in its clips, opened in the clip editor' : 'Make the clip', disabled: (S.from === 'record' || S.from === 'bvh') && !rec, onclick: () => this.createClip() }, rec ? (S.from === 'bvh' ? '⤒ Import' : '⏺ Record') : 'Create'),
         el('button', { onclick: () => this.openNewClip(false) }, 'Cancel')));
@@ -312,8 +314,8 @@ export function mountRigWorkbenchPanel(o = {}) {
     async recordMocap(spec = {}) {
       const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
       if (why) return this.fail(why), null;
-      if (!spec.file) return this.fail(spec.bvh ? 'Choose a .bvh file.' : 'Choose a video (or a GIF) of a person, the whole body in view.'), null;
-      this.status = spec.bvh ? 'BVH: reading and retargeting…' : 'Motion capture: loading MediaPipe and its pose model…';
+      if (!spec.file) return this.fail(spec.bvh ? 'Choose a .bvh, .fbx or .glb file.' : 'Choose a video (or a GIF) of a person, the whole body in view.'), null;
+      this.status = spec.bvh ? 'BVH / FBX: reading and retargeting…' : 'Motion capture: loading MediaPipe and its pose model…';
       this.render();
       try {
         const r = await o.mocap.record({ ...spec, onProgress: (u, m) => ((this.status = `Motion capture: ${m ?? ''} ${Math.round((u ?? 0) * 100)}%`), this.render()) });

@@ -375,10 +375,10 @@ the clip has it (a jump in place) it lets go at once. Plain clips are held only 
 aim-walk, aim, crouch, the guards, stairs); a walk held still (time scale ~0) is not. An adjustment's own `footLock`
 (the animation editor's) takes precedence on its clip.
 
-### A BVH file (rig/bvhImport.js)
+### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
-**+ New clip › 🦴 From a BVH file** (the workbench's Animations) or **+ New animation › A BVH file** (the editor's
-form): `parseBVH` (the hierarchy, channels in their order, degrees; end sites), the joints found by name
+**+ New clip › 🦴 From a BVH or FBX file** (the workbench's Animations) or **+ New animation › A BVH or FBX file**
+(the editor's form): `parseBVH` (the hierarchy, channels in their order, degrees; end sites), the joints found by name
 (**src/files/rules/bvhNames.json**: Mixamo's with or without `mixamorig:`, CMU's, Blender's, the common ones; a
 skeleton missing one says which), each frame posed and its joints' points made into the landmarks the video capture
 gives (shoulders, elbows, wrists, hips, knees, ankles, heels under the ankles, toes; nose and ears from the head's
@@ -388,6 +388,25 @@ the right hip to the left: a Z-up or -Z-facing file comes out standing and facin
 against ours) are corrected. In place, unless **keep its travel**: the hips' travel over the ground in the root keys,
 scaled to our legs. The clip is a custom clip like the video's (keys over `_rest`), edited in the clip editor.
 test/fixtures/stepAndBend.bvh is a hand-written test file of our own.
+
+**An FBX, GLB or glTF** (FEAT-369: a Mixamo download, with skin or without; an FBX exported from an Agora community
+rig): `rig/skeletonMotion.js` reads it with three's FBXLoader (or GLTFLoader), takes its bones and its first
+animation and samples them at 30 a second (`skeletonMaps.json` `sampleFps`) into what `parseBVH` gives, with its
+**bind row** (its bones' rest turns: an FBX's bones have their own, a BVH's are zero). The retarget above is shared;
+points fixed to a joint (the ears, the toes' fallback) turn with it from its bind pose.
+
+- **The bone map** (`src/files/rules/skeletonMaps.json`): a skeleton told by its prefix (Mixamo:
+  `^mixamorig\d*:?`, so `mixamorig:Hips` as exported and `mixamorigHips` as FBXLoader leaves it) and 80 % of its
+  names; its bones onto ours: `Hips` → hips, `Spine` → spine, `Spine2` → chest, `Neck`, `Head`, `LeftArm` →
+  upperArmL (not `LeftShoulder`, the collarbone), `LeftForeArm` → foreArmL, `LeftHand` → handL, `LeftUpLeg` →
+  thighL, `LeftLeg` → shinL, `LeftFoot` → footL, `LeftToeBase` → the toe point, the same on the right; then
+  `roleOfBone`: each of our bones as the point where it starts (upperArmL → the left shoulder…). Another skeleton's
+  joints are found by name (`bvhNames.json`).
+- **Local-only:** a Mixamo clip is marked `source: { from: 'mixamo', licence: 'Mixamo', localOnly: true }` (its
+  raw animation files may not be redistributed; the user's decision 2026-12-25); so is any clip with **🔒
+  local-only** ticked (an Agora rig's). It is kept in this browser's library and left out of **⇪ To the project**
+  (`ai/customAnims.js` `projectLibrary`). See [free asset sources](../free-asset-sources.md#mixamo).
+- **Tests:** test/mixamoRetarget.test.js (a synthetic Mixamo skeleton with rest turns of its own).
 
 ## Files
 
@@ -406,7 +425,8 @@ test/fixtures/stepAndBend.bvh is a hand-written test file of our own.
 - Shipped data: src/files/clips.js; scripts/clips.mjs, scripts/clipData.mjs, scripts/serve.mjs (`--dev-save`)
 - Motion matching and foot locking: src/operator/motionMatch.js, src/operator/motionDb.js, scripts/motionDb.mjs,
   src/files/motionDb.json (+ motionDb.js), src/files/rules/motionMatching.json; BVH: src/rig/bvhImport.js,
-  src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh)
+  src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh); FBX (Mixamo, Agora):
+  src/rig/skeletonMotion.js, src/files/rules/skeletonMaps.json; test/mixamoRetarget.test.js
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)

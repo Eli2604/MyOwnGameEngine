@@ -9,6 +9,11 @@
  *   files(get, item)                → { kind: 'gltf'|'glb'|'zip'|'file'|'maps'|'blend', … } what to download
  * get(url, { key, method, body, as }) fetches the source's URL through the proxy (/asset-proxy/<source>/<host>/<path>),
  * as 'json' (default), 'bytes' or 'text'.
+ *
+ * Local-only (FEAT-369, the user's decision 2026-12-25): a source marked localOnly (Fab, CGTrader, Mixamo, the Agora
+ * community) may bring in what its licence lets be used but not redistributed: importMode says 'local', and the import
+ * keeps it out of git, marked, and out of exports and builds (rules: localOnly). A source marked manual has no download
+ * here: the user downloads the file on the site (signed in there) and drops it on the pane with its licence.
  */
 import RULES from '../../files/rules/assetSources.json' with { type: 'json' };
 import * as polyhaven from './polyhaven.js';
@@ -16,9 +21,10 @@ import * as ambientcg from './ambientcg.js';
 import * as sketchfab from './sketchfab.js';
 import * as blendkit from './blendkit.js';
 import * as blendswap from './blendswap.js';
+import * as fab from './fab.js';
 
 export { RULES };
-export const ADAPTERS = { polyhaven, ambientcg, sketchfab, blendkit, blendswap };
+export const ADAPTERS = { polyhaven, ambientcg, sketchfab, blendkit, blendswap, fab };
 
 /** A licence label as a site gives it (CC0 Public Domain, cc_zero, CC Attribution-NonCommercial…) → its key: 'CC0', 'CC-BY-NC-SA'…, 'Royalty Free', or 'unknown'. */
 export function licenceKey(label) {
@@ -50,6 +56,21 @@ export function licenceGate(source, licence, allowed = RULES.allowedLicences) {
   const key = licenceKey(licence);
   if (allowed.includes(key)) return { ok: true, why: `${key}: allowed` };
   return { ok: false, why: `${key === 'unknown' ? `licence "${licence ?? '?'}" is unknown` : key}: not allowed here (only ${allowed.join(', ')}: the repo is redistributed and has no credits screen; src/files/rules/assetSources.json)` };
+}
+
+/**
+ * How an item may come in → { mode, why }: 'repo' (the licence gate lets it into the repo), 'local' (local-only: a source
+ * marked localOnly and a licence of the rules' localOnly.licences: kept out of git, exports and builds), or 'no'.
+ */
+export function importMode(source, licence) {
+  const g = licenceGate(source, licence);
+  if (g.ok) return { mode: 'repo', why: g.why };
+  const S = RULES.sources[source];
+  if (!S?.localOnly || S.import === false) return { mode: 'no', why: g.why };
+  const key = licenceKey(licence);
+  const L = RULES.localOnly;
+  if (L.licences.includes(key)) return { mode: 'local', why: `${key}: local-only (its licence does not let the repo share it: kept in this browser and ${L.folder}/, out of git, exports and builds)` };
+  return { mode: 'no', why: `${key === 'unknown' ? `licence "${licence ?? '?'}" is unknown` : key}: not imported (${key === 'Editorial' ? 'news use only' : 'not a licence local-only allows'}; src/files/rules/assetSources.json localOnly)` };
 }
 
 /** A source URL as the proxy's: https://host/path?q → <base>/asset-proxy/<source>/host/path?q. Throws for a host not allowed. */
@@ -88,13 +109,15 @@ export function sourceGet(source, { fetchFn = globalThis.fetch, base = '', key =
 
 /** The sources the pane lists: { id, label, types, key, pack, linkOnly, attribution }. */
 export function sourceList() {
-  return Object.entries(RULES.sources).map(([id, S]) => ({ id, label: S.label, types: S.types, key: S.key ?? null, pack: !!S.pack, linkOnly: !!S.linkOnly, attribution: S.attribution ?? null, site: S.site }));
+  return Object.entries(RULES.sources).map(([id, S]) => ({ id, label: S.label, types: S.types, key: S.key ?? null, pack: !!S.pack, linkOnly: !!S.linkOnly, attribution: S.attribution ?? null, site: S.site, manual: !!S.manual, search: !!ADAPTERS[id], localOnly: !!S.localOnly, licences: S.licences ?? null, howTo: S.howTo ?? null }));
 }
 
-/** An item checked by the gate: the item with `importable` and `why` set. */
+/** An item checked by the gate: the item with `importable`, `mode` ('repo', 'local', 'no'; importMode), `localOnly` and `why` set. */
 export const gated = (item, allowed) => {
-  const g = licenceGate(item.source, item.licenceLabel ?? item.licence, allowed);
-  return { ...item, licence: licenceKey(item.licenceLabel ?? item.licence), importable: g.ok, why: g.why };
+  const lic = item.licenceLabel ?? item.licence;
+  const g = licenceGate(item.source, lic, allowed);
+  const m = g.ok ? { mode: 'repo', why: g.why } : importMode(item.source, lic);
+  return { ...item, licence: licenceKey(lic), importable: m.mode !== 'no', mode: m.mode, localOnly: m.mode === 'local', why: m.why };
 };
 
 /** Search a source: its adapter's results, each through the gate. */

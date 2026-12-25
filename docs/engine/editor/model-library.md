@@ -30,7 +30,7 @@ their original files inside as base64; **Import library…** reads one back (an 
 The **Online sources** pane under the grid (FEAT-336, `editor/onlineSourcesUi.js`) searches the free asset
 sites and imports a pick. Each source's licence, API and terms: [free asset sources](../free-asset-sources.md).
 
-- **The controls:** a source (Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap, Kenney, Quaternius, FreePBR),
+- **The controls:** a source (Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap, Fab, CGTrader, Mixamo, Agora, Kenney, Quaternius, FreePBR),
   a type (models, textures, HDRIs: what the source has), a search box, and **all licences**. Unticked, only what
   may be imported is asked for; ticked, the rest is shown too, greyed out with the reason. Then a grid of results
   with their pictures, licences (green: importable; red: not) and authors, a link to each one's page, and
@@ -59,6 +59,17 @@ sites and imports a pick. Each source's licence, API and terms: [free asset sour
   FBX, OBJ) with the files it needs, and the chosen ones are imported as above with the licence CC0 and the
   pack's name.
 - **FreePBR** is a link only: its terms (non-commercial, no redistribution) do not fit the repo.
+- **Fab, CGTrader, Mixamo and the Agora community** (FEAT-369) come in **local-only** (the user's decision,
+  2026-12-25: their licences forbid redistributing the files). Fab is searched (models, textures, animations);
+  its **↗ Open + import** opens the listing and fills the import form. The other three show **↗ Open …** and
+  how to get the file. The form under the bar asks the name, author, page URL and licence (the source's: Royalty
+  Free or Editorial, Mixamo, Agora, CC-BY or Standard), says what it will be (🔒 local-only, or refused with why:
+  Editorial is news use only), and **⤒ Pick or drop the file** takes the GLB/glTF, FBX, OBJ or zip downloaded on the
+  site (FBX and OBJ made a GLB; a zip's models each). The model goes into this browser's library with a 🔒
+  local-only badge and tag, and with `npm run dev` into the git-ignored `local-assets/<source>-<id>/` with its
+  `LICENSE.txt`. It is left out of **Export library**, of Save to the project and of every build. A Mixamo or
+  Agora animation becomes a clip in the Rig instead ([the animation editor](animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs)).
+  See [free asset sources](../free-asset-sources.md#fab).
 - **Writing into the repo** needs `npm run dev`, or `npm run serve -- --dev-save`. Otherwise the pane says so,
   and models go into the browser's library only.
 
