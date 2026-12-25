@@ -101,15 +101,22 @@ test('quantisation round-trips within its tolerance (the functions, and a file t
   assert.ok(isOptimizedGlb(r.bytes) && !isOptimizedGlb(bytes));
   assert.ok(readGlb(r.bytes).json.extensionsRequired.includes('KHR_mesh_quantization'));
   assert.deepEqual(verifyOptimized(bytes, r.bytes, r.map, R), []);
-  // (every point within half a step of the grid, every normal within the rules' angle)
+  // (every point within a step of the grid: half a step, or taken onto the millimetre it is within half a step of, as the
+  // engine's own files' points mostly are, readGlbMesh: WP-FIX5; every normal within the rules' angle)
   const A = readGlbMesh(bytes), B = readGlbMesh(r.bytes);
   const h = readGlb(r.bytes).json.nodes[0].scale[0];
   for (let v = 0; v < r.map.length; v++) {
     if (r.map[v] < 0) continue;
-    for (let k = 0; k < 3; k++) assert.ok(Math.abs(A.pos[v * 3 + k] - B.pos[r.map[v] * 3 + k]) <= (h / 32767) * 0.5 + 1e-6);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(A.pos[v * 3 + k] - B.pos[r.map[v] * 3 + k]) <= h / 32767 + 1e-6);
     const d = A.nrm[v * 3] * B.nrm[r.map[v] * 3] + A.nrm[v * 3 + 1] * B.nrm[r.map[v] * 3 + 1] + A.nrm[v * 3 + 2] * B.nrm[r.map[v] * 3 + 2];
     assert.ok(d > Math.cos((R.check.normalDeg * Math.PI) / 180));
   }
+  // (a mesh made on the millimetre, as a building's: every point read back exactly, so the voxels it fills are the same)
+  const mm = grid(16, { y: (x, z) => Math.round(400 * Math.sin(x * 3) * Math.cos(z * 2)) / 1000 });
+  for (let i = 0; i < mm.pos.length; i++) mm.pos[i] = Math.round(mm.pos[i] * 1000) / 1000;
+  const mb = writeGlb(mm, { name: 'mm', crease: 40 }), mr = optimizeGlb(mb, R);
+  const MA = readGlbMesh(mb), MB = readGlbMesh(mr.bytes);
+  for (let v = 0; v < mr.map.length; v++) if (mr.map[v] >= 0) for (let k = 0; k < 3; k++) assert.ok(MB.pos[mr.map[v] * 3 + k] === MA.pos[v * 3 + k], `${MB.pos[mr.map[v] * 3 + k]} for ${MA.pos[v * 3 + k]}`);
   // (a second run leaves it; a thin sheet keeps float points)
   assert.equal(optimizeGlb(r.bytes, R).skipped, 'optimised already');
   const sheet = grid(4, { y: (x) => (x > 0 ? 0.001 : 0) });
