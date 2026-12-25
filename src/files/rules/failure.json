@@ -42,6 +42,10 @@
     "slowFor": 0.5,
     "slowForNote": "s he keeps the speed the wall left him before he is back to his pace"
   },
+  "studWall": {
+    "skin": 0.0125,
+    "note": "m: a building's partition (models/buildingDesign.js studWall: the furnished house's, the office's, the city's inner walls) as two plasterboard skins this thick over its stud gap, each a sheet of the rule"
+  },
   "bullets": {
     "steelClass": "steel",
     "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/ballistics.js BALLISTIC R, J/m) against it"
