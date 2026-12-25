@@ -29,8 +29,9 @@ import { vehicleFar, boardFar } from './farView.js';
  *    tram), each on the line behind the one before (WP-TR2);
  *  - 'ferry': the library's ferry (ships/ships/ferry), its keel its rig's draught under the sea (WP-TR2); afloat in the place
  *    that runs (a vehicle with a `pose`: world/transport/routes/ferryAfloat.js, WP-FERRY) in its float's pose, heaving,
- *    rolling and pitching on the waves; a boat line the voyages' launches run is theirs (render/voyages.js: `voyage`
- *    set, left out here);
+ *    rolling and pitching on the waves; a boat line asking more places than the launch has is the ferry's too (the
+ *    service's vehicle's `look`, WP-SEASTOP); a boat line the voyages' launches run is theirs (render/voyages.js:
+ *    `voyage` set, left out here);
  *  - 'plain' (a boat, a ship, a plane, a helicopter: no library object yet), and any kind while its files are being
  *    read: a body of the kind's length in the line's colour, its windows a darker band.
  * Each station's departure board (WP-TR2): the library's board (props/signs/departure-board) stood beside its route
@@ -128,7 +129,7 @@ export class TransitRenderer {
     for (const [look, o] of this.objs) {
       const { M, L } = o;
       let n = 0;
-      for (const v of list.filter((q) => TRANSIT_LOOKS[q.kind] === look)) {
+      for (const v of list.filter((q) => (q.look ?? TRANSIT_LOOKS[q.kind]) === look)) {
         const u = svc.vehicles.find((q) => q.id === v.id);
         const path = u?.phase === 'run' ? u.leg?.path : null;
         const mode = VEHICLE_KINDS[v.kind]?.mode ?? 'road';
@@ -335,7 +336,7 @@ export class TransitRenderer {
     const plain = [], buses = [], keep = new Set();
     const objs = [];
     for (const v of V) {
-      const look = TRANSIT_LOOKS[v.kind] ?? 'plain';
+      const look = v.look ?? TRANSIT_LOOKS[v.kind] ?? 'plain';
       colour(v.line);
       // (a ferry line's boats are the voyages': render/voyages.js draws them)
       if (v.voyage) continue;

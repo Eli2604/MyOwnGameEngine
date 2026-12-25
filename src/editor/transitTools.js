@@ -20,10 +20,11 @@
  *   addLine(scene, routes, routeId, o)   a new line through a route's stations: scene.transport kept clean (pure; tests)
  */
 import { layerFor, encodeLayer, decodeLayer } from '../models/terrainLayer.js';
-import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND } from '../world/transport/routes/routes.js';
+import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND, stopPlace } from '../world/transport/routes/routes.js';
 import { normalizeSceneTransport, DAY_KINDS, PATTERNS } from '../world/transport/routes/schedule.js';
 import { el } from '../ui/dom.js';
 import { airportFields, airportStopFields, nextAirportLayout } from './airportTools.js';
+import { seaStopAt, SEA_STOPS } from '../world/transport/sea/seaStops.js';
 
 /** Every stop id of the scene's terrains (a new one's id kept unique in the scene). */
 function takenIds(scene) {
@@ -46,9 +47,10 @@ export function placeStation(tm, q) {
   const ed = tm.ed, C = ed.ctx;
   const D = layerFor(T.p);
   const S = state(tm);
-  const hit = snapToRoute(D.routes ?? [], q[0], q[1], 8);
+  // (a sea route's quay is often well off the line its boats sail: farther, SEA_STOPS.reach)
+  const hit = snapToRoute(D.routes ?? [], q[0], q[1], 8) ?? snapToRoute(D.routes ?? [], q[0], q[1], SEA_STOPS.reach, 'sea');
   if (!hit) {
-    tm.hint('No route near there: click on or beside a drawn road, railway, sea or air route (within 8 m of its edge).');
+    tm.hint(`No route near there: click on or beside a drawn road, railway or air route (within 8 m of its edge), or a sea route (within ${SEA_STOPS.reach} m).`);
     return null;
   }
   const k = D.routes.indexOf(hit.route);
@@ -57,14 +59,17 @@ export function placeStation(tm, q) {
   const def = STOP_KINDS[kind ?? STOP_OF_MODE[mode] ?? 'busStop'];
   const n = routeStops(hit.route).length + 1;
   const name = S.name.trim() || `${hit.route.name} ${def.label.toLowerCase()} ${n}`;
+  // (on a sea route: its moor point, the water alongside the quay clicked, and the way its boat lies there, WP-SEASTOP)
+  const sea = mode === 'sea' ? seaStopAt(hit.route, q, tm.sea?.depthAt ? tm.sea.depthAt(T) : null) : null;
+  if (sea) Object.assign(hit, { s: sea.s, lat: sea.lat });
   ed.snapshot();
-  D.routes[k] = addStop(hit.route, { name, kind, s: hit.s, lat: hit.lat, platforms: S.platforms, dwell: S.dwell, ...((kind ?? STOP_OF_MODE[mode]) === 'airport' ? { layout: nextAirportLayout(S) } : {}) }, takenIds(C.scene));
+  D.routes[k] = addStop(hit.route, { name, kind, s: hit.s, lat: hit.lat, ...(sea ? { heading: sea.heading } : {}), platforms: S.platforms, dwell: S.dwell, ...((kind ?? STOP_OF_MODE[mode]) === 'airport' ? { layout: nextAirportLayout(S) } : {}) }, takenIds(C.scene));
   const stop = D.routes[k].stops.find((x) => x.name === name && Math.abs(x.s - hit.s) < 0.01);
   T.ob.params.layer = encodeLayer(D);
   ed.rebuild();
   S.pick = k;
   S.name = '';
-  tm.hint(`${STOP_KINDS[stop.kind].label} “${stop.name}” put on ${hit.route.name}, ${stop.s} m along it${kind ? '' : ` (a ${STOP_KINDS[stop.kind].label.toLowerCase()}: the kind its ${mode} route takes)`}.`);
+  tm.hint(`${STOP_KINDS[stop.kind].label} “${stop.name}” put on ${hit.route.name}, ${stop.s} m along it${sea ? `, moored at ${sea.moor[0]}, ${sea.moor[1]} (${Math.abs(stop.lat)} m off the line${sea.moved ? `, ${sea.moved} m from the click into water deep enough` : ''}), heading ${Math.round((sea.heading * 180) / Math.PI)}°` : ''}${kind ? '' : ` (a ${STOP_KINDS[stop.kind].label.toLowerCase()}: the kind its ${mode} route takes)`}.`);
   tm.refresh();
   return stop;
 }
@@ -143,6 +148,14 @@ export function stationPanel(tm, gui, P) {
     sf.add(view, 'platforms', 1, 64, 1).name(q.kind === 'airport' ? 'Gates' : STOP_KINDS[q.kind]?.modes.includes('sea') ? 'Berths' : 'Platforms').onFinishChange(set('platforms'));
     sf.add(view, 'dwell', 0, 3600, 5).name('Dwell (s)').onFinishChange(set('dwell'));
     if (q.kind === 'airport') airportStopFields(sf, q, (key, v) => set(key)(v));
+    // (a stop on a sea route: its moor point (its place off the line) and the way its boat lies there, WP-SEASTOP)
+    if ((r.mode ?? MODE_OF_KIND[r.kind]) === 'sea') {
+      const at = stopPlace(r, q);
+      const sv = { heading: Math.round((at.heading * 180) / Math.PI), lat: q.lat };
+      sf.add(sv, 'heading', -180, 180, 1).name('Heading (°, as the boat lies)').onFinishChange((v) => set('heading')((v * Math.PI) / 180));
+      sf.add(sv, 'lat', -200, 200, 0.5).name('Moor point off the line (m, + left)').onFinishChange(set('lat'));
+      P.append(el('p', { class: 'muted small' }, `${q.name}: moored at ${at.x}, ${at.z}, heading ${sv.heading}°. A line through stops on different sea routes sails the routes where it can and the sea planner’s way between them.`));
+    }
     sf.add({ remove: () => editStops(tm, S.pick, (L) => L.filter((x) => x.id !== q.id)) }, 'remove').name('Remove this station');
   } else if (routeStops(r).length) {
     sf.add({ n: routeStops(r).map((x) => x.name).join(' · ') }, 'n').name('At its ends (its old station)').disable();

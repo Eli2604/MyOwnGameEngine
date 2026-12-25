@@ -5,12 +5,15 @@
  *  - its stops the line's stations in order (each where its stop stands on its route, the boat's heading along it; a
  *    port or a pier a pier, a landing stage a stage, a beach a beach, an anchorage an anchorage), its dwell there the
  *    line's or the station's;
- *  - its way the drawn sea route the stations stand on (drawnRoute.js: there and back, or round on a loop line), else
- *    the sea planner's between them;
+ *  - its way the drawn sea route the stations stand on (drawnRoute.js: there and back, or round on a loop line); its
+ *    stations on several routes: each leg along the route both its ends stand on, the sea planner's where the user drew
+ *    no way between them (a spec's route.via, drawnRoute.js planViaRoute, WP-SEASTOP);
  *  - its timetable the line's schedules, kept at its ends (both ends of a there-and-back line: each boat leaves the end
  *    it is at at the next time no other boat of the line has taken there), the year's first weekday the scene's or the
  *    calendar's;
- *  - its boat the ferry's launch (public/examples/rigs/transit.rig.json, rig ferry, `launch.*`).
+ *  - its boat the ferry's launch (public/examples/rigs/transit.rig.json, rig ferry, `launch.*`), its passengers the
+ *    line's (world/transport/routes/voyageLine.js, WP-SEASTOP). A boat line asking more places than the launch has
+ *    (`launch.places`) is a ferry's: the 40 m ferry sails it (ferryAfloat.js isFerryLine).
  * A there-and-back line has two boats, one at each end (its `fleet` if it gives one); a loop or one-way line one.
  * A line of ferries (its vehicle a `ferry`, a sea line's by default) is not theirs: the 40 m ferry sails it afloat, run by
  * the service (ferryAfloat.js, FEAT-250 WP-FERRY).
@@ -29,7 +32,7 @@ import { isFerryLine } from './ferryAfloat.js';
 /** A station kind → the voyage's stop kind (sea/route.js). */
 export const VOYAGE_STOP = { port: 'pier', pier: 'pier', landingStage: 'stage', beach: 'beach', anchorage: 'anchor' };
 
-const LAUNCH = { kind: 'motor', length: 7, beam: 2.4, depth: 0.95, motorPower: 30, thwarts: 5, material: 'grp', hullColor: '#1f3a5f', insideColor: '#d9d6cc', stripeColor: '#f1efe8', cruise: 3.2, crew: 2 };
+const LAUNCH = { places: 12, kind: 'motor', length: 7, beam: 2.4, depth: 0.95, motorPower: 30, thwarts: 5, material: 'grp', hullColor: '#1f3a5f', insideColor: '#d9d6cc', stripeColor: '#f1efe8', cruise: 3.2, crew: 2 };
 
 export function ferryLaunch() {
   let T = LAUNCH;
@@ -38,8 +41,8 @@ export function ferryLaunch() {
   } catch (e) {
     console.warn('ferry rig', e?.message ?? e);
   }
-  const { cruise, crew, ...boat } = T;
-  return { boat: { ...boat, motor: 'outboard', oars: false }, cruise: +cruise || LAUNCH.cruise, crew: Math.max(1, Math.min(4, Math.round(+crew || 2))) };
+  const { cruise, crew, places, ...boat } = T;
+  return { boat: { ...boat, motor: 'outboard', oars: false }, cruise: +cruise || LAUNCH.cruise, crew: Math.max(1, Math.min(4, Math.round(+crew || 2))), places: Math.max(1, Math.round(+places || LAUNCH.places)) };
 }
 
 export function ferryVoyages(transit) {
@@ -75,7 +78,16 @@ export function ferryVoyages(transit) {
       };
       // (its way: the drawn route its stations are on, there and back or round as the line runs; else planned between them)
       if (one) Object.assign(spec, { seaRoute: { ...one, loop: !back }, stops });
-      else spec.route = { name: line.name, stops: back ? [...stops, ...stops.slice(1, -1).reverse()] : stops, loop: true };
+      else {
+        // (its stations on several routes: each leg along the sea route both its ends stand on, else the planner's)
+        const order = back ? [...S, ...S.slice(1, -1).reverse()] : S;
+        const seq = back ? [...stops, ...stops.slice(1, -1).reverse()] : stops;
+        const via = order.map((A, j) => {
+          const B = order[(j + 1) % order.length];
+          return A.route === B.route && A.route.kind === 'sea' ? A.route : null;
+        });
+        spec.route = { name: line.name, stops: seq, loop: true, via };
+      }
       specs.push(spec);
     }
     lines.push(line.id);

@@ -16,7 +16,7 @@
  *     loop,                             its last point joins its first (a circle line, a round voyage)
  *     altitude }                        an air route's cruising height (m over the sea; 0 for the others)
  *
- *   stop: { id, name, kind, s, lat, platforms, dwell }
+ *   stop: { id, name, kind, s, lat, platforms, dwell, heading? }
  *     id         unique in the scene (lines refer to it: world/transport/routes/schedule.js)
  *     name       shown in the editor, on the boards, to the assistant
  *     kind       STOP_KINDS: railStation | metroStation | tramStop | busStop | port | pier | landingStage | beach |
@@ -24,6 +24,8 @@
  *     s, lat     its place: s m along the route from its first point, lat m to its left (+) or right (−)
  *     platforms  its platforms (a station), berths (a port, a pier), gates (an airport): how many vehicles at once
  *     dwell      the least time a vehicle stands there (s): the passengers off and on
+ *     heading    a stop on a sea route: the way its boat lies there (rad, atan2(dz, dx)); its place (s, lat) is its moor
+ *                point, the water alongside its quay (WP-SEASTOP: world/transport/sea/seaStops.js)
  *
  * An old record (no mode, vehicles or stops) reads as one with none of its own: its mode from its kind, its mode's
  * vehicles, its stops [] — and its old `station: 'bus' | 'train'` (a station at each end) as two stops at its ends
@@ -119,6 +121,8 @@ export function normalizeStop(q = {}, k = 0, route = null) {
     dwell: r3(clampN(num(q.dwell, def.dwell), 0, 6 * 3600)),
     // (an airport's runways, taxiways and gates: by its parameters or a layout of its own, WP-RT5: air/layout.js)
     ...(kind === 'airport' && q.layout && typeof q.layout === 'object' ? { layout: normalizeAirportLayout(q.layout) } : {}),
+    // (a stop on a sea route: the way its boat lies at its moor point (rad, as a route's heading), WP-SEASTOP: sea/seaStops.js)
+    ...(mode === 'sea' && q.heading != null && q.heading !== '' && Number.isFinite(+q.heading) ? { heading: r3(Math.atan2(Math.sin(+q.heading), Math.cos(+q.heading))) || 0 } : {}),
   };
 }
 
@@ -243,10 +247,13 @@ export function snapToRoute(routes = [], x, z, reach = 6, mode = null) {
   return best;
 }
 
-/** Where a stop stands: on its route s m along it, lat m to its left; heading the route's there. */
+/**
+ * Where a stop stands: on its route s m along it, lat m to its left; heading the route's there, or the stop's own (a stop
+ * on a sea route: the way its boat lies at its moor point, WP-SEASTOP).
+ */
 export function stopPlace(route, stop) {
   const p = pointAt(route, +stop?.s || 0, +stop?.lat || 0);
-  return { x: r3(p.x), z: r3(p.z), heading: p.heading };
+  return { x: r3(p.x), z: r3(p.z), heading: Number.isFinite(stop?.heading) ? stop.heading : p.heading };
 }
 
 /** The route with the stop added (normalized, its id unique among the stops given in `taken` and its own), in order along it. */

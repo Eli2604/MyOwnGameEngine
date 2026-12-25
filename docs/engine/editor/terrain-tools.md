@@ -312,7 +312,12 @@ planner) is used for that leg only (`seaRoutePath`); nothing is planned where th
 routes are not part of the road and rail network (`models/routeNet.js` leaves them out).
 
 A **Voyage** object sails one by its name (its *Sea route* field; [voyages on a drawn route](../vehicles/ship-crew-and-voyages.md#a-drawn-sea-route)).
-Stops placed on the route and a timetabled service are FEAT-236 SR2 (WP-TR).
+**Stops on it** (WP-SEASTOP): **🚏 Station** on a sea route puts a port, pier, landing stage, beach or anchorage
+where you click, up to 40 m beyond the line (the quay): its moor point the water alongside, deep enough for the
+route's vessel, and its heading along the shore (or the route); the panel edits the heading and how far off the line
+it lies. A line through stops on several sea routes sails each drawn route and the sea planner's way between them
+([stations on a sea route](../world/transport.md#stations-in-the-terrain-editor)). The timetabled service is FEAT-236
+SR2 (WP-TR).
 
 ### Areas with a character, the presets and the forests
 
