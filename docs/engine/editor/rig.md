@@ -41,6 +41,16 @@ shown in the bar, and is what Edit world's **From the Rig** places where you cli
 The Rig opens **held**: the figure stands at its clip's first frame until ▶ is pressed or a clip is picked; nothing
 plays by itself.
 
+The Rig opens **at once** (WP-RIGFAST, [FEAT-372](../../plans/PLAN.md#feat-372)): the man's body, legs, head and hands are read
+from their baked files ([the sculpt baked to files](../people/humans-and-archetypes.md#the-sculpt-baked-to-files)), not
+sculpted, and shown; his kit is read only as he shows it (rig/stage.js `loadOperatorBody` with no kit, then each figure's
+`askKit`): an agent without armour never reads the carrier, one bare-headed the helmet, one unarmed the carbine; put
+them on and each comes in its place. The progress box (body, legs, head, hands) shows only if that takes more than
+0.3 s (a part with no file of the current sculpt's code, sculpted). `stage.ready` resolves once the kit the men show is
+in too. To time it: open `index.html?mode=rig` with the browser's network panel or `performance.now()` at the
+figure's first frame: the default soldier is up in about a second (11 MB read in tens of ms; the rest is assembly: skin weights
+and the clips, 0.5–1 s), where it was 5–8 s of sculpting in workers before that; `&sculptLive=1` shows the old way for comparison.
+
 ## Agents
 
 Named agents (ai/agents.js) are of a kind (`KINDS`): human, dog, animal, vehicle (and rigged objects and creatures on
