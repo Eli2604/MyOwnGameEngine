@@ -363,6 +363,14 @@ export const CHECKS = {
         '`&hands=rest&dist=1`: his hands down at his sides; the guard\'s fists were 25-41 cm nearer the camera than his face (what looked oversized).',
         'Then the bench\'s rig-hands shot: `/?bench=rig-hands&tier=high&mode=rig&nopanel=1&t=0` (Jonas\'s bare right hand).'],
       answer: 'Are the fingers whole, apart and well shaped, with nails and a thumb that opposes? Should the faces page show the guard by default (now) or the hands at rest?', state: 'waiting' },
+    { wp: 'WP-HANDS3', title: 'Hands that hold up: a man\'s palm, shaped fingers, no black nail', link: '/faces.html?quality=high&head=ict&dist=0.6&pitch=-30&hands=open',
+      steps: ['How the fingers bend: `&hands=relaxed`, `&hands=fist`, `&hands=point` (both hands, `&dist=0.6&pitch=-30`): each finger bends at its three joints in one plane, toward the palm, none bent backwards or sideways or twisted; the last joint bends about 2/3 as much as the middle one; in the fist the fingertips close in a row on the palm toward the thumb\'s side, none crossing its neighbour; the right index lines up with the others (it was twisted off them).',
+        'The open hand: the palm about as long as the middle finger (it was short), the fingers flat on the palm side with pads, knuckle bumps and creases on the back, slightly tapered, a nail set into each tip (none black), webs between the fingers.',
+        'Add `&hands=relaxed`, `&hands=fist` and `&hands=pinch`: no joint\'s back folded or dark, the thumb\'s nail whole.',
+        'The forearm\'s skin at `&dist=0.6`, `1` and `1.4` with the hands at rest (`&hands=rest`): skin, no red speckle that crawls as the camera moves.',
+        'Then the bench\'s rig-hands, rig-kit and rig-garment shots (`/?bench=rig-hands&tier=high&mode=rig&nopanel=1&t=0`): the cuffs where they were, the rifle held, the hands longer.',
+        'In 🧍 Rig › Skeleton, the Hand poses row: change the pinch\'s thumb oppose and see the pinch change.'],
+      answer: 'Do the fingers bend as a man\'s do, and do the palm and fingers read as a man\'s hand, with no black nail and no speckle on the forearm? (The right fist\'s thumb now lies beside the index rather than over the fingers: acceptable?)', state: 'waiting' },
   ],
 
   // ---- the 2026-12-24 answers' follow-ups (WP-ANS)

@@ -18,8 +18,9 @@ import { normalizeProps } from './carryProps.js';
  */
 /** Where each socket hangs the object by default (its bone's frame), before the prop's own offset. */
 export const SOCKET = {
-  handR: { bone: 'handR', at: [0, -0.06, 0.02] },
-  handL: { bone: 'handL', at: [0, -0.06, 0.02] },
+  // (the palm: where it was before the wrist moved back to a man's 8 cm behind the knuckles, FEAT-284 WP-HANDS3; human.rig.json attach handR, handL)
+  handR: { bone: 'handR', at: [0.0138, -0.0866, 0.0296] },
+  handL: { bone: 'handL', at: [0.0248, -0.082, 0.0328] },
   back: { bone: 'chest', at: [0, 0.02, -0.2] },
   belt: { bone: 'hips', at: [-0.2, -0.05, 0] },
   // (in two hands: before his chest; over the shoulder: on the chest, at the right shoulder)

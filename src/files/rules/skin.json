@@ -65,6 +65,12 @@
     "cornea": [0.935, 0.065],
     "corneaR": 0.068
   },
+  "spotFade": {
+    "_": "FEAT-284 (WP-HANDS3): a pattern of spots or lines thinner than its cells is faded by its spots' own size, not its cells' (operator/shader.js aF): × the cell's frequency. Faded by the cell, a pore, a crease line, a freckle or a goosebump stayed drawn while it was a pixel or two across, sampled at the pixel's middle: a speckle that moved with the view (the user's red speckle on the forearm at 0.6-1.4 m; the pores' and lines' relief bent the normal per pixel, the green and blue lit by it, the red not). lines: the skin's fine criss-cross (a line ~0.3 of its period); pores: the body's and the face's pits; goose: goosebumps. (The freckles' own: makeup.json freckles.spot.)",
+    "lines": 3,
+    "pores": 2.5,
+    "goose": 2
+  },
   "sss": {
     "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches; clamp (FEAT-352): the most a skin pixel's linear colour counts for in the blur, a NaN as 0 (one bad pixel was spread into a kernel-sized black box).",
     "width": 1.0,
