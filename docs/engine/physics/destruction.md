@@ -68,9 +68,10 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   knees to over its back): it plans a charge at a sheet it can punch out whole (ai/dragonWalls.js `planBreach`: a 2 cm
   board is charged, not burnt) and goes through it.
 - **Rounds**: a munition's penetration (rig/munitions.js, mm of armour steel) goes on to every material by its steel
-  equivalent R_steel / R (sim/ballistics.js `BALLISTIC` R, the J/m `resolveImpact` spends a round's energy by):
-  `penetrationIn(m, material)`, `goesThrough(m, material, t)`. The 5.56 mm round (10 mm of steel at the muzzle): ~11 cm
-  of plaster or brick, ~48 cm of pine: through a 2 cm partition and a board, a chipped pit in a 23 cm brick wall. In
+  equivalent R_steel / R (sim/failure.js `failureOf(m).R`: its class's sim/ballistics.js `BALLISTIC` R by its strength,
+  below; the J/m `resolveImpact` spends a round's energy by): `penetrationIn(m, material)`, `goesThrough(m, material,
+  t)`. The 5.56 mm round (10 mm of steel at the muzzle): ~11 cm of brick, ~55 cm of plaster, ~48 cm of pine: through a
+  partition's two skins and a board, a chipped pit in a 23 cm brick wall. In
   the world it is sim/wounds.js `bulletHole` (the layer along its way counts a thin voxel's fill: its hole, its exit
   and the dust out of the back); only a heavy round, a blast or a ram cracks brick and brings it down (`voxelToll`,
   the ram's `breakWork`, the load check).
@@ -128,13 +129,46 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   the same size): one every `spacing` 0.6 m along the wall in its file's frame, `width` 45 mm; the gap's own cells at a
   stud's place are wood, their density the stud's share of the cell (at 10 cm a stud cell 4.5 cm of pine: the office's
   15 cm partitions where the gap holds a cell, the city's 20 cm walls); where the gap has no cell of its own (the skins
-  side by side, both in one cell at 25 cm) the stud's weight (`depth` 125 mm across) goes into the skins there, as
-  layers' weights do: those skin cells thicker (the furnished house's 12.5 mm skins 29 mm over a stud at 10 cm), still
-  sheets, punched harder. A man barging a stud wall (`bargeThrough`): the skin he punches is holed, and a stud behind it
+  side by side, both in one cell at 25 cm) the stud (`depth` 125 mm across) is a share of the skin cells there (WP-STUDS,
+  below; at stage 4 only its weight went into them, the skins thicker). A man barging a stud wall (`bargeThrough`): the skin he punches is holed, and a stud behind it
   within `studWall.shoulder` 0.35 m of his line and `behind` 0.3 m stops him (`out.stud`, the event `wallBroken`
   "Stopped by a stud behind the plaster"); between two studs he goes on. A car's front punches the skin round its
-  outline and meets the studs at its next contact (the blow's pieces are at the tier's most): 4.5 cm of pine round its
-  front, tens of kJ, it slows hard (test/failure.test.js).
+  outline and meets the studs in the same blow (WP-STUDS: the skin's own cells no longer count against the tier's
+  pieces a blow, `perRam`, which had left the studs to its next contact): tens of kJ, it slows hard
+  (test/failure.test.js).
+- **Studs where the gap has no voxel** (WP-STUDS; models/meshVoxels.js `layStuds`, the world's `stud`): where the
+  skins lie side by side (the furnished house at 10 cm) or share one cell (every stud wall at 25 cm), the stud is a
+  share of the skin cells over it, the cell's volume of wood: its 45 mm along the wall over the cell × its 125 mm
+  across over the cells it lies in (at 10 cm 0.45 × 0.625 = 0.28 of each of the two skins; at 25 cm 0.18 × 0.5 =
+  0.09 of the office's one). The skin keeps its own thickness (12.5 mm, 25 mm for two in a cell: before, the stud's
+  weight thickened it to 29 mm and it was only punched harder). Carried to the world by the part's prim `studAt`
+  (models/voxelizer.js → world.setVoxel `stud`; cleared and moved with the voxel; null in a world with none). The rule
+  reads it (sim/failure.js `studShareAt`, `studWork`: the voxel work of that much pine, 0.34 kJ a 10 cm cell, 1.7 kJ a
+  25 cm one): `ramStructure` punches the skin by `sheetWork`, then breaks each studded cell of the hole by its stud's
+  work, nearest the rammer's line first; where the blow has too little left that cell is held (cracked, standing,
+  `out.studHeld` its place across the face), so a car short of it does not go through (sim/cars.js `goesThrough`:
+  not every cell of the hole broke); a cell broken behind the sheet (`breakWork`) takes its stud's work too. A man
+  barging (`bargeThrough`, `studBand` his half shoulder): a stud in his shoulder's way holds and stops him, one past
+  it is left standing at the hole's side (the skin torn along it) and costs him nothing: between two he is through at
+  4.5 m/s from 5 (10 cm) and 3.9 m/s (25 cm). A round (sim/wounds.js `layerAlong`) meets that share of its way through
+  the cell as wood: a pistol round through the furnished house's wall keeps 58 J through a stud, 340 J between two.
+  Nothing new in the files (the furnished house, the office and the city not rebaked). Test: test/failure.test.js.
+- **Wet plasterboard** (WP-STUDS; failure.json `wet`, sim/failure.js `wetShare`, `cellShare`): a material that goes
+  soft soaked (sim/materials.js `wetFail`: plasterboard 0.45 kg/kg, ceiling tiles 0.35) keeps a share of its strength
+  falling in a line from its own moisture (plasterboard 0.2) to `wet.least` 0.4 at `wetFail`; past it it sags and falls
+  as before (sim/simulation.js). It weakens a sheet's punch work and line strength (`sheetOf`), a voxel's break-out work
+  (`breakWork`) and a barge (`canBarge`): a man through soaked 12.5 mm plasterboard for 80 J, not 199 J; at a jog
+  (2 m/s) through a soaked one, not a dry one; a walker still stopped.
+- **Rounds and the rule, one table** (WP-STUDS; failure.json `bullets.byStrength`, sim/failure.js `failureOf(m).R`): a
+  material's resistance to a round (J/m) is its ballistic class's (sim/ballistics.js `BALLISTIC` R: how it takes a
+  round) times, for masonry, concrete and stone, its own crushing strength (sim/materials.js mechanics: the number the
+  rule's σt is a share of) over its class's reference material's, between 0.2 and 1 of it; granular materials keep
+  their class's. Plaster (4 MPa) is a fifth of brick (20 MPa): 4.4 kJ/m, no longer brick's 22 kJ/m: a 5.56 mm round
+  goes through ~0.55 m of it (was ~11 cm); brick, concrete, stone and wood as before; ceramic and tiles concrete's
+  (never stronger than the reference); sandstone 33 kJ/m (stone 50), coral 23, sinter 17.5, glacier ice 7 kJ/m
+  (concrete 35). One number for both ways in: `steelEquivalent` (rig/munitions.js `penetrationIn`, `goesThrough`)
+  and the world's rounds (sim/wounds.js `layerAlong` puts each layer's own R on it, sim/ballistics.js `resolveImpact`
+  spends the round's energy by it).
 - **A torn-edge decal** (stage 4; render/thinVoxels.js `tornDecals`, drawn by render/blood.js as `torn`): round a hole
   punched in a sheet, on both faces of `sheet.tornDecal.share` 0.6 of the cells left round it (sim/crush.js `tornRound`:
   `w.tornCells`, `w.tornVersion`), at the edge as drawn (the slab's face, inset back from where the cell is drawn short):
@@ -502,13 +536,14 @@ marks into the world and their budget; the lab's first act in the simulation).
   on a thing that then moves stays where it was); a burst's pieces are hulls of its material's colour (no
   fracture along the thing's shape); the `tear` way is decided but only cloth (sim/lines.js) really
   tears; bullets and hail keep their tables.
-- Failure rule (FEAT-363, after stage 4): a thin wall is one voxel filled to its thickness; a stud at 10 cm is a cell
-  of 4.5 cm pine (a sheet of the tough kind), at 25 cm only its weight in the skins; a stud wall at 25 cm or with its
-  skins side by side has no stud cells, only thicker skins over them; a car's ram meets the studs at its next contact,
-  not in the blow that punched the skin (its pieces at the tier's most); the guard's step check runs only on grids
-  finer than 0.2 m; the city's worldSurface drawing does not draw thin voxels at their thickness (render/voxels.js
-  does); a wet plasterboard is not weaker yet (sim/materials.js wetFail); the bullets' BALLISTIC R and the rule's σt
-  are two tables.
+- Failure rule (FEAT-363, after WP-STUDS): a thin wall is one voxel filled to its thickness; a stud in the gap's own
+  cell (the office at 10 cm) is a cell of 4.5 cm pine met as a sheet of the tough kind round the whole front at a
+  later contact (its rim the outline's, not the strips'); a stud with no cell of its own is a share of the skin cells
+  (world.stud), not a cell of its own: it holds or breaks with its cell, its weight not in the cell's mass; where it
+  falls between two cells only the nearer gets it; the guard's step check runs only on grids finer than 0.2 m; the
+  city's worldSurface drawing does not draw thin voxels at their thickness (render/voxels.js does); wet weakens only
+  the materials with a wetFail (plasterboard, ceiling tiles); a round's resistance scales with strength only within
+  masonry, concrete and stone (wood, metals, the rest by their class).
 
 ## History
 

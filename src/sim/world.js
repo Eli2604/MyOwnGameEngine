@@ -74,6 +74,9 @@ export class World {
     // thin parts' real geometry for heat exchange (setThin): null until some voxel has it
     this.thinArea = null; // Float32Array(3N): real face area over h², per x-, y-, z-face (1 = a full face)
     this.thinContact = null; // Float32Array(N): contact conductance at its faces against other solids, W/m²K (0 = none)
+    // a stud wall's skin cell where the gap has no voxel of its own: the share of the cell that is its stud's wood
+    // (models/meshVoxels.js layStuds; read by sim/failure.js studWork, sim/wounds.js layerAlong): null until one has it
+    this.stud = null;
 
     this.solids = new Int32Array(1024);
     this.solidCount = 0;
@@ -229,6 +232,8 @@ export class World {
     this.tmax[i] = Math.min(255, Math.max(0, this.temp[i] / TMAX_STEP));
     this.wetSkin[i] = 1;
     this.dens[i] = o.density ?? 1;
+    if (o.stud > 0) (this.stud ??= new Float32Array(this.N))[i] = o.stud;
+    else if (this.stud) this.stud[i] = 0;
     this.skinMelt[i] = 0;
     this.coat[i] = 0;
     this.vesselTag[i] = o.vesselTag ?? 0;
@@ -323,6 +328,7 @@ export class World {
     this.pickupTag[i] = 0;
     this.doorTag[i] = 0;
     if (this.finish) this.finish[i] = 0;
+    if (this.stud) this.stud[i] = 0;
     if (this.torn) this.torn[i] = 0; // (a sheet's torn edge round a hole, sim/crush.js: drawn by render/thinVoxels.js)
     this.listDirty = true;
     this.structureDirty = true;
@@ -342,6 +348,7 @@ export class World {
     this.skin[j] = this.skin[i];
     this.wetSkin[j] = this.wetSkin[i];
     this.dens[j] = this.dens[i];
+    if (this.stud) (this.stud[j] = this.stud[i]), (this.stud[i] = 0);
     this.skinMelt[j] = this.skinMelt[i];
     this.coat[j] = this.coat[i];
     this.vesselTag[j] = this.vesselTag[i];

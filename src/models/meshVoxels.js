@@ -27,8 +27,10 @@
  * (FEAT-363 stage 4; failure.json studWall.stud: their spacing, width, depth, material), laid in its file's frame at
  * every `spacing` m along the wall: the voxels of the gap between its two skins at a stud's place are the stud's (its
  * share of the cell along the wall its density); where the gap has no voxel of its own (the skins side by side, or
- * both in one cell on a coarse grid) its weight goes into the skins there, as layers' weights do (a skin thicker over
- * its stud: the rule punches it harder). Nothing of it is in the file: a city's files no bigger.
+ * both in one cell on a coarse grid) it is a share of the skin cells there (their `studAt`, the world's `stud`: the
+ * cell's volume of wood; WP-STUDS), the skin still a sheet of its own thickness, its stud broken by its own work and
+ * met by rounds as wood (sim/failure.js studWork, sim/wounds.js layerAlong). Nothing of it is in the file: a city's
+ * files no bigger.
  *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
@@ -236,8 +238,10 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
     }
     if (best >= 0) (who[i] = best + 1), (dens[i] = Math.min(1, kg / rho[best]));
   }
-  for (const S of studs) layStuds(who, dens, n, i0, g0, h, S, rho[S.of]);
-  return { who, dens, i0, n, g0 };
+  // (a stud where the gap has no voxel: its share of the skin cells, null when there is none)
+  const stud = studs.length ? new Float32Array(N) : null;
+  for (const S of studs) layStuds(who, dens, stud, n, i0, g0, h, S);
+  return { who, dens, stud, i0, n, g0 };
 }
 
 const STUD = FAILURE.studWall.stud;
@@ -250,14 +254,14 @@ function studShare(u, h) {
 /**
  * A stud partition's studs laid in its claims (S { of: its part, idx: the studs' own part }): from each of its skin
  * cells along x and z, its twin skin within STUD.maxGap: the gap's empty cells between them at a stud's place the
- * stud's; the twin side by side, the stud's weight into the two skins; a skin alone across (both skins in one cell)
- * the stud's weight into it.
+ * stud's; the twin side by side, the stud a share of the two skins (stud: its share along the wall x its depth across
+ * over the two cells); a skin alone across (both skins in one cell) a share of it (its depth over the cell).
  */
-function layStuds(who, dens, n, i0, g0, h, S, rhoSkin) {
+function layStuds(who, dens, stud, n, i0, g0, h, S) {
   const step = [1, n[0], n[0] * n[1]], N = who.length, me = S.of + 1;
   const maxD = Math.max(1, Math.ceil(STUD.maxGap / h));
-  const rhoStud = MATERIALS[MAT[STUD.material]]?.density ?? 500;
-  const deep = Math.min(1, STUD.depth / h);
+  // (its share across the cells it lies in: both in one, or half its depth in each of two side by side)
+  const deep1 = Math.min(1, STUD.depth / h), deep2 = Math.min(1, STUD.depth / (2 * h));
   const at = [0, 0, 0];
   const isMe = (c, a, d) => {
     const v = at[a] + d;
@@ -283,12 +287,12 @@ function layStuds(who, dens, n, i0, g0, h, S, rhoSkin) {
           dens[cc] = Math.min(1, share);
         }
       } else if (twin === 1) {
-        const extra = (share * deep * 0.5 * rhoStud) / rhoSkin;
-        dens[c] = Math.min(1, dens[c] + extra);
-        dens[c + step[A]] = Math.min(1, dens[c + step[A]] + extra);
+        const s = Math.min(1, share) * deep2;
+        stud[c] = Math.max(stud[c], s);
+        stud[c + step[A]] = Math.max(stud[c + step[A]], s);
       } else if (twinAlong(c, A, -1) < 0 && !isMe(c, A, 1) && !isMe(c, A, -1)) {
-        // (both skins in this one cell: the stud's weight in it; a skin whose twin lies before it was laid from there)
-        dens[c] = Math.min(1, dens[c] + (share * deep * rhoStud) / rhoSkin);
+        // (both skins in this one cell: the stud a share of it; a skin whose twin lies before it was laid from there)
+        stud[c] = Math.max(stud[c], Math.min(1, share) * deep1);
       }
     }
   }
@@ -380,7 +384,7 @@ export function meshParts(mesh, parts, h, memo = null) {
     const i = Math.round((x - G.g0[0]) / h) - G.i0[0], j = Math.round((y - G.g0[1]) / h) - G.i0[1], k = Math.round((z - G.g0[2]) / h) - G.i0[2];
     if (i < 0 || j < 0 || k < 0 || i >= G.n[0] || j >= G.n[1] || k >= G.n[2]) return null;
     const c = i + G.n[0] * (j + G.n[1] * k);
-    return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c] } : null;
+    return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c], s: G.stud?.[c] ?? 0 } : null;
   };
   const studParts = studs.map((S) => ({ material: STUD.material, color: MATERIALS[MAT[STUD.material]]?.color, pb: pb[S.of] }));
   const prims = [...parts, ...studParts]
@@ -395,6 +399,8 @@ export function meshParts(mesh, parts, h, memo = null) {
         bounds: [a.map((v) => v - h), b.map((v) => v + h)],
         test: (x, y, z) => claim(x, y, z)?.part === q,
         densityAt: (x, y, z) => Math.max(0.004, claim(x, y, z)?.f ?? 1) * (density ?? 1),
+        // (a stud partition's skins: the share of a cell that is its stud, where the gap has no voxel of its own)
+        ...(P.studs ? { studAt: (x, y, z) => claim(x, y, z)?.s ?? 0 } : {}),
       };
     })
     .filter(Boolean);

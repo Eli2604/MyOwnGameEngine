@@ -70,16 +70,28 @@
       "depth": 0.125,
       "maxGap": 0.25,
       "material": "wood",
-      "note": "its timber studs (models/meshVoxels.js layStuds, laid when the partition is voxelized: nothing of them in the file): one every spacing m along the wall (600 mm centres) in its file's frame, width m along the wall (a 45 mm stud), across the gap between the skins; depth m across the wall where the voxels cannot tell (the skins side by side, or in one cell: its weight goes into them; a 15 cm partition's 125 mm gap); a twin skin looked for within maxGap m (the city's 20 cm walls)"
+      "note": "its timber studs (models/meshVoxels.js layStuds, laid when the partition is voxelized: nothing of them in the file): one every spacing m along the wall (600 mm centres) in its file's frame, width m along the wall (a 45 mm stud), across the gap between the skins; depth m across the wall where the voxels cannot tell (the skins side by side, or in one cell: the stud a share of those skin cells, world.stud); a twin skin looked for within maxGap m (the city's 20 cm walls)",
+      "inSkinNote": "where the gap has no voxel of its own (the furnished house at 10 cm, every stud wall at 25 cm) the stud is a share of the skin cells over it (world.stud: the cell's volume of wood, its share along the wall x its depth across over the cells it lies in): the skin stays a sheet of its own thickness; a ram or a barge that punches the skin breaks that wood by its work too (sim/failure.js studWork: the rule's voxel work for its volume), and where the blow has not enough left the cell is held (a car stopped, a man stopped when it is within shoulder of his line); a round meets that share of its way through the cell as wood (sim/wounds.js layerAlong)"
     },
     "shoulder": 0.35,
     "shoulderNote": "m: a man barging leads with his shoulder: a stud (a thick voxel, a sheet he cannot punch) behind the skin he punched within this width of his line stops him (sim/crush.js bargeThrough); a car's front breaks the studs by their work (ramStructure)",
     "behind": 0.3,
     "behindNote": "m behind the skin he punched a stud is looked for (a partition's depth)"
   },
+  "wet": {
+    "least": 0.4,
+    "note": "a material that goes soft when soaked (sim/materials.js wetFail: plasterboard 0.45 kg/kg, ceiling tiles) is weaker wet: its tensile strength falls in a line from its own moisture (dry) to this share of it at wetFail (gypsum board soaked keeps about 0.3-0.5 of its dry strength; past wetFail it sags and falls, sim/simulation.js). Read by the rule for a cell (sim/failure.js wetShare): a sheet's punch and line strength, a voxel's break-out work, a barge"
+  },
   "bullets": {
     "steelClass": "steel",
-    "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/ballistics.js BALLISTIC R, J/m) against it",
+    "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/failure.js failureOf R, J/m) against it",
+    "byStrength": {
+      "classes": ["brick", "concrete", "stone"],
+      "exponent": 1,
+      "least": 0.2,
+      "most": 1,
+      "note": "one table for rounds and the rule (sim/failure.js failureOf R): a material's resistance to a round (J/m) is its ballistic class's (sim/ballistics.js BALLISTIC R: how it takes a round, crumbling masonry, fibres, metal flow) times its own crushing strength (sim/materials.js mechanics, the number the rule's tensile strength is a share of) over its class's reference material's (the class's own name) to this exponent, between least and most of it, for the classes listed (masonry, concrete, stone: the classes whose materials differ by strength; granular ones keep their class's): plaster (4 MPa) a fifth of brick (20 MPa), 4.4 kJ/m, a 5.56 mm round through ~0.5 m of it; brick, concrete and stone their own as before; nothing stronger than its class's reference (ceramic, tiles: concrete's)"
+    },
     "hole": {
       "entryOfCalibre": { "stone": 4.5, "wood": 3, "metal": 3.5, "soft": 3 },
       "exitOfCalibre": { "stone": 7, "wood": 6, "metal": 3.5, "soft": 4 },

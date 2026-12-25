@@ -28,7 +28,7 @@ import { simRandom } from './rng.js';
 import { walkCells } from './raycast.js';
 import { roundThroughLines } from './lines.js';
 import { tyreShot, holeTyre } from './tyres.js';
-import { FAILURE } from './failure.js';
+import { FAILURE, failureOf, studShareAt } from './failure.js';
 import { raiseDust } from './groundDust.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
@@ -611,13 +611,23 @@ export function layerAlong(w, p, d, max = 1.2) {
     const m = mat[i];
     if (!m || MATERIALS[m].fluidity >= 0.95) return segs.length ? out(t0) : false;
     // (a voxel only part full, a car's thin skin: that much of it in the way)
-    const c = ballisticClass(MATERIALS[m]);
+    // (its own resistance: sim/failure.js failureOf R, one table with the rule's strength; plaster a fifth of brick's)
+    const F = failureOf(MATERIALS[m]);
+    const c = F.cls, R = F.R;
     const len = (t1 - t0) * Math.min(1, dens?.[i] || 1);
     if (len <= 0) return false;
-    if (c === cls && segs.length) segs[segs.length - 1][1] += len;
-    else segs.push([c, len]);
+    const last = segs[segs.length - 1];
+    if (c === cls && last && last[2] === R) last[1] += len;
+    else segs.push([c, len, R]);
     cls = c;
     cells.push([i, len]);
+    // (a stud in a skin cell, where the gap has no voxel of its own: that share of the way through it is wood, FEAT-363)
+    const st = studShareAt(w, i);
+    if (st > 0) {
+      const S = failureOf(FAILURE.studWall.stud.material);
+      segs.push([S.cls, (t1 - t0) * st, S.R]);
+      cls = S.cls;
+    }
     return false;
   });
   segs.cells = cells;

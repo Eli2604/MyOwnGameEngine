@@ -20,11 +20,23 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   ε (workStrain, 0.06): the energy a cubic metre takes over its tensile strength; band: 0.15 m.
  *
  *   Rounds: a munition's penetration is given in mm of armour steel; in another material it goes
- *   steelEq = R_steel / R_material times as far (sim/ballistics.js BALLISTIC R, J/m: the same numbers
- *   resolveImpact spends the round's energy by): 7 mm of steel for a rifle round is ~8 cm of brick, ~34 cm of pine.
+ *   steelEq = R_steel / R_material times as far (failureOf(m).R, J/m: its ballistic class's sim/ballistics.js
+ *   BALLISTIC R, for masonry, concrete and stone times its own crushing strength over its class's reference's,
+ *   failure.json bullets.byStrength: the one table the rule's σt is a share of too; resolveImpact spends the round's
+ *   energy by the same R): 7 mm of steel for a rifle round is ~8 cm of brick, ~34 cm of pine, ~38 cm of plaster.
+ *
+ *   Wet: a material that goes soft soaked (sim/materials.js wetFail: plasterboard) is weaker wet (failure.json wet):
+ *   wetShare(M, moist) of its strength, 1 dry down to wet.least at wetFail; cellShare(w, i) a voxel's (that and its
+ *   cracks), read by sim/crush.js for a sheet's punch and line strength, a voxel's work and a barge.
+ *   Studs in a skin (FEAT-363 WP-STUDS): a stud wall's skin cell where the gap has no voxel of its own holds that
+ *   share of its cell as the stud's wood (world.stud, models/meshVoxels.js layStuds); studWork(w, i) breaks it.
  *
  *   failureOf(m)                 a voxel material's { name, tensile (Pa), workStrain, brittle, glass, metal, kind,
- *                                sheetStrain, band } (kind: 'brittle' | 'tough' | 'glass': its sheet's ε and band)
+ *                                sheetStrain, band, cls, R (J/m against a round) } (kind: 'brittle' | 'tough' |
+ *                                'glass': its sheet's ε and band)
+ *   wetShare(M, moist)           the share of its strength a material keeps at that moisture (kg/kg)
+ *   studShareAt(w, i)            the share of voxel i that is a stud's wood (0: none)
+ *   studWork(w, i)               J to break the stud's wood in voxel i (the rule's voxel work for its volume)
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
  *   lineStrength(f, t)           σt · t (N/m); clothLine(M, wet): a cloth's own (CLOTHS strength × (1 + wetStrength · wet))
  *   sheetAnswer(F, rim, s)       { tears, q, strength, over } (the line load against the line strength)
@@ -59,10 +71,44 @@ export function failureOf(m) {
   // (its sheet's kind: a pane shatters, plaster and brick crumble, a board, a sheet of metal or plastic bends and tears)
   const kind = glass ? 'glass' : brittle && !metal ? 'brittle' : 'tough';
   const K = KINDS[kind] ?? KINDS.brittle;
-  f = { name, tensile, workStrain: WORK, brittle, glass, metal, kind, sheetStrain: K.workStrain, band: K.band };
+  const bc = M ? cls : 'soft';
+  f = { name, tensile, workStrain: WORK, brittle, glass, metal, kind, sheetStrain: K.workStrain, band: K.band, cls: bc, R: resistance(M, bc, mech.strength) };
   CACHE.set(name, f);
   return f;
 }
+
+/**
+ * Its resistance to a round (J/m): its ballistic class's R (sim/ballistics.js BALLISTIC), for the classes in failure.json
+ * bullets.byStrength times its crushing strength over the class's reference material's (to the exponent, between least
+ * and most): one table with the rule's σt (plaster a fifth of brick's).
+ */
+const BY_STRENGTH = RULES.bullets.byStrength;
+function resistance(M, cls, strength) {
+  const R = (BALLISTIC[cls] ?? BALLISTIC.soft).R;
+  if (!M || M.granular || !BY_STRENGTH?.classes.includes(cls)) return R;
+  const ref = mechanics(cls).strength;
+  if (!(ref > 0) || !(strength > 0)) return R;
+  const k = Math.min(BY_STRENGTH.most, Math.max(BY_STRENGTH.least, (strength / ref) ** BY_STRENGTH.exponent));
+  return R * k;
+}
+
+/** The share of its strength a material keeps at moisture moist (kg/kg): 1 dry, down to failure.json wet.least at its wetFail. */
+export function wetShare(M, moist) {
+  if (!M || !(M.wetFail < Infinity) || !(moist > 0)) return 1;
+  const dry = Math.min(M.moisture ?? 0, M.wetFail * 0.9);
+  const x = Math.min(1, Math.max(0, (moist - dry) / (M.wetFail - dry)));
+  return 1 - (1 - RULES.wet.least) * x;
+}
+/** The share of its strength voxel i has: wet (wetShare) and cracked (world.crack) as it is. */
+export function cellShare(w, i) {
+  return wetShare(MATERIALS[w.mat[i]], w.moist?.[i] ?? 0) * Math.max(0, 1 - Math.min(1, w.crack?.[i] ?? 0));
+}
+
+const STUD = RULES.studWall.stud;
+/** The share of voxel i that is a stud's wood (a stud wall's skin cell where the gap has no voxel: world.stud). */
+export const studShareAt = (w, i) => w.stud?.[i] ?? 0;
+/** The energy (J) to break the stud's wood in voxel i: the rule's voxel work for its volume. */
+export const studWork = (w, i) => voxelWork(failureOf(STUD.material), w.h ?? 1, studShareAt(w, i));
 
 /** A cloth's own line strength (N/m) wet or dry: CLOTHS strength × (1 + wetStrength · wet). */
 export function clothLine(M = {}, wet = 0) {
@@ -99,8 +145,9 @@ export function isSheet(w, i) {
 
 /** How many mm of it a mm of armour steel is worth against a round (by their resistances, J/m). */
 export function steelEquivalent(m) {
-  const cls = typeof m === 'string' && BALLISTIC[m] ? m : ballisticClass(typeof m === 'string' ? MATERIALS.find((x) => x.name === m) : m);
-  const R = (BALLISTIC[cls] ?? BALLISTIC.soft).R;
+  // (a material by its own resistance, failureOf R; a ballistic class that is no material's name by its class's)
+  const M = typeof m === 'string' ? MATERIALS.find((x) => x?.name === m) : typeof m === 'number' ? MATERIALS[m] : m;
+  const R = M ? failureOf(M).R : (BALLISTIC[m] ?? BALLISTIC.soft).R;
   return BALLISTIC[RULES.bullets.steelClass].R / R;
 }
 

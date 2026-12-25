@@ -6,7 +6,7 @@ import { raiseDust } from './groundDust.js';
 import { simRandom } from './rng.js';
 import { tiersOf } from '../render/quality.js';
 import { emit } from './events.js';
-import { FAILURE, failureOf, voxelWork, sheetWork, sheetAnswer, lineStrength, isSheet } from './failure.js';
+import { FAILURE, failureOf, voxelWork, sheetWork, sheetAnswer, lineStrength, isSheet, wetShare, studShareAt, studWork } from './failure.js';
 
 /**
  * The debris of a ram by the quality tier (render/quality.js: the presets' `debris`): `chunks`
@@ -76,11 +76,14 @@ export function tensileOf(M) {
  * The work that breaks a voxel out of what it is built into (J): its tensile strength over its
  * volume (its share of the cell: dens) × RAM_WORK (calibrated on the SUV's ram through the brick
  * wall of the test track, 14 m/s: the wall's course broken out over its bumper as before; a car at
- * 11 m/s into a concrete parapet's end breaks a corner off it). A cracked one (w.crack) takes less.
+ * 11 m/s into a concrete parapet's end breaks a corner off it). A cracked one (w.crack) takes less; a soaked
+ * plasterboard less too (sim/failure.js wetShare, FEAT-363); a stud's wood in it (a stud wall's skin) more (studWork).
  */
 export const RAM_WORK = FAILURE.workStrain;
 export function breakWork(w, i) {
-  return voxelWork(failureOf(MATERIALS[w.mat[i]]), w.h, Math.min(1, w.dens[i] ?? 1));
+  const M = MATERIALS[w.mat[i]];
+  // (and a stud's wood in it, a stud wall's skin where the gap has no voxel: WP-STUDS)
+  return voxelWork(failureOf(M), w.h, Math.min(1, w.dens[i] ?? 1)) * wetShare(M, w.moist?.[i] ?? 0) + studWork(w, i);
 }
 /** Of what a vehicle brings into a structure (½ m v_n²), the share the structure takes (the rest its own crumple zone). */
 export const RAM_SHARE = { car: 0.4, tank: 0.85, dragon: 0.55 };
@@ -115,8 +118,14 @@ export function rammableAt(w, i) {
  * sheetsOnly: nothing else is broken (a man's barge). outline { width, height, up }: the rammer's whole front as a
  * sheet meets it (a car's from its bumper to its roof, up: its middle over p's), its rim the sheet's and the hole
  * its size; what is behind the sheet is still broken out by the face (the bumper's), as before.
+ * Studs (WP-STUDS): a punched sheet's cells that hold a stud's wood (world.stud: a stud wall's skin where the gap has
+ * no voxel) take its work too (sim/failure.js studWork), nearest the rammer's line first; where the blow has not enough
+ * left such a cell is held, cracked, its place across the face in out.studHeld (m off the line; studBand: past it off
+ * the line a stud is left standing, the skin torn along it, a man's shoulder's). The sheet's own cells
+ * do not count against the tier's pieces a blow (debris perRam): what is behind it (the studs in the gap's own cells,
+ * the far skin) is met in the same blow, not at the next contact.
  */
-export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null, sheetsOnly = false, outline = null } = {}) {
+export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null, sheetsOnly = false, outline = null, studBand = Infinity } = {}) {
   const w = sim.world;
   const out = { broke: 0, cracked: 0, used: 0 };
   if (!w?.mat || !(E > 0)) return out;
@@ -140,19 +149,44 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
     if (left >= sheet.work) {
       left -= sheet.work;
       // (a pane bursts: its glass falls where it was, as a voxel of glass does)
+      let held = null;
       if (sheet.f.glass) {
         for (const i of sheet.cells) w.flags[i] |= F_FALLING;
         out.broke += sheet.cells.length;
-      } else broke.push(...sheet.cells);
+      } else {
+        // (the studs in its cells, nearest the line first: broken by their work, else the cell held)
+        held = new Set();
+        const studded = sheet.cells.filter((i) => studShareAt(w, i) > 0).sort((a, b) => Math.abs(sheet.b.get(a)) - Math.abs(sheet.b.get(b)));
+        let sw = 0;
+        for (const i of studded) {
+          const need = studWork(w, i) * Math.max(0, 1 - (w.crack[i] ?? 0));
+          // (past studBand of the line (a man's shoulder) the skin tears along a stud it does not lean on: it stands)
+          if (Math.abs(sheet.b.get(i)) > studBand) {
+            held.add(i);
+            (out.studHeld ??= []).push(sheet.b.get(i));
+          } else if (left >= need) (left -= need), (sw += need);
+          else {
+            w.crack[i] = (w.crack[i] ?? 0) + left / Math.max(1e-9, need);
+            sw += left;
+            left = 0;
+            held.add(i);
+            (out.studHeld ??= []).push(sheet.b.get(i));
+          }
+        }
+        if (studded.length) Object.assign(out.sheet, { studs: studded.length, studWork: sw, held: held.size });
+        for (const i of sheet.cells) if (!held.has(i)) broke.push(i);
+        if (held.size) out.cracked += held.size;
+      }
       out.sheet.through = true;
-      tornRound(w, sheet);
+      tornRound(w, held?.size ? { ...sheet, cells: sheet.cells.filter((i) => !held.has(i)) } : sheet);
     } else {
       for (const i of sheet.cells) w.crack[i] = (w.crack[i] ?? 0) + left / sheet.work;
       out.cracked += sheet.cells.length;
       left = 0;
     }
   }
-  const most = debrisOf(w).perRam;
+  // (the tier's pieces a blow: past the sheet's own, which went whole)
+  const most = debrisOf(w).perRam + (out.sheet?.through ? broke.length : 0);
   if (left > 0 && !sheetsOnly)
     for (const [, i] of cand) {
       if (sheet?.set.has(i)) continue;
@@ -239,22 +273,25 @@ function sheetOf(w, F, width, height, first = F.cand[0]) {
   const h = w.h;
   const [, i0, a0] = first;
   const m0 = w.mat[i0];
-  const cells = [];
+  const cells = [], across = new Map();
   let t = 0, crack = 0, b0 = Infinity, b1 = -Infinity, e0 = Infinity, e1 = -Infinity;
+  const M0 = MATERIALS[m0];
   for (const [, i, a, b, e] of F.cand) {
     if (w.mat[i] !== m0 || !isSheet(w, i) || Math.abs(a - a0) > h * 0.5) continue;
     cells.push(i);
+    across.set(i, b);
     t += h * Math.min(1, w.dens[i] ?? 1);
-    crack += Math.min(1, w.crack[i] ?? 0);
+    // (cracked, and soaked: a wet plasterboard weaker, sim/failure.js wetShare)
+    crack += 1 - Math.max(0, 1 - Math.min(1, w.crack[i] ?? 0)) * wetShare(M0, w.moist?.[i] ?? 0);
     b0 = Math.min(b0, b), b1 = Math.max(b1, b), e0 = Math.min(e0, e), e1 = Math.max(e1, e);
   }
   if (!cells.length) return null;
   t /= cells.length;
   crack /= cells.length;
-  const fl = failureOf(MATERIALS[m0]);
+  const fl = failureOf(M0);
   const rim = 2 * (Math.min(width, b1 - b0 + h) + Math.min(height, e1 - e0 + h));
   const weak = Math.max(0, 1 - crack);
-  return { cells, set: new Set(cells), t, rim, f: fl, work: sheetWork(fl, t, rim) * weak, strength: lineStrength(fl, t) * weak };
+  return { cells, set: new Set(cells), b: across, t, rim, f: fl, work: sheetWork(fl, t, rim) * weak, strength: lineStrength(fl, t) * weak };
 }
 
 /** What a ram or a push broke: its dust, its pieces thrown on, the place marked for the load check. */
@@ -331,9 +368,11 @@ export function bargeThrough(sim, m, dir, v, o = {}) {
   const E = B.share * 0.5 * mass * v * v;
   const q = [m.p[0] + n[0] * Math.max(0, at - h * 0.5), y, m.p[2] + n[2] * Math.max(0, at - h * 0.5)];
   const m0 = w.mat[hit];
-  const r = ramStructure(sim, q, n, E, { width: o.width ?? B.width, height: o.height ?? B.height, depth: h * 1.5, speed: v, sheetsOnly: true });
-  // (a stud behind the skin he punched, in his shoulder's way: it stops him, the skin holed; FEAT-363 stage 4)
-  const stud = r.sheet?.through ? studBehind(w, m.p, n, at, m0) : -1;
+  const r = ramStructure(sim, q, n, E, { width: o.width ?? B.width, height: o.height ?? B.height, depth: h * 1.5, speed: v, sheetsOnly: true, studBand: FAILURE.studWall.shoulder / 2 });
+  // (a stud behind the skin he punched, in his shoulder's way: it stops him, the skin holed; FEAT-363 stage 4; or one
+  // in the skin's own cells, where the gap has no voxel, that his blow did not break: WP-STUDS)
+  const inSkin = r.studHeld?.some((b) => Math.abs(b) <= FAILURE.studWall.shoulder / 2) ? hit : -1;
+  const stud = r.sheet?.through ? (inSkin >= 0 ? inSkin : studBehind(w, m.p, n, at, m0)) : -1;
   const through = !!r.sheet?.through && stud < 0;
   const vOut = through ? Math.sqrt(Math.max(0, v * v - (2 * r.used) / mass)) : 0;
   const name = through ? `Through the ${material} wall` : stud >= 0 ? `Stopped by a stud behind the ${material}` : `Stopped by the ${material} wall`;
@@ -408,7 +447,8 @@ export function canBarge(w, i, mass = FAILURE.body.mass, v = 0) {
   if (i < 0 || !w.mat[i] || !isSheet(w, i) || !rammableAt(w, i)) return false;
   const B = FAILURE.body;
   const t = w.h * Math.min(1, w.dens[i] ?? 1);
-  const W = sheetWork(failureOf(MATERIALS[w.mat[i]]), t, 2 * (B.width + B.height)) * Math.max(0, 1 - (w.crack[i] ?? 0));
+  const M = MATERIALS[w.mat[i]];
+  const W = sheetWork(failureOf(M), t, 2 * (B.width + B.height)) * Math.max(0, 1 - (w.crack[i] ?? 0)) * wetShare(M, w.moist?.[i] ?? 0);
   return B.share * 0.5 * mass * v * v >= W;
 }
 

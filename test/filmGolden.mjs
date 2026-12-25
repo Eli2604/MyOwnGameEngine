@@ -26,6 +26,11 @@
 // (WP-BREAK3, 2107d963) and got timber studs (WP-BREAK4, 3019b4a7): the corridor guard's rounds go through them, each
 // exit hole a decal drawing its seed from the sim's stream, so the boards' creak rolls after 157 s came out otherwise
 // (19 creaks, some at other times, one by roomN); every other mark and every sample (cast, camera) the same.
+// The office's upstairs re-recorded 2026-12-26 (WP-STUDS, FEAT-363) after plaster got its own resistance to a round
+// (failure.json bullets.byStrength: a fifth of brick's, it had been brick's) and a stud with no voxel of its own became
+// wood in its skin cells that rounds meet (world.stud): the corridor guard's rounds come out of the partitions with
+// more left, their exit decals and dust drawing otherwise on the sim's stream, so the boards' creak rolls after 157 s
+// came out otherwise (8 creaks at other times, 5 new ones); every other mark and all 9 samples (cast, camera) the same.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
