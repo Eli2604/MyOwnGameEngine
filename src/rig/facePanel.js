@@ -17,7 +17,10 @@ import { LOOKS } from '../ai/agents.js';
  *    and missing teeth cleared), shade, size, gaps, and each tooth missing or not (two rows of ten; the set's
  *    shown until one is toggled).
  *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
- *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head.
+ *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head; FEAT-349 the brow ridge,
+ *    a hooked nose, a pointed and a double chin, the ears' angle and height, sagging. **🦒 Neck**: its muscles, the Adam's
+ *    apple (its length: the 🗿 Body tab's). **⚖ Asymmetry**: an amount (by his seed) and each side's own. The eyes' group
+ *    the opening's width and height and the epicanthic fold; the presets a witch, an ogre and East Asian eyes.
  *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed.
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
  * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).

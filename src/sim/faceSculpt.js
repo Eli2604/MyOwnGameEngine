@@ -18,6 +18,10 @@
  *  - **Brows**: arch, angle (a peak), thickness, height, the gap between them, colour (null: his hair's).
  *  - **The rest**: the nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out),
  *    forehead, the face's width, age lines (over his age's).
+ *  - **FEAT-349** (sim/headShape.js, src/files/rules/headShape.json): the eyes' opening (width, height) and the epicanthic
+ *    fold, a brow ridge, a hooked nose, a pointed and a double chin, the ears' angle and height, sagging (his age adds it),
+ *    the neck's muscles and Adam's apple, asymmetry (an amount by his seed, each side's own): the ICT head moved at rest
+ *    (operator/ictHead.js ictHeadShape), not in the uniforms; the teeth's shade -1 bleached .. 0 natural .. 1 stained.
  *  - **fem**: the woman's head (0 the man's .. 1 the woman's; null: by his body, sim/body.js preset
  *    'woman' → 1): her proportions as deltas over the sliders (FEM) and a softer brow ridge.
  *
@@ -31,6 +35,7 @@
 import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
 import { tongueSetId } from '../models/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
+import { SHAPE_FIELDS, shapeKey } from './headShape.js';
 
 export const FX_N = 14;
 
@@ -58,7 +63,8 @@ export const FACE_FIELDS = {
   lowerLip: F('mouth', 'Lower lip fullness'),
   bow: F('mouth', "Cupid's bow"),
   corners: F('mouth', 'Corners (down .. up)'),
-  teethShade: F('teeth', 'Teeth: white .. stained', 0, 1),
+  // (FEAT-349: 0 the natural off-white every head has, -1 bleached white, 1 stained: sim/headShape.js teethShadeRgb)
+  teethShade: F('teeth', 'Teeth: bleached .. natural .. stained'),
   teethSize: F('teeth', 'Teeth size'),
   teethGap: F('teeth', 'Gaps between them', 0, 1),
   browArch: F('brows', 'Arch (straight .. arched)'),
@@ -79,6 +85,9 @@ export const FACE_FIELDS = {
   faceWidth: F('face', 'Face width'),
   lines: F('face', 'Age lines (over his age)'),
   fem: F('face', "Woman's head (0 man .. 1 woman)", 0, 1),
+  // (FEAT-349, WP-FACESHAPE: the head's region moves, src/files/rules/headShape.json: the eyes' opening and fold, brow ridge,
+  // hooked nose, pointed and double chin, the ears' angle and height, sagging, the neck, asymmetry; on the ICT head at rest)
+  ...SHAPE_FIELDS,
 };
 export const FACE_KEYS = Object.keys(FACE_FIELDS);
 /** The colours (hex '#rrggbb'; null: the base's: the seed's iris, the skin's lips, his hair's brows). */
@@ -89,6 +98,8 @@ export const FACE_GROUPS = [
   ['teeth', '🦷 Teeth'],
   ['brows', '〰 Eyebrows'],
   ['face', '👃 Nose, cheeks, jaw, ears'],
+  ['neck', '🦒 Neck'],
+  ['asym', '⚖ Asymmetry'],
 ];
 /** Teeth: 20 (10 a row), as the shader counts them (garment.js: across the arc, his right first). */
 export const TEETH = 20;
@@ -110,11 +121,16 @@ export const FACE_PRESETS = {
   // (their teeth: a teeth set, models/teethSet.js: the shade, gaps and missing ones these sliders had, and more)
   aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teeth: 'anatomy/teeth/old', hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
   pirate: { label: 'Old salt', face: { lines: 0.5, teeth: 'anatomy/teeth/pirate', noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
+  // (FEAT-349: made-up fantasy types, the asymmetry drawn from his seed)
+  witch: { label: 'Witch', face: { noseHook: 0.9, noseLength: 0.7, noseTip: -0.5, chinPoint: 0.9, chin: 0.6, cheekbones: 0.6, faceWidth: -0.4, jaw: -0.4, lines: 0.8, sag: 0.6, asym: 0.5, browArch: 0.4, browThick: -0.3, upperLip: -0.4, lowerLip: -0.3, corners: -0.4, eyeWidth: -0.2, teethShade: 0.7, scleraRed: 0.2 } },
+  ogre: { label: 'Ogre', face: { browRidge: 1, browThick: 0.8, browHeight: -0.5, jaw: 1, faceWidth: 0.9, chin: 0.5, doubleChin: 0.5, ears: 0.9, earsOut: 0.7, earAngle: -0.4, noseWidth: 1, noseLength: 0.4, noseBridge: -0.4, eyeWidth: -0.3, eyeOpening: -0.3, eyeSize: -0.3, mouthWidth: 0.6, lowerLip: 0.6, neckMuscles: 0.9, adamsApple: 0.6, asym: 0.35, teethShade: 0.6, teethGap: 0.4, lines: 0.3 } },
   // the eyes' shapes
   almond: { label: 'Almond eyes', part: true, face: { eyeOpen: -0.15, eyeLower: -0.25, eyeTilt: 0.35, hood: 0, monolid: 0 } },
   round: { label: 'Round eyes', part: true, face: { eyeOpen: 0.7, eyeLower: 0.6, eyeTilt: 0, hood: 0, monolid: 0 } },
   hooded: { label: 'Hooded eyes', part: true, face: { eyeOpen: -0.1, eyeLower: 0, hood: 0.85, monolid: 0 } },
   mono: { label: 'Monolid', part: true, face: { eyeOpen: -0.35, eyeLower: -0.2, eyeTilt: 0.3, hood: 0.35, monolid: 1 } },
+  // (FEAT-349: the East Asian eye: the fold over the inner corner, the opening lower, the outer corner up)
+  eastAsian: { label: 'East Asian eyes', part: true, face: { epicanthic: 0.85, eyeOpening: -0.45, eyeWidth: 0.1, eyeTilt: 0.25, hood: 0.3, monolid: 0.6 } },
   // the brows' shapes
   straight: { label: 'Straight brows', part: true, face: { browArch: -0.9, browAngle: 0 } },
   arched: { label: 'Arched brows', part: true, face: { browArch: 0.9, browAngle: 0 } },
@@ -242,5 +258,7 @@ export const isBaseFace = (FX) => !FX || FX.every((x) => x === 0);
 /** A short key for a face as drawn (his own and the woman's head): '' the base. */
 export function faceKey(f, ctx = {}) {
   const U = faceUniforms(f, ctx);
-  return isBaseFace(U) ? '' : Array.from(U, (x) => +x.toFixed(3)).join(',');
+  // (FEAT-349: the head's region moves too, sim/headShape.js: they are not in the uniforms)
+  const S = shapeKey(f, ctx);
+  return (isBaseFace(U) ? '' : Array.from(U, (x) => +x.toFixed(3)).join(',')) + (S ? '|' + S : '');
 }

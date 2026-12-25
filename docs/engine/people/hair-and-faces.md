@@ -763,6 +763,49 @@ numbers `mh/fit.json` `eyes`, `teeth`):
 faces.html `mhEyes=1`, `mhTeeth=1` draws them and reads the head without its own eyeballs or teeth
 (`parseIctHead` `hide`). A figure's looks do not name them yet.
 
+### Heads that differ (FEAT-349)
+
+The shape a head's identity modes do not reach, as region moves of the ICT head at rest, one table:
+`src/files/rules/headShape.json` (`src/sim/headShape.js`). Each field is a slider of the **😀 Face** tab (its group, label
+and range in the rules; `FACE_FIELDS` takes them in, so `normalizeFace`, the agents' looks and the assistant keep them)
+and a list of pulls: a gaussian round a point (head-local metres; `from` an eyeball's middle or a landmark: `chin`,
+`noseTip`, `bridge`) that moves, scales or turns the skin, the eye sockets and the lashes by the slider's value; `mirror`
+on both sides, `anti` the sides opposite, `seg` a ridge (the neck's muscles), `eyes` the eyeballs too, rigidly.
+`operator/ictHead.js ictHeadShape` applies them in `ictRest` after the identity and before the irregular head
+(FEAT-290), so the shared rest head carries them: built once per face (a few ms), **nothing per frame and nothing at
+the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` include `shapeKey(face, ctx)`.
+- **Eyes**: `eyeWidth`, `eyeOpening` (the opening's height), `epicanthic` (the fold over the inner corner; the **East
+  Asian eyes** part preset: the fold, a lower opening, the outer corner up, a partial monolid). No lid or socket vertex
+  within `eyeKeep` of an eyeball's middle comes nearer it than it was, so the ball never pokes through.
+- **Face**: `browRidge`, `noseHook` (a bump on the bridge, the tip down), `chinPoint` (narrow, out and down),
+  `doubleChin` (the fat under the jaw), `earAngle` (the ear's top back or forward), `earHeight`, `sag` (jowls, bags under
+  the eyes, the cheeks' fat, under the chin). The nose's width and length, the ears' size and how far out, the chin and
+  the jaw were sliders already (the identity modes carry length, jaw, chin and the ears: [below](#the-face-sliders-behind-the-identity)).
+- **🦒 Neck**: `neckMuscles` (the sternocleidomastoids standing out, from behind the ear to the breastbone) and
+  `adamsApple`. The neck's length is the body's `neck` (the 🗿 Body tab, sim/body.js).
+- **⚖ Asymmetry**: `asym` (an amount: each of the sides below drawn from his seed, `looks.seed` or `face.asymSeed`, within
+  ±amount wherever his face sets none) and the sides' own: `asymEye`, `asymBrow`, `asymMouth`, `asymNose`, `asymJaw`,
+  `asymEar` (−1 his right, +1 his left).
+- **Age**: `looks.age` (the Face tab's Skin and age) past `age.from` adds `sag` (up to `age.k` at 1) on top of his own;
+  the wrinkles' depth by age is the skin's `ag` (garment.js skinSurf: his age plus the `lines` slider), the one input
+  `faceWrinkles.js wrinkleWeights(B, G, ag)` takes.
+- **Teeth**: `teethShade` −1 bleached (the old pure white) .. **0 the natural off-white, every head's default** .. 1
+  stained (`teeth` in the rules: three sRGB colours, mixed in linear light by the strip, garment.js `teethShadeGlsl`, and
+  the close-up, faceTeeth.js `teethShadeRgb`); the library's human-adult set is the natural shade, `shadeOf` puts any
+  set's colour on the nearer line.
+- **Presets**: **Witch** (a hooked, long nose, a pointed chin, deep lines, sagging, crooked by her seed, stained teeth)
+  and **Ogre** (a heavy brow ridge, a wide jaw and face, big ears and nose, small eyes, a thick neck and double chin):
+  made-up fantasy types.
+- **Agents** (sim/personLooks.js, `personLooks.json shape`): each slider drawn in its range (a man's or a woman's: the
+  Adam's apple and the neck's muscles more on men, the brow ridge heavier), a little asymmetry for everyone, the teeth's
+  shade by his age (`base + age × age + sd × a normal draw`); drawn from a stream of their own, so the rest of a seed's
+  person is as it was.
+- **Left**: the sculpted head (the fallback and the far meshes) does not take these moves; the gaze turns a moved eyeball
+  about its old middle (`asymEye` moves it ≤ 2.2 mm); the neck's length by seed for agents (personOf's body).
+
+**Files:** `src/files/rules/headShape.json`, `src/sim/headShape.js`, `src/operator/ictHead.js` (`ictHeadShape`,
+`ictShapeSpec`), `src/sim/faceSculpt.js`, `src/rig/facePanel.js`. **Tests:** test/headShape.test.js.
+
 ### The far-face bake
 
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
@@ -788,11 +831,13 @@ squads with his looks, `agentToMan`).
   (`lashLen`, `lashCurl`, `lashDens`, uFX slot 13: length and curl move the lashes at every tier, density the close eye's
   cards: [the close eye](#the-close-eye-lash-cards-tear-line-caruncle-occlusion)).
 - **Mouth**: width, upper and lower lip fullness, cupid's bow, corners, lip colour.
-- **Teeth**: a teeth set (`teeth`, [above](#teeth-sets)), and over it shade (white to stained), size, gaps, and which
+- **Teeth**: a teeth set (`teeth`, [above](#teeth-sets)), and over it shade (bleached, natural, stained: [FEAT-349](#heads-that-differ-feat-349)), size, gaps, and which
   of the twenty are missing (0..9 the upper row from his right, 10..19 the lower).
 - **Brows**: arch, angle (a peak at the outer third), thickness, height, the gap between them, colour (null: his hair's).
 - **The rest**: nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out), forehead, face width, age
   lines over his age's; and **fem**, the woman's head.
+- **FEAT-349** ([heads that differ](#heads-that-differ-feat-349)): the eyes' opening and fold, brow ridge, hooked nose, pointed
+  and double chin, the ears' angle and height, sagging, the neck, asymmetry; the witch and the ogre.
 - **Presets** (`FACE_PRESETS`): whole faces (the woman's head, delicate, rugged, broad, narrow and long, weathered, an old
   salt; colours kept) and parts laid over his face (almond, round, hooded, monolid eyes; straight, arched, angled brows).
 

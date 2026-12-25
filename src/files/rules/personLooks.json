@@ -1,5 +1,5 @@
 {
-  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance.",
+  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance. shape (FEAT-349): the head's region sliders (src/files/rules/headShape.json; drawn from a stream of their own, after the rest, so the rest stays as it was) each evenly in its range (a man's or a woman's where given; clamped to the slider's own range, so a range below 0 for a 0..1 slider gives none to some), and the teeth's shade: base + age × his age + sd × a normal draw, within range.",
   "variants": 48,
   "sexes": { "woman": 0.5 },
   "heads": {
@@ -27,6 +27,12 @@
   "colours": { "#1c1712": 3, "#3b2a1a": 4, "#6a4a2a": 3, "#8a6a3a": 1.5, "#b08850": 1, "#7a3a1e": 0.8, "#2a2a2a": 1 },
   "skins": { "light": 3, "medium": 3, "tan": 2, "dark": 2 },
   "age": [0.15, 0.85],
+  "shape": {
+    "sliders": { "eyeWidth": [-0.4, 0.4], "eyeOpening": [-0.4, 0.4], "epicanthic": [-0.7, 0.6], "noseHook": [-0.4, 0.5], "chinPoint": [-0.4, 0.4], "doubleChin": [-0.8, 0.6], "earAngle": [-0.4, 0.4], "earHeight": [-0.3, 0.3], "asym": [0.05, 0.35] },
+    "man": { "browRidge": [-0.3, 0.7], "neckMuscles": [0, 0.8], "adamsApple": [0.2, 0.9] },
+    "woman": { "browRidge": [-0.7, 0.1], "neckMuscles": [0, 0.3], "adamsApple": [0, 0.12] },
+    "teeth": { "base": -0.15, "age": 0.75, "sd": 0.18, "range": [-0.7, 0.9] }
+  },
   "marks": {
     "freckles": { "chance": 0.25, "amount": [0.35, 0.9] },
     "piercings": { "man": { "chance": 0.15, "kinds": ["earrings", "studs", "brow", "nose"] }, "woman": { "chance": 0.6, "kinds": ["earrings", "studs", "nose", "lip", "earrings"] } },

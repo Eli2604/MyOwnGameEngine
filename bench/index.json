@@ -288,6 +288,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-25-faceshape",
+   "label": "faceshape",
+   "date": "2026-12-25",
+   "commit": "1c4ceb28",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-25-seaboats",
    "label": "seaboats",
    "date": "2026-12-25",

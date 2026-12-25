@@ -9,6 +9,7 @@
  *                                true: his own choices win, each one fixed where he sets it)
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
+import { SHAPE_FIELDS } from './headShape.js';
 
 export const PERSON_RULES = RULES;
 
@@ -40,6 +41,20 @@ const within = (R, [a, b]) => +(a + (b - a) * R()).toFixed(3);
 /** A normal draw (Box–Muller). */
 const gauss = (R) => Math.sqrt(-2 * Math.log(Math.max(1e-9, R()))) * Math.cos(2 * Math.PI * R());
 
+/** The head's region sliders (sim/headShape.js) and the teeth's shade (by his age) into face. → face. */
+function shapeOf(R, sex, age, face, S) {
+  if (!S) return face;
+  for (const [k, range] of Object.entries({ ...S.sliders, ...(S[sex] ?? {}) })) {
+    const F = SHAPE_FIELDS[k];
+    if (!F) continue;
+    const v = Math.max(F.min, Math.min(F.max, within(R, range)));
+    if (Math.abs(v) > 0.02) face[k] = +v.toFixed(2);
+  }
+  const T = S.teeth;
+  if (T) face.teethShade = +Math.max(T.range[0], Math.min(T.range[1], T.base + T.age * age + T.sd * gauss(R))).toFixed(2);
+  return face;
+}
+
 /**
  * The person a seed picks: its variant (seedHash % variants), then everything from that variant's own random, so the
  * same seed is always the same person. sex 'woman' | 'man' (rules.sexes.woman their share; o.sex forces one).
@@ -70,6 +85,8 @@ export function personOf(seed, rules = RULES, o = {}) {
   };
   // (an old man more often bald)
   if (!woman && looks.hair === 'short' && age > 0.7 && R() < 0.35) looks.hair = 'none';
+  // (FEAT-349: the head's region sliders and his teeth's shade, by age; a stream of their own, the rest drawn as before)
+  shapeOf(rng(variant * 2246822519 + 4099), sex, age, face, rules.shape);
   const M = rules.marks ?? {}, life = { freckles: 0 };
   if (M.freckles && R() < M.freckles.chance) life.freckles = within(R, M.freckles.amount);
   const P = M.piercings?.[sex];
