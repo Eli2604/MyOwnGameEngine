@@ -2118,4 +2118,12 @@ export const CHECKS = {
       steps: ['The same dawn on the WebGPU renderer.', 'The low mist and its glow toward the sun are there (no shafts yet on this path: no shadow map); no flicker once the camera stops.'],
       answer: 'Is the mist there on WebGPU, steady, with no hard banding?', state: 'waiting' },
   ],
+  'FEAT-370': [
+    { wp: 'WP-CAUSTICS', title: 'The net of light on a shallow bed at noon', link: '/?scenario=riverBank&quality=high',
+      steps: ['Set the time of day to about noon, the sky clear.', 'Walk to the river\'s or the pond\'s shallow edge and look down at its bed through the water.', 'A moving net of thin bright lines lies on the bed, sharp near the bank, fading and blurring into the deeper water; stones and anyone wading take it too, below the waterline only.', 'Make the water murky (Weather: turbidity up): the net fades within a metre or two.', 'Quality low: the net goes back to the old one the water draws itself; medium: the same net as high.'],
+      answer: 'Does a moving net of light lie on the shallow bed and on what stands in the water, fading with depth and with murk?', state: 'waiting' },
+    { wp: 'WP-CAUSTICS', title: 'The water\'s flicker on the quay and the frigate\'s hull', link: '/?scenario=frigateQuay&quality=high',
+      steps: ['Mid-afternoon, the sun on the water in front of the quay.', 'Look at the quay wall and the frigate\'s hull just above the water: a faint, moving flicker of light thrown up by the water, strongest at the waterline, gone a few metres up.', 'Below the waterline on the hull the net of light rides the swells.', 'Quality medium: the flicker above the water goes, the net under it stays; low: both go.', 'The same link with &gpu=webgpu: the same light.'],
+      answer: 'Do the quay wall and the hull show a faint flicker from the water close above it, and the net under it?', state: 'waiting' },
+  ],
 };

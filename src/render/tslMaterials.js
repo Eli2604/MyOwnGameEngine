@@ -601,12 +601,12 @@ export function nodeMaterialFor(m, env = {}) {
     const f = figureSurface(m);
     const skinP = property('float', 'tsl_skin');
     apply(n, { ...f, pre: [[skinP, f.skin], ...(f.pre ?? [])] });
-    return litWith(n, { probe: true, wrap: { k: RULES.look.skin.wrap, color: diffuseColor.rgb, mask: skinP } });
+    return litWith(n, { probe: true, caustic: causticOn(m), wrap: { k: RULES.look.skin.wrap, color: diffuseColor.rgb, mask: skinP } });
   }
   if (P.via === 'tsl:terrain') {
     if (!ctx) return n;
     env.wantAll?.();
-    return litWith(apply(n, terrainSurface(ctx)), { cloud: true, probe: true });
+    return litWith(apply(n, terrainSurface(ctx)), { cloud: true, probe: true, caustic: causticOn(m) });
   }
   let s = baseOf();
   if (P.patches.includes('pbr:1232') && ctx) {
@@ -619,8 +619,11 @@ export function nodeMaterialFor(m, env = {}) {
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
   // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
-  return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true });
+  return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) });
 }
+
+/** Whether the caustics light it (render/tslCaustics.js, FEAT-370): opaque, not a water's own surface (userData.noCaustics), as WebGL's OPAQUE and CA_SKIP. */
+export const causticOn = (m) => !m?.transparent && !m?.userData?.noCaustics;
 
 /** Whether a material's patches lay the clouds' shadow over its light (gpuPath.json cloudShadow: the patches that call addCloudShadow). */
 export const cloudShadowed = (patches) => patches.some((p) => RULES.cloudShadow.includes(p));
@@ -646,7 +649,7 @@ export function installNodeMaterials(renderer, env = {}) {
       n = null;
     }
     // (three's own conversion: the probes on its light as on every lit WebGL program, and the clouds' shadow where patched)
-    const out = n ?? litWith(base(m), { cloud: cloudShadowed(P.patches), probe: true }) ?? hiddenMaterial();
+    const out = n ?? litWith(base(m), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) }) ?? hiddenMaterial();
     STATS.built[P.via] = (STATS.built[P.via] ?? 0) + 1;
     return out;
   };

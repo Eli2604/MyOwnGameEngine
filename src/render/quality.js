@@ -8,6 +8,7 @@ import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
 import EDGE_DECAL_RULES from '../files/rules/edgeDecals.json' with { type: 'json' };
 import SSR_RULES from '../files/rules/ssr.json' with { type: 'json' };
 import VFOG_RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
+import CAUSTIC_RULES from '../files/rules/caustics.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -138,6 +139,8 @@ import VFOG_RULES from '../files/rules/volumetricFog.json' with { type: 'json' }
  *              low and lowest; Graphics › Volumetric fog turns it off on every tier
  *   specOcc    specular occlusion's strength 0..1 (render/specularOcclusion.js; AAA-24): volumetricFog.json specOcc.tiers;
  *              on where the tier's ambient occlusion is (high, ultra)
+ *   caustics   the light's net under the water and its flicker over it (render/caustics.js; FEAT-370): { on, above, k }:
+ *              src/files/rules/caustics.json tiers. Off on low and lowest, under the water from medium, over it from high
  *   lights     the light rig's real lights (render/lightRig.js): point and spot lights used, and how many
  *              of them cast shadows; made once at the start tier's counts (a light added later compiles
  *              every lit shader again), a tier change uses fewer or more of those, never makes one
@@ -271,6 +274,9 @@ export const TIER_SECTIONS = {
   vfog: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.tiers[L]])),
   // the specular occlusion's strength by tier (volumetricFog.json specOcc.tiers; render/specularOcclusion.js): where the AO is
   specOcc: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.specOcc.tiers[L]])),
+  // the caustics under and over the water (FEAT-370; render/caustics.js, src/files/rules/caustics.json tiers): on (from medium),
+  // above the light thrown up onto walls and hulls (from high), k × both
+  caustics: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, CAUSTIC_RULES.tiers[L]])),
   apes: {
     // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
     // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)

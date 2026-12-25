@@ -87,6 +87,9 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
 - **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
   voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
   up): [trim and windows](../world/models.md#trim-and-windows).
+- **`preset.caustics`** (render/caustics.js `Caustics.setTier`, src/files/rules/caustics.json `tiers`; FEAT-370,
+  [caustics.md](caustics.md)): `on` the net of light under the water (from medium), `above` the sun mirrored off the
+  water onto hulls and quays (from high), `k` × both. Off on low and lowest, where the water's own net is drawn as before.
 - **`preset.snowLook`** (render/snow.js `setTier`, src/files/rules/snow.json `tiers`; FEAT-362): the lying snow's close
   layer, `detail` 0 (lowest: the old relief) to 3 (ultra), full within `near` m, faded by `far` m to the macro:
   [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).

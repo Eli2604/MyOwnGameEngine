@@ -93,6 +93,7 @@ import { BloodRenderer } from './blood.js';
 import { BrassRenderer } from './brass.js';
 import { CloseCombatRenderer } from './closeCombat.js';
 import { Ocean, shipFoamOf, SEA_WAVES } from './ocean.js';
+import { Caustics } from './caustics.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
@@ -503,6 +504,7 @@ export class View {
     this.puddles = new PuddleRenderer(this.root);
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
+    this.caustics = new Caustics(); // the light's net under the water and its flicker over it, on every lit material (render/caustics.js, FEAT-370)
     this.waterFx = new WaterFxRenderer(); // the waves of bodies moving through the water, the blood in it (render/waterFx.js)
     this.bubbles = new BubbleRenderer(this.root); // the air under water rising (sim/waterBody.js w.bubbles), a breath's patches on the surface
     this.bubbles.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
@@ -1737,6 +1739,21 @@ export class View {
       this.cenoteR.update(this.time, { sunDir: [d.x / l, d.y / l, d.z / l], noShadows: !this.preset?.shadows });
     }
     this.inland.update(dt, this.waterWeather);
+    // the caustics' window round the eye, their clock, the water's murk and the sea's swells (render/caustics.js, FEAT-370)
+    {
+      const c = this.cameraLocal(), o = this.root.getWorldPosition((this._caO ??= new THREE.Vector3()));
+      this.caustics.update({
+        world: this.world,
+        columns: this.inland.columns,
+        version: this.inland.version,
+        eye: [c[0], c[2]],
+        origin: [o.x, o.y, o.z],
+        time: this.time,
+        water: { clarity: U.uWClarity.value, turbidity: U.uWTurbid.value, grease: U.uWGrease.value, turbulence: U.uWTurb.value },
+        wind: U.uWWind.value,
+        sea: { on: !!this.sea && SEA_WAVES.uSeaOn.value > 0, waves: SEA_WAVES.uWaves.value, time: SEA_WAVES.uTime.value, origin: SEA_WAVES.uSeaOrigin.value },
+      });
+    }
     // the waves of bodies moving through the water round where the eye looks, the blood in it (render/waterFx.js)
     {
       const c = this.cameraLocal();
@@ -2099,6 +2116,7 @@ export class View {
     this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
+    this.caustics?.setTier(P.caustics); // (the caustics under and over the water: TIER_SECTIONS.caustics, FEAT-370)
     this.snow?.setTier(P.snowLook); // (the lying snow's close layer: its detail, near and far, TIER_SECTIONS.snowLook, FEAT-362)
     this.probeGI?.setTier(P.probeGI); // (the irradiance probes: their spacing, rays, budget, lookup: TIER_SECTIONS.probeGI)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
