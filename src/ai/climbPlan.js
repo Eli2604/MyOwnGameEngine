@@ -1,5 +1,5 @@
 import { holdsNear } from '../models/climbRock.js';
-import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY } from './climb.js';
+import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY, climbJoints } from './climb.js';
 import { gripFor, gripCost, moveKind, stepTired, REACH, TIRE } from './climbTech.js';
 import { workers as pool } from '../ui/workers.js';
 
@@ -29,7 +29,7 @@ import { workers as pool } from '../ui/workers.js';
  * He climbs it (ai/climbAI.js) and replans from where he is when a hold breaks (`breakHold`), when
  * a planned stance does not hold him, or when he is stuck.
  */
-export const PLAN = { beam: 3, k: 3, tries: 9, depth: 70, budget: 6, perMetre: 1.6 / 0.45 };
+export const PLAN = { beam: 3, k: 3, tries: 9, depth: 70, depthPerMetre: 10, spare: 60, backtrack: 2, stepUp: 0.15, budget: 6, perMetre: 1.6 / 0.45 };
 /** A move's added cost by its kind (ai/climbTech.js moveKind). */
 export const KIND_COST = { static: 0, lockoff: 0.25, deadpoint: 0.8, dyno: 2.2, match: 0.15, highStep: 0.15, rockover: 0.2, footSwap: 0.25, step: 0 };
 const LEVELS = { novice: 0, regular: 1, veteran: 2, elite: 3 };
@@ -65,7 +65,7 @@ export function planJob(H, start, opts = {}) {
   const dims = opts.dims ?? cl0.dims ?? BODY;
   const allow = opts.allow ?? (() => true);
   const top = opts.top ?? S.h - 0.55;
-  const B = opts.beam ?? PLAN.beam, K = opts.k ?? PLAN.k, maxDepth = opts.depth ?? PLAN.depth;
+  const B = opts.beam ?? PLAN.beam, K = opts.k ?? PLAN.k, maxDepth = opts.depth ?? Math.max(PLAN.depth, Math.ceil((opts.top ?? S.h - 0.55) * PLAN.depthPerMetre));
   const L = LEVELS[level] ?? 1;
   const dynos = opts.dynos ?? L >= 3;
   const ctx = { level, pump: { handL: 0, handR: 0 }, com: null };
@@ -85,6 +85,8 @@ export function planJob(H, start, opts = {}) {
   let lastBeam = [];
   let best = topped(startLimbs) ? beam[0] : null;
   const seen = new Map();
+  const spare = [];
+  let far = null;
 
   /** The children of a stance: the next limb by turns, its best holds, each tried in full. */
   const expand = (st, wide = false) => {
@@ -121,8 +123,9 @@ export function planJob(H, start, opts = {}) {
       for (const h of cand) {
         const gain = place ? 0.1 : h.p[1] - from[1];
         if (!place && gain < (hand ? 0.06 : 0.04)) continue;
-        // (a foot no higher than he can step: above his hips only as a rock-over onto a ledge)
-        if (!hand && !place && h.p[1] > com[1] - 0.15) continue;
+        // (a foot no higher than he can step: above his hips only as a rock-over onto a ledge; his hips may come up as he steps: hanging low on an overhang, his hips under his feet's next hold; bodyPosition
+        // finds his hips for it and keeps the foot below them, FEAT-306: a dead end at the start of an overhang's routes)
+        if (!hand && !place && h.p[1] > com[1] + PLAN.stepUp) continue;
         const grip = hand ? gripFor(h, limb, com, { level, pump: 0 }) : null;
         const q = Math.min(gain, hand ? 0.6 : 0.5) * 2 + (h.quality ?? 0.5) * 0.8 - (grip ? gripCost(grip, level) : 0) - Math.abs(h.p[0] - com[0]) * 0.3;
         scored.push([q, h, gain, grip]);
@@ -147,6 +150,8 @@ export function planJob(H, start, opts = {}) {
             if (b2.ok && b2.flag && !b2.hang && (!b.ok || b.cut || b2.cost < b.cost - 0.03)) (b = b2), (limbs = l2), (flagOff = f);
           }
         if (!b.ok || (!hand && b.cut)) continue;
+        // (feet cut loose this low, his legs would hang through the floor: he stands on it instead; a board's start, FEAT-306)
+        if (b.cut?.length === 2 && b.com[1] - dims.leg < 0) continue;
         // (feet cut loose: off their holds in the stance after it)
         if (b.cut) {
           limbs = { ...limbs };
@@ -164,21 +169,27 @@ export function planJob(H, start, opts = {}) {
         });
       }
     });
-    return out;
+    // (a dyno only where nothing static goes on from the stance: his feet cut, he landed where no foot went back on and the
+    // beam lost its way, an elite's plan dead at 3.4 and 5.8 m on the gym's ropes where a veteran's went up: FEAT-306)
+    const still = out.filter((c) => c.path[c.path.length - 1].kind !== 'dyno');
+    return still.length ? still : out;
   };
 
   job.step = (ms = PLAN.budget) => {
     if (job.done) return true;
     const t0 = performance.now();
     while (performance.now() - t0 < ms) {
-      if (depth >= maxDepth || !beam.length) {
+      if (depth >= maxDepth * PLAN.backtrack || !beam.length) {
         finish();
         return true;
       }
       const kids = [];
       for (const st of beam) {
-        let cs = expand(st);
+        let cs = st.wide ? [] : expand(st);
         if (!cs.length) cs = expand(st, true);
+        // (its other limbs and holds, all of them, kept aside for a dead end further on: the next foot's turn went to the
+        // lower foot only, and the overhang's start was a dead end with the other foot's step untried)
+        else spare.push({ ...st, wide: true });
         for (const c of cs) kids.push(c);
       }
       depth++;
@@ -193,6 +204,9 @@ export function planJob(H, start, opts = {}) {
           if (!best || c.g < best.g) best = c;
           continue;
         }
+        // (no longer than maxDepth moves; the furthest up kept, a partial plan's end)
+        if (c.path.length >= maxDepth) continue;
+        if (!far || hEst(c.limbs) < hEst(far.limbs)) far = c;
         if (!byKey.has(c.key) || byKey.get(c.key).g > c.g) byKey.set(c.key, { ...c, f });
       }
       // (the beam kept varied: one stance per pair of hand holds first, then the rest by cost)
@@ -202,6 +216,14 @@ export function planJob(H, start, opts = {}) {
       const pickd = [];
       for (const c of sorted) if (pickd.length < B && !seenH.has(hk(c))) (seenH.add(hk(c)), pickd.push(c));
       for (const c of sorted) if (pickd.length < B && !pickd.includes(c)) pickd.push(c);
+      // (the stances left out of the beam kept aside: where every stance in it is a dead end, nothing on from any, he
+      // goes back to the best of those and on from there, not giving up at the first dead end: FEAT-306)
+      for (const c of sorted) if (!pickd.includes(c)) spare.push(c);
+      if (spare.length > PLAN.spare * 2) spare.sort((a, b) => a.f - b.f).length = PLAN.spare;
+      if (!pickd.length && !best && spare.length) {
+        spare.sort((a, b) => a.f - b.f);
+        for (const c of spare.splice(0, B)) if ((seen.get(c.key) ?? Infinity) >= c.g) pickd.push(c);
+      }
       if (pickd.length) lastBeam = pickd;
       beam = pickd;
       // (done: a way up found and nothing left that could be cheaper)
@@ -216,10 +238,10 @@ export function planJob(H, start, opts = {}) {
 
   function finish() {
     job.done = true;
-    const end = best ?? (beam.length ? beam : lastBeam).sort((a, b) => hEst(a.limbs) - hEst(b.limbs))[0] ?? null;
+    const end = best ?? far ?? (beam.length ? beam : lastBeam).sort((a, b) => hEst(a.limbs) - hEst(b.limbs))[0] ?? null;
     const steps = end?.path ?? [];
     annotate(steps, cl0, level);
-    job.result = { ok: !!best, steps, cost: +(end?.g ?? 0).toFixed(2), crux: steps.crux ?? -1, rests: steps.filter((s) => s.rest).length, start: startLimbs, evals: job.evals, why: best ? null : 'no way up found' };
+    job.result = { ok: !!best, steps, cost: +(end?.g ?? 0).toFixed(2), crux: steps.crux ?? -1, rests: steps.filter((s) => s.rest).length, start: startLimbs, evals: job.evals, depth, why: best ? null : 'no way up found' };
   }
   return job;
 }
@@ -299,6 +321,8 @@ export function planFromPlain(H, res) {
 }
 /** (the worker's side, and the main thread's when there is none) A plan from plain data. */
 export function planPlain(H, msg) {
+  // (his joints' reach, from the human rig file: the page's, given to a worker that has not read it, ai/climb.js)
+  if (msg.joints) climbJoints(msg.joints);
   // (on a gym's wall his route's colour only: msg.route)
   const allow = (h, limb) => (!limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || msg.crimp) && (msg.route == null || h.route == null || h.route === msg.route);
   for (const id of msg.broken ?? []) if (H.holds[id] && !H.holds[id].broken) breakHold(H, H.holds[id]);
@@ -311,7 +335,7 @@ export function planPlain(H, msg) {
   return planJob(H, null, { from: cl, level: msg.level, allow, top: msg.top });
 }
 export function requestPlan(H, limbs, o = {}) {
-  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, route: o.route ?? null, broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
+  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, route: o.route ?? null, joints: climbJoints(), broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
   const R = { result: null, done: false, job: null, t0: performance.now() };
   R.arrive = (res) => {
     R.result = planFromPlain(H, res);
@@ -344,4 +368,4 @@ export function requestPlan(H, limbs, o = {}) {
   return R;
 }
 /** A hold as the worker gets it (its own fields, no hash). */
-const plainHold = (h) => ({ id: h.id, p: h.p, n: h.n, pullDir: h.pullDir, kind: h.kind, size: h.size, depth: h.depth, off: h.off, foot: h.foot, cls: h.cls, from: h.from, route: h.route, mu: h.mu, cap: h.cap, quality: h.quality, broken: !!h.broken });
+const plainHold = (h) => ({ id: h.id, p: h.p, n: h.n, pullDir: h.pullDir, kind: h.kind, size: h.size, depth: h.depth, off: h.off, foot: h.foot, cls: h.cls, from: h.from, route: h.route, start: h.start, mu: h.mu, cap: h.cap, quality: h.quality, broken: !!h.broken });

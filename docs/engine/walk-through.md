@@ -28,6 +28,16 @@ walk in first person wearing breathing apparatus.
     **right mouse button** to aim along its reflex sight (red dot): the view zooms a little, the mouse
     turns slower, shots go where the dot is, and you walk slower.
   - **8** bare hands, **9** the laser cutter, **0** a spear (0 again: the machete, see below).
+  - **−** (the key right of 0): your sidearm, where the scene's kit gives you one (its `playerKit`: a pistol or the
+    compact carbine, with its own magazines; the ambush valley gives you a pistol).
+- **The weapon panel** (bottom right; FEAT-225): the weapon in your hands with its key, its rounds and spare
+  magazines (amber under a quarter of a magazine, red empty), the reload as a bar filling; under it a button
+  for each weapon you carry, with its key (click one when the mouse is free). Each gun keeps its own rounds,
+  magazines and reload state while the other is in your hands (switching breaks a reload off; the rounds stay).
+  The list, its default keys, the panel's style and colours are `src/files/rules/playerHud.json`; your own
+  keys and style (Edit › 🚗 Vehicles › On foot › 🎯 Your weapons: each weapon's key, the panel's align,
+  bottom, size and colours, with a preview) are kept in this browser (localStorage `fireSim.playerHud`), as
+  the vehicles' are (`fireSim.rideLayouts`).
 - **The mask** (**M** off or on, about a second either way): your hand goes up to it, the straps, the
   face piece over your head, the demand valve sound as it comes off or clicks in. Without it you breathe
   the air round you: smoke, hot gas (above about 60 °C it burns the airway), too little oxygen and
@@ -55,7 +65,9 @@ walk in first person wearing breathing apparatus.
   rumble with echoes, then the debris coming down; it arrives as late as sound travels and is duller
   from far off. Close by it deafens you for a moment and your ears ring.
 
-**Files:** `src/player/walk.js` (keys, tools, the walker), `src/player/arms.js` (the rifle and launcher).
+**Files:** `src/player/walk.js` (keys, tools, the walker), `src/player/arms.js` (the rifle and launcher, the
+sidearm), `src/player/playerHud.js` (the weapon list, its keys, ammunition and reload, the panel's style),
+`src/player/weaponHud.js` (the panel), `src/editor/weaponPage.js` (the editor's page).
 
 ## Through the undergrowth
 
@@ -89,7 +101,8 @@ Grass under feet (yours, a guard's, a soldier's) is trodden down (`sim/trails.js
 the way he walked, paler (undersides up), deeper the more passes, the heavier he is and the taller the
 grass; it rises again over hours. Close up the grass is a fur of fine blades (`render/grassFur.js`:
 hundreds a square metre, each a few millimetres wide, dark at the root, lit at the tip, combed by the
-wind's gusts, parting round people pushing through); further off coarser tufts and the turf. The trail
+wind's gusts, parting round people pushing through, and round the birds on the ground: `birdNests`, WP-FEATHERS2);
+further off coarser tufts and the turf. The trail
 shows in both.
 
 The agents read it. A guard (or a team not yet alerted) who comes on a fresh trail (under 20 minutes)
@@ -97,7 +110,11 @@ not of his own side follows it to see who made it. A team that has lost sight of
 follows his trail the way it gets fresher: his last known position moves on along it, and they do not
 give him up while it goes on. Keep to stone, gravel, water or bare ground to leave none.
 
-**Files:** `sim/trails.js`, `render/grassFur.js`.
+They read it through the tracking core (`sim/tracking.js`, FEAT-338). Who reads what is set by the skill tree's
+Tracking discipline: a man without a tree reads the grass as before. A tracker can also read footprints in mud and
+snow, blood drops and broken twigs. See [senses-and-intel.md](people/senses-and-intel.md#tracking-following-anothers-path).
+
+**Files:** `sim/trails.js`, `sim/tracking.js`, `render/grassFur.js`.
 
 History: [PLAN3 phase P](../plans/history/plan3-m-az.md#phase-p--trails-in-the-grass)
 

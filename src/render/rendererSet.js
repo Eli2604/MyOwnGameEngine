@@ -16,7 +16,7 @@
  * what a scene graph holds. A renderer that owns more (render targets, listeners, workers) keeps
  * them in an `Owned` (own(x) … free()), the base the renderers' own setWorld/dispose call.
  */
-import * as THREE from 'three';
+import { isRendererObject } from './gpuAdapter.js';
 
 /** What a renderer holds that must be let go: geometries, materials, textures, render targets, listeners, timers, anything with dispose(). */
 export class Owned {
@@ -178,7 +178,7 @@ export class RendererSet {
 export function renderersOf(o, skip = new Set()) {
   const out = [];
   for (const [k, v] of Object.entries(o)) {
-    if (skip.has(k) || !v || typeof v !== 'object' || v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v instanceof THREE.WebGLRenderer) continue;
+    if (skip.has(k) || !v || typeof v !== 'object' || v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || isRendererObject(v)) continue;
     if (Array.isArray(v) || v instanceof Map || v instanceof Set) continue;
     const proto = Object.getPrototypeOf(v);
     if (!proto || proto === Object.prototype) continue;

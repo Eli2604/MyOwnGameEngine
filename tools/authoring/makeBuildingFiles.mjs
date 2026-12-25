@@ -22,9 +22,11 @@ import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../../src/models/officeBlo
 import { readGlbMesh } from '../../src/render/fileModels.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 
-const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+// (the path decoded: a folder with a space in it was written as %20)
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
 
 const B = {};
 

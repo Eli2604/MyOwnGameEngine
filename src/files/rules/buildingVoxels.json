@@ -1,0 +1,4 @@
+{
+  "memoCells": 8000000,
+  "note": "memoCells: the most voxel cells of the buildings' claim grids kept between builds (models/meshVoxels.js voxelMemo, models/buildingFile.js buildingPrims; 6 bytes a cell: 8 M about 48 MB), the oldest let go first; 0 keeps none (FEAT-220)"
+}

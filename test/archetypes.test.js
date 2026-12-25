@@ -60,26 +60,26 @@ function standIn() {
   });
 }
 
-test('the figure wears its archetype: pieces on its bones, the uniform recoloured, the soldier\'s kit off; and back', () => {
+test('the figure wears its archetype by its outfit file: its garments and the kit\'s objects, the uniform recoloured, the soldier\'s kit off; and back', () => {
   const f = standIn();
   for (const k of ['knight', 'samurai', 'magician', 'kungfu']) {
     f.parts.helmet.visible = f.parts.pack.visible = true;
     f.setOutfit(ARCHETYPES[k].outfit);
-    const shown = f.outfitParts[k];
-    assert.ok(shown.length >= 4, `${k}: ${shown.length} pieces`);
-    assert.ok(shown.every((m) => m.visible && m.parent), `${k}: on the figure`);
-    assert.ok(Object.entries(f.outfitParts).every(([id, list]) => id === k || list.every((m) => !m.visible)), `${k}: only its own pieces`);
+    // (WP-KITS: nothing built on his bones any more; the file's garments by patterns and the kit's objects)
+    const D = f.outfitDressed;
+    assert.ok(D.cloth?.g.length >= 3, `${k}: ${D.cloth?.g.length} garments`);
     assert.equal(f.mat.userData.uCloth.value[3], 1, `${k}: the cloth over the camouflage`);
     assert.equal(f.parts.helmet.visible, false);
     assert.equal(f.parts.pack.visible, false);
     assert.equal(f.armourOn, false);
   }
-  // the knight's helm is on the head, his greaves on his shins
-  assert.ok(f.outfitParts.knight.some((m) => m.parent === f.headFrame));
-  assert.ok(f.outfitParts.knight.some((m) => m.parent === f.bones.shinL));
-  // the magician's staff in his right hand
-  assert.ok(f.outfitParts.magician.some((m) => m.parent === f.bones.handR && m.geometry.parameters.height > 1.5));
+  // the knight's helm and plate the kit's; the magician's staff his wand
+  f.setOutfit(ARCHETYPES.knight.outfit);
+  assert.equal(f.outfitDressed.gear.head, 'greatHelm');
+  assert.deepEqual(f.outfitDressed.gear.armour, ['breastplate', 'plateArms', 'plateLegs']);
+  f.setOutfit(ARCHETYPES.magician.outfit);
+  assert.equal(f.outfitDressed.gear.wand, 'staff');
   f.setOutfit(ARCHETYPES.soldier.outfit);
-  assert.ok(Object.values(f.outfitParts).every((list) => list.every((m) => !m.visible)), 'a soldier again: nothing over him');
+  assert.ok(!f.outfitDressed.cloth && !f.outfitDressed.gear, 'a soldier again: nothing over him');
   assert.equal(f.mat.userData.uCloth.value[3], 0, 'his own camouflage');
 });

@@ -1,0 +1,73 @@
+{
+ "count": 107,
+ "next": "https://www.blendkit.com/api/v1/search/?page=2&page_size=2&query=asset_type%3Amodel+is_free%3Atrue+license%3Acc_zero+chair",
+ "previous": null,
+ "results": [
+  {
+   "id": "e5e6a20b-7483-4d9f-8ad3-7f62755c3385",
+   "assetBaseId": "703fe964-84bb-4468-84bd-f6aa3fb337b4",
+   "name": "Chair",
+   "displayName": "Chair",
+   "assetType": "model",
+   "isFree": true,
+   "license": "cc_zero",
+   "canDownload": true,
+   "tags": [
+    "Old",
+    "Wood",
+    "Chair",
+    "4k",
+    "tex"
+   ],
+   "thumbnailSmallUrl": "https://public.blenderkit.com/thumbnails/assets/e5e6a20b74834d9f8ad37f62755c3385/files/thumbnail_d5ecc2ac-6b4b-4f20-a3f7-2d75107a10d6.jpg.256x256_q85_crop-%2C.jpg",
+   "thumbnailMiddleUrl": "https://public.blenderkit.com/thumbnails/assets/e5e6a20b74834d9f8ad37f62755c3385/files/thumbnail_d5ecc2ac-6b4b-4f20-a3f7-2d75107a10d6.jpg.512x512_q85_crop-%2C.jpg",
+   "author": {
+    "id": 275024,
+    "firstName": "Free",
+    "lastName": "poly"
+   },
+   "files": [
+    {
+     "fileType": "blend",
+     "downloadUrl": "https://www.blendkit.com/api/v1/downloads/0a34fcee-6c12-45b6-b627-4b6486baf08f/",
+     "fileUploadSize": 16022406,
+     "isThumbnail": false
+    },
+    {
+     "fileType": "gltf",
+     "downloadUrl": "https://www.blendkit.com/api/v1/downloads/7d3eac65-c6c0-4316-b859-c1c642539e99/",
+     "fileUploadSize": 3096064,
+     "isThumbnail": false
+    },
+    {
+     "fileType": "thumbnail",
+     "downloadUrl": "https://www.blendkit.com/api/v1/downloads/6000ca30-689e-418a-90dd-7d1827bbd0c4/",
+     "fileUploadSize": 437362,
+     "isThumbnail": true
+    }
+   ]
+  },
+  {
+   "id": "11111111-2222-4333-8444-555555555555",
+   "assetBaseId": "66666666-7777-4888-8999-000000000000",
+   "name": "Royalty-free sofa (hand-made)",
+   "assetType": "model",
+   "isFree": true,
+   "license": "royalty_free",
+   "tags": [
+    "sofa"
+   ],
+   "author": {
+    "firstName": "Some",
+    "lastName": "Body"
+   },
+   "files": [
+    {
+     "fileType": "blend",
+     "downloadUrl": "https://www.blendkit.com/api/v1/downloads/aaaa/",
+     "fileUploadSize": 1000
+    }
+   ]
+  }
+ ]
+}

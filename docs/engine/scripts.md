@@ -25,8 +25,11 @@ The make*.mjs scripts of the code-to-files work (FEAT-177, FEAT-200, FEAT-205) w
 | tool | what it writes | run it |
 |---|---|---|
 | `primFiles.mjs` | the `generated/<model>/<hash>` library files of the code models that laid prims (the castle, catacombs, frigate, hallway, military base, sea colossus …: [models from their files](world/models.md#models-from-their-files-primmodel)), from each model's old builder in git; its `MAKERS` table holds each model's revision and extra cases (they were a `scripts/make<Model>Files.mjs` each) | `node tools/authoring/primFiles.mjs <name …> [--check]`; only for a parameter set no scene had (the model warns `no file for these parameters`) or to compare a file with its old builder |
+| `ictHead.mjs` | the ICT-FaceKit head (`public/library/objects/anatomy/heads/ict-face/`: neutral, expression shapes, identity modes, the default man's look and the face sliders' modes) from the ICT Face Model Light at a pinned commit ([the head of real proportions](people/hair-and-faces.md#the-head-of-real-proportions-ict-facekit)) | `node tools/authoring/ictHead.mjs [--cache <dir>] [--modes 32]` after changing the fit, the look or the sliders |
 | `makeBuildingFiles.mjs` | the buildings modelled part by part (garage, greenhouse, mill, smithy, temple, church, deck, the village houses, the docks, the furnished house, the office block, the scenes' houses by the house generator), from the designs in it and in `src/models/*Design.js` | `node tools/authoring/makeBuildingFiles.mjs [id …]` after changing a design |
-| `makeCity.mjs` | the city's building files and each city place of the scenes (layout, streets, buildings, furniture) from its seed and `src/files/rules/cityRules.json` ([port city](world/port-city.md)) | `node tools/authoring/makeCity.mjs buildings`, then `… scene`, after changing the generator or its rules |
+| `makeCity.mjs` | the city's building files and each city place of the scenes (layout, streets, buildings, furniture) from its seed and `src/files/rules/cityRules.json` ([port city](world/port-city.md)); the files written small (objects/glbCompact.js), only those that changed (a piece on the disk is its shape already; a set the same as on the disk left with its picture); `compact` makes the files on the disk small without making them again (FEAT-220) | `node tools/authoring/makeCity.mjs buildings`, then `… scene`, after changing the generator or its rules |
+| `makeBoatFiles.mjs` | the small boats' objects (FEAT-276): `ships/boats/rowboat`, `motorboat`, `sailing-dinghy`, `canoe`, from the boat the world draws (`render/rowBoatMesh.js`, each kind's `BOAT_PRESETS`), the hull a closed solid, the pieces, pivots and hit zones placed again, the levels at fewer stations; its numbers in `tools/authoring/boatFiles.json` ([floating](physics/floating.md#kinds-of-boat)) | `node tools/authoring/makeBoatFiles.mjs [id …]` after changing the boats' builder or that file (then the pictures: `node scripts/objectThumbs.mjs --only <ids>`) |
+| `makeTransitFiles.mjs` | the transport service's objects (WP-TR2, own geometry): the tram's section (`vehicles/rail/tram`), the ferry (`ships/ships/ferry`), the departure board (`props/signs/departure-board`); their numbers in `public/examples/rigs/transit.rig.json` ([routes, stations and services](world/transport.md)) | `node tools/authoring/makeTransitFiles.mjs [id …]` after changing a design |
 
 Why these stay: their inputs are live (the design modules are tested and shared with the editor's house generator;
 the city generator and its rules are edited), and nothing in the editor or the assistant writes the same files. The
@@ -47,6 +50,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | checks | run |
 |---|---|---|
 | `codeObjects.mjs` | every 📦 library object whole, the index | `node scripts/codeObjects.mjs --check` |
+| `optimizeModels.mjs` | the library's .glb files optimised (reindexed, quantised, the missing lower rungs made; [the model pipeline](rendering/model-pipeline.md)) | `node scripts/optimizeModels.mjs --check` |
 | `scenes.mjs` | the example projects against the scene files (also `export`, `bake`, `list`) | `node scripts/scenes.mjs check` |
 | `libraryLayout.mjs` | the library's folders as `public/library/layout.json` says | `node scripts/libraryLayout.mjs --check` |
 | `checkDocLinks.mjs` | every relative link and anchor in README.md and docs/ | `node scripts/checkDocLinks.mjs --quiet` |
@@ -58,6 +62,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | for | run |
 |---|---|---|
 | `headless.js` | scenarios run without rendering, what happens over time | `npm run headless [scenario] [seconds]` |
+| `lookBench.mjs` | the look bench: every fixed shot at every quality tier into bench/<date>-<label>/, compared in tools/lookBench.html ([the look bench](rendering/look-bench.md)) | `node scripts/lookBench.mjs --label before-A3` (`--dry`: the links only) |
 | `bench.js` | a scenario's steps timed | `node scripts/bench.js <scenario> [warm] [steps] [dt]` |
 | `profile.js` | a scene's step split by pass | `node scripts/profile.js [scene]` |
 | `trace.js` | voxels of some materials near a point over time | `node scripts/trace.js <scene> <mats> [seconds]` |
@@ -79,12 +84,16 @@ prim files' tool is the only way to make a file for a new parameter set of those
 
 | script | writes | run |
 |---|---|---|
-| `fetch-textures.mjs` | the CC0 PBR texture sets into assets/textures/ | `node scripts/fetch-textures.mjs [layer …]` |
+| `credits.mjs` | assets/CREDITS.md: every CC0 or permissive source, from the licence files, manifests and library entries ([the credits](rendering/look-bench.md#the-credits)) | `node scripts/credits.mjs` after adding an asset with its licence (`--check`) |
+| `fetch-textures.mjs` | the CC0 PBR texture sets into assets/textures/ (refuses a source that is not CC0) | `node scripts/fetch-textures.mjs [layer …]` |
 | `vendorScans.mjs` | the CC0 Poly Haven scans into the library | `node scripts/vendorScans.mjs` |
 | `mirror-assets.mjs` | a copy of the Poly Haven assets for a page that cannot reach it | `node scripts/mirror-assets.mjs <dir>` |
 | `buildStarCatalogue.mjs` | src/sim/starCatalogue.js from the Yale Bright Star Catalogue | `node scripts/buildStarCatalogue.mjs <bsc5.json>` |
 | `bakeWornGear.mjs` | the worn gear's library objects: the garments draped from the kit's patterns, the helmet and pack from his sculpt, the rest from the code that drew it (masks, footwear, scabbard, crutch, banner, the crossbow's string, the looks' jewellery) | `node scripts/bakeWornGear.mjs [name …]` |
+| `bakeHeadJewellery.mjs` | the jewellery library's objects (kit/jewellery/<model>: earrings, ear, nose, brow and lip piercings, rings, necklaces, bracelets, arm bands) from src/files/rules/headJewellery.json (FEAT-368) | `node scripts/bakeHeadJewellery.mjs [id …]` |
+| `bakeFigureParts.mjs` | the human figure's sculpted parts as files (WP-RIGFAST, FEAT-372): operator/sculpt.js's parts at game and low, one .glb each in public/library/objects/creatures/humans/human/sculpt/ ([humans](people/humans-and-archetypes.md#the-sculpt-baked-to-files)); `--check` sculpts them again and compares (test/figureSculptFiles.test.js checks low and the faces) | `node scripts/bakeFigureParts.mjs [--only face,anat] [--lod low] [--check]` |
 | `clips.mjs` | the shipped animations (list, merge, remove) | `node scripts/clips.mjs list` |
+| `motionDb.mjs` | the motion database from our clips (src/files/rules/motionMatching.json → src/files/motionDb.json; FEAT-340) | `node scripts/motionDb.mjs` (`--check`) |
 | `creatureFigures/` | the creatures' figure files made from their old builders and the checks against them (its README); `lib.mjs oldModule` (an old source file from git, imported) is shared with `tools/authoring/primFiles.mjs` and test/renderFiles.test.js | see its README |
 
 **The plan and the source layout**
@@ -92,6 +101,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | for | run |
 |---|---|---|
 | `planSync.mjs`, `planSync.data.mjs`, `planSync.header.md` | docs/plans/PLAN.md built from its data | `node scripts/planSync.mjs` |
+| `planChecks.data.mjs` | the user checks: each item's browser checks (link, steps, question, state), listed in PLAN.md's User checks by `planSync.mjs`; a package writes its checks here | `node scripts/planSync.mjs` |
 | `moveModule.mjs`, `moves/` | moving source files and rewriting every reference (the src/ layout's moves) | `node scripts/moveModule.mjs [--dry] <from> <to>` |
 
 Candidates to look at again: `bakeWornGear.mjs`, `rigDigits.mjs`, `buildStarCatalogue.mjs`, `vendorScans.mjs` and

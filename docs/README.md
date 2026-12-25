@@ -29,7 +29,8 @@ dropped as out of date is listed in [the history](plans/history/README.md#what-t
 vehicles, world, simulation, the AAA look, performance, the editor, the assistant, making a game, showcases, tests),
 each item (`FEAT-n`, `ENG-n`, `AAA-n`) with its priority and size; it also says how a round of agents runs and the
 rules every agent follows. What is done is in [the done items](plans/history/done-items.md) (each with the engine page
-that describes it). [The history](plans/history/README.md) holds the old plans as they were (Plan 1, Plan 2, Plan 3's
+that describes it). The checks only a person can make (by eye, by hand, on the GPU) are the plan's
+[user checks](plans/PLAN.md#user-checks), kept with their items in `scripts/planChecks.data.mjs`. [The history](plans/history/README.md) holds the old plans as they were (Plan 1, Plan 2, Plan 3's
 phases M–HO by phase group with an index, the features, engine and AAA plans, the working lists and the old TODO).
 [docs/plans/](plans/README.md) indexes the folder.
 

@@ -128,6 +128,250 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
 
+## The WebGPU path
+
+AAA roadmap [A15](../../plans/history/AAA-plan.md) stages 1 and 2 (FEAT-332): a second renderer, three r187's
+`WebGPURenderer` (`three/webgpu`, `three/tsl`; no new dependency, both in scripts/serve.mjs's import map). **WebGL2
+stays the default and draws as it always has**: test/webgpuPath.test.js holds every core material's type, fields,
+shader patches, program key and uniforms to the round's base (test/fixtures/webglMaterials.json, made with
+test/webglMaterialsSnap.mjs).
+
+**The switch** (render/gpuPath.js and render/gpuChoice.js, their numbers and rules in src/files/rules/gpuPath.json and
+gpuSwitch.json; WP-GPUSWITCH): the link's `?gpu=webgpu` (or `webgl`, `auto`; aliases `wgpu`, `webgl2`, `gl`) first,
+then the page's setting, else WebGL2. Each is taken when the page loads: the renderer is never swapped under a running
+page (the world's and the stage's materials, render targets and views are made for one), so a change says so and
+offers a reload.
+
+- *Playing*: Graphics › Renderer (ui/settings.js `graphics.renderer`, ui/gameMenu.js) is **Auto**, **WebGPU** or
+  **WebGL2**; its default is gpuSwitch.json `play.default` (`webgl` until the WebGPU path draws all the WebGL one
+  does: the lists below). Under it the menu says what the page draws with now (`view.gpu`), and why where WebGPU was
+  asked for and not taken. **Auto** asks for the adapter and takes WebGPU only where `autoVerdict` passes it
+  (gpuSwitch.json `auto`): not a fallback or software adapter (`softwareNames`: SwiftShader, llvmpipe, lavapipe,
+  Microsoft Basic Render), not a vendor in `webglVendors` (none yet), each of `minLimits` met
+  (`maxStorageBufferBindingSize` 1 GiB for the air grid in one buffer, `maxTextureDimension2D` 16384, 256 compute
+  invocations a workgroup, 16 sampled textures a stage), each of `features` present (none yet); else WebGL2 with the
+  first rule it failed (`Auto kept WebGL2: …`, in the F3 readout and the menu). `three/webgpu` is not loaded then.
+- *The editor*: each surface remembers **WebGL2** (the default) or **WebGPU** on its own (localStorage
+  `fireSim.editorGpu`: `{ world, stage, faces }`; `loadEditorGpu`, `saveEditorGpu`). **world**: the world's view on a
+  page opened in an editor mode (`?mode=edit`, `rig`, `camp`, `terrain`, `story`, `groups`, `objects`:
+  `worldSetting`); a page opened to play takes the game's setting. **stage**: the editor's one stage (render/stage.js:
+  the Rig, the Objects, the Groups' preview, the camp, the pictures). **faces**: faces.html's stage. Set in the editor's
+  **▦ View** menu (editor/gpuMenu.js; [the editor](../editor/editor.md)) and faces.html's corner (ui/gpuSwitch.js),
+  each with the path drawing now and **↻ Reload to apply** when the choice is not what the page opened with. The
+  stage's link key is `?stagegpu=` (not `?gpu=`, so the look bench's WebGPU shots keep the stage as it was).
+- *The stage on WebGPU* (`prepareEditorStage(surface)`, awaited by main.js and faces.html before anything draws
+  through the stage: `editorStage()` stays synchronous): WebGL2 chosen, nothing is opened (the stage made as ever when
+  first asked for); WebGPU, its renderer is opened and initialised then, its node materials hooked in
+  (render/tslMaterials.js, the PBR sets with the stage's copies, filled from the world's renderer or its baker), the
+  studio's environment prefiltered by three/webgpu's PMREM (gpuAdapter.js `makePMREM`, the look bench's HDRI too). Its
+  views are drawn into the top of its canvas (WebGPU's viewport is from the top, WebGL's from the foot) and copied out
+  as on WebGL, in the same task as the frame (before WebGPU presents and clears its canvas; a view's `renderAsync`
+  draws as `render`). A view's renderer on WebGPU is `rendererFacade(renderer, overrides)` (WP-GPUSWITCH2), not
+  `Object.create(renderer)` as on WebGL2: three's WebGPURenderer keeps its state on `this`, so a method run on the view
+  (faces.html's `compileAsync`, a `setRenderTarget` for the camp's monitors) left the renderer's own state unset and
+  drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
+  it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
+  WebGPU pass), with the materials the uniform guard drew plain (`skipped <material> on <object>: N uniform buffers in
+  its fragment stage (the device allows 12); drawn plain`, below). Left: the skin's SSS pass (the node skin's wrapped
+  light) and the blueprint view (drawn plain).
+- *The uniform buffers a stage* (WP-GPUSWITCH3): WebGPU allows `maxUniformBuffersPerShaderStage` uniform buffers in a
+  shader stage, 12 by default and on most adapters (gpuPath.json `limits`; `openRenderer` asks for the adapter's own).
+  A material over it gets an invalid bind group layout, its pipeline is invalid, and the whole pass draws nothing:
+  faces.html with `&stagegpu=webgpu` was black on a Radeon 780M because the ICT head's fragment declared 20 (each
+  `materialReference(path, 'float').element(i)` of a plain `[x, y, z, w]` uniform is a uniform buffer of its own in
+  three, as is each `uniformArray`). So on this path: a material's `[x, y, z, w]` array uniforms are read with
+  tslLook.js `matVec4(path)`, a `vec4` uniform in three's shared object group updated each draw from the drawn
+  material (one buffer for all of them); arrays a material reads together are one `uniformArray` (the head's uFX, uTD
+  and uMK: tslFace.js `vec4s(…, parts)`); a shared table two layers read is one node (`sharedArray`: uPbrInfo for
+  the PBR taps and the decals). The head's fragment has 3 now, the voxel surface 10, the library and PBR sets 8
+  (test/webgpuUniformLimit.test.js compiles every material the path builds and holds each stage to the limit). Plain
+  `uniform()`s and non-array `materialReference`s cost nothing here: they join the object, render or frame group's one
+  buffer. And the renderer survives one more: render/gpuPath.js `guardUniformLimit` (installed by `openRenderer`) wraps
+  each node builder through three's `renderer.debug.onNodeBuilderCreated` hook, counts each stage's `var<uniform>`
+  after the build and, over the device's limit, throws, so three builds that object with a plain `NodeMaterial` (its
+  own fallback for a material that fails to build) and the rest of the pass draws; the message names the material,
+  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`).
+- *The vertex buffers a draw* (WP-GPUSWITCH4): WebGPU allows `maxVertexBuffers` vertex buffers in a pipeline, 8 by
+  default and on most adapters (gpuPath.json `vertexBuffers.limit`), and three binds one for each separate attribute a
+  draw reads. The ICT head reads nine (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and so do the
+  hair cards (position, normal, skinIndex, skinWeight, aSide, aCard, aLay, aRoot, aTip): their pipelines failed
+  (`Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)`) and faces.html stayed black. So on this
+  path render/gpuVertexBuffers.js `guardVertexBuffers` (installed by `openRenderer`) hooks every render object three
+  makes (`renderer._objects.get`): when a draw's attributes (its node build's, counted by buffer as three's
+  `RenderObject.getAttributes`) are over the device's limit, its geometry's Float32, non-normalized attributes it reads
+  are copied into one `InterleavedBuffer` (the rules' `keep`, position, normal and tangent, only if still over; integer
+  and normalized ones keep their own format, so the WGSL already built is unchanged) and the render object takes those
+  in their place (three reads them through `geometry.getAttribute(name)`, answered with the packed ones during its own
+  calls only). The geometry itself is untouched: its arrays stay what the CPU reads and writes (hairBuild.js, rig.js,
+  sculptLayers.js…); the copy follows them by their versions each frame (only what changed is copied), is planned again
+  when one is replaced (the draw rebuilt once), and its GPU buffer freed with the geometry. The head draws from 4
+  buffers now, the hair cards from 6 (test/webgpuVertexBuffers.test.js builds the stage's sailor, compiles every mesh as
+  this path draws it and lays out each draw with three's own WebGPU code). A draw still over once packed is named in
+  `S.gpu.errors` (`<material> on <object>: N vertex buffers (the device allows 8), not drawn`). WebGL is not touched.
+- *The writeBuffer fault* (WP-GPUSWITCH4): `GPUQueue.writeBuffer: parameter 1 is not of type 'GPUBuffer'` in
+  `WebGPUBindingUtils.updateBinding` is a uniform buffer written after it was destroyed. three counts the users of a
+  shared bind group (the render group's camera, the frame's time) when a render object's bindings are made
+  (`Bindings.getForRender`) and uncounts them when the object is disposed (`deleteForRender`), but uncounts also for one
+  whose bindings were never made: one made by `compileAsync` (faces.html compiles while its loop draws) and replaced
+  before it was drawn (its material's version moved, its geometry swapped: the figure dressing, the ICT head coming in).
+  That brought a shared group to nought while others still drew with it. Not caused by the failed pipelines (a failed
+  one is only skipped at draw), so it would not have gone with them: render/gpuVertexBuffers.js `guardSharedBindings`
+  (installed by `openRenderer`) lets `deleteForRender` uncount only what was counted.
+- *The bones a skinned draw* (WP-GPUSWITCH5): three's skinning sizes a draw's bone matrices' uniform buffer (and its
+  WGSL's `array<mat4x4f, n>`) by `skeleton.bones.length` when the draw's nodes are built, and writes the object's
+  `skeleton.boneMatrices` into it each frame. The count is in the render object's key, but three compares the key only
+  when the material's version moves. The close rung's digit bones (operator/figureDetail.js) put his hands' and feet's
+  meshes on a skeleton of 54 bones where they had been built (faces.html compiles before his first frame) on his 22: the
+  old build was kept, `Write range (size: 3456) does not fit in [Buffer UniformBuffer_N (vertex)] size (1408)` every
+  frame, those bones never written and the hands drawn black. render/gpuVertexBuffers.js `guardBoneCounts` (installed
+  by `openRenderer`) rebuilds a render object whose object's skeleton has another count than when it was made, as three
+  rebuilds one whose key changed (its version reset: three compares the keys, disposes it and makes a new one; the
+  builds are cached by key, so going back and forth between the rungs builds each once). The console's `AttributeNode:
+  Vertex attribute "aG" not found on geometry` with it was the legs' slot under his clothes (operator/clothFigure.js
+  `EMPTY`: the bare body has legs of its own, so the slot is a geometry of no vertices, nothing drawn, but built), made
+  without `aG`; it has it now. The operator's kit (rifle, magazine, carbine, pack, helmet, sling) has none either, the
+  figure's material on geometries without `aG` read as nought as WebGL reads a missing attribute, hidden on the sailor.
+  Every attribute the shown meshes' materials read is on their geometries, through the packing guard as well
+  (test/webgpuVertexBuffers.test.js).
+- *The skin's normal* (WP-GPUSKIN): on the WebGPU path `normalView` is the material's own normal: three's `normalView`
+  reads `material.normalNode` outside its own NORMAL sub-build. The figure's port sets the normal (render/tslMaterials.js
+  `apply`: the pores' relief from render/tslLook.js `skinPores`, a property `tsl_normal` worked out in the colour's
+  function) and worked it out from `normalView`, so it read itself: three wrote `normalView = tsl_normal` at its first
+  read, at the top of the fragment before `tsl_normal` was set. The whole light had a zero normal (`normalize(0)` = NaN
+  in `normalWorld`: the hemisphere, the probes, the caustics; the ICT face's own `Nv`, render/tslFace.js, NaN too), and
+  faces.html drew the face, the ears and the hands black, their silhouettes right, with no GPU error. A port that sets
+  the material's normal works it out from the surface's own, `surfaceNormalView()` (tslLook.js: the geometry's skinned
+  normal turned to the side seen), never from `normalView` or `normalWorld` before its normal is set. The uniforms and
+  textures were not it: every uniform the skin's fragment reads is finite once its nodes are updated and every texture
+  bound is a real one with data (test/webgpuSkin.test.js, on the stage's sailor: body, hands on the digit bones, the ICT
+  head). The WebGL path is unchanged.
+  `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
+back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
+backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
+canvas keeps its first context type). The F3 readout's first line names the renderer and the GPU
+(`view.gpu`: `path`, `want`, `from`, `reason`, `auto`, `owner` (`play` or `editor`), `label`); the reason for a fallback is warned in the console.
+
+**Materials** (render/tslMaterials.js): WebGPURenderer converts each classic material into its node version itself
+and ignores `onBeforeCompile`; we hook its `library.fromMaterial`. Ported to TSL, each port reading the WebGL
+material's own uniforms (`materialReference` on its `userData`), so the code that drives them is the same:
+
+| Patch | Via | What the port carries |
+|---|---|---|
+| `mat` (render/materials.js) | `tsl:mat` | colour and roughness wandering, wear, dirt, the scene's and the material's wetness |
+| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out |
+| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights, the voxel's colour, the wet sheen |
+| `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash; on the ICT head's material the head's look (render/tslFace.js: [the head and the sky](#the-head-and-the-sky-on-webgpu)) |
+| `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
+| `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel; the coast's foam line (render/tslSea.js, WP-COAST) |
+| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash; the sky-view LUT by day, the Milky Way, the eclipse (WP-HEADGPU, render/tslFx.js `skyPhysical`) |
+| `vpaint` (render/vertexPaintShader.js) | `tsl:vpaint` | a placed copy's vertex paint (FEAT-367): four layers by the mesh's `aPaint` weights, laid over the base's own port (`tsl:mat`, `tsl:pbr`) or three's colour (render/tslVertexPaint.js; [vertex paint](../world/modular-kit.md#vertex-paint)) |
+| `hairCards:card` (operator/hairCardMaterial.js) | `tsl:hair` | stage 2: the strand atlas or the cap's combed strands, the tips' fade, an alpha test against a still dither, the card's width before skinning and the wind's bend, wet, snow, rime; R and TRT lobes along the strand (its tangent from the card's v on the screen), the self-shadow, the scatter, the inner layers' indirect; WP-HAIR2: each card's and strand's value, darker roots, the highlight's shift a strand, the flyaways, the hairline in hairs, low's hard cut (the moving dither and the outward back-face normal are the WebGL path's only) |
+| `coatCards:card` (render/coatCards.js) | `tsl:coat` | stage 2: tapering strands, darker at the root, a Holstein's patches, a dapple grey's dapples |
+| `mhEye:a6` (operator/skinA6.js) | `tsl:eye` | stage 2: the cornea shell left out, the iris refracted through the cornea, the limbal ring, the cornea's gloss; the pupil by the light and the reddened white from the figure's `uEyP` (WP-HEADGPU) |
+| the particles (tag `particles`, render/particles.js) | `tsl:particles` | stage 2: every pool's motion in the vertex stage, the puff and its broken edge, the blackbody or the lit kinds; the overlay is drawn inside the scene's pass on this path (render/view.js) |
+| the moon (tag `moon`) | `tsl:moon` | stage 2: maria, highlands, rays, phase, the Earth's shadow |
+| the air grid's smoke (tag `smoke`, render/smoke.js) | `tsl:smoke` | stage 2: its `THREE.Points` drawn as instanced sprites from the same buffers (render/tslFx.js `pointsAsSprites`, the renderer's object hook: WebGPU points are one pixel) |
+
+The PBR layers are baked as before by a hidden WebGL2 renderer (`view.pbrRenderer`, so `bakePBR`/`pbrTick` and the
+bake's GL calls in render/pbr.js run on WebGL only) and copied into array textures (`pbrContext`, at most 512 px,
+refreshed every 400 ms while layers come in).
+
+**Stage 2: the shared layers** (render/tslLook.js; gpuPath.json `shared`): what the GLSL patches lay over many
+materials, as TSL helpers the ports call. `settleCover` (render/settleCover.js: dust, sand, snow on what faces up) on the
+library, the PBR sets and the voxel surface (with the live patches' areas); `pbrDecal` (grime, damp, algae, soot, moss
+from render/decals.js's maps, swapped textures followed) on the PBR sets and the voxel surface; and `litWith`, the
+shared light: it wraps a node material's lighting model so the clouds' shadow (`cloudSunAt`, sim/clouds.js's field)
+cuts the directional lights where the WebGL patch calls addCloudShadow (gpuPath.json `cloudShadow`), the irradiance
+probes (`probeGI`, render/probeGI.js's atlas read as a 3D texture, its header decoded on the CPU once a frame) scale the
+indirect light of every lit material, ours and three's own conversions (the view hands the grid over with
+`setProbeGrid` and keeps it out of the scene there: three's node lights would take it for a light), a skin's wrap is
+added per channel (gpuPath.json `look.skin`), and a card's own direct light replaces three's (the hair's lobes). The
+figure's stand-in gets the bare skin's pores (one average of the face's regions, gpuPath.json `look.pores`) as a
+relief by the screen derivatives. TAA was already three's TRAANode with the velocity in stage 1.
+
+**The aerial perspective** (WP-WGPU4; render/tslAerial.js `aerialFogNode`; gpuPath.json `shared`): the far land fading
+to the sky's colour that way, the blue lost first ([FEAT-345](../weather/sky-and-clouds.md#the-aerial-perspective)), as a
+node in the scene's fog slot (`scene.fogNode`, set by render/view.js `initNodePath`), so every node material that takes
+fog gets it as every material with three's fog chunks does on WebGL: the terrain, the buildings, the trees, the figures,
+three's conversions and this path's ports (not the dome, the particles or the moon, as on WebGL). It is AERIAL_FRAGMENT's
+sums from the same arrays (render/aerialPerspective.js `AERIAL`: the strength and the fog's share, the sun's horizontal
+direction, the extinction per channel, the sky's NA × NR table, filled by render/sky.js `aerial` on both paths now), read
+once a render with the scene's exp² or range fog; no fog, no aerial perspective. The view's haze stands down for it on the
+same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
+
+**Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
+patches (the fur shells, feathers, scales, grooms, the road's ice, the dust layer, …) are drawn as three's node material
+under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
+the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
+macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
+skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
+wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
+render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
+only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
+
+### The head and the sky on WebGPU
+
+WP-HEADGPU (FEAT-332, A15's next stage): the close head's look and the newer sky, as TSL over the ports above. Each part
+reads the WebGL material's own uniforms (the figure's `userData.U`: `uFE`, `uFL`, `uFM`, `uFB`, `uFG`, `uWrk`, `uEyP`, the
+arrays `uFX`, `uTD`, `uMK` sent each frame by render/tslFace.js `vec4s`; the dome's `SkyRenderer.uniforms`) and the same rules
+files (face.json, eyes.json, skin.json, makeup.json, headShape.json, sky.json); the few shapes the GLSL writes in its own text
+(the blush's nose and ears, the flush, the lips, the brows' line, the red rims, the painted tear track, the eyeball's iris)
+are in `FACE_GLSL_NUMBERS`, each held to the GLSL's text by test/webgpuHead.test.js. The WebGL path is unchanged (its
+programs' keys, test/webgpuPath.test.js).
+
+| Part | On WebGPU now | Where | Left |
+|---|---|---|---|
+| tears | the painted track, the lower lid's wet rim, the simulated trails and beads (`uTD`, operator/faceTears.js) | tslFace.js `faceSurface` (a loop over the trail's nodes and beads) | |
+| blushing | the cheeks, nose, ears and the neck (on the body's material too), less on a dark skin (face.json `blush.dark`) | `faceSurface`, `neckBlush` | |
+| frown and forehead | every wrinkle of faceWrinkles.js (forehead with the frontalis' parts, crow's feet, folds, frown, procerus), with the head's own shapes (`uWrk`) | `faceSurface`: colour and relief | |
+| the eyes (WP-EYES2) | the iris as it grows, its colour by seed (eyes.json palette) or the sculpt, the pupil by the light, the refraction, the limbal ring, the tear film's gloss, tiredness's veins and red, crying's red; the inner corner (caruncle, plica, wet margin) | `faceSurface` (id 23, the skin), tslLook.js `eyeNode` (MakeHuman's eye) | the scene mirrored on the cornea (the reflection probes are off on this path: three's environment reflects instead); the lids' shade on the ball and each eye's aim in it; a blind eye |
+| make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
+| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside | `faceSurface` (id 22, 21) | the tongue |
+| the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the scars, the sculpted heads' painted eyes |
+| the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the volume clouds, the rain shafts, the stars |
+| the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
+
+The relief (wrinkles, tears' beads, pimples and warts) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
+mouth's light through the lips as the material's emission. The head's fragment is about twice the body's (WGSL, the noise
+and the loops as functions); only the ICT head's material (the close rungs) carries it.
+
+**Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
+with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
+(`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
+three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)). Left
+(gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
+the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
+mirror and the reflection probes (switched off on this path).
+
+**Stage 3: the grid solvers** (render/tslAir.js; src/files/rules/gpuSolvers.json): the air model's compute kernels
+run on this renderer's device through three's node compute, not on a second device, and read back to the sim only the
+fields it needs each step ([GPU solvers](gpu-solvers.md#on-the-webgpu-path)). The renderer asks the adapter for its
+largest storage buffers for them (`requiredLimits`).
+
+**The adapter** (render/gpuAdapter.js): what the code read from the WebGL renderer, asked of either. Anything not a
+`WebGPURenderer` answers as before. The places:
+
+| Place | Reads | On WebGPU |
+|---|---|---|
+| render/view.js GPU class | `WEBGL_debug_renderer_info` | `gpuInfo`: the adapter's vendor, architecture and type (`gpuClassFrom`) |
+| render/view.js light counts | `capabilities.maxTextures` | `maxTextures`: the device's sampled textures per stage |
+| render/view.js, render/asyncCompile.js | `KHR_parallel_shader_compile` | `parallelCompile` false: no async compile manager, no polling |
+| render/view.js fluid pass | the program's `isReady` | `programReady` true |
+| render/view.js environment | `THREE.PMREMGenerator` | `makePMREM`: three/webgpu's |
+| render/view.js render | clouds, water mirror, reflection probes, media, volume, overlay, cinema (GL targets) | skipped |
+| render/rendererSet.js | `instanceof THREE.WebGLRenderer` | `isRendererObject` (either renderer) |
+| render/pbr.js | `capabilities.getMaxAnisotropy`, the bake's GL calls | `maxAnisotropy`; the bake runs on the hidden WebGL2 baker |
+| render/stage.js, objects/layerTextures.js | the view's renderer for PBR pictures | `view.pbrRenderer` (the baker) |
+| objects/stageTools.js | the view's renderer for a ball picture | none (the stage's own) |
+| render/snow.js | `capabilities.isWebGL2` | its own guard: snow cover off |
+| render/textureUnits.js | `capabilities` | returns early (no budget read) |
+
+**Look at it**: `/?scenario=pasture&gpu=webgpu` in Edge or Chrome. The bench:
+`node scripts/lookBench.mjs --label <x> --webgpu` puts `gpu=webgpu` on every shot's link (and records the renderer
+each picture was drawn with); compare with the same shots with `--gpu`. Stage 2's shots to compare: the rig group
+(rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
+WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day).
+
 ## Shapes from library files
 
 What the renderers drew from code, geometry by geometry, is library objects now (public/library/objects/<id>/), each

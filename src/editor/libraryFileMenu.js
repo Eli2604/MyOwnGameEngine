@@ -308,10 +308,17 @@ export class LibraryFileMenu {
         category: itemCategory('object', E),
         summary: E.shape ? itemSummary('object', E) : '',
         thumbnailUrl: it.thumb ? `${PROJECT_LIBRARY.base}${objectPath(it.id)}/${encodeURIComponent(it.thumb)}` : E.thumb && !String(E.thumb).startsWith('data:') ? E.thumb : svgUrl(itemThumbnail('object', E)),
+        // (no picture file: drawn when its tile comes into view, kept in this browser, FEAT-270: editor/objectThumb.js)
+        ...(it.thumb ? {} : { thumbLive: (o) => this.liveObjectThumb(it.id, it.rev, o) }),
       };
     });
     projects.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
     return { kind: 'object', categories: [...new Set(projects.map((p) => p.category))], projects };
+  }
+  /** An object's picture drawn live (it has no picture file): this browser's copy, else its model pictured. → a data URL or null. */
+  async liveObjectThumb(id, rev, o = {}) {
+    const { liveThumb } = await import('./objectThumb.js');
+    return liveThumb(this.objects(), id, rev, o);
   }
   /** An object of the project's library as a file (its entry, its files named by url: editor/libraryFiles.js referenceFiles). */
   async libraryObjectText(id) {

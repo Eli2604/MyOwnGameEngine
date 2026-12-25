@@ -22,7 +22,9 @@ continue, and calls a pursuit when the threat moves away. "Threat has moved, now
 
 Each team has a *Side* param (`ai/sides.js`): *red* (the default) fight you and the blue teams; *blue* are on your side
 and fight the red ones (never you: their rounds pass you by, and on a drawn patrol their guards do not take you for an
-enemy); *green* is a third side against both. Teams of different sides fight each other: each sees the other's men as
+enemy); *green* is a third side against both. Teams of different sides fight each other, unless the factions file
+(src/files/rules/factions.json, `ai/factions.js` `relationOf`: the sides and the nations in one file, FEAT-243) or a
+story's `relation` action makes them allies or neutral: each sees the other's men as
 it sees you (`ai/perception.js`: distance, light, smoke, walls, a moment to notice), the nearest one made out is its
 threat and each man fires at the nearest he sees; rounds of another side crack past them (`m.shotAt`: pinned down),
 knives and fists land on them too.
@@ -145,7 +147,9 @@ flares).
   gearing up first).
 - **Laser marking** (ai/laserMark.js, used by ai/fireSupport.js; drawn by render/soldierFx.js): the beam
   and its dot, the call with grid and description, the strike on the dot (a tank's and a sniper's fire follow it), a
-  moving target followed; off when the marker is hit or loses sight (`LASER`: range 800 m).
+  moving target followed; off when the marker is hit or loses sight (`LASER`: range 800 m). The beam is seen only
+  where the air scatters it (render/soldierFx.js `beamScatter`, `BEAM_SCATTER`: smoke and dust, a thick fog
+  past half): in clear air, rain and the dark only its dot on the target shows (FEAT-242).
 - **The flare gun** (sim/signalFlares.js): red and green signal stars and illumination flares: the rise, the parachute,
   the drift, the light for the AI's eyes (`w.flareBeams`); one that lands burning sets fire to what it lands on; friends
   come, enemies look.
@@ -297,6 +301,47 @@ the submarine's men have home stations too.
 **Files:** `src/ai/stations.js`, `src/ai/orders.js`, `src/ai/machineOps.js`, `src/ai/crewSkills.js`, `src/ai/groups.js`,
 `src/models/agentGroup.js`, `src/ai/crews/crewGroups.js`.
 History: [PLAN3 phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups)
+
+## Groups of groups and fleets
+
+(FEAT-193.) A group's member may be a group (a sub-group) or a vessel with her crew
+([a group's members](../editor/groups.md#a-group)); `src/ai/fleets.js` is their chain of command, pure logic, its
+numbers in `src/files/rules/fleets.json`.
+
+- **The tree** (`commandTree(g, { groups, lib })`): a node per group (level `fleet` when it holds vessels or fleets,
+  else `group`, its own men counted), per vessel (`vessel`) and under each vessel her officers' **divisions**
+  (`orders.officers`: the sailing master's sails and braces, the gunner's guns' crews, the lieutenant of the
+  boarders), her crew's men shared out to them by their roles (`bindCrew`).
+- **Orders down the chain** (`giveOrder`): captain → officers → sub-groups → men. A fleet's order (`lineAhead`,
+  `lineAbreast`, `close`, `engage`, `board`, `breakOff`) goes to its squadrons and vessels; each vessel's becomes
+  her strategy (`orders.fleet`: close → the weather gauge, engage → rake, …) and that her captain's order
+  (`orders.vessel[*].captain`: src/ai/commanders/battle.js `captainOrder` engage, board, flee; none in line ahead)
+  and each officer's (a crew order of src/ai/crews/crew.js, `hold` or `standBy`), set on his men (`m.fleetOrder`).
+  Every step is logged on the root (`log`: `{ t, level: fleet | vessel | officer | men | morale, from, to, order }`).
+- **Morale up and down** (`stepVesselMorale`, `stepCommand`): a vessel's level by ai/groupMorale.js (her crew's men
+  down since the last look, round shot striking her, outnumbered within `morale.reach`; struck, sunk or taken:
+  broken outright); a parent's is its members' weighted by their men (`weightedLevel`), and it breaks under its
+  `breakAt` or when `breakShare` of them (by men) are broken. A parent breaking shakes its vessels (`shock` off
+  their levels, broken if that takes them under theirs) and passes `breakOff` down whatever it was told (its
+  standing order kept); rallied, it passes its standing order down again.
+- **A vessel's strategies** (src/ai/strategy.js `VESSEL_STRATEGIES`, `chooseVesselStrategy(order, vesselAssess(…))`):
+  line ahead, the weather gauge, raking, closing to board, breaking off; broken she breaks off whatever the order,
+  short of men (under `strategy.men` × his) she rakes instead of boarding, far and to leeward she works up for the
+  gauge first.
+- **At sea** (src/ai/commanders/fleet.js): `bindFleet(sim, def, ships)` binds a fleet's vessels to her frigates (the
+  scene's, tagged by `groupVehicles`: `bindSceneFleets`, once, from `stepWorldFleets`, the
+  ships' world step after the frigates', src/vehicles/ship/register.js, which steps `world.fleets`); `fleetOrder(sim, fleet, order, { enemy })`; every `every.think` s
+  each ship's morale is read off her, the chain's rolled up and down, and each vessel's strategy carried out by her
+  captain and crew; in line ahead her sailing master steers for her station `line.spacing` m astern of the ship
+  ahead (ai/tactics.js `lineStations`). Her enemy: the ship at her own place in the enemy fleet's line, else the
+  nearest hostile; once boarding or boarded her order stands.
+
+**Files:** `src/ai/fleets.js`, `src/ai/commanders/fleet.js`, `src/ai/strategy.js`, `src/ai/tactics.js`,
+`src/ai/groups.js`, `src/files/rules/fleets.json`; test/fleets.test.js (two fleets in line: one breaks on morale,
+the other boards). **Limits:** a crew group's own sub-groups are not divisions of her (her divisions are the rules'
+officers); the strategies' weather gauge and raking are her captain's own closing (up wind of him, across his bow),
+not a separate manoeuvre; no line abreast station-keeping (`lineAbreast` keeps line ahead); a fleet's order is
+given by code or a test (no Story or editor control yet); not seen in the browser.
 
 ## Known limits
 

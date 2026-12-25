@@ -153,9 +153,16 @@ test('an anchored rappel: the rope from its anchor on the roof, over the edge, d
     syncRopeLines(sim, [m]);
     stepLines(sim, 1 / 60);
   }
-  assert.ok(m.rope.lineS > N.edgeS + 3.5);
-  const k = Math.round(m.rope.lineS / N.seg);
+  // (taut: the straight way from the edge to his harness, ~3.12 m, not the 4 m he has come down, FEAT-242)
+  const run = Math.hypot(10.56 - 10.03, 4.95 - 8.03);
+  assert.ok(Math.abs(m.rope.lineS - N.edgeS - run) < 0.05, `taut to him: ${(m.rope.lineS - N.edgeS).toFixed(2)} of rope for ${run.toFixed(2)} m`);
+  const k = N.riderPins[0];
   assert.ok(Math.abs(N.x[k * 3 + 1] - 4.95) < 0.05, 'held at his harness');
+  // (no slack: every point between the edge and him on the straight line between them)
+  for (let q = e + 1; q < k; q++) {
+    const t = (q - e) / (k - e), y = 8.03 + (4.95 - 8.03) * t, x = 10.03 + (10.56 - 10.03) * t;
+    assert.ok(Math.hypot(N.x[q * 3] - x, N.x[q * 3 + 1] - y) < 0.06, `point ${q} on the straight: off it by ${Math.hypot(N.x[q * 3] - x, N.x[q * 3 + 1] - y).toFixed(3)}`);
+  }
   // pulled down: off the anchor, it falls; out of the world's ropes
   m.rope = null;
   pullDown(sim, rope);

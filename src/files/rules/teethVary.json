@@ -1,0 +1,31 @@
+{
+  "_": "Teeth that differ (FEAT-376, WP-MOUTH; sim/teethVary.js, operator/teethBraces.js): each of the ICT head's 32 teeth turned, shifted, tipped, longer or shorter, or missing, on the head at rest (operator/ictHead.js ictRest, after its shape: the moving head's shapes move them as before). A tooth's numbers come from his teeth set's slot (models/teethSet.js: turn, along, out, tilt -1..1, len and size x, state missing or stump), the face's sliders by his seed (teethCrooked, teethUneven) and his own per tooth (face.teethEach: slot -> { turn, along, out, tilt, len }, each -1..1; the head editor's tooth picker), and the face's missing (its 20 front teeth). fields: the sliders (the Face tab's teeth group). slot: what 1 is: turn deg about the tooth's upright axis, along m along the arch (+ away from the middle), out m (+ out of the arch, - in), tilt deg (+ its tip out); len and size within their ranges (x); lenK: a tooth's own len -1..1 as x (1 + lenK x len). crown: the share of a tooth's height (from its tip) that is crown: len scales that part, the root under the gum left. gone: a missing tooth folded into its root (its triangles of no area). crooked: at teethCrooked 1, each tooth's turn, along, out and tilt a random -1..1 times these, times its class's weight (incisors most, molars little; rowClasses: a human row's from his right, as models/teethSet.js HUMAN_ROW, where no set says); uneven: at teethUneven 1 each tooth's len x (1 + len x a random -1..1 x its class's weight). braces: dental braces (face.braces: a style), a bracket on the front of each present tooth from row[0] to row[1] (a row's 16 teeth counted from his right; the first molars to the first molars), at fromTip m up the tooth from its tip, the bracket w (across) x h x d (out) m, a slot for the wire; the wire through the brackets' fronts (r m, sides) per row; each style's bracket and wire in the material library's kinds (render/materials.js; a colour where the style says). presets: the head editor's teeth presets (each the face keys it sets; null clears one). crowd: personLooks.json's teeth draws for a crowd (see there).",
+  "fields": {
+    "teethCrooked": { "label": "Crooked teeth (turned, shifted; by his seed)", "min": 0, "max": 1 },
+    "teethUneven": { "label": "Uneven teeth (longer, shorter; by his seed)", "min": 0, "max": 1 }
+  },
+  "slot": { "turn": 28, "along": 0.0013, "out": 0.0016, "tilt": 14, "len": [0.4, 1.8], "size": [0.6, 1.6], "lenK": 0.45 },
+  "crown": 0.42,
+  "rowClasses": ["molar", "molar", "molar", "premolar", "premolar", "canine", "incisor", "incisor", "incisor", "incisor", "canine", "premolar", "premolar", "molar", "molar", "molar"],
+  "classWeight": { "incisor": 1, "canine": 0.8, "premolar": 0.5, "molar": 0.25, "fang": 0.8, "tusk": 0.6, "peg": 1 },
+  "crooked": { "turn": 0.7, "along": 0.45, "out": 0.6, "tilt": 0.35 },
+  "uneven": { "len": 0.28 },
+  "braces": {
+    "row": [2, 13],
+    "fromTip": 0.0043,
+    "bracket": { "w": 0.0031, "h": 0.0027, "d": 0.0011, "pad": 0.0002 },
+    "wire": { "r": 0.00032, "sides": 6, "slot": 0.00055 },
+    "styles": {
+      "steel": { "label": "Metal (steel)", "bracket": "steel", "wire": "steel" },
+      "gold": { "label": "Gold", "bracket": "gold", "wire": "gold" },
+      "clear": { "label": "Clear (ceramic brackets, steel wire)", "bracket": "ceramic", "colour": "#e6e1d8", "wire": "steel" }
+    }
+  },
+  "presets": {
+    "straight": { "label": "Straight", "face": { "teeth": null, "missing": null, "teethCrooked": null, "teethUneven": null, "teethEach": null, "braces": null } },
+    "crowded": { "label": "Crowded", "face": { "teeth": "anatomy/teeth/crowded", "missing": null, "teethCrooked": 0.35, "teethUneven": 0.2, "teethEach": null } },
+    "gapToothed": { "label": "Gap-toothed", "face": { "teeth": "anatomy/teeth/gap-toothed", "missing": null, "teethCrooked": null, "teethEach": null } },
+    "missingFront": { "label": "Missing front tooth", "face": { "teeth": "anatomy/teeth/missing-front", "missing": null, "teethEach": null } },
+    "braces": { "label": "Braces", "face": { "teeth": "anatomy/teeth/crowded", "missing": null, "teethCrooked": 0.15, "teethEach": null, "braces": "steel" } }
+  }
+}

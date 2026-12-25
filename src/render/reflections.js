@@ -139,6 +139,7 @@ export class Reflections {
     this.mainCam = null;
     this.proxy = new THREE.PerspectiveCamera();
     this.probe = null;
+    this.eyesWant = false; // (the eyes' corneas want the probe this frame: render/view.js, operator/eyeAim.js)
     this.probeMats = new Map();
     this.skip = [];
     this.stats = { surfaces: 0, levels: { grey: 0, env: 0, probe: 0, planar: 0 }, live: 0, renders: 0, water: false, probeFaces: 0, ms: 0 };
@@ -272,7 +273,8 @@ export class Reflections {
     st.surfaces = this.surfaces.size;
     st.water = !!view.waterMirror?.drawn;
     this.mainCam = cam;
-    if (!this.surfaces.size || !cam) return this.tally();
+    // (no surface but the eyes' corneas asking for the probe, eyesWant: operator/eyeAim.js, FEAT-348)
+    if ((!this.surfaces.size && !this.eyesWant) || !cam) return this.tally();
     cam.updateMatrixWorld();
     _vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     _frustum.setFromProjectionMatrix(_vp);
@@ -339,7 +341,7 @@ export class Reflections {
       else if (L === 'grey') S.mesh.material = S.grey;
     }
     // the probe: round the eye, its faces drawn again at the tier's rate while anything shows it
-    if (probeUsers.length && T.probeRes > 0 && r) {
+    if ((probeUsers.length || this.eyesWant) && T.probeRes > 0 && r) {
       if (!this.probe) this.probe = new Probe(T.probeRes, T.probeReach);
       const P = this.probe;
       P.acc += T.probeHz * Math.min(0.1, dt);
