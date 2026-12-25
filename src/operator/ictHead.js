@@ -44,6 +44,10 @@ import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, shapeKey, deformHead } from '../sim/headShape.js';
 import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
+import { toothMoves, movesKey, applyToothMoves } from '../sim/teethVary.js';
+import { teethSet } from '../models/teethSet.js';
+/** (FEAT-376) his teeth's moves: his set's (read, else none yet), his seed's, his own (sim/teethVary.js). */
+const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet(face.teeth) : null);
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -822,7 +826,7 @@ function figureDeltas(D) {
 }
 
 /** What the head is built from for a face: its sliders, the woman's, its head preset and whether that is read yet. */
-export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx), shapeKey(face, ctx)]);
+export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx), shapeKey(face, ctx), movesKey(teethMovesOf(face, ctx))]);
 
 /** The ICT head's aG.x (a head, 2.5..3.5; above 3.1 the ICT's: faceRig.js FACE_VERT fIct). */
 export const ICT_AG = 3.25;
@@ -856,7 +860,9 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
   const vr = irregularOf(ctx);
   // (FEAT-349: his face's region moves, sim/headShape.js, in the key: their values, his age's sagging and his seed's asymmetry)
   // (FEAT-350: his mascara, the lash cards fuller: sim/faceMakeup.js lashKey)
-  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx) + ':' + lashKey(face);
+  // (FEAT-376: his teeth turned, shifted, uneven, missing: sim/teethVary.js, his teeth set's, his seed's and his own)
+  const tm = teethMovesOf(face, ctx), tk = movesKey(tm);
+  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx) + ':' + lashKey(face) + ':' + tk;
   let R = RESTS.get(key);
   if (!R) {
     const n = D.n, H = ictShape(D, c);
@@ -865,6 +871,7 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     const mk = mascaraOf(face), lc = mk > 0 ? D.parts.find((p) => p.name === 'lashCards') : null;
     if (lc) lashThicken(H, lc.s, lc.c, LASH.segs, MAKEUP.mascara.widen * mk, MAKEUP.mascara.lengthen * mk);
     if (vr) ictIrregular(D, H, vr);
+    if (tk) applyToothMoves(D, H, tm);
     const P = headToFigure(H, n);
     // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)
     const id = bodySkin?.id, y1 = NECK_FOOT.top + HEAD.coverUp + 0.01;

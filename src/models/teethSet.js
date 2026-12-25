@@ -8,7 +8,7 @@
  *                                                                    a negative bite an underbite)
  *       "gum": { "colour": "#b8606a", "recede": 0 },  "shade": "#dbd1b8",  "wear": 0.1,  "gap": 0,
  *       "slots": [ { "i": 0, "row": "upper", "class": "molar", "state": "present", "size": 1, "len": 1,
- *                    "tilt": 0, "colour": null, "filling": null, "chip": 0 }, … ] } }
+ *                    "tilt": 0, "colour": null, "filling": null, "chip": 0, "turn": 0, "along": 0, "out": 0 }, … ] } }
  *
  *  - **Slots**: 32, i 0..15 the upper row from his right (his right third molar) to his left, 16..31 the lower row
  *    from his right to his left (the face's painted strip counts so too: sim/faceSculpt.js). A human row:
@@ -16,7 +16,8 @@
  *  - **class** (the tooth's shape, T2's meshes): incisor, canine, premolar, molar, fang, tusk, peg.
  *  - **state**: present, missing, gold (a gold crown), filled (its `filling` amalgam or gold), broken (`chip`
  *    0..1 of it gone), stump (broken to the gum), fang, tusk (a fang or tusk in its place: its class follows).
- *  - size (×), len (× its length), tilt (-1..1: out at its tip +), colour (a stain of its own, else the set's
+ *  - size (×), len (× its length), tilt (-1..1: out at its tip +), (FEAT-376, the ICT head's teeth: sim/teethVary.js) turn
+ *    (-1..1: about its upright axis), along (-1..1: along the arch, + away from the middle), out (-1..1: out of the arch +), colour (a stain of its own, else the set's
  *    shade), shade (the set's enamel), wear (0..1: the edges worn flat), gap (0..1: the gaps between them),
  *    gum colour and recede (0..1: the roots showing).
  *  - **from**: a set extends another: `from` and only what differs (its slots by i, with only the fields that
@@ -46,7 +47,7 @@ export const TEETH_STATES = ['present', 'missing', 'gold', 'filled', 'broken', '
 export const TEETH_FILLINGS = ['amalgam', 'gold'];
 export const TEETH_FOLDER = 'anatomy/teeth';
 /** The sets in the library (public/library/objects/anatomy/teeth/). */
-export const TEETH_SET_IDS = ['human-adult', 'pirate', 'gap-toothed', 'old', 'vampire', 'ogre', 'ape'].map((n) => `${TEETH_FOLDER}/${n}`);
+export const TEETH_SET_IDS = ['human-adult', 'pirate', 'gap-toothed', 'old', 'vampire', 'ogre', 'ape', 'crowded', 'missing-front'].map((n) => `${TEETH_FOLDER}/${n}`);
 export const BASE_TEETH = `${TEETH_FOLDER}/human-adult`;
 
 /** A human row's classes from his right (16). */
@@ -55,8 +56,8 @@ export const HUMAN_ROW = ['molar', 'molar', 'molar', 'premolar', 'premolar', 'ca
 export const STRIP_SLOTS = Array.from({ length: 20 }, (_, k) => (k < 10 ? k + 3 : k + 9));
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const SLOT_FIELDS = ['row', 'class', 'state', 'size', 'len', 'tilt', 'colour', 'filling', 'chip'];
-const RANGES = { size: [0.2, 3], len: [0.2, 5], tilt: [-1, 1], chip: [0, 1] };
+const SLOT_FIELDS = ['row', 'class', 'state', 'size', 'len', 'tilt', 'colour', 'filling', 'chip', 'turn', 'along', 'out'];
+const RANGES = { size: [0.2, 3], len: [0.2, 5], tilt: [-1, 1], chip: [0, 1], turn: [-1, 1], along: [-1, 1], out: [-1, 1] };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rowOf = (i) => (i < 16 ? 'upper' : 'lower');
 
@@ -80,6 +81,10 @@ const fullSlot = (i, o = {}) => {
     colour: o.colour ?? null,
     filling: o.filling ?? (state === 'filled' ? 'amalgam' : null),
     chip: o.chip ?? (state === 'broken' ? 0.4 : 0),
+    // (FEAT-376: turned, shifted along the arch and out of it: the ICT head's teeth, sim/teethVary.js)
+    turn: o.turn ?? 0,
+    along: o.along ?? 0,
+    out: o.out ?? 0,
   };
 };
 

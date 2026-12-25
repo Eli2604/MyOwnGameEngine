@@ -2176,6 +2176,22 @@ export const CHECKS = {
       steps: ['The same dawn on the WebGPU renderer.', 'The low mist and its glow toward the sun are there (no shafts yet on this path: no shadow map); no flicker once the camera stops.'],
       answer: 'Is the mist there on WebGPU, steady, with no hard banding?', state: 'waiting' },
   ],
+  'FEAT-373': [
+    { wp: 'WP-MOUTH', title: 'The lips\' lines and cracks, opening in a smile', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&lipLines=0.6',
+      steps: ['Close on his mouth: fine upright lines on both lips, a few of them darker short cracks.', 'Press joy (a smile), then shout: the cracks open wider and darker as the lips stretch; back to calm: they close again.', 'The same link with &stagegpu=webgpu: the same lines and cracks.'],
+      answer: 'Do the lips show fine lines and cracks that open as he smiles or shouts and close at rest?', state: 'waiting' },
+    { wp: 'WP-MOUTH', title: 'Chapped in the cold, healing indoors', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&cold=2',
+      steps: ['Two hours out at -8 °C, dry and windy: his lips paler, rougher, more and deeper cracks, dry flakes on them.', 'In the console: faceLab.cold(2, { indoor: true }): they heal, most of the chapping gone.', 'faceLab.lick(): for a minute they are glossy, then dry again.', 'In the Rig\'s 😀 Face tab, 🎬 Face test, 👄 Lips: 🥶 An hour in the cold twice, 🏠 An hour indoors; the mouth group\'s Lip balm keeps the weather off them.'],
+      answer: 'Do his lips look chapped after the cold, heal indoors and shine for a moment when licked?', state: 'waiting' },
+  ],
+  'FEAT-376': [
+    { wp: 'WP-MOUTH', title: 'Crowded, gap-toothed and a missing front tooth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=crowded',
+      steps: ['His front teeth turned and overlapping, the upper left canine high and out; none through the lips or the gums.', 'teethPreset=gapToothed: a gap between the two upper front teeth; teethPreset=missingFront: the upper right front tooth gone, a dark gap.', '&crooked=1&uneven=1 on the straight preset: every tooth a little turned and of a different length, the front ones most.', 'In the Rig\'s 😀 Face tab, 🦷 Teeth: the presets, then A tooth of his own: pick Upper 5, turn it and make it longer: only that tooth moves.'],
+      answer: 'Do the teeth look crowded, gapped or missing as asked, each tooth its own?', state: 'waiting' },
+    { wp: 'WP-MOUTH', title: 'Dental braces following the teeth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=braces',
+      steps: ['A steel bracket on the front of each tooth from the first molars forward and a wire through them, upper and lower.', 'Press shout and speak a line: the lower brackets move with the lower teeth, none floats off a tooth; with the mouth shut they are behind the lips (or push them only a little).', '&braces=clear: white ceramic brackets on a steel wire; &braces=gold.'],
+      answer: 'Do the braces sit on the teeth and move with them?', state: 'waiting' },
+  ],
   'FEAT-370': [
     { wp: 'WP-CAUSTICS', title: 'The net of light on a shallow bed at noon', link: '/?scenario=riverBank&quality=high',
       steps: ['Set the time of day to about noon, the sky clear.', 'Walk to the river\'s or the pond\'s shallow edge and look down at its bed through the water.', 'A moving net of thin bright lines lies on the bed, sharp near the bank, fading and blurring into the deeper water; stones and anyone wading take it too, below the waterline only.', 'Make the water murky (Weather: turbidity up): the net fades within a metre or two.', 'Quality low: the net goes back to the old one the water draws itself; medium: the same net as high.'],

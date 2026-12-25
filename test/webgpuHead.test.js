@@ -73,7 +73,8 @@ test('the ICT head: its look compiled on the head\'s material (tears, lips, the 
   const h = onWebGPU(head, geo);
   assert.equal(h.via, 'tsl:figure');
   assert.deepEqual(h.errors, []);
-  for (const mark of ['tsl_tw', 'tsl_lip', 'tsl_er', 'tsl_de', 'tsl_face']) assert.match(h.fs, new RegExp(mark), mark);
+  // (FEAT-373: the lips' lines and cracks, tsl_lipTex)
+  for (const mark of ['tsl_tw', 'tsl_lip', 'tsl_lipTex', 'tsl_er', 'tsl_de', 'tsl_face']) assert.match(h.fs, new RegExp(mark), mark);
   assert.match(h.fs, /dpdx|dFdx/i, 'the relief and the refraction by the screen derivatives');
   assert.ok(h.n.emissiveNode, 'the mouth\'s inside its emission');
   // the body: blushing's neck (no head-local rest place there), not the face's look

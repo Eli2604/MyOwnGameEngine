@@ -10,6 +10,8 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { createBodyWeather } from '../sim/bodyWeather.js';
 import { applyBodyWeather, clearBodyWeather } from '../operator/bodyWeatherFig.js';
 import { wetHead, dryHead } from '../sim/headWet.js';
+import { createLips, lipWeatherStep } from '../sim/lipCracks.js';
+import { applyLips } from '../operator/faceMakeup.js';
 import { jewelPickers, scarEditor } from './headJewelPanel.js';
 
 /**
@@ -39,7 +41,7 @@ import { jewelPickers, scarEditor } from './headJewelPanel.js';
  * All put back on close: the camera, the lights, the tier, his look and expression, the test light, the wet.
  *
  *   faceTest(env) → { draw(box), frame(view), back(), express(name, amount?), say(text?), setHair(key, value), gaze(o),
- *     light(k), lamp(o), wet(v, o), dry(dt), quality(name), jump(id), fromQuery(qs), close(), state }
+ *     light(k), lamp(o), wet(v, o), dry(dt), lips(hours, env), quality(name), jump(id), fromQuery(qs), close(), state }
  *   env: { fig, camera, controls, scene, facing() (his front, THREE.Vector3), looks(), setLook(key, value), raf (null: no fps) }
  *   faceFrame(head, front, o) → { target, position, dist }: the framing's maths (pure)
  *   kelvinRgb(K) → [r, g, b] 0..1: a colour temperature's colour (pure); lampColour(K) the same as a THREE.Color
@@ -271,6 +273,15 @@ export function faceTest(env) {
     box?.querySelector?.('[data-id="ftWet"]')?.set?.(state.wet.v);
     return state.wet.v;
   }
+  /* ---------- (FEAT-373) the lips out in the cold, healing indoors, licked ---------- */
+  /** hours out in the weather (env: T, RH, wind m/s; indoor: healing) on his lips' exposure. → how chapped. */
+  function lips(hours, env = {}) {
+    wst ??= createBodyWeather(0);
+    const Lp = (wst.lips ??= createLips()), E = { T: env.T ?? 15, RH: env.RH ?? 0.5, wind: [env.wind ?? 0, 0], indoor: !!env.indoor };
+    for (let t = 0; t < hours * 3600; t += R.lips.step) lipWeatherStep(Lp, E, R.lips.step);
+    applyBodyWeather(fig, wst, true);
+    return Lp.chap;
+  }
   const lightsBack = () => {
     for (const [o, i] of lightsWas ?? []) o.intensity = i;
     lightsWas = null;
@@ -421,6 +432,10 @@ export function faceTest(env) {
       rangeRow('Wet', { value: W.v, min: 0, max: 1, step: WR.step, show: (v) => v.toFixed(2), rowId: 'ftWet' }, (v) => wet(v)),
       row(el('label', {}, dries, ' dries'), btn('🚿 Soaked', () => (wet(1), box?.querySelector?.('[data-id="ftWet"]')?.set?.(1)), 'His hair, beard and face soaked', false, 'ftSoak'), btn('Dry', () => (wet(0), box?.querySelector?.('[data-id="ftWet"]')?.set?.(0)), 'Dry at once', false, 'ftDry')),
       rangeRow('Drying ×', { value: W.speed, min: WR.speed.min, max: WR.speed.max, step: WR.speed.step, show: (v) => '× ' + Math.round(v), rowId: 'ftWetSpeed' }, (v) => (state.wet.speed = v)));
+    // (FEAT-373) the lips: an hour in the cold, an hour indoors, a lick
+    const LC = R.lips.cold;
+    D.append(lab('👄 Lips'), row(btn('🥶 An hour in the cold', () => lips(LC.hours, LC), `His lips an hour out at ${LC.T} °C, ${Math.round(LC.RH * 100)} % humidity, wind ${LC.wind} m/s: chapped, the cracks deeper (the mouth group's sliders and lip balm on top)`, false, 'ftLipCold'),
+      btn('🏠 An hour indoors', () => lips(R.lips.indoors.hours, { indoor: true }), 'An hour indoors: healing', false, 'ftLipIndoors'), btn('👅 Lick', () => fig.tongueMotion('lick'), 'He licks his lips: moist for a while (in the cold wind a little more chapped after)', false, 'ftLipLick')));
     // detail
     const q = el('select');
     q.dataset.id = 'ftQuality';
@@ -472,12 +487,12 @@ export function faceTest(env) {
     if (state.framed || fill) back();
     lightsBack();
     if (state.lamp.on) lamp({ on: false });
-    if (wst) clearBodyWeather(fig), (wst = null), (state.wet.v = 0);
+    if (wst) clearBodyWeather(fig), (wst = null), (state.wet.v = 0), applyLips(fig, null);
     if (liveWas) Object.assign(LIVE, liveWas), (liveWas = null), (state.quality = '');
     if (state.gaze.on || state.gaze.cam) gaze({ on: false, cam: false });
     if (state.expr !== 'calm' || state.amount !== 1) (state.amount = 1), express('calm', 1);
     box = null;
   }
 
-  return { draw, frame, back, express, say, setHair, gaze, light, lamp, wet, dry, quality, jump, fromQuery, readOut, close, state };
+  return { draw, frame, back, express, say, setHair, gaze, light, lamp, wet, dry, lips, quality, jump, fromQuery, readOut, close, state };
 }

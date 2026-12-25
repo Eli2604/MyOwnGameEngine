@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyLips } from './faceMakeup.js';
 
 /**
  * A figure's weather (sim/bodyWeather.js, the sculpting tool's phase 5) put on his figure: his skin
@@ -18,6 +19,8 @@ export function applyBodyWeather(fig, st, force = false) {
   if (!force && fig.bwOwner === st && fig.bwVersion === st.version) return false;
   fig.bwOwner = st;
   fig.bwVersion = st.version;
+  // (FEAT-373: his lips chapped by his exposure, sim/lipCracks.js: the make-up uniform's lips slot)
+  if (st.lips) applyLips(fig, st.lips);
   U.uWx.value.set(st.m);
   // (the stains' tint per region: what his trace map left, FEAT-197)
   if (U.uWxS && st.stain) U.uWxS.value.set(st.stain);

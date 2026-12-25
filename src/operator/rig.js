@@ -102,9 +102,11 @@ import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
+import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { stepEyes } from './eyeAim.js';
-import { applyMakeup } from './faceMakeup.js';
+import { applyMakeup, applyLips } from './faceMakeup.js';
+import { createLips, lipLick } from '../sim/lipCracks.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
@@ -6858,6 +6860,8 @@ export class OperatorFigure {
     // (FEAT-350: his make-up and marks, operator/faceMakeup.js: the uniform, his pimples and warts on his ICT head at rest)
     const ih = this.ictHead ?? this.ictNear;
     applyMakeup(this, f, ctx, ih?.H ? { H: ih.H, D: ictHeadReady() } : null);
+    // (FEAT-376: his braces on his own ICT head's teeth, operator/teethBraces.js)
+    wearBraces(this, f);
     return this;
   }
   /**
@@ -8072,13 +8076,15 @@ export class OperatorFigure {
     // the near rung; his far meshes' sculpted head beyond)
     if (this.ictStep(lv, dt) && lv === 2) {
       // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
-      if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) followHeadJewels(this);
+      if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) (followHeadJewels(this), followBraces(this));
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
       // Adam's apple his face's, sim/headShape.js)
       const I = this.ictHead;
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
+    // (FEAT-376: his braces drawn on his own moving ICT head only)
+    showBraces(this, lv);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
@@ -8107,6 +8113,8 @@ export class OperatorFigure {
    */
   tongueMotion(name, o = {}) {
     this.face.tongueMotion(name, this.tongueSetNow ?? HUMAN_TONGUE, o);
+    // (FEAT-373: a lick wets his lips, and in the cold wind chaps them a little more: sim/lipCracks.js)
+    if (name === 'lick') (lipLick(this.bwOwner?.lips ?? (this.lipState ??= createLips()), this.bwOwner?.env ?? {}), applyLips(this));
     return this;
   }
   /** A captured face over his own (ARKit blendshapes by name: a lip-sync track's frame, faceAnim.js faceFromArkit) or null. */
