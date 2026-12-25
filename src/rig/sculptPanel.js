@@ -738,6 +738,8 @@ export function openSculpt(env) {
     ctx: () => ({ woman: normalizeBody({ ...S.body(), ...(bones ?? {}) })?.preset === 'woman' }),
     speak: (t) => fig.say?.(t, 3.2),
     express: (e) => fig.setFaceState?.(e),
+    // (FEAT-351: his head turned on his neck, held while the tab shows it; rig.js setHeadPose)
+    headPose: (t) => fig.setHeadPose?.(t),
     frame: frameFace,
     brushUI: (b) => brushUI(b),
     // (FEAT-273: his skin and age, made on the head)

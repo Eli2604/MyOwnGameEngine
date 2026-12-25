@@ -86,6 +86,9 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
+import { NECK_TURN, clampTurn, splitTurn, lookTurn, turnEuler, turnOf } from '../sim/neckTurn.js';
+import { shapeValues } from '../sim/headShape.js';
+import { NeckBend } from './neckBend.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
@@ -6060,7 +6063,8 @@ export class OperatorFigure {
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
     this.lookTarget = null; // a world point his eyes (and, part of the way, his head) turn to: setLookAt
-    this.headTurn = [0, 0];
+    this.headTurn = [0, 0, 0]; // [yaw, pitch, roll] his neck and head are turned (FEAT-351, sim/neckTurn.js)
+    this.headPose = null; // a turn held over the look (setHeadPose: the Rig's sliders, a scene's or an agent's)
     this.clipSpeed = {};
     // the animation editor's adjustments (setAnimAdjust; operator/animAdjust.js): none, the clips as they are
     this.adjSet = null;
@@ -7856,7 +7860,14 @@ export class OperatorFigure {
     stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
-    if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
+    if (this.ictStep(lv, dt) && lv === 2) {
+      this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
+      // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
+      // Adam's apple his face's, sim/headShape.js)
+      const I = this.ictHead;
+      if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
+      I.neckBend.set(this.headTurnNow(), I.neckVals);
+    }
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
@@ -7901,6 +7912,16 @@ export class OperatorFigure {
   setLookAt(p) {
     this.lookTarget = p ?? null;
     if (!p) this.face.lookAt(null);
+    return this;
+  }
+  /**
+   * His head turned and held (FEAT-351): [yaw, pitch, roll] radians (yaw + to his left, pitch + up, roll + his left ear to
+   * his left shoulder; sim/neckTurn.js) or { yaw, pitch, roll }, laid over the clip and any look, within the neck's limits
+   * (rules/neckTurn.json); null: let go. The neck's muscles answer at the close rung (operator/neckBend.js).
+   */
+  setHeadPose(t) {
+    if (t && !Array.isArray(t)) t = [t.yaw ?? 0, t.pitch ?? 0, t.roll ?? 0];
+    this.headPose = t && t.some((v) => +v) ? clampTurn(t) : null;
     return this;
   }
   /* ------------------------------------------------------------ the ladder on a figure (PLAN3 ET) */
@@ -7999,11 +8020,15 @@ export class OperatorFigure {
     return this;
   }
 
-  /** (update's: the head eased part of the way to lookTarget, the rest given to the eyes) */
+  /**
+   * (update's) his neck and head turned (FEAT-351, sim/neckTurn.js): part of the way to lookTarget (the look's share within
+   * its comfortable reach; the eyes the rest, faceAnim.js) plus a held pose (setHeadPose), within the neck's limits, eased;
+   * split between the neck bone and the head (the head's share by the rules: the top of the neck turns the head most).
+   */
   turnHead(dt, bend) {
-    const T = this.headTurn;
+    const T = this.headTurn, LK = NECK_TURN.look;
     let wy = 0, wp = 0;
-    if (this.lookTarget && this.faceLevel === 2 && this.shown !== 'die') {
+    if (this.lookTarget && this.faceLevel >= LK.level && this.shown !== 'die') {
       const hb = this.bones.head;
       const v = _fv.copy(this.lookTarget).applyMatrix4(_fm.copy(hb.matrixWorld).invert()).sub(_fo);
       const x = v.dot(_fx), y = v.dot(_fy), z = v.dot(_fz);
@@ -8011,14 +8036,26 @@ export class OperatorFigure {
       if (z > -0.2 * Math.hypot(x, z)) {
         const yaw = Math.atan2(x, z), pitch = Math.atan2(y, Math.hypot(x, z));
         this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already)
-        wy = Math.max(-0.7, Math.min(0.7, 0.6 * (yaw + T[0])));
-        wp = Math.max(-0.4, Math.min(0.4, 0.5 * (pitch + T[1])));
+        // (the angle from his un-turned head: the turn he has now added back)
+        [wy, wp] = lookTurn(yaw + T[0], pitch + T[1]);
       } else this.face.lookAt(null);
     }
-    const k = Math.min(1, dt * 4);
-    T[0] += (wy - T[0]) * k;
-    T[1] += (wp - T[1]) * k;
-    if (Math.abs(T[0]) > 1e-3 || Math.abs(T[1]) > 1e-3) bend(this.bones.head, _fq.setFromEuler(_fe.set(-T[1], T[0], 0, 'YXZ')).clone());
+    const H = this.shown !== 'die' ? this.headPose : null;
+    const want = clampTurn(H ? [wy + H[0], wp + H[1], H[2]] : [wy, wp, 0]);
+    const k = Math.min(1, dt * LK.ease);
+    for (let i = 0; i < 3; i++) T[i] += (want[i] - T[i]) * k;
+    if (Math.abs(T[0]) < 1e-3 && Math.abs(T[1]) < 1e-3 && Math.abs(T[2]) < 1e-3) return;
+    // (the neck its share; the head what makes the two together the whole turn: the angles of two turns do not add)
+    const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(T).neck), 'YXZ')).clone();
+    const qH = qN.clone().invert().multiply(_fq.setFromEuler(_fe.set(...turnEuler(T), 'YXZ')));
+    bend(this.bones.neck, qN);
+    bend(this.bones.head, qH);
+  }
+  /** His head's turn on his chest as his bones have it now (the clip's, the look's, his posture's): [yaw, pitch, roll] (sim/neckTurn.js). */
+  headTurnNow(out = [0, 0, 0]) {
+    const q = _fq.copy(this.bones.neck.quaternion).multiply(this.bones.head.quaternion), t = turnOf(q.x, q.y, q.z, q.w);
+    out[0] = t[0], out[1] = t[1], out[2] = t[2];
+    return out;
   }
   /**
    * A pose over the clip (F7: runtime IK; ai/climb.js's climber on a rock): world points for the

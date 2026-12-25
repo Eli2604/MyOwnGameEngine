@@ -555,6 +555,9 @@ function frameAt(t, o = {}) {
  */
 export const neckTurn = (y, z = 0) => 1 - sm01((jawLine(z) - y) / HEAD.twist);
 
+/** The frame (head-local to bind space) of a head-local point at (y, z) down the neck (FEAT-351: operator/neckBend.js's moves). */
+export const neckFrameOf = (y, z, o = {}) => frameAt(neckTurn(y, z), o);
+
 /** Head-local positions to the figure's bind space: the head's frame (sculpt.js P.H), turned back to the body's down the neck. */
 export function headToFigure(H, n, out = new Float32Array(n * 3)) {
   const O = SC.P.H.o, F = {};
@@ -1066,6 +1069,8 @@ export class IctHead {
     this.tongueOn = false;
     this.tD?.fill(0);
     this.faceKey = ictFaceKey(face, ctx);
+    // (FEAT-351: the neck's correctives made again for the new rest, operator/neckBend.js; rig.js makes them)
+    this.neckBend = null;
     return this;
   }
   /** His face's sliders again (rebuilt only when they changed, or his head preset has been read since). */
@@ -1113,6 +1118,7 @@ export class IctHead {
       if (!this.weights.some((v) => v > 0)) return false;
       p.set(this.P0);
       nn.set(this.N0);
+      this.neckBend?.reapply();
       this.weights.fill(0);
       this.mixes = 0;
       lo = 0;
@@ -1148,6 +1154,7 @@ export class IctHead {
         this.weights.fill(0);
         p.set(this.P0);
         nn.set(this.N0);
+        this.neckBend?.reapply();
         this.mix(W);
         lo = 0;
         hi = this.D.n - 1;

@@ -4,6 +4,7 @@ import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.
 import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { LOOKS } from '../ai/agents.js';
+import { NECK_TURN } from '../sim/neckTurn.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -21,19 +22,22 @@ import { LOOKS } from '../ai/agents.js';
  *    a hooked nose, a pointed and a double chin, the ears' angle and height, sagging. **🦒 Neck**: its muscles, the Adam's
  *    apple (its length: the 🗿 Body tab's). **⚖ Asymmetry**: an amount (by his seed) and each side's own. The eyes' group
  *    the opening's width and height and the epicanthic fold; the presets a witch, an ogre and East Asian eyes.
- *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed.
+ *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed; **Head turn** (FEAT-351):
+ *    his head's yaw, pitch and roll within the neck's limits (rules/neckTurn.json), the neck's muscles answering, not saved.
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
  * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).
  *
  * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face), looks() and
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
- *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box),
+ *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), headPose([yaw, pitch, roll] | null), brushUI(box),
  *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)) }.
  */
 export function faceTab(env) {
   let face = normalizeFace(env.stored?.()) ?? null;
   const open = new Set(['eyes']);
   let box = null;
+  // (the head's turn shown: [yaw, pitch, roll] radians, a preview only)
+  const turn = [0, 0, 0];
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -170,6 +174,21 @@ export function faceTab(env) {
       btn('⌖ Face', () => env.frame?.(), 'His face framed, close', false, 'faceFrame'),
     );
     b.append(el('div', { className: 'lab', textContent: 'Preview' }), pv);
+    // (FEAT-351: the head turned on the neck, within its limits; a preview, not kept in his looks)
+    if (env.headPose) {
+      const Lm = NECK_TURN.limits, deg = (v) => (v > 0 ? '+' : '') + Math.round((v * 180) / Math.PI) + '°';
+      const rows = [
+        ['Yaw (his left +)', 0, -Lm.yaw, Lm.yaw],
+        ['Pitch (up +)', 1, -Lm.pitchDown, Lm.pitchUp],
+        ['Roll (left ear down +)', 2, -Lm.roll, Lm.roll],
+      ].map(([label, i, min, max]) => rangeRow(label, { value: turn[i], min, max, step: 0.01, show: deg, rowId: 'headTurn-' + ['yaw', 'pitch', 'roll'][i] }, (v) => ((turn[i] = v), env.headPose(turn.slice()))));
+      const zero = btn('↺ Straight', () => {
+        turn.fill(0);
+        env.headPose(null);
+        rows.forEach((r) => r.set(0));
+      }, 'His head straight again', false, 'headTurnReset');
+      b.append(el('div', { className: 'lab', textContent: 'Head turn' }), ...rows, el('div', { className: 'row' }, zero));
+    }
     // the groups
     for (const [g, label] of FACE_GROUPS) {
       const d = el('details', { open: open.has(g) });
@@ -200,6 +219,7 @@ export function faceTab(env) {
     set: (f) => set(f, true, true),
     close() {
       box = null;
+      if (turn.some((v) => v)) (turn.fill(0), env.headPose?.(null));
     },
   };
 }

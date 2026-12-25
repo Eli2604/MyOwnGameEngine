@@ -806,6 +806,52 @@ the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` in
 **Files:** `src/files/rules/headShape.json`, `src/sim/headShape.js`, `src/operator/ictHead.js` (`ictHeadShape`,
 `ictShapeSpec`), `src/sim/faceSculpt.js`, `src/rig/facePanel.js`. **Tests:** test/headShape.test.js.
 
+### The head turned on the neck (FEAT-351)
+
+The head turns up and down (pitch), sideways (yaw) and tilts (roll) on the neck, in the Rig and on agents, from one
+table: `src/files/rules/neckTurn.json` (`src/sim/neckTurn.js`). Angles in radians: yaw + to his left, pitch + up,
+roll + his left ear to his left shoulder.
+- **Limits** (`limits`): the cervical spine's range of motion, the head and neck together: rotation about 80° each way,
+  extension 60°, flexion 50°, side bend 45°. Every turn is clamped to them (`clampTurn`).
+- **The split** (`headShare`): the neck bone takes the rest of each angle, the head its share (the top of the neck,
+  atlanto-axial and atlanto-occipital, carries about half the turn, a third of the nod, little of the tilt).
+  operator/rig.js `turnHead` bends the neck by its share and the head by what makes the two the whole turn (two turns'
+  angles do not add), over the clip, eased (`look.ease`). With the neck bone turning too, the ICT neck's skin (weighted
+  to the neck bone down its length, ictHead.js `ictSkin`) twists along the neck instead of only under the jaw.
+- **A look** (`look`): an agent looking at a point (`setLookAt`: render/enemies.js, the gaze by perception) turns the head
+  and neck by `look.share` of the angle to it, no further than `look.max` (a comfortable look, not the end of the
+  range); the eyes take the rest (faceAnim.js `lookAt`, WP-EYES2's aim). It runs from the face's rung `look.level` up
+  (1: the near rung too, bones only; it was the close rung only, with a fixed 0.7 / 0.4 rad).
+- **Held** (`setHeadPose([yaw, pitch, roll])` or `{ yaw, pitch, roll }`, null to let go): laid over the look and the
+  clip, within the limits: the Rig's sliders, a scene's or an agent's script. `headTurnNow()` reads the head's turn on
+  the chest back from the bones (the clip's, the look's and his posture's together).
+- **The neck answering** (`correct`; operator/neckBend.js `NeckBend`): corrective moves on the close head's own copy
+  (the ICT head at the close rung; the near rung's shared still copy and the far meshes get nothing new), on the CPU,
+  driven by `headTurnNow()` and worked again only when it moves by more than `correct.step` (about 3600 vertices,
+  7500 triangles: about 1.3 ms when it does, warm, in node). Each corrective is a drive (yaw or roll by its size, on the side turned `away` from or
+  `toward`; `pitchUp`, `pitchDown`), a curve, and pulls in headShape.json's terms (a gaussian round a point or a
+  `seg` ridge, head-local metres, his left side's, mirrored):
+  - the **sternocleidomastoid** stands out on the side turned from (and a little on both looking up, and on the side
+    tilted from), scaled by the head's `neckMuscles` (FEAT-349): `base + k × neckMuscles`;
+  - the **skin folds** on the side turned to (oblique creases and a roll between them) and tilted to (level creases);
+  - **looking down**: a crease under the chin, the skin below it bunched forward, a second fold lower on the throat;
+  - **looking up**: the throat pulled in and tight under the chin, the back of the neck folded;
+  - the **Adam's apple** up and out looking up, down and in looking down, to the side turned from; scaled by `adamsApple`.
+  The moves are head-local, turned to the figure's space by each vertex's frame down the neck (ictHead.js
+  `neckFrameOf`); the normals change by how the moved triangles' normals changed, so the rest's are kept exactly. The
+  region ends above the neck's foot (`region.seamGap` over `NECK_FOOT.top`, eased in over `seamFade`): the foot is
+  skinned as the body it goes into (`seamSkin`), so **the seam stays closed at every turn**. The face's shapes (IctHead
+  `mix`) keep them through a return to rest (`reapply`); a new face builds them again.
+- **The Rig**: the 😀 Face tab's **Head turn**: yaw, pitch and roll sliders within the limits and **↺ Straight** (a
+  preview, not saved in his looks; let go when the tab closes).
+- **Left**: the sculpted head (the fallback, the far meshes) turns but its neck has no correctives; the correctives are
+  geometry only (no crease shading in the skin shader); the trapezius and the shoulders do not answer; a clip's own
+  neck and head angles drive the correctives too, so a pose that bends the neck hard shows them.
+
+**Files:** `src/files/rules/neckTurn.json`, `src/sim/neckTurn.js`, `src/operator/neckBend.js`, `src/operator/rig.js`
+(`turnHead`, `setHeadPose`, `headTurnNow`, `updateFace`), `src/operator/ictHead.js` (`neckFrameOf`, IctHead's
+`neckBend`), `src/rig/facePanel.js`. **Tests:** test/neckTurn.test.js.
+
 ### The far-face bake
 
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),

@@ -1571,6 +1571,12 @@ export const CHECKS = {
     { wp: 'WP-FACESHAPE', title: 'Age on the head', link: '/?mode=rig',
       steps: ['In the 😀 Face tab, Skin and age: drag the age from young to old.', 'Past the middle the face sags a little (jowls, under the eyes, under the chin) besides the lines and grey hair it had.'],
       answer: 'Does an old face sag naturally, and a young one not at all?', state: 'waiting' },
+    { wp: 'WP-NECKTURN', title: 'The head turned on the neck, the neck answering', link: '/?mode=rig',
+      steps: ['Open the Rig, the sculpt mode\'s 😀 Face tab; ⌖ Face to frame him close, then orbit to see the neck from the front and each side.', 'Under Head turn drag Yaw to each end (about 80°): the neck and head turn together; on the side turned away from, the muscle from behind the ear to the breastbone stands out; on the side turned to, the skin folds in oblique creases; the Adam\'s apple moves a little to the side.', 'Drag Pitch up: the throat stretches and flattens under the chin, the Adam\'s apple rises and shows more. Pitch down: the skin folds under the chin.', 'Drag Roll each way: the neck tilts, folds on the side tilted to, the muscle on the other side.', 'At every extreme look where the neck goes into the shirt or shoulders: no gap, no crack. ↺ Straight puts it back.', 'In the 🦒 Neck group raise the neck\'s muscles and the Adam\'s apple: their answer to the turn grows with them.'],
+      answer: 'Does the head turn naturally within the neck\'s limits, the muscle, folds and Adam\'s apple answering, the seam closed?', state: 'waiting' },
+    { wp: 'WP-NECKTURN', title: 'Agents look at things with their head and eyes', link: '/?mode=play',
+      steps: ['In Play, walk near an agent who looks at you or at a sound (or a scene with people talking).', 'His head and neck turn part of the way to it, his eyes the rest; far to the side he turns his head more but not past a comfortable reach; behind him he does not wring his neck.'],
+      answer: 'Do agents turn their heads to what they look at, naturally, the eyes doing the rest?', state: 'waiting' },
   ],
   'ENG-139': [
     { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',
