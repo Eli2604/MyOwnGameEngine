@@ -260,6 +260,9 @@ ${shore ? `  // (on the shore: not where the swash's backwash has drawn the wate
       diffuseColor.rgb *= 0.62 + 0.5 * lit;
     }` : ''}
     float ca = wCaustic(uwP.xz, uWTime) * min(uWSun, 1.0) * exp(-uwD * cg * 1.2) * smoothstep(0.0, 0.5, uwD) * (1.0 - 0.6 * uWGrease) * uwCen;
+    #ifdef CA_ON
+    ca *= 1.0 - caHand(uwP); // (where the lit caustics reach, theirs: render/caustics.js, FEAT-370)
+    #endif
     diffuseColor.rgb = wSeenK(diffuseColor.rgb * (1.0 + 0.8 * ca), uwD, tE, wPath(normalize(cameraPosition - uwP)));
   }
   ${voxels ? `// a flooded cave under the land (a cenote's passage): the water's colour over its rock by the way the light
@@ -520,6 +523,7 @@ export class InlandWaterRenderer {
     // its level within its top voxel, POND.sink; drawn, their top is the surface)
     this.seeThrough = true;
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0 });
+    this.material.userData.noCaustics = true; // (it draws the net on its bed itself; the WebGPU path's caustics skip it: render/tslCaustics.js)
     patchShader(this.material, 'waterSurface:329', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
@@ -528,7 +532,8 @@ export class InlandWaterRenderer {
         // slope and the blood in it read here, handed on: the fragment shader takes no more textures)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIWK = wWakeVary(transformed.xz);\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;\nvIWF = aIWF;\nvIWM = aIWM;');
-      sh.fragmentShader = sh.fragmentShader
+      // (its own light none of the caustics': it draws the net on the bed it shows, handing over to them: render/caustics.js)
+      sh.fragmentShader = '#define CA_SKIP\n' + sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nvarying vec2 vIWF;\nvarying float vIWM;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${DRY_GLSL}`)
         .replace(
           '#include <color_fragment>',
@@ -583,6 +588,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     vec3 T = exp(-k * (a + s) * vIWD);
     vec3 Ta = exp(-k * a * vIWD);
     float ca = wCaustic(vIW.xz, uWTime) * min(uWSun, 1.0) * exp(-vIWD * (a.g + s) * 1.2) * smoothstep(0.0, 0.3, vIWD) * (1.0 - 0.6 * uWGrease);
+    ca *= 1.0 - caHand(vIW); // (the bed lit by the caustics where they reach: render/caustics.js, FEAT-370)
     vec3 bed = wRefracted(vIW, iwN, V, vIWD) * (1.0 + 0.8 * ca);
     vec3 lit = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(material.diffuseColor, vec3(1e-3));
     vec3 body = bed * (0.6 * T + 0.4 * Ta * exp(-0.5 * k * s * vIWD)) + wDeep(t) * (1.0 - T) * lit + reflectedLight.directSpecular;
@@ -687,6 +693,9 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         const bed = yb > 0 ? MATERIALS[mat[cx + nx * (yb - 1 + ny * cz)]] : null;
         cols.set(c, { cx, cz, y, depth: (y + 1 - yb) * h, floor: (bed?.color ?? [0.4, 0.35, 0.28]).map((v) => v * 0.9) });
       }
+    // (the columns for the caustics' cells: render/caustics.js, FEAT-370)
+    this.columns = cols;
+    this.version = (this.version ?? 0) + 1;
     const sm = smoothWaterColumns(cols, nx, Math.max(1, Math.round(WATER_SMOOTH / h)));
     // a pond (AAA-6): its still water off every water path, its sheet carried under its bank of ground (pondBank),
     // the columns there counted as its water for the outline (depth 0: the shore), its murk on all of it

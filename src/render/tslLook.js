@@ -14,6 +14,7 @@ import HAIR_CARDS from '../files/rules/hairCards.json' with { type: 'json' };
 // (FEAT-357: the hair cards' wet lobe cap, hairCards.json shade.wetMax)
 const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
 import { CLOUD_UNIFORMS } from './clouds.js';
+import { causticDirect } from './tslCaustics.js';
 import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
 import { PBR_UNIFORMS } from './pbr.js';
@@ -321,10 +322,11 @@ export function probeGI() {
  * The material's light with what the GLSL patches add to three's lights chunks (each optional): o.cloud the clouds'
  * shadow on the directional lights and the sky's light dimmer under them (addCloudShadow), o.probe the irradiance probes
  * on the indirect light, o.wrap a skin's wrapped diffuse (rgb per channel, its mask a float node), o.direct(data, builder,
- * base) a card's own direct light in place of three's for the directional lights. Returns n.
+ * base) a card's own direct light in place of three's for the directional lights, o.caustic the caustics under and over the
+ * water on the directional lights (render/tslCaustics.js, FEAT-370). Returns n.
  */
 export function litWith(n, o = {}) {
-  if (!n?.isNodeMaterial || !n.lights || !(o.cloud || o.probe || o.wrap || o.direct)) return n;
+  if (!n?.isNodeMaterial || !n.lights || !(o.cloud || o.probe || o.wrap || o.direct || o.caustic)) return n;
   const base = n.setupLightingModel.bind(n);
   n.setupLightingModel = (builder) => {
     const lm = base(builder);
@@ -345,6 +347,8 @@ export function litWith(n, o = {}) {
         const wrapped = clamp(vec3(nl).add(w).div(w.add(1)), 0.0, 1.0).sub(clamp(nl, 0.0, 1.0));
         d.reflectedLight.directDiffuse.addAssign(wrapped.mul(d.lightColor).mul(o.wrap.color).mul(o.wrap.mask).mul(1 / Math.PI));
       }
+      // (the caustics: the net under the water, the sun mirrored off it onto what is over it: render/tslCaustics.js, FEAT-370)
+      if (o.caustic && dir) return causticDirect(d, b, direct);
       return direct(d, b);
     };
     lm.indirect = (b) => {
@@ -363,7 +367,7 @@ export function litWith(n, o = {}) {
   return n;
 }
 /** The probes on every lit material three converts (as the WebGL path's chunk reaches every lit program), once a grid is set. */
-export const withProbes = (n) => (PG.grid ? litWith(n, { probe: true }) : n);
+export const withProbes = (n) => (PG.grid ? litWith(n, { probe: true, caustic: !n.transparent && !n.userData?.noCaustics }) : n);
 /** The probes' uniforms from the grid now (once a frame by the node update; the tests call it). */
 export const lookFrame = () => probeUpdate();
 

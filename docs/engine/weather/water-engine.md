@@ -18,6 +18,7 @@ the goal: [the plan: simulation and physics](../../plans/PLAN.md#area-sim).
 | Piece | What it does | Scenes |
 |---|---|---|
 | render/waterOptics.js | the optics of natural water as GLSL (`WATER_GLSL` absorption, scattering, turbidity, caustics, glint, Fresnel; `WATER_SURFACE_GLSL` reflection and refraction; `WAKE_GLSL` the wave field's height and slope, the blood): the one shader | every water |
+| render/caustics.js, render/tslCaustics.js | the caustics on every lit material: the net under a water's level (the swells' on the open sea), the sun mirrored off the water onto what is just over it, a window of water cells round the eye ([caustics.md](../rendering/caustics.md), FEAT-370); the water's own net hands over to them where they reach | every lit material |
 | render/waterSurface.js | `WATER_UNIFORMS` (the sun, the weather's water, the wake and blood textures, the rings, the mirror); `addUnderwater` (floors seen through the sea); `InlandWaterRenderer` (ponds, lakes, canals, rivers' voxel water, subdivided to ~0.25 m: below) | every scene with voxel water |
 | render/ocean.js, render/oceanShore.js | the sea: Gerstner waves by the sea state, the shore's wave (shoaling, refraction, breaking), the swash up the sand | the sea scenes |
 | render/rainPuddles.js, render/puddleWaves.js | the rain's water on the ground as a sheet; near the eye its ripples as a GPU wave field (the wake field's scale below 0.25 m) | rainy scenes |
