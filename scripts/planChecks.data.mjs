@@ -1917,6 +1917,12 @@ export const CHECKS = {
     { wp: 'WP-BREAK1', title: 'A rifle on a brick wall and on a plaster wall', link: '/?scenario=breakWalls',
       steps: ['Right: the rifle on its rest fires at the 23 cm brick wall: each round leaves a chipped pit with brick dust, never a hole through (look behind it: nothing comes out).', 'It also fires at the 2 cm plaster partition in front of the sandbags: a small hole the size of the round, dust out of the back, and the round stopped in the sandbags behind.', 'Take your own rifle and shoot both walls.'],
       answer: 'Does brick stop the rounds with chipped pits, and does plaster let them through with a small hole?', state: 'waiting' },
+    { wp: 'WP-BREAK2', title: 'A guard runs through plasterboard; you shoulder plasterboard, a pane and sheet steel', link: '/?scenario=breakThrough',
+      steps: ['At the back a guard runs his patrol across a 12.5 mm plasterboard wall: the first time he shoulders straight through it (a hole about his size, pieces and white dust, a moment slower), then runs back and forth through his own hole.', 'Walk mode: at the front left three short walls. Hold Shift and run into the plasterboard: it cracks at the first shove ("shoulder it again"), at the second you are through.', 'Run into the 4 mm pane: it bursts and its glass falls; walk into it (no Shift): it holds.', 'Run into the 1 mm sheet of steel: it stops you.'],
+      answer: 'Do the guard and you go through plasterboard as a man would, a pane burst at a run, and sheet steel stop you?', state: 'waiting' },
+    { wp: 'WP-BREAK2', title: 'A car through a shop window and a plasterboard wall', link: '/?scenario=breakThrough',
+      steps: ['Walk to the car at the front right, get in (E) and drive straight ahead (W) at speed into the 6 mm glass shop front: the pane bursts over the car\'s whole front, bumper to roof, and the car drives on.', 'Behind it, the plasterboard wall: the hole is the car\'s whole front, not a strip at bumper height; the car goes into it (it may still be stopped a metre on by the pieces round it: say so).', 'Look at both holes from the side.'],
+      answer: 'Does the car burst the pane and go on, and is the plasterboard hole the size of the car\'s front?', state: 'waiting' },
   ],
   'FEAT-361': [
     { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',

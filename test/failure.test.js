@@ -7,7 +7,12 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_FALLING } from '../src/sim/world.js';
 import { FAILURE, failureOf, clothFailure, clothLine, lineStrength, sheetWork, voxelWork, steelEquivalent, perforates, isSheet } from '../src/sim/failure.js';
-import { ramStructure, breakWork, bargeThrough, tensileOf, RAM_WORK } from '../src/sim/crush.js';
+import { ramStructure, breakWork, bargeThrough, tensileOf, RAM_WORK, bargeBlocked, bargeSlowK, canBarge, rammableAt } from '../src/sim/crush.js';
+import { vehicleRam, ramFace } from '../src/sim/vehicleForces.js';
+import { planBreach } from '../src/ai/dragonWalls.js';
+import { deriveWeather } from '../src/sim/weather.js';
+import { startEngine, setMode } from '../src/sim/carPhysics.js';
+import { houseFileFor } from '../src/models/houseGenerator.js';
 import { rigTear, rigPress, sheetStrength } from '../src/sim/rigForceSinks.js';
 import { contactRim, answerSheet } from '../src/sim/rigForces.js';
 import { makeCloth, CLOTHS } from '../src/sim/lines.js';
@@ -174,4 +179,156 @@ test('the breakWalls scene: the runner through the plasterboard, the walker stop
   assert.ok(!walk.wallRunner.broke && walk.wallRunner.stopped >= 1, 'the walker was stopped');
   assert.ok(seen.includes('plaster:penetrate'), 'through the plaster');
   assert.ok(seen.includes('brick:embed') && !seen.includes('brick:penetrate'), 'into the brick, never through');
+});
+
+// ---- stage 2 (WP-BREAK2): the AI's and the player's barge, the rams' whole front, panes and sheet metal
+
+test('the AI running into a plasterboard wall goes through it (a hole, the event, slower a moment); walking, he stops at it', () => {
+  for (const [v, through] of [[2.6, true], [1.3, false]]) {
+    const sim = yard(0.0125);
+    const w = sim.world;
+    const n0 = wallCells(w, 'plaster');
+    const e = { p: [3.5, 0.1, 4], name: 'Guard', route: [[7, 0.1, 4]] };
+    let heard = 0, slowed = false;
+    for (let k = 0; k < 80; k++) {
+      w.events.length = 0;
+      sim.ai.move(e, 0.05, v);
+      w.time += 0.05;
+      heard += w.events.filter((x) => x.type === 'wallBroken' && x.through).length;
+      slowed ||= bargeSlowK(e, w.time) < 1;
+    }
+    assert.equal(e.p[0] > 6, through, `at ${v} m/s: x ${e.p[0].toFixed(2)}`);
+    assert.equal(wallCells(w, 'plaster') < n0, through, through ? 'a hole' : 'the wall untouched (a walker does not shoulder it)');
+    assert.equal(heard, through ? 1 : 0, 'heard once');
+    assert.equal(slowed, through, 'slower by its work a moment');
+  }
+  // his plan of a flight: through a wall he can shoulder at a run, not through one he cannot
+  const w = yard(0.0125).world, i = w.voxelAt(5, 1.2, 4);
+  assert.ok(canBarge(w, i, 80, 2.6) && !canBarge(w, i, 80, 1.3));
+  const w2 = yard(0.02).world;
+  assert.ok(!canBarge(w2, w2.voxelAt(5, 1.2, 4), 80, 2.6) && canBarge(w2, w2.voxelAt(5, 1.2, 4), 80, 5), '2 cm of plaster only at a sprint');
+});
+
+test('the player’s barge (sim/crush.js bargeBlocked): not at a walk; at a sprint with his kit the plasterboard cracks, the second shove goes through', () => {
+  const sim = yard(0.0125);
+  const w = sim.world;
+  const me = { name: 'you', p: [4.6, 0.1, 4], mass: 95 };
+  assert.equal(bargeBlocked(sim, me, [1, 0], 1.2), null, 'a walk: no shove');
+  const a = bargeBlocked(sim, me, [1, 0], 2.2);
+  assert.ok(a.sheet && !a.through, `95 kg at 2.2 m/s (184 J of 198): cracked (${JSON.stringify(a)})`);
+  assert.equal(bargeBlocked(sim, me, [1, 0], 2.2), null, 'not again at once');
+  w.time += 0.7;
+  const b = bargeBlocked(sim, me, [1, 0], 2.2);
+  assert.ok(b.through, 'the second shove: through (the work done counted)');
+  assert.ok(bargeSlowK(me, w.time) < 1 && bargeSlowK(me, w.time + 1) === 1, 'slowed a moment');
+});
+
+test('panes and sheet metal by the same rule: glass brittle (a walk holds, a run bursts it), sheet metal tough (a man stopped, a ram through)', () => {
+  const G = failureOf('glass'), S = failureOf('steel'), P = failureOf('plaster'), W = failureOf('pine');
+  assert.deepEqual([G.kind, P.kind, W.kind, S.kind], ['glass', 'brittle', 'tough', 'tough']);
+  assert.equal(S.tensile, 250e6, 'a metal tears at its whole strength');
+  assert.ok(sheetWork(W, 0.02, 4.4) > sheetWork({ ...W, sheetStrain: FAILURE.kinds.brittle.workStrain, band: FAILURE.kinds.brittle.band }, 0.02, 4.4), 'a board takes more than if it crumbled');
+  // a 4 mm pane: walked into, it holds; run into, it bursts and falls
+  for (const [v, through] of [[1.4, false], [2.6, true]]) {
+    const sim = yard(0.004, 'glass');
+    const w = sim.world;
+    assert.ok(isSheet(w, w.voxelAt(5, 1.2, 4)), 'a pane is a sheet');
+    const r = bargeThrough(sim, runner(w), [1, 0], v);
+    assert.equal(r.through, through, `glass at ${v} m/s`);
+    if (through) assert.ok(w.flags[w.voxelAt(5, 1.2, 4)] & F_FALLING, 'its glass falls');
+  }
+  // 1 mm of steel: a sheet a ram can break (not a vehicle's own); a man is stopped by it
+  const sim = yard(0.001, 'steel');
+  const w = sim.world, i = w.voxelAt(5, 1.2, 4);
+  assert.ok(isSheet(w, i) && rammableAt(w, i));
+  assert.ok(!bargeThrough(sim, runner(w), [1, 0], 6).through, 'a man runs into a steel sheet and is stopped');
+  const need = sheetWork(S, 0.001, 2 * (1.6 + 0.7));
+  const lo = ramStructure(sim, [4.8, 1.2, 4], [1, 0, 0], need * 0.8, { width: 1.6, height: 0.7, depth: 0.4 });
+  assert.ok(lo.sheet && !lo.sheet.through && lo.broke === 0, 'under its work: bent, not through');
+  const hi = ramStructure(yard(0.001, 'steel'), [4.8, 1.2, 4], [1, 0, 0], need * 1.5, { width: 1.6, height: 0.7, depth: 0.4 });
+  assert.ok(hi.sheet?.through && hi.broke > 50, `over it: torn through (${hi.broke})`);
+  // a thick steel plate is still not rammed
+  const plate = yard(0.3, 'steel', 0.1).world;
+  assert.ok(!rammableAt(plate, plate.voxelAt(5, 1.2, 4)));
+});
+
+test('a vehicle’s ram on a sheet punches its whole front (bumper to roof, its width and the band round it), not the bumper’s strip', () => {
+  const C = vehicleRam(false).contact;
+  const S = { W: 1.8, L: 4.2, H: 1.45 };
+  const F = ramFace(C, S, true);
+  const p = [4.9, 0.1 + 0.2 + (F.hi - F.lo) / 2, 4];
+  const strip = ramStructure(yard(0.0125), p, [1, 0, 0], 5e4, { width: F.width, height: F.hi - F.lo, depth: 0.4 });
+  const whole = ramStructure(yard(0.0125), p, [1, 0, 0], 5e4, { width: F.width, height: F.hi - F.lo, depth: 0.4, outline: F.outline });
+  assert.ok(strip.sheet.through && whole.sheet.through);
+  const want = (F.outline.width + 2 * F.outline.margin) * (F.outline.height + 2 * F.outline.margin) / 0.01;
+  assert.ok(whole.broke > strip.broke * 1.8 && Math.abs(whole.broke - want) / want < 0.3, `its front: ${whole.broke} cells (~${want.toFixed(0)}; the strip ${strip.broke})`);
+  assert.ok(whole.sheet.rim > strip.sheet.rim, 'the rim its outline’s');
+  // in the world: a car through a glass wall (a shop front) goes on through it
+  const sim = createSimulation({ weather: { windSpeed: 0 }, noFire: true, world: { size: [50, 5, 14], h: 0.25, ground: 'soil' },
+    objects: [{ type: 'car', params: {}, x: 8, z: 7, rotation: 0 }, { type: 'wall', params: { length: 6, height: 2.4, thickness: 0.006, material: 'glass' }, x: 30, z: 7, y: 'auto', rotation: 90 }] });
+  sim.step(sim.dt);
+  const D = deriveWeather(sim.weather), c = sim.world.cars[0];
+  for (let t = 0; t < 7; t += 1 / 60) {
+    c.player = true;
+    if (!c.running) startEngine(c);
+    setMode(c, 'D');
+    c.input = { throttle: 1, brake: 0, steer: 0 };
+    sim.motionStep(1 / 60, D);
+    sim.world.time += 1 / 60;
+  }
+  assert.ok(c.x > 34, `the car went on through the pane (x ${c.x.toFixed(1)})`);
+});
+
+test('a dragon charges a board it can punch out whole (not its fire), and goes through it', () => {
+  const scene = (thickness, route = '') => createSimulation({ world: { size: [48, 10, 30], h: 0.4, ground: 'soil' }, noFire: true, objects: [
+    { type: 'dragon', params: { length: 9, route, start: route ? 'route' : 'rest' }, x: 8, z: 15, rotation: 90 },
+    { type: 'wall', params: { length: 10, height: 3.2, thickness, material: 'wood' }, x: 30, z: 15, rotation: 90 },
+  ] });
+  const p = [34, 0.4, 15], prey = { kind: 'enemy', ref: { p }, p, head: [34, 2, 15], seen: false, lastSeen: 0 };
+  for (const [t, kind] of [[0.02, 'charge'], [0.4, 'burn']]) {
+    const sim = scene(t);
+    const w = sim.world, d = w.dragons[0];
+    sim.step(0.05);
+    d.p[0] = 20;
+    d.crouch = 0;
+    const ai = sim.dragonAI ?? Object.values(sim).find((x) => x?.constructor?.name === 'DragonAI');
+    assert.equal(planBreach(ai, d, w, prey)?.kind, kind, `${t * 100} cm of wood`);
+  }
+  const sim = scene(0.02, '30,15 charge');
+  const d = sim.world.dragons[0];
+  for (let k = 0; k < 400 && !d.rams; k++) sim.step(0.05);
+  assert.ok(d.lastRam?.through && d.lastRam.broke >= 16, `through the board, a hole its chest’s size (${JSON.stringify(d.lastRam)})`);
+});
+
+test('a generated house’s thin parts are sheets of the rule at 10 cm: its panes, door leaves, boards, tiles', async () => {
+  const file = await houseFileFor({ width: 7, depth: 5, storeys: 1, wallMaterial: 'brick', wallThickness: 0.25, furnished: false });
+  const sim = createSimulation({ noFire: true, world: { size: [12, 6, 10], h: 0.1, ground: 'soil' }, objects: [{ type: 'house', params: { file }, x: 6, z: 5, y: 'auto' }] });
+  const w = sim.world;
+  const by = {};
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    const o = (by[MATERIALS[w.mat[i]].name] ??= { n: 0, sheet: 0 });
+    o.n++;
+    if (isSheet(w, i)) o.sheet++;
+  }
+  assert.equal(by.glass.sheet, by.glass.n, 'every pane');
+  for (const m of ['wood', 'tiles']) assert.ok(by[m].sheet / by[m].n > 0.95, `${m}: ${by[m].sheet} of ${by[m].n}`);
+  assert.ok(by.brick.sheet / by.brick.n < 0.01, 'its brick walls are not');
+});
+
+test('the breakThrough scene: the guard on his running patrol shoulders through the plasterboard and back through his hole', async () => {
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.breakThrough));
+  const w = sim.world;
+  const g = w.enemies[0];
+  let through = 0, far = 0;
+  for (let k = 0; k < 300; k++) {
+    const n = w.events.length;
+    sim.step(0.05);
+    through += w.events.slice(n).filter((e) => e.type === 'wallBroken' && e.through).length;
+    far = Math.max(far, g.p[0]);
+  }
+  assert.equal(through, 1, 'through once, then by his hole');
+  assert.ok(far > 13, `on past the wall (x ${far.toFixed(1)})`);
+  assert.ok(g.p[0] < 12, 'and back through it');
 });

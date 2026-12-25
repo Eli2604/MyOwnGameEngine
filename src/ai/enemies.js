@@ -32,6 +32,8 @@ import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
 import { tipPace } from '../sim/darts.js';
 import { shieldAbsorb } from './bookMagic.js';
+import { bargeBlocked, bargeSlowK, canBarge, sheetAhead } from '../sim/crush.js';
+import { FAILURE } from '../sim/failure.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -93,6 +95,8 @@ export class EnemyAI {
     if (passable(w, i)) return false;
     // planning a route: a door that can be opened is no wall
     if (this.passDoors && w.doorTag[i] && !w.doors[w.doorTag[i] - 1].locked) return false;
+    // planning a run (a flight): a thin wall he can shoulder through at it is no wall (FEAT-363, sim/crush.js canBarge)
+    if (this.passSheets && canBarge(w, i, this.passSheets.mass, this.passSheets.v)) return false;
     return true;
   }
 
@@ -162,13 +166,18 @@ export class EnemyAI {
     return Math.max(0, (w.airT[a] - 45) / 25) + w.flame[a] * 25 + Math.min(3, (w.smoke[a] / w.ah ** 3) * 2000) + gas;
   }
 
-  /** A* over a 0.4 m grid on the floors, avoiding hazards. Returns a list of points or null. */
-  path(from, to, maxNodes = 2500) {
+  /**
+   * A* over a 0.4 m grid on the floors, avoiding hazards. Returns a list of points or null. o.run { mass, v }: a run
+   * (a flight) planned through the thin walls he can shoulder through at that speed (sim/crush.js canBarge).
+   */
+  path(from, to, maxNodes = 2500, o = null) {
     this.passDoors = true;
+    this.passSheets = o?.run ?? null;
     try {
       return this.findPath(from, to, maxNodes);
     } finally {
       this.passDoors = false;
+      this.passSheets = null;
     }
   }
 
@@ -508,7 +517,7 @@ export class EnemyAI {
         if (e.repath <= 0) {
           e.goal = this.coolerSpot(e.p);
           e.repath = 1.5;
-          e.route = e.goal ? this.path(e.p, e.goal, 1200) : null;
+          e.route = e.goal ? this.path(e.p, e.goal, 1200, { run: this.runOf(e) }) : null;
         }
       } else if ((dragon = this.sim.dragonAI?.threat(e.p))) {
         // a dragon close by: run (away from it, into cover if there is some)
@@ -517,7 +526,7 @@ export class EnemyAI {
           e.state = 'flee';
           e.goal = this.awayFrom(e.p, dragon, 10);
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.hailShelter) {
         // big hail (sim/hail.js): run for the roof it found, and stay under it while it falls
@@ -527,7 +536,7 @@ export class EnemyAI {
         else if (e.repath <= 0 || !e.goal) {
           e.goal = e.hailShelter.slice();
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.refuge && (e.refuge.until ?? Infinity) > w.time && !e.coverQuake) {
         // nature's forces (sim/nature.js): out of the buildings in a quake, up from a tsunami, away from a tornado
@@ -537,7 +546,7 @@ export class EnemyAI {
         else if (e.repath <= 0 || !e.goal) {
           e.goal = e.refuge.p.slice();
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
       // a guard's team in action (a threat, or something to look into): the squad AI has him
@@ -817,10 +826,17 @@ export class EnemyAI {
     return false;
   }
 
+  /** His run as a barge sees it: { mass, v } (failure.json body's mass when he has none; the AI's run). */
+  runOf(e) {
+    return { mass: e.mass ?? 80, v: RUN * (e.speedFactor ?? 1) * (e.paceK?.run ?? 1) };
+  }
+
   move(e, dt, speed) {
     const route = e.route;
     e.moving = false;
     if (!route || !route.length) return;
+    // (just through a wall: the speed it left him, a moment: sim/crush.js bargeBlocked)
+    if (e.bargeSlow) speed *= bargeSlowK(e, this.world.time);
     let target = route[0];
     while (route.length > 1 && Math.hypot(target[0] - e.p[0], target[2] - e.p[2]) < 0.25) {
       route.shift();
@@ -840,7 +856,25 @@ export class EnemyAI {
     const nz = e.p[2] + (bent ? bent[1] : dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
     const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
-    if (fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
+    // (a one-voxel sheet can fall between blocked's probes, a body's radius apart: at a run it is looked for along his
+    // step, FEAT-363; a walker as before)
+    const ux = (nx - e.p[0]) / (s || 1), uz = (nz - e.p[2]) / (s || 1);
+    const sheet = speed >= FAILURE.body.bargeSpeed && sheetAhead(this.world, e.p, [ux, uz], s + 0.35) >= 0;
+    if (sheet || fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
+      // a thin wall in his way at a run (plasterboard, a pane, a 2 cm partition): shouldered through by the one
+      // failure rule (sim/crush.js bargeBlocked: a hole his size, slower by its work, the event wallBroken); a
+      // walker stops at it and goes round
+      const B = fy !== null && fy - e.p[1] <= this.stepUp() ? bargeBlocked(this.sim, e, sheet ? [ux, uz] : [dx / d, dz / d], speed) : null;
+      if (B?.through) {
+        e.yaw = Math.atan2(dx, dz);
+        e.moving = true;
+        return;
+      }
+      // (a sheet he shouldered and that held, or one he has just tried: he stops at it and tries again)
+      if (sheet) {
+        if (B && !B.through) e.repath = 0;
+        return;
+      }
       // a closed door in the way: open it (unless it is locked)
       const k = this.doorAhead(e, nx, nz, dx / d, dz / d);
       if (k >= 0) {

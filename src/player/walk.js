@@ -78,6 +78,7 @@ import { stepOnBoard, REF_KG } from '../sim/boards.js';
 import { playerGear, swimAbility, ditchGear } from '../ai/swim.js';
 import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, packedDiveKit, gearUpTime, finishGearUp, diveKitName, WATER_VIS } from '../ai/dive.js';
 import { useSmithy } from '../sim/smithy.js';
+import { bargeBlocked, bargeSlowK } from '../sim/crush.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gustDust, wipeDust, dustRay } from '../sim/dustLayer.js';
@@ -3047,7 +3048,10 @@ export class Walkthrough {
       // forward is -z in camera space; yaw rotates about y
       const dx = (-sy * fz + cy * fx) / Math.max(1, len); // (a stick part way: slower)
       const dz = (-cy * fz - sy * fx) / Math.max(1, len);
-      const step = speed * dt;
+      // (just through a wall you shouldered: the speed it left you, a moment: sim/crush.js bargeBlocked)
+      const me = (this.bargeMe ??= { name: 'you' });
+      const step = speed * dt * (me.bargeSlow ? bargeSlowK(me, w.time) : 1);
+      let barged = false;
       for (const [ax, az] of [[dx * step, 0], [0, dz * step]]) {
         const nx = this.pos.x + ax;
         const nz = this.pos.z + az;
@@ -3056,7 +3060,19 @@ export class Walkthrough {
         // (swimming in a hole in the ice, you can haul yourself out onto its edge)
         const ledge = this.swimming && w.ice && Math.abs(floor - (this.water?.surface ?? -9)) < 0.3;
         if (floor - this.pos.y > (ledge ? 2 : 0.42)) continue;
-        if (this.blocked(nx, nz, floor, eye)) continue;
+        if (this.blocked(nx, nz, floor, eye)) {
+          // a thin wall in your way at a run (plasterboard, a pane, a 2 cm partition): shouldered by the one failure
+          // rule (FEAT-363, sim/crush.js bargeBlocked: through, a hole your size, slower by its work; short of it,
+          // cracked: the next shove has less to do); at a walk you stop at it
+          if (hurry && !barged && !this.crawl && !this.swimming) {
+            barged = true;
+            me.p = [this.pos.x, this.pos.y, this.pos.z];
+            me.mass = 80 + (this.gear().loadKg ?? this.gear().kg ?? 15);
+            const B = bargeBlocked(sim, me, [dx, dz], speed);
+            if (B?.sheet) this.say(B.through ? `Through the ${B.material} wall` : `The ${B.material} wall cracks – shoulder it again`, 2);
+          }
+          continue;
+        }
         this.pos.x = nx;
         this.pos.z = nz;
       }

@@ -17,11 +17,21 @@ brittle or not; a cloth's from sim/lines.js `CLOTHS` (its line strength, wet or 
 
 | What | Holds while | Breaks with the energy |
 |---|---|---|
-| a **sheet**: cloth, a sail, a skin; a voxel thinner than its cell (`world.dens` < 0.9 and h · dens ≤ 6 cm: plasterboard, a 2 cm plaster partition, a board) | its line load F / rim (N/m) is under its line strength σt · t | W = σt · ε · rim · t · band (band 0.15 m: the strip round the hole that breaks up) |
+| a **sheet**: cloth, a sail, a skin; a voxel thinner than its cell (`world.dens` < 0.9 and h · dens ≤ 6 cm: plasterboard, a 2 cm plaster partition, a board, a pane, a sheet of metal) | its line load F / rim (N/m) is under its line strength σt · t | W = σt · ε · rim · t · band (ε and band by its kind, below: the strip round the hole that breaks up) |
 | a **thick** thing (a voxel) | — | W = σt · ε · h³ · fill (sim/crush.js `breakWork`, as before) |
 
 ε (`workStrain`, 0.06) is the energy a cubic metre takes over its tensile strength (the SUV's ram through the test
-track's brick wall, `RAM_WORK`). Who uses it:
+track's brick wall, `RAM_WORK`). A sheet's ε and band are its **kind's** (failure.json `kinds`, `failureOf(m).kind`):
+
+| Kind | Which | ε · band | A man (rim 4.4 m) needs |
+|---|---|---|---|
+| brittle | plaster, brick, tiles, stone (`brittle` in sim/materials.js) | 0.06 · 0.15 m (the calibrated numbers) | 12.5 mm plasterboard 198 J |
+| tough | wood, metals, plastic: a board splinters and bends, sheet metal stretches and tears | 0.12 · 0.1 m | a 2 cm pine board 21 kJ, 1 mm of steel 13 kJ (never) |
+| glass | a pane (`shatterTemp`): it bursts at a touch of its strength, its glass falls where it was | 0.01 · 0.08 m | a 4 mm pane 70 J: walked into it holds (63 J), run into it bursts |
+
+Metals tear at their whole strength (`tensileShare.metal` 1: steel 250 MPa); wood at half its crushing strength,
+the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 mm, a door's skin) can be rammed
+(sim/crush.js `rammableAt`; a vehicle's own voxels never); a steel plate thicker than a sheet still cannot. Who uses it:
 
 - **Cloth**: sim/rigForceSinks.js `rigTear` (`sheetStrength` is `clothLine`, its answer `sheetAnswer`; sim/rigForces.js
   `answerSheet` is the same function).
@@ -37,6 +47,26 @@ track's brick wall, `RAM_WORK`). Who uses it:
   317 J: an 80 kg man at 5 m/s (1000 J) goes through both (4.5 and 4.1 m/s after), at a walk (1.4 m/s, 63 J) neither.
   Event `wallBroken` { through, v, vOut, work }. The parkour course's runners (models/wallRunner.js) with the move
   `barge` run straight on into a thin wall (sim/wallMoves.js).
+- **The AI and the player** (sim/crush.js `bargeBlocked(sim, m, dir, v)`, FEAT-363 stage 2): a man whose step is
+  blocked at a run (v ≥ `body.bargeSpeed` 2 m/s: the AI's run 2.6 m/s, the player's sprint 2.2 m/s) shoulders the thin
+  wall there by the same rule, at most once in `body.bargeEvery` 0.6 s; through, he keeps the speed it left him for
+  `body.slowFor` 0.5 s (`bargeSlowK`); a walker never tries. ai/enemies.js `move` does it for the guard AI (at a
+  run it also looks for a sheet along its step, `sheetAhead`: a one-voxel wall can fall between `blocked`'s probes, a
+  body's radius apart), and plans a flight (`path(…, { run })`) through the walls he can shoulder at a run
+  (`canBarge`: 12.5 mm plasterboard at 2.6 m/s, 216 J; 2 cm plaster only at a sprint); ai/squad.js `move` (the squads'
+  men, through sim/simulation.js's host `sheetAhead`, `barge`) at a run likewise, a wall that holds reported shut
+  (ai/blockedWay.js) so the squad goes round; doors and cloth are not sheets to shoulder (their own ways); player/walk.js on Shift: the
+  player with his kit (95 kg at 2.2 m/s, 184 J) cracks a plasterboard at the first shove and is through at the second
+  (the work done counts), told so.
+- **Vehicles and dragons on a sheet** (`ramStructure` option `outline`): a car's ram (sim/cars.js `rammed`) meets a
+  sheet with its whole front, bumper to roof, its full width and the band round it (vehicle.rig.json `bumper`
+  `sheetHiOfH` 1, `sheetMargin` 0.15 m): the hole its size, the rim its outline's (vehicleForces.js `ramFace` →
+  `outline`); what is behind the sheet is broken by the bumper's face as before. Through it whole, the car goes on
+  (`goesThrough`: slower along the wall's normal by what the wall and its front took; for `sheetThroughFor` 0.4 s the
+  sheet's own pieces coming down round it do not stop it), its pieces thrown on ahead of it (`sheet.piecesAhead` 2–2.5×
+  its speed). The tank's hull face is its front already. The dragon's chest face is its outline (shoulders' width,
+  knees to over its back): it plans a charge at a sheet it can punch out whole (ai/dragonWalls.js `planBreach`: a 2 cm
+  board is charged, not burnt) and goes through it.
 - **Rounds**: a munition's penetration (rig/munitions.js, mm of armour steel) goes on to every material by its steel
   equivalent R_steel / R (sim/ballistics.js `BALLISTIC` R, the J/m `resolveImpact` spends a round's energy by):
   `penetrationIn(m, material)`, `goesThrough(m, material, t)`. The 5.56 mm round (10 mm of steel at the muzzle): ~11 cm
@@ -46,6 +76,11 @@ track's brick wall, `RAM_WORK`). Who uses it:
   the ram's `breakWork`, the load check).
 - **Walls**: models/wall.js thinner than a voxel is one voxel filled to its thickness (density t / h), material
   `plaster` among its own: a sheet.
+- **Buildings**: a building file's parts are voxelized at their real thickness, each voxel filled by its share
+  (models/meshVoxels.js): at 10 cm a generated house's 6 mm panes, 4 cm door leaves, 2.2 cm floor boards, 3.5 cm tiles
+  and its frames are sheets already (test: a 7 × 5 m house, every pane and nearly all its boards and tiles), the
+  furnished house's 1.2 cm plaster ceiling too. Still voxels: the furnished house's and the office's 15 cm plaster
+  partitions, the city's 20 cm inner walls (stage 3: stud partitions, two 12.5 mm skins).
 
 The scene `?scenario=breakWalls` shows it: a runner through plasterboard, a walker stopped by a plaster partition, a
 rifle on a rest through plaster and into brick.

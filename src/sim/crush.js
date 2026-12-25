@@ -1,4 +1,4 @@
-import { MATERIALS } from './materials.js';
+import { MATERIALS, mechanics } from './materials.js';
 import { F_ANCHOR, F_FALLING } from './world.js';
 import { launchVoxel } from './vessels.js';
 import { markDamaged } from './collapseMarks.js';
@@ -86,6 +86,15 @@ export function breakWork(w, i) {
 export const RAM_SHARE = { car: 0.4, tank: 0.85, dragon: 0.55 };
 /** Can it be broken out by a ram at all (not the ground, liquids, steel plate, loose sand)? */
 export const rammable = (M) => !!M && !(M.fluidity >= 0.95 || GROUND.has(M.name) || M.density > 5000 || M.granular);
+/**
+ * Can voxel i be broken by a ram (FEAT-363 stage 2): what rammable says, and a sheet of metal too (thinner than its
+ * cell: a shed's or a hangar's 1 mm steel, a door's skin; by the one rule's tough kind), but not a vehicle's own.
+ */
+export function rammableAt(w, i) {
+  const M = MATERIALS[w.mat[i]];
+  if (rammable(M)) return true;
+  return !!M && M.density > 5000 && !(M.fluidity >= 0.95) && !M.granular && isSheet(w, i) && !w.carOwners?.has(w.owner[i]);
+}
 
 /**
  * A vehicle (anything heavy) rams what is built at p, pushing along n (into it, horizontal), with
@@ -101,10 +110,13 @@ export const rammable = (M) => !!M && !(M.fluidity >= 0.95 || GROUND.has(M.name)
  * A push straight down (n mostly vertical: a dragon falling on a roof, PLAN3 FA): the patch lies
  * flat (width along x, height along z), depth down into it; what breaks is knocked down and in.
  * A sheet met first (FEAT-363: voxels thinner than their cell, world.dens: plasterboard, a 2 cm partition, a
- * board) is punched through whole round the face's rim by the one rule (sim/failure.js sheetWork) or cracked by
- * the share it got (→ out.sheet { work, t, rim, through }); sheetsOnly: nothing else is broken (a man's barge).
+ * board, a pane, a sheet of metal) is punched through whole round the face's rim by the one rule (sim/failure.js
+ * sheetWork, its kind's ε and band) or cracked by the share it got (→ out.sheet { work, t, rim, through, cells });
+ * sheetsOnly: nothing else is broken (a man's barge). outline { width, height, up }: the rammer's whole front as a
+ * sheet meets it (a car's from its bumper to its roof, up: its middle over p's), its rim the sheet's and the hole
+ * its size; what is behind the sheet is still broken out by the face (the bumper's), as before.
  */
-export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null, sheetsOnly = false } = {}) {
+export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null, sheetsOnly = false, outline = null } = {}) {
   const w = sim.world;
   const out = { broke: 0, cracked: 0, used: 0 };
   if (!w?.mat || !(E > 0)) return out;
@@ -115,12 +127,23 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
   let left = E;
   // a sheet met first (a plasterboard, a 2 cm partition, a board: thinner than its cell): punched through whole
   // round the face's rim by the one rule (sim/failure.js sheetWork), or cracked by the share it got
-  const sheet = isSheet(w, cand[0][1]) && !failureOf(MATERIALS[w.mat[cand[0][1]]]).glass ? sheetOf(w, F, width, height) : null;
+  let sheet = null, ow = width, oh = height;
+  if (isSheet(w, cand[0][1])) {
+    // (the rammer's whole front against a sheet: its outline's cells of the sheet's layer, its rim)
+    const O = outline && !(Math.abs(n[1] ?? 0) > 2 * Math.hypot(n[0], n[2])) ? outline : null;
+    const FO = O ? faceCells(sim, [p[0], p[1] + (O.up ?? 0), p[2]], n, (ow = (O.width ?? width) + 2 * (O.margin ?? 0)), (oh = (O.height ?? height) + 2 * (O.margin ?? 0)), depth, skip) : null;
+    sheet = sheetOf(w, FO ?? F, ow, oh, cand[0]);
+    if (!FO) (ow = width), (oh = height);
+  }
   if (sheet) {
-    out.sheet = { work: sheet.work, t: sheet.t, rim: sheet.rim, through: false };
+    out.sheet = { work: sheet.work, t: sheet.t, rim: sheet.rim, through: false, cells: sheet.cells.length, kind: sheet.f.kind };
     if (left >= sheet.work) {
       left -= sheet.work;
-      broke.push(...sheet.cells);
+      // (a pane bursts: its glass falls where it was, as a voxel of glass does)
+      if (sheet.f.glass) {
+        for (const i of sheet.cells) w.flags[i] |= F_FALLING;
+        out.broke += sheet.cells.length;
+      } else broke.push(...sheet.cells);
       out.sheet.through = true;
     } else {
       for (const i of sheet.cells) w.crack[i] = (w.crack[i] ?? 0) + left / sheet.work;
@@ -153,7 +176,7 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
       break;
     }
   out.used = E - left;
-  landBroken(sim, out, broke, p, f, s, width, height, speed);
+  landBroken(sim, out, broke, p, f, s, Math.max(width, ow), Math.max(height, oh), speed, out.sheet?.through && !sheet.f.glass ? sheet.set : null);
   return out;
 }
 
@@ -171,7 +194,7 @@ function faceCells(sim, p, n, width, height, depth, skip) {
     const m = w.mat[i];
     if (!m || w.flags[i] & F_FALLING) return;
     const M = MATERIALS[m];
-    if (!rammable(M)) return;
+    if (!rammable(M) && !rammableAt(w, i)) return;
     if (skip?.has(w.owner[i])) return;
     const [x, y, z] = w.coords(i);
     if (y <= 1) return;
@@ -191,9 +214,9 @@ function faceCells(sim, p, n, width, height, depth, skip) {
  * (h · dens, their mean), its rim (the face's, no wider than the sheet there), what it takes to punch through
  * (sim/failure.js sheetWork, less what cracks have done), its line strength (σt · t). → null when none.
  */
-function sheetOf(w, F, width, height) {
+function sheetOf(w, F, width, height, first = F.cand[0]) {
   const h = w.h;
-  const [, i0, a0] = F.cand[0];
+  const [, i0, a0] = first;
   const m0 = w.mat[i0];
   const cells = [];
   let t = 0, crack = 0, b0 = Infinity, b1 = -Infinity, e0 = Infinity, e1 = -Infinity;
@@ -214,7 +237,7 @@ function sheetOf(w, F, width, height) {
 }
 
 /** What a ram or a push broke: its dust, its pieces thrown on, the place marked for the load check. */
-function landBroken(sim, out, broke, p, f, s, width, height, speed) {
+function landBroken(sim, out, broke, p, f, s, width, height, speed, ahead = null) {
   const w = sim.world;
   const h = w.h;
   out.broke += broke.length;
@@ -230,7 +253,7 @@ function landBroken(sim, out, broke, p, f, s, width, height, speed) {
       for (let k = 0; k < 3; k++) col[k] += (M.color?.[k] ?? 0.5) * m;
     }
     if (kg > 0) raiseDust(w, [p[0] + f[0] * 0.3, p[1], p[2] + f[2] * 0.3], Math.min(3, kg * 0.004), { color: col.map((x) => x / kg), v: [f[0] * speed * 0.3, 0.8, f[2] * speed * 0.3], r: Math.max(0.5, width * 0.5) });
-    throwOut(sim, broke, f, s, speed);
+    throwOut(sim, broke, f, s, speed, ahead);
   }
   if (out.broke || out.cracked) {
     markDamaged(w, p.slice(), Math.max(width, height) / 2 + h);
@@ -253,9 +276,14 @@ export function pressSheet(sim, p, n, F, { width = 0.4, height = 0.5, depth = 0.
   const Fc = faceCells(sim, p, n, width, height, depth, skip);
   if (!Fc || !isSheet(w, Fc.cand[0][1])) return out;
   const S = sheetOf(w, Fc, width, height);
-  if (!S || S.f.glass) return out;
+  if (!S) return out;
   Object.assign(out, sheetAnswer(F, S.rim, S.strength), { sheet: true });
-  if (out.tears) landBroken(sim, out, S.cells, p, Fc.f, Fc.s, width, height, speed);
+  if (out.tears && S.f.glass) {
+    // (a pane pressed past its strength bursts: its glass falls where it was)
+    for (const i of S.cells) w.flags[i] |= F_FALLING;
+    out.broke += S.cells.length;
+    landBroken(sim, out, [], p, Fc.f, Fc.s, width, height, speed);
+  } else if (out.tears) landBroken(sim, out, S.cells, p, Fc.f, Fc.s, width, height, speed);
   return out;
 }
 
@@ -274,14 +302,10 @@ export function bargeThrough(sim, m, dir, v, o = {}) {
   const l = Math.hypot(dir[0], dir[1]) || 1;
   const n = [dir[0] / l, 0, dir[1] / l];
   const y = m.p[1] + (o.height ?? B.height) / 2 + 0.05;
-  let hit = -1, at = 0;
-  for (let d = 0; d <= (o.reach ?? B.reach) && hit < 0; d += h * 0.5) {
-    const i = w.voxelAt(m.p[0] + n[0] * d, m.p[1] + 1.2, m.p[2] + n[2] * d);
-    if (i >= 0 && w.mat[i] && !(w.flags[i] & F_FALLING) && MATERIALS[w.mat[i]].fluidity < 0.95) (hit = i), (at = d);
-  }
+  const { hit, at } = wallAt(w, m.p, n, o.reach ?? B.reach);
   if (hit < 0) return null;
   const material = MATERIALS[w.mat[hit]].name;
-  if (!isSheet(w, hit) || !rammable(MATERIALS[w.mat[hit]])) return { through: false, sheet: false, v: 0, used: 0, broke: 0, material };
+  if (!isSheet(w, hit) || !rammableAt(w, hit)) return { through: false, sheet: false, v: 0, used: 0, broke: 0, material };
   const mass = o.mass ?? m.mass ?? B.mass;
   const E = B.share * 0.5 * mass * v * v;
   const q = [m.p[0] + n[0] * Math.max(0, at - h * 0.5), y, m.p[2] + n[2] * Math.max(0, at - h * 0.5)];
@@ -292,16 +316,74 @@ export function bargeThrough(sim, m, dir, v, o = {}) {
   return { through, sheet: true, v: vOut, used: r.used, broke: r.broke, material, work: r.sheet?.work ?? 0 };
 }
 
-/** The voxels broken out (cells) thrown on along f (s across it): lumps of rigid debris, or flying voxels. */
-function throwOut(sim, cells, f, s, speed) {
+/** The first voxel built in front of a man's chest (from his feet p along n, up to reach m): { hit (-1: none), at (m) }. */
+function wallAt(w, p, n, reach) {
+  const h = w.h;
+  for (let d = 0; d <= reach; d += h * 0.5) {
+    const i = w.voxelAt(p[0] + n[0] * d, p[1] + 1.2, p[2] + n[2] * d);
+    if (i >= 0 && w.mat[i] && !(w.flags[i] & F_FALLING) && MATERIALS[w.mat[i]].fluidity < 0.95) return { hit: i, at: d };
+  }
+  return { hit: -1, at: 0 };
+}
+
+/**
+ * A thin wall a man could shoulder in front of his chest (from his feet p along dir [x, z], within reach m): its
+ * voxel, or -1 (nothing there, or a thick wall, a door, cloth: those are the planner's, the doors' and sim/clothCut.js's).
+ */
+export function sheetAhead(w, p, dir, reach = FAILURE.body.reach) {
+  const l = Math.hypot(dir[0], dir[1]) || 1;
+  const { hit } = wallAt(w, p, [dir[0] / l, 0, dir[1] / l], reach);
+  if (hit < 0 || !isSheet(w, hit) || !rammableAt(w, hit) || w.doorTag?.[hit] || mechanics(MATERIALS[w.mat[hit]].name).shape === 'soft') return -1;
+  return hit;
+}
+
+/**
+ * A man (the AI's, the player: m { p, mass, name }) whose step along dir [x, z] at v m/s is blocked (FEAT-363 stage 2):
+ * running (v ≥ failure.json body.bargeSpeed) he shoulders a thin wall there by the one rule (bargeThrough), at most
+ * once in body.bargeEvery s (the work done counts the next time); walking he never tries (he stops, or goes round).
+ * Through, he keeps the speed the wall left him for body.slowFor s (bargeSlowK). → bargeThrough's answer, or null.
+ */
+export function bargeBlocked(sim, m, dir, v, o = {}) {
+  const B = FAILURE.body;
+  const w = sim.world;
+  if (!(v >= B.bargeSpeed) || !w?.mat) return null;
+  const now = w.time ?? 0;
+  if (m.bargeAt != null && now - m.bargeAt < B.bargeEvery && now >= m.bargeAt) return null;
+  m.bargeAt = now;
+  const r = bargeThrough(sim, m, dir, v, o);
+  if (r?.through) m.bargeSlow = { k: Math.max(0.1, r.v / v), until: now + B.slowFor };
+  return r;
+}
+/** The share of his pace a man keeps just after barging through a wall (1 when he has not). */
+export const bargeSlowK = (m, now) => (m.bargeSlow && now < m.bargeSlow.until ? m.bargeSlow.k : 1);
+
+/**
+ * Could a man (mass kg) running at v break through voxel i by the rule (a sheet he can punch round his outline with
+ * body.share of ½ m v²)? The AI plans its runs through such walls (ai/enemies.js path, its runs: a flight).
+ */
+export function canBarge(w, i, mass = FAILURE.body.mass, v = 0) {
+  if (i < 0 || !w.mat[i] || !isSheet(w, i) || !rammableAt(w, i)) return false;
+  const B = FAILURE.body;
+  const t = w.h * Math.min(1, w.dens[i] ?? 1);
+  const W = sheetWork(failureOf(MATERIALS[w.mat[i]]), t, 2 * (B.width + B.height)) * Math.max(0, 1 - (w.crack[i] ?? 0));
+  return B.share * 0.5 * mass * v * v >= W;
+}
+
+/**
+ * The voxels broken out (cells) thrown on along f (s across it): lumps of rigid debris, or flying voxels. ahead: the
+ * cells of a sheet punched through, pushed on ahead of what went through it (faster than it: a car's front, a man's
+ * shoulder), not left in its way to fall back into the hole.
+ */
+const AHEAD = FAILURE.sheet.piecesAhead;
+function throwOut(sim, cells, f, s, speed, ahead = null) {
   const w = sim.world;
   const rnd = () => sim.rand?.() ?? simRandom();
   // (at least far enough to clear the cell it came from: on a coarse grid (the armour range's 1 m)
   // a brick knocked out at a walking pace fell back into its own cell, the wall's piece gone for a
   // moment and back again)
   const vMin = 2 + 2.5 * w.h;
-  const vel = () => {
-    const k = Math.max(vMin, speed) * (0.45 + 0.5 * rnd()), q = (rnd() - 0.5) * speed * 0.35;
+  const vel = (i) => {
+    const k = Math.max(vMin, speed) * (ahead?.has(i) ? AHEAD[0] + (AHEAD[1] - AHEAD[0]) * rnd() : 0.45 + 0.5 * rnd()), q = (rnd() - 0.5) * speed * 0.35;
     // (knocked down and in, by a push from above: no hop up first)
     if (f[1]) return [s[0] * q, f[1] * k * 0.5, (rnd() - 0.5) * speed * 0.35];
     return [f[0] * k + s[0] * q, 0.4 + rnd() * 1.2, f[2] * k + s[2] * q];
@@ -310,7 +392,7 @@ function throwOut(sim, cells, f, s, speed) {
   const RB = sim.rigid;
   const cap = debrisOf(w).chunks;
   if (!RB?.knockChunk || (RB.chunks?.length ?? 0) > cap) {
-    for (const i of cells) launchVoxel(w, i, vel());
+    for (const i of cells) launchVoxel(w, i, vel(i));
     return;
   }
   // (lumps: up to four face neighbours broken together, as bricks and blocks come away)
@@ -329,7 +411,7 @@ function throwOut(sim, cells, f, s, speed) {
           lump.push(j);
         }
       }
-    const v = vel();
+    const v = vel(i);
     // (past the tier's lumps at once: the rest of this blow as flying voxels, PLAN3 FA)
     if ((RB.chunks?.length ?? 0) >= cap) {
       for (const j of lump) launchVoxel(w, j, v);
