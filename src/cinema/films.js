@@ -18,6 +18,8 @@ import { hydrateFilm } from './filmScript.js';
 import './worldActions.js';
 // (and on its ships, its shipyard and its creatures: the intro's; the place's magic, the spell hall's, is worldActions.js's)
 import './vesselActions.js';
+// (and a Rig bench clip played on a placed object by one of its cast: { act: 'benchPlay', who, object, anim? }, FEAT-316)
+import '../rig/benchPlayWorld.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };

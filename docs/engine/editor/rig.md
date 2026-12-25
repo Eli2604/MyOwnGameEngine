@@ -446,6 +446,28 @@ hands as they are now; played once through, scrubbing reads them back. Saved wit
 (`benchProps`, `propTracks`: { clip: { object: { keys, events } } }). Test: test/rigBenchProps.test.js (a pick-up clip:
 the crate on the floor, then on his hands between grab and release, then left where he put it down).
 
+**On the stage** (WP-BENCHOBJ, rig/benchPropsWire.js: the stage's side, kept out of rig/stage.js): **✥** on an object's
+row puts a gizmo on it (benchPropsStage `handle`): drag it and it is put there, or keyed at the transport's time once
+the clip keys it (`propMoved`); ✥ again turns it, a third time takes the gizmo off. Its **grip points** are a row of
+their own: L and R typed (m, in its own frame), or ✥ by each: its ball (rigLayout.json `benchProps.ballColours`) with
+the gizmo, dragged where the hand goes (`setGrip`); **↺** puts them back on its sides by its shape.
+
+**His clip** (a person's): one of his own clips (🎬 Clips, ai/customAnims.js) picked for the objects' clip: it plays
+on him with them (the clip's target the agent, its length his clip's), held at the workbench transport's time when it
+plays or is scrubbed. **✊ At his reach** sets the grab at the moment his clip brings his hands nearest its grip points,
+read from the clip without playing it through (rig/benchClips.js `grabMoment`: his own clip's hand keys,
+`ownClipCarrier`; any other clip sampled on a copy of his skeleton, `sampledCarrier`); the status says how near
+(`benchProps.reachTol`). The stage reads the carriers in that order too: as recorded when the clip passed, else from
+his clip, else his bones now.
+
+**In the world** (rig/benchPlay.js, rig/benchPlayWorld.js, render/benchPlayDraw.js): any placed 📦 object a rig's bench
+names can be played on by a man of the world (`startObjectPlay(w, m, { object })`, the film action
+`{ act: 'benchPlay', who, object, anim? }`): he is stood where the clip's start has the object on the placed one
+(`benchAnchor`), his clip on (`m.anim`), the object lifted out of the world (story/objectActions.js
+`removeObjectsAt`) and drawn in his frame as on the bench (his hands on its grips), and when the clip is through it is
+put back where it was left, standing on what is under it (`spawnObject`; a `benchPlayDone` event). The plays are
+stepped with the people's figures (render/enemies.js). Test: test/rigBenchObjects.test.js.
+
 ### Events
 
 What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
@@ -685,8 +707,9 @@ Limits: on the Rig's stage only (not yet on a figure in Play or in a film's worl
 - Undo: the Rig's panels have no undo of their own, except the clip edits (rig/clipHistory.js: see the
   [animation editor](animation-editor.md)), the sculpt mode (by stroke) and the Layout section (one step per change).
 - Motion capture is for a person's skeleton only.
-- Objects with it (FEAT-316) play on the Rig's stage only: not yet in the world; they are moved by numbers and
-  ◆ Key (no gizmo), their grip points are their sides.
+- Objects with it (FEAT-316): a world play is started from a film, a story or the console (no editor button or AI task
+  yet); an AI-driven man is not held off his own moves meanwhile; the object is put down on what is under it, not at
+  the height it was let go.
 - The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
 - Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
   into public/examples/rigs/.

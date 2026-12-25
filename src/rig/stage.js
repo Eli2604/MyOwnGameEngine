@@ -116,6 +116,7 @@ import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
 import { gesture, dragDirection, pickZoneByRay } from './testPhysics.js';
 import { benchPropsStage } from './benchPropsStage.js';
+import { benchPropsWiring } from './benchPropsWire.js';
 import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
@@ -704,6 +705,8 @@ export function mountRig(root, opts = {}) {
           onProps: (def) => (propsStage ??= benchPropsStage({ scene })).set(def),
           carrier: (bone, t) => propsStage?.carrier(bone, t) ?? null,
           propNow: (id) => propsStage?.now(id) ?? null,
+          // (WP-BENCHOBJ: the gizmo on an object or a grip point, his own clips, his clip read for the grab: rig/benchPropsWire.js)
+          ...propsWire.panelHooks(),
           libraryObjects: () => libraryEntries().filter((e) => e?.id && !e.rig).map((e) => ({ id: e.id, name: e.name ?? e.id })).sort((a, b) => a.name.localeCompare(b.name)),
           objectName: (id) => getEntry(id)?.name ?? null,
           objectShape: (id) => getEntry(id)?.shape ?? null,
@@ -4338,6 +4341,9 @@ export function mountRig(root, opts = {}) {
   // (FEAT-316: the objects on the bench, rig/benchPropsStage.js; made when the workbench first names them)
   // eslint-disable-next-line no-var
   var propsStage = null;
+  // (WP-BENCHOBJ: the stage's side of the objects' gizmo, his clips and their hands: rig/benchPropsWire.js)
+  // eslint-disable-next-line no-var
+  var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -5500,7 +5506,7 @@ export function mountRig(root, opts = {}) {
       if (propsStage && globalThis.__rigWorkbenchPanel?.curRig) {
         const P = globalThis.__rigWorkbenchPanel;
         const r = bench?.root?.();
-        propsStage.step({ def: P.curRig(), anim: P.propAnim(), t: P.transport.t, fig: selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected.fig : r ? { group: r, bones: null } : null });
+        propsStage.step({ def: P.curRig(), anim: P.propAnim(), t: P.transport.t, fig: selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected.fig : r ? { group: r, bones: null } : null, clipCarrier: propsWire.clipCarrier(P.propAnim()) });
         // (the look bench's shot: the figure alone, not the objects beside him)
         if (benchShot) for (const h of propsStage.holders.values()) h.group.visible = false;
       }
