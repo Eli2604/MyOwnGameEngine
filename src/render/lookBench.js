@@ -146,16 +146,24 @@ export function parseBench(search, rules = RULES) {
 /**
  * Two runs side by side (tools/lookBench.html): a row per shot and tier of the rules (filtered by group and tier), each
  * side the run's picture file or null (not shot, or failed). runs: their run.json ({ dir, pictures: [{ shot, tier, file }] }).
+ * ref: RayEngine's reference of the shot and tier (FEAT-331, scripts/rayRef.mjs: run.json's `references`), the after
+ * run's, else the before run's: { run, png, stats, diff, all, matched, cells } (paths from bench/), or null.
  */
 export function compareRows(a, b, { group = null, tier = null } = {}, rules = RULES) {
   const pic = (run, shot, t) => run?.pictures?.find((p) => p.shot === shot && p.tier === t) ?? null;
+  const refIn = (run, shot, t) => {
+    const r = run?.references?.find((x) => x.shot === shot && x.tier === t && x.png);
+    if (!r) return null;
+    const at = (f) => (f ? `${run.dir}/${f}` : null);
+    return { run: run.dir, png: at(r.png), stats: at(r.stats), diff: at(r.diff), all: r.all ?? null, matched: r.matched ?? null, cells: r.cells ?? null };
+  };
   const rows = [];
   for (const s of rules.shots) {
     if (group && s.group !== group) continue;
     for (const t of shotTiers(s, rules)) {
       if (tier && t !== tier) continue;
       const pa = pic(a, s.id, t), pb = pic(b, s.id, t);
-      rows.push({ shot: s.id, group: s.group, tier: t, a: pa ? `${a.dir}/${pa.file}` : null, b: pb ? `${b.dir}/${pb.file}` : null });
+      rows.push({ shot: s.id, group: s.group, tier: t, a: pa ? `${a.dir}/${pa.file}` : null, b: pb ? `${b.dir}/${pb.file}` : null, ref: refIn(b, s.id, t) ?? refIn(a, s.id, t) });
     }
   }
   return rows;

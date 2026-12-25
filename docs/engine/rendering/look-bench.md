@@ -168,6 +168,18 @@ scene file's own fireplace shot, not yet seen in a browser; the fire burns from 
 per shot and tier, filtered by group and tier; `?a=<run>&b=<run>&group=rig&tier=high` picks them. A picture opens full
 size on a click.
 
+### RayEngine's reference: the third column
+
+FEAT-331 ([RayEngine as a reference](rayengine-reference.md#the-scripts-steps-24)): where scripts/rayRef.mjs
+rendered a shot's path-traced reference into a run (run.json's `references`: the after run's, else the before
+run's), the page adds a third column, *reference (RayEngine)*: the reference's picture (its *difference* button
+swaps in the difference picture, blue where ours is darker, red where brighter), the whole picture's ratios to
+it (luminance, where the light falls, shadow; the cells matched within the tolerance), and its grid of cells
+coloured by where the light falls (green within the tolerance, blue darker, red brighter; a yellow outline where
+the shadow ratio is off), each cell's numbers on hover. The numbers are worked out in node
+(`<run>/ref/<shot>-<tier>.stats.json`); the page only reads them. Without references the page is the two
+columns as before.
+
 ## The credits
 
 [assets/CREDITS.md](../../../assets/CREDITS.md): a plain list of every CC0 or permissive source in the repo (decision
@@ -191,5 +203,7 @@ benchFigure's order (put in after the Rig is up, looked for again); the bench sh
 the user's overlays, the shot waiting until dressed; the face and hand framings two thirds of the picture past the
 orbit's least distance; the coats' camera 4–6 m
 from a wolf of wolfValley, the owl within its range, three wolves in sight through the voxelizer's trunks and shrubs;
-the shore's target where seaSpray's sand meets the causeway's rubble, the camera over the sea, the horizon in frame. test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
+the shore's target where seaSpray's sand meets the causeway's rubble, the camera over the sea, the horizon in frame. test/rayRef.test.js (FEAT-331): the
+reference column's rows (compareRows' `ref`) and the reference scripts ([its tests](rayengine-reference.md#tests)).
+test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
 permissive.
