@@ -10,10 +10,13 @@
  *   acmr(index, cache)                                  → the average cache misses a triangle (FIFO cache of that size)
  *   glbEligible(bytes)                                  → null (it can be optimised) or why not
  *   isOptimizedGlb(bytes)                               → whether the file carries this pipeline's mark
- *   optimizeGlb(bytes, rules)                           → { bytes, before, after, quant } (before/after: { bytes,
- *                                                         triangles, vertices, acmr }) or { skipped: why }
+ *   optimizeGlb(bytes, rules, { keepOrder })            → { bytes, before, after, quant } (before/after: { bytes,
+ *                                                         triangles, vertices, acmr }) or { skipped: why }; keepOrder:
+ *                                                         each primitive's triangles left in their order (a file whose
+ *                                                         drawing cuts its regions into runs of triangles:
+ *                                                         drawnInRuns, models/buildingFile.js buildingDrawing)
  *   glbStats(bytes)                                     → { bytes, triangles, vertices }
- *   verifyOptimized(orig, opt, map, rules)              → [] or what differs: read back (glbRead.js readGlbMesh) the
+ *   verifyOptimized(orig, opt, map, rules, { keepOrder }) → [] or what differs: read back (glbRead.js readGlbMesh) the
  *                                                         same regions and triangles, its bounds and every point within
  *                                                         the quantisation's step, every normal within rules.check.normalDeg
  *
@@ -126,10 +129,21 @@ export function acmr(index, cache = 16) {
 const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array, 5122: Int16Array, 5120: Int8Array };
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
+/** Was it optimised with its triangles kept in their order (optimizeGlb's keepOrder)? */
+export function keptOrderGlb(bytes) {
+  return !!readGlb(bytes)?.json?.asset?.extras?.optimized?.keepOrder;
+}
+
 /** The file's mark, or null. */
 export function isOptimizedGlb(bytes) {
   const G = readGlb(bytes);
   return !!G?.json?.asset?.extras?.optimized;
+}
+
+/** Does an entry's layout draw its regions as runs of triangles (a drawing point's pieces, each the next n of its group)? */
+export function drawnInRuns(entry) {
+  const P = entry?.layout?.points;
+  return !!P && Object.values(P).some((q) => Array.isArray(q?.pieces) && q.pieces.some((x) => Number.isFinite(x?.n)));
 }
 
 /** null: the file can go through optimizeGlb; else why not (the engine's own files only, unskinned, one mesh). */
@@ -230,7 +244,7 @@ const pad4 = (n) => (n + 3) & ~3;
  * The file optimised (see the top of this file). rules: src/files/rules/modelPipeline.json. → { bytes, before, after,
  * quant: { POSITION: 'snorm16', … } } or { skipped: why } (not the engine's own unskinned file, or optimised already).
  */
-export function optimizeGlb(bytes, R = {}) {
+export function optimizeGlb(bytes, R = {}, { keepOrder = false } = {}) {
   if (isOptimizedGlb(bytes)) return { skipped: 'optimised already' };
   const why = glbEligible(bytes);
   if (why) return { skipped: why };
@@ -292,7 +306,8 @@ export function optimizeGlb(bytes, R = {}) {
     const off = bin.byteOffset + (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
     const raw = new T(bin.buffer.slice(off, off + a.count * T.BYTES_PER_ELEMENT));
     const ix = Uint32Array.from(raw, (v) => merged[v]);
-    const opt = optimizeVertexCache(ix, nu, cache);
+    // (kept in order where the file's drawing takes its triangles in runs: a piece is the next n of its region)
+    const opt = keepOrder ? ix : optimizeVertexCache(ix, nu, cache);
     for (let i = 0; i < opt.length; i++) if (order[opt[i]] < 0) order[opt[i]] = next++;
     return opt;
   });
@@ -366,7 +381,7 @@ export function optimizeGlb(bytes, R = {}) {
     N.translation = c;
     N.scale = [h, h, h];
   }
-  J.asset.extras = { ...(J.asset.extras ?? {}), optimized: { by: 'scripts/optimizeModels.mjs', v: R.version ?? 1, quant } };
+  J.asset.extras = { ...(J.asset.extras ?? {}), optimized: { by: 'scripts/optimizeModels.mjs', v: R.version ?? 1, quant, ...(keepOrder ? { keepOrder: true } : {}) } };
   const out = packGlb(J, chunks, off);
   const statsBefore = glbStats(bytes), statsAfter = glbStats(out);
   const before = { ...statsBefore, acmr: round3(prims.length ? weightedAcmr(J0, bin, cache) : 0) };
@@ -417,7 +432,7 @@ export function packGlb(json, chunks, binLength) {
  * many triangles, the bounds and each used vertex within the position step (or rules.check.boundsTolerance), its
  * normal within rules.check.normalDeg, uv and colour within 1e-4. map: optimizeGlb's. → [] or the differences.
  */
-export function verifyOptimized(orig, opt, map, R = {}) {
+export function verifyOptimized(orig, opt, map, R = {}, { keepOrder = false } = {}) {
   const A = readGlbMesh(orig), B = readGlbMesh(opt);
   const bad = [];
   if (!A || !B) return ['not readable'];
@@ -453,6 +468,12 @@ export function verifyOptimized(orig, opt, map, R = {}) {
   // (the triangles themselves: each one's corners the original's, mapped; as a set, their order changed)
   const key = (a, b, c) => { const m = Math.min(a, b, c); return m === a ? `${a},${b},${c}` : m === b ? `${b},${c},${a}` : `${c},${a},${b}`; };
   A.regions.forEach((r, k) => {
+    if (keepOrder) {
+      // (in their order, each corner the original's mapped)
+      const ix = B.regions[k]?.index ?? [];
+      for (let i = 0; i < r.index.length; i++) if (map[r.index[i]] !== ix[i]) return void bad.push(`region ${r.name}: its triangles out of their order`);
+      return;
+    }
     const want = new Map();
     for (let i = 0; i < r.index.length; i += 3) { const s = key(map[r.index[i]], map[r.index[i + 1]], map[r.index[i + 2]]); want.set(s, (want.get(s) ?? 0) + 1); }
     const ix = B.regions[k]?.index ?? [];

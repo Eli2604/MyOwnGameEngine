@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import {
-  quantizeSnorm, dequantizeSnorm, quantizeUnorm, dequantizeUnorm, optimizeVertexCache, acmr, optimizeGlb, verifyOptimized, isOptimizedGlb, glbStats,
+  quantizeSnorm, dequantizeSnorm, quantizeUnorm, dequantizeUnorm, optimizeVertexCache, acmr, optimizeGlb, verifyOptimized, isOptimizedGlb, glbStats, keptOrderGlb, drawnInRuns,
 } from '../src/objects/meshOpt.js';
 import { readGlbMesh, readGlb } from '../src/objects/glbRead.js';
 import { writeGlb } from '../src/objects/glb.js';
@@ -101,19 +101,40 @@ test('quantisation round-trips within its tolerance (the functions, and a file t
   assert.ok(isOptimizedGlb(r.bytes) && !isOptimizedGlb(bytes));
   assert.ok(readGlb(r.bytes).json.extensionsRequired.includes('KHR_mesh_quantization'));
   assert.deepEqual(verifyOptimized(bytes, r.bytes, r.map, R), []);
-  // (every point within half a step of the grid, every normal within the rules' angle)
+  // (every point within a step of the grid: half a step, or taken onto the millimetre it is within half a step of, as the
+  // engine's own files' points mostly are, readGlbMesh: WP-FIX5; every normal within the rules' angle)
   const A = readGlbMesh(bytes), B = readGlbMesh(r.bytes);
   const h = readGlb(r.bytes).json.nodes[0].scale[0];
   for (let v = 0; v < r.map.length; v++) {
     if (r.map[v] < 0) continue;
-    for (let k = 0; k < 3; k++) assert.ok(Math.abs(A.pos[v * 3 + k] - B.pos[r.map[v] * 3 + k]) <= (h / 32767) * 0.5 + 1e-6);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(A.pos[v * 3 + k] - B.pos[r.map[v] * 3 + k]) <= h / 32767 + 1e-6);
     const d = A.nrm[v * 3] * B.nrm[r.map[v] * 3] + A.nrm[v * 3 + 1] * B.nrm[r.map[v] * 3 + 1] + A.nrm[v * 3 + 2] * B.nrm[r.map[v] * 3 + 2];
     assert.ok(d > Math.cos((R.check.normalDeg * Math.PI) / 180));
   }
+  // (a mesh made on the millimetre, as a building's: every point read back exactly, so the voxels it fills are the same)
+  const mm = grid(16, { y: (x, z) => Math.round(400 * Math.sin(x * 3) * Math.cos(z * 2)) / 1000 });
+  for (let i = 0; i < mm.pos.length; i++) mm.pos[i] = Math.round(mm.pos[i] * 1000) / 1000;
+  const mb = writeGlb(mm, { name: 'mm', crease: 40 }), mr = optimizeGlb(mb, R);
+  const MA = readGlbMesh(mb), MB = readGlbMesh(mr.bytes);
+  for (let v = 0; v < mr.map.length; v++) if (mr.map[v] >= 0) for (let k = 0; k < 3; k++) assert.ok(MB.pos[mr.map[v] * 3 + k] === MA.pos[v * 3 + k], `${MB.pos[mr.map[v] * 3 + k]} for ${MA.pos[v * 3 + k]}`);
   // (a second run leaves it; a thin sheet keeps float points)
   assert.equal(optimizeGlb(r.bytes, R).skipped, 'optimised already');
   const sheet = grid(4, { y: (x) => (x > 0 ? 0.001 : 0) });
   assert.equal(optimizeGlb(writeGlb(sheet, { name: 'sheet' }), R).quant.POSITION, 'float');
+});
+
+test('a file whose drawing takes its triangles in runs keeps their order (keepOrder; the village house, the docks: WP-FIX5)', () => {
+  const bytes = writeGlb(grid(16), { name: 'grid', crease: 40 });
+  const r = optimizeGlb(bytes, R, { keepOrder: true });
+  assert.ok(!r.skipped && keptOrderGlb(r.bytes) && !keptOrderGlb(optimizeGlb(bytes, R).bytes));
+  assert.deepEqual(verifyOptimized(bytes, r.bytes, r.map, R, { keepOrder: true }), []);
+  // (each region's k-th triangle the original's k-th, mapped)
+  const A = readGlbMesh(bytes), B = readGlbMesh(r.bytes);
+  A.regions.forEach((g, k) => assert.deepEqual([...B.regions[k].index], Array.from(g.index, (v) => r.map[v])));
+  // (the library's: the village house's file marked, so --check passes only with its runs in order)
+  const E = JSON.parse(fs.readFileSync(new URL('../public/library/objects/buildings/village/square-tiles/entry.json', import.meta.url), 'utf8'));
+  assert.ok(drawnInRuns(E));
+  assert.ok(keptOrderGlb(fs.readFileSync(new URL('../public/library/objects/buildings/village/square-tiles/object.glb', import.meta.url))));
 });
 
 test('the simplifier (objects/decimate.js, the rungs\' recipe) hits its target and keeps its borders and uv seam', () => {

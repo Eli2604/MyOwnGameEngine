@@ -428,9 +428,9 @@
     },
     {
      "p": [
-      338.55648890002186,
-      1442.477288079783,
-      0.14485965503926354
+      338.42264252122385,
+      1445.000202726264,
+      0.15340006411014132
      ],
      "hull": 1,
      "holes": 0,
@@ -521,9 +521,9 @@
     },
     {
      "p": [
-      350.05780872789836,
-      1385.8618335889046,
-      0.028492894369925217
+      349.487753503037,
+      1394.572903511262,
+      0.03565097239814332
      ],
      "hull": 1,
      "holes": 0,
@@ -569,9 +569,9 @@
     300,
     {
      "p": [
-      181.40909201214524,
-      100.70877112919212,
-      -0.1697348655143371
+      181.40598841208632,
+      100.73016131849339,
+      -0.16936577701458938
      ],
      "hull": 1,
      "holes": 0,
@@ -614,9 +614,9 @@
     },
     {
      "p": [
-      359.01118738586007,
-      1326.1864569687175,
-      0.09160671922010495
+      360.0824077707683,
+      1339.7062001888523,
+      0.04221861842918897
      ],
      "hull": 1,
      "holes": 0,
@@ -662,9 +662,9 @@
     400,
     {
      "p": [
-      193.57138669065142,
-      159.89485160463548,
-      -0.14799657473317848
+      193.8169881189607,
+      159.99661348103177,
+      -0.14944993983488042
      ],
      "hull": 1,
      "holes": 0,
@@ -707,9 +707,9 @@
     },
     {
      "p": [
-      362.67615775939237,
-      1266.4801297306608,
-      0.16744727464909578
+      367.03568470945754,
+      1282.0017546864588,
+      0.1456469132122132
      ],
      "hull": 1,
      "holes": 0,
@@ -755,9 +755,9 @@
     500,
     {
      "p": [
-      194.85814020260364,
-      226.9964996577122,
-      -0.03440873232112349
+      195.68005162143808,
+      227.2633745846895,
+      -0.03806341720506695
      ],
      "hull": 1,
      "holes": 0,
@@ -800,9 +800,9 @@
     },
     {
      "p": [
-      362.8483803152543,
-      1208.5026510753316,
-      0.0019193883943560224
+      369.5303479682463,
+      1224.8803327295195,
+      0.01998654420349227
      ],
      "hull": 1,
      "holes": 0,
@@ -848,9 +848,9 @@
     600,
     {
      "p": [
-      194.25448537224173,
-      296.2078900730972,
-      -0.12688954590089846
+      196.32401857329094,
+      296.64495019690463,
+      -0.12174075043672823
      ],
      "hull": 1,
      "holes": 0,
@@ -893,9 +893,9 @@
     },
     {
      "p": [
-      361.39169396636635,
-      1151.6136683837096,
-      0.1780476169847599
+      373.081642689105,
+      1167.1337518979678,
+      0.030684034678129402
      ],
      "hull": 1,
      "holes": 0,
@@ -941,9 +941,9 @@
     700,
     {
      "p": [
-      194.31110184230715,
-      365.96544880315986,
-      -0.05773582411622532
+      198.47492119571618,
+      366.66278250498027,
+      -0.08980178200755644
      ],
      "hull": 1,
      "holes": 0,
@@ -986,9 +986,9 @@
     },
     {
      "p": [
-      362.85641875180033,
-      1094.2890394261335,
-      0.085209741206197
+      376.39901799103853,
+      1109.5110417552926,
+      0.16256485881115876
      ],
      "hull": 1,
      "holes": 0,
@@ -1034,9 +1034,9 @@
     800,
     {
      "p": [
-      191.98714294506337,
-      435.1631423442225,
-      -0.08505984775615424
+      198.7056895307057,
+      436.0599911436366,
+      -0.07106691073919076
      ],
      "hull": 1,
      "holes": 0,
@@ -1079,9 +1079,9 @@
     },
     {
      "p": [
-      365.45607436240954,
-      1036.8405213126944,
-      0.05630105968884002
+      376.73806465826704,
+      1051.5791837129248,
+      0.02717628165852658
      ],
      "hull": 1,
      "holes": 0,
@@ -1127,9 +1127,9 @@
     900,
     {
      "p": [
-      186.99423389187996,
-      502.5263650463501,
-      -0.03062512949721998
+      210.16764801743247,
+      502.30795396286044,
+      -0.1271937374248737
      ],
      "hull": 1,
      "holes": 0,
@@ -1172,9 +1172,9 @@
     },
     {
      "p": [
-      377.06154536572006,
-      977.1325033622747,
-      0.17959104491172145
+      385.30447201800666,
+      991.4902879939949,
+      0.031218162423024408
      ],
      "hull": 1,
      "holes": 0,
@@ -1220,9 +1220,9 @@
     1000,
     {
      "p": [
-      174.20155413844213,
-      563.0644073798735,
-      -0.14888085022942513
+      223.48050337403006,
+      564.1269233290553,
+      -0.044903597095053295
      ],
      "hull": 1,
      "holes": 0,
@@ -1265,9 +1265,9 @@
     },
     {
      "p": [
-      410.29326064705214,
-      924.8930251186033,
-      0.1584513597770908
+      412.1996235728695,
+      937.0021751459316,
+      0.0693372959559657
      ],
      "hull": 1,
      "holes": 0,
@@ -1313,34 +1313,40 @@
     1100,
     {
      "p": [
-      169.57010561301914,
-      618.7333174992527,
-      -0.03576076453948554
+      215.12839408405833,
+      621.1660887520574,
+      0.01051775084129126
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
+     "hull": 0.5962819999020484,
+     "holes": 1,
+     "holeAt": [
+      [
+       13.028263923785024,
+       0.14854454515967808,
+       -5.126548471173385
+      ]
+     ],
+     "marks": 7,
      "water": 0,
      "sails": {
       "foreCourse": 0,
-      "foreTopsail": 0.47619047619047616,
+      "foreTopsail": 0,
       "foreTopgallant": 0,
-      "mainCourse": 0,
+      "mainCourse": 0.29931972789115646,
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.21768707482993196,
       "jib": 0,
       "flyingJib": 0,
-      "mainStaysail": 0,
+      "mainStaysail": 0.1360544217687075,
       "mainTopmastStaysail": 0,
       "mizzenStaysail": 0,
       "spanker": 0
      },
      "masts": {
       "fore": {
-       "hits": 1,
+       "hits": 0,
        "lost": false
       },
       "main": {
@@ -1358,9 +1364,9 @@
     },
     {
      "p": [
-      455.4170044936436,
-      878.4375175033767,
-      -0.03567460102229486
+      456.2431484212731,
+      892.5752132798896,
+      -0.03150119013155025
      ],
      "hull": 1,
      "holes": 0,
@@ -1406,34 +1412,40 @@
     1200,
     {
      "p": [
-      176.44238729695786,
-      669.9578299740583,
-      -0.15402431982566797
+      202.16444664463017,
+      674.5867216766849,
+      0.05295284328840492
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
-     "water": 0,
+     "hull": 0.5962819999020484,
+     "holes": 1,
+     "holeAt": [
+      [
+       13.028263923785024,
+       0.14854454515967808,
+       -5.126548471173385
+      ]
+     ],
+     "marks": 7,
+     "water": 0.0085341493755169,
      "sails": {
       "foreCourse": 0,
-      "foreTopsail": 0.47619047619047616,
+      "foreTopsail": 0,
       "foreTopgallant": 0,
-      "mainCourse": 0,
+      "mainCourse": 0.29931972789115646,
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.21768707482993196,
       "jib": 0,
       "flyingJib": 0,
-      "mainStaysail": 0,
+      "mainStaysail": 0.1360544217687075,
       "mainTopmastStaysail": 0,
       "mizzenStaysail": 0,
       "spanker": 0
      },
      "masts": {
       "fore": {
-       "hits": 1,
+       "hits": 0,
        "lost": false
       },
       "main": {
@@ -1451,9 +1463,9 @@
     },
     {
      "p": [
-      502.5615273009657,
-      831.7790796529563,
-      0.12088322343077869
+      508.1268642466139,
+      854.9482863477712,
+      0.19495782490954908
      ],
      "hull": 1,
      "holes": 0,
@@ -1499,34 +1511,40 @@
     1300,
     {
      "p": [
-      184.95541665239602,
-      716.5137641268819,
-      -0.06187364694395295
+      198.82268492199222,
+      716.9281888222614,
+      -0.10728632784750969
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
+     "hull": 0.5962819999020484,
+     "holes": 1,
+     "holeAt": [
+      [
+       13.028263923785024,
+       0.14854454515967808,
+       -5.126548471173385
+      ]
+     ],
+     "marks": 7,
      "water": 0,
      "sails": {
       "foreCourse": 0,
-      "foreTopsail": 0.9,
+      "foreTopsail": 0,
       "foreTopgallant": 0,
-      "mainCourse": 0,
+      "mainCourse": 0.29931972789115646,
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.21768707482993196,
       "jib": 0,
       "flyingJib": 0,
-      "mainStaysail": 0,
+      "mainStaysail": 0.1360544217687075,
       "mainTopmastStaysail": 0,
       "mizzenStaysail": 0,
       "spanker": 0
      },
      "masts": {
       "fore": {
-       "hits": 1,
+       "hits": 0,
        "lost": false
       },
       "main": {
@@ -1544,9 +1562,9 @@
     },
     {
      "p": [
-      543.9749901807977,
-      780.0612395356457,
-      -0.1070427544775126
+      552.3152293538785,
+      808.7070478493322,
+      -0.05118933085397275
      ],
      "hull": 1,
      "holes": 0,
@@ -1592,34 +1610,40 @@
     1400,
     {
      "p": [
-      185.64021355417285,
-      765.3817540540663,
-      0.06437283587695511
+      202.6770027036481,
+      756.9184313383779,
+      -0.08980588679757164
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
+     "hull": 0.5962819999020484,
+     "holes": 1,
+     "holeAt": [
+      [
+       13.028263923785024,
+       0.14854454515967808,
+       -5.126548471173385
+      ]
+     ],
+     "marks": 7,
      "water": 0,
      "sails": {
       "foreCourse": 0,
-      "foreTopsail": 0.9,
+      "foreTopsail": 0,
       "foreTopgallant": 0,
-      "mainCourse": 0,
+      "mainCourse": 0.29931972789115646,
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.21768707482993196,
       "jib": 0,
       "flyingJib": 0,
-      "mainStaysail": 0,
+      "mainStaysail": 0.3214285714285714,
       "mainTopmastStaysail": 0,
       "mizzenStaysail": 0,
       "spanker": 0
      },
      "masts": {
       "fore": {
-       "hits": 1,
+       "hits": 0,
        "lost": false
       },
       "main": {
@@ -1637,14 +1661,25 @@
     },
     {
      "p": [
-      572.1791842555751,
-      720.4091053026413,
-      -0.043932566441155375
+      585.8041312926506,
+      753.6022444388948,
+      0.10142461952374555
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
+     "hull": 0.8220324548943889,
+     "holes": 2,
+     "holeAt": [
+      [
+       19.493037013100054,
+       0.1543603273463654,
+       -3.3352174258707663
+      ],
+      [
+       10.012439527349143,
+       -0.14914250912060556,
+       -5.303199210120736
+      ]
+     ],
+     "marks": 3,
      "water": 0,
      "sails": {
       "foreCourse": 0,
@@ -1654,12 +1689,12 @@
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.3401360544217687,
       "jib": 0,
       "flyingJib": 0,
       "mainStaysail": 0,
       "mainTopmastStaysail": 0,
-      "mizzenStaysail": 0,
+      "mizzenStaysail": 0.2857142857142857,
       "spanker": 0
      },
      "masts": {
@@ -1676,7 +1711,7 @@
        "lost": false
       }
      },
-     "lines": 0,
+     "lines": 7,
      "sunk": false,
      "fires": 0
     }
@@ -1685,34 +1720,40 @@
     1500,
     {
      "p": [
-      179.47271863852671,
-      811.3035860098886,
-      -0.11069313101488727
+      206.3183974055057,
+      805.3184377696813,
+      0.02854786033902557
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
-     "water": 0,
+     "hull": 0.5962819999020484,
+     "holes": 1,
+     "holeAt": [
+      [
+       13.028263923785024,
+       0.14854454515967808,
+       -5.126548471173385
+      ]
+     ],
+     "marks": 7,
+     "water": 0.007755155194988975,
      "sails": {
       "foreCourse": 0,
-      "foreTopsail": 0.9,
+      "foreTopsail": 0,
       "foreTopgallant": 0,
-      "mainCourse": 0,
+      "mainCourse": 0.5102040816326531,
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.21768707482993196,
       "jib": 0,
       "flyingJib": 0,
-      "mainStaysail": 0,
+      "mainStaysail": 0.3214285714285714,
       "mainTopmastStaysail": 0,
       "mizzenStaysail": 0,
       "spanker": 0
      },
      "masts": {
       "fore": {
-       "hits": 1,
+       "hits": 0,
        "lost": false
       },
       "main": {
@@ -1730,15 +1771,26 @@
     },
     {
      "p": [
-      588.8758751736545,
-      659.0311833170161,
-      -0.0426849505361607
+      608.084086353079,
+      694.8303570983343,
+      0.18108235950669122
      ],
-     "hull": 1,
-     "holes": 0,
-     "holeAt": [],
-     "marks": 0,
-     "water": 0,
+     "hull": 0.8220324548943889,
+     "holes": 2,
+     "holeAt": [
+      [
+       19.493037013100054,
+       0.1543603273463654,
+       -3.3352174258707663
+      ],
+      [
+       10.012439527349143,
+       -0.14914250912060556,
+       -5.303199210120736
+      ]
+     ],
+     "marks": 3,
+     "water": 0.025660656832250717,
      "sails": {
       "foreCourse": 0,
       "foreTopsail": 0,
@@ -1747,12 +1799,12 @@
       "mainTopsail": 0,
       "mainTopgallant": 0,
       "mizzenTopsail": 0,
-      "foreTopmastStaysail": 0,
+      "foreTopmastStaysail": 0.3401360544217687,
       "jib": 0,
       "flyingJib": 0,
       "mainStaysail": 0,
       "mainTopmastStaysail": 0,
-      "mizzenStaysail": 0,
+      "mizzenStaysail": 0.2857142857142857,
       "spanker": 0
      },
      "masts": {
@@ -1769,7 +1821,7 @@
        "lost": false
       }
      },
-     "lines": 0,
+     "lines": 7,
      "sunk": false,
      "fires": 0
     }
@@ -1785,25 +1837,25 @@
    "cannon:the frigate fires (gun.starboard.7)",
    "cannon:the frigate fires (gun.starboard.8)",
    "cannon:the frigate fires (gun.starboard.9)",
-   "frigate:the foreTopsail splits right across and blows out",
    "frigate:the frigate gets under way",
-   "seaBattle:British frigate: 1 gun fired as they bear at 402 m",
-   "seaBattle:British frigate: a broadside (8 guns) at 392 m",
+   "frigate:the mizzenStaysail splits right across and blows out",
+   "roundShot:round shot strikes (0 broken)",
+   "roundShot:round shot strikes the frigate under way (0 broken)",
+   "seaBattle:British frigate: a broadside (9 guns) at 377 m",
    "seaBattle:British frigate: all sail: after him",
    "seaBattle:British frigate: down to fighting sail",
    "seaBattle:British frigate: sails sighted: the Spanish flag, beat to quarters",
+   "seaBattle:Spanish frigate: 1 gun fired as they bear at 377 m",
    "seaBattle:Spanish frigate: a broadside (6 guns) at 372 m",
    "seaBattle:Spanish frigate: all sail: after him",
    "seaBattle:Spanish frigate: down to fighting sail",
    "seaBattle:Spanish frigate: sails sighted: the British flag, beat to quarters",
    "seaBattle:Spanish frigate: the guns' crews over to the starboard side",
+   "shipPart:backstay",
+   "shipPart:brace",
    "shipPart:buntline",
-   "shipPart:clewline",
-   "shipPart:downhaul",
-   "shipPart:halyard",
    "shipPart:shroud",
-   "shipPart:stay",
-   "shipPart:the foreTopsail splits right across and blows out",
+   "shipPart:the mizzenStaysail splits right across and blows out",
    "splash:round shot falls in",
    "splash:round shot skips"
   ]

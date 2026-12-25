@@ -94,6 +94,17 @@ export function readGlbMesh(bytes) {
   if (D && pos) {
     const [tx, ty, tz] = D.t, [sx, sy, sz] = D.s;
     for (let i = 0; i < pos.length; i += 3) (pos[i] = tx + sx * pos[i]), (pos[i + 1] = ty + sy * pos[i + 1]), (pos[i + 2] = tz + sz * pos[i + 2]);
+    // (a point the file's maker put on the millimetre, as the engine's own files mostly are, read back exactly: within
+    // half a step of a millimetre it is taken as on it. Else a face on a voxel's middle, a wall's at 2.25 m, could move
+    // across it and the voxel world fill a wall a voxel thicker. A point off the millimetre moves at most a step.)
+    const pa = J.accessors[A.POSITION];
+    if (pa?.normalized && pa.componentType === 5122) {
+      const half = Math.max(sx, sy, sz) / 32767 / 2 + 1e-6;
+      for (let i = 0; i < pos.length; i++) {
+        const r = Math.round(pos[i] * 1000) / 1000;
+        if (Math.abs(pos[i] - r) <= half) pos[i] = r;
+      }
+    }
   }
   if (nrm && J.accessors[A.NORMAL]?.normalized)
     for (let i = 0; i < nrm.length; i += 3) {

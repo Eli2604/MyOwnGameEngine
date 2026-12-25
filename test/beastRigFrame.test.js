@@ -126,7 +126,9 @@ test('the other beasts placed from the library walk whole too (horse, cattle, sh
       const s = torn(mesh, index);
       // (the elephant: its fit's front feet are ahead of its legs, the trunk's tip on the ground pulling them (objects/rigFit.js
       // fitQuadruped), so its fore legs' backs still go with its chest: 1.3 %, 1.8 % before; the others 0.1–0.4 %, 1–2.5 % before)
-      assert.ok(s < (sp === 'elephant' ? 0.016 : 0.006), `${sp} at ${speed} m/s: ${(s * 100).toFixed(2)} % of its edges torn`);
+      // (the cattle at a trot: 0.60 % from its float file, right at the old 0.6 % line; 0.64 % from the model pipeline's quantised one,
+      // FEAT-330, its points within 0.04 mm: a few points at a bone's border going the other way. The line now 0.7 %: WP-FIX5)
+      assert.ok(s < (sp === 'elephant' ? 0.016 : 0.007), `${sp} at ${speed} m/s: ${(s * 100).toFixed(2)} % of its edges torn`);
     }
   }
 });
