@@ -72,7 +72,9 @@ Math.random and the simulation's from one seeded generator, so the films play as
 `randomState()` / `setRandomState(s)` save and restore it.
 
 Until main.js seeds it, the stream starts from `Math.random` (a node test that does not call `seed`
-gets a different stream each run). A draw that decides how a scene goes and is made in its
+gets a different stream each run: a test whose outcome hangs on how a fight or a school goes calls
+`seed(n)` first, as test/swords.test.js's knight and test/seaLife.test.js's school do since WP-FIX8:
+unseeded, the knight made no cut in 2 of 20 streams and the school did not scatter in 6 of 20). A draw that decides how a scene goes and is made in its
 simulation's step takes the simulation's own `sim.rand()` (seeded, kept with the simulation), with
 `simRandom()` only when there is no simulation: the frigates' jitter (vehicles/ship/frigateWorld.js).
 A number that only needs to differ thing by thing takes no stream at all: a frigate's first lookout
