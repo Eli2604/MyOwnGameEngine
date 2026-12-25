@@ -207,6 +207,8 @@ export function normalizeEntry(e = {}) {
     ...(e.airport && typeof e.airport === 'object' && e.airport.custom && typeof e.airport.custom === 'object' ? { airport: JSON.parse(JSON.stringify(e.airport)) } : {}),
     // (a vessel's numbers: its length, beam, depth to its main deck, draught, bays and rows; the container ship, FEAT-269)
     ...(e.vessel && typeof e.vessel === 'object' && Number.isFinite(e.vessel.draft) ? { vessel: JSON.parse(JSON.stringify(e.vessel)) } : {}),
+    // (a gangway's numbers: its length, width, deck, rails and swing, rigged from a ship's deck to the quay: sim/shipAfloat.js, FEAT-269)
+    ...(e.gangway && typeof e.gangway === 'object' && Number.isFinite(e.gangway.length) ? { gangway: JSON.parse(JSON.stringify(e.gangway)) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)

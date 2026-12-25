@@ -7069,6 +7069,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "ships/parts/gangway",
+   "name": "Gangway (ship’s, aluminium)",
+   "rev": 6,
+   "savedAt": "2026-12-25T22:31:28.459Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/garage",
    "name": "Garage",
    "rev": 8,

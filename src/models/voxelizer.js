@@ -389,7 +389,9 @@ export function buildScene(scene) {
         deferred.push([oi, obj]);
         return ws.h + (typeof obj.y === 'number' ? obj.y : 0);
       }
-      if (oi >= nOwn) flush();
+      // (and before a thing put down after such a terrain with y 'auto': it stands on the terrain, not on the
+      // generator's ground stripped under it; the Port City's baked coasts, FEAT-269)
+      if (oi >= nOwn || (deferred.length && obj.y === 'auto' && oi > deferred[0][0])) flush();
       const res = placeObject(world, obj, oi);
       if (obj.ignite && res.ignite) ignitions.push(res.ignite);
       spawn ??= res.spawn;

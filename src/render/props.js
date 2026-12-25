@@ -23,6 +23,7 @@ import { mat } from './materials.js';
 import { tickAnimatedTextures } from './animTextures.js';
 import { mergeByMaterial } from './mergeStatic.js';
 import { SpaceshipDrawing } from './spaceship.js';
+import { followPose, gangwayGroup } from './floatPoses.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -200,6 +201,8 @@ export class PropsRenderer {
       }
     });
     o.userData.prop = pr;
+    // (drawn where the simulation moves it: a library ship afloat, her gangway; render/floatPoses.js, FEAT-269)
+    if (pr.follow) this.drawings.push(followPose(o, pr, this));
     this.group.add(o);
     this.lodItems.push({ o, state: {}, r: 0, c: new THREE.Vector3(), seen: -1 });
   }
@@ -421,6 +424,9 @@ export class PropsRenderer {
         this.drawings.push(d);
         return g;
       }
+      case 'gangway':
+        // a ship's gangway rigged from her deck to the quay (its own library object: render/floatPoses.js, sim/shipAfloat.js)
+        return gangwayGroup(pr);
       case 'gltf': {
         // TRIAL: a ready-made model (a photo-scanned statue, brass candelabra: CC0, Poly Haven)
         if (typeof document === 'undefined') return null;
