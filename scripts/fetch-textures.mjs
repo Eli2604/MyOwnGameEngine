@@ -37,6 +37,13 @@ export const SETS = {
   stoneAshlar: { src: 'ph:castle_brick_01' },
   bark: { src: 'ph:bark_brown_02' },
   barkPine: { src: 'ph:pine_bark' },
+  // each kind's own bark close up (AAA-12: render/barkLook.js, src/files/rules/treeClose.json scans): an oak's fissures, a
+  // beech's smooth grey skin, a birch's pale bark, a plane's flakes, a maple's ridges (the pine's is barkPine)
+  barkOak: { src: 'ph:jolcham_oak_bark_01' },
+  barkBeech: { src: 'acg:Bark005', tile: 1 },
+  barkBirch: { src: 'acg:Bark009', tile: 1 },
+  barkPlane: { src: 'ph:bark_platanus' },
+  barkMaple: { src: 'ph:trident_maple_bark' },
   leafLitter: { src: 'ph:forest_leaves_04' },
   needleLitter: { src: 'ph:forest_ground_04' },
   soil: { src: 'ph:brown_mud_02' },
