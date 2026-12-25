@@ -12,6 +12,8 @@
  *   nearestTwig(index, p)                { k, q, d, dir }: the nearest twig to p, its nearest point q
  *   placeOnTwig(p, near, C, r1, r2)      where a leaf card tied to the leaf voxel at p stands on its twig
  *   cardTint(C, r1, r2)                  a card's colour factor [r, g, b] in its kind's range
+ *   crownBox(points)                     a crown's middle and half-sizes from its leaves' places (AAA-8)
+ *   crownShade(p, box)                   a card's light inside its crown: × 0..1 (its middle and underside darker)
  */
 import RULES from '../files/rules/crowns.json' with { type: 'json' };
 
@@ -167,4 +169,38 @@ export function cardTint(C, r1, r2) {
   const v = lerp(C.value, r1);
   const w = (r2 - 0.5) * 2 * C.warm;
   return [v * (1 + w), v, v * (1 - w)];
+}
+
+/**
+ * A crown's middle and half-sizes from its leaves' places ([x, y, z] each): { c: [x, y, z] (x, z their mean, y the
+ * middle of their height), rh (m, out from c to the furthest across), rv (m, half their height) }, or null (none).
+ */
+export function crownBox(points) {
+  if (!points?.length) return null;
+  let x = 0, z = 0, lo = Infinity, hi = -Infinity;
+  for (const p of points) {
+    x += p[0];
+    z += p[2];
+    lo = Math.min(lo, p[1]);
+    hi = Math.max(hi, p[1]);
+  }
+  x /= points.length;
+  z /= points.length;
+  let rh = 0;
+  for (const p of points) rh = Math.max(rh, Math.hypot(p[0] - x, p[2] - z));
+  return { c: [x, (lo + hi) / 2, z], rh: Math.max(0.25, rh), rv: Math.max(0.25, (hi - lo) / 2) };
+}
+
+/**
+ * A leaf card's light inside its crown (AAA-8, the crown shading itself): by how far out it is (rho: 0 at the box's
+ * middle, 1 at its edge, the box an ellipsoid) × L.aoMin at the middle up to 1 from L.aoInner of the way out; its
+ * underside (below the middle) up to L.under darker again. → a factor 0..1 on its colour.
+ */
+export function crownShade(p, box, L = RULES.light) {
+  const dh = Math.hypot(p[0] - box.c[0], p[2] - box.c[2]) / box.rh;
+  const dy = (p[1] - box.c[1]) / box.rv;
+  const rho = Math.sqrt(dh * dh + dy * dy);
+  const t = clamp01((rho - L.aoInner) / (1 - L.aoInner));
+  const ao = L.aoMin + (1 - L.aoMin) * t * t * (3 - 2 * t);
+  return ao * (1 - L.under * clamp01(-dy));
 }
