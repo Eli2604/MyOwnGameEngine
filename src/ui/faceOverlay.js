@@ -10,6 +10,9 @@
  *     onDrag(id, [dx, dy] px since the last move, ev); onEnd(id); onPick(id) (pressed)
  *   toScreen(v, camera, rect, out) → [x, y] px in the canvas's box, or null behind the camera (pure but three's project)
  * update() each frame (the camera or the figure moved); it runs its own animation frame while shown, run: false not.
+ * (WP-FIX9, ENG-139) update() writes only what changed (an attribute, a style, a label): a still face costs no DOM work a
+ * frame, so the page's layout is not dirtied 60 times a second; update() inside update() (a points() that asks for one) is
+ * ignored, not recursed.
  */
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -28,8 +31,36 @@ export function faceOverlay({ canvas, camera, points = () => [], lines = () => [
   svg.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:20;overflow:visible;display:none';
   (document.body ?? canvas.parentNode).append(svg);
   const dots = new Map(), paths = new Map();
-  const O = { el: svg, shown: false, dragging: null };
-  let raf = null;
+  const O = { el: svg, shown: false, dragging: null, writes: 0 };
+  let raf = null, busy = false;
+  // (an element's attributes and styles as last written: written again only when they change)
+  const last = new WeakMap();
+  const memo = (e) => {
+    let m = last.get(e);
+    if (!m) last.set(e, (m = {}));
+    return m;
+  };
+  const attr = (e, k, v) => {
+    const m = memo(e), s = String(v);
+    if (m['a:' + k] === s) return;
+    m['a:' + k] = s;
+    e.setAttribute(k, s);
+    O.writes++;
+  };
+  const css = (e, k, v) => {
+    const m = memo(e);
+    if (m['s:' + k] === v) return;
+    m['s:' + k] = v;
+    e.style[k] = v;
+    O.writes++;
+  };
+  const text = (e, v) => {
+    const m = memo(e);
+    if (m.t === v) return;
+    m.t = v;
+    e.textContent = v;
+    O.writes++;
+  };
 
   function dot(id) {
     let c = dots.get(id);
@@ -68,12 +99,20 @@ export function faceOverlay({ canvas, camera, points = () => [], lines = () => [
   }
 
   O.update = () => {
-    if (!O.shown) return;
+    if (!O.shown || busy) return;
+    busy = true;
+    try {
+      draw();
+    } finally {
+      busy = false;
+    }
+  };
+  function draw() {
     const rect = canvas.getBoundingClientRect();
-    svg.style.left = rect.left + 'px';
-    svg.style.top = rect.top + 'px';
-    svg.setAttribute('width', rect.width);
-    svg.setAttribute('height', rect.height);
+    css(svg, 'left', rect.left + 'px');
+    css(svg, 'top', rect.top + 'px');
+    attr(svg, 'width', rect.width);
+    attr(svg, 'height', rect.height);
     const s = [0, 0], seenL = new Set();
     for (const L of lines() ?? []) {
       let p = paths.get(L.id);
@@ -87,8 +126,8 @@ export function faceOverlay({ canvas, camera, points = () => [], lines = () => [
       seenL.add(L.id);
       const xy = [];
       for (const v of L.pts) if (toScreen(v, camera, rect, s)) xy.push(s[0].toFixed(1) + ',' + s[1].toFixed(1));
-      p.setAttribute('points', xy.join(' '));
-      p.style.stroke = L.colour ?? '#9cf';
+      attr(p, 'points', xy.join(' '));
+      css(p, 'stroke', L.colour ?? '#9cf');
     }
     for (const [id, p] of paths) if (!seenL.has(id)) p.remove(), paths.delete(id);
     const seen = new Set();
@@ -96,16 +135,16 @@ export function faceOverlay({ canvas, camera, points = () => [], lines = () => [
       const c = dot(P.id);
       seen.add(P.id);
       const at = toScreen(P.at, camera, rect, s);
-      c.style.display = at ? '' : 'none';
+      css(c, 'display', at ? '' : 'none');
       if (!at) continue;
-      c.setAttribute('cx', s[0].toFixed(1));
-      c.setAttribute('cy', s[1].toFixed(1));
-      c.setAttribute('r', (P.r ?? 5) * (P.on || O.dragging === P.id ? 1.4 : 1));
-      c.style.fill = P.colour ?? '#ffd24a';
-      if (c.firstChild) c.firstChild.textContent = P.label ?? P.id;
+      attr(c, 'cx', s[0].toFixed(1));
+      attr(c, 'cy', s[1].toFixed(1));
+      attr(c, 'r', (P.r ?? 5) * (P.on || O.dragging === P.id ? 1.4 : 1));
+      css(c, 'fill', P.colour ?? '#ffd24a');
+      if (c.firstChild) text(c.firstChild, P.label ?? P.id);
     }
     for (const [id, c] of dots) if (!seen.has(id)) c.remove(), dots.delete(id);
-  };
+  }
 
   const loop = () => {
     raf = null;

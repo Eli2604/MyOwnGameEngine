@@ -239,3 +239,61 @@ test('faces.html and the Rig\'s face test carry the editor', () => {
   assert.match(ft, /emotionEditor\(/);
   assert.match(readFileSync(new URL('../src/rig/sculptPanel.js', import.meta.url), 'utf8'), /faceTest\(\{[^}]*canvas/);
 });
+
+test('the overlay frame after frame (WP-FIX9, ENG-139): nothing moved, nothing written to the page; update() inside update() not recursed', () => {
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
+  camera.position.set(0, 0, 2);
+  camera.updateMatrixWorld(true);
+  const canvas = doc.createElement('canvas');
+  const at = new THREE.Vector3(0, 0, 0);
+  let calls = 0, O = null;
+  O = faceOverlay({ canvas, camera, run: false, points: () => (calls++, O.update(), [{ id: 'a', at, label: 'A' }, { id: 'b', at: new THREE.Vector3(0.1, 0, 0), label: 'B' }]), lines: () => [{ id: 'g', pts: [at, new THREE.Vector3(0.1, 0.1, 0)] }] });
+  O.show(true);
+  assert.equal(calls, 1, 'points() asked once: its update() ignored');
+  const w0 = O.writes;
+  assert.ok(w0 > 0);
+  for (let i = 0; i < 10; i++) O.update();
+  assert.equal(O.writes, w0, 'a still face: no DOM written');
+  at.x = 0.05;
+  O.update();
+  assert.ok(O.writes > w0 && O.writes <= w0 + 3, 'a moved point: its place (and the line) only');
+  assert.equal(calls, 12);
+  O.dispose();
+});
+
+test('faces.html\'s &emote=1 (WP-FIX9, ENG-139): the editor shown on a face, frames run: the handles\' overlay drawn once a frame, no emotion or list touched', () => {
+  const fig = fakeFig();
+  const camera = new THREE.PerspectiveCamera(24, 1.5, 0.05, 50);
+  camera.position.set(0, 1.6, 0.45);
+  camera.lookAt(0, 1.6, 0);
+  camera.updateMatrixWorld(true);
+  const canvas = doc.createElement('canvas');
+  const raf = [];
+  const was = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  globalThis.requestAnimationFrame = (f) => raf.push(f);
+  globalThis.cancelAnimationFrame = () => {};
+  let changed = 0, express = 0, notes = 0;
+  const off = FE.onEmotionChange(() => notes++);
+  try {
+    const E = emotionEditor({ figs: () => [fig], camera, canvas, fields: FACE_FIELDS, express: () => express++, current: () => fig.face.expr, face: () => fig.looks.face, setFace: () => {}, changed: () => changed++ });
+    doc.body.append(E.panel());
+    E.show(true);
+    for (let i = 0; i < 20; i++) {
+      const q = raf.splice(0);
+      assert.equal(q.length, 1, 'one frame asked for at a time');
+      q.forEach((f) => f());
+    }
+    const w = E.overlay.writes;
+    raf.splice(0).forEach((f) => f());
+    assert.equal(E.overlay.writes, w, 'a still face: nothing written');
+    assert.deepEqual([changed, express, notes], [0, 0, 0], 'showing it changes nothing');
+    E.show(false);
+    assert.equal(raf.length, 1);
+    raf.splice(0).forEach((f) => f());
+    assert.equal(raf.length, 0, 'hidden: its frames stop');
+    E.close();
+  } finally {
+    off();
+    [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = was;
+  }
+});

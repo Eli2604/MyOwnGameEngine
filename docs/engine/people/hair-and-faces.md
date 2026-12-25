@@ -1484,7 +1484,9 @@ handle is drawn where its part has moved to. A drag on the screen is turned into
 angle.
 
 **The overlay** (ui/faceOverlay.js) draws points, and lines through points, over a 3D view as SVG every frame,
-and hands back a drag in pixels. It knows nothing of faces, so a hair guide's polyline can use it too.
+and hands back a drag in pixels. It knows nothing of faces, so a hair guide's polyline can use it too. It writes to the page only what
+changed since the last frame (a handle's place, size, colour or label; the SVG's place and size), so a still face costs
+no DOM work, and an update asked for inside an update is ignored (WP-FIX9).
 
 **The editor** (rig/emotionEditor.js) is in two places: faces.html's **✎ Emotions** (`&emote=1&emotion=<name>&emoteMode=rest`,
 `faceLab.emotions`) and the Rig's 😀 Face tab, in the 🎬 Face test under its Expressions (with the stage's canvas). It
