@@ -1115,7 +1115,8 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   (`e.lookAt`), a person he is told to look at, followed as he moves (`e.lookAtWho`), the camera (`e.lookAtCam`), his aim's
   target, the one he talks to, where he last saw you, a noise he investigates, **where he walks to** within
   `look.walk.within` 12 m. render/enemies.js asks it from the head's rung (`look.level`: the near rung's bones too, the
-  close rung's eyes). operator/rig.js `turnHead`: the eyes at once (they lead), the head and neck eased to their share
+  close rung's eyes). operator/rig.js `turnHead` (the angle measured from the head as this frame's pose has it, its
+  matrix made current first, the turns as they stand taken off for the eyes; WP-FIX7): the eyes at once (they lead), the head and neck eased to their share
   within his own reach (`lookSplit`), and past the neck's reach (the angle beyond `max.yaw / share.yaw` or `max.yaw +
   body.eyes`, the sooner) the chest and spine turn too, `body.share` of it, at most `body.max`, eased slower
   (`body.ease`), split `spine` 0.4, `chest` 0.6 (`LookFollow` the same in one pure stepper). The assistant's **lookAt**

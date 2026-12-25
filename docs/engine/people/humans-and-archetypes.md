@@ -138,7 +138,8 @@ in the mesh's extras): read back, the figure is the same vertex for vertex, its 
 leaves them alone (no 📦 entry lists them, their attributes are their own: [model pipeline](../rendering/model-pipeline.md#what-the-script-does)).
 
 - **Reading** (`operator/rig.js sculptParts`): a part with a file is read (`files/figureSculpt.js loadBakedParts`,
-  through `files/publicFiles.js readPublicBytes`), not sculpted; the rest as before: kept in this browser
+  through `files/publicFiles.js readPublicBytes`; in node the operator/ sources it hashes through `readNodeText`, the
+  node built-ins kept in publicFiles.js behind its node check), not sculpted; the rest as before: kept in this browser
   (`sculptCache.js`) or sculpted in workers. The default soldier's seven parts at game: about 11 MB, read and decoded in
   ~25 ms in node (they took ~14 s of sculpting on one thread, 5–8 s in four workers).
 - **Which code**: each file records the hash of the code it was sculpted by (`partCodeVersion`: `sculpt.js`; the two

@@ -8255,15 +8255,20 @@ export class OperatorFigure {
     let wy = 0, wp = 0, wb = 0;
     if (this.lookTarget && this.faceLevel >= LK.level && this.shown !== 'die') {
       const hb = this.bones.head;
+      // (measured from his head as this frame's pose has it, before this frame's look turns (the neck's, the body's):
+      // its world matrix made current here, not whatever an earlier step left it (the last frame's turned head, or
+      // operator/groundIK.js's refresh of the un-turned pose: the turn counted twice, WP-FIX7))
+      hb.updateWorldMatrix(true, false);
       const v = _fv.copy(this.lookTarget).applyMatrix4(_fm.copy(hb.matrixWorld).invert()).sub(_fo);
       const x = v.dot(_fx), y = v.dot(_fy), z = v.dot(_fz);
       // (behind him: he does not wring his neck)
       if (z > -0.2 * Math.hypot(x, z)) {
+        // (the angle from his un-turned body; FEAT-355: within his own reach, face.turn, and past it the chest and spine
+        // turn too, slower: sim/neckTurn.js lookSplit)
         const yaw = Math.atan2(x, z), pitch = Math.atan2(y, Math.hypot(x, z));
-        this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already; they lead, the head follows)
-        // (the angle from his un-turned body: the head's turn and the body's he has now added back; FEAT-355: within his own
-        // reach, face.turn, and past it the chest and spine turn too, slower: sim/neckTurn.js lookSplit)
-        const S = lookSplit(yaw + T[0] + (this.lookBody ?? 0), pitch + T[1], lookMaxOf(this.faceNow ?? this.looks?.face));
+        // (what is left for the eyes: less the head's and the body's turns as they stand; they lead, the head follows)
+        this.face.lookAt(yaw - T[0] - (this.lookBody ?? 0), pitch - T[1]);
+        const S = lookSplit(yaw, pitch, lookMaxOf(this.faceNow ?? this.looks?.face));
         [wy, wp] = S.head;
         wb = S.body;
       } else this.face.lookAt(null);
