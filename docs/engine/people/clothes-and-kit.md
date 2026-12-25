@@ -643,6 +643,74 @@ test/wornGearRestGolden.json).
 History: [PLAN3 phase GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear),
 [PLAN3 phase HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
 
+### Jewellery as a library (FEAT-368)
+
+Earrings, ear, nose, brow and lip piercings, and (the user's addition) rings on any finger, necklaces, bracelets and
+upper-arm bands, as a library of worn objects like the garments: many models a kind, each a 📦 library object
+`kit/jewellery/<id>` made by a script from numbers in a file (no hand-made material: the material library's gold,
+silver, steel, brass and bronze; its ceramic and glass in a colour for the stones, as it has no gems). The kit's single
+objects (`necklace`, `chain`, `bracelet`, `ring`, `ringR`, `earrings`, `studs`, `nose`, `brow`, `lip`) stay by their old
+ids, each in its kind's list beside the new models; the watch stays a kit accessory.
+
+| kind | models (library ids `kit/jewellery/…`) | where |
+| --- | --- | --- |
+| earrings | `ear-stud-ball`, `ear-stud-gem`, `ear-stud-pearl`, `ear-hoop-small`, `ear-hoop-large`, `ear-drop`, `ear-dangle`, `ear-cuff` (and the kit's `earrings`, `studs`) | both lobes (the cuff: the ears' back rims) |
+| ear | `helix-ring`, `industrial-bar` | his left ear's upper rim, its top |
+| nose | `nose-stud`, `nose-hoop`, `septum-ring` (and `nose`) | his left nostril's wing, the septum |
+| brow | `brow-barbell`, `brow-ring` (and `brow`) | his left brow's outer end |
+| lip | `lip-hoop`, `lip-stud` (and `lip`) | the lower lip's left side, under its middle (a labret) |
+| finger | `ring-band`, `ring-signet`, `ring-stone`, `ring-stack`, `ring-thumb` (and `ring`, `ringR`) | any finger's first or second segment, either hand (`<digit><L\|R><1\|2>`: `ringL1`, `indexR2`, `thumbR1`, …) |
+| neck | `neck-chain`, `neck-pendant`, `neck-choker`, `neck-beads`, `neck-torc` (and `necklace`, `chain`) | round the neck's base (the choker: the throat) |
+| wrist | `wrist-chain`, `wrist-bangle`, `wrist-bangles`, `wrist-cuff`, `wrist-beads` (and `bracelet`) | either wrist (`wristL`, `wristR`) |
+| arm | `arm-band`, `arm-coil` | either upper arm (`upperArmL`, `upperArmR`) |
+
+- **The numbers** (src/files/rules/headJewellery.json): the **points** on the head (head-local: the head's frame, the
+  figure's `headFrame`), each a place on the ICT head's skin and one on the sculpted head, the way it stands out and its
+  up (a mirrored point: `<name>L` and `<name>R`); the **bodyPoints** (the neck's two on the chest's and the neck's bones,
+  a wrist and an upper arm a share along the limb's bone, a finger's segments from the human rig file's digit joints,
+  and the finger's radius the rings are baked at); the **models**, each its kind, name, points, metal, kg and pieces in
+  its point's frame (ball, ring, bar, gem, disc, chain, a loop of links, beads); the **legacy** (the kit's old ids, each
+  its kind and points); the **kinds**' lists (a body kind also its points to choose from); the **crowd**'s weights.
+- **The objects**: `node scripts/bakeHeadJewellery.mjs [id …]` bakes each model (sim/headJewellery.js `jewelPieces`: a
+  region a part, Metal or the stone; a chain's links and a necklace's beads drawn coarse) into its entry.json and
+  object.glb and the library's index (tagged `worn:head` or `worn:body`, `jewel:<kind>`). A new model is a few lines in
+  the rules and a run of the script; its picture comes from the thumbnailer (`node scripts/objectThumbs.mjs --only
+  kit/jewellery/<id>`).
+- **On a figure** (operator/headJewels.js, through operator/kitGear.js `jewelParts` and `wearJewellery`):
+  - *the head*: each model at each of its points on his head's frame; on the ICT head the point snapped to his own
+    head's nearest skin vertex at rest (`snapPoint`: another face's lobe or nose), and following that vertex as his face
+    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); on the sculpted head at the
+    point's sculpted place. Again when his head's shape changes (operator/rig.js `jewelHead`).
+  - *the body* (`bodyPointFrame`): a necklace on the chest's bone, a bracelet on the forearm's by the hand, a band on the
+    upper arm's, each along its limb; a ring at its finger segment's middle, sized to the finger, on the hand's bone, and
+    at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the
+    finger (`followFingerJewels`, after the detail's step; back on the hand when the digits go).
+  - Its metal: the entry's own (`id:metal`), else his looks' `metal` (gold, silver, steel, brass, bronze), else the
+    model's. Drawn at the close rung with the rest of his jewellery, no shadow. A garment over a wrist or a neck may hide
+    it.
+- **His list** (`looks.jewellery`): the models by id beside the old kinds; an entry `id`, `id@point` (at another of its
+  kind's points: `ring-signet@indexR1`, `wrist-cuff@wristR`) or `id:metal`; one model a kind's place (its kind and
+  points: the last given wins; sim/headJewellery.js `normalizeJewellery`, `withJewel(list, kind, id, point)`,
+  ai/agents.js `normalizeAgent`).
+- **A crowd**: sim/personLooks.js gives a pierced figure one model of its piercing kind (earrings, studs, nose, brow,
+  lip: the rules' `crowd` weights), and each body kind by its chance for his sex (src/files/rules/personLooks.json
+  `marks.jewellery`: rings, necklaces, bracelets, arm bands; a ring or bracelet at one of its `at` points), each from a
+  stream of its own (the rest of his looks as they were).
+
+**Use:** the Rig's 😀 Face tab, 🎬 Face test, **💍 Head jewellery** (a model of each kind or none; for rings, bracelets
+and arm bands a *where* list first: the finger's segment, the side; the metal) and the Agent tab's **💍 Jewellery and
+accessories** (the same pickers under the old kinds; rig/headJewelPanel.js `jewelPickers`). faces.html: the **💍
+Jewellery…** list (a model on every figure at its own place, in place of its kind's; None takes them all off), or the
+query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`. The assistant: `setAgentLooks { looks:
+{ jewellery: ['ear-hoop-large', 'nose-stud:gold', 'ring-band@ringL1', 'wrist-cuff@wristR'], metal: 'silver' } }`
+(listLooks `jewellery` lists the models by kind and the body kinds' points).
+
+**Files:** `src/files/rules/headJewellery.json`, `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
+`src/operator/kitGear.js`, `src/operator/rig.js`, `scripts/bakeHeadJewellery.mjs`, `src/rig/headJewelPanel.js`,
+`src/rig/agentKitPanel.js`, `src/rig/faceTest.js`, `src/sim/personLooks.js`, `src/files/rules/personLooks.json`,
+`faces.html`.
+**Tests:** test/headJewellery.test.js.
+
 ## Garments of other figures
 
 A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `creatures/humans/pirate`, a file of

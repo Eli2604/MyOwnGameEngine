@@ -12,6 +12,7 @@
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
+import { jewelModelOf, pickJewel } from './headJewellery.js';
 
 export const PERSON_RULES = RULES;
 
@@ -94,7 +95,22 @@ export function personOf(seed, rules = RULES, o = {}) {
   const P = M.piercings?.[sex];
   if (P && R() < P.chance) {
     const k = P.kinds[Math.floor(R() * P.kinds.length)];
-    looks.jewellery = [k];
+    // (FEAT-368: a model of the head jewellery library for the kind, src/files/rules/headJewellery.json crowd; a stream of its
+    // own, the rest drawn as before; a kind the library has none of: the old kind's object)
+    looks.jewellery = [pickJewel(rng(variant * 2654435761 + 16411), k) ?? k];
+  }
+  // (FEAT-368, the user's addition: rings, necklaces, bracelets and arm bands, each kind by its chance for his sex, its model by
+  // the library's crowd weights, at one of the rules' points where the model fits them; a stream of its own, the rest as before)
+  const J = M.jewellery?.[sex];
+  if (J) {
+    const RJ = rng(variant * 2654435761 + 32771);
+    for (const [kind, chance] of Object.entries(J)) {
+      if (!(RJ() < chance)) continue;
+      const id = pickJewel(RJ, kind);
+      if (!id) continue;
+      const at = M.jewellery.at?.[kind], p = at?.length ? at[Math.floor(RJ() * at.length)] : null, own = jewelModelOf(id).at;
+      looks.jewellery = [...(looks.jewellery ?? []), p && !own.includes(p) && own.some((q) => at.includes(q)) ? `${id}@${p}` : id];
+    }
   }
   const T = M.tattoos;
   if (T && R() < T.chance) looks.marks = [{ at: T.spots[Math.floor(R() * T.spots.length)], design: T.designs[Math.floor(R() * T.designs.length)], scale: within(R, [0.7, 1.2]) }];

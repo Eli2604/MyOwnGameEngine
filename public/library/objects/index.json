@@ -11292,6 +11292,312 @@
     "object.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/ear-stud-ball",
+   "name": "Ball studs",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.586Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-stud-gem",
+   "name": "Stone studs",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.608Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-stud-pearl",
+   "name": "Pearl studs",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.624Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-hoop-small",
+   "name": "Small hoops (huggies)",
+   "rev": 8,
+   "savedAt": "2026-12-25T13:54:42.633Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-hoop-large",
+   "name": "Large hoops",
+   "rev": 8,
+   "savedAt": "2026-12-25T13:54:42.645Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-drop",
+   "name": "Drops",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.655Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-dangle",
+   "name": "Chain dangles",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.667Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ear-cuff",
+   "name": "Ear cuffs",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.674Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/nose-stud",
+   "name": "Nose stud",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.683Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/nose-hoop",
+   "name": "Nose ring",
+   "rev": 5,
+   "savedAt": "2026-12-25T13:54:42.690Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/septum-ring",
+   "name": "Septum ring",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.699Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/brow-barbell",
+   "name": "Brow bar",
+   "rev": 5,
+   "savedAt": "2026-12-25T13:54:42.706Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/brow-ring",
+   "name": "Brow ring",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.711Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/lip-hoop",
+   "name": "Lip ring",
+   "rev": 5,
+   "savedAt": "2026-12-25T13:54:42.717Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/lip-stud",
+   "name": "Labret stud",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.722Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/helix-ring",
+   "name": "Helix ring",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.727Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/industrial-bar",
+   "name": "Industrial bar",
+   "rev": 7,
+   "savedAt": "2026-12-25T13:54:42.734Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ring-band",
+   "name": "Plain band",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.743Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ring-signet",
+   "name": "Signet ring",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.753Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ring-stone",
+   "name": "Stone ring",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.766Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ring-stack",
+   "name": "Stacked pair",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.778Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/ring-thumb",
+   "name": "Thumb ring",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.790Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/neck-chain",
+   "name": "Fine chain",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.857Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/neck-pendant",
+   "name": "Pendant on a chain",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.911Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/neck-choker",
+   "name": "Choker",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.920Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/neck-beads",
+   "name": "Pearl beads",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.964Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/neck-torc",
+   "name": "Torc",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:42.982Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/wrist-chain",
+   "name": "Chain bracelet",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.032Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/wrist-bangle",
+   "name": "Bangle",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.043Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/wrist-bangles",
+   "name": "Stacked bangles",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.066Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/wrist-cuff",
+   "name": "Cuff",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.076Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/wrist-beads",
+   "name": "Bead bracelet",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.093Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/arm-band",
+   "name": "Upper-arm band",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.100Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/arm-coil",
+   "name": "Coiled arm band",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:54:43.118Z",
+   "files": [
+    "object.glb"
+   ]
   }
  ]
 }

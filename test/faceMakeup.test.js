@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAKEUP, MAKEUP_FIELDS, MAKEUP_COLOURS, MK_N, MK_HEAD, SPOT_MAX, normalizeMarks, spotsOf, makeupUniforms, lashKey, lashThicken, pickInRegions, drawMakeup, linOf } from '../src/sim/faceMakeup.js';
+import { SCAR_SLOTS } from '../src/sim/faceScars.js';
 import { MAKEUP_UNIFORM, MK_FN, MK_SPOTS, MK_FRECKLES_FACE, MK_FRECKLES_BODY, MK_LASH_ICT, snapSpots, applyMakeup } from '../src/operator/faceMakeup.js';
 import { FACE_FIELDS, FACE_COLOURS, FACE_GROUPS, FACE_PRESETS, normalizeFace, applyFacePreset, faceUniforms, faceKey } from '../src/sim/faceSculpt.js';
 import { personOf, PERSON_RULES } from '../src/sim/personLooks.js';
@@ -93,7 +94,8 @@ test('the uniform: its header by the slots, the colours linear, none for a bare 
   assert.equal(+U[19].toFixed(3), 0.8);
   const Z = makeupUniforms(null);
   for (const i of [0, 1, 2, 3, 7, 11, 15, 16, 17, 19]) assert.equal(Z[i], 0);
-  assert.equal(MK_N, MK_HEAD + SPOT_MAX);
+  // (FEAT-368: the face's scars after the spots, sim/faceScars.js)
+  assert.equal(MK_N, MK_HEAD + SPOT_MAX + SCAR_SLOTS);
 });
 
 test('the lashes thickened: each pair wider about its middle, the lash longer from its root', () => {

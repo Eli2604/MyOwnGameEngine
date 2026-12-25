@@ -9,7 +9,10 @@
  *  - blush (make-up), eyeshadow, lipstick: colours over the skin at every rung (a few instructions, off at 0);
  *  - freckles: their density, size and seed over the face's and the body's (an amount over his looks' own);
  *  - pimples and warts: at the close rung only (the skin's fine detail, the ICT head), each a point on his head at rest with
- *    its radius: colour, relief (sh) and roughness; nothing past the uniform's first empty slot.
+ *    its radius: colour, relief (sh) and roughness; nothing past the uniform's first empty slot;
+ *  - scars (FEAT-368, sim/faceScars.js): the face's own (looks.face.scars: placed, sized, oriented, aged) and the body's that
+ *    lie on his head (sim/bodyLayers.js skin.scars), the same rung and head: a line, fresh red and raised to pale silver and
+ *    sunken (MK_FN mkScars, the slots from MK_SCAR).
  *
  *   MAKEUP_UNIFORM                  'uMK' (MK_N vec4s: the header, then the spots; sim/faceMakeup.js makeupUniforms)
  *   makeupUniformValue()            → { value: Float32Array } a material's own
@@ -18,10 +21,12 @@
  *                                   its data, operator/ictHead.js; null none yet); his mascara kept (fig.mascaraNow)
  *   MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_LASH_ICT, MK_FRECKLES_BODY  the GLSL
  */
-import { MAKEUP, MK_N, MK_HEAD, SPOT_MAX, makeupUniforms, spotsOf, mascaraOf } from '../sim/faceMakeup.js';
+import { MAKEUP, MK_N, MK_HEAD, MK_SCAR, SPOT_MAX, makeupUniforms, spotsOf, mascaraOf } from '../sim/faceMakeup.js';
+import { FACE_SCARS, SCAR_MAX, normalizeFaceScars, bodyScarsOnFace, snapScars } from '../sim/faceScars.js';
+import { SC } from './sculpt.js';
 
 export const MAKEUP_UNIFORM = 'uMK';
-export { MK_N, MK_HEAD, SPOT_MAX };
+export { MK_N, MK_HEAD, MK_SCAR, SPOT_MAX };
 
 const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
@@ -32,6 +37,7 @@ const v3 = (a) => `vec3(${a.map(f).join(',')})`;
 const v3l = (a) => v3(a.map(lin));
 const MA = MAKEUP.mascara, SM = MA.smudge, BL = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
 const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
+const FS = FACE_SCARS;
 
 /** A material's own make-up uniform (all 0: none). */
 export const makeupUniformValue = () => ({ value: new Float32Array(MK_N * 4) });
@@ -54,7 +60,26 @@ void mkSpots(vec3 h){
    float bu=vn(h*${f(WA.rough.freq)}+S.xyz*311.);
    sh+=${f(WA.height)}*r*wd*(${f(1 - WA.rough.amount)}+${f(WA.rough.amount)}*bu);
    sc=mix(sc,sc*mix(vec3(1.),${v3(WA.colour)},uMK[4].w)*(.9+.2*bu),wd*.9);sr=mix(sr,${f(WA.roughness)},wd);}}}
+// (FEAT-368) the face's scars (uMK[${MK_SCAR}..]: three a scar, its ends and middle on his ICT head at rest, its width and age;
+// sim/faceScars.js snapScars): a line along them, narrowing at its ends; fresh (age 0) red, raised, moist, a red halo round it;
+// healing pink; old (1) pale silver, a little sunken, smooth and shiny
+void mkScars(vec3 h){
+ for(int i=0;i<${SCAR_MAX};i++){vec4 A=uMK[${MK_SCAR}+i*3];if(A.w==0.)break;vec4 C=uMK[${MK_SCAR + 1}+i*3];vec3 B=uMK[${MK_SCAR + 2}+i*3].xyz;
+  vec3 a=A.xyz,c=C.xyz,ac=c-a,cb=B-c;float t1=clamp(dot(h-a,ac)/max(dot(ac,ac),1e-10),0.,1.),t2=clamp(dot(h-c,cb)/max(dot(cb,cb),1e-10),0.,1.);
+  float d1=length(h-a-ac*t1),d2=length(h-c-cb*t2);float d=min(d1,d2),s=d1<d2?t1*.5:.5+t2*.5;
+  float w=A.w*(.35+.65*smoothstep(0.,${f(FS.taper / 2)},min(s,1.-s)));float x=d/w;if(x>=${f(FS.halo.width)})continue;
+  float ag=clamp(C.w,0.,1.),core=1.-smoothstep(.55,1.,x),hl=(1.-smoothstep(1.,${f(FS.halo.width)},x))*(1.-core);
+  vec3 fr=sc*${v3(FS.colour.fresh)},he=sc*${v3(FS.colour.healing)},ol=mix(sc,${v3l(hexRgb(FS.colour.old))},${f(FS.colour.oldMix)});
+  vec3 col=ag<.5?mix(fr,he,ag*2.):mix(he,ol,ag*2.-1.);
+  sc=mix(sc,sc*${v3(FS.halo.tint)},hl*(1.-ag)*${f(FS.halo.strength)});sc=mix(sc,col,core*.92);
+  sh+=A.w*mix(${f(FS.relief.raise)},-${f(FS.relief.dent)},ag)*core*(1.-x*x);sr=mix(sr,mix(${f(FS.rough.fresh)},${f(FS.rough.old)},ag),core);}}
 `;
+
+/** '#rrggbb' → sRGB 0..1. */
+function hexRgb(h) {
+  const v = parseInt(String(h).replace('#', ''), 16);
+  return [16, 8, 0].map((b) => ((v >> b) & 255) / 255);
+}
 
 /** (skinSurf, after the emotional blush) the make-up's blush on the cheeks' apples. */
 export const MK_BLUSH = `
@@ -92,7 +117,9 @@ export const MK_FRECKLES_BODY = `{float fA=max(uFM.w,uMK[3].w);if(fA>0.&&uSkM.z!
 /** (skinSurf, at its end) the pimples and warts: the close rung's fine detail on the ICT head only. */
 export const MK_SPOTS = `
  // (FEAT-350) the pimples and warts: the fine detail's rung (cr) on his ICT head (vG.x 3.25) only
- if(cr>0.&&vG.x>3.1&&uMK[${MK_HEAD}].w!=0.)mkSpots(h);`;
+ if(cr>0.&&vG.x>3.1&&uMK[${MK_HEAD}].w!=0.)mkSpots(h);
+ // (FEAT-368) the face's scars, the same rung and head
+ if(cr>0.&&vG.x>3.1&&uMK[${MK_SCAR}].w!=0.)mkScars(h);`;
 
 /** (the sculpted head's close lash cards, after their colour lc) mascara darker. */
 export const MK_LASH_CARD = `lc=mix(lc,${v3l(MA.colour)},${f(MA.darken)}*uMK[0].x);`;
@@ -152,8 +179,10 @@ export function applyMakeup(fig, face, ctx = {}, head = null) {
   makeupUniforms(face, ctx, A);
   const H = head?.H ?? null;
   const spots = spotsOf(face, ctx);
-  const key = JSON.stringify(spots);
-  if (!spots.length || !H) {
+  // (FEAT-368: the face's scars, and the body's that lie on his head, sim/faceScars.js)
+  const scars = [...(normalizeFaceScars(face?.scars) ?? []), ...bodyScarsOnFace(fig.flesh?.B?.layers?.skin?.scars, SC.P.H)].slice(0, SCAR_MAX);
+  const key = JSON.stringify([spots, scars]);
+  if ((!spots.length && !scars.length) || !H) {
     fig.mkSpots = null;
     return;
   }
@@ -162,7 +191,9 @@ export function applyMakeup(fig, face, ctx = {}, head = null) {
   else {
     // (the skin: the face, the back of the head and the neck: operator/ictHead.js skinEndOf)
     const hn = head.D?.parts?.find((p) => p.name === 'headNeck');
-    snapSpots(spots, H, hn ? hn.s + hn.c : H.length / 3, A, MK_HEAD);
+    const n = hn ? hn.s + hn.c : H.length / 3;
+    snapSpots(spots, H, n, A, MK_HEAD);
+    snapScars(scars, H, n, A, MK_SCAR, MAKEUP.spots.snap);
     fig.mkSpots = { H, key };
   }
 }

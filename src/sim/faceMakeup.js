@@ -15,7 +15,7 @@
  *   MAKEUP                        the rules
  *   MAKEUP_FIELDS                 key → { group: 'makeup', label, min, max } (FACE_FIELDS' shape)
  *   MAKEUP_COLOURS                key → label (FACE_COLOURS' shape); MAKEUP_COLOUR_DEFAULTS key → '#rrggbb'
- *   MK_HEAD, SPOT_MAX, MK_N       the uniform's slots: the header, the spots, all
+ *   MK_HEAD, SPOT_MAX, MK_SCAR, MK_N  the uniform's slots: the header, the spots, the scars (FEAT-368, sim/faceScars.js), all
  *   normalizeMakeup(f)            → { markSeed, marks } kept from a face (only what is set)
  *   normalizeMarks(list)          → [{ k: 'pimple' | 'wart', x, y, z?, s }] (hand-placed, in range; z where clicked) or null
  *   BRUSH_TOOLS, inRegion(p, g), brushFace(face, tool, p, o)   (FEAT-355) the brush clicked on the head: make-up, marks, erase
@@ -27,6 +27,7 @@
  *   drawMakeup(R, sex, age, face, rules, freckled) an agent's make-up and marks by his random → face
  */
 import MAKEUP from '../files/rules/makeup.json' with { type: 'json' };
+import { SCAR_SLOTS, normalizeFaceScars } from './faceScars.js';
 
 export { MAKEUP };
 
@@ -51,7 +52,9 @@ const SP = MAKEUP.spots, PI = SP.pimples, WA = SP.warts;
 /** The uniform's header (vec4s), the most spots (pimples and warts), all its vec4s. */
 export const MK_HEAD = 5;
 export const SPOT_MAX = PI.max + WA.max;
-export const MK_N = MK_HEAD + SPOT_MAX;
+/** (FEAT-368: the face's scars after the spots, three vec4s a scar: sim/faceScars.js snapScars) */
+export const MK_SCAR = MK_HEAD + SPOT_MAX;
+export const MK_N = MK_SCAR + SCAR_SLOTS;
 export const MARK_KINDS = { pimple: PI, wart: WA };
 
 /** A string or number → 32 bits (FNV-1a). */
@@ -144,6 +147,9 @@ export function normalizeMakeup(f) {
   if (Number.isInteger(f?.markSeed)) o.markSeed = f.markSeed;
   const m = normalizeMarks(f?.marks);
   if (m) o.marks = m;
+  // (FEAT-368: the face's scars, sim/faceScars.js)
+  const sc = normalizeFaceScars(f?.scars);
+  if (sc) o.scars = sc;
   return o;
 }
 

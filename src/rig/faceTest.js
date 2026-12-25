@@ -10,6 +10,7 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { createBodyWeather } from '../sim/bodyWeather.js';
 import { applyBodyWeather, clearBodyWeather } from '../operator/bodyWeatherFig.js';
 import { wetHead, dryHead } from '../sim/headWet.js';
+import { jewelPickers, scarEditor } from './headJewelPanel.js';
 
 /**
  * The face test (FEAT-354, WP-FACESTUDIO; the user, 2026-12-25: "at the character in the editor … get the camera up front
@@ -31,6 +32,8 @@ import { wetHead, dryHead } from '../sim/headWet.js';
  *  - **Shape, age and make-up**: links down the Face tab to its own blocks (head turn, presets, skin and age, each group).
  *  - **💡 Test light** (FEAT-360, WP-FACELAB): a light of its own, moved round his face (around, height), dimmed (strength)
  *    and warmed or cooled (kelvin), its handle drawn where it shines from; only while it is on (lamp).
+ *  - **💍 Head jewellery** and **Scars on the face** (FEAT-368, WP-JEWEL: rig/headJewelPanel.js): a model of each kind from
+ *    the head jewellery library and the metal; scars placed, sized, turned and aged (looks.face.scars).
  *  - **💧 Wet** (FEAT-360): his hair, beard and face's skin wet (sim/headWet.js: his body weather's head regions), drying over
  *    time at a speed (wet).
  * All put back on close: the camera, the lights, the tier, his look and expression, the test light, the wet.
@@ -378,6 +381,12 @@ export function faceTest(env) {
       s.addEventListener('change', () => setHair(k, s.value));
       D.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
     }
+    // (FEAT-368, WP-JEWEL) his head jewellery (a model of each kind from the library, the metal) and the scars on his face
+    D.append(lab('💍 Head jewellery'), jewelPickers(env));
+    const sc = el('div');
+    const scars = () => sc.replaceChildren(scarEditor({ ...env, redraw: scars }));
+    scars();
+    D.append(lab('Scars on the face'), sc);
     // (FEAT-355: the style shown on him: his looks name one but no hair is drawn (his hair not made yet for these looks): made now)
     if (!state.hairChecked) {
       state.hairChecked = true;
