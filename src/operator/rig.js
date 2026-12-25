@@ -51,6 +51,7 @@ import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { tearStep, clearTears } from './faceTears.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
@@ -6053,6 +6054,7 @@ export class OperatorFigure {
     const FU = opMat.userData.garment;
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
     if (FU?.uFL) (FU.uFL.value = this.face.L), (FU.uFM.value = this.face.M); // (its life: PLAN3 ET, ladderStep)
+    if (FU?.uFE) FU.uFE.value = this.face.E; // (the blush, the static age-wrinkle amount: FEAT-347)
     if (FU?.uFT) (FU.uFT.value = this.face.T), (FU.uFR.value = this.face.R); // (the tongue, the lips' own: FEAT-233 T3)
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
@@ -7846,6 +7848,9 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (FEAT-347: his tears running down his face close up, operator/faceTears.js; further out the painted track)
+    if (lv === 2) tearStep(this, dt);
+    else clearTears(this);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
     if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);

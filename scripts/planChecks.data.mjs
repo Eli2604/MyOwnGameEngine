@@ -1597,4 +1597,15 @@ export const CHECKS = {
       steps: ['With the path, the gate, the wheel and the lock above, save the scene and open it again.', 'The path, its channel and water are as they were; the gate, the wheel and the lock stand on it in their places; a gate saved held (or let go at its time) does so again in Play; the lock with its keeper cycles again.'],
       answer: 'Does the scene come back as it was saved, with its structures working on the path?', state: 'waiting' },
   ],
+  'FEAT-347': [
+    { wp: 'WP-FACEEMO', title: 'Crying: tears run down his face and fall off his chin', link: '/?mode=rig',
+      steps: ['Open the Rig with a man on the stage; 😀 Face… (the sculpt mode\'s Face tab); ⌖ Face to frame it close.', 'Press crying: his brows go up in the middle, the corners down; within a few seconds a tear wells at each eye\'s inner corner and runs down beside the nose and over the cheek, shining, leaving a wet trail.', 'Watch a while: later tears tend to follow the first trail; at the jaw or the chin a drop hangs a moment and falls.', 'Press calm: no new tears; the trails dry away over about a minute.'],
+      answer: 'Do the tears well, run down his face along it and fall off his jaw, and do the trails shine and then dry?', state: 'waiting' },
+    { wp: 'WP-FACEEMO', title: 'Embarrassed: he blushes over seconds', link: '/?mode=rig',
+      steps: ['Rig, Face tab, ⌖ Face; press embarrassed.', 'Over two or three seconds his cheeks redden most, his ears and nose a little, the neck below the jaw faintly; he looks down with a pressed small smile; the red ebbs and returns a little while it lasts.', 'Press calm: it fades, slower than it came.'],
+      answer: 'Does he blush on the cheeks, ears and neck, coming over seconds and fading slower?', state: 'waiting' },
+    { wp: 'WP-FACEEMO', title: 'Frown, worried, surprise: the forehead lines by the brows', link: '/?mode=rig',
+      steps: ['Rig, Face tab, ⌖ Face, the light from the side.', 'frown (and anger): upright lines between the brows, a short level crease across the nose\'s root.', 'worried: the forehead lined in its middle, the lines bowed up there, with the lines between the brows.', 'surprise: level lines over the whole forehead.'],
+      answer: 'Does each show its own forehead lines (upright between the brows frowning; the middle bowed worried; the whole forehead surprised)?', state: 'waiting' },
+  ],
 };

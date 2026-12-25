@@ -97,6 +97,13 @@ writes the skin's rung (`uSkM.z`), the goosebumps (`uSkM.w`), the bruises and th
 its own: the face's life is two more vec4 uniforms of the one operator program (`uFL`, `uFM`), the skin's a uniform's two
 free lanes.
 
+FEAT-347 added a third, `uFE` (the blush, the static age-wrinkle amount), and an array `uTD` (35 vec4s) for crying's tears
+close up: the trails' nodes and the beads of [the tear simulation](../people/hair-and-faces.md#crying-blushing-frowning-feat-347)
+(operator/faceTears.js), stepped only at the close rung (a few dozen sub-steps a frame for a crying face, nothing
+otherwise); the fragment loops over them only on the face's pixels while the header's count is set, so mid and far
+heads cost nothing new (the painted track as before). The drops falling off the chin are the body drips' points
+(render/bodyDrips.js).
+
 | tier | close: reach, budget | near: reach, budget | figure: reach, cap | the close rung's hair, cloth, skin | jewellery |
 |---|---|---|---|---|---|
 | ultra | 9 m, 8 | 18 m, 10 | 40 m, 60 | strands and all the cards (3), cloth 3 within 10 m, fine skin | yes |

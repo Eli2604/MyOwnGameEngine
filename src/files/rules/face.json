@@ -47,6 +47,40 @@
     "naso": { "rest": 0.3, "smile": 0.9, "lipUp": 0.6 },
     "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055 },
     "depth": 0.0003,
-    "dark": 0.18
+    "dark": 0.18,
+    "brows": {
+      "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down).",
+      "frontalis": { "mid": 0.02, "midFade": 0.02, "spread": 0.45, "arch": 0.004 },
+      "corrugator": { "x2": 0.0115, "tilt": 0.2, "second": 0.6 },
+      "procerus": { "y": 0.024, "h": 0.0011, "halfX": 0.011, "down": 0.7 }
+    },
+    "age": {
+      "_": "FEAT-347: the static age-wrinkle amount (0..1, FaceAnim.setLife({ ageWrinkles }), uFE.y; WP-FACESHAPE's age sets it) added to the age the wrinkles read (his looks' age past 0.35, the sculpt's own: faceWrinkles.js wrinkleAge); deeper: each line's relief times 1 + deeper × that age.",
+      "deeper": 0.6
+    }
+  },
+  "tears": {
+    "_": "FEAT-347 (WP-FACEEMO): crying's tears on the skin (operator/faceTears.js TearSim, the close rung only; mid and far the painted track by uFL.z as before). Volumes in drops (1: a tear's drop, ~20 µL). well: each eye's lacrimal lake fills at rate × tears a second (FaceAnim L[2]) and spills a drop at release × (1 ± jitter) from one of the rim points at (|x|, y, head-local m: the inner corner first) by weight; its bead shows the welling. drop: runs down the face by gravity along its surface (the head's heightfield) at speed (m/s) × how far the slope's pull × its volume passes pin (below: it sticks, a bead), losing loss volume a metre to its trail (followK of it on a wet trail); a drop within follow (m) of a wet trail runs down it, two running drops that meet run on as one; wander: its sideways weave (0..1); step: the sub-step (m). trail: a node each spacing (m) or a turn past turn (rad); width (m) the wet line's; dry s to dry; shine the wet roughness, dark how much darker wet. drip: below y (head-local m: the mouth's level; above it, the nose's wings, a drop runs on round them) a drop whose surface faces down past hang (the normal's cosine with gravity: under the jaw or the chin) or past a cliff (dz per m along it) hangs hangT s (between) and falls (render/bodyDrips.js), at once past maxVol; size (m) the falling drop's at volume 1. bead: radius (m) at volume 1, height (m) its lens. surface: the heightfield's box (head-local x, y) and cell (m), from his head's skin at rest. nodes, beads: the shader's capacity (uTD).",
+    "nodes": 28,
+    "beads": 6,
+    "well": { "rate": 0.55, "release": 1.0, "jitter": 0.35, "at": [[0.018, 0.011], [0.025, 0.008], [0.033, 0.007]], "weights": [0.6, 0.28, 0.12] },
+    "drop": { "speed": 0.035, "pin": 0.22, "loss": 5.5, "followK": 0.25, "minVol": 0.14, "follow": 0.0035, "wander": 0.3, "step": 0.0015 },
+    "trail": { "spacing": 0.005, "turn": 0.3, "width": 0.0013, "dry": 45, "shine": 0.05, "dark": 0.1 },
+    "drip": { "below": -0.06, "hang": 0.55, "cliff": 2.5, "hangT": [0.4, 1.6], "maxVol": 1.8, "size": 0.0045 },
+    "bead": { "r": 0.0017, "height": 0.0007 },
+    "surface": { "x": [-0.08, 0.08], "y": [-0.13, 0.06], "cell": 0.003 }
+  },
+  "blush": {
+    "_": "FEAT-347 (WP-FACEEMO): blushing (FaceAnim E[0], uFE.x: embarrassment, shame, a compliment): the blood under the skin, the cheeks most, then the ears, the nose and a little the neck and throat (each region's weight), the colour times tint (the haemoglobin's red; on dark skin it shows less, being a multiply). It rises over rise s and fades over fall s (time constants), and comes and goes by wave (a share) every period s while it lasts.",
+    "tint": [1.07, 0.78, 0.76],
+    "amount": 0.55,
+    "cheeks": { "c": [0.042, -0.012], "r": [0.026, 0.022], "w": 1.0 },
+    "ears": 0.7,
+    "nose": 0.35,
+    "neck": { "y0": -0.2, "y1": -0.1, "w": 0.35 },
+    "rise": 2.2,
+    "fall": 7,
+    "wave": 0.12,
+    "period": 9
   }
 }

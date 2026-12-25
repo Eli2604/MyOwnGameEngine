@@ -3,6 +3,7 @@ import { BW, createBodyWeather, tickDue, stepBodyWeather, sampleEnv, activityOf,
 import { applyBodyWeather, windOnFigure } from '../operator/bodyWeatherFig.js';
 import { setCreatureWeather } from './furShade.js';
 import { BodyDrips } from './bodyDrips.js';
+import { drainTears } from '../operator/faceTears.js';
 import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
@@ -88,6 +89,8 @@ export class BodyWeatherFx {
       if (cam) TL.push({ fig: f, st, d: Math.hypot(e.p[0] - cam[0], e.p[1] + 1.2 - cam[1], e.p[2] - cam[2]), env: st.env, act: st.act, splats: e.splats, ground: e.p[1], always: !!e.closeUp });
       if (applyBodyWeather(f, st)) S.applied++;
       windOnFigure(f, st, dt, this.t);
+      // (FEAT-347: the tears that fell off his chin or jaw, operator/faceTears.js)
+      if (f.tearOut?.length) drainTears(f, this.drips, this.parent, e.p[1]);
       if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
         S.near++;
         this.dripsOff(f, st, e.p, dt);
