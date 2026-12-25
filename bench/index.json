@@ -288,6 +288,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-25-eyes2",
+   "label": "eyes2",
+   "date": "2026-12-25",
+   "commit": "25b88d50",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 4,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-25-faceshape",
    "label": "faceshape",
    "date": "2026-12-25",

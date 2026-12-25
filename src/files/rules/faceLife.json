@@ -67,6 +67,7 @@
     "hoot": { "pose": { "jaw": 0.35, "wide": -1, "lipUp": 0.1, "browIn": 0.5, "browOut": 0.4, "lid": -0.1, "funnel": 0.9 }, "shapes": {} },
     "alert": { "pose": { "browIn": 0.6, "browOut": 0.5, "lid": -0.25 }, "shapes": {} },
     "content": { "pose": { "jaw": 0.02, "corner": 0.1, "browIn": 0.1, "lid": 0.22, "squint": 0.2 }, "shapes": {} },
+    "tired": { "pose": { "jaw": 0.04, "corner": -0.15, "browIn": 0.2, "browOut": -0.25, "lid": 0.38, "squint": 0.05 }, "life": { "flare": 0, "flush": -0.15 }, "shapes": {} },
     "sad": { "pose": { "jaw": 0.02, "wide": -0.05, "corner": -0.6, "browIn": 0.7, "browOut": -0.3, "lid": 0.25, "squint": 0.1, "lookY": -0.12 }, "life": { "flare": 0.05, "flush": 0.1, "tears": 0.3, "red": 0.25 }, "shapes": { "mouthShrugLower": 0.35, "mouthLowerDown": 0.05, "browDown": 0.15 } },
     "crying": { "pose": { "jaw": 0.12, "wide": 0.25, "lipUp": 0.35, "corner": -0.85, "browIn": 0.95, "browOut": -0.35, "lid": 0.4, "squint": 0.45, "lookY": -0.1 }, "life": { "flare": 0.35, "flush": 0.35, "tears": 1, "red": 0.8, "blush": 0.25 }, "shapes": { "mouthShrugLower": 0.5, "mouthLowerDown": 0.2, "browDown": 0.3, "cheekRaiser": 0.25, "mouthStretch": 0.2 } },
     "embarrassed": { "pose": { "jaw": 0.0, "wide": 0.25, "corner": 0.3, "browIn": 0.3, "browOut": 0.0, "lid": 0.3, "squint": 0.2, "press": 0.35, "lookY": -0.28 }, "life": { "flare": 0.0, "flush": 0.0, "blush": 1 }, "shapes": { "mouthPress": 0.25, "mouthDimple": 0.2 } },

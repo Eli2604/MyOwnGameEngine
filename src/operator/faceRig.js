@@ -555,7 +555,8 @@ vec3 fP=position;vec3 fH=vec3(0.);bool fHead=aG.x>2.5&&aG.x<3.5,fIct=aG.x>3.1&&a
 if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,HY),dot(fq,HZ));fH=h;
  vec3 fn=vec3(dot(objectNormal,HX),dot(objectNormal,HY),dot(objectNormal,HZ));float fsx=h.x<0.?-1.:1.;
  const vec3 FE=vec3(${f(FC.E[0])},${f(FC.E[1])},${f(FC.E[2])});const vec3 FJ=vec3(${f(FC.J[0])},${f(FC.J[1])},${f(FC.J[2])});
- if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;float cp=cos(uFG.y),sp=sin(uFG.y),cy=cos(uFG.x),sy=sin(uFG.x);
+ // (FEAT-348: each eye its own aim over the gaze, uEyA his left xy, his right zw: the vergence, a lazy eye; operator/eyeShade.js)
+ if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;vec2 eg=uFG.xy+(fsx>0.?uEyA.xy:uEyA.zw);float cp=cos(eg.y),sp=sin(eg.y),cy=cos(eg.x),sy=sin(eg.x);
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
  else if(fid==${FID.lid}){float yv=aUV.y;int pk=yv<3.5?0:yv<7.5?1:yv<11.5?2:yv<13.5?3:4;float u=aUV.x;bool ly=u>2.;if(ly)u-=4.;

@@ -9,8 +9,11 @@
  *    skinned as it, the colour of fit.json's (the face's teeth shade not painted on them yet).
  *
  *   loadMhEyesTeeth()                       → Promise of the fitted sets (the eyes' texture loaded); null when not found
- *   eyeVertices(S, centre, axes, gaze, out) → the eyes' places (pure: the tests use it)
+ *   eyeVertices(S, centre, axes, gaze, out, aim) → the eyes' places (pure: the tests use it); aim each eye's own over the gaze
  *   new MhEyesTeethOnFigure(fig, M, { eyes, teeth })  .update() each frame after the figure's, .dispose()
+ *
+ * (FEAT-348) each eye its own aim over the gaze (the figure's EyeLife: the vergence, a lazy eye; operator/eyeLife.js), the
+ * pupil by the light and tiredness on the texture (operator/eyeShade.js EYE_MH: uEyP the figure's material's).
  */
 import * as THREE from 'three';
 import { headToFigure, ictHeadReady } from './ictHead.js';
@@ -38,12 +41,16 @@ export function loadMhEyesTeeth({ fetch: F = globalThis.fetch, base = MH_URL } =
 
 /**
  * The eyes' places: S the eyes' set (side, local), centre [his left eye's xyz, his right's] (the space drawn in), axes per
- * side { x, y, z } (the head's frame there in that space), gaze [x (rad, + to his left), y (rad, + up)]. → out (flat xyz).
+ * side { x, y, z } (the head's frame there in that space), gaze [x (rad, + to his left), y (rad, + up)], aim (null, or [his
+ * left's x, y, his right's x, y] added to the gaze: uEyA's). → out (flat xyz).
  */
-export function eyeVertices(S, centre, axes, gaze = [0, 0], out = new Float32Array(S.n * 3)) {
-  const cp = Math.cos(gaze[1]), sp = Math.sin(gaze[1]), cy = Math.cos(gaze[0]), sy = Math.sin(gaze[0]);
+export function eyeVertices(S, centre, axes, gaze = [0, 0], out = new Float32Array(S.n * 3), aim = null) {
+  const T = [0, 1].map((s) => {
+    const gx = gaze[0] + (aim?.[s * 2] ?? 0), gy = gaze[1] + (aim?.[s * 2 + 1] ?? 0);
+    return [Math.cos(gy), Math.sin(gy), Math.cos(gx), Math.sin(gx)];
+  });
   for (let i = 0; i < S.n; i++) {
-    const s = S.side[i], C = centre[s], A = axes[s];
+    const s = S.side[i], C = centre[s], A = axes[s], [cp, sp, cy, sy] = T[s];
     const x = S.local[i * 3], y = S.local[i * 3 + 1], z = S.local[i * 3 + 2];
     // (faceRig.js's eyeball: pitched by the gaze's y, then turned by its x)
     const y1 = y * cp + z * sp, z1 = -y * sp + z * cp, x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;
@@ -96,7 +103,14 @@ export class MhEyesTeethOnFigure {
         const mat = matUnique('organic', { ...(S.map ? { map: S.map } : {}), color: m.tint ?? '#ffffff', rough: m.roughness ?? 0.4, metal: 0, vary: 0, settle: 0 });
         // (FEAT-341, AAA A6: the eye's shading on its own material: the cornea shell left out, the iris refracted, the
         // cornea's highlight, the limbal ring by angle; operator/skinA6.js mhEyeShader, by the tier's eyeShade)
-        if (k === 'eyes' && S.map) patchShader(mat, 'mhEye:a6', mhEyeShader);
+        if (k === 'eyes' && S.map) {
+          // (FEAT-348: the pupil by the light and tiredness: his own material's uEyP, operator/eyeShade.js EYE_MH)
+          const uEyP = fig.mat?.userData?.uEyP;
+          patchShader(mat, 'mhEye:a6', (sh) => {
+            mhEyeShader(sh);
+            if (uEyP) sh.uniforms.uEyP = uEyP;
+          });
+        }
         const mesh = new THREE.SkinnedMesh(g, mat);
         mesh.name = 'mh-' + k;
         mesh.frustumCulled = false;
@@ -118,8 +132,9 @@ export class MhEyesTeethOnFigure {
         o.mesh.bind(head.skeleton, head.bindMatrix);
       }
       const src = head.geometry, P = src.getAttribute('position'), S = o.S;
-      const G = f.face?.G ?? [0, 0], gaze = o.key === 'eyes' ? [G[0], G[1]] : null;
-      if (o.geo === src && o.ver === P.version && (!gaze || (o.gaze && o.gaze[0] === gaze[0] && o.gaze[1] === gaze[1]))) continue;
+      // (FEAT-348: each eye its own aim over the gaze, operator/eyeAim.js)
+      const G = f.face?.G ?? [0, 0], aim = f.eyeLife?.aim ?? [0, 0, 0, 0], gaze = o.key === 'eyes' ? [G[0], G[1], ...aim] : null;
+      if (o.geo === src && o.ver === P.version && (!gaze || (o.gaze && gaze.every((v, j) => o.gaze[j] === v)))) continue;
       const parts = o.key === 'eyes' ? [partOf(D, 'eyeL'), partOf(D, 'eyeR')] : null;
       if (o.geo !== src) {
         // (skinned as the head vertex each hangs on: the eyes as their eyeball's first vertex)
@@ -134,7 +149,7 @@ export class MhEyesTeethOnFigure {
       const p = o.mesh.geometry.getAttribute('position'), a = p.array;
       if (parts) {
         o.R ??= parts.map((q) => frameAt(midOf(D.pos, q)));
-        eyeVertices(S, parts.map((q) => midOf(P.array, q)), o.R, gaze, a);
+        eyeVertices(S, parts.map((q) => midOf(P.array, q)), o.R, gaze, a, aim);
       } else {
         o.R ??= bindOffsets(D, S);
         for (let i = 0; i < S.n; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = P.array[S.anchor[i] * 3 + k] + o.R[i * 3 + k];
