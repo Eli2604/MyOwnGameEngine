@@ -1886,6 +1886,9 @@ export const CHECKS = {
     { wp: 'WP-COAST', title: 'The swash far off', link: '/?bench=shore&tier=medium',
       steps: ['The bench\'s shore shot at tier=medium, then high and low.', 'Look along the beach to the far end: the swash\'s sheet running up the sand and back, its edge ragged and lobed, the foam band at its front a thin line that does not break into dashes or triangles far off.', 'The same on the dunes shot\'s beach (?bench=dunes).'],
       answer: 'Does the swash\'s edge stay smooth and ragged far off, with no blocky triangles?', state: 'waiting' },
+    { wp: 'WP-HULL', title: 'The frigate\'s bottom in a trough: one smooth hull, no steps', link: '/?scenario=seaBattle&quality=high',
+      steps: ['Watch a frigate from close off her side, low over the water, while the sea runs (the battle\'s sea).', 'When a trough bares her bottom: the copper from the keel up to the black and the main wale is one smooth curved surface; its lower edge along the water is a smooth line, with no saw-tooth or steps at the planks\' edges or ends.', 'The planking still shows as thin lines along her (in the light, as seams), not as ledges.', 'Over the wale her planks, ports and wales as before; a shot or a ram through her side at the waterline still opens a hole there.', 'The same with &gpu=webgpu; and at /?scenario=frigateQuay&quality=high where she lies in her berth.'],
+      answer: 'Is her lower hull smooth in a trough, with the seams only as lines in the light?', state: 'waiting' },
   ],
   'AAA-16': [
     { wp: 'WP-AAALOOK1', title: 'Far snow under a high sun', link: '/?bench=snow-far&tier=high',
