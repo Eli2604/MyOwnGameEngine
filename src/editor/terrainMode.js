@@ -827,7 +827,8 @@ export class TerrainMode {
     this.refresh();
   }
   /**
-   * A kept water path laid again (its channel dug and its banks shaped to its fields now, FEAT-235 W1):
+   * A kept water path laid again (its channel dug and its banks shaped to its fields now, FEAT-235 W1; the old channel
+   * filled first where the new one does not run, W4):
    * next its new fields (normalizeRiver), k its place in the list. One undo step.
    */
   relayRiver(k, next) {
@@ -836,8 +837,10 @@ export class TerrainMode {
     const ed = this.ed;
     const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
     const D = layerFor(T.p);
+    // (its old channel filled where the new one does not run: FEAT-235 W4)
+    const was = D.rivers[k];
     D.rivers[k] = next;
-    applyStroke(D, { ...next, tool: 'river', base: T.p.base ?? 1 }, ground);
+    applyStroke(D, { ...next, tool: 'river', base: T.p.base ?? 1, ...(was ? { was } : {}) }, ground);
     ed.snapshot();
     const old = { ...T.ob.params };
     T.ob.params.layer = encodeLayer(D);
@@ -1044,7 +1047,7 @@ export class TerrainMode {
         if (!moved || !to) return void this.refresh();
         const points = r.points.map((P, n) => (n === h.n ? to : P.slice()));
         this.relayRiver(k, normalizeRiver({ ...r, points }, k));
-        this.hint(`Waypoint ${h.n + 1} moved: the path laid again along it (the old channel stays dug: smooth or fill it with the brushes).`);
+        this.hint(`Waypoint ${h.n + 1} moved: the path laid again along it, its old channel filled.`);
       },
     };
     this.refresh();

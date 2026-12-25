@@ -66,6 +66,13 @@ pass (sim/openWater.js) leaves a shallow race's water alone, and the air's view 
 brought up to date with the air (5 times a second), not every step. Details and formulas:
 [a path's reaches](water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 
+The assistant (FEAT-235 W4, editor/assistantWater.js) lays a path (`layWaterPath`), puts the structures on it
+(`putOnPath`) and works them (`operateWater`): in Play a gate's `release` or `shutNow` and a lock keeper's
+`cycle` are set on the running world, and the reaches answer at the next river tick
+([terrain tools › from the assistant](../editor/terrain-tools.md#water-paths-from-the-assistant)). A path laid
+again (a waypoint moved, the same name from the assistant) has its old channel filled first, so the old bed holds
+no water.
+
 ### One current for everything
 
 `flowAt(world, x, z)` (sim/stirrers.js) returns `{ v: [vx, vz], surface, depth }`. The current is

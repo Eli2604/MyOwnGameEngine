@@ -28,6 +28,7 @@ import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
 import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { transportMethods, transportPlans } from './assistantTransport.js';
+import { waterMethods, waterPlans } from './assistantWater.js';
 import { groundMethods } from './assistantGround.js';
 import { cityTrafficMethods, cityTrafficPlans } from './assistantCityTraffic.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
@@ -1235,6 +1236,9 @@ Object.assign(AssistantApi.prototype.plans, logicPlans);
 // the transport tools (FEAT-238 RT4: editor/assistantTransport.js): routes with stations, lines, departures
 Object.assign(AssistantApi.prototype, transportMethods);
 Object.assign(AssistantApi.prototype.plans, transportPlans);
+// the water path tools (FEAT-235 W4: editor/assistantWater.js): lay a path, a structure on it, work a gate or lock
+Object.assign(AssistantApi.prototype, waterMethods);
+Object.assign(AssistantApi.prototype.plans, waterPlans);
 // the Rig's View › Ground (FEAT-258: editor/assistantGround.js): done when called
 Object.assign(AssistantApi.prototype, groundMethods);
 // (a road's traffic density, the city's flow distance and buses' hours, FEAT-247: editor/assistantCityTraffic.js)
