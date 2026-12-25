@@ -24,6 +24,10 @@
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1   (FEAT-379) her or his body (proportions, fat
+              and muscle as the sex carries them: sim/bodyDesign.js sexBody), its fatness and muscle; gym: bare-chested in
+              shorts (a woman in a vest), so the build and the bones and veins through the skin show (render/skinRelief.js);
+              effort, heat: his veins filled (faceLab.body({ body, fatness, muscle, dress, effort, heat }) live)
     &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
               before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
               (faceLab.hands(name) live)
@@ -71,6 +75,9 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
+import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
+import { reliefOn } from './src/operator/sculptLayers.js';
+import { dressedAs } from './src/ai/archetypes.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -80,6 +87,16 @@ function handsOn(f, name) {
   f.handPose = name && name !== 'rest' && name !== 'guard' ? { L: name, R: name } : null;
 }
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
+/** (FEAT-379) a figure's body: &body (female, male), &fatness, &muscle over it, &dress=gym, &effort, &heat; o: the same live (faceLab.body). */
+function bodyOn(f, seed, o = {}) {
+  const q = (k) => (k in o ? o[k] : qs.has(k) ? qs.get(k) : null);
+  let B = q('body') ? sexBody(q('body'), { keep: f.body }) : f.body ?? null;
+  if (q('fatness') != null) B = setFatness(B ?? sexBody('male'), +q('fatness'));
+  if (q('muscle') != null) B = setMuscle(B ?? sexBody('male'), +q('muscle'));
+  if (B !== (f.body ?? null)) f.setBody(B);
+  if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
+  if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
+}
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
 const head = new THREE.Vector3(0, 1.6, 0);
@@ -150,6 +167,7 @@ for (let i = 0; i < n; i++) {
   // rest (empty-handed: the hands down at his sides, relaxed), or a hand pose held in the guard: fist, relaxed, open, point,
   // pinch, crimp, grip; lab.hands(name) live)
   handsOn(fig, qs.get('hands'));
+  if (who !== 'soldier') bodyOn(fig, 7 + i * 13);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
@@ -157,6 +175,8 @@ for (let i = 0; i < n; i++) {
 }
 const fig = (lab.fig = lab.figs[0]);
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
+/** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
+lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));

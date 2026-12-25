@@ -11,7 +11,8 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
+import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush } from './tslFace.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
@@ -430,7 +431,16 @@ export function figureSurface(m = null) {
     return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
   }
   if (FU) col = neckBlush(FU, { color: col, tone: liteSkin, skin: skinK });
-  return { ...skinPores({ color: flash(col), rough: materialRoughness }, skinK), skin: skinK };
+  // (FEAT-379: the bones and veins through his bare skin, operator/skinShader.js skinDetail's bodyRelief: render/skinRelief.js)
+  let rh = null;
+  if (FU?.uSkR) {
+    const rk = U('uSkR');
+    const on = skinK.mul(step(1e-4, rk.x.add(rk.y).add(rk.z).add(rk.w)));
+    const R = skinReliefNode(RELIEF_FEATURES, varying(attribute('position', 'vec3')), vG.x, rk);
+    rh = R.h.mul(on);
+    col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+  }
+  return { ...skinPores({ color: flash(col), rough: materialRoughness, ...(rh ? { h: rh } : {}) }, skinK), skin: skinK };
 }
 
 /** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */

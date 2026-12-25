@@ -5,7 +5,8 @@
  * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup).
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
- *   personOf(seed, rules)        → { variant, sex, body ({ preset: 'woman' } or null), looks, life: { freckles } }
+ *   personOf(seed, rules)        → { variant, sex, body (FEAT-379: the female or the male body, sim/bodyDesign.js sexBody, its
+ *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges), looks, life: { freckles } }
  *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (looks.person
  *                                true: his own choices win, each one fixed where he sets it)
  */
@@ -13,6 +14,8 @@ import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
+import { sexBody } from './bodyDesign.js';
+import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 export const PERSON_RULES = RULES;
 
@@ -117,7 +120,10 @@ export function personOf(seed, rules = RULES, o = {}) {
   if (life.freckles) looks.freckles = life.freckles;
   // (FEAT-350: make-up and marks by sex and age, the freckles' density and size where he has them; a stream of its own)
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
-  return { variant, sex, body: woman ? { preset: 'woman' } : null, looks, life };
+  // (FEAT-379: her or his body, the fatness and muscle drawn in a stream of their own: the rest as before)
+  const RB = rng(variant * 2654435761 + 65537), PB = SCULPT.person;
+  const body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
+  return { variant, sex, body, looks, life };
 }
 
 /**

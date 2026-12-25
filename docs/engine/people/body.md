@@ -269,6 +269,76 @@ the ragdoll.
 
 History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
+## Bodies sculpted (FEAT-379)
+
+Stage 1 of the user's body sculpting (2026-12-25, WP-BODYSCULPT): a female and a male body, fat and muscle as two
+settings shaping the build, and the bones and veins showing through the skin as they let them. Numbers:
+src/files/rules/bodySculpt.json (the bodies, fatness, muscle) and src/files/rules/skinRelief.json (the relief).
+- **The female and the male body** (sim/bodyDesign.js `SEX_BODIES`, `sexBody(sex, { fatness, muscle, keep })`): her
+  skeleton the woman's preset with narrower shoulders (×0.87) and torso, wider hips (×1.1), a slighter neck and arms
+  (1.69 m from her bones); his the average man's with broader shoulders (×1.04), torso and neck, narrower hips (1.80 m).
+  Each at its own fatness and muscle, her muscle slighter at the neck, shoulders and back by group. His brush sculpt,
+  posture and asymmetry are kept. `sexOf(B)` is 'female' for a woman's skeleton.
+- **Fatness** (`setFatness(B, f)`, `fatnessOf`; 0 lean, 0.5 the sex's average, 1 fat): his body fat and each region's
+  share, linear between three points, going where his sex puts it. On a man the belly and the love handles (the
+  flanks) come first; on a woman the hips, seat, thighs and breasts (the chest region up to 3×).
+- **Muscle** (`setMuscle(B, m)`, `muscleOf`; 0 wasted, 0.5 the average, 1 a bodybuilder): every muscle's volume and
+  definition, with his sex's offsets by group. Deltoids, pecs, lats, abs, biceps and triceps, forearms, glutes, quads,
+  hamstrings and calves grow where [the surface](#the-surface) has their forms.
+- **Applied after the baked base**: the build is the layers' bake over the figure's sculpted parts (operator/
+  sculptLayers.js; [the flesh on the figure](#the-flesh-on-the-figure)), so operator/sculpt.js and the baked parts are
+  unchanged. His clothes are draped over the body as it is ([the bare body and the clothes over it](#the-bare-body-and-the-clothes-over-it)).
+- **A person's looks** (sim/personLooks.js `personOf`): every person by seed has her or his body, with the fatness and
+  muscle drawn in the rules' `person` ranges (a stream of its own, so the face and the rest stay as they were).
+
+### The bones and veins through the skin
+
+render/skinRelief.js is one module for the body and the hands (WP-HANDSCULPT, FEAT-378, reuses it with lines of its
+own). The relief is detail on the skin: a height for the bump and a tint for the veins, drawn over the build's shape.
+- **How much shows** (`reliefAmounts(L, { effort, heat })` → bones, ribs, hips, veins, each 0..1). Each group shows
+  between a fat at which it starts and one at which it shows fully, and never more with more fat. Muscle volume covers
+  the ribs, a wasted man's bones show, definition and muscle raise the veins. Age thins the skin, and effort and heat
+  fill the veins (cut by the fat too).
+- **Where** (`RELIEF_FEATURES`, the rules' `features`): lines in the bind pose, mirrored to both sides:
+  - bones: the clavicles with the hollow above them, the jugular notch, the sternum, the acromion, C7, the shoulder
+    blade's spine and inner edge;
+  - ribs: the lower ribs (6–10) on the flanks, the costal margin, the spine;
+  - hips: the hip bone's point (ASIS), the iliac crest, the groin's line;
+  - veins: the lower belly's, the flank's, the cephalic by the chest, the great saphenous up the inner leg.
+
+  Each line is a ridge or a hollow of a half-width round its segment, measured across the way the skin faces there
+  (its axis), on its region of the body and only on that side. The arms' and neck's veins stay skinShader.js's own;
+  their strength is now the larger of their old value and the relief's (unless his layers set it).
+- **Drawn on both paths** from the same list. On WebGL `reliefGLSL` builds `bodyRelief` in the operator's program
+  (skinShader.js `skinDetail`, uniform `uSkR`). On WebGPU render/tslLook.js `skinReliefNode` builds the same in TSL,
+  and render/tslMaterials.js `figureSurface` passes the height to skinPores' relief (the normal bent from
+  `surfaceNormalView()`). `reliefAt` is the same in JS.
+- **Set on the figure** by `fleshFigure` from his body, only when his body has layers (the average man shows none, as
+  before). `reliefOn(fig, { effort, heat })` (operator/sculptLayers.js) sets the effort and heat on him.
+
+**Use:**
+- The Rig's Body section (rig/bodyDesignPanel.js): ♀ Female, ♂ Male, Fatness and Muscle above the build and body fat.
+  The same block is in the sculpt mode's Body tab.
+- faces.html: `&body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1`, or `faceLab.body({ … })`
+  live. With `gym` he is bare-chested in shorts (a woman wears a vest), so the build and the relief show.
+
+**Tests:** test/bodySculpt.test.js:
+- the two bodies' proportions, fat and muscle, a woman's voice, the settings read back, people by seed;
+- fatness and muscle on the bare body baked: belly, love handles, hips, seat, chest, arms, thighs, calves and neck
+  grow monotonically, her bust;
+- the relief never more with fat, muscle, age, effort and heat;
+- every line within its width of the near bare body's skin;
+- the shader's declarations, the uniform on the figure.
+
+The WGSL is built by test/webgpuSkin.test.js.
+
+**Left (stage 2):**
+- body hair by region (arms, chest, armpits, legs, back: density, length, colour);
+- the skin wet from sweat (effort, heat) or rain and a shower, drops running down and dripping off;
+- the effort and heat taken from his work and the weather in the game (now set by `reliefOn`);
+- the arms' veins on WebGPU (the relief's lines are; the arms' own GLSL veins are not yet ported);
+- the browser checks.
+
 ## Fat and muscle that jiggle
 
 What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, sim/softBodies.js `jiggle`).
