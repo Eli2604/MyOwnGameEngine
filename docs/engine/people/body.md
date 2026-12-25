@@ -341,13 +341,33 @@ thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in
 
 - `digits`: `{ id: { parent (a bone), joints: [{ name, at, axis, min, max }], thumb?, toe?, lod } }`. The human's: five
   fingers a hand (three joints each, the thumb's base its own joint: 30) and a toe joint a foot at the ball (2).
+- **How a finger bends** (WP-HANDS3, FEAT-284; the user, 2026-12-25: "the fingers are messed up (unreal way of how they
+  are bended)"): each joint turns on its **own hinge** (a digit's `axes`, rigDetail.js `digitHinges`, written by
+  scripts/rigDigits.mjs): the digit's axis laid square to that joint's bone, along the knuckles' line; a joint bent more
+  than 0.5 rad as sculpted (the thumb's last) on its own bones' hinge. One axis for the whole digit turned the right
+  index (sculpted along the trigger 28° out of the hand's plane) round a cone: relaxed it twisted 39° between its joints
+  and a fist spread the fingertips 11 cm across against the knuckles' 7.5. Its trigger path is now straight past the
+  trigger (its corner bent the last joint 11° sideways), and it has a knuckle's side swing (`axis2`, as a thumb's
+  opposition, set by a pose's `oppose.indexR`: 0.483 rad brings it in line with the others in every pose; the rifle's
+  grip as sculpted). A man's **ranges** a joint (the digit's `min` / `max`): a finger's knuckle (MCP) 0–90°, its
+  middle joint (PIP) 0–100°, its last (DIP) 0–80°, none past straight; the thumb's base −20–45°, its knuckle 0–60°, its
+  last 0–80°. The last joint **follows** the middle one (`couple` 0.67, poseCurl) but in a grip (wrapped on what it
+  holds) or a pose with `uncouple` (the crimp: its last joints straight). The fingers **converge**: each knuckle's hinge
+  turned in the palm's plane by `converge` (index 0.03, middle 0.07, ring 0.12, little 0.17 rad) toward the thumb's
+  root, so a fist's fingertips close in a row toward the wrist's thumb side (6.6 → 5.9 cm across on the left). The right
+  fist's index curls a little less (1.2 / 1.2 rad) and its thumb lies beside it (the sculpted thumb sits where the
+  index, brought in line, closes). test/fingerHinges.test.js walks every pose, the grips by radius, the rifle's grip and
+  grips solved on a handle: each hinge square to its bone and along the knuckles' line, every joint within its range,
+  the last joint coupled, no twist between a finger's joints, no finger into its neighbour, the tips in order.
 - `chains`: `{ handR: { digits: [...], lod: 'close', whole: 'near' } }`: a chain's `whole` is the rung down to which its
   pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
 - `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
   limit), an `oppose` per thumb (rad about the thumb's `axis2`, its root's second axis: the metacarpal swung across
   the palm, `poseOppose`; FEAT-284: with one hinge the thumb could only fold in its own plane, through the index or the
   middle finger in a fist and missing the index tip by 4.7 cm in a pinch; the fist now lays it over the fingers' middle
-  joints, the pinch brings its tip to the index's, per side `thumbR` / `thumbL` where the hands' binds differ) or
+  joints, the pinch brings its tip to the index's, per side `thumbR` / `thumbL` where the hands' binds differ; the Rig
+  workbench's skeleton section has a **Hand poses** row per pose, a number per opposing thumb: rig/rigDetail.js
+  `setPoseOppose(rig, pose, key, rad)`, clamped to `OPPOSE_RANGE`, 0 removing it) or
   `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
   meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`. The hand at rest is `relaxed`: the
   fingers curled a little more from the index to the little finger, the thumb by the index (FEAT-254).
@@ -384,19 +404,40 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
   of the thumb, the heel under the little finger, the knuckles' heads, the wrist) blended into one; each digit tapered
   capsules on its own bones (`DIGIT_R`: 1.9 cm across at a finger's root, 1.3 at its tip) blended into the palm only
   (the min of palm-with-each-digit: two digits never melt into each other however close they lie), a nail on each last
-  phalanx (the skin raised 0.8 mm over its footprint, a groove round it). Sculpted in two boxes, one round each hand
+  phalanx. **A finger's shape** (WP-HANDS3, FEAT-284; sculpt.js `FS`, `sdFinger`): no tube: wider across than deep
+  (`acr`, the depth `back` of it), its back round with a knuckle's bump at each joint's root (`knuck`, `knuckW`) and
+  two creases across it (`crease`), its palm side flattened (a superellipse, `flat`) with a pad under each phalanx
+  (`padd`) and the tip's pulp (`padF`); the nail bed set into the tip (the skin grooved round it, `nailGroove`, the
+  nail raised `nailUp` over it, not a cap on it); a web between neighbouring fingers from their knuckles (`web` of the
+  first phalanx, `webR`), the palm `palmT` thick. Sculpted in two boxes, one round each hand
   (`polygonizeBoxes`), at `LOD[lod].handsBare` (full 1.6, game 2.4, far 3.6, low 9 mm: ~47 k triangles at game, the
   gloves 35 k). Its geometry says `userData.digitsRigid`: past the knuckle a vertex is wholly its segment's bone
   (behind a joint's pivot the bone before's; the thumb's first knuckle blended, the ball of the thumb round it no sphere
   on its pivot), the knuckles' blend kept and smoothed, the rigid vertices kept from the smoothing, the webs stretched
   rather than folded. Its occlusion (baked curled round the grip it was sculpted in) lightened (`BARE_HAND_AO`).
-  The hand bone's pivot is the sculpt's wrist, 4.9 cm from the knuckles (a man's ~8): the palm is short; moving it
-  moves the arms' IK, the sleeves and the rifle's hold (left for its own package).
+  **The wrist** (WP-HANDS3): the hand bone's pivot is the sculpt's wrist, ~8 cm from the middle finger's knuckle (`P.wff`;
+  it was 4.9: the palm short), the palm, the glove's palm and the heel of the hand reaching back to it. The elbows stay
+  solved for the old wrist (`P.WRc`, `P.WLc`) and the forearms' flesh and sleeves end where they did, so the drapes,
+  the cuffs and the welded seams are unchanged; the forearm 24–26 cm. The thumb's base joint stays where it was
+  (scripts/rigDigits.mjs measures the digits from `Hd.Wc`). Everything held in the hand bone's frame moved with the
+  pivot: the rig's attach points and knuckle contacts (human.rig.json), carry.js's hand sockets, the bow's wrist
+  (rig.js `BOW_WRIST`), the first-person cuffs (player/view/viewModel.js). The soldier's gloved fingers are still
+  sculpted blended round the grip (left).
+- **The skin close up** (WP-HANDS3; src/files/rules/skin.json `spotFade`, makeup.json `freckles.spot` / `edge`): the
+  skin's thresholded patterns (the criss-cross of lines and the pores in garment.js `skinSurf`, the goosebumps in
+  skinShader.js, the freckles in faceMakeup.js) were faded to their mean by their cells' size, but a spot or line is
+  several times finer than its cell: at 0.6–1.4 m each pixel caught a spot or missed it, a red speckle on the forearm
+  (the relief lights the green and blue, not the red). Each now fades by its spots' size (`spotFade`: lines ×3, pores
+  ×2.5, goosebumps ×2; freckles ×2.2) and a freckle's edge widens to `edge` pixels (test/handsAAA.test.js: each
+  pattern's speckle, its shimmer past what a pixel's own average shimmers, under 0.003 at 0.6, 1 and 1.4 m on 1080 and
+  2160 lines).
 - **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
   vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
   out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
   they stayed on the hand bone and stretched back to the grip, "a crippled man" on faces.html at dist 1); a finger's
-  skin begins `before` of its first segment behind its knuckle. The triangles joining two digits (the gloved sculpt
+  skin begins `before` of its first segment behind its knuckle. At a joint the skin is split by the plane halving the
+  joint's bend, blended over `band` × the finger's radius × its bend (WP-HANDS3): split at the pivot the back of each
+  joint folded inside out as the finger straightened, and the thumb's nail lay half on the bone before: the black nail. The triangles joining two digits (the gloved sculpt
   blends the thumb's tip into the finger it rests on, and the fingers side by side) are folded (`apartDigits`, a vertex
   a digit's own past `apart` of its bones), the weights smoothed `smooth` passes over the mesh. The right index's
   joints are placed along its straight trigger finger at the other fingers' proportions (scripts/rigDigits.mjs: 3.7 /
