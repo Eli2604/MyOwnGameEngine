@@ -1438,6 +1438,9 @@ export const CHECKS = {
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
   ],
   'FEAT-346': [
+    { wp: 'WP-AAALOOK1', title: 'Feet on the ground, re-aimed at the team', link: '/?bench=teaser-feet&tier=high',
+      steps: ['The bench\'s teaser-feet shot at tier=high: low over the grass at the east end of the team\'s line (by the track, south of the house), looking along it.', 'Every member\'s feet and the dog\'s in the frame on the track\'s soil, the nearest about 2 m off; not the empty basement wall and the mud it showed before.'],
+      answer: 'Does teaser-feet now frame the team\'s feet on the ground?', state: 'waiting' },
     { wp: 'WP-SHADOWS', title: 'Feet on the ground, close up', link: '/?bench=teaser-feet&tier=high',
       steps: ['The bench\'s new teaser-feet shot (the team\'s feet in the evening sun) at tier=high, then ultra and medium (change tier= in the link).', 'High and ultra: the shadows at the soles soft-edged and fine (no blocky steps), a dark line where each sole meets the ground (the contact shadow), the legs\' shadows sharp near the feet and softer farther out (PCSS).', 'Medium: as before (one map, PCF): coarser, no contact line.'],
       answer: 'Do the feet sit on the ground (no floating, no blocky edges), with no dark halo or doubled shadow round them?', state: 'waiting' },
@@ -1635,5 +1638,25 @@ export const CHECKS = {
     { wp: 'WP-EYES2', title: 'Tired eyes, the inner corner, the cornea mirroring the scene', link: '/?bench=rig-face&tier=ultra',
       steps: ['On the bench\'s close face (ultra): the inner corner between the eye and the nose is pinkish and wet, a little glossy, the lid margins wet; the cornea shows a sharp highlight of the key light.', 'In the Rig set his face state to "tired": over a few seconds the whites redden toward their edges, veins show on them, the lid rims redden; the lids hang a little.', 'In the world on High or Ultra, walk close to a person (a face filling a third of the screen) in a street: his eyes mirror the street and the sky behind you, not a studio; on Medium the sky only.'],
       answer: 'Do the tired eyes, the inner corner and the cornea\'s reflection of the scene look right?', state: 'waiting' },
+  ],
+  'AAA-6': [
+    { wp: 'WP-AAALOOK1', title: 'The pond at dusk', link: '/?bench=teaser-pond&tier=high',
+      steps: ['The bench\'s new teaser-pond shot (the pond from its east bank, into the low sun) at tier=high, then ultra, medium and low (change tier= in the link).', 'The water mirrors the evening sky\'s glow, the far bank, the house and the trees at this glancing look; nearer, the bed shows through, darker where it is deep; small ripples, no flow.', 'Then /?bench=teaser-land&tier=high: the pond from above, the bed and the sky\'s colour, not a flat grey disc.'],
+      answer: 'Does the pond read as water at dusk (the sky and the banks mirrored, the bed through the shallows), not a flat grey disc?', state: 'waiting' },
+  ],
+  'AAA-7': [
+    { wp: 'WP-AAALOOK1', title: 'The terrain\'s edge', link: '/?bench=teaser-land&tier=high',
+      steps: ['The bench\'s teaser-land shot at tier=high, then low and lowest.', 'Along the box\'s south and east edges (the near and right side of the picture) the land carries on into the far land at the same height: no cliff down to a base plane, no step, no gap.'],
+      answer: 'Does the land carry on past the edge with no cliff or step?', state: 'waiting' },
+  ],
+  'AAA-13': [
+    { wp: 'WP-AAALOOK1', title: 'The dunes\' dotted lines', link: '/?bench=dunes&tier=high',
+      steps: ['The bench\'s new dunes shot (the scene\'s opening view) at tier=high, then medium and low.', 'Look across the dry sand and the dunes for two straight dotted dark lines (seen on 2026-12-10).'],
+      answer: 'Are the two dotted dark lines still there? If so, at which tiers?', state: 'waiting' },
+  ],
+  'AAA-16': [
+    { wp: 'WP-AAALOOK1', title: 'Far snow under a high sun', link: '/?bench=snow-far&tier=high',
+      steps: ['The bench\'s new snow-far shot (skyValley\'s opening view at 13:00, clear) at tier=high, then medium and low.', 'The far snow: shaded by its relief (not a flat clipped white); its border with the grass: in column steps, or smooth?'],
+      answer: 'Is the far snow still a flat bright white, and its border with the grass in steps?', state: 'waiting' },
   ],
 };

@@ -16,7 +16,9 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `teaser-yard` | the movie's Cam 1, the yard (32 mm) | 33, 2.2, 47 → 26.5, 1.8, 37; 41.1° | 17:12 |
 | `teaser-door` | the movie's Cam 2, the door (45 mm) | 29.6, 1.6, 38.2 → 26.8, 1.9, 33.4; 29.9° | 17:12 |
 | `teaser-hall` | the movie's Cam 3, the hall (28 mm) | 27.6, 1.6, 36.2 → 25.4, 2.6, 31.4; 46.4° | 17:12 |
-| `teaser-feet` | the team's feet on the ground close up (teaser-p05's shadow edges; FEAT-346, A12: the near cascades, PCSS, the contact shadows) | 27.4, 2.5, 42.2 → 26.2, 1.9, 37; 30° (the team where the movie's first beat leaves them by the house) | 17:12 |
+| `teaser-feet` | the team's feet on the ground close up (teaser-p05's shadow edges; FEAT-346, A12: the near cascades, PCSS, the contact shadows) | 31, 2.3, 46.4 → 26, 1.9, 45; 30° (along the team's line where the scene's group stands; see [below](#the-teaser-feet-shot)) | 17:12 |
+| `house-windows` | the farmhouse's front windows close up (FEAT-345, A13) | 31.5, 2, 42 → 26, 2, 33.4; 30° | 17:12 |
+| `teaser-pond` | the pond at dusk from its east bank, looking into the low sun (AAA-6, A11's small water) | 48.5, 2.9, 39 → 41, 1.4, 41.5; 40° | 17:12 |
 | `rig-face` | Ines's face in the Rig, bare-headed (04-groom-01-face; A6, A7) | the Rig's `face` framing, turned 25°; 36° | — |
 | `rig-hands` | Jonas's right hand, bare (no gloves in his clothes) | the Rig's `hands` framing; 36° | — |
 | `rig-garment` | Ines's red jacket over her t-shirt, chest up, bare-headed (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |
@@ -26,12 +28,40 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `coast` | the sea stack and the breakwater (`?scenario=seaSpray`) | 62, 16, 18 → 46, 10, 54; 50° | 16:30 |
 | `coats` | the wolves' coats, Fern 4 m off, Grey and Ash behind her, the owl's trees beyond (`?scenario=wolfValley`; FEAT-334) | 90.2, 2.3, 39.6 → 86.2, 1.45, 36.8; 40° | 17:24 |
 | `shore` | the beach from the sea: its sand meeting the causeway's rubble, the soil behind, the far land over it (`?scenario=seaSpray`; FEAT-335; the wind at 8 m/s) | 39, 12.2, 19 → 32, 9.8, 10.5; 50° | 16:30 |
+| `dunes` | dunes' opening view: the dry sand and the dunes where two dotted dark lines were seen (`?scenario=dunes`; AAA-13) | 9, 5.4, 53 → 30, 3.2, 38; 50° | 17:30 |
+| `snow-far` | skyValley's opening view: the far snow under a high clear sun, its border with the grass (`?scenario=skyValley`; AAA-16) | 80, 34, 150 → 80, 5.3, 60; 50° | 13:00 |
 
-Each is shot at every tier (ultra, high, medium, low, lowest): 75 pictures a run (15 shots), 1280 × 720. A scene's camera and
+Each is shot at every tier (ultra, high, medium, low, lowest): 100 pictures a run (20 shots), 1280 × 720. A scene's camera and
 target are in its place's frame (as a scene file's `view`); a Rig close-up is framed from the figure's bones as the
 assistant's `showAgent` frames it (editor/assistantStudio.js frameShot), so it follows the body. A shot's `weather` is
 merged into the place's own (no rain or fog, a set wind and cloud), the sky's clock is fixed at its time, and the world
 is held still once it is set up. The teaser's cameras are scripts/mcp-showcase-stages.mjs's (`setCamera`, `addShot`).
+
+### The teaser-feet shot
+
+A bench page does not play the place's movie, so the people stand where the scene's groups put them, not where the
+film's beats walk them. rescueTeam's *Rescue team* group is placed at x 26, z 45 (turned 180°), a line 1.6 m apart
+(ai/groups.js `formationSlots`): its five members from x 22.8 to 29.2 along z 45, on the track's soil, the ground at
+1.75 m (the terrain's 1.5 over the world's 0.25). The camera stands 0.55 m over the grass at the line's east end and
+looks along it, so every member's feet are in the frame, the nearest ~2.3 m off. Before WP-AAALOOK1 the shot was aimed
+at z 36–37, where the film's first beat (*The search*) ends their walk: the bench never gets there, and the shot showed
+an empty basement wall and the mud in front of it. test/lookBench.test.js checks the target on the
+team's line, the camera low over the ground and every member within the frame.
+
+### The look bugs' shots
+
+WP-AAALOOK1 (the AAA plan's small look bugs) put each on a shot, so its fix shows before and after:
+
+| item | shot |
+|---|---|
+| [AAA-5](../../plans/PLAN.md#aaa-5) the Rig's stage | `rig-face`, `rig-garment`, `rig-kit` (the HDRI studio, the grey backdrop) |
+| [AAA-6](../../plans/PLAN.md#aaa-6) the pond | `teaser-pond` (close, glancing, into the low sun); `teaser-land` (from above) |
+| [AAA-7](../../plans/PLAN.md#aaa-7) the terrain's edge | `teaser-land` (the box's south and east edges and the far land beyond) |
+| [AAA-13](../../plans/PLAN.md#aaa-13) water and shore | `dunes` (the dotted lines), `shore` (the swash, the sand), `coast` (the causeway's foam) |
+| [AAA-16](../../plans/PLAN.md#aaa-16) snow and ground | `snow-far` (the far snow, its border with the grass) |
+
+The pond's camera stands on its east bank, outside the crowns of the trees at the box's east edge (54.8, 42.6:
+6.8 m); test/lookBench.test.js checks the water in front of it and under the target.
 
 ## A shot from a link
 
