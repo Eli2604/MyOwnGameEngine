@@ -1468,6 +1468,12 @@ export const CHECKS = {
       steps: ['Against the same page without `mhEyes=1&mhTeeth=1` (the head\'s own).', 'The eyes sit in the sockets under the lids and follow the gaze; the teeth sit behind the lips, the lower row with the jaw.'],
       answer: 'Which eyes and teeth look better; is anything through the lips or lids?', state: 'waiting',
       note: 'The MakeHuman teeth take one colour (the face\'s teeth shade, gaps and missing teeth are not painted on them yet).' },
+    { wp: 'WP-HEADID', title: 'MakeHuman\'s eyes and teeth painted his', link: '/faces.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1&n=4',
+      steps: ['Four people, each with MakeHuman\'s eyes and teeth (set on their looks): the irises their own colours (not all brown), their fibres and pupils kept.', 'The teeth: each person\'s shade (older ones yellower), a missing front tooth where the person has one (a gap, not a tooth at the root), the gaps between them where drawn.', 'Add `&teeth=pirate`: that set\'s gold and missing teeth on MakeHuman\'s.', 'Step back past the close rung: the head\'s own eyes come back, nothing doubled.'],
+      answer: 'Do the irises and teeth read as each person\'s; anything doubled, through the lips or floating?', state: 'waiting' },
+    { wp: 'WP-HEADID', title: 'The nose and cheekbones on the realistic head', link: '/?mode=rig',
+      steps: ['The Rig sculpt › 😀 Face › 👃 Nose, cheeks, jaw, ears: move Nose width, Nose bridge, Nose tip and Cheekbones from one end to the other.', 'Each now moves the head\'s own shape (src/files/rules/headShape.json sliders): the wings apart, the bridge and the tip forward, the cheekbones out; the nose tip is the tip, not the underside.'],
+      answer: 'Does each slider do what its name says, smoothly, and stay human at its ends?', state: 'waiting' },
   ],
   'FEAT-338': [
     { wp: 'WP-TRACK', title: 'A dog on a man\'s track, as before', link: '/?scenario=k9',

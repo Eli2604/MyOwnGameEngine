@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FC, FACE_VERT } from '../src/operator/faceRig.js';
 import { SC } from '../src/operator/sculpt.js';
+import { SLIDER_SHAPE_KEYS } from '../src/sim/headShape.js';
 import { BI } from '../src/operator/rig.js';
 import { faceView } from '../src/operator/faceAnim.js';
 import {
@@ -130,10 +131,11 @@ test('the shapes on the mesh: the jaw drops the chin, a lid shuts, a smile lifts
   assert.ok(ms < 4, `${ms} ms`);
 });
 
-test('the sliders through the identity: carried ones move the head (the chin, the face\'s width), the rest stay the shader\'s; a woman\'s head', () => {
+test('the sliders through the identity: carried ones move the head (the chin, the face\'s width), the rest its shape modes (WP-HEADID); a woman\'s head', () => {
   const carried = Object.keys(ICT_SLIDERS).filter((k) => ictCarries(D, k));
   assert.ok(carried.includes('chin') && carried.includes('faceWidth'), carried.join(','));
-  for (const k of carried) assert.ok(D.sliders[k].fit >= 0.35);
+  // (the identity's: a fit of 0.35 or more; the nose's width, bridge and tip and the cheekbones: headShape.json sliders, test/headId.test.js)
+  for (const k of carried) assert.ok(D.sliders[k].fit >= 0.35 || SLIDER_SHAPE_KEYS.includes(k), k);
   const H0 = ictShape(D, ictCoeffs(D));
   const Hc = ictShape(D, ictCoeffs(D, { chin: 1 }));
   assert.ok(Hc[L.chin * 3 + 2] - H0[L.chin * 3 + 2] > 0.001, 'the chin forward');

@@ -974,23 +974,38 @@ The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked 
 |---|---|---|
 | The ICT head on our rig | Done (WP-HEAD, WP-HEADP): fitted, skinned, every figure's default, shared near copy | Kept |
 | Identity modes behind the face sliders, the assistant's `setAgentLooks` face | 7 of 11 sliders through the modes, their combinations inside head.json; the assistant only set the values | One rules file (`faceIdentity.json`): which slider moves which modes, by how much, a limit; the head and the assistant read it |
-| 100 identity modes | 32 kept (ictHead.mjs `--modes 32`, 5.9 MB) | Kept at 32 (the first 32 carry most of the scans' spread) |
+| 100 identity modes | 32 kept (ictHead.mjs `--modes 32`, 5.9 MB) | Kept at 32 (the first 32 carry most of the scans' spread; WP-HEADID: 100 would be ~18 MB to load and ~14 ms instead of 4.5 to shape each new face's rest head, for modes the sliders do not use) |
 | The 53 shapes as the face's life | The pose drove 40 of them through code (`ictWeights`); visemes, emotions and the blink's timing in code | One table (`faceLife.json`): the pose's rows, the visemes' and emotions' own shapes (the lower lip, the shrugs, dimples, cheek raise, jaw forward: 13 more of the shapes), the blink's timing and shapes; a sad face |
 | MakeHuman CC0 brows and lashes | Done (WP-ANS, faces.html `brows=mh`, `lashes=mh`) | Kept |
-| MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted, drawn in place of the head's own in faces.html (`mhEyes=1`, `mhTeeth=1`) |
-| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it yet |
+| MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted; WP-HEADID: on a figure's looks (`face.mhEyes`, `face.mhTeeth`; faces.html `mhEyes=1`, `mhTeeth=1`), the teeth painted from his looks, the iris his ([below](#makehumans-eyes-and-teeth-feat-337)) |
+| The nose's width, bridge and tip, the cheekbones | The shader's fields (the identity modes explain too little of them) | WP-HEADID: the head's own shape modes, `headShape.json` `sliders` ([below](#the-nose-and-the-cheekbones-as-shape-modes)) |
+| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
 
 ### The face sliders behind the identity
 
 `src/files/rules/faceIdentity.json` (written by `node tools/authoring/faceIdentity.mjs` from the head's own fit,
 head.json `sliders`; tune a slider's `gain` or a mode's weight by hand): per face slider its `fit` (how much of the
 slider's field on the sculpted head the modes explain), `gain` and `modes` (`{ "<mode>": weight }` at the slider's +1, in
-the scans' standard deviations; `null`: the shader's field, as for the nose's width, bridge and tip and the
-cheekbones), and `limit`: no identity coefficient past 3 standard deviations whatever the preset, his own identity
+the scans' standard deviations; `null`: the head's shape modes move it instead, as for the nose's width, bridge and tip
+and the cheekbones: [below](#the-nose-and-the-cheekbones-as-shape-modes)), and `limit`: no identity coefficient past 3 standard deviations whatever the preset, his own identity
 (`face.ident`) and the sliders add (no caricature). `src/sim/faceIdentity.js` reads it: `ictCoeffs` (the head),
 the assistant's `listLooks` (`face.identity`: the sliders it carries, their modes and fit, the limit) and
 `setAgentLooks` (its summary says what each slider set does to the head: "the head's identity: jaw 0.4 (27 modes)").
 `slidersFromIdentity` goes back from a move of the identity to the slider values (least squares).
+
+### The nose and the cheekbones as shape modes
+
+FEAT-337 (WP-HEADID): the four face sliders the identity modes explain too little of (`faceIdentity.json` `modes` null:
+`noseWidth`, `noseBridge`, `noseTip`, `cheekbones`) are moved on the ICT head by its own geometry, not by the shader's
+field (which was made for the sculpted head: on the ICT head the nose tip's field moved the underside of the nose, the
+ICT tip being 3 cm further forward). Their pulls are in `src/files/rules/headShape.json` `sliders`, the same kind as the
+region sliders' ([below](#heads-that-differ-feat-349)): the nose's wings apart about the nose's middle (`noseWidth`, from
+the nose tip), the bridge forward (`noseBridge`, from the bridge), the tip up and forward (`noseTip`), the cheekbones out,
+up and forward (`cheekbones`, both sides), each a few mm at ±1, as the fields were. Their value is the slider's
+`faceValue` (a woman's deltas in, as the field had it). `operator/ictHead.js` `ictShapeValues` adds them to the region
+values, so the shared rest head carries them (built once per face; nothing per frame) and its key has them
+(`ictShapeKey`); `ictCarries` says they are carried, so rig.js zeroes their slots in the ICT head's uniforms. The
+sculpted head (the fallback, the far meshes) keeps the fields. The eyeballs, teeth and gums are not moved.
 
 ### The face's life on its 53 shapes
 
@@ -1027,11 +1042,29 @@ numbers `mh/fit.json` `eyes`, `teeth`):
   the head's own (`operator/mhEyesTeeth.js` `eyeVertices`); the cornea's front within 1 mm of the ICT eyeball's;
 - **the teeth**: MakeHuman's gums left out (the ICT head keeps its own), the 32 teeth's box onto the ICT teeth's, then
   each tooth matched to the nearest ICT tooth and moved onto its middle, each vertex hung on that tooth's vertices
-  (the lower row goes with the jaw); behind each lip at rest and with the jaw open (test/headA5.test.js). Their colour
-  is fit.json's (the face's teeth shade, gaps and missing teeth are not painted on them yet).
+  (the lower row goes with the jaw); behind each lip at rest and with the jaw open (test/headA5.test.js).
 
-faces.html `mhEyes=1`, `mhTeeth=1` draws them and reads the head without its own eyeballs or teeth
-(`parseIctHead` `hide`). A figure's looks do not name them yet.
+**On a figure's looks** (WP-HEADID): `looks.face.mhEyes`, `looks.face.mhTeeth` (true; `normalizeFace` keeps them, a whole
+face preset keeps them, the assistant's `listLooks` names them under `face.makeHuman`). rig.js each frame
+(`wearMhEyesTeeth`): the sets read once, made on his own ICT head (the close rung), his own copy drawn without the head's
+own eyeballs or teeth (`IctHead.setHide`: only his copy's index; the near rung's shared copy keeps its own, and
+MakeHuman's are not drawn there); none asked for: dropped, his own back.
+
+- **The teeth painted from his looks** (`mhTeethPaint`, a colour a vertex on the library's material): each tooth's colour
+  his teeth set's own (a slot's stain), a gold crown (the set's, `headShape.json` `mhTeeth.gold`), else the shade
+  (`teethShade` over his set's: `teethShadeRgb`, as the strip and the close-up); the missing ones (the face's `missing`,
+  the set's, his seed's: `sim/teethVary.js toothMoves`, as the head's own) folded onto their anchors; the gaps
+  (`teethGap`, his set's): each tooth narrowed along the arch about its middle by `teethGap` × `mhTeeth.gap`
+  (`mhTeethPlace`). A person (`looks.person`) brings his drawn shade, missing teeth and gaps.
+- **The iris his** (`mhIrisShader`, on the eyes' own material after `mhEyeShader`): within the iris the texture's colour
+  by his iris colour (the face's `iris`, else his seed's: `garment.js IRIS_GLSL`, the head's own eyes' one function)
+  times the texture's brightness over its mean (`skin.json mhEye.irisLum`, measured from eyes-brown.png): the fibres and
+  the pupil kept.
+
+faces.html `mhEyes=1`, `mhTeeth=1` sets them on each figure's looks (with `person=1` or `n=4` each a person's teeth;
+`teeth=pirate` that set's gold, stained and missing teeth). **Left:** the WebGPU path's port of the
+iris (render/tslLook.js eyeNode keeps the texture's brown); a tooth turned or tipped by `toothMoves` moves MakeHuman's
+with its anchors but does not turn its shape; no person draws them by default (looks only).
 
 ### Heads that differ (FEAT-349)
 
@@ -1602,9 +1635,20 @@ brows at its landmarks on a neutral skin, into a 64 × 64 picture (`public/libra
 meshes reading it (their face's colour from it, tinted by his skin); a bake per person (his sliders and colours) rather
 than per preset.
 
+**Why it is left** (WP-HEADID, 2026-12-26): the far meshes are drawn by his body's material (the operator's shader,
+garment.js): reading a picture there means a sampler and a texture per figure in that shader, a new program variant
+for every figure's material (the shader's size and its variants were another package's work that round), and a bake per
+person costs ~46 ms of CPU each in node (the shape 4.5 ms of it): ~10 s for a crowd of 200, so a worker or a GPU bake
+first. At the far rung's few pixels the painted face already gives the eyes, lips and brows; the gain was judged smaller
+than the cost.
+
 **Files (FEAT-337):** `src/files/rules/faceIdentity.json`, `src/sim/faceIdentity.js`, `tools/authoring/faceIdentity.mjs`,
 `src/files/rules/faceLife.json`, `src/operator/faceShapes.js`, `src/operator/mhEyesTeeth.js`,
-`tools/authoring/mhEyesTeeth.mjs`, `scripts/farFaceBake.mjs`, `src/files/rules/farFace.json`, `test/headA5.test.js`
+`tools/authoring/mhEyesTeeth.mjs`, `scripts/farFaceBake.mjs`, `src/files/rules/farFace.json`, `test/headA5.test.js`;
+WP-HEADID: `src/files/rules/headShape.json` (`sliders`, `mhTeeth`), `src/sim/headShape.js` (`SLIDER_SHAPE_KEYS`),
+`src/operator/ictHead.js` (`ictShapeValues`, `ictShapeKey`, `ictCarries`, `IctHead.setHide`), `src/operator/mhEyesTeeth.js`
+(`mhTeethPaint`, `mhTeethPlace`, `mhIrisShader`, `wearMhEyesTeeth`), `src/operator/garment.js` (`IRIS_GLSL`),
+`src/files/rules/skin.json` (`mhEye.irisLum`, `irisEdge`), `src/sim/faceSculpt.js`, `test/headId.test.js`
 
 ## Face sculpt
 

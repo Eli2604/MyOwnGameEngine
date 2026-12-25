@@ -104,6 +104,7 @@ import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
+import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { stepEyes } from './eyeAim.js';
 import { applyMakeup, applyLips } from './faceMakeup.js';
@@ -6895,6 +6896,8 @@ export class OperatorFigure {
       this.showIct(false);
       this.ictMesh.parent?.remove(this.ictMesh);
     }
+    this.mhET?.dispose();
+    this.mhET = null;
     this.ictHead?.dispose();
     ictRelease(this.ictNear);
     this.ictHead = this.ictNear = this.ictMesh = this.ictMat = null;
@@ -8092,6 +8095,8 @@ export class OperatorFigure {
     }
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
+    // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)
+    if (this.mhET || this.faceNow?.mhEyes || this.faceNow?.mhTeeth) wearMhEyesTeeth(this);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;

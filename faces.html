@@ -44,7 +44,9 @@
               (with brows=mh the skin's painted brow line stays under them)
     &mhEyes=1&mhTeeth=1   MakeHuman's CC0 eyes (high-poly, brown) and teeth (teeth_base) fitted to the ICT head in place of
               its own (FEAT-337: operator/mhEyesTeeth.js; their files and licence in the same mh/ folder); the eyes turn with
-              his gaze, the lower teeth with his jaw
+              his gaze, the lower teeth with his jaw. WP-HEADID: set on each figure's looks (face.mhEyes, face.mhTeeth), his
+              own copy drawn without the head's own; the iris his colour, the teeth painted from his looks (their shade, gold
+              crowns, the gaps, the missing ones: try &person=1&n=4, or &teeth=pirate for a set's gold and missing teeth)
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
   &clothHead=dog&skinStiff=<×>&skinShake=1|loop&skinPull=x,y,z,dx,dy,dz   (FEAT-377) the head's skin as cloth (ui/headClothLab.js):
@@ -81,7 +83,7 @@ import { loadIctHead } from './src/operator/ictHead.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
-import { loadMhEyesTeeth, MhEyesTeethOnFigure } from './src/operator/mhEyesTeeth.js';
+import { loadMhEyesTeeth } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
 import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
 import { createBodyWeather } from './src/sim/bodyWeather.js';
@@ -150,11 +152,10 @@ const n = num('n', 1);
 // (FEAT-268 (1): MakeHuman's lashes and brows, or the head's own; the head read without its own lashes before any figure reads it)
 const mhWant = { lashes: qs.get('lashes') === 'mh', brows: qs.get('brows') === 'mh' };
 const MH = mhWant.lashes || mhWant.brows ? await loadMhBrowsLashes() : null;
-// (FEAT-337: MakeHuman's eyes and teeth in place of the head's own: the head read without them)
+// (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth in place of the head's own, on each figure's looks: face.mhEyes, face.mhTeeth)
 const etWant = { eyes: qs.get('mhEyes') === '1', teeth: qs.get('mhTeeth') === '1' };
 const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
-const hide = ET ? Object.keys(etWant).filter((k) => etWant[k]) : [];
-if ((mhWant.lashes && MH) || hide.length) await loadIctHead({ lashes: mhWant.lashes && MH ? 'off' : true, hide }).catch(() => {});
+if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
 lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
@@ -184,7 +185,10 @@ for (let i = 0; i < n; i++) {
     fig.setLooks({ ...L, groom: { ...g, regions: { ...(g.regions ?? {}), brows: { ...(g.regions?.brows ?? {}), dens: 0 } } } });
   }
   if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
-  if (ET) fig.mhET = new MhEyesTeethOnFigure(fig, ET, etWant);
+  if (ET) {
+    const L = fig.looks ?? {};
+    fig.setLooks({ ...L, face: { ...(L.face ?? {}), ...(etWant.eyes ? { mhEyes: true } : {}), ...(etWant.teeth ? { mhTeeth: true } : {}) } });
+  }
   // (his hands, FEAT-284 WP-HANDS2: &hands=guard (none given: unarmed, a boxer's guard, the fists before his chest),
   // rest (empty-handed: the hands down at his sides, relaxed), or a hand pose held in the guard: fist, relaxed, open, point,
   // pinch, crimp, grip; lab.hands(name) live)
@@ -520,7 +524,7 @@ function tick() {
   applyManual();
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
-  for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
+  for (const f of lab.figs) f.mh?.update();
   headCloth.update(dt);
   frame();
   renderer.render(scene, camera);

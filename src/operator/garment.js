@@ -234,6 +234,9 @@ export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}${MK_DECL}`;
  * The fragment's functions (after the operator's helpers: lin, vn, fbm, and its surface's
  * globals sc, sr, sm, sh, sSheen, sEm): the skin, the face, a cloth, a garment.
  */
+/** The iris's colour (GLSL irisC(); uFX, uFace2, lin): the face's sculpt's, else his seed's. MakeHuman's eyes too (operator/mhEyesTeeth.js, WP-HEADID). */
+export const IRIS_GLSL = `// the iris's colour: the face's sculpt's (uFX[0]), else his seed's (uFace2.w: dark brown, hazel, blue)
+vec3 irisC(){return uFX[0].w>.5?uFX[0].rgb:mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w));}`;
 export const GARMENT_FRAG_FN = `
 ${BEARD_GLSL}
 ${TEETH_FRAG}
@@ -242,8 +245,7 @@ float e2(vec2 d){return exp(-dot(d,d));}
 float sq(float x){return x*x;}
 // (gReal: a head with eyes of its own, faceRig.js: none painted on it)
 bool gReal=false;
-// the iris's colour: the face's sculpt's (uFX[0]), else his seed's (uFace2.w: dark brown, hazel, blue)
-vec3 irisC(){return uFX[0].w>.5?uFX[0].rgb:mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w));}
+${IRIS_GLSL}
 // the brows as sculpted (sim/faceSculpt.js; hairGroom.js browMask the same): their line's height at |x|, half their
 // thickness, where they start by the nose
 float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)
