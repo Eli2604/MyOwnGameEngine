@@ -11,7 +11,7 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush } from './tslFace.js';
 
@@ -102,11 +102,8 @@ export function hiddenMaterial() {
 const ref4 = (path) => materialReference(path, 'vec4');
 const refF = (path) => materialReference(path, 'float');
 const refC = (path) => materialReference(path, 'color');
-/** A plain [r, g, b, a] array uniform of the material (the figure's), as a vec4. */
-const arr4 = (path) => {
-  const r = materialReference(path, 'float');
-  return vec4(r.element(0), r.element(1), r.element(2), r.element(3));
-};
+/** A plain [r, g, b, a] array uniform of the material (the figure's), as a vec4 in the shared object group (tslLook.js matVec4). */
+const arr4 = matVec4;
 /** A world-space direction into view space. */
 const worldToView = (n) => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
 // (arithmetic, not select: a select is a branch, and what is first worked out inside one is worked out again outside it)
@@ -177,10 +174,10 @@ function tablesOf(ctx) {
       A: ctx.uniforms.uPbrA.value,
       B: ctx.uniforms.uPbrB.value,
       ready: uniformArray(ctx.uniforms.uPbrLRdy.value, 'float'),
-      tile: uniformArray(PBR_UNIFORMS.uPbrTile.value, 'float'),
-      info: uniformArray(PBR_UNIFORMS.uPbrInfo.value, 'vec4'),
-      base: uniformArray(PBR_UNIFORMS.uPbrBase.value, 'vec3'),
-      hexL: uniformArray(PBR_UNIFORMS.uPbrHexL.value, 'float'),
+      tile: sharedArray(PBR_UNIFORMS.uPbrTile.value, 'float'),
+      info: sharedArray(PBR_UNIFORMS.uPbrInfo.value, 'vec4'),
+      base: sharedArray(PBR_UNIFORMS.uPbrBase.value, 'vec3'),
+      hexL: sharedArray(PBR_UNIFORMS.uPbrHexL.value, 'float'),
       hex: reference('value', 'float', PBR_UNIFORMS.uPbrHex),
     };
     TABLES.set(ctx, T);

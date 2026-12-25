@@ -40,6 +40,37 @@ import { A6_UNIFORM } from '../operator/skinA6.js';
 const R = (obj, t) => reference('value', t, obj);
 const LOOK = RULES.look;
 
+/**
+ * A plain [x, y, z, w] array uniform of the material (a path on it: 'userData.U.uFE.value'), as one vec4 in three's shared
+ * object group (WP-GPUSWITCH3). Not materialReference(path, 'float').element(i): three makes an array reference its own
+ * uniform buffer, and WebGPU allows only maxUniformBuffersPerShaderStage (12 on most adapters) in a stage: the ICT head's
+ * ten such arrays made its fragment 20 and one invalid pipeline blackened the whole pass. Read each draw from the drawn
+ * material (the holder may be swapped, as materialReference followed it).
+ */
+export function matVec4(path) {
+  const keys = path.split('.');
+  const v = new THREE.Vector4();
+  return uniform(v).onObjectUpdate(({ material }) => {
+    let a = material;
+    for (const k of keys) a = a?.[k];
+    if (a?.isVector4) v.copy(a);
+    else if (a) v.set(a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0);
+    return v;
+  });
+}
+
+const SHARED_ARRAYS = new WeakMap();
+/**
+ * One uniformArray node for a shared table (PBR_UNIFORMS' uPbrInfo, the settled cover's patches…): each uniformArray is a
+ * uniform buffer of its own on WebGPU, so a table two layers read (the PBR taps and the decals both read uPbrInfo) is one
+ * node, one buffer (WP-GPUSWITCH3: the 12 a stage).
+ */
+export function sharedArray(arr, type) {
+  let byType = SHARED_ARRAYS.get(arr);
+  if (!byType) SHARED_ARRAYS.set(arr, (byType = {}));
+  return (byType[type] ??= uniformArray(arr, type));
+}
+
 /** A texture node that follows a uniform whose texture is swapped (the decals' maps, the probes' atlas). */
 export function liveTexture(holder, uvNode, make = texture) {
   const t = make(holder.value, uvNode);
@@ -122,8 +153,8 @@ export function settleCover(s, pw, nw, k, voxel = false) {
   const K = R(SU.uSetK, 'vec4');
   let amt = C.w;
   if (voxel) {
-    const RR = uniformArray(SU.uSetR.value, 'vec4');
-    const YY = uniformArray(SU.uSetY.value, 'vec4');
+    const RR = sharedArray(SU.uSetR.value, 'vec4');
+    const YY = sharedArray(SU.uSetY.value, 'vec4');
     for (let i = 0; i < 4; i++) {
       const r = RR.element(i), y = YY.element(i);
       const inside = pw.x.greaterThan(r.x).and(pw.x.lessThan(r.z)).and(pw.z.greaterThan(r.y)).and(pw.z.lessThan(r.w)).and(pw.y.greaterThan(y.x.sub(0.05))).and(pw.y.lessThan(y.y.add(0.05)));
@@ -155,8 +186,8 @@ const pbrPlume = (h, y, len) => smoothstep(-0.15, 0.05, y.sub(h)).mul(float(1).s
 let DEC = null;
 const decalTables = () =>
   (DEC ??= {
-    decalL: uniformArray(PU.uPbrDecalL.value, 'float'),
-    info: uniformArray(PU.uPbrInfo.value, 'vec4'),
+    decalL: sharedArray(PU.uPbrDecalL.value, 'float'),
+    info: sharedArray(PU.uPbrInfo.value, 'vec4'),
     on: R(PU.uDecOn, 'float'),
     map: R(PU.uDecMap, 'vec4'),
     sun: R(PU.uDecSun, 'vec2'),
