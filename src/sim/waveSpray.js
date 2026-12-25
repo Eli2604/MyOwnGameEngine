@@ -2,6 +2,7 @@ import { waveSpectrum, G, RHO_SEA, RHO_AIR } from './buoyancy.js';
 import { MAT } from './materials.js';
 import { shoalFactor } from './seaState.js';
 import { F_LIQUID } from './world.js';
+import { seaShelter, shelterAt, shelterPeriod, seaLayer } from './seaShelter.js';
 
 /**
  * Waves breaking on what stands in the sea, and the spray they throw (the colossus on its
@@ -42,6 +43,10 @@ import { F_LIQUID } from './world.js';
  *    and speed decaying inland: a man on the causeway in it feels it as a current
  *    (sim/wading.js wadeForces: knocked down past his footing's hold); not through a wall or a rise
  *    between him and the face (a house inland keeps its people dry).
+ *  - Sheltered water (sim/seaShelter.js, FEAT-46): the waves are the open sea's only where the water
+ *    is open to them; in a harbour, behind a breakwater, in a closed basin they are lower and shorter
+ *    (the spectrum's shelter grid, spec.shelterGrid: the fetch upwind over the water and the
+ *    diffraction round a breakwater's head), and so are their impacts, surges and spray.
  *
  * Drawn by render/waveSpray.js; heard by audio/physics.js waveImpactSound.
  */
@@ -84,7 +89,11 @@ export function shoal(depth, Hs, Tp = null, slope = 0.03) {
  * way it runs), amp }. Into `out` if given.
  */
 export function waveField(spec, x, z, t, depth = 30, out = {}) {
-  const sh = shoal(depth, spec.Hs, spec.Tp);
+  // (in a harbour, behind a breakwater: the sea's shelter there, sim/seaShelter.js; its waves lower and shorter)
+  // (SG, not G: G is gravity here)
+  const SG = spec.shelterGrid;
+  const sf = SG ? shelterAt(SG, x, z) : 1, tf = SG ? shelterPeriod(SG, x, z) : 1;
+  const sh = shoal(depth, spec.Hs * sf, spec.Tp * tf) * sf;
   let eta = 0, de = 0, ux = 0, uz = 0, wk = 0, wkk = 0, wdx = 0, wdz = 0, wom = 0;
   for (const wv of spec.waves) {
     const a = wv.amp * sh;
@@ -116,10 +125,12 @@ export function waveField(spec, x, z, t, depth = 30, out = {}) {
   out.eta = eta;
   out.deta = de;
   out.u = [ux, uz];
-  out.k = k;
-  out.L = (2 * Math.PI) / k;
-  out.T = (2 * Math.PI) / om;
-  out.c = om / k;
+  // (a short fetch's waves: their period shorter by its factor, their length as the square of it)
+  const kk = k / (tf * tf);
+  out.k = kk;
+  out.L = (2 * Math.PI) / kk;
+  out.T = (2 * Math.PI * tf) / om;
+  out.c = (om / tf) / kk;
   out.dir = [wdx / dl, wdz / dl];
   out.amp = Math.sqrt(wk);
   return out;
@@ -131,6 +142,8 @@ export function seaWaves(w, weather = {}) {
   const o = w.seaOrigin ?? null;
   const key = `${weather.windSpeed ?? 0}|${weather.windDir ?? 0}|${weather.waterTurbulence ?? 0}|${weather.fetch ?? ''}|${o ? o[0] + ',' + o[1] : ''}`;
   if (w.waveSpec?.key !== key) w.waveSpec = { ...waveSpectrum(weather, o), key };
+  // (where the water is open to them: the shelter grid, sim/seaShelter.js; again when the voxels change)
+  w.waveSpec.shelterGrid = seaShelter(w, w.waveSpec);
   return w.waveSpec;
 }
 
@@ -185,54 +198,12 @@ export function findWaterline(w, force = false) {
   if (C && !force && (C.version === w.geomVersion || now - C.at < SPRAY.rebuild) && !(Math.abs((C.level ?? w.sea.level) - w.sea.level) > w.h * 0.5 && now - C.at >= SPRAY.rebuild)) return C;
   const { nx, ny, nz, h, mat } = w;
   const level = w.sea.level;
-  const yL = Math.floor((level - 1e-3) / h);
-  if (yL < 0 || yL >= ny) return (w.waterline = { n: 0, version: w.geomVersion, at: now });
-  const [bx0, bz0, bx1, bz1] = w.sea.box ?? [0, 0, 0, 0];
-  const hull = bx1 - bx0 > 0.01 && bz1 - bz0 > 0.01;
-  const L = nx * nz;
-  const at = (x, y, z) => x + nx * (y + ny * z);
-  // (what floats is not a face: a boat's voxels go where it goes, its waves are sim/hullSpray.js's)
-  const fl = [];
-  for (const f of w.floats ?? []) if (f.mb?.cells?.size) fl.push(f.mb.cells);
-  const filled = fl.length ? (i) => mat[i] !== 0 && !fl.some((s) => s.has(i)) : (i) => mat[i] !== 0;
-  // the sea in the layer at the still level: empty cells joined to one open to the sky (at the
-  // world's edge too: a void under the land that reached the edge was taken for the sea, its sides for
+  // the sea in the layer at the still level (sim/seaShelter.js seaLayer: empty cells joined to one open
+  // to the sky; a void under the land that reached the world's edge was taken for the sea, its sides for
   // faces, and waves "broke over" a village street; under a pier or a quay's deck is joined to the open water)
-  const sea = new Uint8Array(L);
-  const stack = [];
-  const colTop = w.colTop;
-  for (let z = 0; z < nz; z++)
-    for (let x = 0; x < nx; x++) {
-      const c = x + nx * z;
-      if (filled(at(x, yL, z))) continue;
-      if (hull && (x + 0.5) * h > bx0 && (x + 0.5) * h < bx1 && (z + 0.5) * h > bz0 && (z + 0.5) * h < bz1) continue;
-      let open;
-      if (colTop) open = colTop[c] < yL;
-      else {
-        open = true;
-        for (let y = yL + 1; y < ny; y++) if (mat[at(x, y, z)]) {
-          open = false;
-          break;
-        }
-      }
-      if (open) {
-        sea[c] = 1;
-        stack.push(c);
-      }
-    }
-  while (stack.length) {
-    const c = stack.pop();
-    const x = c % nx, z = (c / nx) | 0;
-    const nb = [x > 0 ? c - 1 : -1, x < nx - 1 ? c + 1 : -1, z > 0 ? c - nx : -1, z < nz - 1 ? c + nx : -1];
-    for (const d of nb) {
-      if (d < 0 || sea[d]) continue;
-      const dx = d % nx, dz = (d / nx) | 0;
-      if (filled(at(dx, yL, dz))) continue;
-      if (hull && (dx + 0.5) * h > bx0 && (dx + 0.5) * h < bx1 && (dz + 0.5) * h > bz0 && (dz + 0.5) * h < bz1) continue;
-      sea[d] = 1;
-      stack.push(d);
-    }
-  }
+  const layer = seaLayer(w);
+  if (!layer) return (w.waterline = { n: 0, version: w.geomVersion, at: now });
+  const { yL, sea, filled, at } = layer;
   const solid = (x, y, z) => x >= 0 && z >= 0 && x < nx && z < nz && y >= 0 && y < ny && filled(at(x, y, z));
   // the segments: cells binned by ~1.5 m and by the way their face looks (two sides of a thin wall apart)
   const B = Math.max(SPRAY.segment, 2 * h);
@@ -347,7 +318,8 @@ export function stepWaveSpray(sim, dt) {
     const was = WL.prev[i];
     WL.prev[i] = F.deta;
     if (first || !(was > 0 && F.deta <= 0)) continue; // (a crest: η at its top now)
-    const Hs = spec.Hs * shoal(WL.depth[i], spec.Hs, spec.Tp);
+    const sf = shelterAt(spec.shelterGrid, x, z);
+    const Hs = spec.Hs * sf * shoal(WL.depth[i], spec.Hs * sf, spec.Tp * shelterPeriod(spec.shelterGrid, x, z));
     if (F.eta < Math.max(0.04, 0.2 * Hs)) continue;
     if (t - WL.last[i] < 0.4 * F.T) continue;
     WL.last[i] = t;
@@ -355,7 +327,8 @@ export function stepWaveSpray(sim, dt) {
     const incidence = -(F.dir[0] * nx + F.dir[1] * nz);
     const H = Math.min(2 * F.eta, 0.78 * WL.depth[i] + F.eta * 0.4);
     const un = -(F.u[0] * nx + F.u[1] * nz);
-    const I = waveImpact({ H, L: F.L, T: F.T, h: WL.depth[i], tan: WL.tan[i], incidence, u: un, width: WL.width[i], free: WL.free[i], whitecap });
+    // (a harbour's chop breaks less than the open sea's gale: its whitecaps by its shelter)
+    const I = waveImpact({ H, L: F.L, T: F.T, h: WL.depth[i], tan: WL.tan[i], incidence, u: un, width: WL.width[i], free: WL.free[i], whitecap: whitecap * sf });
     if (I.vUp < 1) continue;
     const id = (w.waveImpactId = (w.waveImpactId ?? 0) + 1);
     const e = { id, time: now, t, p: [x, WL.y[i] + Math.max(0, F.eta * 0.5), z], n: [nx, nz], H, L: F.L, T: F.T, width: WL.width[i], free: WL.free[i], tan: WL.tan[i], ...I };

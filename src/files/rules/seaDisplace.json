@@ -1,0 +1,113 @@
+{
+  "_": "FEAT-265 (WP-SPLASH): big bodies moving the sea, through the one water simulation (sim/seaDisplace.js: the near field of sim/waterWake.js, the spray of sim/hullSpray.js pushSpray, the rings of sim/cetaceans.js splashAt, the air of sim/waterBody.js releaseAir). A body is a few balls [x, y, z, r]; what it does to the water is by its volume going in or out (m³/s) and its speed. FEAT-320: the sea hidden inside an open hull (sim/hullMask.js, drawn by render/waterFx.js and the water shaders).",
+  "field": {
+    "_": "The near field's scale: a body of radius big m or more makes its cell the first of cells whose window (n cells) is at least span x the biggest radius; kept keep s after the last such body, then back to the finest. Deep water's wave speed and the waves' own loss go with the cell (hDisp x cell / 0.25; damp x (0.25 / cell)^dampPow), the highest rise maxEta x cell / 0.25. sources: the most body pieces pressed into it a step.",
+    "big": 1.5,
+    "span": 10,
+    "cells": [0.25, 0.5, 1, 2],
+    "keep": 20,
+    "dampPow": 0.5,
+    "sources": 48
+  },
+  "press": {
+    "_": "A ball under the surface moving up or down: the water over it lifted (dome x v²/2g rising) or drawn down after it (hole x v²/2g sinking), felt while its top is within reach x r of the surface (e^-depth/(reach r)), at most most x r; its shape's width sigma x r; held to it at relax /s. A ball through the surface: the water it pushes out (or that runs in under it as it rises) laid on a ring ring x its section's radius wide (at least a cell) round it; the water inside its section held to its surface at inside /s.",
+    "dome": 1.6,
+    "hole": 1.4,
+    "reach": 1.0,
+    "most": 0.12,
+    "sigma": 0.9,
+    "relax": 2.5,
+    "ring": 0.5,
+    "inside": 4
+  },
+  "swell": {
+    "_": "What floats rides (sim/swells.js; render/ocean.js setSwells draws it far from the eye): over a body coming up under the sea, k m at most, r x its size wide, felt from deep x size under (smoothly), by its speed (min(1, |vy|/vRef + v0)); rising x 1, else sinking x; its top above the sea: surfaced m; it moves to that at rate /s; gone at under x size deep and under 0.02 m.",
+    "k": 2.2,
+    "r": 0.62,
+    "deep": 0.6,
+    "vRef": 2,
+    "v0": 0.25,
+    "rising": 0.3,
+    "sinking": 0.35,
+    "surfaced": 0.5,
+    "rate": 1.5,
+    "gone": 0.7
+  },
+  "boil": {
+    "_": "White water over a big body nearing the surface (its top within near m under, or up to above m out of it) and moving (|vy| over vy m/s) or lying in it: a patch every every s (everySurfaced lying in it) r0 + r1 x random m, strength s; within spread x the swell's radius.",
+    "near": 7,
+    "above": 3,
+    "vy": 0.4,
+    "every": 0.18,
+    "everySurfaced": 0.5,
+    "r0": 2.5,
+    "r1": 4,
+    "s": 0.35,
+    "spread": 0.9
+  },
+  "breach": {
+    "_": "A body of size minSize m or more breaking the surface (its top show m over the sea) or going under: columns of spray round it (spray kg each, vUp up or down, + rand x random), the rings (sim/cetaceans.js splashAt, by its speed x speed, at least vMin) and the crack of it (dB).",
+    "minSize": 4,
+    "show": 0.5,
+    "columns": 9,
+    "spray": 240,
+    "vUpUp": 9,
+    "vUpDown": 6,
+    "vUpRand": 6,
+    "r": 2.2,
+    "within": [0.35, 0.5],
+    "energy": 200000,
+    "speed": 1.5,
+    "vMin": 2,
+    "flatUp": 1.5,
+    "flatDown": 1,
+    "dB": 112
+  },
+  "runoff": {
+    "_": "The water a body brings up with it: a film film m thick over the skin that comes out of the sea (2 pi r per metre it rises, each ball), running off it over drain s: sheets of it falling off round its waterline every every s (at least min kg; at most max kg a sheet), thrown out at vOut m/s, falling at fall m/s, from up to up x its height above the sea; where it falls the sea goes white (foam r m, strength s).",
+    "film": 0.004,
+    "drain": 2.5,
+    "every": 0.15,
+    "min": 2,
+    "max": 300,
+    "vOut": 0.8,
+    "fall": 0.5,
+    "up": 0.6,
+    "r": 1.6,
+    "foam": 2.2,
+    "s": 0.3
+  },
+  "part": {
+    "_": "A slender part through the surface (an arm's point, a tail): coming up out of it faster than up.vy m/s it lifts water off it (spray min(up.most, up.k r² vy) kg, vUp min(up.vMax, up.v0 + up.v1 vy), r x up.r); slapped down faster than slap.vy m/s a wall of spray (the same with slap's numbers), and hard (−vy / slap.hard over ringAt) the rings and the white water (splashAt at most every ring s, its size size.k r + size.c); then neither again for up.wait or slap.wait s. Where it stands in the water: white water every wake.every s (r wake.r x its radius + wake.c, strength wake.s). energy: k x r² vy².",
+    "up": { "vy": 2.5, "k": 35, "most": 260, "v0": 3, "v1": 1.1, "vMax": 16, "r": 1.3, "wait": 0.3 },
+    "slap": { "vy": -3, "k": 70, "most": 420, "v0": 5, "v1": 1.3, "vMax": 22, "r": 1.6, "wait": 0.22, "hard": 14, "ringAt": 0.3, "ring": 0.6 },
+    "size": { "k": 5, "c": 2 },
+    "wake": { "every": 0.45, "r": 1.6, "c": 0.6, "s": 0.3 },
+    "energy": 500
+  },
+  "sink": {
+    "_": "A body going down for good (a ship foundered, a boat sunk) once under: the air in her bubbling up after her (litres x her volume m³ every every s, while within deep m of the surface, for life s after she went under), the water swirling round where she went (w.seaSwirls: radius x her length, strength m/s, inflow, for life s; none for one under swirlMin m long) and the white water going round on it (foam patches every foamEvery s, r foamR m, strength foamS). Only while vy is under -vy m/s or she is still within deep m.",
+    "vy": 0.15,
+    "litres": 2,
+    "every": 0.35,
+    "deep": 40,
+    "life": 45,
+    "radius": 0.6,
+    "strength": 1.4,
+    "inflow": 0.35,
+    "swirlMin": 12,
+    "foamEvery": 0.4,
+    "foamR": 3,
+    "foamS": 0.3,
+    "turns": 0.15
+  },
+  "hullMask": {
+    "_": "FEAT-320: the sea hidden inside an open hull (render/waterFx.js, waterOptics.js DRY_GLSL): its half-breadth at nx stations along it by ny heights over its keel (the heights by (j/(ny-1))^2: more of them low, where the bilge turns), padded pad m; the max nearest hulls within range m of the eye. Water aboard (holed, sim/boats.js holes; or green water) shows the sea inside up to its level; swamped, sunk or more than swamp of her open inside full, no mask (the sea is in her).",
+    "nx": 12,
+    "ny": 4,
+    "pad": 0.012,
+    "max": 4,
+    "range": 140,
+    "swamp": 0.6
+  }
+}

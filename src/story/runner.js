@@ -6,6 +6,7 @@ import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 import { natureAction, NATURE_KEYS } from '../sim/nature.js';
 import { trainAction, stepTraining } from '../ai/training.js';
+import { relationAction } from '../ai/factions.js';
 import { cursor, eventsOf } from '../sim/events.js';
 
 /**
@@ -219,5 +220,7 @@ export function doAction(a, w, h) {
   // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
   if (a.followCam) h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
   // (training at a place: a camp, a school, a master; his skill tree's nodes learnt there: ai/training.js)
+  // (two factions' relation set: allied, neutral or hostile; ships and armies read it, ai/factions.js)
+  if (a.relation) relationAction(w ?? null, a.relation);
   if (a.train && w) trainAction(w, a.train, { player: h.playerMan?.() ?? h.getSim()?.ai?.player ?? null, find: (name) => (w.enemies ?? []).find((m) => m.name === name && !m.dead) ?? null });
 }

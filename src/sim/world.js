@@ -15,6 +15,8 @@ export const F_HIDDEN = 64; // drawn as a mesh (a wall torch), not as a voxel
 /** world.tmax holds the hottest a surface has been in steps of this many °C (0..1020 °C in a byte) */
 export const TMAX_STEP = 4;
 export const F_BROKEN = 32; // has broken away once (a fallen branch, a dropped tile): does not break again
+/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: models/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
+export const F_GROUND = 128;
 
 /**
  * The world is a regular voxel grid of size nx*ny*nz with cell size h (metres).
@@ -216,7 +218,7 @@ export class World {
 
   /**
    * Place a voxel of material `id`. Options: moisture, temp, color [r,g,b] 0..1,
-   * owner, anchored, liquid, variation (0..1 colour noise).
+   * owner, anchored, liquid, variation (0..1 colour noise), ground (laid as ground: F_GROUND).
    */
   setVoxel(i, id, o = {}) {
     const m = MATERIALS[id];
@@ -241,7 +243,7 @@ export class World {
     this.melt[i] = liquid ? 1 : 0;
     this.char[i] = 0;
     this.hrr[i] = 0;
-    this.flags[i] = (liquid ? F_LIQUID : 0) | (o.anchored ? F_ANCHOR : 0) | (o.hidden ? F_HIDDEN : 0);
+    this.flags[i] = (liquid ? F_LIQUID : 0) | (o.anchored ? F_ANCHOR : 0) | (o.hidden ? F_HIDDEN : 0) | (o.ground ? F_GROUND : 0);
     this.owner[i] = o.owner ?? -1;
     const col = o.color ?? m.color;
     const v = o.variation ?? (m.name === 'glass' ? 0.01 : 0.08); // glass is not mottled

@@ -1,0 +1,30 @@
+{
+  "_": "FEAT-235: the water paths' numbers. manning: Manning's n by a path's lining (models/waterPaths.js pathFlow; sim/pathReaches.js a reach's slope). reach (sim/pathReaches.js, WP-W5): a reach is not one flat level while water runs through it: its surface falls along it by the friction slope S = (n·Q)² / (A²·R^(4/3)) (at least minDepth m of water reckoned; no more than maxSlope; all of it no more than maxRise × its mean depth), its volume kept; a gate let go sends a wave down the reach below at √(g·y) + v, the water let in standing behind its front (no less than minBehind of the reach behind it) until it reaches the reach's foot. obstacles (sim/river.js findObstacles): a rock under the surface bends the stream by the share of the depth it takes (from submergedMin of it: less is the bed's roughness), the water over it faster (no more than overMax × the stream). loose (sim/stirrers.js): things in the stream knock against each other (restitution: how much of their closing speed comes back; slop: m of overlap left). log: the library's loose log (nature/trees/dead-log, render/loose.js; models/looseProps.js): its radius and half length (m) and its wood's density (kg/m³: floats about half under). bank (models/pathStructures.js): a spout or a tipping trough dragged within reach m of a path's edge is linked to it and follows it.",
+  "manning": {
+    "earth": 0.03,
+    "stone": 0.017,
+    "timber": 0.013
+  },
+  "reach": {
+    "minDepth": 0.1,
+    "maxSlope": 0.02,
+    "maxRise": 0.5,
+    "minBehind": 0.05
+  },
+  "obstacles": {
+    "submergedMin": 0.3,
+    "overMax": 1.5
+  },
+  "loose": {
+    "restitution": 0.2,
+    "slop": 0.005
+  },
+  "log": {
+    "r": 0.28,
+    "half": 1.41,
+    "density": 550
+  },
+  "bank": {
+    "reach": 4
+  }
+}

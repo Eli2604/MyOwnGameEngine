@@ -7,7 +7,7 @@
  * loses grip and pulls the steering to its side; a broken suspension takes that wheel's steering
  * away and drops its load. All of it comes from the parts' own physics, not a fixed car table.
  *
- * Engine code (FEAT-200: moved here from objects/vehicleParts.js, beside sim/vehicleParts.js, which hurts
+ * Engine code (FEAT-200: moved here from objects/vehicleParts.js, beside vehicles/core/damage.js, which hurts
  * the parts in play): a vehicle's running gear derived from the pieces of its library object, not a model.
  *
  * Pure: no three.js, no DOM.

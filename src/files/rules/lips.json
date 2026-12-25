@@ -1,0 +1,37 @@
+{
+  "_": "The lips' texture and cracks (FEAT-373, WP-MOUTH; sim/lipCracks.js, the skin shader's chunk operator/faceMakeup.js MK_LIP_TEX and its WebGPU port render/tslFace.js). fields: the head editor's sliders (the Face tab's mouth group; FACE_FIELDS' shape): lipLines the lines' and cracks' depth (-1 smooth .. 0 the rules' base .. +1 twice), lipChapped chapped over the weather's, lipBalm lip balm (the weather's chapping kept off by its share, the lips glossier). face.lipAuto false: the weather left off his lips (default on). stretch: how much each part of the face's pose stretches the lips (faceAnim.js A jaw 0..1, A wide + stretched / - puckered, B corner + a smile, T funnel a pout; summed, 0..1): the cracks open as they stretch. lines: the upright lines (freq: a line every 1/freq m across; wave: their wobble; width: a line's half-width as a share of its spacing; depth m; dark: how much darker in them; the lip's own fullness narrows them toward its border). cracks: some lines are cracks (share of them at rest, more chapped by chapShare), each a piece of its lip (len: its half length as a share of the lip's height, from len[0] to len[1]); width: its half-width (share of the spacing) closed .. open; open: how open at rest, more by stretch and by chapped; depth m at full, dark, tint: the raw red inside an open crack (a multiply). chapped: paler (pale: towards the lips' own grey, mixing), rougher (rough), deeper cracks; flakes: dry skin lifting (freq 1/m, share at full, colour sRGB, height m, rough). moist: licked or balmed (rough at full wet). weather: a person's exposure (sim/bodyWeather.js stepBodyWeather: st.lips { chap, moist }): out of doors the cold (cold[0] degC nothing .. cold[1] all), the dry air (dry[0] relative humidity nothing .. dry[1] all) and the wind (wind m/s all) drive it, weighted (w), towards that level over build s; indoors (or under a roof out of the wind) it heals over heal s; out of doors in mild weather over heal x healOut; moist dries off over dryS s (the wind and the dry air faster: dryWind, dryAir), indoors slower (dryIndoor x); a lick wets them (moist 1) and in the cold wind adds lickChap (licking them makes them worse).",
+  "fields": {
+    "lipLines": { "label": "Lip lines and cracks: smooth .. deep", "min": -1, "max": 1 },
+    "lipChapped": { "label": "Chapped lips (over the weather's)", "min": 0, "max": 1 },
+    "lipBalm": { "label": "Lip balm (kept from the weather, glossier)", "min": 0, "max": 1 }
+  },
+  "stretch": { "jaw": 0.75, "wide": 0.7, "pucker": 0.45, "smile": 0.85, "pout": 0.55 },
+  "lines": { "freq": 1050, "wave": 0.35, "width": 0.16, "depth": 0.000022, "dark": 0.1, "border": 0.6 },
+  "cracks": {
+    "share": 0.12,
+    "chapShare": 0.35,
+    "len": [0.18, 0.42],
+    "width": [0.05, 0.22],
+    "open": { "rest": 0.12, "stretch": 0.75, "chapped": 0.45 },
+    "depth": 0.00009,
+    "dark": 0.38,
+    "tint": [1.05, 0.62, 0.58]
+  },
+  "chapped": { "pale": 0.45, "paleTo": [0.86, 0.74, 0.72], "rough": 0.68, "depth": 1.8 },
+  "flakes": { "freq": 2200, "share": 0.4, "colour": [0.9, 0.82, 0.78], "height": 0.000035, "rough": 0.85 },
+  "moist": { "rough": 0.12 },
+  "weather": {
+    "cold": [12, -12],
+    "dry": [0.65, 0.2],
+    "wind": 10,
+    "w": { "cold": 0.55, "dry": 0.3, "wind": 0.35 },
+    "build": 2400,
+    "heal": 5400,
+    "healOut": 2.5,
+    "dryS": 70,
+    "dryWind": 0.12,
+    "dryAir": 1.5,
+    "dryIndoor": 0.4,
+    "lickChap": 0.03
+  }
+}

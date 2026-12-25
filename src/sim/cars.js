@@ -10,11 +10,13 @@ import { bikeSpec, makeBike, stepBike, bikeSeats, bikeKind, riderAnim, bikeToWor
 import { mayDrive, canVault, startVault, stepVault } from '../ai/riding.js';
 import { MATERIALS, MAT } from './materials.js';
 import { F_BROKEN } from './world.js';
+import { rampedAt, terraceRamp, GROUND_RAMP } from './groundRamp.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
 import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
 import { DASH } from '../models/car.js';
+import { cabSeat } from './carShape.js';
 import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
@@ -98,11 +100,14 @@ export function carSeats(S) {
   // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
   const y = S.dyn === 'multibody' ? 0.6 : 0.48;
   // (the front seats far enough back for a seated man's feet in the footwell, under the dashboard and
-  // short of the firewall: models/car.js; the SUV's cabin is its own)
-  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cx1 - DASH.seatBack;
+  // short of the firewall: models/car.js; the SUV's cabin is its own; a van's and a truck's in its cab, seen
+  // through its windscreen: sim/carShape.js cabSeat)
+  const cab = S.dyn === 'multibody' || S.dyn === 'tracked' ? null : cabSeat(S, DASH.seatBack);
+  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cab ? cab.x : cx1 - DASH.seatBack;
+  const fy = cab ? cab.y : y;
   return [
-    { role: 'driver', label: 'Driver', at: [fx, y, -z], drive: true, who: null },
-    { role: 'passenger', label: 'Front passenger', at: [fx, y, z], drive: false, who: null },
+    { role: 'driver', label: 'Driver', at: [fx, fy, -z], drive: true, who: null },
+    { role: 'passenger', label: 'Front passenger', at: [fx, fy, z], drive: false, who: null },
     { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, y, -z], drive: false, who: null },
     { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, y, z], drive: false, who: null },
   ];
@@ -292,12 +297,16 @@ export function voxelGround(w, x, z, yFrom) {
 }
 
 /**
- * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. Each cell's
- * height is the mean of the columns round it (5 × 5) that are part of the same slope (no steeper
- * than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of two
- * voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too) rather
- * than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when the
- * world's shape changes). Between the cells' centres, bilinear.
+ * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. On the ground
+ * the drawing lays as a ramp (sim/groundRamp.js: earth, sand, grass; a terrain's paving and asphalt)
+ * a cell's height is its top on the ramp of its terrace, from edge to edge, as it is drawn
+ * (render/mesher.js: a road up a hill of 0.25 m voxels with a step every 1.5 m is driven as the
+ * slope it is drawn as, not as its steps: FEAT-48). Elsewhere, and there where no terrace's edges
+ * are near, it is the mean of the columns round it (5 × 5) that are part of the same slope (no
+ * steeper than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of
+ * two voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too)
+ * rather than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when
+ * the world's shape changes). Between the cells' centres, bilinear.
  */
 export function smoothGround(w, x, z, yFrom) {
   const g0 = voxelGround(w, x, z, yFrom);
@@ -309,17 +318,49 @@ export function smoothGround(w, x, z, yFrom) {
   for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const g = voxelGround(w, (ix + a + 0.5) * h, (iz + b + 0.5) * h, yFrom);
     if (!g || Math.abs(g.y - g0.y) > h * 1.05) return g0;
-    q.push(terraced(w, ix + a, iz + b, g.y));
+    q.push(rampedAt(w, g.i) ? rampHeight(w, ix + a, iz + b, g.y) : terraced(w, ix + a, iz + b, g.y));
   }
   const y = (q[0] * (1 - tx) + q[1] * tx) * (1 - tz) + (q[2] * (1 - tx) + q[3] * tx) * tz;
   return { ...g0, y };
 }
-/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
-function terraced(w, cx, cz, y0) {
+/** The world's cache of smoothed heights (cleared when its shape changes). */
+function smoothCache(w) {
   if (w._groundSmoothV !== w.geomVersion) {
     w._groundSmooth = new Map();
     w._groundSmoothV = w.geomVersion;
   }
+  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
+  return w._groundSmooth;
+}
+/**
+ * Column (cx, cz)'s height (its ramped ground's top at y0) on the ramp of its terrace (sim/groundRamp.js
+ * terraceRamp over the columns' tops of ramped ground near y0, as render/mesher.js draws it); with no
+ * terrace's edges near, terraced.
+ */
+function rampHeight(w, cx, cz, y0) {
+  const C = smoothCache(w), h = w.h;
+  const yc = Math.round(y0 / h);
+  const key = -1 - ((cx + 1) + (cz + 1) * 70000 + yc * 4.9e9);
+  const got = C.get(key);
+  if (got !== undefined) return got;
+  // (a column's top in voxels, near the level: of ramped ground, else none)
+  const top = (x, z) => {
+    const k = -1e15 - ((x + 1) + (z + 1) * 70000 + yc * 4.9e9);
+    let t = C.get(k);
+    if (t !== undefined) return t;
+    const g = voxelGround(w, (x + 0.5) * h, (z + 0.5) * h, (yc + 2.5) * h);
+    t = g && g.i >= 0 && rampedAt(w, g.i) ? Math.round(g.y / h) : NaN;
+    C.set(k, t);
+    return t;
+  };
+  const o = terraceRamp(top, cx, cz, GROUND_RAMP);
+  const v = o === o ? (top(cx, cz) + o) * h : terraced(w, cx, cz, y0);
+  C.set(key, v);
+  return v;
+}
+/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
+function terraced(w, cx, cz, y0) {
+  smoothCache(w);
   const h = w.h;
   const key = (cx + 1) + (cz + 1) * 70000 + Math.round(y0 / h) * 4.9e9;
   const got = w._groundSmooth.get(key);
@@ -333,7 +374,6 @@ function terraced(w, cx, cz, y0) {
       n++;
     }
   const v = n ? s / n : y0;
-  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
   w._groundSmooth.set(key, v);
   return v;
 }
@@ -474,13 +514,31 @@ function collideWorld(c, prev, dt, ctx) {
   c.z = prev.z;
   c.yaw = prev.yaw;
   const vn = c.vx * nx + c.vz * nz;
+  const v0 = [c.vx, c.vz], wz0 = c.wz;
   if (vn > 0) {
     c.vx -= 1.15 * vn * nx;
     c.vz -= 1.15 * vn * nz;
   }
   c.wz *= 0.4;
   const p = [px / hits, py / hits, pz / hits];
-  hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
+  const r = hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
+  if (goesThrough(c, r, [nx, nz], vn, v0)) c.wz = wz0;
+}
+
+/**
+ * Through a sheet whole (plasterboard, a pane, a board, a shed's sheet metal: FEAT-363, sim/crush.js ramStructure's
+ * out.sheet): on at the speed it had, slower along n (into the wall) by what the wall and its own front took (the
+ * structure's share used, over that share). → whether it goes on.
+ */
+function goesThrough(c, r, n, vn, v0) {
+  if (!r?.sheet?.through || !(vn > 0) || r.broke < r.sheet.cells) return false;
+  const share = vehicleRam(!!c.spec.tracked).track.share;
+  const k = Math.sqrt(Math.max(0, 1 - r.used / share / (0.5 * massOf(c) * vn * vn)));
+  c.vx = v0[0] - (1 - k) * vn * n[0];
+  c.vz = v0[1] - (1 - k) * vn * n[1];
+  const cy = Math.cos(c.yaw ?? 0), sy = Math.sin(c.yaw ?? 0);
+  c.u = c.vx * cy - c.vz * sy;
+  return true;
 }
 
 /**
@@ -496,7 +554,7 @@ function crushAhead(c, ctx) {
   tankCrush(c, ctx);
 }
 
-/** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). */
+/** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). → the ram's answer (or none). */
 function hitSomething(c, ctx, p, v, n, material) {
   if (v < 2) return;
   // (where: for the crash it is part of, sim/occupants.js crashWatch → sim/suvParts.js crashDamage)
@@ -515,12 +573,13 @@ function hitSomething(c, ctx, p, v, n, material) {
   // the face it presses on (its bumper to its bonnet, across its width) by the share of its energy
   // the structure takes, the rest cracked, thrown on ahead of it; what that held up comes down by
   // its load (sim/crush.js ramStructure, sim/collapse.js). The same for every vehicle.
-  if (ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7) rammed(c, ctx, p, n, v, m);
+  const r = ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7 ? rammed(c, ctx, p, n, v, m) : null;
   if (c.damage >= 1 && !c.dead) {
     c.dead = true;
     c.wrecked = true;
     c.why = 'wrecked';
   }
+  return r;
 }
 
 /**
@@ -535,9 +594,9 @@ function rammed(c, ctx, p, n, v, m) {
   const R = vehicleRam(!!S.tracked);
   const E = 0.5 * m * v * v * R.track.share;
   const along = Math.abs(n[0] * Math.cos(c.yaw) - n[2] * Math.sin(c.yaw));
-  const { lo, hi, width } = ramFace(R.contact, S, along > 0.7);
+  const { lo, hi, width, outline } = ramFace(R.contact, S, along > 0.7);
   const q = [p[0] - n[0] * w.h * 0.5, c.y + (lo + hi) / 2, p[2] - n[2] * w.h * 0.5];
-  return landRam(ctx.sim, R.contact, q, n, E, { width, height: hi - lo, speed: v * 0.8, skip: w.carOwners });
+  return landRam(ctx.sim, R.contact, q, n, E, { width, height: hi - lo, speed: v * 0.8, skip: w.carOwners, outline });
 }
 
 /** Two cars' boxes (2D): the normal (a → b) and depth they overlap by, or null. */
@@ -820,6 +879,8 @@ function stepCoreCars(cars, dt, ctx) {
   const people = ctx.people ? peopleNear(PW, ctx.people(), cars, dt) : [];
   const bodies = cars.map((c) => c.core.body);
   for (const P of people) bodies.push(P.B);
+  // (the velocity it had going in: what goes on through a sheet it punched, goesThrough)
+  for (const c of cars) (c._vIn = [c.vx ?? 0, c.vz ?? 0]), (c._wIn = c.wz ?? 0);
   // the world's step (in a simulation's frame: once for every vehicle and the debris, at its end)
   stepVehicles(w, PW, bodies, dt, () => afterCoreCars(cars, dt, ctx, people));
 }
@@ -864,7 +925,14 @@ function afterCoreCars(cars, dt, ctx, people) {
         continue;
       }
       const mat = e.materials.find((m) => m && m !== 'unknown' && m !== 'steel') ?? (e.materials.includes('steel') ? 'steel' : 'concrete');
-      hitSomething(c, ctx, e.point, e.speed, n, mat);
+      const r = hitSomething(c, ctx, e.point, e.speed, n, mat);
+      // (n is from the world into the car: into the wall is -n; the sheet's own pieces coming down round it a moment
+      // after, the wall over the hole: pushed on through, not a wall again)
+      let on = false;
+      if (r?.sheet?.through && c._vIn && goesThrough(c, r, [-n[0], -n[2]], Math.max(e.speed, -(c._vIn[0] * n[0] + c._vIn[1] * n[2])), c._vIn)) (c._through = { until: c.t + (vehicleRam(!!c.spec.tracked).contact.sheetThroughFor ?? 0), mat }), (on = true);
+      else if (!r && c._through && c.t < c._through.until && mat === c._through.mat && c._vIn) (c.vx = c._vIn[0]), (c.vz = c._vIn[1]), (on = true);
+      // (not turned by the blow it went through: its spin as it was)
+      if (on && c.core?.body?.angVel) c.core.body.angVel[1] = c.wz = c._wIn;
     }
   for (const P of people) runOver(P, hitMen.get(P.e), ctx);
   for (const c of awake) {
@@ -1027,7 +1095,8 @@ export function placeAboard(c) {
     m.yaw = c.yaw + Math.PI / 2;
     m.moving = false;
     m.speed = 0;
-    if (!m.dead && !m.vehFiring) {
+    // (not while his getting-in or -out clip plays: pulling the door shut, pushing it open, FEAT-260 sim/occupants.js)
+    if (!m.dead && !m.vehFiring && !m.boarding && !m.alighting) {
       m.anim = m.down ? 'woundedDown' : s.drive ? 'carDrive' : 'carSit';
       m.animPhase = m.anim === 'carDrive' ? wheelPhase(c.wheelAngle ?? 0) : null;
     }

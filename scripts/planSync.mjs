@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as D from './planSync.data.mjs';
+import * as C from './planChecks.data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLANS = path.join(ROOT, 'docs', 'plans');
@@ -160,6 +161,25 @@ const areaOf = (() => {
   return (id) => m.get(id);
 })();
 
+/**
+ * The user checks (planChecks.data.mjs), each with its item id and anchor, in the plan's order: by the first line of the
+ * round in progress (D.ROUND) naming its package (else its item), then by item id, then by its place in the file;
+ * checks of no listed round last.
+ */
+function userChecks() {
+  const roundOf = (c) => {
+    const wp = c.wp ? new RegExp(`\\b${c.wp}\\b`) : null;
+    let k = wp ? D.ROUND.findIndex((r) => wp.test(r)) : -1;
+    if (k < 0) k = D.ROUND.findIndex((r) => r.includes(`#${c.id.toLowerCase()})`));
+    return k < 0 ? Infinity : k;
+  };
+  const all = [];
+  for (const [id, list] of Object.entries(C.CHECKS)) {
+    list.forEach((c, i) => all.push({ ...c, id, i, anchor: `check-${id.toLowerCase()}-${i + 1}`, round: roundOf({ ...c, id }) }));
+  }
+  return all.sort((a, b) => a.round - b.round || a.id.localeCompare(b.id, 'en', { numeric: true }) || a.i - b.i);
+}
+
 /** Splits an item into { open: bool, left, done } by its status and LEFT. */
 function classify(it) {
   const c = classify0(it);
@@ -296,6 +316,23 @@ function build() {
   const p0 = open.filter((i) => i.pri === 'P0' && !D.PARKED.includes(i.id)).sort(byPri);
   P.push(`**First to fix (P0):** ${p0.map((i) => `[${i.id}](#${i.id.toLowerCase()}) ${i.title}`).join(' · ')}.`, '');
 
+  // ---- the user checks (FEAT-327): the waiting ones, numbered in the plan's order
+  const checks = userChecks();
+  for (const c of checks) if (!inPlan.has(c.id) && !inDone.has(c.id)) warn.push(`${c.anchor}: no item ${c.id} (planChecks.data.mjs)`);
+  const waiting = checks.filter((c) => c.state === 'waiting');
+  const answered = checks.filter((c) => c.state !== 'waiting');
+  P.push('<a id="user-checks"></a>', '', '## User checks', '');
+  P.push(`The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (${C.SERVER}), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). ${waiting.length} waiting; ${answered.filter((c) => c.state === 'passed').length} passed and ${answered.filter((c) => c.state === 'failed').length} failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).`, '');
+  waiting.forEach((c, k) => {
+    const L = (t) => linkIds(t, null, planWhere);
+    const where = planWhere(c.id);
+    P.push(`${k + 1}. <a id="${c.anchor}"></a>**${c.title}** · ${where ? `[${c.id}](${where})` : c.id}${c.wp ? ` · ${c.wp}` : ''} — [${C.SERVER}${c.link}](${C.SERVER}${c.link})`);
+    for (const s of c.steps) P.push(`   - ${L(s)}`);
+    if (c.note) P.push(`   - *Note:* ${L(c.note)}`);
+    P.push(`   - **Answer:** ${L(c.answer)}`);
+  });
+  P.push('');
+
   P.push('## The round in progress', '', D.ROUND_INTRO, '');
   for (const r of D.ROUND) P.push(`- ${r}`);
   P.push('', rules.trim(), '');
@@ -360,6 +397,16 @@ function build() {
     }
     H.push('');
   }
+  // the user's answers to the checks (FEAT-327)
+  H.push('## User checks: passed and failed', '');
+  H.push('The user\'s answers to the [user checks](../PLAN.md#user-checks) (scripts/planChecks.data.mjs), in the plan\'s order; a failed check became the item it names.', '');
+  for (const c of answered) {
+    const fu = [c.followUp ?? []].flat();
+    const L = (t) => linkIds(t, null, doneWhere);
+    const item = doneWhere(c.id);
+    H.push(`- **${c.title}** · ${item ? `[${c.id}](${item})` : c.id}${c.wp ? ` · ${c.wp}` : ''} · [${c.link}](${C.SERVER}${c.link}) — **${c.state}** ${c.date}: ${L(c.said)}${fu.length ? ` → ${L(fu.join(', '))}` : ''}`);
+  }
+  H.push('');
   // links to history copies that are not there yet go to the old place
   const fixMissing = (text, dir) => mapLinks(text, (t) => {
     const r = resolve(t, dir);
@@ -371,6 +418,7 @@ function build() {
   writeText(path.join(HIST, 'done-items.md'), fixMissing(H.join('\n'), HIST));
   const summary = `PLAN.md: ${open.length - D.PARKED.length} open items (P0 ${tot[0]}, P1 ${tot[1]}, P2 ${tot[2]}, P3 ${tot[3]}), ${D.PARKED.length} parked; done-items.md: ${done.length} (${done.filter((i) => i.c.open).length} partly).`;
   console.log(summary);
+  console.log(`User checks: ${waiting.length} waiting, ${answered.length} answered (planChecks.data.mjs).`);
   for (const w of warn) console.log('  warn: ' + w);
 }
 

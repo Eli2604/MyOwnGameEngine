@@ -13,8 +13,10 @@
         -11.8
       ],
       "driver": "world/transport/port/terminal.js",
+      "notePieces": "FEAT-243: each joint's pieces (the 📦 object's pieces it carries: rig/jointPieces.js) and each animation's keys ({ joint: [[s, value]] }: a slide's offset from where the object has the piece, m; a turn's angle, rad) are what the Rig plays on the crane's object; the terminal drives the same joints from its scheduler (render/terminal.js draws the Spreader piece on the hoist).",
       "joints": {
         "gantry": {
+          "pieces": ["Portal"],
           "label": "Gantry (along its rails)",
           "type": "slide",
           "axis": "x",
@@ -25,6 +27,7 @@
           }
         },
         "trolley": {
+          "pieces": ["Trolley"],
           "label": "Trolley (along the boom)",
           "parent": "gantry",
           "type": "slide",
@@ -36,6 +39,7 @@
           }
         },
         "hoist": {
+          "pieces": ["Spreader"],
           "label": "Spreader (hoist on its ropes)",
           "parent": "trolley",
           "type": "slide",
@@ -52,6 +56,7 @@
           "drive": "th"
         },
         "boom": {
+          "pieces": ["Boom"],
           "label": "Boom (raised to clear the ship)",
           "parent": "gantry",
           "pivot": [
@@ -59,7 +64,8 @@
             31.2,
             2
           ],
-          "axis": "x",
+          "axis": [-1, 0, 0],
+          "noteAxis": "About -x: the boom reaches out to +z (the waterside), so a growing key raises its tip (test/craneBoomKey.test.js)",
           "min": 0,
           "max": 1.4
         }
@@ -87,6 +93,7 @@
       "animations": [
         {
           "id": "anim-gantry",
+          "keys": { "gantry": [[0, 0], [20, 15]] },
           "name": "Gantry travels to the bay",
           "target": "gantry",
           "clip": "gantryTravel",
@@ -96,6 +103,7 @@
         },
         {
           "id": "anim-trolley-out",
+          "keys": { "trolley": [[0, 0], [12, 25]] },
           "name": "Trolley out over the ship",
           "target": "trolley",
           "clip": "trolleyOut",
@@ -105,6 +113,7 @@
         },
         {
           "id": "anim-hoist-down",
+          "keys": { "trolley": [[0, 25]], "hoist": [[0, 0], [14, -14]] },
           "name": "Spreader lowered",
           "target": "hoist",
           "clip": "hoistDown",
@@ -114,6 +123,7 @@
         },
         {
           "id": "anim-lock",
+          "keys": { "trolley": [[0, 25]], "hoist": [[0, -14], [1, -14.3], [4, -14.3]] },
           "name": "Spreader locks on the box",
           "target": "hoist",
           "clip": "lock",
@@ -123,6 +133,7 @@
         },
         {
           "id": "anim-unlock",
+          "keys": { "trolley": [[0, 25]], "hoist": [[0, -14.3], [3, -14]] },
           "name": "Spreader unlocks",
           "target": "hoist",
           "clip": "unlock",
@@ -263,7 +274,6 @@
         "laneBand": 4,
         "clearUnder": 3,
         "askGap": 32,
-        "yieldAfter": 20,
         "passOn": 22,
         "dropLift": 1.2
       },

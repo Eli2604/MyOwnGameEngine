@@ -14,21 +14,32 @@
  *                                           src/world/gen/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
  *                                           crowd, traffic, police and people read), its streets' layout, its buildings
  *                                           (each its file), their furniture where it stands, its insides as places
- *                                           of their own; written into the scene's file (the buildings' files first)
+ *                                           of their own; written into the scene's file (the buildings' files first),
+ *                                           baked (src/world/gen/city/cityBake.js, FEAT-269): its ground a terrain with
+ *                                           its streets and railway as routes, its blocks as areas
+ *
+ *   node tools/authoring/makeCity.mjs compact       the city's building files on the disk made small as `buildings` writes them
+ *                                           (FEAT-220, objects/glbCompact.js: no normals, the same points one, 16-bit
+ *                                           indices; their triangles read back the same), their entries' sizes with them
  *
  * The sets: the library's three (the baked examples' and the tests': a shop, a terraced house, a block of flats) and
  * every city building of the scenes' files (the Port city's).
  */
 import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/models/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
-import { cityOfZone } from '../../src/world/gen/city/cityMake.js';
+import { bakeCity } from '../../src/world/gen/city/cityMake.js';
+import { isBakedCity } from '../../src/world/gen/city/cityBake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mjs';
+import { compactGlb } from '../../src/objects/glbCompact.js';
 
-const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
-/** The scenes whose files hold city buildings. */
-export const CITY_SCENES = ['portCity'];
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
+/** The scenes whose files hold city buildings (the region's three cities, FEAT-272: tools/authoring/makeRegion.mjs). */
+export const CITY_SCENES = ['portCity', 'region'];
+/** The scenes whose city places `scene` makes again (the region's are made by tools/authoring/makeRegion.mjs, with its links). */
+export const BAKED_SCENES = ['portCity'];
 /** The library's own sets (the baked examples city-shop, city-house, city-apartments; the tests'; the model's defaults). */
 export const LIBRARY_SETS = [
   { kind: 'shop', width: 10, depth: 8, floors: 1 },
@@ -52,8 +63,13 @@ async function setsWanted() {
   return sets;
 }
 
-/** A scene's file written (one line, as the scenes' files are) and its size in the scenes' index (as git keeps it: LF). */
+/**
+ * A scene's file written (one line, as the scenes' files are) and its size in the scenes' index (as git keeps it: LF). Its
+ * insides once, in their buildings (a zone that is a place lifted out of its object left out, as editor/sceneFile.js
+ * toSceneFile leaves it: models/composite.js liftPlaces lifts it again; FEAT-220).
+ */
 async function writeSceneFile(key, F) {
+  for (const [k, z] of Object.entries(F.scene?.zones ?? {})) if (z?.type === 'place') delete F.scene.zones[k];
   const text = JSON.stringify(F) + '\r\n';
   await writeFile(sceneFile(key), text);
   const ip = join(ROOT, 'public', 'examples', 'scenes', 'index.json');
@@ -63,19 +79,101 @@ async function writeSceneFile(key, F) {
   if (m) await writeFile(ip, I.slice(0, at + m.index) + `"bytes": ${Buffer.byteLength(text) - 1}` + I.slice(at + m.index + m[0].length));
 }
 
+/**
+ * The files of the building sets given (id → its fabric's params) written (their pieces once): → { written: Set of
+ * ids, pieces, bytes }. `only`: skip the sets whose file is there already (the region's new city, makeRegion.mjs).
+ */
+export async function writeSets(sets, { only = false } = {}) {
+  const made = new Set(), written = new Set();
+  let bytes = 0, pieces = 0;
+  const have = only ? new Set((await readIndex(ROOT)).items.map((x) => x.id)) : new Set();
+  for (const [id, p] of sets) {
+    if (have.has(id)) continue;
+    for (const F of await makeCityBuildingFiles(p, id, made)) {
+      if (have.has(F.id)) continue;
+      const C = compactSet(F);
+      // (a file the same as on the disk is left as it is: its picture, its time; one that changed keeps its picture,
+      // to be made again by the bake as its rev is newer, FEAT-220)
+      const dir = join(ROOT, ...LIBRARY_DIR, ...F.id.split('/'));
+      const disk = await readFile(join(dir, 'entry.json'), 'utf8').then(JSON.parse, () => null);
+      // (a piece's id is its shape's hash: one on the disk is that shape already, its rounding aside)
+      if (disk && (F.id !== id || (await sameAsDisk(C, disk, dir)))) {
+        written.add(F.id);
+        continue;
+      }
+      // (its picture kept: given as its file's address, so the writer keeps it and the rev it showed, devObjects.mjs)
+      if (disk) C.entry = { ...C.entry, created: disk.created ?? C.entry.created, rev: Math.max(C.entry.rev ?? 0, (disk.rev ?? 0) + 1), ...(disk.thumbFile ? { thumb: `library/objects/${F.id}/${disk.thumbFile}` } : {}) };
+      await writeObject(ROOT, { entry: C.entry, files: C.files, compact: true });
+      written.add(F.id);
+      if (F.id !== id) pieces++;
+      bytes += C.files.reduce((a, f) => a + Buffer.from(f.data, 'base64').length, 0) + JSON.stringify(C.entry).length;
+    }
+  }
+  return { written, pieces, bytes };
+}
+
+/**
+ * A building's files made small (FEAT-220): its mesh's .glb without normals, its points welded, its indices 16-bit
+ * (objects/glbCompact.js), its entry's sizes as they are then. → { entry, files } (the same when nothing is smaller).
+ */
+export function compactSet(F) {
+  const main = F.entry.main ?? 'object.glb';
+  const sizes = {};
+  const files = F.files.map((f) => {
+    if (f.name !== main) return f;
+    const c = compactGlb(new Uint8Array(Buffer.from(f.data, 'base64')));
+    if (!c) return f;
+    sizes[f.name] = c.length;
+    return { ...f, data: Buffer.from(c).toString('base64') };
+  });
+  const entry = Object.keys(sizes).length ? { ...F.entry, files: (F.entry.files ?? []).map((x) => (sizes[x.name] != null ? { ...x, size: sizes[x.name] } : x)) } : F.entry;
+  return { entry, files };
+}
+
+/** Is a set's file (its entry and files, compactSet's) what the disk has? (its time, rev and picture aside) */
+async function sameAsDisk(C, disk, dir) {
+  // (as data: the library's writer puts an entry's keys in its own order)
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const strip = ({ savedAt: _s, rev: _r, thumb: _p, thumbFile: _t, thumbRev: _q, ...e }) => JSON.stringify(sorted(e));
+  if (strip(C.entry) !== strip(JSON.parse(JSON.stringify(disk)))) return false;
+  for (const f of C.files) {
+    const b = await readFile(join(dir, f.name)).catch(() => null);
+    if (!b || !b.equals(Buffer.from(f.data, 'base64'))) return false;
+  }
+  return true;
+}
+
+/** The city's building files on the disk made small (their .glb and its size in their entry; nothing else of them changed). */
+async function compactBuildings() {
+  const base = join(ROOT, ...LIBRARY_DIR, 'buildings', 'city');
+  let before = 0, after = 0, n = 0;
+  const dirs = [];
+  for (const d of await readdir(base, { withFileTypes: true })) if (d.isDirectory()) d.name === 'parts' ? (await readdir(join(base, 'parts'), { withFileTypes: true })).forEach((q) => q.isDirectory() && dirs.push(join(base, 'parts', q.name))) : dirs.push(join(base, d.name));
+  for (const dir of dirs) {
+    const text = await readFile(join(dir, 'entry.json'), 'utf8');
+    const entry = JSON.parse(text);
+    const main = entry.main ?? 'object.glb';
+    const bytes = await readFile(join(dir, main)).catch(() => null);
+    if (!bytes) continue;
+    const c = compactGlb(new Uint8Array(bytes));
+    before += bytes.length;
+    if (!c || c.length >= bytes.length) {
+      after += bytes.length;
+      continue;
+    }
+    after += c.length;
+    n++;
+    await writeFile(join(dir, main), c);
+    entry.files = (entry.files ?? []).map((x) => (x.name === main ? { ...x, size: c.length } : x));
+    await writeFile(join(dir, 'entry.json'), JSON.stringify(entry) + (text.endsWith('\r\n') ? '\r\n' : '\n'));
+  }
+  console.log(`city building files: ${n} of ${dirs.length} made small, their meshes ${(before / 1048576).toFixed(2)} MB to ${(after / 1048576).toFixed(2)} MB`);
+}
+
 async function writeBuildings() {
   const t0 = Date.now();
   const sets = await setsWanted();
-  const made = new Set(), written = new Set();
-  let bytes = 0, pieces = 0;
-  for (const [id, p] of sets) {
-    for (const F of await makeCityBuildingFiles(p, id, made)) {
-      await writeObject(ROOT, { entry: F.entry, files: F.files, compact: true });
-      written.add(F.id);
-      if (F.id !== id) pieces++;
-      bytes += F.files.reduce((a, f) => a + Buffer.from(f.data, 'base64').length, 0) + JSON.stringify(F.entry).length;
-    }
-  }
+  const { written, pieces, bytes } = await writeSets(sets);
   // (the files of sets and pieces nothing places now: gone, from the disk and the index)
   const base = join(ROOT, ...LIBRARY_DIR, 'buildings', 'city');
   const gone = [];
@@ -106,16 +204,16 @@ async function writeBuildings() {
 
 /** Each scene's city places made again and written into its file. */
 async function writeScenes() {
-  for (const key of CITY_SCENES) {
+  for (const key of BAKED_SCENES) {
     const t0 = Date.now();
     const F = JSON.parse(await readFile(sceneFile(key), 'utf8'));
     const done = [];
     const S = F.scene;
     for (const [k, zd] of Object.entries(S.zones ?? {})) {
-      if (!zd?.city || !zd.objects?.some((o) => o.type === 'cityStreets')) continue;
-      const { zone, interiors } = cityOfZone(zd, k);
+      if (!zd?.city || !(zd.objects?.some((o) => o.type === 'cityStreets') || isBakedCity(zd))) continue;
+      const { zone, interiors } = bakeCity(zd, k);
+      // (its insides are in its buildings' children: not written again as zones, FEAT-220)
       S.zones[k] = zone;
-      Object.assign(S.zones, interiors);
       done.push(`${k} (${zone.city.layout.buildings.length} buildings, ${Object.keys(interiors).length} insides)`);
     }
     await writeSceneFile(key, F);
@@ -123,6 +221,10 @@ async function writeScenes() {
   }
 }
 
-const what = process.argv.slice(2);
-if (!what.length || what.includes('buildings')) await writeBuildings();
-if (!what.length || what.includes('scene')) await writeScenes();
+// (run as a script; imported (makeRegion.mjs: writeSets), nothing runs)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const what = process.argv.slice(2);
+  if (what.includes('compact')) await compactBuildings();
+  if (!what.length || what.includes('buildings')) await writeBuildings();
+  if (!what.length || what.includes('scene')) await writeScenes();
+}

@@ -69,7 +69,8 @@ overlay's flames, before the bloom, through
 
 - the fog banks (render/weatherZones.js writes their uniforms, `updatePass`),
 - the ground's dust (render/groundDust.js's 3D textures and its sun march: [ground-marks-and-dust.md](ground-marks-and-dust.md)),
-- the sand's haze in a strong wind (render/sand.js SandHaze's field),
+- the sand's haze in a strong wind (render/sand.js SandHaze's field; its extinction × the ray's |rd.y|, as its layers
+  drew it: a hand-high sheet marched along a grazing look was otherwise an opaque slab, FEAT-344),
 - the air grid's smoke, steam and flames where the smoke is drawn as a volume (render/volume.js's textures; no second
   render of the scene where the post-processing is on).
 

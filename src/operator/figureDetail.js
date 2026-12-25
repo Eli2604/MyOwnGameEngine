@@ -36,11 +36,13 @@
 import * as THREE from 'three';
 import { BONES, BI, REST, rigLayout, MELEE_CLIP } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces, digitPoints } from '../rig/rigDetail.js';
+import { prepared, poseCurl, poseOppose, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces, digitPoints } from '../rig/rigDetail.js';
 import { compileRigForces, sampleRigForces } from '../sim/rigForces.js';
 import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
+import { tuned } from '../rig/rigTuning.js';
+import { heldGripRadius, gunGrip } from './heldItems.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -53,6 +55,18 @@ export function humanDetailRig() {
 }
 
 /* ---------------------------------------------------------------- the skin with digit bones (shared per mesh) */
+/**
+ * How far a digit's bones take the hand's skin (human.rig.json tuning, group digitSkin; FEAT-284): a vertex within reach × the
+ * segment's radius + pad wholly, fading to none at fade × radius + pad (the rest to the hand: the knuckles' flesh no longer
+ * torn off at a hard edge); before: how far behind a finger's first joint it begins (no end past its tip: the tip's rounded
+ * end and a bent joint's outer corner were left on the hand bone and stretched back to the grip as the finger curled); apart:
+ * a vertex is a digit's own past this share of its bones (a triangle joining two digits' own is folded: apartDigits); smooth:
+ * passes of the weights over the mesh (smoothDigitSkin); band (FEAT-284, WP-HANDS3): on a rigid hand (digitsRigid) a joint's
+ * skin is split by the plane halving its bend in the bind, blended over ± band × its radius × its bend (a right angle 1,
+ * straight 0.25) across that plane (split at the pivot, the back of each joint folded inside out as the fingers
+ * straightened from the grip they were sculpted round, and a thumb's nail was torn: its middle on the bone before).
+ */
+export const DIGIT_SKIN = tuned('human#human', { reach: 1.45, pad: 0.0035, fade: 2.3, before: -0.12, apart: 0.5, smooth: 2, band: 1.3 }, { group: 'digitSkin' });
 const FINE = new WeakMap(); // base geometry → { geo (fine skin) | null, hand, foot } per rig
 const BAKED = new WeakMap(); // base geometry → Map(pose key → geometry)
 
@@ -67,7 +81,20 @@ function segmentsOf(S) {
       continue;
     }
     const pts = [...d.joints.map((x) => x.at), d.tip];
-    d.joints.forEach((x, k) => (H[host] ??= []).push({ j: S.index[x.name], prev: k ? S.index[d.joints[k - 1].name] : host, a: x.at, b: pts[k + 1], r: x.r, k, id }));
+    const list = d.joints.map((x, k) => ({ j: S.index[x.name], prev: k ? S.index[d.joints[k - 1].name] : host, a: x.at, b: pts[k + 1], r: x.r, k, id, thumb: d.kind === 'thumb' }));
+    // (each segment's neighbours, and the plane halving its root joint's bend: its normal, the two bones' directions added)
+    list.forEach((s, k) => {
+      s.next = list[k + 1] ?? null;
+      s.before = list[k - 1] ?? null;
+      if (s.before) {
+        const u = [0, 1, 2].map((q) => (s.b[q] - s.a[q]) / (Math.hypot(...[0, 1, 2].map((e) => s.b[e] - s.a[e])) || 1) + (s.a[q] - s.before.a[q]) / (Math.hypot(...[0, 1, 2].map((e) => s.a[e] - s.before.a[e])) || 1));
+        const l = Math.hypot(...u) || 1;
+        s.u = u.map((x) => x / l);
+        // (its bend in the bind, 0 straight .. 1 a right angle: the band across it as wide as the fold it would make)
+        s.bend = Math.min(1, (2 * Math.acos(Math.min(1, l / 2))) / (Math.PI / 2));
+      }
+      (H[host] ??= []).push(s);
+    });
   }
   return { H, T };
 }
@@ -79,6 +106,72 @@ function segDist(p, a, b) {
   const c = Math.max(0, Math.min(1, t));
   return [Math.hypot(p[0] - a[0] - abx * c, p[1] - a[1] - aby * c, p[2] - a[2] - abz * c), t];
 }
+/**
+ * The triangles that join two digits (FEAT-284): the gloved hand's sculpt blends its fingers and the thumb's tip into the
+ * finger it rests on, so the surface runs on between them; posed apart, those triangles stretched into webs (a fist: up
+ * to 9 cm from 1 mm). Each such triangle (its corners mostly two different digits' bones) folded to a point, so the
+ * fingers part (the groups' ranges kept). → a new index, or null when none join.
+ */
+function apartDigits(index, SI, SW, n, H) {
+  if (!index) return null;
+  const digitOf = new Map();
+  for (const list of Object.values(H)) for (const s of list) digitOf.set(s.j, s.id);
+  const own = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    const m = new Map();
+    for (let k = 0; k < 4; k++) {
+      const d = digitOf.get(SI[i * 4 + k]);
+      if (d != null && SW[i * 4 + k] > 0) m.set(d, (m.get(d) ?? 0) + SW[i * 4 + k]);
+    }
+    for (const [d, x] of m) if (x > DIGIT_SKIN.apart) own[i] = d;
+  }
+  const I = index.array;
+  let out = null;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = own[I[t]], b = own[I[t + 1]], c = own[I[t + 2]];
+    if ((a && b && a !== b) || (a && c && a !== c) || (b && c && b !== c)) {
+      out ??= I.slice();
+      out[t + 1] = out[t + 2] = out[t];
+    }
+  }
+  return out ? new THREE.BufferAttribute(out, 1) : null;
+}
+/**
+ * The digits' weights smoothed over the mesh (FEAT-284): passes of each hand vertex's weights halfway to its neighbours'
+ * mean (along the index's edges, a folded triangle none), so a knuckle's crease is not one edge from all hand to all
+ * finger (a fist stretched such an edge 2.4 mm → 2.2 cm). Only vertices on a digit's bones or next to one change.
+ */
+function smoothDigitSkin(index, SI, SW, n, H, passes, keep = null) {
+  if (!index || !(passes > 0)) return;
+  const dig = new Set();
+  for (const list of Object.values(H)) for (const s of list) dig.add(s.j);
+  const I = index.array, nb = Array.from({ length: n }, () => null);
+  const on = new Uint8Array(n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > 0 && dig.has(SI[i * 4 + k])) on[i] = 1;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (a === b || b === c || a === c || !(on[a] || on[b] || on[c])) continue;
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) ((nb[p] ??= new Set()).add(q), (nb[q] ??= new Set()).add(p));
+  }
+  const list = [];
+  for (let i = 0; i < n; i++) if (nb[i] && !keep?.[i]) list.push(i);
+  for (let pass = 0; pass < passes; pass++) {
+    const next = list.map((i) => {
+      const m = new Map();
+      const add = (v, k) => {
+        for (let j = 0; j < 4; j++) if (SW[v * 4 + j] > 0) m.set(SI[v * 4 + j], (m.get(SI[v * 4 + j]) ?? 0) + SW[v * 4 + j] * k);
+      };
+      add(i, 0.5);
+      for (const v of nb[i]) add(v, 0.5 / nb[i].size);
+      const top = [...m].filter((e) => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const s = top.reduce((a, e) => a + e[1], 0) || 1;
+      return top.map(([b, x]) => [b, x / s]);
+    });
+    list.forEach((i, j) => {
+      for (let k = 0; k < 4; k++) (SI[i * 4 + k] = next[j][k]?.[0] ?? 0), (SW[i * 4 + k] = next[j][k]?.[1] ?? 0);
+    });
+  }
+}
 /** A geometry's skin with the digit bones (its hands' vertices on the fingers' joints, its feet's toes on the ball's). null: none of it moves. */
 function fineSkin(g, S) {
   const per = FINE.get(g) ?? new Map();
@@ -89,6 +182,11 @@ function fineSkin(g, S) {
   if (!A.skinIndex || !A.position) return per.set(S.R, null), null;
   const pos = A.position.array, si = A.skinIndex.array, sw = A.skinWeight.array, n = A.position.count;
   const { H, T } = S.segs;
+  // (a mesh whose digits are capsule chains on their own bones, each joint a sphere on its pivot (sculpt.js handsBare,
+  // WP-HANDS2): a vertex is wholly its segment's past the knuckle, as a bone's flesh; blended there, the joints pinched
+  // into grooves as the fingers straightened from the grip they were sculpted in)
+  const rigid = !!g.userData?.digitsRigid;
+  const keep = rigid ? new Uint8Array(n) : null;
   const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
   let changed = 0, hand = false, foot = false;
   const w = [];
@@ -101,16 +199,41 @@ function fineSkin(g, S) {
       if (x <= 0) continue;
       const hs = H[b], ts = T[b];
       if (hs) {
+        const DS = DIGIT_SKIN;
         let best = null, bd = Infinity, bt = 0;
         for (const s of hs) {
           const [d, t] = segDist(_p, s.a, s.b);
-          if (t < -0.12 || t > 1.2) continue;
+          if (s.k === 0 && t < DS.before) continue;
           const e = d - s.r;
-          if (e < bd && d < s.r * 1.45 + 0.0035) (bd = e), (best = s), (bt = t);
+          if (e < bd && d < s.r * DS.fade + DS.pad) (bd = e), (best = s), (bt = t);
         }
         if (best) {
-          const sh = best.k === 0 ? sm01((bt + 0.12) / 0.32) : 0.5 + 0.5 * sm01(bt / 0.25);
-          w.push([best.j, x * sh], [best.prev, x * (1 - sh)]);
+          // (rigid: the thumb's first knuckle too is blended, the ball of the thumb round it no sphere on its pivot; behind a
+          // joint's pivot a vertex is the bone before's)
+          // (rigid, WP-HANDS3: past a segment's end, on the next one: a bent joint's outer side nearer the bone before's end
+          // sphere was that bone's, and stayed behind when the joint turned)
+          if (rigid && bt > 1 && best.next && !(best.next.k === 1 && best.next.thumb)) {
+            best = best.next;
+            const q = segDist(_p, best.a, best.b);
+            (bt = q[1]), (bd = q[0] - best.r);
+          }
+          // (the joint this vertex is by: its segment's root, or its end's when past its middle; split by the plane halving the
+          // bend in the bind, blended over ± band × the radius across it)
+          const J = rigid ? (bt < 0.5 ? (best.before ? best : null) : best.next) : null;
+          const jt = J && !(J.k === 1 && J.thumb);
+          const rig1 = rigid && (best.k > 0 || jt) && !(best.k === 1 && best.thumb && !jt);
+          let sh, toJ = best.j, toP = best.prev;
+          if (jt) {
+            const side = (_p[0] - J.a[0]) * J.u[0] + (_p[1] - J.a[1]) * J.u[1] + (_p[2] - J.a[2]) * J.u[2];
+            sh = sm01(0.5 + side / (2 * Math.max(1e-6, DS.band * J.r * Math.max(0.25, J.bend))));
+            toJ = J.j;
+            toP = J.before.j;
+          } else sh = best.k === 0 ? sm01((bt - DS.before) / 0.32) : rig1 ? (bt >= 0 ? 1 : 0) : 0.5 + 0.5 * sm01(bt / 0.25);
+          // (wholly the digit's within reach, fading to the hand's out to fade)
+          const r0 = best.r * DS.reach + DS.pad, r1 = best.r * DS.fade + DS.pad, on = rig1 ? (bd < DS.pad * 0.3 ? 1 : 0) : 1 - sm01((bd + best.r - r0) / Math.max(1e-6, r1 - r0));
+          // (kept from the smoothing: a rigid segment's vertices, a blended one's past its middle)
+          if (rigid && on > 0.999 && (rig1 || bt > 0.5) && (sh <= 0 || sh >= 1)) keep[i] = 1;
+          w.push([toJ, x * sh * on], [toP, x * (1 - sh) * on], [b, x * (1 - on)]);
           moved = hand = true;
           continue;
         }
@@ -137,11 +260,14 @@ function fineSkin(g, S) {
   }
   let out = null;
   if (changed) {
+    // (the bare hand's digits are apart in its sculpt: only the webs at their roots join them, stretched, not cut open)
+    const idx = rigid ? null : apartDigits(g.index, SI, SW, n, H);
+    smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth, keep);
     const f = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(A)) f.setAttribute(k, a);
     f.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     f.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
-    f.setIndex(g.index);
+    f.setIndex(idx ?? g.index);
     for (const gr of g.groups) f.addGroup(gr.start, gr.count, gr.materialIndex);
     f.boundingSphere = g.boundingSphere;
     f.userData = g.userData;
@@ -261,12 +387,21 @@ export function heldObject(fig, s) {
   }
   return null;
 }
-/** The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip; 'mesh:…': closed on the held object's mesh). */
+/**
+ * The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip; 'mesh:…': closed on the
+ * held object's mesh; 'grip:<r>': wrapped round what it holds, by its rig file's grip: a weapon, the bow, a tool, the
+ * crutch, the shield's grip, another firearm's grips; WP-ARMS2, operator/heldItems.js heldGripRadius, gunGrip).
+ */
 export function handPoseOf(fig, s) {
   const own = fig.handPose?.[s];
   if (own) return own;
   if (fig.ikHand?.[s]) return fig.ikHand[s];
-  if (onGrip(fig, s)) return 'grip:bind';
+  if (onGrip(fig, s)) {
+    const r = gunGrip(fig.styleKind ?? fig.primaryKind, s);
+    return r ? `grip:${r}` : 'grip:bind';
+  }
+  const kit = heldGripRadius(fig, s);
+  if (kit) return `grip:${kit}`;
   const held = heldObject(fig, s);
   if (held) {
     const m = fig.dd ? meshGripPose(fig, fig.dd, s, held) : null;
@@ -403,7 +538,8 @@ function meshGripPose(fig, S, s, obj) {
     const curls = {};
     let h = 0;
     for (const [id, r] of Object.entries(sol)) {
-      curls[id] = r.curl;
+      // (a thumb closed on a mesh: no opposition)
+      curls[id] = S.N.digits[id]?.axis2 ? [...r.curl, 0] : r.curl;
       for (const x of r.curl) h = (Math.imul(h, 31) + Math.round(x * 50)) | 0;
     }
     pose = `mesh:${s}:${(h >>> 0).toString(36)}`;
@@ -432,15 +568,22 @@ function targetCurl(S, pose, id) {
     const [name, r] = pose.split(':');
     c = poseCurl(S.R, name, id, r === 'bind' ? { bindGrip: true } : r ? { radius: +r } : {});
     if (!c.length) c = S.N.digits[id].bind.slice();
+    // (a thumb's opposition after its bends: blended with them, poseDigit turns its root by it)
+    if (S.N.digits[id].axis2) c = [...c, r === 'bind' ? 0 : poseOppose(S.R, name, id)];
     M.set(key, c);
   }
   return c;
 }
-/** A digit's bones turned to its curl (each about its axis by how far it is from its sculpted bend). */
+/**
+ * A digit's bones turned to its curl (each about its own hinge, d.axes, by how far it is from its sculpted bend); a thumb's root then
+ * swung about its axis2 by its opposition (c after the bends: across the palm to the fingers; FEAT-284 WP-HANDS2).
+ */
+const _q2 = new THREE.Quaternion(), _ax2 = new THREE.Vector3();
 function poseDigit(S, id, c) {
   const d = S.N.digits[id];
-  _ax.set(d.axis[0], d.axis[1], d.axis[2]);
-  d.joints.forEach((j, k) => S.bones[j.name].quaternion.setFromAxisAngle(_ax, c[k] - d.bind[k]));
+  d.joints.forEach((j, k) => S.bones[j.name].quaternion.setFromAxisAngle(_ax.set(...(d.axes?.[k] ?? d.axis)), c[k] - d.bind[k]));
+  const o = d.axis2 ? c[d.joints.length] ?? 0 : 0;
+  if (o) S.bones[d.joints[0].name].quaternion.premultiply(_q2.setFromAxisAngle(_ax2.set(d.axis2[0], d.axis2[1], d.axis2[2]), o));
 }
 
 /* ---------------------------------------------------------------- the whole hand at the near rung: baked */
@@ -450,12 +593,14 @@ function bakeMatrices(S, poses) {
   for (const s of ['L', 'R']) {
     for (const id of S.hands[s]) {
       const d = S.N.digits[id], c = targetCurl(S, poses[s], id);
-      _ax.set(d.axis[0], d.axis[1], d.axis[2]);
       const W = new THREE.Matrix4();
       let prev = null;
       d.joints.forEach((j, k) => {
         const o = prev ? [j.at[0] - prev[0], j.at[1] - prev[1], j.at[2] - prev[2]] : j.at;
-        W.multiply(_m.makeTranslation(o[0], o[1], o[2])).multiply(_m.makeRotationAxis(_ax, c[k] - d.bind[k]));
+        W.multiply(_m.makeTranslation(o[0], o[1], o[2]));
+        // (a thumb's opposition at its root, before its bend: as poseDigit)
+        if (!k && d.axis2 && c[d.joints.length]) W.multiply(_m.makeRotationAxis(_ax2.set(d.axis2[0], d.axis2[1], d.axis2[2]), c[d.joints.length]));
+        W.multiply(_m.makeRotationAxis(_ax.set(...(d.axes?.[k] ?? d.axis)), c[k] - d.bind[k]));
         out[S.index[j.name]] = W.clone().multiply(_m.makeTranslation(-j.at[0], -j.at[1], -j.at[2]));
         prev = j.at;
       });
@@ -503,7 +648,8 @@ function bakeWhole(e, S, poses, key) {
   for (const [key2, a] of Object.entries(g.attributes)) out.setAttribute(key2, a);
   out.setAttribute('position', new THREE.BufferAttribute(P, 3));
   if (Nm) out.setAttribute('normal', new THREE.BufferAttribute(Nm, 3));
-  out.setIndex(g.index);
+  // (the fine skin's index: the triangles joining two digits folded, apartDigits)
+  out.setIndex(F.geo.index);
   for (const gr of g.groups) out.addGroup(gr.start, gr.count, gr.materialIndex);
   out.boundingSphere = g.boundingSphere;
   out.userData = g.userData;

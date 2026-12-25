@@ -5,7 +5,7 @@ import { F_LIQUID, F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { addPatterns, PATTERN_OF_MAT, PATTERN_UNIFORMS } from './patterns.js';
 import { blackbody, heatmap } from './colors.js';
 import { HEAT_KIND, TINT_FROM, heatTint, GLOW_EPS, GLOW_OX } from './heatColor.js';
-import { addUnderwater } from './waterSurface.js';
+import { addUnderwater, topUnderCanopy } from './waterSurface.js';
 import { AB } from '../sim/activity.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
@@ -190,7 +190,7 @@ export class VoxelRenderer {
 /**
  * Per column, the lowest layer of the water open to the sky (the run of water down from the
  * column's top, where its top is water and not frozen: what render/waterSurface.js draws the
- * surface of); ny where there is none.
+ * surface of; under a tree's crown reaching over it too, waterSurface.js topUnderCanopy); ny where there is none.
  */
 export function waterTops(w) {
   const { nx, ny, nz, mat, colTop, ice } = w;
@@ -200,6 +200,8 @@ export function waterTops(w) {
     for (let cx = 0; cx < nx; cx++) {
       const c = cx + nx * cz;
       let y = colTop[c];
+      if (y < 0) continue;
+      if (mat[cx + nx * (y + ny * cz)] !== water) y = topUnderCanopy(w, cx, cz);
       if (y < 0 || mat[cx + nx * (y + ny * cz)] !== water) continue;
       if (ice && ice.thick[c] > 0.003) continue;
       while (y > 0 && mat[cx + nx * (y - 1 + ny * cz)] === water) y--;

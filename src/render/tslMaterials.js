@@ -1,0 +1,673 @@
+import * as THREE from 'three';
+import { MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshPhongNodeMaterial, MeshToonNodeMaterial, MeshNormalNodeMaterial, MeshMatcapNodeMaterial, LineBasicNodeMaterial, LineDashedNodeMaterial, PointsNodeMaterial, SpriteNodeMaterial, ShadowNodeMaterial } from 'three/webgpu';
+import {
+  Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry,
+  modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
+  property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
+} from 'three/tsl';
+import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
+import { patchesOf } from './shaderPatch.js';
+import { MAT_GLOBAL } from './materials.js';
+import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
+import { SEA_WAVES } from './ocean.js';
+import { SETTLE_UNIFORMS } from './settleCover.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
+import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
+import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
+import { faceSurface, neckBlush } from './tslFace.js';
+import { vertexPaintSurface } from './tslVertexPaint.js';
+import { seaCoastFoam } from './tslSea.js';
+
+export { setProbeGrid, lookFrame };
+// (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
+export { aerialFogNode } from './tslAerial.js';
+
+/**
+ * The core materials as TSL node materials (FEAT-332, AAA roadmap A15 stage 1; docs/engine/rendering/renderer-core.md
+ * "The WebGPU path"; the list: src/files/rules/gpuPath.json `ported` and `notPorted`).
+ *
+ * The engine's materials stay three's classic ones with their GLSL patches (render/shaderPatch.js), so the WebGL path
+ * draws exactly as before. On the WebGPU path three turns each classic material into its node version as it builds it
+ * (renderer.library.fromMaterial); installNodeMaterials puts this module in front of that: a material whose patches
+ * are ported gets its TSL version (the same uniforms, read from the material each frame: one program per kind, as
+ * on WebGL), one with patches not ported gets three's node version of its kind (the patch's effect left out, named in
+ * the stats), a ShaderMaterial not ported is not drawn (no broken white shapes).
+ *
+ *   portOf(material)                 -> { via, patches, lost }: how the WebGPU path draws it (pure: no node built)
+ *                                       via: 'node' (a node material already), 'tsl:mat' | 'tsl:pbr' | 'tsl:terrain' |
+ *                                       'tsl:figure' | 'tsl:cloth' | 'tsl:sea' | 'tsl:sky', stage 2's 'tsl:hair' | 'tsl:coat' |
+ *                                       'tsl:eye' | 'tsl:particles' | 'tsl:moon' | 'tsl:smoke' (ported: render/tslLook.js,
+ *                                       render/tslFx.js), 'three' (three's
+ *                                       node version of its kind), 'hidden' (a ShaderMaterial not ported: not drawn)
+ *   nodeMaterialFor(material, env)   -> the NodeMaterial it is drawn with (null: three's own conversion is enough)
+ *   installNodeMaterials(renderer, env)  the hook (render/view.js on the WebGPU path); env: { ctx } the PBR layers'
+ *                                       copies (render/pbr.js pbrContext) and fill() to ask for the ones wanted
+ *   nodeMaterialStats()              -> { built: { via: n }, lost: { patch: n }, errors }
+ *   TSL_PORTS                        the patch → via table (from the rules' `ported`)
+ */
+export const TSL_PORTS = Object.fromEntries(RULES.ported.filter((p) => p.patch).map((p) => [p.patch, p.via]));
+const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [p.tag, p.via]));
+// (a material with several ported patches: the most specific first; the library's 'mat' and the PBR set's combine)
+// ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
+const ORDER = ['tsl:hair', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
+
+/** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
+const NODE_CLASS = {
+  MeshStandardMaterial: MeshStandardNodeMaterial,
+  MeshPhysicalMaterial: MeshPhysicalNodeMaterial,
+  MeshBasicMaterial: MeshBasicNodeMaterial,
+  MeshLambertMaterial: MeshLambertNodeMaterial,
+  MeshPhongMaterial: MeshPhongNodeMaterial,
+  MeshToonMaterial: MeshToonNodeMaterial,
+  MeshNormalMaterial: MeshNormalNodeMaterial,
+  MeshMatcapMaterial: MeshMatcapNodeMaterial,
+  LineBasicMaterial: LineBasicNodeMaterial,
+  LineDashedMaterial: LineDashedNodeMaterial,
+  PointsMaterial: PointsNodeMaterial,
+  SpriteMaterial: SpriteNodeMaterial,
+  ShadowMaterial: ShadowNodeMaterial,
+};
+
+/** How the WebGPU path draws a material: { via, patches, lost } (pure). */
+export function portOf(m) {
+  if (!m) return { via: 'none', patches: [], lost: [] };
+  if (m.isNodeMaterial) return { via: 'node', patches: [], lost: [] };
+  const tag = m.userData?.tsl;
+  if (tag && TAGGED[tag]) return { via: TAGGED[tag], patches: [], lost: [] };
+  if (m.isShaderMaterial || m.isRawShaderMaterial) return { via: 'hidden', patches: [], lost: [] };
+  const patches = patchesOf(m);
+  const vias = patches.map((p) => TSL_PORTS[p]).filter(Boolean);
+  const lost = patches.filter((p) => !TSL_PORTS[p]);
+  const via = ORDER.find((v) => vias.includes(v)) ?? (NODE_CLASS[m.type] ? 'three' : 'hidden');
+  return { via, patches, lost };
+}
+
+const STATS = { built: {}, lost: {}, errors: 0 };
+export const nodeMaterialStats = () => ({ built: { ...STATS.built }, lost: { ...STATS.lost }, errors: STATS.errors });
+
+/** Three's node version of a classic material (as its library does: every field carried over). */
+export function convert(m) {
+  const C = NODE_CLASS[m.type];
+  if (!C) return null;
+  const n = new C();
+  for (const k in m) n[k] = m[k];
+  return n;
+}
+
+/** Not drawn: a ShaderMaterial with no port yet (stage 2 on). */
+export function hiddenMaterial() {
+  const n = new MeshBasicNodeMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+  n.name = 'tsl:hidden';
+  return n;
+}
+
+/* ------------------------------------------------------------ helpers ------------------------------------------------------------ */
+
+const ref4 = (path) => materialReference(path, 'vec4');
+const refF = (path) => materialReference(path, 'float');
+const refC = (path) => materialReference(path, 'color');
+/** A plain [r, g, b, a] array uniform of the material (the figure's), as a vec4 in the shared object group (tslLook.js matVec4). */
+const arr4 = matVec4;
+/** A world-space direction into view space. */
+const worldToView = (n) => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+// (arithmetic, not select: a select is a branch, and what is first worked out inside one is worked out again outside it)
+const sgnOf = (x) => step(0.0, x).mul(2).sub(1);
+const lin = (r, g, b) => vec3(r ** 2.2, g ** 2.2, b ** 2.2);
+
+/* --------------------------------------------------- the material library ('mat') --------------------------------------------------- */
+
+// render/materials.js MAT_GLSL's hash and value noise
+const matH = (p0) => {
+  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17.0);
+  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
+};
+const matN = (x) => {
+  const i = floor(x);
+  const f0 = fract(x);
+  const f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  const h = (a, b, c) => matH(i.add(vec3(a, b, c)));
+  return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y), mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y), f.z);
+};
+
+/**
+ * MAT_FRAG (render/materials.js) on a base { color, rough, metal }: the wandering colour and roughness, the wear, the
+ * dirt, the wetness (the scene's and its own; extraWet: a garment's). The settled cover is not ported (gpuPath.json).
+ */
+export function matSurface(base, extraWet = null) {
+  const A = ref4('userData.matU.uMatA.value');
+  const B = ref4('userData.matU.uMatB.value');
+  const Un = ref4('userData.matU.uMatUnder.value');
+  const Wx = reference('value', 'vec4', MAT_GLOBAL.uMatWx);
+  // (the object's own metres: its pattern moves with it, the same size however it is scaled)
+  const O = varying(positionLocal.mul(modelScale));
+  const Nw = normalize(normalWorldGeometry);
+  const det = Wx.y;
+  const on = det.greaterThan(0.5).and(A.w.add(A.y).add(A.z).greaterThan(0));
+  const n1 = select(on, matN(O.mul(1.7)), float(0.5));
+  const n2 = select(on, matN(O.mul(7.3).add(17.0)), float(0.5));
+  const nm = n1.mul(0.65).add(n2.mul(0.35));
+  const c0 = base.color.mul(A.w.mul(nm.sub(0.5)).mul(0.45).add(1));
+  const r0 = clamp(base.rough.mul(A.w.mul(n2.sub(0.5)).mul(0.4).add(1)), 0.03, 1.0);
+  const wr = A.z.mul(det).mul(smoothstep(0.66, 0.8, n2.mul(0.75).add(n1.mul(0.4))));
+  const c1 = mix(c0, Un.xyz, wr);
+  const m1 = mix(base.metal, Un.w, wr);
+  const r1 = mix(r0, 0.45, wr.mul(0.5));
+  const dk = A.y.mul(smoothstep(0.3, 0.8, n1.add(float(0.25).mul(float(0.5).sub(Nw.y.mul(0.5)))))).mul(mix(0.6, 1.0, det));
+  const c2 = mix(c1, c1.mul(vec3(0.52, 0.47, 0.4)), dk);
+  const r2 = mix(r1, 0.95, dk.mul(0.6));
+  const m2 = m1.mul(float(1).sub(dk.mul(0.5)));
+  const up = smoothstep(-0.2, 0.9, Nw.y);
+  let wet = A.x;
+  if (extraWet) wet = max(wet, extraWet);
+  const wt = clamp(wet.add(Wx.x.mul(B.y).mul(mix(0.4, 1.0, up)).mul(n2.mul(0.6).add(0.7))), 0.0, 1.0);
+  const c3 = c2.mul(float(1).sub(B.x.mul(0.55).mul(wt)));
+  const r3 = mix(r2, mix(0.06, 0.2, n2), wt.mul(0.85));
+  // the settled cover (render/settleCover.js: dust, sand; the snow × the rain's reach; stage 2)
+  const K = reference('value', 'vec4', SETTLE_UNIFORMS.uSetK);
+  const take = B.w.mul(select(K.x.greaterThan(1.5), B.y, float(1)));
+  return settleCover({ ...base, color: c3, rough: r3, metal: m2 }, positionWorld, Nw, take);
+}
+
+/* ------------------------------------------------------ the PBR library's lookup ------------------------------------------------------ */
+
+const TABLES = new WeakMap(); // ctx -> its tables as uniform arrays
+function tablesOf(ctx) {
+  let T = TABLES.get(ctx);
+  if (!T) {
+    T = {
+      A: ctx.uniforms.uPbrA.value,
+      B: ctx.uniforms.uPbrB.value,
+      ready: uniformArray(ctx.uniforms.uPbrLRdy.value, 'float'),
+      tile: sharedArray(PBR_UNIFORMS.uPbrTile.value, 'float'),
+      info: sharedArray(PBR_UNIFORMS.uPbrInfo.value, 'vec4'),
+      base: sharedArray(PBR_UNIFORMS.uPbrBase.value, 'vec3'),
+      hexL: sharedArray(PBR_UNIFORMS.uPbrHexL.value, 'float'),
+      hex: reference('value', 'float', PBR_UNIFORMS.uPbrHex),
+    };
+    TABLES.set(ctx, T);
+  }
+  return T;
+}
+
+// pbrH22 (render/pbr.js PBR_GLSL)
+const h22 = (p) => {
+  let p3 = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973)));
+  p3 = p3.add(dot(p3, p3.yzx.add(33.33)));
+  return fract(vec2(p3.x, p3.x).add(p3.yz).mul(p3.zy));
+};
+
+/** pbrTap: one projection's lookup, hex-tiled (three taps at random offsets, blended by height) where the layer is marked. */
+function pbrTap(T, uv, gx, gy, li) {
+  const hexL = T.hexL.element(li);
+  const hexOn = step(0.5, hexL).mul(step(0.75, T.hex.mul(hexL))).toVar();
+  const s = uv.mul(2.0);
+  const sk = vec2(s.x, s.x.mul(-0.57735027).add(s.y.mul(1.15470054))).mul(1.7320508);
+  const bs = floor(sk).toVar();
+  const t = fract(sk).toVar();
+  const tz = float(1).sub(t.x).sub(t.y);
+  const sg = step(0.0, tz.negate()).toVar();
+  const s2 = sg.mul(2).sub(1);
+  const w3 = mix(vec3(1, 0, 0), vec3(tz.negate().mul(s2), sg.sub(t.y.mul(s2)), sg.sub(t.x.mul(s2))), hexOn).toVar();
+  const offs = [vec2(sg, sg), vec2(sg, float(1).sub(sg)), vec2(float(1).sub(sg), sg)].map((c) => h22(bs.add(c)).mul(hexOn).toVar());
+  let A = vec4(0), B = vec4(0), ks = float(0);
+  ['x', 'y', 'z'].forEach((c, i) => {
+    const at = uv.add(offs[i]);
+    const a = texture(T.A, at).depth(li).grad(gx, gy).toVar();
+    const b = texture(T.B, at).depth(li).grad(gx, gy).toVar();
+    let k = w3[c].mul(a.w.add(0.2));
+    k = k.mul(k);
+    k = k.mul(k);
+    A = A.add(a.mul(k));
+    B = B.add(b.mul(k));
+    ks = ks.add(k);
+  });
+  ks = max(ks, 1e-12).toVar();
+  return { a: A.div(ks).toVar(), b: B.div(ks).toVar() };
+}
+
+/**
+ * pbrSampleD (render/pbr.js): layer L at p (metres) with the unit normal n in the same space, triplanar, each
+ * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
+ * → { a, h, r, m, n } nodes. (The large-scale variation, pbrMacroVary, is not ported: gpuPath.json.)
+ */
+export function pbrLookup(ctx, L, p, n, scale = float(1)) {
+  const T = tablesOf(ctx);
+  const li = int(L.add(0.5)).toVar();
+  const its = float(1).div(T.tile.element(li).mul(scale)).toVar();
+  const q = p.mul(its).toVar();
+  const dqx = dFdx(p).mul(its).toVar(), dqy = dFdy(p).mul(its).toVar();
+  let w = abs(n);
+  w = w.mul(w);
+  w = w.mul(w);
+  w = w.div(w.x.add(w.y).add(w.z)).toVar();
+  const sgn = vec3(sgnOf(n.x), sgnOf(n.y), sgnOf(n.z));
+  const AX = [
+    { uv: q.zy, gx: dqx.zy, gy: dqy.zy, np: n.zy, fx: sgn.x, w: w.x, nk: n.x, sw: (t) => t.zyx },
+    { uv: q.xz, gx: dqx.xz, gy: dqy.xz, np: n.xz, fx: sgn.y, w: w.y, nk: n.y, sw: (t) => t.xzy },
+    { uv: q.xy, gx: dqx.xy, gy: dqy.xy, np: n.xy, fx: sgn.z.negate(), w: w.z, nk: n.z, sw: (t) => t.xyz },
+  ];
+  let A = vec4(0), B = vec4(0), nn = vec3(0);
+  for (const ax of AX) {
+    const f = vec2(ax.fx, 1);
+    const { a, b } = pbrTap(T, ax.uv.mul(f), ax.gx.mul(f), ax.gy.mul(f), li);
+    const t2 = b.xy.mul(2).sub(1).mul(vec2(ax.fx, 1));
+    const tz = sqrt(max(0.0, float(1).sub(dot(t2, t2))));
+    const t3 = vec3(t2.add(ax.np), abs(tz).mul(ax.nk));
+    nn = nn.add(ax.sw(t3).mul(ax.w));
+    A = A.add(a.mul(ax.w));
+    B = B.add(b.mul(ax.w));
+  }
+  const ready = step(0.5, T.ready.element(li)).toVar();
+  A = A.toVar();
+  B = B.toVar();
+  return {
+    a: mix(T.base.element(li), A.xyz, ready).toVar(),
+    h: mix(float(0.5), A.w, ready).toVar(),
+    r: mix(float(0.85), B.z, ready).toVar(),
+    m: B.w.mul(ready).toVar(),
+    n: normalize(mix(n, normalize(nn.add(n.mul(1e-4))), ready)).toVar(),
+    li,
+    T,
+  };
+}
+
+/** The PBR set's surface (render/pbr.js material + injectPBR 'mesh'): { color, rough, metal, normal (view), ao, mask }. */
+export function pbrSurface(m, ctx) {
+  const P = (k) => `userData.pbrUniforms.${k}.value`;
+  const opts = m.userData?.pbrOpts ?? {};
+  const space = opts.space === 'object' || opts.space === 'scaled' ? opts.space : 'world';
+  const L = refF(P('uPbrLayer'));
+  const scale = refF(P('uPbrScale'));
+  let p, n, toView;
+  if (space === 'world') {
+    p = positionWorld;
+    n = normalize(normalWorldGeometry);
+    toView = worldToView;
+  } else {
+    p = space === 'scaled' ? varying(positionLocal.mul(modelScale)) : positionLocal;
+    n = normalize(normalLocal);
+    toView = (v) => normalize(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(v, 0))).xyz);
+  }
+  const s = pbrLookup(ctx, L, p, n, scale);
+  const metal = refF(P('uPbrMetal'));
+  let out = {
+    color: materialColor.mul(s.a).mul(refC(P('uPbrTint'))),
+    rough: materialRoughness.mul(s.r).mul(refF(P('uPbrRough'))),
+    metal: select(metal.greaterThanEqual(0), metal, s.m),
+    h: s.h,
+  };
+  // the decals (streaks, damp, soot, moss in the joints) and the settled cover, on the world's point (stage 2)
+  const weather = materialReference(P('uPbrWeather'), 'vec3');
+  if (m.userData?.pbrUniforms?.uPbrWeather) {
+    const pw = positionWorld, nw = normalize(normalWorldGeometry);
+    out = pbrDecal(out, s.li, pw, nw, pw.y.sub(refF(P('uPbrGroundY'))), weather.z);
+    out = settleCover(out, pw, nw, min(1.0, weather.x));
+  }
+  return {
+    ...out,
+    normal: toView(s.n),
+    ao: mix(1.0, smoothstep(0.0, 0.7, s.h), s.T.info.element(s.li).x),
+    mask: s.h.greaterThanEqual(refF(P('uPbrCut'))),
+  };
+}
+
+/* ----------------------------------------------------------- the voxel surface ----------------------------------------------------------- */
+
+/** render/worldSurface.js's surface (injectPBR 'voxel'): the triangle's three layers blended by weight and height. */
+export function terrainSurface(ctx) {
+  const ids = varying(attribute('aPbrIds', 'vec3')).setInterpolation('flat');
+  const corner = attribute('aPbrCorner', 'float');
+  const bw = varying(vec3(select(corner.lessThan(0.5), 1.0, 0.0), select(corner.greaterThan(0.5).and(corner.lessThan(1.5)), 1.0, 0.0), select(corner.greaterThan(1.5), 1.0, 0.0)));
+  const misc = varying(attribute('aPbrMisc', 'vec4'));
+  const on = refF('userData.surfaceU.uPbrOn.value');
+  const p = positionWorld;
+  const nw = normalize(normalWorldGeometry);
+  // (each layer once: a corner of the same layer adds its weight to the first)
+  const eq = (a, b) => abs(a.sub(b)).lessThan(0.5);
+  const lw = vec3(
+    bw.x.add(select(eq(ids.y, ids.x), bw.y, 0.0)).add(select(eq(ids.z, ids.x), bw.z, 0.0)),
+    select(eq(ids.y, ids.x), float(0), bw.y.add(select(eq(ids.z, ids.y), bw.z, 0.0))),
+    select(eq(ids.z, ids.x).or(eq(ids.z, ids.y)), float(0), bw.z),
+  ).toVar();
+  let a = vec3(0), h = float(0), r = float(0), mt = float(0), n = vec3(0), ks = float(0), T = null;
+  ['x', 'y', 'z'].forEach((c) => {
+    const s = pbrLookup(ctx, ids[c], p, nw);
+    T = s.T;
+    let k = lw[c].mul(s.h.add(0.25)).mul(4.0);
+    k = k.mul(k);
+    k = k.mul(k).toVar();
+    a = a.add(s.a.mul(k));
+    h = h.add(s.h.mul(k));
+    r = r.add(s.r.mul(k));
+    mt = mt.add(s.m.mul(k));
+    n = n.add(s.n.mul(k));
+    ks = ks.add(k);
+  });
+  ks = max(ks, 1e-30).toVar();
+  a = a.div(ks).toVar();
+  h = h.div(ks).toVar();
+  r = r.div(ks);
+  mt = mt.div(ks);
+  n = normalize(n.div(ks).add(nw.mul(1e-5))).toVar();
+  // wet: a sheen, water standing in the hollows first
+  const wet = misc.w;
+  const pool = smoothstep(0.6, 1.0, wet.add(float(0.5).sub(h).mul(0.8)));
+  r = mix(r, 0.12, wet).mul(float(1).sub(pool.mul(0.7)));
+  n = normalize(mix(n, nw, pool));
+  const onK = step(0.5, on).toVar();
+  const li0 = int(ids.x.add(0.5));
+  // the decals on what stands up and the settled cover where no live patch lies (stage 2)
+  let sv = pbrDecal({ color: a, rough: r, metal: mt, h }, li0, p, nw, misc.y, float(1));
+  sv = settleCover(sv, p, nw, float(1), true);
+  a = sv.color;
+  r = sv.rough;
+  mt = sv.metal;
+  return {
+    color: mix(vec3(1), a, onK),
+    rough: mix(float(0.85), r, onK),
+    metal: mt.mul(onK),
+    normal: worldToView(normalize(mix(nw, n, onK))),
+    ao: mix(1.0, smoothstep(0.0, 0.7, h), T.info.element(li0).x.mul(on)).mul(mix(0.35, 1.0, misc.x)),
+  };
+}
+
+/* -------------------------------------------------------- the people: skin and clothes -------------------------------------------------------- */
+
+/**
+ * operator/shader.js operatorLiteShader's liteCol: each part's colour by its id (the stand-in's), the AO, the hit flash; on the
+ * ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions, eyes,
+ * make-up, teeth), on the body's blushing's neck (neckBlush).
+ */
+export function figureSurface(m = null) {
+  const vId = varying(attribute('aId', 'float')).setInterpolation('flat');
+  const vG = varying(attribute('aG', 'vec2'));
+  const vAO = varying(attribute('aAO', 'float'));
+  const U = (k) => arr4(`userData.U.${k}.value`);
+  const skin = U('skin'), cloth = U('cloth'), gOn = U('uGOn'), gShirt = U('uGShirt'), gCoat = U('uGCoat'), gLegs = U('uGLegs'), hair = U('uHair');
+  const hit = refF('userData.U.hit.value');
+  const liteSkin = select(skin.w.greaterThan(0), pow(skin.xyz, vec3(2.2)), lin(0.8, 0.58, 0.45));
+  const camo = lin(0.55, 0.5, 0.38);
+  const is = (...ks) => ks.map((k) => abs(vId.sub(k)).lessThan(0.5)).reduce((a, b) => a.or(b));
+  const worn = gOn.x.greaterThan(0.5);
+  const body = select(
+    worn.and(vG.x.lessThan(2.5)),
+    select(vG.x.greaterThan(1.5), select(gLegs.w.greaterThan(0), gLegs.xyz, liteSkin), select(gCoat.w.greaterThan(0), gCoat.xyz, gShirt.xyz)),
+    select(worn.and(vG.x.greaterThan(4.5)), gCoat.xyz, liteSkin),
+  );
+  // (the table from the last to the first: each a select over what follows)
+  const table = [
+    [[0, 17, 18], select(cloth.w.greaterThan(0), mix(camo, pow(cloth.xyz, vec3(2.2)), cloth.w), camo)],
+    [[1, 20], body],
+    [[2, 19], select(hair.w.greaterThan(0), hair.xyz, lin(0.42, 0.25, 0.13))],
+    [[3], lin(0.64, 0.56, 0.43)],
+    [[4], lin(0.68, 0.53, 0.38)],
+    [[5], lin(0.11, 0.11, 0.11)],
+    [[6], lin(0.2, 0.2, 0.21)],
+    [[7], lin(0.05, 0.042, 0.03)],
+    [[8], lin(0.42, 0.3, 0.19)],
+    [[9], lin(0.5, 0.44, 0.33)],
+    [[10, 13], lin(0.58, 0.48, 0.36)],
+    [[11], lin(0.6, 0.51, 0.39)],
+    [[12], lin(0.45, 0.38, 0.28)],
+    [[14], lin(0.45, 0.44, 0.4)],
+    [[15], lin(0.48, 0.4, 0.3)],
+    [[16, 23], lin(0.8, 0.78, 0.75)],
+    [[21], lin(0.3, 0.08, 0.08)],
+    [[22], lin(0.8, 0.78, 0.7)],
+  ];
+  let col = vec3(0.25);
+  for (let i = table.length - 1; i >= 0; i--) col = select(is(...table[i][0]), table[i][1], col);
+  const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
+  col = col.mul(mix(1.0, aoD, 0.45));
+  // the bare skin (the body's parts where no garment is drawn over them): its pores and its wrapped light (stage 2)
+  const covered = worn.and(vG.x.lessThan(2.5)).and(vG.x.lessThanEqual(1.5).or(gLegs.w.greaterThan(0))).or(worn.and(vG.x.greaterThan(4.5)));
+  const skinK = select(is(1, 20).and(covered.not()), float(1), float(0)).toVar();
+  const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
+  const FU = m?.userData?.U;
+  if (FU && m.userData.head) {
+    // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
+    const F = faceSurface(FU, { color: col, rough: materialRoughness, metal: materialMetalness, vId, vG, tone: liteSkin });
+    const s = skinPores({ color: F.color, rough: F.rough, h: F.h }, skinK);
+    return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
+  }
+  if (FU) col = neckBlush(FU, { color: col, tone: liteSkin, skin: skinK });
+  // (FEAT-379: the bones and veins through his bare skin, operator/skinShader.js skinDetail's bodyRelief: render/skinRelief.js)
+  let rh = null;
+  if (FU?.uSkR) {
+    const rk = U('uSkR');
+    const on = skinK.mul(step(1e-4, rk.x.add(rk.y).add(rk.z).add(rk.w)));
+    const R = skinReliefNode(RELIEF_FEATURES, varying(attribute('position', 'vec3')), vG.x, rk);
+    rh = R.h.mul(on);
+    col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+  }
+  return { ...skinPores({ color: flash(col), rough: materialRoughness, ...(rh ? { h: rh } : {}) }, skinK), skin: skinK };
+}
+
+/** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */
+export function clothSurface(base) {
+  const q = varying(attribute('aCl', 'vec4')).xy;
+  const pr = refF('userData.cloth.uPrint.value');
+  const col2 = refC('userData.cloth.uCol2.value');
+  const wx = materialReference('userData.cloth.uWx.value', 'vec3');
+  const is = (k) => abs(pr.sub(k)).lessThan(0.5);
+  const stripes = step(0.5, fract(q.y.mul(14)));
+  const sx = step(0.5, fract(q.x.mul(10))), sy = step(0.5, fract(q.y.mul(10)));
+  const check = max(sx, sy).mul(0.6).add(sx.mul(sy).mul(0.4));
+  const dots = float(1).sub(smoothstep(0.18, 0.24, length(fract(q.mul(16)).sub(0.5))));
+  const m = select(is(1), stripes, select(is(2), check, select(is(4), dots, float(0))));
+  return matSurface({ ...base, color: mix(base.color, col2, m) }, wx.x);
+}
+
+/* --------------------------------------------------------------- the sea --------------------------------------------------------------- */
+
+/** render/ocean.js oWaves on the open sea: every wave of SEA_WAVES (as gerstnerAt) moving the point and its normal (world). */
+export function seaWaves(xz) {
+  const waves = uniformArray(SEA_WAVES.uWaves.value, 'vec4');
+  const steep = reference('value', 'float', SEA_WAVES.uSteep);
+  const t = reference('value', 'float', SEA_WAVES.uTime);
+  const o = reference('value', 'vec2', SEA_WAVES.uSeaOrigin);
+  const N = SEA_WAVES.uWaves.value.length;
+  let d = vec3(0), dx = vec3(1, 0, 0), dz = vec3(0, 0, 1);
+  for (let k = 0; k < N; k++) {
+    const w = waves.element(k);
+    const kk = max(w.z, 1e-5), a = w.w;
+    const om = sqrt(kk.mul(9.81));
+    const ph = kk.mul(dot(w.xy, xz.add(o))).sub(om.mul(t)).add(k * 1.7);
+    const s = sin(ph), c = cos(ph);
+    const q = clamp(steep.div(kk.mul(max(a, 1e-4)).mul(N)), 0.0, 1.0);
+    d = d.add(vec3(q.mul(a).mul(w.x).mul(c), a.mul(s), q.mul(a).mul(w.y).mul(c)));
+    const wa = kk.mul(a);
+    dx = dx.add(vec3(q.negate().mul(w.x).mul(w.x).mul(wa).mul(s), w.x.mul(wa).mul(c), q.negate().mul(w.x).mul(w.y).mul(wa).mul(s)));
+    dz = dz.add(vec3(q.negate().mul(w.x).mul(w.y).mul(wa).mul(s), w.y.mul(wa).mul(c), q.negate().mul(w.y).mul(w.y).mul(wa).mul(s)));
+  }
+  return { d, n: normalize(cross(dz, dx)) };
+}
+
+function seaMaterial(m) {
+  const S = RULES.sea;
+  const n = convert(m);
+  const wp = modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz;
+  const { d, n: nW } = seaWaves(wp.xz);
+  n.positionNode = positionLocal.add(modelWorldMatrixInverse.mul(vec4(d, 0)).xyz);
+  n.normalNode = worldToView(varying(nW));
+  // the water's colour: the deep's, lifted towards the sky's (render/ocean.js uSky) at grazing angles
+  const sky = reference('value', 'color', m.userData.seaU?.uSky ?? { value: new THREE.Color(0x8fb7dc) });
+  // the coast's foam line (render/tslSea.js, WP-COAST: the WebGL sea's oCoastFoam)
+  const foam = m.userData.seaU?.uCoastOn ? seaCoastFoam(m.userData.seaU, varying(wp.xz)) : float(0);
+  n.colorNode = mix(mix(vec3(...S.deep), sky.mul(S.skyShare), S.skyMix), vec3(0.92, 0.95, 0.96), foam);
+  n.roughnessNode = mix(float(S.rough), 0.9, foam);
+  n.opacityNode = max(float(S.opacity), foam);
+  return n;
+}
+
+/* ---------------------------------------------------------------- the sky ---------------------------------------------------------------- */
+
+/**
+ * render/sky.js's dome: the gradient, under the horizon, the sun's glow and the sunset's band, the physical sky (the LUT) by
+ * day, the Milky Way, its disc and an eclipse over it, lightning, under the sea (tslFx.js skyPhysical: WP-HEADGPU).
+ */
+export function skyMaterial(m) {
+  const U = m.uniforms;
+  const R = (k, t) => reference('value', t, U[k]);
+  const zen = R('uZenith', 'color'), hor = R('uHorizon', 'color'), glow = R('uGlow', 'color'), glowK = R('uGlowK', 'float');
+  const sunDir = R('uSunDir', 'vec3'), sunCol = R('uSunCol', 'color'), sunDisc = R('uSunDisc', 'float'), flash = R('uFlash', 'float');
+  const under = R('uUnder', 'vec4'), sunR = R('uSunR', 'float');
+  const d = normalize(varying(positionLocal));
+  const h = d.y;
+  let col = mix(hor, zen, pow(smoothstep(0.0, 1.0, max(h, 0.0)), 0.55));
+  col = mix(col, hor.mul(0.7), smoothstep(0.0, -0.25, h));
+  const c = max(dot(d, sunDir), 0.0);
+  const hd = normalize(d.xz.add(1e-5)), hs = normalize(sunDir.xz.add(1e-5));
+  const side = max(dot(hd, hs), 0.0);
+  const band = pow(side, 2.5).mul(exp(abs(h).mul(-7.0)));
+  col = mix(col, glow, clamp(glowK.mul(band.mul(0.75).add(pow(c, 6.0).mul(0.6))), 0.0, 0.9));
+  col = col.add(glow.mul(glowK).mul(pow(c, 90.0)).mul(0.6));
+  // the physical sky by day (render/atmosphere.js's sky-view LUT), the Milky Way by night
+  const P = U.uSkyLut ? skyPhysical(U) : null;
+  if (P) col = P.milky(P.lut(col, d, h), d, h);
+  // the sun's disc, its limb darker; in an eclipse the moon's disc over it, the corona
+  const sr = normalize(cross(sunDir, select(abs(sunDir.y).lessThan(0.99), vec3(0, 1, 0), vec3(1, 0, 0))));
+  const su = cross(sr, sunDir);
+  const q = vec2(dot(d, sr), dot(d, su)).div(sunR);
+  const r = length(q);
+  const disc = select(c.greaterThan(0.9), smoothstep(1.03, 0.97, r), float(0));
+  const cover = P ? P.cover(q, sr, su, c) : float(0);
+  col = col.add(sunCol.mul(sunDisc).mul(disc).mul(sqrt(max(0.0, float(1).sub(r.mul(r)))).mul(0.45).add(0.55)).mul(float(1).sub(cover)).mul(4.0));
+  if (P) col = P.eclipse(col, q, r, c, h, cover);
+  // the clouds it looks through: the flat layer (render/clouds.js flatCloud; the volume's stand-in on this path)
+  if (U.uCloudCover) col = skyClouds(U, col, d);
+  col = mix(col, vec3(0.72, 0.8, 1.0), flash);
+  col = mix(col, under.xyz.mul(mix(0.22, 1.3, smoothstep(-0.75, 0.4, h))), select(under.w.greaterThan(0), under.w, float(0)));
+  const n = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+  n.name = 'tsl:sky';
+  n.colorNode = col;
+  // (on the far plane, as the dome's own vertex shader: p.xyww)
+  const clip = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(positionLocal, 1));
+  n.vertexNode = vec4(clip.x, clip.y, clip.w, clip.w);
+  return n;
+}
+
+/* ------------------------------------------------------------ the dispatcher ------------------------------------------------------------ */
+
+/** The base { color, rough, metal } of a classic material: three's own reads (its colour, map, roughness, metalness). */
+const baseOf = () => ({ color: materialColor, rough: materialRoughness, metal: materialMetalness });
+
+const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3' };
+const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode' };
+/**
+ * The surface's nodes on the material, worked out once: the colour's slot is one function (built first, at the top of
+ * the fragment) that also puts the roughness, metalness, normal and occlusion into named properties the other slots
+ * read, and discards a cut-out. (Each slot built on its own repeated the whole lookup: three builds the normal in a
+ * sub-build of its own; a PBR lookup was four times over, 72 texture reads a pixel instead of 18.)
+ */
+function apply(n, s) {
+  const keys = Object.keys(SLOT).filter((k) => s[k]);
+  const props = Object.fromEntries(keys.map((k) => [k, property(TYPES[k], `tsl_${k}`)]));
+  const color = s.color ?? materialColor;
+  const prep = Fn(() => {
+    for (const [p, v] of s.pre ?? []) p.assign(v);
+    for (const k of keys) props[k].assign(s[k]);
+    if (s.mask) If(s.mask.not(), () => Discard());
+    return color;
+  });
+  n.colorNode = prep();
+  for (const k of keys) n[SLOT[k]] = props[k];
+  return n;
+}
+
+/**
+ * The node material a classic material is drawn with on the WebGPU path, or null where three's own conversion is all
+ * there is (no patch, or none ported). env: { ctx } (the PBR layers' copies; null: the PBR sets drawn untextured).
+ */
+export function nodeMaterialFor(m, env = {}) {
+  const P = portOf(m);
+  const ctx = env.ctx ?? null;
+  switch (P.via) {
+    case 'node':
+    case 'none':
+      return null;
+    case 'hidden':
+      return hiddenMaterial();
+    case 'tsl:sky':
+      return skyMaterial(m);
+    case 'tsl:sea':
+      return seaMaterial(m);
+    case 'tsl:particles':
+      return particleMaterial(m);
+    case 'tsl:moon':
+      return moonMaterial(m);
+    case 'tsl:smoke':
+      // (its THREE.Points are drawn as sprites by the renderer's object hook: tslFx.js pointsAsSprites)
+      return hiddenMaterial();
+    case 'three':
+      return null;
+  }
+  const n = convert(m);
+  if (!n) return hiddenMaterial();
+  n.name = `${m.name || m.type} (${P.via})`;
+  if (P.via === 'tsl:hair') return hairCardNode(m, n);
+  if (P.via === 'tsl:coat') return coatCardNode(m, n, m.userData.coat?.strands ?? 8);
+  if (P.via === 'tsl:eye') return eyeNode(m, n);
+  if (P.via === 'tsl:figure') {
+    // (the stand-in's flat colours per part; no sheen: the physical material's white sheen was meant per part)
+    n.sheen = 0;
+    const f = figureSurface(m);
+    const skinP = property('float', 'tsl_skin');
+    apply(n, { ...f, pre: [[skinP, f.skin], ...(f.pre ?? [])] });
+    return litWith(n, { probe: true, caustic: causticOn(m), wrap: { k: RULES.look.skin.wrap, color: diffuseColor.rgb, mask: skinP } });
+  }
+  if (P.via === 'tsl:terrain') {
+    if (!ctx) return n;
+    env.wantAll?.();
+    return litWith(apply(n, terrainSurface(ctx)), { cloud: true, probe: true, caustic: causticOn(m) });
+  }
+  let s = baseOf();
+  if (P.patches.includes('pbr:1232') && ctx) {
+    if (m.userData?.pbr) ctx.want?.(m.userData.pbr);
+    env.fill?.();
+    s = pbrSurface(m, ctx);
+  }
+  if (P.via === 'tsl:cloth') s = clothSurface(s);
+  else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
+  // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
+  if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
+  // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
+  return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) });
+}
+
+/** Whether the caustics light it (render/tslCaustics.js, FEAT-370): opaque, not a water's own surface (userData.noCaustics), as WebGL's OPAQUE and CA_SKIP. */
+export const causticOn = (m) => !m?.transparent && !m?.userData?.noCaustics;
+
+/** Whether a material's patches lay the clouds' shadow over its light (gpuPath.json cloudShadow: the patches that call addCloudShadow). */
+export const cloudShadowed = (patches) => patches.some((p) => RULES.cloudShadow.includes(p));
+
+/**
+ * The hook (render/view.js, the WebGPU path): every classic material three builds goes through nodeMaterialFor first;
+ * a failure there falls back to three's conversion (counted), a material three cannot convert is not drawn.
+ */
+export function installNodeMaterials(renderer, env = {}) {
+  const lib = renderer.library;
+  if (!lib || lib.__tslHooked) return false;
+  const base = lib.fromMaterial.bind(lib);
+  lib.fromMaterial = (m) => {
+    if (!m || m.isNodeMaterial) return base(m);
+    const P = portOf(m);
+    for (const p of P.lost) STATS.lost[p] = (STATS.lost[p] ?? 0) + 1;
+    let n = null;
+    try {
+      n = nodeMaterialFor(m, env);
+    } catch (e) {
+      STATS.errors++;
+      if (STATS.errors <= 5) console.warn(`tslMaterials: ${m.name || m.type} (${P.via}) fell back to three's node material:`, e?.message ?? e);
+      n = null;
+    }
+    // (three's own conversion: the probes on its light as on every lit WebGL program, and the clouds' shadow where patched)
+    const out = n ?? litWith(base(m), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) }) ?? hiddenMaterial();
+    STATS.built[P.via] = (STATS.built[P.via] ?? 0) + 1;
+    return out;
+  };
+  lib.__tslHooked = true;
+  // (render/smoke.js's points drawn as sprites: WebGPU draws a point one pixel big)
+  pointsAsSprites(renderer);
+  return true;
+}

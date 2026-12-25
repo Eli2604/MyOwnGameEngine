@@ -1,0 +1,163 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The command's own artillery (FEAT-243; ai/artillery.js): its batteries' numbers as tuning (mortars.*, howitzers.*: what was ARTILLERY) and their shells as munitions (a 120 mm mortar bomb, a 155 mm shell: their mass, calibre, v0 and charge the piece's recoil, sim/reaction.js ROUND_MASS; game.he their warhead's energy, J, the blast sim/explosions.js explode).",
+  "rigs": {
+    "artillery": {
+      "id": "artillery",
+      "label": "Artillery (the command post's guns)",
+      "object": null,
+      "driver": "ai/artillery.js",
+      "munitions": {
+        "mortar": {
+          "label": "120 mm mortar bomb (HE)",
+          "kind": "shell",
+          "calibre": 0.12,
+          "mass": 13.6,
+          "charge": 0.9,
+          "v0": 320,
+          "warhead": {
+            "type": "he",
+            "fuse": "impact",
+            "radius": 25
+          },
+          "game": {
+            "he": 1200000
+          },
+          "note": "The mortars' bomb: mass, charge and v0 the tube's recoil (sim/reaction.js ROUND_MASS.mortars); game.he its blast (J)."
+        },
+        "howitzer": {
+          "label": "155 mm shell (HE)",
+          "kind": "shell",
+          "calibre": 0.155,
+          "mass": 43.5,
+          "charge": 12,
+          "v0": 820,
+          "warhead": {
+            "type": "he",
+            "fuse": "impact",
+            "radius": 50
+          },
+          "game": {
+            "he": 4000000
+          },
+          "note": "The howitzers' shell: mass, charge and v0 the piece's recoil and its trail's slide (sim/reaction.js ROUND_MASS.howitzers); game.he its blast (J)."
+        }
+      },
+      "tuning": {
+        "mortars.label": {
+          "value": "mortars",
+          "note": "Its name on the command's screen"
+        },
+        "mortars.callsign": {
+          "value": "Thunder",
+          "note": "Its callsign on the net"
+        },
+        "mortars.shell": {
+          "value": "mortar",
+          "note": "Its shell (one of the munitions here)"
+        },
+        "mortars.eta": {
+          "value": 22,
+          "unit": "s",
+          "min": 0,
+          "note": "From the call to the first splash"
+        },
+        "mortars.danger": {
+          "value": 50,
+          "unit": "m",
+          "min": 0,
+          "note": "Danger close: its own men pulled out of this radius"
+        },
+        "mortars.rounds": {
+          "value": 4,
+          "unit": "rounds",
+          "min": 1,
+          "step": 1,
+          "note": "Rounds a mission"
+        },
+        "mortars.gap": {
+          "value": 2.2,
+          "unit": "s",
+          "min": 0,
+          "note": "Between two rounds"
+        },
+        "mortars.spread": {
+          "value": 10,
+          "unit": "m",
+          "min": 0,
+          "note": "Its rounds spread round the point"
+        },
+        "mortars.range": {
+          "value": 6000,
+          "unit": "m",
+          "min": 0,
+          "note": "Its reach from the command post"
+        },
+        "mortars.fall": {
+          "value": 7,
+          "unit": "s",
+          "min": 0.5,
+          "note": "A round's last flight onto the point (plunging, ~60°)"
+        },
+        "howitzers.label": {
+          "value": "howitzers",
+          "note": "Its name on the command's screen"
+        },
+        "howitzers.callsign": {
+          "value": "Anvil",
+          "note": "Its callsign on the net"
+        },
+        "howitzers.shell": {
+          "value": "howitzer",
+          "note": "Its shell (one of the munitions here)"
+        },
+        "howitzers.eta": {
+          "value": 40,
+          "unit": "s",
+          "min": 0,
+          "note": "From the call to the first splash"
+        },
+        "howitzers.danger": {
+          "value": 90,
+          "unit": "m",
+          "min": 0,
+          "note": "Danger close: its own men pulled out of this radius"
+        },
+        "howitzers.rounds": {
+          "value": 6,
+          "unit": "rounds",
+          "min": 1,
+          "step": 1,
+          "note": "Rounds a mission"
+        },
+        "howitzers.gap": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "note": "Between two rounds"
+        },
+        "howitzers.spread": {
+          "value": 16,
+          "unit": "m",
+          "min": 0,
+          "note": "Its rounds spread round the point"
+        },
+        "howitzers.range": {
+          "value": 20000,
+          "unit": "m",
+          "min": 0,
+          "note": "Its reach from the command post"
+        },
+        "howitzers.fall": {
+          "value": 9,
+          "unit": "s",
+          "min": 0.5,
+          "note": "A round's last flight onto the point (plunging, ~60°)"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

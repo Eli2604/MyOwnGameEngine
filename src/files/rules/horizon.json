@@ -1,0 +1,68 @@
+{
+  "_": "FEAT-335 (the AAA roadmap's A11): terrain to the horizon and small water. farLand: the ring of land round a scene's box out to the horizon (render/farLand.js); heightBlend: two ground layers meeting blended by their height maps (render/groundBlend.js, render/pbr.js pbrMain); pom: parallax occlusion on paths and paving (render/pbr.js pbrPom); smallWater: the one shader of ponds, streams, rivers and races (render/smallWater.js); budgets: what each costs at most per tier (test/horizon.test.js).",
+  "farLand": {
+    "_": "reach: × the box's diagonal, at least minReach m (the same at every tier: a switch changes the mesh's density, never where the land ends). rows: rings out from the box's edge (the first on it), spaced by (k / (rows - 1))^spacing; side: points along each side; corner: points round each corner's arc. The edge's heights held for hold m, then eased over settle m towards the edge's smoothed line (smooth: its window, m); the land's character (relief: amp × the world's own relief, its standard deviation, between ampMin and ampMax m) grown in over grow m, two noises of wave m; never higher than the world's top less topMargin m (eased in under it over knee m); the ground's top a hair under the edge's (under m); ground: the simulation's stuffs the edge's heights are read from (a tree's, a wall's voxels over them passed through).",
+    "minReach": 1500,
+    "reach": 12,
+    "spacing": 2.2,
+    "hold": 2,
+    "settle": 80,
+    "smooth": 24,
+    "grow": 60,
+    "amp": 1.2,
+    "ampMin": 0.6,
+    "ampMax": 14,
+    "wave": [140, 43],
+    "topMargin": 0.5,
+    "knee": 3,
+    "under": 0.02,
+    "ground": ["soil", "grass", "basalt", "bedrock", "quarrySand", "ash", "beachSand", "hillRock", "sandstone", "mud", "tephra", "whiteSand", "blackSand", "desertSand", "pebbles", "glacierIce", "concrete", "stone"],
+    "tiers": {
+      "ultra": { "rows": 16, "side": 64, "corner": 8 },
+      "high": { "rows": 13, "side": 48, "corner": 6 },
+      "medium": { "rows": 10, "side": 32, "corner": 5 },
+      "low": { "rows": 7, "side": 24, "corner": 3 },
+      "lowest": { "rows": 5, "side": 16, "corner": 2 }
+    }
+  },
+  "heightBlend": {
+    "_": "a corner's layer's weight in a triangle: w^power × 2^(sharp × (h + bias)), h its height map (0..1) there: the higher wins across a narrow band, not a linear fade. bias: how high a layer sits over the others (sand settles in the stones' cracks, grass stands over earth); a layer not listed 0.",
+    "power": 4,
+    "sharp": 16,
+    "bias": { "sand": -0.2, "wetSand": -0.2, "ash": -0.2, "gravel": -0.08, "soil": 0, "waterEdge": -0.05, "grass": 0.18, "moss": 0.12, "leafLitter": 0.06, "needleLitter": 0.04, "stoneRubble": 0.1, "cobbles": 0.06, "rock": 0.1, "paving": 0.04 }
+  },
+  "pom": {
+    "_": "parallax occlusion on what faces up (the top projection) of the layers of paths and paving: steps a pixel by tier (0: none), the relief × gain (the layer's relief m over its tile m: the depth in the tile's units); faded out where a texel is under a pixel (the footprint in tiles a pixel: fade[0] full, fade[1] none).",
+    "layers": ["paving", "cobbles", "gravel"],
+    "gain": 1.2,
+    "fade": [0.0015, 0.008],
+    "steps": { "ultra": 16, "high": 10, "medium": 0, "low": 0, "lowest": 0 }
+  },
+  "smallWater": {
+    "_": "the one shader of ponds, streams, rivers and the races (render/smallWater.js SMALL_WATER_GLSL, compiled into render/waterSurface.js and render/rainPuddles.js): ripples carried along the flow (two layers half a period apart), its speed at most maxSpeed m/s drawn; a water path's speed where the simulation has none yet: its kind's (m/s). period: s of a layer's run.",
+    "period": 2,
+    "maxSpeed": 2.5,
+    "still": 0.02,
+    "kindSpeed": { "stream": 0.4, "race": 0.8, "channel": 0.6, "canal": 0.1, "river": 0.5 }
+  },
+  "areaFeather": {
+    "_": "a terrain area's ragged edge (models/terrain.js featherIn, the area's feather m): its surface where a noise of patches is under how far in it is over its feather. scales: the octaves' size (m), weights: their shares (summing to 1).",
+    "scales": [0.9, 0.35],
+    "weights": [0.65, 0.35]
+  },
+  "pond": {
+    "_": "AAA-6 (WP-POND2): still water in a hollow of the ground (render/waterSurface.js InlandWaterRenderer: a column of water off every water path, its banks earth, grass, sand or mud). bankReach (m): its sheet carried on under the bank's columns at its level or a voxel over it, so the ground's smooth surface, not the voxels' coverage, is its outline (a digitised ellipse cut at its corners drew an octagon) and no dip of the bank shows under its edge. murk: the turbidity (0..1) its water has at least (silt and plankton: the bed seen in the shallows, hidden over the depth, never in hard patches). sink: its sheet that share of a voxel under its top voxel's top (the terrain's level rounds up to a whole voxel; the bank's ledge as high stood flush with it), where its voxels are not drawn. canopy: a tree crown's materials, which the water's surface is found under.",
+    "bankReach": 1.25,
+    "murk": 0.3,
+    "sink": 0.4,
+    "canopy": ["leaves", "needles", "twigs"]
+  },
+  "budgets": {
+    "_": "at most, per tier: the far ring's triangles; texture taps a pixel the parallax adds (its steps and the refinement, × 3 where hex-tiled); the small water's noise lookups a pixel.",
+    "ultra": { "farTris": 24000, "pomTaps": 60, "waterNoise": 24 },
+    "high": { "farTris": 14000, "pomTaps": 40, "waterNoise": 24 },
+    "medium": { "farTris": 7000, "pomTaps": 0, "waterNoise": 24 },
+    "low": { "farTris": 3500, "pomTaps": 0, "waterNoise": 24 },
+    "lowest": { "farTris": 1500, "pomTaps": 0, "waterNoise": 24 }
+  }
+}

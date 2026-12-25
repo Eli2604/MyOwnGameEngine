@@ -91,7 +91,8 @@ moves by code, played by `render/riggedObject.js` `poseRigged`):
   --check` finds it: objects/fileCheck.js `rigOffMesh`).
 - **`human`** — a person: the Rig's (the operator's, unarmed) clips on its bones (`render/fittedPerson.js`;
   `objects/humanFit.js`). A person is rigged by one path, only when asked: Physics › **🧍 Rig as a person** (`objects/panel.js`
-  `rigPerson`; its label says which source it will use) or the assistant's `objectMotion { rig: "person" }`. When the
+  `rigPerson`; its label says which source it will use), the assistant's `objectMotion { rig: "person" }`, or its
+  `rigModel` ("rig this", [FEAT-7](../assistant-architecture.md#rigging-clip-keys-camera-moves-and-streamed-replies-feat-7): a person or a four-legged animal by its bounds, the fit checked, opened in the Rig). When the
   object was made by TRELLIS from a photo in this session and a whole person is found in it, the joints come from the
   photo's pose: MediaPipe's Pose Landmarker on the cut-out (`objects/photoPose.js`, fetched from its CDN then; never by
   itself on import), lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the

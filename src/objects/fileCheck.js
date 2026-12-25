@@ -195,7 +195,7 @@ export function checkSculptPrims(data) {
   return bad;
 }
 
-/** Its looks whole: the default one of them; each look's maps on parts it has, each map's image a PNG among its files and there. */
+/** Its looks whole: the default one of them; each look's maps (or colours) on parts it has, each map's image a PNG among its files and there. */
 export async function checkObjectLooks(read, E) {
   const L = E?.looks;
   if (!L) return [];
@@ -207,7 +207,10 @@ export async function checkObjectLooks(read, E) {
   const files = new Set((E.files ?? []).map((f) => f.name));
   for (const [k, v] of Object.entries(V)) {
     const maps = Object.entries(v.maps ?? {});
-    if (!maps.length) bad.push(`${id}#${k}: no maps`);
+    // (a look of colours alone: a container's line, FEAT-243; each on a part it has)
+    const cols = Object.keys(v.colors ?? {});
+    if (!maps.length && !cols.length) bad.push(`${id}#${k}: no maps or colours`);
+    for (const part of cols) if (!parts.has(part)) bad.push(`${id}#${k}: its colour is for ${part}, not one of its parts`);
     for (const [part, file] of maps) {
       if (!parts.has(part)) bad.push(`${id}#${k}: its map is for ${part}, not one of its parts`);
       if (!files.has(file)) bad.push(`${id}#${k}: ${part}'s image ${file} is not among its files`);

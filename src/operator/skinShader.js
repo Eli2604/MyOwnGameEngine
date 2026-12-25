@@ -14,6 +14,7 @@
  *    mark (its height in the bind pose, m), how wet it still is, the rime on his beard and brows.
  *  - uWxS[18]: per region the stains' tint (sRGB, amount: sim/bodyWeather.js stain; what a trace map left
  *    when it was freed, FEAT-197): the middle distance's stain.
+ *  - uSkR: the bones and veins through the skin (FEAT-379; render/skinRelief.js reliefVec: bones, ribs, hips, veins 0..1).
  *  - uTr, uTrOn: his trace map close up (operator/traceFig.js, sim/traceMap.js; FEAT-197): wet, mud, sand
  *    and the stains where they touched, on his skin and painted clothes; beads and a film on his glasses'
  *    lenses and frames (ids 7, 5: nothing soaks into glass).
@@ -30,8 +31,13 @@
  */
 import { SC } from './sculpt.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
+import { MK_FRECKLES_BODY } from './faceMakeup.js';
+import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
+import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H } from '../render/skinRelief.js';
 
-export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
+const GF = SKIN_RULES.spotFade.goose;
+
+export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -69,10 +75,11 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
   HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues() });
+export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues() });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL;
+export const SKIN_FRAG_DECL = 'uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL + BODY_RELIEF_GLSL;
 
+const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
 // (a vein's rise at a distance d (m) from its line, w its half-width: a rounded ridge)
@@ -112,6 +119,9 @@ float handVeins(vec3 p,vec3 W,vec3 A,vec3 C,vec3 Bk,vec2 L){
  return r*smoothstep(.004,.009,back);}
 void skinDetail(vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);
+ // (FEAT-379) the bones and veins through the skin: the clavicles, sternum, shoulder blades, the lower ribs, the hip bones,
+ // the body's veins (render/skinRelief.js), as much as his fat, muscle, age, effort and heat let them show (uSkR)
+ if(uSkR.x+uSkR.y+uSkR.z+uSkR.w>0.){vec2 rl=bodyRelief(p,rg,uSkR);sh+=rl.x;sc=mix(sc,sc*${RELIEF_V3},clamp(rl.y/${RELIEF_VH},0.,1.)*.5);}
  // veins: raised along their paths (armVeins, handVeins, the external jugular), bluish under the skin
  // (FEAT-202: under strain they rise more, uVn: the right arm, the left, the neck, the hands; operator/figureDetail.js)
  float vS=rg>.5&&rg<1.5?(p.x<0.?uVn.x:uVn.y):rg>3.5&&rg<4.5?uVn.w:uVn.z,vK=max(uSkL.x,vS);
@@ -153,11 +163,11 @@ void skinDetail(vec3 p){
 // sheen); freckles (uFM.w, his looks') on the shoulders, the upper back and chest, the arms)
 void skinLife(vec3 p,bool face){
  float rg=vG.x;bool body=rg<2.5&&!face;
- if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float gb=smoothstep(.55,.8,vQ(p*620.,620.));float gb2=smoothstep(.6,.85,vQ(p*1300.+7.,1300.));
+ if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float a1=aF(${(620 * GF).toFixed(1)}),a2=aF(${(1300 * GF).toFixed(1)});float gb=a1>0.?smoothstep(.55,.8,vn(p*620.))*a1:0.;float gb2=a2>0.?smoothstep(.6,.85,vn(p*1300.+7.))*a2:0.;
   // (each follicle raised: a bump with its own small shadow ring; the skin between paler)
   sh+=(.00012*gb+.00005*gb2)*g;sc*=1.-.08*g*gb;sc=mix(sc,sc*vec3(.88,.93,1.05),.6*g);sSheen+=vec3(.07,.065,.06)*g;sr=mix(sr,.62,.4*g);}
- if(uFM.w>0.&&uSkM.z!=1.&&body){float fz=smoothstep(1.05,1.35,p.y)+(rg>.5&&rg<1.5?.7:0.);float fr=smoothstep(.62,.74,vQ(p*380.,380.))*min(fz,1.);
-  sc=mix(sc,sc*vec3(.7,.52,.4),(fr*.85+(1.-aF(380.))*.2*min(fz,1.))*uFM.w);}
+ // (FEAT-350: their density, size and seed, and an amount over his looks' own: operator/faceMakeup.js)
+ ${MK_FRECKLES_BODY}
 }
 // (the weather's region of the body: sculptLayers.js WX_REGIONS)
 int wxRegion(vec3 p){
@@ -216,7 +226,7 @@ void wxSurf(vec3 p,int id,float up){
 `;
 /** In GARMENT_FRAG, before the skin is drawn: the sculpt view (his clothes as skin); after: its detail. */
 export const SKIN_VIEW = ' if(uSkL.w>.5&&(id==0||id==17||id==18||id==9||id==12||id==4||id==15))gSkin=true;';
-export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);' + ' if(gSkin&&(uSkM.w>0.||uFM.w>0.))skinLife(p,gFace);' +
+export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x+uSkR.x+uSkR.y+uSkR.z+uSkR.w)>0.)skinDetail(p);' + ' if(gSkin&&(uSkM.w>0.||uFM.w>0.))skinLife(p,gFace);' +
   // (the bare body's briefs, sculpt.js anat: its uv's v how much of them, smooth at their edges)
   ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}' +
   // (the Body section's muscle view, PLAN3 FH (uSkL.w 2; operator/sculptLayers.js skinView): his skin drawn as the

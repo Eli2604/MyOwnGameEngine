@@ -7,12 +7,13 @@ import {
   RIG_SECTIONS, RIG_SECTION_IDS, sectionApplies, normalizeZone, normalizeZones, listZones, addZone,
   updateZone, removeZone, hitZone, FORCE_KEYS, VIEW_PARTS, normalizeView, toggleView,
   pivotSkeleton, pivotClips, sampleIK, ENVIRONMENTS, normalizeEnvironment, stepEnvironment,
-  SPECIES_KEYS, speciesGroomPreset, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
+  SPECIES_KEYS, speciesGroomPreset, rigNavIds, rigLayoutOf, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
   OWN_SECTION_IDS, ownSections, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot,
 } from '../src/rig/rigWorkbench.js';
 import { sectionsFor } from '../src/rig/agentPanel.js';
 import { mountRigWorkbenchPanel } from '../src/rig/rigWorkbenchPanel.js';
 import { rigDoorExample, loadRigEvents } from '../src/rig/rigEvents.js';
+import { loadSpeciesPresets } from '../src/sim/groomPresets.js';
 
 const memStorage = () => {
   const m = new Map();
@@ -20,7 +21,7 @@ const memStorage = () => {
 };
 
 test('FEAT-170: one section order for every kind; a section says when it does not apply', () => {
-  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning', 'layout']);
+  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning', 'munitions', 'layout']);
   for (const k of ['human', 'dog', 'animal', 'dragon', 'car', 'tank', 'jet', 'boat', 'ship', 'plant']) {
     for (const s of RIG_SECTION_IDS) assert.equal(typeof sectionApplies(s, k), 'boolean', `${s} ${k}`);
     assert.equal(sectionApplies('view', k), true);
@@ -76,9 +77,9 @@ test('FEAT-174: hit it: force × multiplier, hp falls, the effect plays when bro
 });
 
 test('FEAT-173: view: five switches, any mix, never all off', () => {
-  assert.deepEqual(VIEW_PARTS, ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod']);
+  assert.deepEqual(VIEW_PARTS, ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod', 'ground']);
   let v = normalizeView({});
-  assert.ok(VIEW_PARTS.every((k) => v[k] === !['zones', 'forces', 'lod'].includes(k)), 'the object, skeleton, IK and physics on; zones, forces and LOD off until asked for');
+  assert.ok(VIEW_PARTS.every((k) => v[k] === !['zones', 'forces', 'lod', 'ground'].includes(k)), 'the object, skeleton, IK and physics on; zones, forces, LOD and the ground off until asked for');
   assert.ok(normalizeView({ forces: true, lod: true }).lod);
   v = toggleView(v, 'object');
   assert.equal(v.object, false);
@@ -145,7 +146,8 @@ test('FEAT-179: physics and environment presets, the user sets them, one preview
   assert.ok(floor.p[1] >= 0, 'the ground holds it at 0');
 });
 
-test('FEAT-180: each animal species is a grooms preset with its coat\'s colours and markings', () => {
+test('FEAT-180: each animal species is a grooms preset with its coat\'s colours and markings', async () => {
+  await loadSpeciesPresets(); // (the creatures' entries' coats, FEAT-275)
   assert.ok(SPECIES_KEYS.includes('horse') && SPECIES_KEYS.includes('fox') && SPECIES_KEYS.includes('lion') && SPECIES_KEYS.includes('crow'));
   const fox = speciesGroomPreset('fox');
   assert.equal(fox.species, 'fox');
@@ -176,7 +178,7 @@ test('workbench storage: one item per kind keeps zones, view, environment and it
   assert.equal(an.coat, 'lion');
 });
 
-test('the workbench panel: the same sections, hit zones made and hit, view and environment set, saved', () => {
+test('the workbench panel: the same sections, hit zones made and hit, view and environment set, saved', async () => {
   installFakeDom();
   const S = memStorage();
   let views = 0;
@@ -213,7 +215,7 @@ test('the workbench panel: the same sections, hit zones made and hit, view and e
   assert.notEqual(before, undefined);
   // species groom preset (on an animal item)
   P.setId('animal');
-  P.applySpecies('horse', 'bay');
+  await P.applySpecies('horse', 'bay');
   assert.equal(P.curItem().species, 'horse');
   assert.equal(P.curItem().coat, 'bay');
   assert.ok(Object.keys(P.curItem().groom.regions).length > 0);
@@ -335,8 +337,12 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // (the fake DOM's selectors read dataset; the panel's attributes are set: found by them)
   const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
   const tabs = () => P.panel.querySelectorAll('*').map((b) => b.getAttribute('data-section')).filter(Boolean);
-  assert.deepEqual(tabs(), [...RIG_SECTION_IDS, 'agent', 'looks', 'body', 'skills', 'gear'], 'the shared sections, then his own');
-  assert.match(P.panel.textContent, /its own:/);
+  // (FEAT-273: by what rigging is, grouped: the item, skeleton & IK, animations & events, hits & forces, physics, view, wears & looks)
+  assert.deepEqual(tabs(), ['agent', 'skills', 'tuning', 'skeleton', 'body', 'animations', 'events', 'hitZones', 'hit', 'physics', 'view', 'gear', 'looks'], 'his sections in the navigation’s order (a person: no layout, no munitions)');
+  assert.deepEqual(tabs(), rigNavIds('human', [...RIG_SECTIONS, ...ownSections(sectionsFor('human'))]));
+  const groups = P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-group')).filter(Boolean);
+  assert.deepEqual(groups, ['item', 'skeleton', 'motion', 'damage', 'test', 'physics', 'view', 'made']);
+  assert.match(P.panel.textContent, /Wears & looks/);
   assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
   P.openSection('looks');
   assert.deepEqual(calls.sections, ['looks'], 'the stage told');
@@ -350,6 +356,9 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   assert.equal(P.following, true);
   // Animations: recorded from motion capture, into its animations
   P.openSection('animations');
+  // (FEAT-314: recording is one way to start a new clip: Clips › ＋ New clip › recorded from motion capture)
+  assert.ok(!byAttr('data-id', 'wbMocapGo'), 'not a row of its own');
+  P.openNewClip(true, { from: 'record' });
   assert.ok(byAttr('data-id', 'wbMocapGo'), 'a person: ⏺ Record');
   await P.recordMocap({ file: { name: 'walk.mp4' }, name: 'Walk (captured)', model: 'lite' });
   assert.equal(calls.rec.name, 'Walk (captured)');
@@ -359,9 +368,12 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // the dragon: the same sections, none of its own; motion capture says why; its keys on the timeline
   kind = 'dragon';
   P.setItem('dragon', 'dragon');
-  assert.deepEqual(tabs(), RIG_SECTION_IDS, 'the same sections, in the same order');
+  assert.deepEqual(tabs(), ['tuning', 'skeleton', 'animations', 'events', 'hitZones', 'munitions', 'hit', 'physics', 'view'], 'a creature’s layout: no agent’s own, no layout');
+  assert.deepEqual(tabs(), rigNavIds('dragon'));
+  P.openNewClip(true, { from: 'record' });
   assert.ok(!byAttr('data-id', 'wbMocapGo'));
   assert.match(byAttr('data-id', 'wbMocap').textContent, /wings/);
+  P.openNewClip(false);
   P.openKeys('fly');
   byAttr('data-key-clip', 'fly').click();
   assert.deepEqual(calls.keys, ['fly', 'fly']);
