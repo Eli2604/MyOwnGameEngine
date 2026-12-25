@@ -115,7 +115,12 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
 - **The hull** (bound to its voxels through render/villageDrawing.js: each part chars, glows and burns
   away with the voxels under it; never shown as voxels far off): planking strakes lofted on the
   half-breadths (17 girth strakes under the waterline, level ones over it so the gunports' sills and heads
-  are seams), butted every ~6 m and staggered, each plank a part with its edges set in; copper sheathing
+  are seams), butted every ~6 m and staggered, each plank a part with its edges set in; from the keel up to the
+  main wale's foot (0.55 m) instead one smooth skin lofted on her frames (`lowerHull`, `lowerHullGrid`: every
+  vertex on the hull's face, so a trough bares no step; its normals smooth over the side and leaned at each
+  strake seam, the planking a line in the light; in panels of two strakes by 3.1 m, staggered, each a part
+  burning away with its voxels; numbers in src/files/rules/frigateSkin.json; test/frigateLowerHull.test.js;
+  render only: her buoyancy and damage are her layout's and voxels'); copper sheathing
   below the waterline, black wales and upper works, an ochre band along the gun deck's ports; red ochre
   inside, the ports lined, the rail capped. Stern: rounded transom, great cabin gallery of seven lights
   between gilt mullions, stern walk with balusters, quarter galleries, carved taffrail with the arms, three
@@ -542,9 +547,9 @@ breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
 - Seen from far off her hull rides high with the keel showing, and the hull drawing frozen off its voxels
   shows dark gaps at ~280 m (not yet looked into in the browser).
 - The rigging's minimum-width line fading (`linesNoSparkle`) has not been checked in the browser.
-- Waterline: the foam line is thin seen from off her side, and the lowest strakes' plank ends make a
-  stepped lower edge where a trough bares them (render/frigateHull.js: boxes per strake, not a smooth
-  skin). In node she heaves (pose y 4.4–7.0 m over a still level of 5.75 in a 14 m/s sea); a browser
+- Waterline: the foam line is thin seen from off her side. Her lower hull is one smooth skin up to the main
+  wale (AAA-13 (1), WP-HULL: not yet seen in the browser in a seaway); its seams are shading only, its butts
+  not drawn. In node she heaves (pose y 4.4–7.0 m over a still level of 5.75 in a 14 m/s sea); a browser
   capture once showed her not heaving, not seen again yet.
 
 ## History
