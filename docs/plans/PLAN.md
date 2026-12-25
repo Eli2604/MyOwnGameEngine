@@ -2500,6 +2500,8 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **162 · WP-HAIRSTRAND · hair strands edited** ([FEAT-374](#feat-374); P0 · M): grab and lengthen strands or clumps, change a guide's polyline, thickness and cross-section, the guides drawn as an overlay on the head to pick and tweak; saved with the groom. **Started 2026-12-25.**
 - **163 · WP-EMOTE · emotions edited** ([FEAT-375](#feat-375); P0 · M): add a new emotion as a named pose of the face's controls, move the face's control locations (brows, lids, cheeks, mouth corners, jaw) by dragging handles drawn as an overlay; saved in the face's file and used by people and the assistant like the built-in ones. **Started 2026-12-25.**
 - **164 · WP-HEADCLOTH · head skin like cloth, a dog head** ([FEAT-377](#feat-377); P0 · M): pull the head's skin at a spot and see it stretch and settle by its stiffness; a dog head preset with a dark nose whose lips and jowls swing when he shakes his head. **Started 2026-12-25.**
+- **165 · WP-BODYSCULPT2 · bodies sculpted, stage 2** ([FEAT-379](#feat-379); P0 · L): body hair (arms, chest, armpits, legs) by sex, age and a growth setting; wet skin from sweat, rain or a shower, the water running and dripping off and drying. **Started 2026-12-25.**
+- **166 · WP-BREAK4 · destruction, stage 4** ([FEAT-363](#feat-363); P0 · L): a walking man stopped at a one-voxel sheet and routed round it; timber studs in the stud walls; floors, ceilings and roof layers drawn at their thickness; a torn-edge decal; a half-brick wall in a scene to show the spall. **Started 2026-12-25.**
 
 ## How a round runs
 
