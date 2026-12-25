@@ -173,6 +173,7 @@ render/oceanShore.js. Try it: `?scenario=dunes`.
     `uSkirt`): the sea's floor, the shore's wave and the swash go on as at the edge. The strand's one-voxel
     terraces are laid onto one ramp (mesher.js `GROUND_RAMP`, its reach by the tier: `groundRamp`); the
     beach's colours fade over a few metres.
+- **The coast's foam line and the swash far off**: [below](#the-coasts-foam-line-and-the-swash-far-off).
 - **The tide line**: shells, clumps of wrack and weathered driftwood logs (models/beach.js `beachShore`,
   render/shore.js, by the quality's `shore`; drawn only: they do not burn).
 - **Dunes** (models/dunes.js; the beach's `rows`, `blowout`, `paths`): rows shaped by the wind, a long slope to
@@ -182,6 +183,46 @@ render/oceanShore.js. Try it: `?scenario=dunes`.
   world's edge the beach's cross-section carries on (render/edgeGround.js `shoreSkirt`). The skirt's sea floor
   stays under the sea (no roll lifts it out) and falls away past the corner on the sea's end, as the ocean's
   floor does; the strand within the tide's reach is drawn as sand, the land inland as its own ground.
+
+### The coast's foam line and the swash far off
+
+render/coastFoam.js, render/ocean.js, render/oceanShore.js `ShoreField`, render/tslSea.js (WP-COAST, AAA-13 (4) and
+(5)); numbers in `src/files/rules/seaCoast.json`. Try it: `?scenario=seaSpray` (the look bench's `coast` and `shore`
+shots).
+
+- **The foam line** where the sea meets the land was the depth map's per column depth under 5–15 cm, read bilinearly:
+  round every column whose top is at the still level (the causeway's rubble, the stones on its bed, a beach's strand)
+  a square of white, and the surf's lines (iso-depths) in square rings round it. Now it is a band of a distance: each
+  column carries its signed distance (m, out to sea > 0) to the waterline, the still level's contour over the
+  ground's smoothed height (`groundElevation`, clamped to ±0.6 m and blurred half a metre more so a steep slope's
+  voxel steps go too), its segments worked out cell by cell between the columns' centres (marching squares), exact
+  within 2.5 m of it (`coastDistance`). Read back bilinearly it is continuous across the columns and its zero
+  follows the coast: along a diagonal coast within 0.13 of a voxel of straight (the old line wandered a quarter to
+  half a voxel in the columns' steps). It travels in the shore texture's fourth channel (a half float a column: the
+  sea has no texture unit to spare, test/textureUnits.test.js), made with the depth map every 3 s.
+  - The band: 0.3 m + 0.35 × Hs wide, its edge broken by two octaves of noise, out with the swash's run where one
+    runs and breathing with a slow beat elsewhere; the same lacy foam as the rest of the sea's.
+  - Over the land (a crest washing over the causeway's top) the sea's white thins out where the sheet is under
+    12 cm over the ground's smoothed top, not cut off white at each voxel's edge it meets (`washK`).
+  - The surf's lines and the water's colour in the shallows take the smoothed ground's depth (`foamDepth`): a column
+    flush with the still level is no hole to 0 in it.
+  - WebGPU: the sea's port draws the same line (render/tslSea.js `seaCoastFoam`, the same numbers); the shore's
+    wave, the swash and the rest of the shore are still the WebGL patch's.
+- **The swash far off.** The sea's mesh is a polar grid round the camera (`geoFor`), its vertices `oceanStep(r)` m
+  apart (0.7 m in its fine middle at medium on seaSpray, a metre or more tens of metres off; finer on the higher
+  tiers by their `oceanSeg`). A vertex past the swash's front sank under the sand, so the sheet's edge was the
+  triangles' straight edges wherever they are coarse. From 0.25 to 0.6 m of spacing (`swashLod`) the vertices just
+  past the front (within 0.35 × the spacing of height, at least 5 cm) are lifted 2 cm a metre of spacing over the
+  sand instead (`swashVertexY`, the shader's `oSwashFar`), and the edge is the front each pixel works out (it
+  discards the water past it): on a 0.2 slope with vertices 0.8–3 m apart the edge came 0.1–0.4 × the spacing short
+  of the front, now within a centimetre (test/coastFoam.test.js). The vertices further up stay under the sand, so
+  only a ring of triangles more is drawn.
+  - Far off, as a pixel covers 4–25 cm of the ground: the front's finest ragged noise (`swFar` in SWASH_GLSL) and
+    the foam's finest lace fade to their mean, and the front's band of foam is kept at least two pixels deep (its
+    brightness kept), so it does not break into dashes.
+- **Costs**: the distance field 3–5 ms on seaSpray's and dunes' grids (200 × 160, 192 × 264), with the depth map
+  every 3 s; the shader one texture read and two noises a fragment for the line, the swash's far form a few
+  arithmetic operations a vertex.
 
 ## Wind-blown sand
 
@@ -246,7 +287,9 @@ a 12 m/s gale).
 - The shore's wave is one wave of the sea's peak period (no groups, no set waves), its phase from the
   travel-time field 8 m beyond the voxels fading into the open sea's; no rip currents, no longshore drift, no
   wave set-up; the boats feel the shore's wave as a plane wave over the hull.
-- The swash is a little coarse at grazing views far off (the sea's mesh).
+- The swash far off (WP-COAST): its edge the pixels' now, but its sheet's height between the vertices is still the
+  mesh's (a coarse ring far off); no finer mesh along the shore line. The coast's foam line is one band of the
+  distance: no foam left behind by the swash on rocks, no streaks drawn off a point by the current.
 - The ships' white water (render/ocean.js `setShipFoam`) is the frigates' only (world.frigates: not the boats,
   the submarine, the carrier); their wet band is fixed to the hull, its foam line at the drawn surface's height
   (render/ocean.js `oceanRise`), still the open sea's waves: no shoaling, no hull's lee.

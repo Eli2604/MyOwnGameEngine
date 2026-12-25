@@ -1865,6 +1865,12 @@ export const CHECKS = {
     { wp: 'WP-AAALOOK1', title: 'The dunes\' dotted lines', link: '/?bench=dunes&tier=high',
       steps: ['The bench\'s new dunes shot (the scene\'s opening view) at tier=high, then medium and low.', 'Look across the dry sand and the dunes for two straight dotted dark lines (seen on 2026-12-10).'],
       answer: 'Are the two dotted dark lines still there? If so, at which tiers?', state: 'waiting' },
+    { wp: 'WP-COAST', title: 'The causeway\'s foam: a line, not squares', link: '/?bench=coast&tier=high',
+      steps: ['The bench\'s coast shot (seaSpray, the storm) at tier=high, then medium.', 'Along the causeway\'s sides, round the sea stack and along the beach: the white line where the sea meets the rock and the sand runs along the coast, its edge ragged and moving with the waves, not in squares or square rings.', 'When a crest washes over the causeway\'s top its white thins out over the rubble, not cut off white at each block.', 'On ?gpu=webgpu a white line along the coast too (no swash there yet).'],
+      answer: 'Is the foam along the causeway and the beach a ragged line following the coast, with no hard squares?', state: 'waiting' },
+    { wp: 'WP-COAST', title: 'The swash far off', link: '/?bench=shore&tier=medium',
+      steps: ['The bench\'s shore shot at tier=medium, then high and low.', 'Look along the beach to the far end: the swash\'s sheet running up the sand and back, its edge ragged and lobed, the foam band at its front a thin line that does not break into dashes or triangles far off.', 'The same on the dunes shot\'s beach (?bench=dunes).'],
+      answer: 'Does the swash\'s edge stay smooth and ragged far off, with no blocky triangles?', state: 'waiting' },
   ],
   'AAA-16': [
     { wp: 'WP-AAALOOK1', title: 'Far snow under a high sun', link: '/?bench=snow-far&tier=high',
