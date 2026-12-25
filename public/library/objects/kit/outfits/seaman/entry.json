@@ -210,6 +210,13 @@
     "col": "$breeches"
    },
    {
+    "slot": "band",
+    "t": "waistband",
+    "object": null,
+    "n": "Waistband",
+    "col": "$breeches"
+   },
+   {
     "slot": "neck",
     "t": "scarf",
     "object": "kit/garments/scarf",

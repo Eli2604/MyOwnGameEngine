@@ -8499,12 +8499,17 @@ export class OperatorFigure {
       const police = id === 'police' || id === 'riotPolice';
       for (const [k, p] of Object.entries(this.loParts ?? {})) if (!(police && k === 'holster')) for (const m of [p].flat()) m.visible = false;
       for (const m of [this.flashBelt, this.torchBelt, this.sheath]) if (m) m.visible = false;
+      // (and kept off: holdTorch put the torch back on his hip every frame, a black bar through a pirate's thigh, FEAT-361)
+      this.beltOff = true;
       if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
       const sec = this.parts.secondary;
       if (sec?.parent === this.bones.chest && !sec.userData.pivot) sec.visible = false;
       const sp = this.parts.sidePistol;
       if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
-    } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
+    } else {
+      this.beltOff = false;
+      if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
+    }
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
     // the kit's objects the outfit names, under his own kit's gear (what his kit has of its own wins: his hat over its helm)
@@ -8795,7 +8800,7 @@ export class OperatorFigure {
       this.bones.hips.add(m);
       return m;
     });
-    if (this.torchBelt) this.torchBelt.visible = !!k.torch;
+    if (this.torchBelt) this.torchBelt.visible = !!k.torch && !this.beltOff;
     if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
     flags.torch = !!k.torch;
     if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife;
@@ -8951,7 +8956,7 @@ export class OperatorFigure {
     if (a && this.shown === 'drawTorch') inHand = a.time >= TORCH_T.draw * 0.5;
     else if (a && this.shown === 'stowTorch') inHand = a.time < TORCH_T.stow * 0.5;
     this.torchMesh.visible = inHand;
-    this.torchBelt.visible = this.hasTorch && !inHand;
+    this.torchBelt.visible = this.hasTorch && !inHand && !this.beltOff;
     this.torchLens.visible = inHand && this.torchOn && !drawing;
     this.torchBeam.visible = this.torchLens.visible;
     if (!inHand) return;

@@ -92,6 +92,13 @@
     "col": "$breeches"
    },
    {
+    "slot": "band",
+    "t": "waistband",
+    "object": null,
+    "n": "Waistband",
+    "col": "$breeches"
+   },
+   {
     "slot": "feet",
     "t": "boots",
     "object": "kit/garments/boots",
@@ -114,6 +121,10 @@
      "head": "hat"
     }
    }
-  ]
+  ],
+  "look": {
+   "_": "What he wears when the outfit is asked for by its id alone (people/kit/outfits.js dressFor): the tricorne.",
+   "hat": "tricorne"
+  }
  }
 }
