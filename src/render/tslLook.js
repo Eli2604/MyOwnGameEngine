@@ -8,6 +8,8 @@ import {
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+const FUR_WET = FUR_RULES.wet;
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
@@ -415,7 +417,8 @@ export function hairCardNode(m, n) {
     c = mix(c, vec3(0.9, 0.92, 0.95), sn);
     const rm = clamp(rime, 0.0, 1.0).mul(smoothstep(0.35, 1.0, out));
     c = mix(c, vec3(0.84, 0.88, 0.93), rm.mul(0.85));
-    gloss.assign(wet.mul(2).add(1).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6))));
+    // (the wet gloss capped as the WebGL path's: furShade.js wetGloss, rules fur.json wet; WP-FUR)
+    gloss.assign(min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max)).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6))));
     thick.assign(float(1).sub(clamp(vLay.x, 0.0, 1.0)).mul(self.x).add(float(1).sub(depthP).mul(self.y)));
     return vec4(c, 1);
   })();

@@ -22,11 +22,15 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
 export const CARDS = SHADOW_RULES.cards;
 let ON = null; // (null: no view has set it: the tier's own, LIVE.cascades: the Rig's stage, the bench's rig shots)
 
+/** Others switched with the cards (render/furShadow.js: the fur's shells cast as drawn): fn(mesh, on) for each mesh under the scene. */
+const HOOKS = new Set();
+export const onCardShadows = (fn) => HOOKS.add(fn);
 /** The tier's switch: the cards cast their shadow (and every marked mesh under scene set now). */
 export function setCardShadows(on, scene = null) {
   ON = !!on;
   scene?.traverse((o) => {
     if (o.userData?.cardShadow) o.castShadow = ON;
+    for (const h of HOOKS) h(o, ON);
   });
   return ON;
 }

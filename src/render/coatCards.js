@@ -4,6 +4,7 @@ import { patchShader } from './shaderPatch.js';
 import { coatCardDepth, cardShadow } from './cardShadows.js';
 import { furCardLayout, leanDir, regionOfBone, regionOfPart, vertexRegion, pickCoatCards, coatTier, COAT_RULES } from '../sim/coatCards.js';
 import { resolveGroom } from '../sim/groom.js';
+import { kindFlows } from '../sim/kindGroom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 
 /**
@@ -44,6 +45,8 @@ const _a = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3
  *    geometry's own, the identity);
  *  - vertexColour: the card's colour the body's own there (src.color: a hide's coat laid on by place, an ape's sculpt),
  *    the groom's tip a shade over it; else the groom's root and tip;
+ *  - flows: the way the coat lies by region (sim/kindGroom.js kindFlows: a kind's groomFlow over the rules'; WP-FUR: a
+ *    leg's cards down the leg, not standing back off it as shaggy columns); default the rules';
  *  - seed.
  * → a BufferGeometry: position, normal, skinIndex, skinWeight, color, aCu (across, along, the card's seed); 4 vertices
  * and 2 triangles a card; userData.cards.
@@ -60,6 +63,7 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
   const idx = new Uint32Array(m * 6);
   const { taper, rise } = COAT_RULES.card;
   const rn = [0, 0, 0];
+  const flows = opts.flows ?? kindFlows(null);
   cards.forEach((c, k) => {
     const i = c.i;
     _a.fromBufferAttribute(P, i);
@@ -67,7 +71,7 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
     // (the strand's way in the rest frame, then in the vertex's own)
     if (opts.restNormal) opts.restNormal(i, rn);
     else (rn[0] = _n.x), (rn[1] = _n.y), (rn[2] = _n.z);
-    const w = leanDir(rn, BACK, c.lie);
+    const w = leanDir(rn, flows[c.region] ?? BACK, c.lie);
     _d.set(w[0], w[1], w[2]);
     if (opts.toLocal) opts.toLocal(i, _d);
     _x.crossVectors(_n, _d);
@@ -288,7 +292,7 @@ export function buildBeastCards(F, regions, { own = false, pattern = 0, patch = 
   let geo = own ? null : T.coatCardGeo;
   if (!geo) {
     const H = T.lods[0].attributes;
-    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color });
+    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color, flows: T.flows });
     if (!own) (geo.userData.shared = true), (T.coatCardGeo = geo);
   }
   if (!geo.userData.cards) return (F.noCoatCards = true), false;
@@ -306,7 +310,7 @@ export function buildSculptCards(F, T, M, boneNames, regions) {
   let geo = T.coatCardGeo;
   if (!geo) {
     const src = { position: attr(M.position, 3), normal: attr(M.normal, 3), skinIndex: attr(M.skinIndex, 4), skinWeight: attr(M.skinWeight, 4), color: attr(M.color, 3) };
-    geo = coatCardGeometry(src, regionsByBone(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0)), regions, MAX_COAT_CARDS, { vertexColour: true });
+    geo = coatCardGeometry(src, regionsByBone(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0)), regions, MAX_COAT_CARDS, { vertexColour: true, flows: T.kindGroom?.flows });
     geo.userData.shared = true;
     T.coatCardGeo = geo;
   }

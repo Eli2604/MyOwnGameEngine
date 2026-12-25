@@ -35,6 +35,7 @@
  * wet clumps and flattens the strands, darkens and glosses them; snow whitens their tops.
  */
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -108,8 +109,10 @@ export function groomBase(kind, ctx = {}, models = {}) {
     tail = S.kind === 'squirrel' ? 2.2 : 1;
     mane = ctx.coat === 'lion' || ctx.species === 'lion' ? 6 : 0;
   }
-  const part = { trunk: 1, leg: 0.5, head: 0.6, tail, muzzle: 0.25, mane: mane || 1, pale: 0.6 };
-  for (const k of CREATURE_REGIONS) R[k] = { ...F0, len: fur * part[k], dens: 1, clump: k === 'tail' ? 0.3 : k === 'mane' ? 0.45 : 0.15, curl: 0, lie: k === 'muzzle' ? 0.8 : 0.6 };
+  // (each region's length × the fur's and its clump: rules fur.json parts; a dog's legs short and lying, WP-FUR)
+  const PL = FUR_RULES.parts.len, PC = FUR_RULES.parts.clump;
+  const part = { ...PL, tail, mane: mane || PL.mane };
+  for (const k of CREATURE_REGIONS) R[k] = { ...F0, len: fur * part[k], dens: 1, clump: PC[k] ?? 0.15, curl: 0, lie: k === 'muzzle' ? 0.8 : 0.6 };
   return R;
 }
 

@@ -6,7 +6,7 @@ import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStra
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
 import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
-import { setFurMood } from './furGroom.js';
+import { setFurMood, groomShellDepth } from './furGroom.js';
 import { LIVE } from './quality.js';
 import { creatureMotion } from '../models/tongueSet.js';
 import { cullStatic } from './culling.js';
@@ -14,6 +14,13 @@ import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './p
 import { tuned } from '../rig/rigTuning.js';
 import { CoatCardRung, buildMergedCards, creatureRegions, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+
+/** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
+const LEG = FUR_RULES.dogLeg;
+export const dogLegColour = (coat) => coat.body.map((b, i) => (b + (coat.belly[i] - b) * LEG.pale) * LEG.shade);
+/** A part's fur length × the breed's (rules fur.json parts.len; the tail by its carriage). */
+export const dogFurParts = (B) => ({ trunk: B.fur * FUR_RULES.parts.len.trunk, leg: B.fur * FUR_RULES.parts.len.leg, head: B.fur * FUR_RULES.parts.len.head, tail: B.fur * (B.tail === 'bushy' ? 1.6 : B.tail === 'curled' ? 1.3 : 0.6), muzzle: B.fur * FUR_RULES.parts.len.muzzle });
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -54,6 +61,8 @@ function furMaterial(coat, furLen, part, merged = false) {
   m.userData.fur = { furLen, part, s: 1, density: 220, axis: 0, off: 0 };
   m.userData.mergedMaterial = () => furMaterial(coat, 0, 0, true);
   if (merged) m.userData.furU = U;
+  // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
+  if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.35, 'dog');
   patchShader(m, 'dogs:39', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -87,7 +96,7 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
   vec3 N = normalize(vFN);
   vec3 c = uBody;
   if (uPart < 0.5) c = mix(mix(uBelly, uBody, smoothstep(-0.7, -0.2, N.y)), uBack, smoothstep(0.25, 0.6, N.y));
-  else if (uPart < 1.5) c = mix(uBody, uBelly, 0.3);
+  else if (uPart < 1.5) c = mix(uBody, uBelly, ${LEG.pale.toFixed(3)}) * ${LEG.shade.toFixed(3)}; // (rules fur.json dogLeg: dogLegColour)
   else if (uPart < 2.5) c = mix(uBody, uBack, smoothstep(0.2, 0.7, N.y) * 0.8);
   else if (uPart < 3.5) c = mix(uBack, uBody, 0.35);
   else c = uMask;
@@ -98,7 +107,7 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   });
-  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v2' : 'dog-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v3' : 'dog-fur-v2');
   return m;
 }
 
@@ -134,8 +143,8 @@ export function buildDog(breed = 'shepherd', size = 1) {
   const k = BREEDS[breed] ? breed : 'shepherd';
   const B = BREEDS[k];
   const s = (B.withers / 0.62) * size;
-  const fur = B.fur;
-  const M = { trunk: furMaterial(B.coat, fur, 0), leg: furMaterial(B.coat, fur * 0.5, 1), head: furMaterial(B.coat, fur * 0.6, 2), tail: furMaterial(B.coat, fur * (B.tail === 'bushy' ? 1.6 : B.tail === 'curled' ? 1.3 : 0.6), 3), muzzle: furMaterial(B.coat, fur * 0.25, 4) };
+  const L = dogFurParts(B);
+  const M = { trunk: furMaterial(B.coat, L.trunk, 0), leg: furMaterial(B.coat, L.leg, 1), head: furMaterial(B.coat, L.head, 2), tail: furMaterial(B.coat, L.tail, 3), muzzle: furMaterial(B.coat, L.muzzle, 4) };
   const { root, refs } = buildParts(fig, k, s, {
     material: (d) => (d.kind === 'fur' ? M[d.part] : d.kind === 'lib' ? mat(d.lib, d.opts) : new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness })),
     part: (geo, m, N) => (N.fur ? furred(geo, m) : null),

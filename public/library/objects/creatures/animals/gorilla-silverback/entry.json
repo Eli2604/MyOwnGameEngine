@@ -4629,32 +4629,32 @@
     "v": 1,
     "regions": {
      "trunk": {
-      "len": 0.04,
+      "len": 0.026,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.2,
+      "curl": 0.05,
+      "lie": 0.6,
       "root": "#1b1a1c",
       "tip": "#2a2826",
       "pattern": "saddle",
       "patCol": "#8e8c88"
      },
      "leg": {
-      "len": 0.06,
+      "len": 0.03,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.8,
+      "clump": 0.35,
+      "curl": 0.08,
+      "lie": 0.55,
       "root": "#1b1a1c",
       "tip": "#2a2826",
       "pattern": "none"
      },
      "head": {
-      "len": 0.02,
+      "len": 0.019,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.15,
+      "curl": 0.05,
+      "lie": 0.65,
       "root": "#1d1b1b",
       "tip": "#3a2a22",
       "pattern": "none"
@@ -4680,11 +4680,11 @@
       "pattern": "none"
      },
      "mane": {
-      "len": 0.045,
+      "len": 0.03,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.3,
+      "curl": 0.05,
+      "lie": 0.5,
       "root": "#1b1a1c",
       "tip": "#2a2826",
       "pattern": "none"
@@ -4692,9 +4692,9 @@
      "pale": {
       "len": 0.015,
       "dens": 0.4,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.6,
       "root": "#1b1a1c",
       "tip": "#2a2826",
       "pattern": "none"
@@ -4702,5 +4702,32 @@
     }
    }
   }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -1,
+   -0.2
+  ],
+  "leg": [
+   0,
+   -1,
+   0
+  ],
+  "head": [
+   0,
+   0.4,
+   -1
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -1,
+   0
+  ]
  }
 }

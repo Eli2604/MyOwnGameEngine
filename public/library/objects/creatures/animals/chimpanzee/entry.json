@@ -5445,31 +5445,31 @@
     "v": 1,
     "regions": {
      "trunk": {
-      "len": 0.04,
+      "len": 0.035,
       "dens": 1,
       "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "curl": 0.05,
+      "lie": 0.55,
       "root": "#1c1916",
       "tip": "#2b2520",
       "pattern": "none"
      },
      "leg": {
-      "len": 0.05,
+      "len": 0.036,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.8,
+      "clump": 0.3,
+      "curl": 0.05,
+      "lie": 0.6,
       "root": "#1c1916",
       "tip": "#2b2520",
       "pattern": "none"
      },
      "head": {
-      "len": 0.03,
+      "len": 0.024,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.2,
+      "curl": 0.05,
+      "lie": 0.6,
       "root": "#1c1916",
       "tip": "#2b2520",
       "pattern": "none"
@@ -5495,11 +5495,11 @@
       "pattern": "none"
      },
      "mane": {
-      "len": 0.045,
+      "len": 0.038,
       "dens": 1,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.3,
+      "curl": 0.05,
+      "lie": 0.5,
       "root": "#1c1916",
       "tip": "#2b2520",
       "pattern": "none"
@@ -5507,9 +5507,9 @@
      "pale": {
       "len": 0.02,
       "dens": 0.3,
-      "clump": 0.25,
-      "curl": 0.1,
-      "lie": 0.7,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.6,
       "root": "#1c1916",
       "tip": "#2b2520",
       "pattern": "none"
@@ -5517,5 +5517,32 @@
     }
    }
   }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -1,
+   -0.2
+  ],
+  "leg": [
+   0,
+   -1,
+   0
+  ],
+  "head": [
+   0,
+   0.3,
+   -1
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -1,
+   0
+  ]
  }
 }

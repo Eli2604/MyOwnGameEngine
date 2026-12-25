@@ -14,6 +14,10 @@ import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
 import { CoatCardRung, buildSculptCards, creatureRegions, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
+import { builtinGroomPresets } from '../sim/groomPresets.js';
+import { furShadow, furShellDepth } from './furShadow.js';
+import { furSelfShadow } from './furShade.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
@@ -105,6 +109,9 @@ export function skinGeometry(M, n, r = 1.6, shells = false) {
     const hair = new Float32Array(M.vertices * 2);
     for (let v = 0; v < M.vertices; v++) (hair[v * 2] = M.fur[v]), (hair[v * 2 + 1] = M.bare[v]);
     g.setAttribute('aHair', new THREE.BufferAttribute(hair, 2));
+    // (its kind's groom over the hair, WP-FUR: neutral till its coat is read, groomSculptFur)
+    g.setAttribute('aKindG', new THREE.BufferAttribute(Float32Array.from({ length: M.vertices * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), 4));
+    g.setAttribute('aKindF', new THREE.BufferAttribute(new Float32Array(M.vertices * 3), 3));
     g.setIndex(new THREE.BufferAttribute(M.index, 1));
     const sh = shells ? Float32Array.from({ length: n }, (_, i) => (i + 1) / n) : Float32Array.from({ length: n + 1 }, (_, i) => (n ? i / n : 0));
     g.setAttribute('aShell', new THREE.InstancedBufferAttribute(sh, 1));
@@ -118,6 +125,44 @@ export function skinGeometry(M, n, r = 1.6, shells = false) {
 }
 
 /* ───────────────────────────── the coat ───────────────────────────── */
+
+/**
+ * The hair's place (the colour pass's and the fur's shadow's, render/furShadow.js): out along the normal and along its kind's
+ * flow (rules fur.json hide.lean), its length the groom's (aKindG.x), lying down a little; none over bare skin.
+ */
+export const APE_HAIR_OFFSET = `// (the shells out along the normal and the coat's flow, the hair lying down a little; none over bare skin)
+float apeFur = aHair.x * aKindG.x * (1.0 - smoothstep(0.3, 0.7, aHair.y));
+transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * apeFur;
+transformed.y -= aShell * aShell * apeFur * 0.4;`;
+let APE_DEPTH = null;
+/** The hair's shells' depth (render/furShadow.js; an ape's and a monkey's): shared. */
+const apeShellDepth = () => (APE_DEPTH ??= furShellDepth({ key: 'ape', decl: 'attribute float aShell;\nattribute vec2 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;', vertex: APE_HAIR_OFFSET }));
+
+/**
+ * Its kind's groom over a template's hair (WP-FUR; sim/kindGroom.js): its species' coat in its entry (the cards' too,
+ * read once: coatsRead), each vertex's region by its bone, bare where the sculpt is (the face, the palms); its length
+ * by region over the sculpt's own, its density, its tip, the way it lies. Put on every shell geometry of the template
+ * (T.furs) as they are made. sp its species, boneNames the sculpt's bones. → whether it is on.
+ */
+export function groomSculptFur(T, sp, boneNames) {
+  const M = T?.data?.[2];
+  if (!M || !coatsRead()) return false;
+  if (T.kindGroom?.sp !== sp) {
+    const regions = apeRegions(sp);
+    const flows = kindFlows(builtinGroomPresets()[`${sp}/${sp}`]?.flow ?? null);
+    const src = { count: M.vertices, normal: M.normal, skinIndex: M.skinIndex, skinWeight: M.skinWeight, own: (i) => M.fur[i] };
+    const names = hideRegions(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0));
+    T.kindGroom = { sp, flows, ...hideGroom(src, names, regions, flows) };
+  }
+  for (const g of T.furs) {
+    if (!g || g.userData.kindSp === sp) continue;
+    g.attributes.aKindG.array.set(T.kindGroom.groom);
+    g.attributes.aKindF.array.set(T.kindGroom.flow);
+    g.attributes.aKindG.needsUpdate = g.attributes.aKindF.needsUpdate = true;
+    g.userData.kindSp = sp;
+  }
+  return true;
+}
 
 const COATS = new Map();
 /**
@@ -144,7 +189,7 @@ export function coatMaterial(density = 440) {
   patchShader(m, 'apes:144', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;\n' + COAT_VERT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;\nvarying vec4 vKindG;\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -152,10 +197,8 @@ ${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
-// (the shells out along the normal, the hair lying down a little; none over bare skin)
-float apeFur = aHair.x * (1.0 - smoothstep(0.3, 0.7, aHair.y));
-transformed += normal * aShell * apeFur;
-transformed.y -= aShell * aShell * apeFur * 0.4;`,
+vKindG = aKindG;
+${APE_HAIR_OFFSET}`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -165,7 +208,9 @@ uniform float uDensity;
 varying float vShell;
 varying vec3 vFP;
 varying vec2 vHair;
+varying vec4 vKindG;
 vec3 apeSheen = vec3(0.0);
+float apeCover = 0.0;
 float apeH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float apeN(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -198,10 +243,14 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
     // (each a thin cone, anywhere in its cell: thinner to its tip; the shorter ones end below the outer shells; the dark skin shows between them)
     vec3 f = fract(cp) - 0.5 - (vec3(apeH(q + 1.3), apeH(q + 5.1), apeH(q + 8.7)) - 0.5) * 0.45;
     if (len < vShell || dot(f, f) > 0.16 * (1.0 - 0.8 * vShell / len)) discard;
+    // (its kind's groom, WP-FUR: fewer strands where it is thin; its tip's shade)
+    if (apeH(q + 9.1) > vKindG.y) discard;
     // each its own shade, a little lighter to its tip; the difference fading as the strands come
     // under a pixel (where it would flicker as salt and pepper): the coat's own colour there
     float grain = 1.0 - smoothstep(0.35, 1.5, px * uDensity);
     diffuseColor.rgb *= mix(1.0, (0.85 + 0.3 * apeH(q + 3.7)) * (0.8 + 0.3 * vShell), grain);
+    diffuseColor.rgb *= mix(1.0, vKindG.z, vShell * grain);
+    apeCover = grain;
     apeSheen = ${SHEEN_GLSL};
   } else if (vHair.y > 2.9) {
     // an eye (render/creatureSculpt.js: bare 3 + how far from its axis): the black pupil, the iris round it
@@ -245,9 +294,11 @@ material.sheenColor = apeSheen;`,
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
       // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-243)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'))
+      // (the coat's own shade, WP-FUR: its strands deep in it on its side away from the sun darker; render/furShade.js)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'apeCover'));
   });
-  m.customProgramCacheKey = () => 'ape-coat-v7';
+  m.customProgramCacheKey = () => 'ape-coat-v8';
   m.userData.U = U;
   COATS.set(density, m);
   return m;
@@ -367,6 +418,8 @@ export function dressFur(F, material) {
     cullSkinned(F.fur, { pad: 0.05, hair: { attr: 'aHair', k: 1 } }); // (the shells stand off the skin by the hair's length)
     F.fur.castShadow = false;
     F.fur.receiveShadow = true;
+    // (its hair's shadow as drawn on the tiers that cast the fur's, none below: render/furShadow.js, WP-FUR)
+    furShadow(F.fur, apeShellDepth(), { own: true });
     F.root.add(F.fur);
   } else if (F.fur.geometry !== g) F.fur.geometry = g;
   if (F.fur.material !== material) F.fur.material = material;
@@ -551,6 +604,7 @@ export class ApeRenderer {
       st.drawn++;
       coatNear.push({ F, m, d, size: 1, length: 1.4 });
       const furT = dressFur(F, coatMaterial());
+      groomSculptFur(F.T, m.species ?? 'gorilla', APE_BONE_NAMES);
       st.calls += 1 + (furT ? 1 : 0) + (F.held.visible ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }

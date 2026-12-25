@@ -11,7 +11,8 @@ import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { groomPresetOf } from '../sim/groomPresets.js';
-import { setFurMood } from './furGroom.js';
+import { setFurMood, groomShellDepth } from './furGroom.js';
+import { furShadow } from './furShadow.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead } from './coatCards.js';
@@ -77,6 +78,8 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
   if (merged) m.userData.furU = U;
+  // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
+  if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.3, 'animal');
   patchShader(m, 'animals:56', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -166,7 +169,7 @@ float worley(vec3 p) {
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v2' : 'animal-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v3' : 'animal-fur-v1');
   return m;
 }
 
@@ -1794,6 +1797,7 @@ export function mergeCreature(F) {
     // (each part a bone: its own place, nothing to undo; the mesh at the creature's root)
     mesh.bind(skeleton, IDENTITY);
     mesh.castShadow = list.some((o) => o.castShadow);
+    if (kind === 'fur' && mesh.castShadow && material.userData.furDepth) furShadow(mesh, material.userData.furDepth());
     mesh.receiveShadow = true;
     mesh.userData.parts = list.length;
     root.add(mesh);

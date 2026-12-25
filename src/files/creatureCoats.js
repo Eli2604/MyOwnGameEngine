@@ -6,6 +6,7 @@
  *     species   the species key the coats are of (models/animal.js SPECIES: 'grassSnake' in grass-snake/)
  *     coats     { <coat>: { species?, label, groom } }, in the species' order (its first the one it wears by
  *               default); a coat of another species names it (the leopard, a coat of the tiger's entry)
+ *     groomFlow the way its coats lie by region in its rest frame (WP-FUR, sim/kindGroom.js; each coat's `flow`)
  *
  *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of
  *                                          library/objects/index.json read, those with coats kept:
@@ -23,14 +24,14 @@ import { readPublicJson } from './publicFiles.js';
 const BASE = 'library/objects/';
 const isCreature = (id) => String(id ?? '').startsWith('creatures/');
 
-/** An entry's coats: [{ species, coat, label, groom }] (none: []). */
+/** An entry's coats: [{ species, coat, label, groom, flow }] (none: []; flow its entry's groomFlow or null). */
 export function coatsOfEntry(E) {
   const C = E?.coats;
   if (!C || typeof C !== 'object' || typeof E.species !== 'string') return [];
   const out = [];
   for (const [coat, v] of Object.entries(C)) {
     if (!v || typeof v !== 'object' || !v.groom || typeof v.groom !== 'object') continue;
-    out.push({ species: typeof v.species === 'string' ? v.species : E.species, coat, label: String(v.label ?? coat), groom: v.groom });
+    out.push({ species: typeof v.species === 'string' ? v.species : E.species, coat, label: String(v.label ?? coat), groom: v.groom, flow: E.groomFlow && typeof E.groomFlow === 'object' ? E.groomFlow : null });
   }
   return out;
 }
