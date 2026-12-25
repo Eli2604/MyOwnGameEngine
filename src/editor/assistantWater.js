@@ -7,7 +7,8 @@
  *                  old channel filled where the new one does not run (models/terrainLayer.js applyRiver's `was`)
  *   putOnPath      a structure put on a path at a waypoint or m along it (models/pathStructures.js): a sluice gate, a
  *                  weir, a water wheel, a lock, a culvert linked to it (on its bed, its width the channel's, following
- *                  it); a spout or a tipping trough stood on its bank there, pouring into it (not linked)
+ *                  it); a spout or a tipping trough stood on its bank there, pouring into it (linked by its side:
+ *                  it follows the path too, WP-W5)
  *   operateWater   a gate held or let go, a lock's keeper set to work or stopped: in Play the running world's
  *                  (sim/waterForce.js stepSluices, sim/pathReaches.js keeper), else the placement's times (saved)
  *
@@ -17,14 +18,14 @@
 import { MODELS, defaultParams } from '../models/index.js';
 import { decodeLayer } from '../models/terrainLayer.js';
 import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, pathProfile, pathFlow, pathSpeeds } from '../models/waterPaths.js';
-import { PATH_STRUCTURES, pathPlace, followPaths } from '../models/pathStructures.js';
+import { PATH_STRUCTURES, BANK_STRUCTURES, pathPlace, followPaths } from '../models/pathStructures.js';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
 const num = (description, extra = {}) => ({ type: 'number', description, ...extra });
 const obj = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const POINT = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, z] m' };
 /** What goes on a path: the linked structures (models/pathStructures.js), then what stands on its bank. */
-const ON_BANK = ['spout', 'tipFrame'];
+const ON_BANK = Object.keys(BANK_STRUCTURES);
 const ON_PATH = [...Object.keys(PATH_STRUCTURES), ...ON_BANK];
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -120,12 +121,15 @@ export const waterPlans = {
       const lat = Math.max(half + 0.3, type === 'spout' ? +P.reach || 0 : half + 1);
       const at = pathPlace(terrain.node, { path: r.id, s, lat }, h);
       if (!at) throw new Error(`“${r.name}” has no place ${s} m along it.`);
-      Object.assign(o, { x: at.x, z: at.z, rotation: r2(at.rotation + 90) });
+      // (linked by its side: it follows the path when the path moves, models/pathStructures.js BANK_STRUCTURES)
+      const ti = T.scene.objects.indexOf(terrain.node);
+      o.onPath = { path: r.id, s, lat: Math.round(lat * 1000) / 1000, ...(ti >= 0 ? { terrain: ti } : {}) };
       T.scene.objects.push(o);
-      where = `on the bank of “${r.name}” ${s} m along it, pouring into it (not linked: it stays if the path moves)`;
+      followPaths(T.scene.objects, h);
+      where = `on the bank of “${r.name}” ${s} m along it, pouring into it (following it)`;
     }
     const id = T.scene.objects.length - 1;
-    const label = PATH_STRUCTURES[type]?.label ?? MODELS[type].label ?? type;
+    const label = PATH_STRUCTURES[type]?.label ?? BANK_STRUCTURES[type]?.label ?? MODELS[type].label ?? type;
     return {
       summary: `${label} ${where}${bad.length ? ` (not its parameters: ${bad.join(', ')})` : ''}`,
       ghost: o.x != null ? { rings: [[o.x, o.z, 1.5]] } : null,

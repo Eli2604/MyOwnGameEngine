@@ -876,7 +876,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const lo of built.loose ?? []) {
     const p = toWorld(...lo.p);
     if (lo.onWater) p[1] = (waterSurfaceAt(world, p[0], p[2]) ?? p[1]) + (lo.half ?? 0.3) * 0.3;
-    (world.loose ??= []).push({ rot: [0, 0, 0], v: [0, 0, 0], held: false, flying: false, ...lo, p });
+    // (a log lies along its x: turned with what it was placed by, WP-W5)
+    const yaw = lo.kind === 'log' ? ((d) => Math.atan2(-d[2], d[0]))(dirToWorld([1, 0, 0])) : 0;
+    (world.loose ??= []).push({ v: [0, 0, 0], held: false, flying: false, ...lo, rot: lo.rot ?? [0, yaw, 0], p });
   }
   for (const pq of built.plaques ?? []) world.plaques.push({ ...pq, p: toWorld(...pq.p), n: dirToWorld(pq.n) });
   for (const br of built.barrels ?? []) {

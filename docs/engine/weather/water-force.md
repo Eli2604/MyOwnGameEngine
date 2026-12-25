@@ -131,6 +131,24 @@ boats, swimmers, what floats) has them. The voxels follow a layer at a time: a r
 river's columns are marked (`w.riverCols`) so the run-off's stranded-water pass (sim/openWater.js) leaves a shallow
 race's water alone.
 
+**Its surface along it** (WP-W5, `reachProfile(r, X, T)`; numbers: src/files/rules/waterPaths.json `reach` and
+`manning`): a reach's level is its volume's, and each of its stations stands `X.off` over or under it (their mean,
+by the stations' areas, 0):
+
+- **the slope**: from its foot up, each station higher by S·ds, S = (n·Q)² / (A²·R^(4/3)) (Manning's n by the
+  station's lining, Q the flow there, A and R its section at the reach's level, at least `minDepth` of water
+  reckoned; S no more than `maxSlope`, the whole rise no more than `maxRise` × its mean depth). A reach with no
+  flow through it (a shut gate at its foot, nothing coming in) lies level;
+- **the wave**: a gate let go (shut one step, open the next) starts one on the reach below it (`X.wave`
+  { x, base }): its front runs down at √(g·y) + v (y the reach's depth at its level then, v the flow's speed in);
+  the water let in since (the level over `base`) stands behind the front, the reach ahead still at `base`
+  (`X.front`, m down the reach); at the reach's foot it is spent.
+
+The voxels follow each station's own height (its reach's level and its `off`, rounded to a layer).
+
+Tests: test/pathReaches.test.js (the W3 behaviour), test/waterPathsW5.test.js (the slope by Manning, level when
+still, the wave's front at √(g·y) + v and spent at the foot).
+
 ## Drawn
 
 render/waterForce.js: the round containers' staves, floors and hoops (their furniture boxes `hide`: they are the
