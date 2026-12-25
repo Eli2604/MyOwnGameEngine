@@ -123,6 +123,8 @@ import { dangers } from '../ai/evade.js';
 import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
 import { stepFlyerLift } from './flyerLift.js';
+import { stepWingWash } from './wingWash.js';
+import { stepAirOverWater } from './airOverWater.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
@@ -764,7 +766,10 @@ export class Simulation {
     // (the flyers' lift, the wind on them, their flight answering: their rig files' physics, as on the Rig's stage; FEAT-201)
     if (w.dragons.length || w.phoenixes.length || w.helis?.length) stepFlyerLift(this, dt);
     stepNature(this, dt); // earthquakes, tsunamis, tornadoes and dust devils, meteors (sim/nature.js, PLAN3 CZ): nothing while none is on
-    if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, blasts (sim/shake.js)
+    // (the flyers' wing beats pushing the air: dragons, phoenixes, birds and flocks, sim/wingWash.js, FEAT-364)
+    if (w.dragons.length || w.phoenixes.length || w.animals?.length) stepWingWash(this, dt);
+    if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length || w.wingSrc?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, wings, blasts (sim/shake.js)
+    stepAirOverWater(this, dt); // the air blowing hard over water: ripples, cat's paws, spray (sim/airOverWater.js, FEAT-364)
     lap('vehicle physics');
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);

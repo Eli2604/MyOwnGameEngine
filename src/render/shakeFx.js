@@ -10,7 +10,8 @@ import { WATER_UNIFORMS } from './waterSurface.js';
  *    rotor's wash, a jet's wake, a blast's front, out from its middle and springing back; shkTrem,
  *    the ground's tremble, the leaves shivering, the grass blades quivering);
  *  - the water: the same sources' ripples on puddles, ponds and the sea (uWShake, render/waterOptics.js
- *    wShakeRipples);
+ *    wShakeRipples), and the air blowing hard over it (sim/airOverWater.js: a wash, a gust; uWAir, uWAirD:
+ *    wAirRipples, its ripples and cat's paws; its spray as a wash's);
  *  - once each, from w.shake.fx: the spray a rotor's wash blows off the water in a ring and a low
  *    jet's trail of it, the run-up of a blast's waves on the shore (drops and mist into the splash
  *    pool of render/cetaceans.js), an underwater blast's dome (the surface lifted, white, before it
@@ -184,6 +185,7 @@ export class ShakeFxRenderer {
       }
     }
     this.stats.sources = n;
+    this.setAir(world);
     const S = world?.shake;
     if (S && pool) {
       for (const f of S.fx) {
@@ -216,6 +218,24 @@ export class ShakeFxRenderer {
       d.mesh.material.opacity = s.alpha;
     }
     this.stats.ms = performance.now() - t0;
+  }
+
+  /** The air blowing hard over the water (sim/airOverWater.js w.airWater, FEAT-364) into uWAir, uWAirD. */
+  setAir(world) {
+    const A = WATER_UNIFORMS.uWAir?.value, D = WATER_UNIFORMS.uWAirD?.value;
+    if (!A) return;
+    const P = world?.airWater?.patches ?? [];
+    for (let k = 0; k < 4; k++) {
+      const q = P[k];
+      if (q) {
+        A[k].set(q.x, q.z, q.R, q.amp);
+        D[k].set(q.dx, q.dz, q.U, q.radial ? 1 : 0);
+      } else {
+        A[k].set(0, 0, 0, 0);
+        D[k].set(0, 0, 0, 0);
+      }
+    }
+    this.stats.air = P.length;
   }
 
   addDome(f) {

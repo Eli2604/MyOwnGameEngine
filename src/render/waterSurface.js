@@ -76,6 +76,10 @@ export const WATER_UNIFORMS = {
   uWBubbleT: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   // the ground's tremble under still water (sim/shake.js: a tank, a rotor, a blast's wave): x, z, PPV0 (mm/s at 10 m), the ground's loss (1/m) (render/shakeFx.js sets them)
   uWShake: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
+  // the air blowing hard over the water (sim/airOverWater.js, FEAT-364: a wash, a gust): x, z, reach (m), strength (0..1);
+  // uWAirD: the way it blows (x, z), its speed (m/s), 1 out every way from its middle (render/shakeFx.js sets them)
+  uWAir: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
+  uWAirD: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   // the sea, for the floors under it
   uWHasSea: { value: 0 },
   uWSeaLevel: { value: 0 },
