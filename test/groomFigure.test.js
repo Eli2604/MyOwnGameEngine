@@ -33,7 +33,7 @@ const finite = (g) => Array.from(g.attributes.position.array).every(Number.isFin
 test('hairstyles on the figure: short, long, ponytail, a beard; shells where it grows, cards for what hangs, skinned with his body’s inverses', () => {
   const f = new OperatorFigure(A);
   const inv = f.skel.boneInverses.map((m) => m.clone());
-  for (const [hair, cards] of [['short', false], ['long', true], ['ponytail', true], ['beard', false]]) {
+  for (const [hair, hangs] of [['short', false], ['long', true], ['ponytail', true], ['beard', false]]) {
     f.setLooks({ hair, beard: hair === 'beard' ? 'full' : 'stubble', hairColour: '#6b4a2a' });
     f.update(1 / 30);
     assert.ok(f.hair, hair);
@@ -41,12 +41,14 @@ test('hairstyles on the figure: short, long, ponytail, a beard; shells where it 
     assert.equal(S.mode, 'shells', 'medium, close: shells');
     assert.ok(f.hair.shells[0].geometry.userData.verts > 100, `${hair}: shells over the scalp`);
     assert.ok(finite(f.hair.shells[0].geometry));
-    // (FEAT-342, AAA A7: at medium what hangs is drawn as cards from the guides, one a guide, over the scalp's cap; the fine strand cards not drawn)
-    assert.equal(S.level, 1, 'medium: the cards\' first level');
-    assert.equal(S.clump > 0, cards, `${hair}: cards ${cards}`);
+    // (FEAT-342, AAA A7: at medium what hangs is drawn as cards from the guides, one a guide, over the scalp's cap; the fine
+    // strand cards not drawn; WP-HAIR2: short hair as short cards over the cap, medium's level 2)
+    assert.equal(S.level, 2, 'medium: its level, 2');
+    assert.ok(S.clump > 0, `${hair}: cards`);
+    assert.equal(f.hair.clump.geometry.userData.guides > 0, hangs, `${hair}: cards from guides ${hangs}`);
     assert.ok(S.cap || hair === 'beard', `${hair}: the scalp's cap`);
     assert.ok(!f.hair.cards?.visible, 'the fine strand cards not drawn at medium');
-    if (cards) {
+    if (hangs) {
       const g = f.hair.clump.geometry;
       assert.ok(finite(g));
       // long hair hangs below his head (to the shoulders and past), not above it
@@ -81,8 +83,8 @@ test('the level of detail: strands and all cards close on ultra, shells at mediu
   assert.equal(S.shells, 12);
   // (FEAT-342: every card a guide from the guides, and a share of the fine strand cards over them as flyaways)
   const kg = f.hair.clump.geometry, fine = f.hair.cards.geometry.userData.cards;
-  assert.equal(S.level, 3);
-  assert.equal(S.clump, kg.userData.cards, 'all the cards from the guides');
+  assert.equal(S.level, 4);
+  assert.equal(S.clump, kg.userData.cards + kg.userData.fly.reduce((x, y) => x + y, 0), 'all the cards from the guides and the flyaways');
   assert.ok(S.cards > S.clump && S.cards < S.clump + fine * 0.5, 'and a share of the fine ones');
   back();
   // medium: few shells, a card a guide; the hair two draws at most
@@ -93,7 +95,7 @@ test('the level of detail: strands and all cards close on ultra, shells at mediu
     S = f.hair.stats();
     assert.notEqual(S.mode, 'strands');
     assert.ok(S.shells <= 4, 'few shells');
-    assert.ok(S.level === (S.mode === 'shells' ? 1 : 0), `level ${S.level} at ${d} m`);
+    assert.ok(S.level === (S.mode === 'shells' ? 2 : 0), `level ${S.level} at ${d} m`);
     if (S.level) assert.equal(S.clump, f.hair.clump.geometry.userData.guides, 'a card a guide');
     assert.ok(S.draws <= 2, `${S.draws} draws`);
   }
@@ -106,6 +108,20 @@ test('the level of detail: strands and all cards close on ultra, shells at mediu
   assert.equal(S.mode, 'painted');
   assert.equal(f.hair.shells[0].visible, false);
   assert.ok(S.cards > 0 && S.cards < f.hair.cards.geometry.userData.cards * 0.15);
+  back();
+  // (WP-HAIR2) low: no shells or strands, but near him the opaque cards (level 1, solid), painted past lowNear
+  back = tier('low');
+  f.hair.force = 0.8;
+  f.update(1 / 30);
+  S = f.hair.stats();
+  assert.equal(S.mode, 'painted');
+  assert.equal(S.level, 1, 'low near: its opaque cards');
+  assert.equal(f.hair.clumpMat.userData.hair.uHcSolid.value.x, 1, 'cut hard, no dither');
+  assert.equal(S.clump, f.hair.clump.geometry.userData.guides, 'a card a guide');
+  assert.ok(!f.hair.cards?.visible, 'not the see-through fine cards');
+  f.hair.force = 40;
+  f.update(1 / 30);
+  assert.equal(f.hair.stats().level, 0, 'painted far off');
   back();
   // the camera's distance (operator/rig.js: before his body is drawn): seen, then used
   f.hair.force = null;
