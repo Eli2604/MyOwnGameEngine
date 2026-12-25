@@ -7,6 +7,7 @@ import {
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
@@ -35,7 +36,7 @@ const R = (obj, t) => reference('value', t, obj);
 const LOOK = RULES.look;
 
 /** A texture node that follows a uniform whose texture is swapped (the decals' maps, the probes' atlas). */
-function liveTexture(holder, uvNode, make = texture) {
+export function liveTexture(holder, uvNode, make = texture) {
   const t = make(holder.value, uvNode);
   t.setUpdateMatrix?.(false);
   t.onRenderUpdate(() => {
@@ -341,12 +342,18 @@ const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
  * combed strands), the tips' fade, the edge by a still dither against the alpha (no MSAA read on this path: the WebGL
  * path's fallback), the wet, snow and rime (furShade.js FUR_FRAG_COLOUR), the card's width and the wind's bend; the two
  * lobes (R and TRT along the strand), the self-shadow, the scatter from behind and the inner layers' darker indirect.
- * The trace map's stains are left out (gpuPath.json notPorted).
+ * The trace map's stains are left out (gpuPath.json notPorted). WP-HAIR2 as the WebGL path: each card's and strand's own
+ * value, the roots darker, the highlights shifted by the strand's and card's id, the flyaways (aLay.z 2), the cap's
+ * hairline broken into hairs, the solid level (low) cut hard; the dither still (no TAA on this path), the normal as
+ * three's node path gives it.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
   const U = (k, t) => materialReference(`userData.hair.${k}.value`, t);
   const atlasI = U('uHcAtlas', 'vec4'), alphaI = U('uHcAlpha', 'vec4'), shade = U('uHcShade', 'vec4'), spec = U('uHcSpec', 'vec4'), self = U('uHcSelf', 'vec4');
+  const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4');
+  const vId = varying(attribute('aCard', 'vec4').z);
+  const sid = property('float', 'tsl_hcSid');
   const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
   const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
@@ -373,8 +380,11 @@ export function hairCardNode(m, n) {
   n.colorNode = Fn(() => {
     // the cap: strands combed along it about a millimetre apart, opaque inside the hairline
     const capS = vCapS.div(max(length(vCapS), 1e-6));
-    const hcK = floor(dot(vCapP, capS).mul(900));
-    const capC = p22(vRoot).mul(hcHash(vec2(hcK, 3.1)).mul(0.3).add(0.72));
+    const hcX = dot(vCapP, capS).mul(900), hcK = floor(hcX);
+    const fine = clamp(float(1.6).sub(fwidth(hcX)), 0.0, 1.0), hR = hcHash(vec2(hcK, 3.1));
+    const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
+    const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
+    const capC = p22(vRoot).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
     // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
     const hcU = clamp(vCard.x, 0.03, 0.97);
     const uvA = vec2(vLay.y.add(hcU).div(atlasI.x), clamp(vCard.y, 0.0, 1.0));
@@ -382,12 +392,20 @@ export function hairCardNode(m, n) {
     const dd = fwidth(uvA.mul(atlasI.yz));
     const mip = max(0.0, log2(max(max(dd.x, dd.y), 1e-4)));
     const cardA = clamp(T.x.mul(atlasI.w.mul(mip).add(1)), 0.0, 1.0).mul(float(1).sub(smoothstep(alphaI.y, 1.0, vCard.y)));
-    const cardC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y.mul(0.75).add(T.z.mul(0.25)))).mul(T.w.mul(0.32).add(0.84));
-    const cap = vLay.z.greaterThan(0.5);
-    const a = select(cap, clamp(vLay.w, 0.0, 1.0), cardA);
-    let c = select(cap, capC, cardC);
-    depthP.assign(select(cap, float(0), T.y));
-    // the edge: a still dither against the alpha
+    const cardC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y.mul(0.75).add(T.z.mul(0.25))))
+      .mul(T.w.sub(0.5).mul(vary.y).add(1))
+      .mul(float(1).sub(vary.w.mul(float(1).sub(smoothstep(0.0, 0.3, vCard.y)))));
+    // a flyaway: one strand down the middle of its thin card
+    const flyA = float(1).sub(smoothstep(0.12, 0.5, abs(vCard.x.sub(0.5)))).mul(float(1).sub(smoothstep(0.6, 1.0, vCard.y)));
+    const flyC = mix(p22(vRoot), p22(vTip), vCard.y.mul(0.5).add(0.5));
+    const cap = vLay.z.greaterThan(0.5).and(vLay.z.lessThan(1.5)), fly = vLay.z.greaterThan(1.5);
+    let a = select(cap, capA, select(fly, flyA, cardA));
+    let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
+    depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
+    sid.assign(select(fly, vId, T.w));
+    // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha
+    const sa = smoothstep(solid.y, solid.z, a);
+    a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
     If(a.lessThan(alphaI.x).or(a.lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
     // wet darker and glossier, snow on the strands facing up, rime on the tips
     const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);
@@ -419,7 +437,8 @@ export function hairCardNode(m, n) {
       const cosPhi = dot(Lp, Vp).mul(inverseSqrt(max(dot(Lp, Lp).mul(dot(Vp, Vp)), 1e-6)));
       const wet = wetV;
       const bR = shade.z.div(wet.add(1)), bT = shade.w.div(wet.mul(0.5).add(1));
-      const dR = thH.sub(shade.x).div(bR), dT = thH.sub(shade.y).div(bT);
+      const jit = sid.sub(0.5).mul(2).add(vId.sub(0.5)).mul(vary.z);
+      const dR = thH.sub(shade.x).sub(jit).div(bR), dT = thH.sub(shade.y).sub(jit.mul(1.5)).div(bT);
       const mR = exp(dR.mul(dR).mul(-0.5)).div(bR.mul(2.5066283)), mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283));
       const nR = sqrt(clamp(cosPhi.mul(0.5).add(0.5), 0.0, 1.0)).mul(0.25);
       const dc = diffuseColor.rgb;
@@ -495,7 +514,8 @@ const E = SKIN.eye, ME = SKIN.mhEye;
 /**
  * operator/skinA6.js mhEyeShader on n (MakeHuman's eye): the cornea shell's patch left out, the iris seen through the
  * cornea (its uv moved by the refracted view, eyeShade 2), the limbal ring by the view's angle and the cornea's gloss
- * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL.
+ * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL. WP-HEADGPU: with the figure's uEyP on the material
+ * (operator/mhEyesTeeth.js puts it on userData) the pupil by the light and the white reddened (operator/eyeShade.js EYE_MH).
  */
 export function eyeNode(m, n) {
   const A6 = R(A6_UNIFORM, 'vec4');
@@ -519,8 +539,17 @@ export function eyeNode(m, n) {
     const off = Rr.mul(float(E.depth).mul(max(0.0, float(1).sub(r.mul(r)))).div(max(dot(Rr, Nv).negate(), 0.25)));
     const dUv = clamp(vec2(dot(Tu, off), dot(Tv, off)).div(select(abs(det).greaterThan(1e-20), det, float(1))), -0.05, 0.05);
     const on = step(1.5, A6.y).mul(step(r, 1.12)).mul(step(1e-20, abs(det)));
-    const uvE = uvN.add(dUv.mul(float(1).sub(smoothstep(1.0, 1.12, r))).mul(on));
+    let uvE = uvN.add(dUv.mul(float(1).sub(smoothstep(1.0, 1.12, r))).mul(on));
+    const EP = m.userData?.uEyP ? R(m.userData.uEyP, 'vec4') : null;
+    if (EP) {
+      // (EYE_MH.uv: the texture's pupil remapped radially to the one wanted, the iris's fibres squeezed, not cut)
+      const p0 = float(EYES.mhPupil), p1 = clamp(select(EP.x.greaterThan(0), EP.x.div(EYES.pupil.base), float(1)).mul(0.145 / E.iris), 0.15, 0.8);
+      const r2 = select(r.lessThan(p1), r.mul(p0).div(p1), p0.add(r.sub(p1).mul(float(1).sub(p0)).div(float(1).sub(p1))));
+      uvE = select(r.lessThan(1).and(r.greaterThan(1e-4)), mid.add(uvE.sub(mid).mul(r2.div(max(r, 1e-4)))), uvE);
+    }
     let c = materialColor.rgb.mul(m.map ? texture(m.map, uvE).rgb : vec3(1));
+    // (EYE_MH.red: tiredness and crying redden the white)
+    if (EP) c = mix(c, c.mul(vec3(...EYES.tired.whiteTint)), clamp(EP.y.mul(EYES.tired.white).add(EP.z), 0.0, 1.0).mul(0.7).mul(smoothstep(1.0, 2.1, r)));
     const nv = clamp(dot(Nv, V), 0.0, 1.0);
     const lr = r.sub(1).div(E.limbalWidth / E.iris);
     c = c.mul(float(1).sub(float(E.limbal).mul(exp(lr.mul(lr).negate())).mul(float(1).sub(nv).mul(0.45).add(0.55)).mul(step(0.5, A6.y))));
@@ -560,15 +589,17 @@ export function skinPores(s, mask) {
   const pf = af.mul(L.fine).mul(float(1).sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
   const pc = ac.mul(L.coarse).mul(float(1).sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(5.3)))));
   const po = min(pf.add(pc), 1.0).mul(mask).mul(step(2.5, A6.x)).toVar();
-  const ht = po.mul(-L.depth);
+  // (and the relief the head's look adds: render/tslFace.js faceSurface's h, m)
+  const ht = s.h ? po.mul(-L.depth).add(s.h) : po.mul(-L.depth);
   // the relief: the height's slope on the screen (Mikkelsen's surface gradient, in metres)
   const P = positionView, N = s.normal ?? normalize(normalView);
   const sX = dFdx(P), sY = dFdy(P);
   const R1 = cross(sY, N), R2 = cross(N, sX);
   const det = dot(sX, R1);
   const grad = R1.mul(dFdx(ht)).add(R2.mul(dFdy(ht))).mul(select(det.lessThan(0), float(-1), float(1)));
+  const { h: _h, ...rest } = s;
   return {
-    ...s,
+    ...rest,
     color: s.color.mul(float(1).sub(po.mul(PO.dark))),
     rough: (s.rough ?? float(0.5)).add(po.mul(PO.rough)),
     normal: normalize(abs(det).mul(N).sub(grad)),

@@ -229,7 +229,7 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
   as on the old cards.
 
-**By tier** (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
+**By tier** (as FEAT-342 left it; WP-HAIR2 moved these levels up one and gave low its own: [below](#hair-that-holds-up-wp-hair2)) (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
 shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segments a card):
 
 | Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
@@ -258,6 +258,112 @@ instead); TAA's reactive mask for the cards (FEAT-339's); the lashes kept as the
 (`guides`), `src/operator/traceFig.js`, `src/render/quality.js` (`figureLadder.hairCards`). **Tests:**
 test/hairCards.test.js (the levels and the tier table, the cards from the guides, the cap over the scalp, the atlas, the
 brow cards, the material), test/groomFigure.test.js, test/ictHair.test.js.
+
+### Hair that holds up (WP-HAIR2)
+
+FEAT-342's second pass ([AAA-10](../../plans/PLAN.md#aaa-10)). The user, 2026-12-25: "the strands of hair are far from
+AAA!". On the bench rig-face high showed Ines's long hair as a smooth brown helmet with a soft, blurry edge, a lighter
+band of fuzzy cards over the crown and the parting, a ragged hairline, no locks, no flyaways, and a few straight
+lines sticking out at the sides. Low showed sparse, see-through, comb-like cards. faces.html's man had a painted cap.
+
+**Why it read as a helmet** (the audit, against the code):
+
+| Seen | Cause |
+|---|---|
+| A smooth helmet, no locks | The atlas was 32 texels across a picture: 22 evenly spread strands, magnified over a 1.4 cm card (≈ 0.44 mm a texel), so close up a soft blur. Every card had the same value (the card's id was unused in the colour) and the strands' own shade varied by ±16 %. Two or three layers of ~60 % coverage stacked to an even opaque shell |
+| The crown band | The card's "out" vector squashed its height (`y × 0.25`, meant for the hanging lengths), so over the crown the ribbons stood on edge as fins. Seen from above they showed as thin, noisy lines lit edge-on. Behind them was the cap's 1 mm stripes |
+| The fuzz and the soft edge | The post target the TAA reads has no samples, so the cards used the dither, a **still** one (interleaved gradient noise on the pixel). The TAA cannot average a pattern that is the same each frame. The cards also wrote no reactive value of their own |
+| A ragged hairline | The cap's opacity was a ramp per scalp vertex, so the edge followed the triangles |
+| Light from inside | The material is double-sided: a back face's normal was flipped inwards, so it was lit as from inside the hair |
+| One smooth highlight | The R and TRT lobes were shifted the same for every strand and card |
+| Low's combs | Low has no strands or shells (`hair: 0`), so it drew the painted scalp and long hair's eighth of fine 3–4-strand cards |
+| The man's painted cap | A style without guides (short) got the cap alone: stripes on the scalp |
+
+**What it is now** (`src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/render/tslLook.js`
+hairCardNode, numbers in `src/files/rules/hairCards.json`):
+- **The atlas** (`bakeStrandAtlas`) is 1024 × 512 (2 MB, ~90 ms at load), 16 pictures of 64 strands each. Each picture
+  holds 3–5 **locks** (`atlas.clumps`), kept off its sides (`edge`). Each lock has its own shade (`lockShade`, in the
+  id channel) and depth. Each strand belongs to one lock and is drawn in to the lock's middle towards the tip
+  (`clump`), so the gaps between locks open towards the tips. The last 6 pictures are **curly** (`atlas.curly`): their
+  strands wave in step with their lock (a ringlet's zigzag, 4.5 texels over 5–8 waves).
+- **Value and highlights**: each card has its own value (`shade.cardVary` ±16 %: lock against lock) and each strand
+  its own (`strandVary`, with the lock's shade in it). The roots are darker (`rootDark`). The R and TRT lobes are
+  shifted along the strand by the strand's and the card's id (`shiftJitter`), so the highlight breaks up.
+- **The crown**: the ribbon faces radially out over the skull and out from the head's axis below it. The crown's cards
+  lie flat (test: 85 % or more face out from the skull).
+- **Curly styles** (`isCurly`, the style's `cards.curl.amp` ≥ `curly.amp`): the curly pictures, narrower cards
+  (`curly.widthK`), the full curl round the lock's line (`curly.curlK`), and the ribbon **twisting** with the curl's
+  turn (a corkscrew, not a flat ribbon). Their lighting normal stays the outward one.
+- **Flyaways** (`fly`): about 5 % of a pass's guides get a single stray hair. It leaves its lock part way down
+  (`from`) and drifts out from the head and to one side (`out`, 6–22 mm by its tip), 3–9 cm long, on a 0.7 mm card
+  (aLay.z 2) with one strand down its middle. Each pass has its own, drawn on high and ultra (`levels.fly`).
+- **The hairline**: the cap's edge is broken into hairs. Each of its 1 mm strands has its own threshold on the scalp
+  mask (`alpha.hairline` ±0.3), so hairs of different lengths run into the skin. Where the stripes are finer than a
+  pixel they fade to their mean.
+- **The normal**: the card's outward normal on both faces (`HAIR_CARD_NORMAL`).
+- **The alpha with the TAA**: where the velocity is written (`VEL_OUT`, the TAA on), the dither moves each frame
+  (IGN offset by `uHcFrame` × 5.588) and the cards write a low reactive value (`alpha.reactive` 0.12). The history
+  averages the moving pattern into soft strand edges. Alpha to coverage where the target has samples is as before.
+- **Low's own level** (`levels.1`, `solid`): a card a guide, 1.6× wide, its coverage cut hard (`alpha.solid` 0.3–0.48)
+  into opaque locks with strand-cut edges, no dither. Drawn on the low tier within hairNear × `lowNear` (5 m), past
+  that the painted hair. The tiers moved up one: ultra 4, high 3, medium 2, low 1, lowest 0 (`far`: at most level 2
+  in the shells' reach).
+- **Short hair as cards** (`short`, `scalpCapArrays`): a style without guides (short, and the beard look's hair) gets
+  short cards over the cap, one layer a pass (as many layers as the level's cards a guide). There are 900 a layer,
+  rooted area-weighted on the scalp. Each lies away from the crown's whorl (`whorl`), or along the groom's comb where
+  brushed. It rises off the skin by `tilt` × (1 − lie) and curves back down. Its length is the groom's (±30 %), and
+  each layer is further out (`lift`). Stubble (shorter than `minLen`, 8 mm) keeps the cap alone.
+
+**Every style**: long, longWoman, bob, curly and ponytail get cards from their guides, flyaways and the new atlas;
+curly gets its curly pictures and twisting cards; short and the beard look get short cards. test/hairCards.test.js
+builds each one.
+
+| Style | Before | Now |
+|---|---|---|
+| long, longWoman | a helmet: even cards, one value, crown fins | locks of their own value, gaps at the tips, broken highlights, flyaways, flat crown |
+| bob | the same, ending at the chin | the same, locks ending at the chin |
+| curly | flat ribbons waving round the lock | twisting ringlets from the curly pictures, narrower |
+| ponytail | the tail's cards a guide each, even | locks in the tail, flyaways off it |
+| short, beard look's hair | a painted cap of stripes | 1–3 layers of 900 short cards lying back from the crown over the cap |
+| beard | shells | shells (cards for beards left) |
+
+**By tier** (Ines's long hair: 371 guides, 14 segments a card; short hair: 900 cards a layer, 3 segments):
+
+| Tier | Level | Long hair | Flyaways | Short hair | Edges |
+|---|---|---|---|---|---|
+| ultra | 4 | 1113 cards + cap (≈ 36 k triangles) + 20 % fine strand cards | ~63 | 3 × 900 (16 k triangles) | coverage or the moving dither |
+| high | 3 | 742 + cap (≈ 25 k) | ~49 | 2 × 900 | the same |
+| medium | 2 | 371 × 1.45 wide + cap | none | 900 | the same |
+| low | 1 | 371 × 1.6 wide, opaque, + cap, within 5 m | none | 900 | cut hard, no dither |
+| lowest | 0 | painted | — | painted | — |
+
+Building takes 30 ms (short) to 115 ms (curly) in node the first time a head and a look meet. Per pixel it is one
+atlas fetch and two Gaussians a light, as before.
+
+**The WebGPU path** (`hairCardNode`) is in step: per card and strand value, darker roots, the highlight's shift,
+flyaways, the hairline in hairs, and low's hard cut. Its dither stays still (no TAA on that path). Its normal is the
+one three's node path gives.
+
+**Bench, before and after** (the lead shoots):
+- **rig-face high**: before, a smooth helmet, a fuzzy crown band and a ragged hairline. After: locks of different
+  values with darker gaps towards the tips, strands visible in them, a few curved flyaways, the crown flat, the hairline
+  in hairs, a broken highlight along the strands, edges settling soft when still.
+- **rig-face low**: before, see-through combs with stair steps at the parting. After: fewer, wider, opaque locks with
+  strand-cut edges over the cap.
+- **rig-face ultra**: as high, with a third layer, more flyaways and the fine strands over them.
+- **teaser-team**: the team is in the shells' reach, so level 2 (as old level 1) with the new atlas and values. A
+  little more texture in their hair, nothing else.
+- **coats**: unchanged (coatCards.js is apart).
+- **faces.html** (the man): short strands lying back over a dark cap, the outline broken.
+
+**Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (still
+shells); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
+back faces.
+
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/hairGroom.js` (the level by
+distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
+`src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
+the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.
 
 ## Faces that move
 
@@ -583,10 +689,14 @@ since FEAT-248 (2026-12-24).
 - **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
   ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
   difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
-  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`).
+  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`). The beard, and the
+  brows where a level draws brow cards (FEAT-342), are left out of the moved shells (`ictShellDrop`): the ICT head grows
+  them on its own skin ([FEAT-352](#the-users-face-findings-feat-352)).
 - **Lashes** (FEAT-254, FEAT-283): lash cards (`ictLashes`: 64 upper and 16 lower a lid, tapered, two-sided, curling
-  up or down and ahead of the lid), each rooted on the lid's own skin (the skin vertex nearest the eye's middle at the
-  lash's angle, `lash.lift` out from it: at most 0.3 mm off the skin, they stood up to 9 mm off it on the source's
+  up or down and ahead of the lid), each rooted on the lid's margin: the face part's open edge round the eye
+  (`openEdge`), and there the lid's front lip, the skin vertex furthest forward at the lash's angle no further out than
+  the margin plus `lash.band` (FEAT-352: rooted on the skin nearest the eye's middle, half the upper lashes grew from the
+  lid's fold 3 to 7 mm above, a second row), `lash.lift` out from it (they stood up to 9 mm off the skin on the source's
   strips: "floating over the skin") and following that vertex's identity modes and expression deltas, so a blink takes
   them with the lid. The lower ones fewer, shorter and finer (`lash.lowerLen`, `lash.lowerWidth`: they read as
   mascara). The source's strips (a painted band) are no longer drawn (`lash.strip` 0). Their numbers: tuning group
@@ -852,6 +962,53 @@ roll + his left ear to his left shoulder.
 (`turnHead`, `setHeadPose`, `headTurnNow`, `updateFace`), `src/operator/ictHead.js` (`neckFrameOf`, IctHead's
 `neckBend`), `src/rig/facePanel.js`. **Tests:** test/neckTurn.test.js.
 
+### The face test in the editor (FEAT-354)
+
+The user, 2026-12-25: everything the face lab (faces.html) tests, on the character in the editor, in one place, with the
+camera up at the face. The Rig's sculpt mode, 😀 Face tab, first block **🎬 Face test** (rig/faceTest.js, made by
+rig/sculptPanel.js, drawn by rig/facePanel.js), on whichever man is selected: the Rig's own figure or an agent opened
+from the editor. Its numbers: `src/files/rules/faceTest.json`.
+
+| | faces.html (the lab) | the Face tab before | the face test |
+| --- | --- | --- | --- |
+| Expressions | every faceLife.json one | ten (calm … frown) | every one, at an amount (0 .. 1.5), held or played once |
+| Speech | a typed line, lip-sync | one fixed line | a line picked or typed, lip-sync in the expression's voice (or one chosen), heard |
+| Hair | `&hair` at load | the ✂ Groom tab | style (every one), beard, colour, on him at once |
+| The view | orbit, Turn, `&dist`, `&pitch` | ⌖ Face | 🎥 Up front (lit), Front, ¾, Profile, ↩ Back; `dist`, `pitch` |
+| Head turn | – | yaw, pitch, roll | linked (its sliders stay where they are) |
+| Eyes | `&look` | – | gaze, focus distance, at the camera, his own; Light × and the read-out (lux, pupil) |
+| Quality | `&quality`, `&eyes`, `&teethClose` | – | Quality (people): the tier's LIVE numbers |
+| Head model | `&head=ict` or `sculpted` | the head preset | the Rig's `&head` |
+| Teeth and tongue | `&jaw`, `&teeth`, `&tongueSet`, `&tongueMotion` | teeth and tongue sets | the tongue's motions; the sets below |
+| Lashes and brows sets | `&lashes=mh`, `&brows=mh` | – | – (the lab's comparison) |
+| FPS | the corner read-out | – | in the read-out |
+| Shape, age, asymmetry, make-up | – | the groups | linked: each block opened from the test |
+
+- **The camera up front** (`faceFrame`, pure): the face's middle (the head bone + `frame.lift`) seen at the distance that
+  shows `frame.half` above and below it and `frame.halfW` each side in the view's field and shape (or `dist`), from his
+  front turned by the view's angle (`frame.views`, + toward his left) and raised by `pitch`; a directional fill light
+  from the camera (`fill`) while framed: the eyes count it, so the pupils narrow a little. ↩ Back puts the camera back.
+- **An expression's amount**: operator/faceAnim.js `setState(name, amount)` (operator/rig.js `setFaceState(s, amount)`):
+  its pose, its shapes' share (FaceAnim `ew`) and its life (tears, red, flush, blush, the flare) scaled from calm's; 1 as
+  faceLife.json has it, at most 1.5. Agents and the films keep 1.
+- **Speech**: the line said by the figure (rig.js `say` with the resolved voice's rate and loudness: the lips' pace and
+  the jaw's opening) and heard through the browser's speech (audio/speechLines.js `speakLine`); the voice the
+  expression's by `speech.voices` (crying and sad: sad; shout: shouting; embarrassed: whispering …).
+- **Hair**: rig/groomPanel.js `humanBases`, the Groom tab's own list (sim/groom.js HAIR_STYLES: none, short and every
+  hairStyles.json style), set in his looks at once.
+- **Eyes and light**: the gaze a point at the focus distance before his eyes (rig.js `setLookAt`: the pupils narrow near,
+  the eyes converge: [the eyes](eyes.md)); **Light ×** scales the stage's lights (the ones operator/eyeAim.js counts),
+  put back on close.
+- **faces.html stays the lab** (a page with one figure and no editor, quick to load, for the bench shots and the user's
+  checks such as `faces.html?quality=high&head=ict&dist=1`: every URL parameter kept). It uses the same code: its
+  expression buttons are the face test's list (`FACE_TEST_EXPRESSIONS`), its line the first of `speech.lines`, and
+  **↗ In the editor** opens the face test with its query (`?mode=rig&faceTest=1&quality=…&head=…&dist=…`; rig/stage.js
+  hands it to `fromQuery`).
+
+**Files:** `src/files/rules/faceTest.json`, `src/rig/faceTest.js`, `src/rig/facePanel.js` (the hook),
+`src/rig/sculptPanel.js`, `src/rig/stage.js` (`?faceTest`), `src/operator/faceAnim.js` (`setState`'s amount,
+`lifeScaled`), `faces.html`. **Tests:** test/faceTest.test.js.
+
 ### Make-up and marks (FEAT-350)
 
 Layers on the face's skin, one table: `src/files/rules/makeup.json` (`src/sim/faceMakeup.js`, the shader's chunks
@@ -891,6 +1048,46 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
 (the named spots), `src/operator/skinShader.js` (the body's freckles), `src/operator/ictHead.js` (`ictRest`),
 `src/operator/mhBrowsLashes.js`, `src/sim/faceSculpt.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`.
 **Tests:** test/faceMakeup.test.js.
+
+### The user's face findings (FEAT-352)
+
+The user's browser check of `faces.html?quality=high&head=ict&dist=1` with the head round merged (2026-12-25), each
+cause and its fix:
+
+- **Lashes doubled above the eye.** `ictLashes` rooted each lash on the lid skin nearest the eye's middle in 3D; the
+  lid's fold, set back over the eyeball, is nearer that middle than the margin's front lip, so about half the upper
+  lashes grew from 1 to 4 mm above the margin (up to 11 mm over the eye's middle): a second row over the first. They are
+  now rooted on the margin itself (the face part's open edge round the eye, `openEdge`; the front lip within
+  `lash.band` of it, picked within at least `lash.arc` rad of the lash's angle). Not mascara, not the shape sliders.
+- **Brows shown twice.** On the ICT head three things drew brows: the skin's painted brow line and the brow cards
+  (FEAT-342, both rooted by `browMask` on the ICT head's own skin) and the groom's brow shells grown on the sculpted
+  head and moved onto the ICT skull (`fittedHair`): the radial warp keeps a direction, and the ICT forehead puts the
+  sculpted head's brow line about 6 mm higher, a second pair. The shells now leave out the brows where a level grows
+  brow cards (`hairGroom.js ictShellDrop`, as the beard was): at high and ultra the painted line and the cards, at
+  medium the painted line. It predates this round (FEAT-342); MakeHuman's brows (`brows=mh`) were already one set.
+- **Two flickering black boxes by an eye.** At high and ultra the editor stage draws the frame into a half-float target
+  and blurs the skin's pixels across and then down (render/skinSSS.js, up to `sss.maxPx` 72 px). One skin pixel that is
+  not a number, or beyond a half float (Inf), is spread by the two blurs into a rectangle the kernel's size, black once
+  tone mapped, changing as the pixel does (the eye's glossy, moving inner corner and wet margin are the likely spot). The
+  blur now takes each colour through `sssOk`: NaN as 0, at most `sss.clamp` (256, linear; a highlight past it is white
+  either way). The values the round added are guarded too: `EyeLife.step` keeps its pupil, aim, tiredness and red
+  numbers whatever it is given; `snapSpots` leaves out a spot that is not a number or of no size; `TearSim.pack` a
+  node or drop that is not a number.
+- **Hardly any blushing when embarrassed.** faces.html's button reaches the uniform (`setFaceState('embarrassed')` →
+  `FaceAnim.E[0]` → `uFE.x`, shared by the ICT head's material; over 0.7 within 6 s). The blush itself was weak: green
+  and blue 12 % down at the cheeks' middle. face.json `blush` now `tint` (1.08, 0.66, 0.64) × `amount` 0.8 (about
+  27 % on a light or medium skin) and `dark`: the amount × 0.45 on the darkest skins (their linear luminance up to 0.06)
+  rising to × 1 at 0.4 (`garment.js blushMul`, the shader the same): a dark skin shows it, less (about 12 %).
+
+**Files:** `src/operator/ictHead.js` (`ictLashes`, `openEdge`), `public/examples/rigs/human.rig.json` (`lash.band`),
+`src/operator/hairGroom.js` (`ictShellDrop`), `src/render/skinSSS.js`, `src/files/rules/skin.json` (`sss.clamp`),
+`src/operator/eyeLife.js`, `src/operator/faceMakeup.js`, `src/operator/faceTears.js`, `src/operator/garment.js`
+(`blushMul`), `src/files/rules/face.json` (`blush`). **Tests:** test/faceFix.test.js.
+
+**On the WebGPU path** (WP-HEADGPU, FEAT-332): this round's head (tears, blushing, the wrinkles, the eyes of FEAT-348,
+make-up, the teeth's shade) is drawn there too, in TSL from the same uniforms and rules (render/tslFace.js); what is still
+left (the scene mirrored on the cornea, the lids' shade on the ball, the painted brows and beard) is listed in
+[the renderer's WebGPU section](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu).
 
 ### The far-face bake
 
@@ -1091,7 +1288,7 @@ the painted track (`uFL.z`), at no new cost. The eyes' wetness and red for the e
 
 **Blushing** (face.json `blush`; `FaceAnim` `E[0]`, uniform `uFE.x`). The blood under the skin: the cheeks most, then
 the ears, the nose, a little of the neck and throat (below the jaw, on the body's skin or the head's), a multiply by the
-haemoglobin's tint (a dark skin shows less of it). The skin model (skinA6) has no haemoglobin map, so it is this tint on
+haemoglobin's tint, the amount less on a darker skin (`blush.dark`, FEAT-352: it was too weak to see). The skin model (skinA6) has no haemoglobin map, so it is this tint on
 the skin's colour, beside effort's flush (`uFM.z`). It rises over `rise` s, fades over `fall` s and comes and goes by
 `wave` every `period` s while it lasts.
 
@@ -1140,7 +1337,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | Dual-lobe specular | One GGX lobe | Two on skin: the skin's roughness × 0.78 and × 1.45, mixed 82/18 |
 | Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
 | Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | Also by the ICT head's own expression shapes as mixed (`wrinkleFromShapes`: browInnerUp/OuterUp, mouthSmile/cheekSquint/eyeSquint, noseSneer/mouthUpperUp, browDown; the larger of the two): an emotion's or a viseme's shapes the pose's channels do not carry still crease the skin |
-| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html draws without either, so no SSS there), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
+| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html too, drawn by the editor stage's view), the skin's pixels taken NaN as 0 and at most `sss.clamp` (FEAT-352: one bad pixel was spread into a black box), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
 | The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
 | MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
 

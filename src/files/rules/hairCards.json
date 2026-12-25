@@ -1,22 +1,89 @@
 {
-  "_": "A person's hair drawn as cards from the groom's guide strands (FEAT-342, AAA A7; operator/hairCards.js, operator/hairCardMaterial.js). levels: what each step of render/quality.js figureLadder.hairCards draws (0: none, the hair as before): perGuide (cards a guide: the first at the guide's own layer, the second nearer the scalp, the third over them as the outer shell), widthK (× the card's width: wider when fewer), cap (the dense scalp layer under the cards: the scalp's own triangles lifted off the skin, opaque where the groom has hair, its edge soft at the hairline), strands (the fine strand cards of hairStrands.js drawn over the cards as flyaways: the share of them, 0 none), brows (brow cards a side at the close rung, 0: the painted brows and their shells). The cards are drawn where the groom's level of detail (sim/groom.js hairLod) is strands (the level as given) or shells (level 1 at most); painted keeps the old silhouette cards. card: width [root, tip] m (one clump of the guide's lock), widthJitter (± share), layerStep (m a layer further out), spread (m: a card's place across its lock at the root, drawn in to the guide by the style's clump towards the tip), curlK (× the style's curl round the lock's line: a clump curls less than a strand), lenJitter (± share of the guide's length), maxGuides (a tied style's guides, one a card, thinned to at most this many). cap: lift (m off the skin), minLen (the groom's scalp length under which there is none), edge [from, to] (the scalp mask where it goes from clear to opaque). atlas: the strand-atlas bake (bakeStrandAtlas, a DataTexture made once at load): w × h texels, slots (card pictures side by side, each card one at random), strands (a slot), width [root, tip] texels, lenMin (the shortest strand's share of the card), wave (texels: a strand's sideways wave), clump (how far the strands draw in to the slot's middle at the tip), seed. shade: the two lobes along the strand (Marschner-style R and TRT, shifted along the tangent): shiftR (rad, towards the root), shiftTRT (rad, towards the tip), betaR, betaTRT (the lobes' widths, rad), specR, specTRT (their strengths; TRT tinted by the hair's colour), scatter (the light through the strands from behind), diffuse (× the standard diffuse: the strands' own). self: the self-shadow: layer (how dark the inner layers are, in strands of opacity), strand (how much a strand behind the atlas's front one is shadowed), lit (how much of that the light reaching the hair's outside takes away), ao (the indirect light at the innermost layer). alpha: cut (no fragment below it), mipBoost (alpha × 1 + mipBoost × the atlas's mip level: the strands not thinning to nothing far off), tipFade (from this share of the card's length the tips fade). brows: len [min, max] m, width [root, tip] m, segs, lift (m off the skin), tilt (rad off the skin), arch (how the hairs turn along the brow: up at the inner end, out, then down at the tail; |x| m where each turn is whole). costs: per tier the measured or counted numbers for the docs (cards, vertices, draws, the atlas).",
+  "_": "A person's hair drawn as cards from the groom's guide strands (FEAT-342, AAA A7; operator/hairCards.js, operator/hairCardMaterial.js). levels: what each step of render/quality.js figureLadder.hairCards draws (0: none, the hair as before; WP-HAIR2 added low's step 1 and moved the others up one): perGuide (cards a guide: the first at the guide's own layer, the second nearer the scalp, the third over them as the outer shell), widthK (× the card's width: wider when fewer), cap (the dense scalp layer under the cards: the scalp's own triangles lifted off the skin, opaque where the groom has hair, its edge soft at the hairline), strands (the fine strand cards of hairStrands.js drawn over the cards as flyaways: the share of them, 0 none), brows (brow cards a side at the close rung, 0: the painted brows and their shells). The cards are drawn where the groom's level of detail (sim/groom.js hairLod) is strands (the level as given) or shells (level 1 at most); painted keeps the old silhouette cards. card: width [root, tip] m (one clump of the guide's lock), widthJitter (± share), layerStep (m a layer further out), spread (m: a card's place across its lock at the root, drawn in to the guide by the style's clump towards the tip), curlK (× the style's curl round the lock's line: a clump curls less than a strand), lenJitter (± share of the guide's length), maxGuides (a tied style's guides, one a card, thinned to at most this many). cap: lift (m off the skin), minLen (the groom's scalp length under which there is none), edge [from, to] (the scalp mask where it goes from clear to opaque). atlas: the strand-atlas bake (bakeStrandAtlas, a DataTexture made once at load): w × h texels, slots (card pictures side by side, each card one at random), strands (a slot), width [root, tip] texels, lenMin (the shortest strand's share of the card), wave (texels: a strand's sideways wave), clump (how far the strands draw in to the slot's middle at the tip), seed. shade: the two lobes along the strand (Marschner-style R and TRT, shifted along the tangent): shiftR (rad, towards the root), shiftTRT (rad, towards the tip), betaR, betaTRT (the lobes' widths, rad), specR, specTRT (their strengths; TRT tinted by the hair's colour), scatter (the light through the strands from behind), diffuse (× the standard diffuse: the strands' own). self: the self-shadow: layer (how dark the inner layers are, in strands of opacity), strand (how much a strand behind the atlas's front one is shadowed), lit (how much of that the light reaching the hair's outside takes away), ao (the indirect light at the innermost layer). alpha: cut (no fragment below it), mipBoost (alpha × 1 + mipBoost × the atlas's mip level: the strands not thinning to nothing far off), tipFade (from this share of the card's length the tips fade). brows: len [min, max] m, width [root, tip] m, segs, lift (m off the skin), tilt (rad off the skin), arch (how the hairs turn along the brow: up at the inner end, out, then down at the tail; |x| m where each turn is whole). costs: per tier the measured or counted numbers for the docs (cards, vertices, draws, the atlas). WP-HAIR2 (FEAT-342's second pass, AAA-10): levels' solid (the alpha cut hard into opaque clumps, no dither: low), fly (the flyaways drawn: 0 none, 1 those of the passes drawn); far (the highest level in the shells' reach), lowNear (level 1 drawn in the painted reach as well, within hairNear × this: the low tier). atlas: clumps [min, max] the locks a card picture holds (its strands drawn in to their lock's middle towards the tip by clump, the lock's own shade by lockShade), edge (the share of a slot's width the locks keep off its sides), curly (the curly slots: the last `slots` of the atlas, their strands' wave amplitude in texels, waves along a card, clump). curly: a style is curly from cards.curl.amp at least amp: its cards from the curly slots, twisting round their lock's line with the curl (twist × the curl's turn: a corkscrew, not a flat ribbon), widthK narrower. shade: cardVary (± value a card: lock against lock), strandVary (± value a strand, the atlas's id), shiftJitter (rad: each strand's highlight shifted along it by its id: the highlights broken up), rootDark (the root's shade × 1 − this: the depth at the scalp). alpha: reactive (the TAA's reactive value the cards write: low, so the history averages the dither), solid [from, to] (the coverage cut into opaque clumps on the solid level), hairline (the cap's edge broken into hairs: each strand of the cap its own threshold, ± this). fly: the flyaways (stray hairs off the locks, each a single strand on a thin card): share (a pass's guides with one), width (m), len [min, max] m, from [min, max] (where along its guide it leaves), out [min, max] m (how far off its lock at its tip); its segments the style's cards' own. short: short hair's cards (a style without guides: the man's) over the cap, a layer a pass (perGuide): count (a layer), len (× the groom's length, ± lenJitter), width [root, tip] m, lift (m a layer further out), tilt (rad off the skin at the root, × 1 − the groom's lie), whorl (head-local m: where they lie away from), minLen (m: the groom's scalp length under which there are none: stubble is the cap alone), segs.",
   "levels": {
-    "1": { "label": "medium (and the shells' reach on high and ultra)", "perGuide": 1, "widthK": 1.45, "cap": true, "strands": 0, "brows": 0 },
-    "2": { "label": "high", "perGuide": 2, "widthK": 1.15, "cap": true, "strands": 0, "brows": 70 },
-    "3": { "label": "ultra", "perGuide": 3, "widthK": 1, "cap": true, "strands": 0.35, "brows": 110 }
+    "1": { "label": "low: fewer, opaque cards", "perGuide": 1, "widthK": 1.6, "cap": true, "strands": 0, "brows": 0, "fly": 0, "solid": 1 },
+    "2": { "label": "medium (and the shells' reach on high and ultra)", "perGuide": 1, "widthK": 1.45, "cap": true, "strands": 0, "brows": 0, "fly": 0, "solid": 0 },
+    "3": { "label": "high", "perGuide": 2, "widthK": 1.15, "cap": true, "strands": 0, "brows": 70, "fly": 1, "solid": 0 },
+    "4": { "label": "ultra", "perGuide": 3, "widthK": 1, "cap": true, "strands": 0.2, "brows": 110, "fly": 1, "solid": 0 }
   },
-  "card": { "width": [0.014, 0.0055], "widthJitter": 0.3, "layerStep": 0.004, "spread": 0.006, "curlK": 0.6, "lenJitter": 0.12, "maxGuides": 450 },
-  "cap": { "lift": 0.0012, "minLen": 0.004, "edge": [0.12, 0.55] },
-  "atlas": { "w": 256, "h": 512, "slots": 8, "strands": 22, "width": [1.7, 0.6], "lenMin": 0.72, "wave": 1.2, "clump": 0.3, "seed": 7 },
-  "shade": { "shiftR": -0.07, "shiftTRT": 0.105, "betaR": 0.14, "betaTRT": 0.28, "specR": 0.5, "specTRT": 0.85, "scatter": 0.55, "diffuse": 0.85 },
+  "far": 2,
+  "lowNear": 2.5,
+  "card": {
+    "width": [0.014, 0.0055],
+    "widthJitter": 0.3,
+    "layerStep": 0.004,
+    "spread": 0.006,
+    "curlK": 0.6,
+    "lenJitter": 0.12,
+    "maxGuides": 450
+  },
+  "curly": { "amp": 0.008, "twist": 1, "widthK": 0.75, "curlK": 1 },
+  "cap": {
+    "lift": 0.0012,
+    "minLen": 0.004,
+    "edge": [0.12, 0.55]
+  },
+  "atlas": {
+    "w": 1024,
+    "h": 512,
+    "slots": 16,
+    "strands": 64,
+    "clumps": [3, 5],
+    "width": [1.3, 0.7],
+    "lenMin": 0.62,
+    "wave": 1.1,
+    "clump": 0.6,
+    "edge": 0.1,
+    "lockShade": 0.35,
+    "seed": 7,
+    "curly": {
+      "slots": 6,
+      "wave": 4.5,
+      "waves": [5, 8],
+      "clump": 0.7
+    }
+  },
+  "shade": { "shiftR": -0.07, "shiftTRT": 0.105, "betaR": 0.14, "betaTRT": 0.28, "specR": 0.5, "specTRT": 0.85, "scatter": 0.55, "diffuse": 0.85, "cardVary": 0.16, "strandVary": 0.3, "shiftJitter": 0.05, "rootDark": 0.25 },
   "self": { "layer": 1.3, "strand": 0.5, "lit": 0.5, "ao": 0.5 },
-  "alpha": { "cut": 0.06, "mipBoost": 0.35, "tipFade": 0.82 },
-  "brows": { "len": [0.006, 0.0095], "width": [0.0011, 0.0004], "segs": 3, "lift": 0.0004, "tilt": 0.22, "arch": [0.018, 0.048] },
+  "alpha": {
+    "cut": 0.06,
+    "mipBoost": 0.35,
+    "tipFade": 0.82,
+    "reactive": 0.12,
+    "solid": [0.3, 0.48],
+    "hairline": 0.3
+  },
+  "fly": {
+    "share": 0.05,
+    "width": 0.0007,
+    "len": [0.03, 0.09],
+    "from": [0.15, 0.7],
+    "out": [0.006, 0.022]
+  },
+  "short": {
+    "count": 900,
+    "len": 1,
+    "lenJitter": 0.3,
+    "width": [0.012, 0.006],
+    "lift": 0.0016,
+    "tilt": 0.9,
+    "whorl": [0, 0.085, -0.055],
+    "minLen": 0.008,
+    "segs": 3
+  },
+  "brows": {
+    "len": [0.006, 0.0095],
+    "width": [0.0011, 0.0004],
+    "segs": 3,
+    "lift": 0.0004,
+    "tilt": 0.22,
+    "arch": [0.018, 0.048]
+  },
   "costs": {
-    "ultra": "level 3: long hair ~1110 cards (3 a guide) + the cap + 35 % of the fine strand cards; brows 220 cards",
-    "high": "level 2: ~740 cards (2 a guide) + the cap; brows 140 cards",
-    "medium": "level 1: ~370 cards (1 a guide, wider) + the cap; no brow cards",
-    "low": "level 0: the hair as before (shells off; the painted scalp and long hair's silhouette cards)",
-    "lowest": "level 0: as low"
+    "ultra": "level 4: long hair ~1110 cards (3 a guide) + ~63 flyaways + the cap + 20 % of the fine strand cards; short hair 3 × 900 short cards (16 k triangles); brows 220 cards",
+    "high": "level 3: ~740 cards (2 a guide) + ~49 flyaways + the cap; short hair 2 × 900; brows 140 cards",
+    "medium": "level 2: ~370 cards (1 a guide, wider) + the cap; short hair 900; no brow cards",
+    "low": "level 1: ~370 wide opaque cards (1 a guide, cut hard, no dither) + the cap, within hairNear × 2.5; short hair 900; past it the painted hair",
+    "lowest": "level 0: the hair as before (the painted scalp and long hair's silhouette cards)"
   }
 }

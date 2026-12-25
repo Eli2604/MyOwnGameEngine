@@ -163,33 +163,57 @@ export function ictQuietEars(D) {
  * (lash.strip 0: their triangles left out of the index; their vertices kept). Appended to D (D.n, pos, idx, the modes,
  * the shapes; a part 'lashCards'). → D.
  */
+/** The vertices on a part's open edges (an edge of one triangle only, among the triangles wholly in [s, e)). → a Set. */
+export function openEdge(idx, s, e) {
+  const n = new Map(), K = e + 1, inP = (v) => v >= s && v < e;
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    if (!inP(a) || !inP(b) || !inP(c)) continue;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const k = u < v ? u * K + v : v * K + u;
+      n.set(k, (n.get(k) ?? 0) + 1);
+    }
+  }
+  const out = new Set();
+  for (const [k, c] of n) if (c === 1) out.add(Math.floor(k / K)), out.add(k % K);
+  return out;
+}
 export function ictLashes(D, T = LASH) {
   const n0 = D.n, P = D.pos, add = [], anchor = [], tris = [];
   const E = [0.031, 0.017, 0.0765];
   const skin = D.parts.find((p) => p.name === 'face');
+  const edge = skin ? openEdge(D.idx, skin.s, skin.s + skin.c) : new Set();
   for (const [name, sx] of [['lashL', 1], ['lashR', -1]]) {
     const part = D.parts.find((p) => p.name === name);
     if (!part || !skin) continue;
     const cx = sx * E[0], cy = E[1], cz = E[2];
-    // (the lid's skin round this eye, ahead of its middle: the margins are its vertices nearest the middle)
+    // (the lid's skin round this eye, ahead of its middle. FEAT-352: the lid's margin is the skin's open edge round the eye
+    // (the face part's boundary there); each lash's root the lid's front lip at its angle: the skin vertex furthest forward
+    // no further out in the face's plane than the margin plus lash.band. Rooted on the skin nearest the eye's middle in 3D,
+    // as before, half the upper lashes grew from the lid's fold 3 to 7 mm over the margin: a second row above the first,
+    // the user's "lashes doubled above")
     const V = [];
     for (let i = skin.s; i < skin.s + skin.c; i++) {
       const u = (P[i * 3] - cx) * sx, v = P[i * 3 + 1] - cy, d = Math.hypot(P[i * 3] - cx, v, P[i * 3 + 2] - cz);
-      if (d < T.reach && P[i * 3 + 2] > cz) V.push({ i, th: Math.atan2(v, u), d });
+      if (d < T.reach && P[i * 3 + 2] > cz) V.push({ i, th: Math.atan2(v, u), d, r2: Math.hypot(u, v), z: P[i * 3 + 2], edge: edge.has(i) });
     }
     for (const [upper, N, len] of [[true, T.upper, T.upperLen], [false, T.lower, T.lowerLen]]) {
       const set = V.filter((q) => (upper ? q.th > 0.15 : q.th < -0.15));
       if (!set.length || N < 1) continue;
+      // (the margin's run round this lid: its open edge; none found, the lid's skin as it was)
+      const rim = set.some((q) => q.edge) ? set.filter((q) => q.edge) : set;
       let lo = Infinity, hi = -Infinity;
-      for (const q of set) (lo = Math.min(lo, q.th)), (hi = Math.max(hi, q.th));
-      const bin = ((hi - lo) / N) * 0.75 + 0.02;
+      for (const q of rim) (lo = Math.min(lo, q.th)), (hi = Math.max(hi, q.th));
+      const bin = Math.max(((hi - lo) / N) * 0.75 + 0.02, T.arc ?? 0.12);
       for (let k = 0; k < N; k++) {
         const r1 = Math.sin(k * 12.9898 + (upper ? 1 : 7) + sx * 3.1) * 43758.5453, r = r1 - Math.floor(r1);
         const th = lo + ((k + 0.5 + (r - 0.5) * T.jitter) / N) * (hi - lo);
+        let m = null;
+        for (const q of rim) if (!m || Math.abs(q.th - th) < Math.abs(m.th - th)) m = q;
         let best = null;
-        for (const q of set) if (Math.abs(q.th - th) < bin && (!best || q.d < best.d)) best = q;
-        // (a gap in the strip there: its nearest vertex round the lid)
-        if (!best) for (const q of set) if (!best || Math.abs(q.th - th) < Math.abs(best.th - th)) best = q;
+        for (const q of set) if (Math.abs(q.th - th) < bin && q.r2 <= m.r2 + (T.band ?? 0.0005) && (!best || q.z > best.z)) best = q;
+        // (none there: the margin's own vertex)
+        best ??= m;
         // (its root a hair out from the margin, away from the eye's middle: on the lid's edge, not in the eyeball)
         const a = best.i, ko = T.lift / best.d, p0 = [P[a * 3] + (P[a * 3] - cx) * ko, P[a * 3 + 1] + (P[a * 3 + 1] - cy) * ko, P[a * 3 + 2] + (P[a * 3 + 2] - cz) * ko];
         // (outward from the eye in the face's plane, tipped forward; curling up (upper) or down along its length)
@@ -916,7 +940,7 @@ function binOf(x, y, z, r, nA, nE) {
   return e * nA + a;
 }
 /** The lash cards' numbers (human.rig.json tuning, group lash: ictLashes). */
-export const LASH = tuned('human#human', { upper: 64, lower: 16, upperLen: 0.0095, lowerLen: 0.005, width: 0.0003, lowerWidth: 0.00016, segs: 3, curl: 0.9, forward: 0.62, jitter: 0.35, reach: 0.024, lift: 0.0003, strip: 0 }, { group: 'lash' });
+export const LASH = tuned('human#human', { upper: 64, lower: 16, upperLen: 0.0095, lowerLen: 0.005, width: 0.0003, lowerWidth: 0.00016, segs: 3, curl: 0.9, forward: 0.62, jitter: 0.35, reach: 0.024, lift: 0.0003, band: 0.0005, arc: 0.12, strip: 0 }, { group: 'lash' });
 /** The fit's numbers (human.rig.json tuning, group skull): bins, how far it reaches, how much a step may move, the blur. */
 export const SKULL = tuned('human#human', { nA: 48, nE: 24, reach: 0.3, max: 0.03, blur: 2 }, { group: 'skull' });
 /**

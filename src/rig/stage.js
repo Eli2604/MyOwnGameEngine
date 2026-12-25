@@ -5093,6 +5093,9 @@ export function mountRig(root, opts = {}) {
     if (pending) selectWhat(pending);
     pending = null;
     ready = true;
+    // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
+    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
+    if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
   if (['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(qs.get('tab'))) clickTab(qs.get('tab'));

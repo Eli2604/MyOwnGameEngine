@@ -6,7 +6,8 @@ furniture as bodies, and ragdolls (from the rig files). The vehicles on it are i
 [Vehicle physics](../vehicles/vehicle-physics.md).
 
 Main files: src/physics/ (index.js, world.js, body.js, shapes.js, collide.js, voxelCollider.js, joints.js,
-materials.js, forces.js, simPhysics.js, chunkFire.js, ragdoll.js), src/sim/furniture.js,
+materials.js, forces.js, simPhysics.js, chunkFire.js, ragdoll.js, rigCore.js, vehicleCore.js), src/sim/furniture.js,
+src/sim/groundProps.js (the football on the core),
 src/sim/bodyRagdoll.js, src/operator/ragdoll.js.
 
 ## Rigid-body physics (src/physics)
@@ -337,6 +338,102 @@ writes its pose back (`d.spine`, `d.rolls`, `d.head`, `d.ragLegs`, `d.ragWing`),
 the hit zones follow it. Killed in flight it plummets; its first hard hit on the ground is the crash (the
 impact, `dragonDown`, the noise, whoever is under it); blasts push it. Without rigid bodies it falls the
 non-ragdoll way.
+
+## One rigid-body core (ENG-16)
+
+ENG-16 asks for one rigid-body core for vehicles, debris, props and ragdolls; ENG-17 (boats and aircraft) and ENG-135
+(one 6DOF hull afloat) go with it. Stage 1 (WP-RIGID1, 2026-12-25) audited every place a rigid body is integrated,
+chose the core, and moved the first user onto it.
+
+### The audit: who integrates a rigid body today
+
+"Core" is `PhysicsWorld` (src/physics/world.js). The *shared world* is the one PhysicsWorld of a sim World
+(physics/vehicleCore.js `sharedWorld`, which is `sim.rigid.physics` when rigid bodies are on), stepped once a frame
+for everything in it (`beginVehicleFrame` … `endVehicleFrame`).
+
+| Who | Integrator | Collision | Contacts | Constraints | How it differs from the core |
+|---|---|---|---|---|---|
+| **The core** (physics/world.js, body.js) | 6DOF semi-implicit Euler, fixed step + substeps (1/120 s × 1 shared; 1/60 × 2 sim.rigid alone), full inertia tensor, quaternion | sweep and prune; analytic sphere/capsule, SAT + clipping for hulls, compounds; voxel grid (VoxelGridCollider) or a heightfield; CCD by the inner sphere | sequential impulses, warm-started, 2-tangent Coulomb, rolling and spin friction, Baumgarte + relax, restitution √(ea·eb) | ball, hinge, fixed, distance/rope, slider, spring; breakable; islands and sleep | the base |
+| **Debris chunks, fragments** (physics/simPhysics.js) | the core (shared world) | VoxelSet / hull vs the grid and the bodies | the core | — | already on it; without `sim.rigid` (headless default) the voxel-by-voxel fall (a cellular pass, not a body) |
+| **Loose things** (drums, cylinders, crates, the dummy; sim/impact.js, explosions.js) | the core (shared world) | box, drum hull, capsule | the core | — | already on it |
+| **Furniture** (sim/furniture.js) | the core (`sim.rigid.physics`) | boxes, cylinders, compounds | the core | hinges (doors, lids) | already on it |
+| **Ground props** (sim/groundProps.js, FEAT-258) | ball: a point, explicit Euler on (x, z) and y with a fixed bounce; cart: kinematic trailer behind its hitch; crate: moved to the pusher's reach | a ground-height probe per step (`groundTop`); a step higher than r reflects the ball at 0.5 | none with bodies | the cart's shafts as a fixed distance | **ball moved to the core in stage 1** (below); cart and crate are kinematic |
+| **Ground-trace scenes** (sim/traceRigs.js) | kinematic (the leader walks, the rest follow) | ground probe | none | follow distances | a demonstration, no dynamics |
+| **Cars** (sim/carPhysics.js + physics/carCore.js) | the core: a chassis hull in the shared world; the tyres, drivetrain and ESP (carPhysics subStep, 1/360 s) as a force at the ground and a yaw torque each substep | the core (chassis vs grid and bodies) | the core | the springs a force per wheel (spring–damper on env.ground) | on it (`physics: 'legacy'` keeps the old planar model) |
+| **The SUV** (sim/suvDynamics.js, 'multibody') | own: a sprung mass (heave, pitch, roll) on four unsprung corners, Pacejka tyres, planar x/z/yaw explicit | env.ground per corner | meets the core cars as a box | its own springs, bars and stops | own model |
+| **Bikes** (sim/bikeDynamics.js, 'bike') | own: planar + the lean as an inverted pendulum (h·φ'' = g sin φ + v²κ cos φ) | env.ground | as a box | — | own model |
+| **Tanks** (sim/tankDynamics.js, 'tracked') | own: planar skid steering; pitch and roll set from the ground under the tracks (not integrated) | ground under its tracks; crushes by rule (sim/tankCrush.js) | as a box | — | own model |
+| **Carts** (groundProps cart, traceRigs) | kinematic | ground probe | none | hitch distance | no dynamics |
+| **Boats** (sim/buoyancy.js `stepBody`, sim/boats.js `stepDrift`, physics/boatCore.js) | own, then *tracked*: stepBody heave/roll/pitch by cell Archimedes in stable sub-steps, stepDrift surge/sway/yaw (`b.wy += τ/Iz·h`); the core body given the velocities that take it there (`trackPose`) | the core (the hull's convex hull vs grid, other boats, the carrier's hull) | the core; what it changed goes back into the model's rates (`trackedChange`) | the painter as a rope joint | two integrators per boat (its model and the core) |
+| **The helicopter** (ai/helicopter.js, physics/heliCore.js) | own pilot model (wanted velocity and attitude), *tracked* by its core body; a wreck is a free core body | the core | the core | — | flying: tracked; crashed: on the core |
+| **The jets** (player/flight.js, ai/flight.js) | own: point-mass velocity integration (thrust, lift by speed, drag), attitude set by the controls / the formation steering | own ground and deck tests | none with bodies | — | not bodies at all (ENG-17) |
+| **The frigate's hull** (physics/floating/hullDynamics.js, vehicles/ship/frigateSim.js, frigateWorld.js) | own 6DOF: Archimedes over ~4,700 cells, added masses per axis, body rates explicit (`b.wy += τ/I·h`) | none against the grid; the ram and the bed by law (physics/hullContact.js) | analytic impulses J = (1+e)·μ·v | anchors and lines (lines.js) | own model (ENG-134, ENG-135) |
+| **The submarine** (physics/floating/subDynamics.js) | own 6DOF as the frigate's, tanks' water as masses | none | — | — | own model (ENG-135) |
+| **Ragdolls: men flung near the camera** (sim/bodyRagdoll.js) | the core, but a PhysicsWorld of their own (1/30 s; three: the flung, the frame, the held) | the grid as vehicles see it | the core | ball and hinge joints from the rig file | own *world*: a ragdoll does not meet debris or cars |
+| **Ragdolls: men flung far away** (ai/thrown.js, sim/thrown.js) | own point body (the hips; tilt and spin kept as numbers) | voxel probes (wall, floor) | a wall's bounce by rule | — | a point, not a rigid body |
+| **The dragon's ragdoll** (ai/dragon.js) | the core (`sim.rigid.physics`) | the core | the core | the rig file's joints | on it |
+| **Drawn ragdolls** (operator/ragdoll.js via render/enemies.js, player/climb.js) | the core, a world on the render side | — | the core | the rig file's joints | drawing only; outside sim/ by design |
+| **The catapult's arm** (sim/catapult.js) | own 1-DOF: ω += τ/I·h, θ += ω·h | its stops by angle | — | the pivot | a hinge in all but name |
+| **The Rig workbench, the city's cranes** (rig/rigBench.js, rig/stage.js, world/gen/city/cityRig.js) | the core, worlds of their own | — | — | — | tools and builders, not the sim |
+
+What differs, in short: everything that tumbles (debris, fragments, loose things, furniture, the dragon, the cars'
+chassis) is already on the core; the vehicles that drive by their own models (the SUV, bikes, tanks) are planar
+integrators meeting the core as boxes; the boats and the flying helicopter are integrated twice (their model, then
+the core tracking it); the frigate, the submarine and the jets have no body in the world at all; the man-sized
+ragdolls are on the core but in worlds of their own.
+
+### The design: one core
+
+The base is the most complete one already there: `PhysicsWorld` (no new integrator). What a user of it has:
+
+- **State**: `Body` — position of the centre of mass, quaternion, linear and angular velocity, mass and the full
+  inertia tensor (from the shape and a density, or set: `vehicleCore.setMassProps`), damping, gravity scale,
+  material (friction, restitution), rolling resistance, collision filter, sleep.
+- **Where its numbers live**: the rig file's `core` block (physics/rigCore.js: `coreOfRig`, `coreShape`,
+  `coreBodyOptions`, `coreSurface`): shape (chassis, hull, compound, sphere), material, damping, bounce,
+  friction, rolling, mass, inertia. No numbers in code.
+- **Integrator**: semi-implicit Euler at a fixed step with substeps (the shared world 1/120 s), velocities first
+  then positions, the quaternion by the angular velocity; CCD for fast small bodies.
+- **Forces and torques**: `applyForce / applyImpulse / applyTorque` (held for a fixed step) and force
+  generators (`world.addForceGenerator`, `body.forceGenerators`) run every substep: the cars' tyres, buoyancy,
+  the fragments' air drag, rig forces. A model that integrates on its own (a boat, the helicopter) is *tracked*
+  (`trackPose`, `trackedChange`) until its forces can be generators.
+- **Contacts**: with the voxel world through each body's collider (`vehicleColliderOf`: what a kind meets), with
+  each other through the one shared world, filtered by `GROUP / MASK`; impacts as events (`onImpact`).
+- **Stepping**: one world per sim World (`sharedWorld`), stepped once a frame for every kind that joined it
+  (`stepVehicles` in the frame, `stepAlone` outside one: a test).
+
+### Stage 1: the football on the core (WP-RIGID1)
+
+The audit showed debris, loose things and furniture already on the core, so the first user moved is the closest
+free body not on it: FEAT-258's football (sim/groundProps.js). Its rig (`ground-props.rig.json`, football) has a
+`core`: a sphere of its radius (`prop.radius`), a thin shell's inertia (k 2/3), rubber, no damping (no air drag,
+as before). Its body is one of the shared world's (kind `prop`: it meets debris, cars and loose things), on the grid
+as the vehicles see it (grass, leaves and snow passed through: its ground is the floor under them, as before). A
+kick or a dribble sets its velocity and its roll (ω = (up × v)/r, so it leaves the foot rolling); gravity, the
+voxels' contacts and its surface's rolling resistance do the rest. The surface's resistance is the old model's (the
+contact image's `rollingResistance`, more in snow by its depth), scaled for the core's rolling torque (rr·r·N slows a
+ball of inertia k·m·r² by rr·g/(1 + k): rr = crr·(1 + k)). The rest speed (`prop.rest`) stops it as before; higher
+than `prop.airborne` over its ground it is in the air (no trace). Its body is not saved with the prop (made again).
+`ball.physics = 'legacy'` (or `GROUND_PROPS_PHYSICS=legacy`) keeps the old point model, to compare.
+
+The same behaviour, measured (test/rigidCore.test.js, legacy against core): rolling on soil at 4 m/s, mud at 9 m/s and
+fresh snow at 9 m/s, the distance within 0.5 % and the stopping time within a frame; a lofted kick lands at the same
+place and peaks as high (the flight is the same parabola); off a brick wall it comes back in both. What changed on
+purpose: its bounces are the materials' (rubber's restitution mixed with the ground's, √(e·e): about 0.26 on soil,
+0.58 on concrete) instead of a fixed 0.55, and it now meets other bodies. Deterministic (the same run twice is
+identical). No golden changed (the football is in no golden scene).
+
+### The next stages
+
+| Stage | What | Size |
+|---|---|---|
+| 2 | The crate and the cart of FEAT-258 as core bodies (the crate a box pushed by a force from the pusher's feet, limited by his strength; the cart a body on two wheel contacts with its shafts a joint to a kinematic hitch); the ground-trace scenes reading them | M |
+| 3 | Ragdolls into the shared world: sim/bodyRagdoll.js's three worlds become groups in `sharedWorld` (a flung man meets debris, cars, loose things); its 1/30 s step at the shared 1/120; the far point body (sim/thrown.js) kept as the LOD | M |
+| 4 | The own-model vehicles onto the core as cars are (forces in a generator, the chassis a body): the SUV (its corners as SpringJoints, physics/suspension.js has them), bikes (the lean a torque, not a set angle), tanks (tracks as contact rows) | L |
+| 5 | Boats off tracking (ENG-17, ENG-135): stepBody's cell Archimedes and stepDrift's water forces as force generators on the hull body (`HullBuoyancy` exists, unused), one integrator per boat; then the frigate's and the submarine's hullDynamics / subDynamics as coefficient sets on the same hull body (ENG-135, ENG-134's hulls as bodies) | L + L |
+| 6 | Aircraft (ENG-17): the helicopter by `RotorForce` (exists, unused) with its pilot model as the controls; the jets as bodies with lift, drag and thrust as forces | L |
+| 7 | The catapult's arm and the water works' gate and wheels as hinge-jointed bodies | S |
 
 ## Limits
 

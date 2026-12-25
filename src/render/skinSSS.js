@@ -31,6 +31,10 @@ const S = SKIN.sss, G = SKIN.profile.gaussians;
 /** The separable kernel's profile (Jimenez's): the skin's Gaussians but the narrowest (the pixel's own), red's weights, each channel by its falloff. */
 const KG = G.slice(1).map((g) => [g.rgb[0], g.v]);
 export const SSS_NMAX = 25;
+/** (FEAT-352) the most a skin pixel's colour (linear, before tone mapping) counts for in the blur (skin.json sss.clamp); NaN as 0. */
+export const SSS_CLAMP = S.clamp ?? 256;
+/** The blur's shader (for the tests: its guard). */
+export const SSS_FRAG = () => FRAG;
 
 /**
  * The separable kernel (n odd): offsets in mm closer together near the middle (quadratic), each sample's weight the
@@ -67,6 +71,10 @@ const FRAG = `#include <packing>
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform vec2 uDir;uniform float uNear;uniform float uFar;uniform float uPx;uniform float uMaxPx;
 uniform float uFollow;uniform vec4 uK[${SSS_NMAX}];uniform int uN;uniform int uV;
 varying vec2 vUv;
+// (FEAT-352) a colour as the blur takes it: NaN 0, at most sss.clamp (the half-float frame's Inf, a NaN from the skin's
+// shading: one such pixel by an eye was spread by the two blurs into a box the kernel's size, black once tone mapped, the
+// user's "flickering black boxes"; a highlight past the clamp is white either way)
+vec3 sssOk(vec3 v){return clamp(mix(v,vec3(0.),bvec3(isnan(v.x),isnan(v.y),isnan(v.z))),0.,${SSS_CLAMP.toFixed(1)});}
 // a pixel's skin depth (m), < 0 not skin: across from the frame's mask and depth, down from the alpha the first pass kept
 float skinZ(vec2 uv,vec4 c){
  if(uV==1)return c.a;
@@ -77,8 +85,8 @@ void main(){
  vec4 c=texture2D(tColor,vUv);float z=skinZ(vUv,c);
  // (off the skin: as it was; its alpha a kept as -1 - a across, given back by the same down)
  if(z<=0.){gl_FragColor=vec4(c.rgb,-1.-c.a);return;}
- float px=min(uPx/z,uMaxPx);vec3 sum=vec3(0.);
- for(int i=0;i<${SSS_NMAX};i++){if(i>=uN)break;vec4 k=uK[i];vec2 uv=vUv+uDir*(k.w*px);vec4 s=texture2D(tColor,uv);float zs=skinZ(uv,s);
+ c.rgb=sssOk(c.rgb);float px=min(uPx/z,uMaxPx);vec3 sum=vec3(0.);
+ for(int i=0;i<${SSS_NMAX};i++){if(i>=uN)break;vec4 k=uK[i];vec2 uv=vUv+uDir*(k.w*px);vec4 s=texture2D(tColor,uv);s.rgb=sssOk(s.rgb);float zs=skinZ(uv,s);
   vec3 sc=zs>0.?mix(s.rgb,c.rgb,clamp(abs(zs-z)/uFollow,0.,1.)):c.rgb;sum+=k.rgb*sc;}
  gl_FragColor=vec4(sum,uV==1?1.:z);}`;
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';

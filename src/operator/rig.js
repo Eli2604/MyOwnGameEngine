@@ -4702,12 +4702,12 @@ export function placeZone(m, z) {
 const PARTS = ['person', 'carrier', 'legs', 'face', 'hands', 'gun', 'mag'];
 const WORN_SCULPT = ['pack', 'helmet'];
 export const LOD = {
-  full: { person: 0.0045, carrier: 0.0045, legs: 0.005, face: 0.0021, hands: 0.0026, pack: 0.0045, helmet: 0.0021, gun: 0.0026, mag: 0.0022 },
-  game: { person: 0.006, carrier: 0.006, legs: 0.0065, face: 0.003, hands: 0.0035, pack: 0.006, helmet: 0.003, gun: 0.0035, mag: 0.003 },
-  far: { person: 0.009, carrier: 0.009, legs: 0.009, face: 0.0045, hands: 0.005, pack: 0.009, helmet: 0.0045, gun: 0.005, mag: 0.0045 },
+  full: { person: 0.0045, carrier: 0.0045, legs: 0.005, face: 0.0021, hands: 0.0026, handsBare: 0.0016, pack: 0.0045, helmet: 0.0021, gun: 0.0026, mag: 0.0022 },
+  game: { person: 0.006, carrier: 0.006, legs: 0.0065, face: 0.003, hands: 0.0035, handsBare: 0.0024, pack: 0.006, helmet: 0.003, gun: 0.0035, mag: 0.003 },
+  far: { person: 0.009, carrier: 0.009, legs: 0.009, face: 0.0045, hands: 0.005, handsBare: 0.0036, pack: 0.009, helmet: 0.0045, gun: 0.005, mag: 0.0045 },
   // what a figure wears beyond a few metres (and what every figure's shadow is cast with):
   // about a fifteenth of the triangles of 'game'
-  low: { person: 0.021, carrier: 0.021, legs: 0.022, face: 0.0095, hands: 0.011, pack: 0.021, helmet: 0.0095, gun: 0.011, mag: 0.01 },
+  low: { person: 0.021, carrier: 0.021, legs: 0.022, face: 0.0095, hands: 0.011, handsBare: 0.009, pack: 0.021, helmet: 0.0095, gun: 0.011, mag: 0.01 },
 };
 /** Beyond this (m from the camera) a figure shows its 'low' meshes (setDetail). */
 export const NEAR_DETAIL = 6;
@@ -4949,7 +4949,8 @@ export const BARE = { load: (lod) => loadSailorAssets({ lod }) };
 export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
   const key = 'sailor:' + lod;
   if (cache[key]) return cache[key];
-  const bare = (H) => sculptParts(['personBare', 'faceBare'], { personBare: H.person, faceBare: H.face }, { sync });
+  // (his bare hands their own sculpt, FEAT-284 WP-HANDS2: each digit apart on its own bones, not the gloves recoloured)
+  const bare = (H) => sculptParts(['personBare', 'faceBare', 'handsBare'], { personBare: H.person, faceBare: H.face, handsBare: H.handsBare }, { sync });
   // (sculpted alongside the operator's parts, not after them: they wait on nothing of his)
   const bareNow = bare(LOD[lod]);
   cache[key] = loadOperatorAssets({ lod, sync }).then((A) =>
@@ -4979,7 +4980,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   const key = 'anat:' + lod;
   if (cache[key]) return cache[key];
   const H = LOD[lod] ?? LOD.game;
-  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then(async (R) => {
+  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.handsBare }, { sync }).then(async (R) => {
     toFigure(P.H, R.faceBare);
     toFigure(P.R, R.handsBare);
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
@@ -5014,10 +5015,24 @@ export function loadViewModelAssets(A, { lod = 'full', sync = false } = {}) {
   }
   return cache[key].then((F) => ({ ...A, person: [F.body, A.person?.[1], A.person?.[2], F.hands], rifle: F.rifle, mag: F.mag, vmLod: lod }));
 }
-/** The person's four meshes, bare: his body and face sculpted bare, the legs with bare feet (bareFeet), the hands ungloved. */
+/**
+ * The person's four meshes, bare: his body and face sculpted bare, the legs with bare feet (bareFeet), his bare hands
+ * (sculpt.js handsBare: each digit a chain on its own bones, apart from the others, nails; FEAT-284 WP-HANDS2. They were
+ * the soldier's gloves recoloured: the fingers melted into each other round the rifle's grip, all four the same length,
+ * the glove's knuckle pad a dark plank across them).
+ */
 function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
-  return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+  return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), R.handsBare ? sculptedBareHands(R.handsBare) : bareHands(A.person[3])];
+}
+/** The bare hands' sculpt (rifle-local) as the figure's hands: in figure space, skinned to his hands, the occlusion of the curl round the grip it was sculpted in lightened (BARE_HAND_AO). */
+function sculptedBareHands(d) {
+  if (d.figured) return d.figured;
+  toFigure(P.R, d);
+  for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
+  d.figured = geometryOf(d, null, 'hands');
+  d.figured.userData.digitsRigid = true;
+  return d.figured;
 }
 /**
  * The legs with bare feet (browser check round 5: a seaman's bare feet were the soldier's boots drawn as
@@ -5058,7 +5073,7 @@ export function bareFeet(legs) {
  * their occlusion lightened: it was baked round the rifle's grip, and a bare hand without it (a captain's
  * holding his papers) showed the inside of the fist and the fingers black (BARE_HAND_AO).
  */
-export const BARE_HAND_AO = 0.35;
+export const BARE_HAND_AO = 0.5;
 function bareHands(g) {
   const h = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
@@ -7883,9 +7898,9 @@ export class OperatorFigure {
       if (s !== want) TE[TEETH_SHOW] = !faceView.on || this.faceCloseUp ? want : want > s ? Math.min(1, s + dt / TEETH_TC.FADE) : Math.max(0, s - dt / TEETH_TC.FADE);
     }
   }
-  /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name. */
-  setFaceState(s) {
-    this.face.setState(s);
+  /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name; amount how strongly it shows (0..1.5, FEAT-354). */
+  setFaceState(s, amount = 1) {
+    this.face.setState(s, amount);
     return this;
   }
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */

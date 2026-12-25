@@ -111,10 +111,12 @@ export const MK_LASH_ICT = `
  * slots 0. → how many placed.
  */
 export function snapSpots(spots, H, n, out, at = MK_HEAD) {
-  const S = spots.slice(0, SPOT_MAX), best = S.map(() => [-Infinity, -1, -Infinity, -1]);
+  // (FEAT-352: a spot not a number, or of no size, left out: its slot would end the list or put NaN in the skin's colour)
+  const S = spots.filter((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y) && Number.isFinite(q?.r) && q.r > 0).slice(0, SPOT_MAX), best = S.map(() => [-Infinity, -1, -Infinity, -1]);
   const s0 = MAKEUP.spots.snap, s1 = s0 * 3;
   for (let i = 0; i < n; i++) {
     const x = H[i * 3], y = H[i * 3 + 1], z = H[i * 3 + 2];
+    if (!Number.isFinite(x + y + z)) continue;
     for (let j = 0; j < S.length; j++) {
       const dx = Math.abs(x - S[j].x), dy = Math.abs(y - S[j].y);
       if (dx > s1 || dy > s1) continue;

@@ -71,9 +71,10 @@
     "surface": { "x": [-0.08, 0.08], "y": [-0.13, 0.06], "cell": 0.003 }
   },
   "blush": {
-    "_": "FEAT-347 (WP-FACEEMO): blushing (FaceAnim E[0], uFE.x: embarrassment, shame, a compliment): the blood under the skin, the cheeks most, then the ears, the nose and a little the neck and throat (each region's weight), the colour times tint (the haemoglobin's red; on dark skin it shows less, being a multiply). It rises over rise s and fades over fall s (time constants), and comes and goes by wave (a share) every period s while it lasts.",
-    "tint": [1.07, 0.78, 0.76],
-    "amount": 0.55,
+    "_": "FEAT-347 (WP-FACEEMO): blushing (FaceAnim E[0], uFE.x: embarrassment, shame, a compliment): the blood under the skin, the cheeks most, then the ears, the nose and a little the neck and throat (each region's weight), the colour times tint (the haemoglobin's red; on dark skin it shows less, being a multiply). It rises over rise s and fades over fall s (time constants), and comes and goes by wave (a share) every period s while it lasts. FEAT-352 (the user's browser check: 'embarrassed, I don't see much blushing'): tint and amount stronger (was 1.07, 0.78, 0.76 × 0.55: green and blue 12 % down at the cheeks' middle, barely seen; now 34 % × 0.8: ~27 % on a light skin), and dark: the amount × k on the darkest skins (its linear luminance at lum[0] or below) up to × 1 at lum[1] and above: the melanin hides the blood, a dark skin shows it, less.",
+    "tint": [1.08, 0.66, 0.64],
+    "amount": 0.8,
+    "dark": { "lum": [0.06, 0.4], "k": 0.45 },
     "cheeks": { "c": [0.042, -0.012], "r": [0.026, 0.022], "w": 1.0 },
     "ears": 0.7,
     "nose": 0.35,

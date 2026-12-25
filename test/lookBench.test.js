@@ -340,6 +340,60 @@ test('the shore: the beach of seaSpray where its sand meets the causeway\'s rubb
   assert.ok(pitch < 0 && pitch > -B.fov / 2 + 2, `pitch ${pitch.toFixed(1)}°: the horizon in the picture`);
 });
 
+test('teaser-feet: aimed along the team\'s line where the scene\'s group stands (no movie on a bench page), every member in the frame', async () => {
+  const { formationSlots } = await import('../src/ai/groups.js');
+  const { terrainField, terrainAt } = await import('../src/models/terrain.js');
+  const S = json('public/examples/scenes/rescueTeam/rescueTeam.scene.json').scene;
+  const G = S.objects.find((o) => o.type === 'agentGroup' && o.params.name === 'Rescue team');
+  const T = S.objects.find((o) => o.type === 'terrain');
+  const F = terrainField(T.params, S.world.h);
+  const ground = (x, z) => terrainAt(T.params, S.world.h, x - T.x, z - T.z, F).y + S.world.h;
+  const f = G.params.def.formation;
+  const a = (G.rotation * Math.PI) / 180;
+  const feet = formationSlots(f.shape, G.params.def.members.length, f.spacing, { facing: f.facing })
+    .map(([x, , z]) => [G.x + x * Math.cos(a) + z * Math.sin(a), G.z - x * Math.sin(a) + z * Math.cos(a)])
+    .map(([x, z]) => [x, ground(x, z), z]);
+  const B = shotOf('teaser-feet');
+  const [cx, cy, cz] = B.camera, [tx, ty, tz] = B.target;
+  assert.ok(Math.min(...feet.map((p) => Math.hypot(p[0] - tx, p[2] - tz))) < 1, 'the target at a member\'s feet');
+  assert.ok(ty - ground(tx, tz) > 0 && ty - ground(tx, tz) < 0.4, 'the target just over the ground');
+  assert.ok(cy - ground(cx, cz) > 0.3 && cy - ground(cx, cz) < 1, 'the camera low over the ground');
+  // (every member's feet inside the picture: the horizontal angle off the view within the 16:9 frame's half width)
+  const half = Math.atan(Math.tan((B.fov * Math.PI) / 360) * (16 / 9));
+  const yaw = Math.atan2(tx - cx, tz - cz);
+  for (const p of feet) {
+    let d = Math.atan2(p[0] - cx, p[2] - cz) - yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    assert.ok(Math.abs(d) < half, `a member at ${p[0].toFixed(1)}, ${p[2].toFixed(1)} in the frame (${((d * 180) / Math.PI).toFixed(0)}°)`);
+    const r = Math.hypot(p[0] - cx, p[2] - cz);
+    assert.ok(r > 1.5 && r < 10, `a member ${r.toFixed(1)} m off`);
+  }
+});
+
+test('teaser-pond: the camera on the pond\'s bank out of the trees, the water under the target, looking into the low sun', async () => {
+  const { terrainField, terrainAt } = await import('../src/models/terrain.js');
+  const { expandVegetation } = await import('../src/models/voxelizer.js');
+  const { sunPosition } = await import('../src/sim/sky.js');
+  const S = json('public/examples/scenes/rescueTeam/rescueTeam.scene.json').scene;
+  const T = S.objects.find((o) => o.type === 'terrain');
+  const F = terrainField(T.params, S.world.h);
+  const at = (x, z) => terrainAt(T.params, S.world.h, x - T.x, z - T.z, F);
+  const B = shotOf('teaser-pond');
+  const [cx, cy, cz] = B.camera, [tx, ty, tz] = B.target;
+  const pond = T.params.areas.find((a) => a.surface === 'water');
+  assert.ok(Math.hypot(tx - (T.x + pond.x), tz - (T.z + pond.z)) < Math.min(pond.width, pond.depth) / 2, 'the target in the pond');
+  assert.ok(at(tx, tz).fluid > 0, 'water under the target');
+  const bank = at(cx, cz).y + S.world.h;
+  assert.ok(!(at(cx, cz).fluid > 0) && cy - bank > 0.5 && cy - bank < 2, 'the camera on the bank, a person\'s eye over it');
+  const trees = expandVegetation(S.objects, S.world.h).filter((o) => o.type === 'tree');
+  assert.ok(!trees.some((t) => Math.hypot(t.x - cx, t.z - cz) < (t.params.crownRadius ?? 1) + 0.3), 'the camera out of the crowns');
+  // (into the sun: its azimuth within the picture's half width of the look's)
+  const sun = sunPosition(S.weather, hoursOf(B.time)).dir;
+  const look = Math.atan2(tx - cx, tz - cz), toSun = Math.atan2(sun[0], sun[2]);
+  const d = Math.abs(Math.atan2(Math.sin(look - toSun), Math.cos(look - toSun)));
+  assert.ok(d < Math.atan(Math.tan((B.fov * Math.PI) / 360) * (16 / 9)), `the low sun ahead (${((d * 180) / Math.PI).toFixed(0)}° off the look)`);
+});
+
 test('every Rig shot’s agent as benchFigure puts it in: kept in the library over the agent panel’s autosave, picked, shown (rig-hands’ “No agent”)', async () => {
   const { installFakeDom } = await import('./fakeDom.js');
   const doc = installFakeDom();
