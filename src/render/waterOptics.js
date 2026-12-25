@@ -252,8 +252,9 @@ vec3 wBloodTint(vec3 c, float b, float k, vec3 lit) {
 // wave): uWShake x, z, PPV0 (mm/s at 10 m), the ground's loss α (1/m). The PPV there as the field
 // has it, fine rings running out from the source and the standing ripples of the shaken water
 uniform vec4 uWShake[4];
+vec2 wAirRipples(vec2 p);
 vec2 wShakeRipples(vec2 p) {
-  vec2 g = vec2(0.0);
+  vec2 g = wAirRipples(p); // (and the air blowing hard over it: a wash, a gust)
   for (int k = 0; k < 4; k++) {
     vec4 S = uWShake[k];
     if (S.z <= 0.0) continue;
@@ -330,6 +331,35 @@ float wNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(wHash(i), wHash(i + vec2(1, 0)), u.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), u.x), u.y);
+}
+// the air blowing hard over the water (sim/airOverWater.js, FEAT-364: a rotor's or a dragon's wash, a fan, a
+// strong gust): uWAir x, z, reach (m; 1e5: everywhere), strength (0..1); uWAirD the way it blows (x, z), its speed
+// (m/s), 1: out every way from its middle (a wash). Fine ripples running with the air, gathered into patches (cat's
+// paws) carried downwind by a slow noise; the slope they give the surface at p
+uniform vec4 uWAir[4];
+uniform vec4 uWAirD[4];
+vec2 wAirRipples(vec2 p) {
+  vec2 g = vec2(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec4 A = uWAir[k];
+    if (A.w <= 0.0) continue;
+    vec4 D = uWAirD[k];
+    vec2 dv = p - A.xy;
+    float d = length(dv);
+    float env = 1.0 - smoothstep(0.55 * A.z, A.z, d);
+    if (env <= 0.0) continue;
+    vec2 dir = D.w > 0.5 ? dv / max(d, 1e-3) : D.xy;
+    if (dot(dir, dir) < 1e-4) dir = vec2(1.0, 0.0);
+    // (the paws: a slow noise carried downwind; the ripples: short crests across the air's way, faster in more air)
+    vec2 q = p - dir * uWTime * (0.25 * D.z + 0.4);
+    float paw = smoothstep(0.3, 0.75, wNoise(q * 0.3) * 0.7 + wNoise(q * 0.9) * 0.3);
+    vec2 nn = vec2(-dir.y, dir.x);
+    float s = dot(q, dir) * (7.0 + 0.4 * D.z), t = dot(q, nn) * 3.1;
+    float ph = uWTime * (4.0 + 0.5 * D.z);
+    vec2 rip = dir * sin(s - ph + 1.6 * sin(t * 0.7)) + nn * 0.35 * sin(t * 1.9 + s * 0.3);
+    g += rip * A.w * env * mix(0.25, 1.0, paw) * 0.45;
+  }
+  return g;
 }
 // a breath's bubbles boiling up on the surface (sim/waterBody.js w.bubblePatches, PLAN3 EO; render/bubbles.js
 // sets them): uWBubble x, z, radius (m), strength (0..1); uWBubbleT its age (s), a seed, how hard it boils

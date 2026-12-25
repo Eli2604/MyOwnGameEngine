@@ -1331,6 +1331,18 @@ export function wingbeat(species, anim) {
   }
 }
 
+/**
+ * A bird's wings for its wash (sim/wingWash.js, FEAT-364): null if it is not a bird in the air; else
+ * { kg (its mass), span (m), hz (beats a second now: 0 gliding), flock (its flock's key) }, by its size.
+ */
+export function birdWing(a) {
+  if (!a?.air || a.dead) return null;
+  const S = SPECIES[a.species];
+  if (S?.kind !== 'bird') return null;
+  const k = a.size ?? 1;
+  return { kg: S.kg * k ** 3, span: (S.span ?? S.length * 2) * k, hz: wingbeat(a.species, a.anim).hz, flock: a.flockKey ?? `${a.owner ?? 'x'}:${a.species}` };
+}
+
 /** The flock of a bird: the birds of its object, of its species (w.flocks). */
 function flockOf(w, a) {
   const key = a.flockKey ?? (a.flockKey = `${a.owner ?? 'x'}:${a.species}`);
