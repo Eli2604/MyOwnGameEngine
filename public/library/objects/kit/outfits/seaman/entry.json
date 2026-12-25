@@ -268,7 +268,7 @@
    {
     "if": "hat=cocked",
     "gear": {
-     "head": "hat"
+     "head": "tricorne"
     }
    }
   ]

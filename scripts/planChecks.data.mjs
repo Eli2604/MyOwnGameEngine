@@ -1922,6 +1922,12 @@ export const CHECKS = {
     { wp: 'WP-KITFIX', title: 'Nothing through his legs; the shirt into the waistband', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
       steps: ['Look at his right hip and thigh: no black bar (the soldier\'s torch) beside or through his leg.', 'Look at the pirate\'s sash, then at &outfit=seaman and &outfit=period: where the shirt goes into the trousers or breeches a waistband lies over it, the shirt a little bloused above it, no hard jagged edge.', 'Add &yaw=180: the shirt stays inside the trousers at the back.'],
       answer: 'Is there nothing through his legs, and does the shirt go cleanly into a waistband, front and back?', state: 'waiting' },
+    { wp: 'WP-KITFIX2', title: 'The pirate\'s waistcoat matte wool, nothing through it or the sash', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest',
+      steps: ['Look at the waistcoat: matte wool with a few soft folds where it bends, not shiny corrugated ridges.', 'Look at its armholes, its front edges and its hem: no white shirt showing through the brown waistcoat, no trousers through its hem.', 'Look at the red sash: whole, no brown waistcoat showing through holes in it.', 'Add &yaw=180: the back the same, and no white patch below the sash.', 'Also &outfit=period (the villager\'s dark wool waistcoat) and &outfit=gentleman (the waistcoat inside his blue coat, the coat whole over it).'],
+      answer: 'Is the waistcoat matte wool, with no shirt or trousers through it and the sash whole, front and back?', state: 'waiting' },
+    { wp: 'WP-KITFIX2', title: 'A tricorne, and no knob at his hip', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest',
+      steps: ['Look at his hat: black felt, its brim turned up on three sides, one point over his brow and two behind (not a flat disc like a sombrero).', 'Add &yaw=180: no dark round knob at his back right hip.', 'Also &outfit=gentleman and &outfit=seaman&hat=cocked: the same tricorne; &outfit=period keeps a round felt hat.'],
+      answer: 'Is the hat a tricorne, and is the knob at his hip gone?', state: 'waiting' },
   ],
   'FEAT-354': [
     { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',

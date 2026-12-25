@@ -112,7 +112,7 @@
    {
     "if": "hat=tricorne",
     "gear": {
-     "head": "hat"
+     "head": "tricorne"
     }
    },
    {

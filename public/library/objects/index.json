@@ -5546,6 +5546,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/headgear/tricorne",
+   "name": "Cocked hat (tricorne)",
+   "rev": 4,
+   "savedAt": "2026-12-25T13:03:44.081Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/village/parts/fence-post-1",
    "name": "Fence post 1 (the village’s)",
    "rev": 2,

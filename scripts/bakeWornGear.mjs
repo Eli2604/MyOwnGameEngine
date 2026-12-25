@@ -189,7 +189,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -385,6 +385,15 @@ if (REST_KEYS.some(want)) {
       notes: 'A ring at the lip’s left corner (his looks’ piercings: lip), on the head (Lip ring @head (small)); in his looks’ metal.',
       pieces: () => [['Lip ring @head (small)', [at(new THREE.TorusGeometry(0.005, 0.001, 5, 16), gold, headToFig(0.017, -0.062, 0.092), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
     },
+    tricorne: {
+      id: 'kit/headgear/tricorne', name: 'Cocked hat (tricorne)', kg: 0.35, tags: ['garment', 'helmet', 'cloth', 'hat', 'worn:head'], levels: true,
+      notes: 'A cocked hat of black felt, the tricorne of the 1700s (the pirate’s, the gentleman’s; FEAT-361): its round Crown, and its Brim turned up on three sides into walls, so that seen from above it is a triangle with one point over his brow and two behind his ears; a Band round the crown’s foot. Worn at the head point as the felt hat is (its brim’s foot at the origin, +z his front). Before it the pirate and the gentleman wore the brimmed felt hat, a flat disc like a sombrero (the lead’s shots, 2026-12-25).',
+      pieces: () => {
+        const felt = mat('fabric', { color: '#161412', rough: 0.95 });
+        const G = tricorneGeometry(THREE);
+        return [['Crown', [at(G.crown, felt, [0, 0, 0])]], ['Brim', [at(G.brim, felt, [0, 0, 0])]], ['Band', [at(G.band, mat('fabric', { color: '#0c0b0a', rough: 0.7 }), [0, 0, 0])]]];
+      },
+    },
   };
   for (const [k, D] of Object.entries(REST_GEAR)) {
     if (!want(k)) continue;
@@ -554,3 +563,70 @@ if (REST_KEYS.some(want)) {
 await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1) + '\n');
 await rename(base('index.json') + '.tmp', base('index.json'));
 console.log('bakeWornGear: index written');
+
+/**
+ * The cocked hat's shape (FEAT-361; three.js geometries in the hat's frame: y up, +z his front, the brim's foot at y 0):
+ * its crown (a lathe, a little longer front to back than across), its brim a band round the crown's foot turned up
+ * along its width (a quarter bend after its first 1.5 cm), its length and turn by the way round: on three sides (his
+ * back and his two front quarters) a long brim turned up near upright into a wall, at the three corners between them
+ * (one over his brow, two behind his ears) a longer one turned up less, a point; felt 4 mm thick (its two faces and
+ * its edge); a band round the crown's foot.
+ */
+function tricorneGeometry(THREE) {
+  const SX = 0.96, SZ = 1.08, R0 = 0.104, T = 0.004;
+  const prof = [[R0, 0], [0.106, 0.035], [0.104, 0.07], [0.096, 0.098], [0.078, 0.114], [0.045, 0.123], [0, 0.126]];
+  const crown = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  crown.scale(SX, 1, SZ);
+  const band = new THREE.CylinderGeometry(R0 + 0.003, R0 + 0.003, 0.022, 36, 1, true);
+  band.translate(0, 0.014, 0);
+  band.scale(SX, 1, SZ);
+  // the brim: NA ways round (from his front, +z), NS steps along its width; top face, under face, the edge between
+  const NA = 72, NS = 8, deg = Math.PI / 180;
+  const top = [], bot = [];
+  for (let a = 0; a < NA; a++) {
+    const al = (a / NA) * Math.PI * 2;
+    // (how near a corner: 1 at one (his front, and 120 degrees either way), 0 mid-side)
+    const be = ((((al / deg) % 120) + 120) % 120) - 60;
+    const c = (Math.abs(be) / 60) ** 2;
+    const L = 0.095 + 0.04 * c, A = (82 - 52 * c) * deg, flat = 0.015;
+    const dx = Math.sin(al) * SX, dz = Math.cos(al) * SZ;
+    let r = R0, y = 0.006;
+    for (let s = 0; s <= NS; s++) {
+      const u = (s / NS) * L;
+      // (its turn along the width: flat at the crown, bent up over the next 3 cm, then straight)
+      const k = Math.min(1, Math.max(0, (u - flat) / 0.03));
+      const ang = A * k * k * (3 - 2 * k);
+      if (s > 0) {
+        const du = L / NS;
+        r += Math.cos(ang) * du;
+        y += Math.sin(ang) * du;
+      }
+      // (the felt's two faces: along its normal in the profile's plane, half its thickness each way)
+      const nr = -Math.sin(ang), ny = Math.cos(ang);
+      top.push([dx * (r + nr * T / 2), y + ny * T / 2, dz * (r + nr * T / 2)]);
+      bot.push([dx * (r - nr * T / 2), y - ny * T / 2, dz * (r - nr * T / 2)]);
+    }
+  }
+  const pos = [], idx = [];
+  const id = (a, s) => ((a + NA) % NA) * (NS + 1) + s;
+  for (const p of top) pos.push(...p);
+  for (const p of bot) pos.push(...p);
+  const B = NA * (NS + 1);
+  for (let a = 0; a < NA; a++)
+    for (let s = 0; s < NS; s++) {
+      const i0 = id(a, s), i1 = id(a + 1, s), i2 = id(a, s + 1), i3 = id(a + 1, s + 1);
+      // (the top facing up and out, the under face the other way)
+      idx.push(i0, i2, i1, i1, i2, i3);
+      idx.push(B + i0, B + i1, B + i2, B + i1, B + i3, B + i2);
+    }
+  // its edge: the outer rim's top joined to its under side
+  for (let a = 0; a < NA; a++) {
+    const t0 = id(a, NS), t1 = id(a + 1, NS);
+    idx.push(t0, B + t0, t1, t1, B + t0, B + t1);
+  }
+  const brim = new THREE.BufferGeometry();
+  brim.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  brim.setIndex(idx);
+  brim.computeVertexNormals();
+  return { crown, brim, band };
+}

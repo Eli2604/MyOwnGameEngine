@@ -541,7 +541,7 @@ export function applyGear(m, kit) {
   if (headStop) m.headStop = headStop;
   else delete m.headStop;
   if (G?.head && (HEADGEAR[G.head].stop || headStop)) m.helmet = true;
-  else if (G?.head === 'none' || G?.head === 'cap' || G?.head === 'hat' || G?.head === 'hood') m.helmet = false;
+  else if (G?.head === 'none' || G?.head === 'cap' || G?.head === 'hat' || G?.head === 'tricorne' || G?.head === 'hood') m.helmet = false;
   m.facegear = G?.face ?? null;
   if (G?.face === 'gasMask') m.maskOn ??= true;
   // (glasses: a splash in his eyes stopped by the lenses)

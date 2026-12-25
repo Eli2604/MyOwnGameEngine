@@ -15,9 +15,11 @@ import { dressFor, outfitDress, outfitEntry } from '../src/people/kit/outfits.js
 /**
  * Signed distance of each listed point over the nearest triangle of mesh (pos, idx) within near: its face's interior
  * only (not an open edge). least: the least over every face within near instead (a point under any of them is covered:
- * where a garment's two panels cross at a seam, one of them over it).
+ * where a garment's two panels cross at a seam, one of them over it). tie (m): of the faces as near as the nearest within
+ * tie, the one it lies furthest over (where the trousers' two front panels cross at the fly, the one under turned in:
+ * the sash 1 cm in front of both was read 12 mm in it by which was 1-3 mm nearer, WP-KITFIX2).
  */
-function over(points, mesh, near = 0.02, least = false) {
+function over(points, mesh, near = 0.02, least = false, tie = 0) {
   const P = mesh.pos, I = mesh.idx, H = 0.05, cell = new Map(), K = (x, y, z) => `${Math.floor(x / H)},${Math.floor(y / H)},${Math.floor(z / H)}`;
   for (let t = 0; t < I.length; t += 3) {
     const k = K(...[0, 1, 2].map((q) => (P[I[t] * 3 + q] + P[I[t + 1] * 3 + q] + P[I[t + 2] * 3 + q]) / 3));
@@ -28,22 +30,29 @@ function over(points, mesh, near = 0.02, least = false) {
   for (let i = 0; i < points.length / 3; i++) {
     p.fromArray(points, i * 3);
     let best = near * near, d = null;
+    const C = tie > 0 ? [] : null;
     const [cx, cy, cz] = [Math.floor(p.x / H), Math.floor(p.y / H), Math.floor(p.z / H)];
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
       for (const t of cell.get(`${cx + x},${cy + y},${cz + z}`) ?? []) {
         T.set(a.fromArray(P, I[t] * 3), b.fromArray(P, I[t + 1] * 3), c.fromArray(P, I[t + 2] * 3));
         T.closestPointToPoint(p, q);
         const d2 = q.distanceToSquared(p);
-        if (d2 >= (least ? near * near : best)) continue;
+        if (d2 >= (least || C ? near * near : best)) continue;
         T.getBarycoord(q, bc);
         const e = Math.min(bc.x, bc.y, bc.z) < 0.02 ? null : T.getNormal(n).dot(q.sub(p).negate());
         if (least) {
           if (e != null && (d == null || e < d)) d = e;
           continue;
         }
-        best = d2;
-        d = e;
+        if (C) C.push([Math.sqrt(d2), e]);
+        else (best = d2), (d = e);
       }
+    if (C?.length) {
+      const lo = Math.min(...C.map((x) => x[0]));
+      const ties = C.filter((x) => x[0] <= lo + tie);
+      const nearest = C.find((x) => x[0] === lo)[1];
+      d = nearest == null ? null : Math.max(...ties.map((x) => x[1] ?? -Infinity));
+    }
     if (d != null) out.push(d);
   }
   return out;
@@ -60,7 +69,7 @@ test('an outfit asked for by its id alone is worn fully, as its file\'s look has
   assert.ok(P.some((g) => g.t === 'sash' && g.n === 'Sash'), 'his sash, a sash');
   assert.ok(!P.some((g) => g.t === 'scarf'), 'no neck scarf');
   assert.ok(P.some((g) => g.t === 'waistcoat') && P.some((g) => g.n === 'Sea boots'), 'the waistcoat and sea boots');
-  assert.equal(D.pirate.gear?.head, 'hat', 'the cocked hat');
+  assert.equal(D.pirate.gear?.head, 'tricorne', 'the cocked hat (WP-KITFIX2: the tricorne, not the felt hat)');
   // (by his id alone before: the shirt, the trousers and the red scarf: the seaman's look)
   assert.deepEqual(outfitDress({ id: 'pirate' }).cloth.g.map((g) => g.t).sort(), ['sash', 'shirt', 'trousers'], 'as asked (no look): only what is not conditional');
   // a crew's pirate (crew.js pirateLook) keeps his own: a null field leaves the look's off
@@ -89,7 +98,7 @@ test('the neckerchief knotted at the throat with short ends, over the collar; th
       assert.ok(gap >= 0.003, `${t}: its gap ${gap}`);
       // nowhere in or on the faces under it (the scarf's wrap had lain in the collar: they crossed and flickered)
       const d = [];
-      for (let j = 0; j < i; j++) if (D[j] && !gs[j].shell) d.push(...over(S.pos, D[j]));
+      for (let j = 0; j < i; j++) if (D[j] && !gs[j].shell) d.push(...over(S.pos, D[j], 0.02, false, 0.004));
       const close = d.filter((x) => x < 0.0015).length;
       assert.ok(d.length > 40 && close <= Math.max(1, d.length * 0.005) && Math.min(...d) > -0.008, `${id} ${t}: ${close} of ${d.length} within 1.5 mm of the cloth under it, the least ${(Math.min(...d) * 1000).toFixed(1)} mm`);
       if (t === 'scarf') {
