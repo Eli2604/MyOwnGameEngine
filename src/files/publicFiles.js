@@ -5,6 +5,8 @@
  *
  *   readPublicJson('examples/rigs/index.json')   → its JSON (throws with the reason)
  *   readPublicBytes(path)                        → its bytes (Uint8Array; throws with the reason)
+ *   readNodeText(url)                            node only: a file's text from the disk (files/figureSculpt.js: the
+ *                                                operator/ sources it hashes); a page fetches instead
  *   servedBase(href)                             where the page is served from, for a module worker's address
  *
  * Pure: no three.js, no DOM.
@@ -39,4 +41,10 @@ export async function readPublicBytes(path) {
   const r = await fetch(new URL(path, pageBase()));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());
+}
+
+/** Node only (behind isNode): a file's text from the disk by its file: URL (throws with the reason). */
+export function readNodeText(url) {
+  if (!isNode) throw new Error('readNodeText: node only');
+  return process.getBuiltinModule('node:fs').readFileSync(url, 'utf8');
 }
