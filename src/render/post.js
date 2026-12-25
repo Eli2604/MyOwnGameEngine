@@ -12,6 +12,8 @@ import { MediaPass } from './media.js';
 import { TemporalAA, SceneMark, MotionPass, TAAPass } from './taa.js';
 import { clearVelocity, velocityWrites, materialWrites } from './velocity.js';
 import { SSRPass, ssrConfig } from './ssr.js';
+import { FroxelFogPass, vfogConfig } from './froxelFog.js';
+import { installSpecOcc, soFrame, soConfig } from './specularOcclusion.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -20,13 +22,18 @@ import { SSRPass, ssrConfig } from './ssr.js';
  *   overlay   the flames, sparks and spray (the view's overlay scene) over it: before the bloom,
  *             so fire glows. Right after the scene they test the scene's own depth buffer; after
  *             the ambient occlusion (its pass swaps the targets) they test GTAO's depth texture
- *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less. From the
+ *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less (on high and ultra its blend
+ *             specular-aware: Lagarde's specular occlusion on the pixel's specular share, render/specularOcclusion.js). From the
  *             scene's own depth (the target's depth texture; the normals from it): the scene is
  *             not drawn a second time for its normals, which doubled the frame's draw calls
  *   ssr       (WP-SSR, AAA-14; render/ssr.js) screen-space reflections, on high and ultra with the TAA: a ray from each
  *             half-resolution pixel marched against the scene's depth, jittered by the surface's roughness (the third
  *             output below), the colour it meets mixed in by the Fresnel; where it misses, the sky's or the probe's
  *             reflection the surface was drawn with. Never draws the scene: reads its colour, depth and material output
+ *   vfog      (WP-FOG, AAA-24; render/froxelFog.js) the volumetric fog: a froxel volume of the weather's local medium (fog,
+ *             mist, rain, dust, the fire's smoke) to the tier's far, lit by the sun through its shadow map and by the
+ *             nearest lamps, integrated front to back and laid over the frame (three small draws, none of the scene); the
+ *             material fog and the aerial perspective (the far look) unchanged. Medium and up, Graphics › Volumetric fog
  *   fog       the weather zones' fog banks as a volume (render/weatherZones.js GroundFogPass):
  *             from the scene's depth; on only while a zone has fog
  *   guard     the firefly guard (FIREFLY): a value that is not a number black, +Inf and anything
@@ -106,6 +113,10 @@ export class PostFX {
     const ao = new GTAOPass(scene, camera, size.x, size.y);
     ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, distanceFallOff: 1, scale: 1.25, samples: 12 });
     ao.blendIntensity = 0.85;
+    // (AAA-24: its blend specular-aware, Lagarde's specular occlusion on the specular share: render/specularOcclusion.js)
+    installSpecOcc(ao);
+    this.soOn = false;
+    this.soStrength = 0;
     // its depth: the scene's own, as drawn into the composer's target (two targets, swapped by
     // the passes: the one the scene was drawn into this frame, taken as it comes)
     for (const t of [composer.renderTarget1, composer.renderTarget2]) t.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
@@ -118,6 +129,8 @@ export class PostFX {
         ao.gtaoMaterial.uniforms.tDepth.value = d;
         ao.pdMaterial.uniforms.tDepth.value = d;
       }
+      // (the material output only while it is drawn: the AO alone otherwise)
+      soFrame(ao, { depth: d, mat: this.soOn && this.matOn ? readBuffer.textures?.[2] : null, camera: this.camera, width: readBuffer.width, height: readBuffer.height, strength: this.soStrength });
       aoRender(renderer, writeBuffer, readBuffer, dt, mask);
     };
     this.ao = ao;
@@ -131,10 +144,15 @@ export class PostFX {
     // on high and ultra with the TAA; it reads the scene's colour, depth and material output, never draws the scene)
     this.ssr = new SSRPass(this);
     composer.addPass(this.ssr);
+    // WP-FOG (AAA-24): the volumetric fog, over the frame and its reflections, before the media's fog banks (render/froxelFog.js)
+    this.vfog = new FroxelFogPass(this);
+    this.vfogUserOff = false;
+    composer.addPass(this.vfog);
     // the participating media in one march: the fog banks, the dust, the air grid's smoke (render/media.js)
     this.groundFog = new MediaPass();
     // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
-    this.groundFog.depthOf = () => (this.ao.enabled ? this.ao.depthTexture : null);
+    // (and without it the scene's own target's: the volumetric fog may have copied the frame into the other one)
+    this.groundFog.depthOf = () => (this.ao.enabled ? this.ao.depthTexture : this.sceneTarget?.depthTexture ?? null);
     composer.addPass(this.groundFog);
     // the firefly guard: no value past what the frame can hold reaches the bloom, the tone mapping or the lens
     this.firefly = new ShaderPass(FIREFLY);
@@ -193,7 +211,19 @@ export class PostFX {
       this.ssrOn = S.on;
       this.ssr.enabled = S.on;
       if (S.on) this.ssr.configure(S);
-      materialWrites(S.on);
+    }
+    // AAA-24: the specular occlusion where the tier has it and the AO is on (its material output drawn with the TAA)
+    const so = soConfig(p.specOcc, { ao: !!p.ao });
+    this.soOn = so.on;
+    this.soStrength = so.strength;
+    this.matOn = taa && (!!this.ssrOn || so.on);
+    if (this.ssr) materialWrites(this.matOn);
+    // AAA-24: the volumetric fog where the tier has it and the settings do not turn it off
+    if (this.vfog) {
+      const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff });
+      this.vfogOn = V.on;
+      this.vfog.enabled = V.on;
+      if (V.on) this.vfog.configure(V);
     }
     this.smaa.enabled = !taa && p.aa === 'smaa';
     this.fxaa.enabled = !taa && p.aa === 'fxaa';
@@ -208,6 +238,13 @@ export class PostFX {
     this.firefly.uniforms.uTexel.value.set(1 / W, 1 / H);
     this.fxaa.material.uniforms.resolution.value.set(1 / W, 1 / H);
     this.grade.material.uniforms.uAspect.value = W / Math.max(1, H);
+    this.vfog?.setSize(W, H);
+  }
+
+  /** Graphics › Volumetric fog (ui/settings.js graphics.volumetricFog): off turns the volume off on every tier. */
+  setVolumetricFog(on) {
+    this.vfogUserOff = !on;
+    if (this.lastConfig) this.configure(this.lastConfig);
   }
 
   render() {

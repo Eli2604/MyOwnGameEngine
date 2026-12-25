@@ -64,7 +64,8 @@ import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFOR
 import { cloudCover, stormCoreNear } from '../sim/clouds.js';
 import { nightLook, exposureAt } from './nightLight.js';
 import { flashEnvelope, flashLight, flashExposure } from './lightningFlash.js';
-import { FogBankRenderer, fogAt } from './weatherZones.js';
+import { FogBankRenderer, fogAt, TREE_MAT } from './weatherZones.js';
+import { gatherLamps, VFOG_RULES } from './froxelFog.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
 import { SceneLightRenderer } from './sceneLights.js';
@@ -92,6 +93,7 @@ import { BloodRenderer } from './blood.js';
 import { BrassRenderer } from './brass.js';
 import { CloseCombatRenderer } from './closeCombat.js';
 import { Ocean, shipFoamOf, SEA_WAVES } from './ocean.js';
+import { Caustics } from './caustics.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
@@ -502,6 +504,7 @@ export class View {
     this.puddles = new PuddleRenderer(this.root);
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
+    this.caustics = new Caustics(); // the light's net under the water and its flicker over it, on every lit material (render/caustics.js, FEAT-370)
     this.waterFx = new WaterFxRenderer(); // the waves of bodies moving through the water, the blood in it (render/waterFx.js)
     this.bubbles = new BubbleRenderer(this.root); // the air under water rising (sim/waterBody.js w.bubbles), a breath's patches on the surface
     this.bubbles.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
@@ -918,6 +921,7 @@ export class View {
       // the WebGPU path's chain: three's node post-processing (render/nodePost.js)
       this.post = new this.nodes.NodePost(this.renderer, this.scene, this.camera);
       this.post.configure({ ...this.preset, ao: false, taaOff: this.taaOff });
+      this.post.setVolumetricFog?.(this.vfogSetting !== false);
       const c = this.renderer.domElement;
       this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
       return;
@@ -938,6 +942,8 @@ export class View {
       this.syncTaa();
     };
     this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn, taaOff: this.taaOff });
+    // (Graphics › Volumetric fog: render/froxelFog.js, AAA-24)
+    this.post.setVolumetricFog(this.vfogSetting !== false);
     this.fitCanvas();
     // (the passes' programs compiling in the background from now: render/post.js precompile)
     if (this.asyncCompile?.stats.on) this.post.precompile();
@@ -1001,6 +1007,69 @@ export class View {
     e.fire.color.copy(this.fireLight.color).multiplyScalar(Math.max(0, this.fireLight.intensity));
     M.setLight({ camera: this.camera, root: this.root, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, rig: this.lightRig, fire: e.fire, time: this.time ?? 0 });
     // (the volume's own pass ran in the frame before: the steps where the banks were alone, their uSteps, kept by the tier)
+  }
+
+  /** Graphics › Volumetric fog (ui/settings.js graphics.volumetricFog; AAA-24): off turns the volume off on every tier. */
+  setVolumetricFog(on) {
+    this.vfogSetting = on !== false;
+    this.post?.setVolumetricFog?.(this.vfogSetting);
+  }
+
+  /**
+   * The ground's height (world m) under the eye, for the fog's height (render/froxelFog.js): the column's top under the
+   * trees' crowns (as the fog banks', render/weatherZones.js), looked up again when the eye moved a metre; no world: 1.7 m
+   * under the eye.
+   */
+  fogGroundY(eye) {
+    const C = (this._fogG ??= { at: new THREE.Vector3(1e9, 0, 0), y: 0, l: new THREE.Vector3(), w: null });
+    if (C.w === this.world && C.at.distanceToSquared(eye) < 1) return C.y;
+    C.at.copy(eye);
+    C.w = this.world;
+    const w = this.world;
+    C.y = eye.y - 1.7;
+    if (!w?.colTop || !w.mat) return C.y;
+    const L = this.root.worldToLocal(C.l.copy(eye));
+    const ix = Math.floor(L.x / w.h), iz = Math.floor(L.z / w.h);
+    if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return C.y;
+    let y = Math.min(w.colTop[ix + w.nx * iz], Math.floor(L.y / w.h));
+    while (y > 0) {
+      const m = w.mat[ix + w.nx * (y + w.ny * iz)];
+      if (m && !TREE_MAT[m]) break;
+      y--;
+    }
+    C.l.set(L.x, (y + 1) * w.h, L.z);
+    C.y = this.root.localToWorld(C.l).y;
+    return C.y;
+  }
+
+  /**
+   * The volumetric fog's frame (AAA-24; render/froxelFog.js on WebGL, render/tslFog.js on WebGPU): the weather's medium
+   * (outdoors: none of the weather's in a dark place, the haze and the fire's smoke only), the ground's height under the eye,
+   * the wind, the sun (its shadow map), the sky, the material fog (the carve), the nearest lamps and the fire.
+   */
+  updateVolumetricFog() {
+    const P = this.post;
+    if (!P?.vfogOn) return;
+    this.camera.updateMatrixWorld();
+    const e = (this._vfEnv ??= { eye: new THREE.Vector3(), sunDir: new THREE.Vector3(), sunCol: new THREE.Color(), skyCol: new THREE.Color(), wind: [0, 0, 0], fire: { pos: new THREE.Vector3(), color: new THREE.Color(), strength: 0 }, lights: [], scratch: {} });
+    e.eye.setFromMatrixPosition(this.camera.matrixWorld);
+    const W = this.dark ? {} : (this.weatherNow ?? this.world?.weather ?? {});
+    weatherWind(W, e.wind);
+    e.sunDir.copy(this.sun.position).sub(this.sun.target.position).normalize();
+    e.sunCol.copy(this.sun.color).multiplyScalar(Math.max(0, this.sun.intensity) * (e.sunDir.y > 0 ? 1 : Math.max(0, 1 + e.sunDir.y * 8)));
+    e.skyCol.copy(this.hemi.color).multiplyScalar(0.55 * this.hemi.intensity);
+    const F = this.fireLight;
+    this.root.localToWorld(e.fire.pos.copy(F.position));
+    e.fire.color.copy(F.color).multiplyScalar(Math.max(0, F.intensity));
+    e.fire.strength = Math.max(0, F.intensity) / VFOG_RULES.smoke.ref;
+    e.lights.length = 0;
+    for (const S of [this.lightRig?.point, this.lightRig?.spot]) for (const s of S ?? []) e.lights.push(s);
+    const lamps = gatherLamps(e.lights, e.fire, e.eye, P.vfog?.cfg?.lights ?? P.options?.vfog?.lights ?? 0, e.scratch);
+    // (the sun's share of the light: how much of the material fog's light the sun's shadow takes away)
+    const sl = e.sunCol.r * 0.2126 + e.sunCol.g * 0.7152 + e.sunCol.b * 0.0722, kl = e.skyCol.r * 0.2126 + e.skyCol.g * 0.7152 + e.skyCol.b * 0.0722;
+    const o = { weather: W, groundY: this.fogGroundY(e.eye), wind: e.wind, time: this.time ?? 0, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, fog: this.scene.fog, sunShare: sl / Math.max(1e-4, sl + kl), lamps, fire: e.fire };
+    if (P.vfog?.setScene) P.vfog.setScene(o);
+    else P.setFog?.(o);
   }
 
   /** The flames' and the spray's depth test: a depth texture to test against, or the hardware's. */
@@ -1670,6 +1739,21 @@ export class View {
       this.cenoteR.update(this.time, { sunDir: [d.x / l, d.y / l, d.z / l], noShadows: !this.preset?.shadows });
     }
     this.inland.update(dt, this.waterWeather);
+    // the caustics' window round the eye, their clock, the water's murk and the sea's swells (render/caustics.js, FEAT-370)
+    {
+      const c = this.cameraLocal(), o = this.root.getWorldPosition((this._caO ??= new THREE.Vector3()));
+      this.caustics.update({
+        world: this.world,
+        columns: this.inland.columns,
+        version: this.inland.version,
+        eye: [c[0], c[2]],
+        origin: [o.x, o.y, o.z],
+        time: this.time,
+        water: { clarity: U.uWClarity.value, turbidity: U.uWTurbid.value, grease: U.uWGrease.value, turbulence: U.uWTurb.value },
+        wind: U.uWWind.value,
+        sea: { on: !!this.sea && SEA_WAVES.uSeaOn.value > 0, waves: SEA_WAVES.uWaves.value, time: SEA_WAVES.uTime.value, origin: SEA_WAVES.uSeaOrigin.value },
+      });
+    }
     // the waves of bodies moving through the water round where the eye looks, the blood in it (render/waterFx.js)
     {
       const c = this.cameraLocal();
@@ -2032,6 +2116,7 @@ export class View {
     this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
+    this.caustics?.setTier(P.caustics); // (the caustics under and over the water: TIER_SECTIONS.caustics, FEAT-370)
     this.snow?.setTier(P.snowLook); // (the lying snow's close layer: its detail, near and far, TIER_SECTIONS.snowLook, FEAT-362)
     this.probeGI?.setTier(P.probeGI); // (the irradiance probes: their spacing, rays, budget, lookup: TIER_SECTIONS.probeGI)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
@@ -2602,6 +2687,11 @@ export class View {
       this.groundFogOn = this.fogBanks.updatePass(this.post?.groundFog, viaPost, this.camera, this.root, this.time ?? 0, this.scene.fog?.color, this.preset.fogSteps ?? 12);
     } else if (this.post?.groundFog) this.post.groundFog.enabled = this.groundFogOn = false;
     if (this.preset.post && !this.webgpu) this.updateMedia(volumetric && this.smoke.enabled);
+    // the volumetric fog's medium and light (AAA-24: render/froxelFog.js, render/tslFog.js)
+    if (this.preset.post && !useVolume) {
+      this.ensureComposer();
+      this.updateVolumetricFog();
+    }
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;

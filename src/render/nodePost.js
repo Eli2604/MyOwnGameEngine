@@ -1,12 +1,16 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor } from 'three/tsl';
+import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { ao as gtao } from 'three/addons/tsl/display/GTAONode.js';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SSR_RULES from '../files/rules/ssr.json' with { type: 'json' };
 import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
+import { vfogConfig } from './froxelFog.js';
+import { soConfig } from './specularOcclusion.js';
+import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
 
 /**
  * The frame's post-processing on the WebGPU path (FEAT-332, AAA roadmap A15 stage 1): render/post.js's chain on three's
@@ -14,6 +18,13 @@ import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
  *
  *   scene     pass(scene, camera): drawn into a half-float target (linear HDR); with TAA, the velocity as its second
  *             output (three's velocity node: the skinning's previous bones and each object's previous matrix)
+ *   so        (AAA-24, WP-FOG) specular occlusion where the tier has it (volumetricFog.json specOcc; high, ultra) and the
+ *             TAA is on: three's GTAONode over the scene's depth and view normal, the frame × Lagarde's so on its specular
+ *             share (the metalness, a dielectric's Fresnel: render/tslFog.js soNode), the SSR's reflection with it; the
+ *             AO's diffuse darkening still postLeft's
+ *   vfog      (AAA-24, WP-FOG) the volumetric fog, a march a pixel (render/tslFog.js fogMarchNode: WebGL's medium, phase
+ *             and lamps, no shadow map yet), before the TAA (its jitter resolved by it); medium and up, Graphics ›
+ *             Volumetric fog
  *   taa       three's TRAANode (FEAT-339): the jitter on the camera (its view offset), the history by the velocity and the
  *             depth, the neighbourhood's clip; where the tier has TAA (render/quality.js taa.on; not upscaled on this path:
  *             gpuPath.json postLeft)
@@ -64,6 +75,10 @@ export class NodePost {
     this.groundFog = null;
     this.senses = null;
     this.key = '';
+    this.fogU = fogUniforms();
+    this.vfogUserOff = false;
+    this.vfogOn = false;
+    this.soStrength = uniform(0);
     this.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2 });
   }
 
@@ -72,7 +87,13 @@ export class NodePost {
     const taa = !!p.taa?.on && !p.taaOff;
     // (WP-SSR: three's SSRNode where the tier has it and the TAA is on, as on the WebGL path: render/ssr.js ssrConfig)
     const ssrOn = !!p.ssr?.on && taa && !p.ssrOff;
-    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null };
+    // (AAA-24: the volumetric fog by the tier and the settings; the specular occlusion where the tier has it, with the TAA)
+    this.lastConfig = p;
+    const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff });
+    this.vfogOn = V.on;
+    const so = soConfig(p.specOcc, { ao: taa });
+    this.soStrength.value = so.strength;
+    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -87,7 +108,7 @@ export class NodePost {
     // (WP-SSR: the view normal and the metalness/roughness as two more outputs, 8 bits a channel, where the SSR is on)
     const outs = { output };
     if (o.taa) outs.velocity = velocity;
-    if (o.ssr) {
+    if (o.ssr || o.so) {
       outs.normal = directionToColor(normalView);
       outs.metalrough = vec2(metalness, roughness);
     }
@@ -95,8 +116,9 @@ export class NodePost {
     const S = this.scenePass;
     let base = S.getTextureNode('output');
     this.ssrNode = null;
+    this.aoNode = null;
+    if (o.ssr || o.so) for (const k of ['normal', 'metalrough']) S.getTexture(k).type = UnsignedByteType;
     if (o.ssr) {
-      for (const k of ['normal', 'metalrough']) S.getTexture(k).type = UnsignedByteType;
       const nTex = S.getTextureNode('normal');
       const mr = S.getTextureNode('metalrough');
       const N = sample((u) => colorToDirection(nTex.sample(u)));
@@ -108,6 +130,26 @@ export class NodePost {
       node.thickness.value = W.thickness;
       this.ssrNode = node;
       base = blendColor(base, node);
+    }
+    // AAA-24: the specular occlusion (three's GTAO; its diffuse darkening left), the SSR's reflection under it too
+    if (o.so) {
+      const nTex = S.getTextureNode('normal');
+      const mr = S.getTextureNode('metalrough');
+      const depth = S.getTextureNode('depth');
+      const aoNode = gtao(depth, sample((u) => colorToDirection(nTex.sample(u))), this.camera);
+      aoNode.resolutionScale = 0.5;
+      this.aoNode = aoNode;
+      const N = colorToDirection(nTex.sample(screenUV));
+      const V = normalize(getViewPosition(screenUV, depth.sample(screenUV).r, cameraProjectionMatrixInverse).negate());
+      const f = soNode(dot(N, V), aoNode.getTextureNode().sample(screenUV).r, mr.sample(screenUV).g, mr.sample(screenUV).r, this.soStrength);
+      base = vec4(base.rgb.mul(f), base.a);
+    }
+    // AAA-24: the volumetric fog over the frame and its reflections, before the TAA (render/tslFog.js)
+    this.fogNode = null;
+    if (o.vfog) {
+      this.fogU.far.value = o.vfog.far;
+      this.fogNode = fogMarchNode(base, S.getTextureNode('depth'), this.fogU, { steps: o.vfog.steps, lights: o.vfog.lights });
+      base = this.fogNode;
     }
     let c = o.taa ? traa(base, S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : base.rgb;
     if (o.firefly) {
@@ -129,6 +171,18 @@ export class NodePost {
     if (o.grade) out = vec4(this.gradeNode(out.rgb), 1);
     if (o.aa === 'fxaa') out = fxaa(out);
     return out;
+  }
+
+  /** The frame's medium and light for the fog (render/view.js updateVolumetricFog: froxelFog.js setScene's inputs). */
+  setFog(o) {
+    if (!this.vfogOn) return;
+    setFogUniforms(this.fogU, { ...o, lights: this.options?.vfog?.lights ?? 0 });
+  }
+
+  /** Graphics › Volumetric fog: off turns it off on every tier. */
+  setVolumetricFog(on) {
+    this.vfogUserOff = !on;
+    if (this.lastConfig) this.configure(this.lastConfig);
   }
 
   /** The renderer's tone curve changed (render/view.js applyTone, FEAT-371): the chain built again with it. */

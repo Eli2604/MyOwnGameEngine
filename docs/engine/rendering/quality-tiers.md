@@ -67,6 +67,12 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   screen-space reflections, on high and ultra only and only with the TAA on (`res` 0.5 a side, `steps` 32 / 48, `refine`
   4 / 5, `maxDist` 40 / 60 m, `maxRough` 0.6 / 0.7); off below (the probe and the sky). A change of tier compiles
   nothing: [reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14).
+- **`preset.vfog`** (render/froxelFog.js, its pass in render/post.js; render/tslFog.js on WebGPU;
+  src/files/rules/volumetricFog.json `tiers`; AAA-24, WP-FOG): the volumetric fog's froxel grid (`rows` down, `slices`,
+  `far` m, `lights`, `history`; `steps` of the WebGPU march): off at low and lowest, medium 45 rows × 32 slices to 64 m,
+  high 72 × 48 to 96 m, ultra 90 × 64 to 128 m; Graphics › Volumetric fog turns it off. **`preset.specOcc`** (0..1,
+  render/specularOcclusion.js): the specular occlusion's strength, on where the AO is (high, ultra):
+  [lighting-and-frame.md](lighting-and-frame.md#volumetric-fog).
 - **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
   FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their
   `splits` m and `tile` texels, `farEvery` (the sun's own map, the far cascade, every 2nd / 3rd frame then), `pcss` on
@@ -81,6 +87,9 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
 - **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
   voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
   up): [trim and windows](../world/models.md#trim-and-windows).
+- **`preset.caustics`** (render/caustics.js `Caustics.setTier`, src/files/rules/caustics.json `tiers`; FEAT-370,
+  [caustics.md](caustics.md)): `on` the net of light under the water (from medium), `above` the sun mirrored off the
+  water onto hulls and quays (from high), `k` × both. Off on low and lowest, where the water's own net is drawn as before.
 - **`preset.snowLook`** (render/snow.js `setTier`, src/files/rules/snow.json `tiers`; FEAT-362): the lying snow's close
   layer, `detail` 0 (lowest: the old relief) to 3 (ultra), full within `near` m, faded by `far` m to the macro:
   [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).

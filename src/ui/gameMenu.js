@@ -377,6 +377,8 @@ export class GameMenu {
     // the tone curve (render/toneCurve.js, FEAT-371): auto (ACES) or AgX or PBR Neutral, its exposure matched at mid-grey;
     // a film look's own and ?tone= in the link come first
     this.select(body, t('g.tone'), G, 'tone', TONES.map((q) => [q, { auto: 'Auto (ACES filmic)', aces: 'ACES filmic', agx: 'AgX (hues kept in the highlights)', neutral: 'PBR Neutral (colours as made, soft roll-off)' }[q] ?? q]));
+    // the volumetric fog (render/froxelFog.js, AAA-24): the tier's (medium and up) unless turned off here
+    this.check(body, t('g.vfog'), G, 'volumetricFog');
     // the renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto, WebGPU or WebGL2 (gpuSwitch.json), taken at the next
     // load; ?gpu= in the link overrides for one visit. Under it: what this page draws with now (host.gpu: the view's record)
     this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, SWITCH_RULES.labels[q] ?? q]));

@@ -102,9 +102,9 @@ History: [PLAN1 §3b Archetypes](../../plans/history/PLAN1.md#3b-archetypes-l-fo
 
 ## The operator figure
 
-Every human is drawn as a sculpted, rigged figure (`src/operator/`), built once in the browser (in workers, a few
-seconds) and shared by all who use the same sculpt; until it is ready (and in Node) low-poly stand-ins are drawn
-([city-and-crowds.md](city-and-crowds.md#stand-ins-while-the-figures-load)).
+Every human is drawn as a sculpted, rigged figure (`src/operator/`), its parts read from their baked files (a fraction
+of a second; [below](#the-sculpt-baked-to-files)) and shared by all who use the same sculpt; until it is ready low-poly
+stand-ins are drawn ([city-and-crowds.md](city-and-crowds.md#stand-ins-while-the-figures-load)).
 
 - **Sculpt** (`operator/sculpt.js`, run in `sculpt.worker.js`): a signed-distance-field sculpt (body, multicam,
   plate carrier, backpack, high-cut helmet, beard and hair, gloves, a carbine), turned into meshes by surface nets
@@ -125,7 +125,42 @@ seconds) and shared by all who use the same sculpt; until it is ready (and in No
   wound by their × over the table's, add zones hit first, and play a changed zone's effect when its hit points run
   out (sim/wounds.js `zoneEffect`: bleeding, on fire, slowed, an arm useless, dead).
 
+### The sculpt baked to files
+
+The sculpt's parts are files (WP-RIGFAST, [FEAT-372](../../plans/PLAN.md#feat-372); [FEAT-200](../../plans/PLAN.md#feat-200):
+the files are the source). `scripts/bakeFigureParts.mjs` sculpts each part the figures are built from (the soldier's
+person, carrier, legs, face, hands, gun and magazine; the bare body's personBare, faceBare, handsBare and anat) at the
+two spacings every figure uses (`operator/rig.js LOD` game and low) and writes one .glb per part and spacing into
+`public/library/objects/creatures/humans/human/sculpt/` (`<part>@<spacing>.glb`, listed in its `index.json`; 22
+files, 21 MB). A file holds the sculpt's arrays exactly (`files/figureSculpt.js encodePart`: position, normal and the
+sculpt's own `_UV`, `_ID`, `_AO`, `_LB`, `_SK` as Float32, the indices as the sculpt made them, the face rig's numbers
+in the mesh's extras): read back, the figure is the same vertex for vertex, its skin weights too. The model pipeline
+leaves them alone (no 📦 entry lists them, their attributes are their own: [model pipeline](../rendering/model-pipeline.md#what-the-script-does)).
+
+- **Reading** (`operator/rig.js sculptParts`): a part with a file is read (`files/figureSculpt.js loadBakedParts`,
+  through `files/publicFiles.js readPublicBytes`), not sculpted; the rest as before: kept in this browser
+  (`sculptCache.js`) or sculpted in workers. The default soldier's seven parts at game: about 11 MB, read and decoded in
+  ~25 ms in node (they took ~14 s of sculpting on one thread, 5–8 s in four workers).
+- **Which code**: each file records the hash of the code it was sculpted by (`partCodeVersion`: `sculpt.js`; the two
+  faces also `faceRig.js` and `faceTeeth.js`, line endings as LF). Where those sources can be read (node, the dev
+  server) a file of other code is not used: that part is sculpted, so a change to the sculpt shows at once, and
+  `node scripts/bakeFigureParts.mjs --check` (test/figureSculptFiles.test.js) fails till the files are baked again
+  (`--only <part>`). A built page has no sources: it reads the files. `?sculptLive=1` sculpts everything.
+- **Not baked**: 'full' (the first-person arms' finer set, `loadViewModelAssets`, sculpted in the background) and 'far'
+  (no caller); the helmet and pack are 📦 objects of their own (`operator/wornGear.js`).
+- **The cache** (`sculptCache.js`, IndexedDB `fire-sculpt`): only for parts sculpted live, keyed per part by its code's
+  hash (as above), so a change to the face's rig sculpts the faces again, not the body, the kit and the carbine.
+- **The body first** (`loadOperatorBody`): his body, legs, face, gloved hands and pack, the kit (`KIT_UNITS`: armour,
+  carbine, helmet) as empty geometries filled in place when asked for (`A.loadKit`); a figure asks for what it shows
+  before it is drawn (`OperatorFigure.askKit`: the carrier if he wears armour, the helmet if it shows, the carbine if
+  the rifle, its magazine or the carbine on his back shows). The Rig opens this way; `loadOperatorAssets` is the same
+  set with all of it in, as every other caller had it; the seaman's bare set (`loadSailorAssets`) takes the kit as asked.
+- **The bare hands under clothes** (`loadAnatAssets`) are marked as the seaman's are (`digitsRigid`: each digit's
+  segment rigid past its knuckle, figureDetail.js fineSkin). They were not: once the body under the clothes came in,
+  the nails were blended onto the joint before them and drawn black (found when the files made it come in time).
+
 **Files:** `src/operator/sculpt.js`, `sculpt.worker.js`, `sculptCache.js`, `shader.js`, `rig.js`, `ragdoll.js`;
+`src/files/figureSculpt.js`, `scripts/bakeFigureParts.mjs`, `public/library/objects/creatures/humans/human/sculpt/`;
 `src/models/humanZones.js`, `src/sim/zoneTables.js`, `src/sim/itemZones.js`, `src/sim/wounds.js`.
 
 ## The character Rig

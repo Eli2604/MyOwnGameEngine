@@ -98,7 +98,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', tone: 'auto', renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', tone: 'auto', volumetricFog: true, renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
@@ -144,6 +144,8 @@ export function load(storage = globalThis.localStorage) {
       viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
       tone: TONES.includes(g.tone) ? g.tone : 'auto',
+      // (the volumetric fog, render/froxelFog.js, AAA-24: on unless turned off)
+      volumetricFog: g.volumetricFog !== false,
       renderer: RENDERERS.includes(g.renderer) ? g.renderer : D.graphics.renderer,
       look: LOOK_NAMES.includes(g.look) ? g.look : '',
       flare: !!g.flare,

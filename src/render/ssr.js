@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import RULES from '../files/rules/ssr.json' with { type: 'json' };
 import { MAT_GLOBAL } from './materials.js';
+import { SO_GLSL } from './specularOcclusion.js';
 
 /**
  * Screen-space reflections on the WebGL path (AAA-14, WP-SSR; docs/engine/rendering/reflections-and-mirrors.md; the
@@ -158,6 +159,7 @@ export const SSR_TRACE = /* glsl */ `
 #define WET_LIFT ${f(RULES.mix.wetLift)}
 #define UP_FROM ${f(RULES.mix.upFrom)}
 #define UP_TO ${f(RULES.mix.upTo)}
+${SO_GLSL}
 uniform sampler2D tColor;
 uniform highp sampler2D tDepth;
 uniform sampler2D tMat;
@@ -167,6 +169,9 @@ uniform vec3 uUp;
 uniform vec4 uMatWx;
 uniform vec2 uFull;
 uniform float uSteps, uRefine, uMaxDist, uMaxRough, uFrame;
+// (AAA-24, WP-FOG: the screen's AO, GTAO's, and how much of Lagarde's specular occlusion to put on the reflection: render/specularOcclusion.js)
+uniform sampler2D tAO;
+uniform float uSO, uAOI;
 varying vec2 vUv;
 
 float ssrDepth(vec2 uv) { return textureLod(tDepth, uv, 0.0).r; }
@@ -261,6 +266,8 @@ void main() {
   float fres = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);
   float lift = 1.0 + WET_LIFT * uMatWx.x * smoothstep(UP_FROM, UP_TO, dot(N, uUp));
   float w = min(MAX_W, conf * fres * INTENSITY * lift);
+  // (specular occlusion: a crease, the underside of an eave does not mirror what the ray found there)
+  if (uSO > 0.0) w *= mix(1.0, soLagarde(dot(N, -V), mix(1.0, textureLod(tAO, uv, 0.0).r, uAOI), rough), uSO);
   vec3 col = textureLod(tColor, h, 0.0).rgb;
   // (a metal's reflection in its own colour: the hue of what it was drawn with)
   vec3 base = textureLod(tColor, uv, 0.0).rgb;
@@ -339,6 +346,9 @@ export class SSRPass extends Pass {
         uMaxDist: { value: 40 },
         uMaxRough: { value: 0.6 },
         uFrame: { value: 0 },
+        tAO: { value: null },
+        uSO: { value: 0 },
+        uAOI: { value: 1 },
       },
       vertexShader: VERT,
       fragmentShader: SSR_TRACE,
@@ -403,6 +413,11 @@ export class SSRPass extends Pass {
     U.tDepth.value = S.depthTexture;
     U.tMat.value = mat;
     U.uFrame.value = this.frame = (this.frame + 1) % 1024;
+    // (AAA-24: the reflection under the AO's specular occlusion where the tier has it and the AO ran: render/specularOcclusion.js)
+    const so = P.soOn && P.ao?.enabled && P.ao.pdRenderTarget ? P.soStrength || 0 : 0;
+    U.tAO.value = so ? P.ao.pdRenderTarget.texture : null;
+    U.uSO.value = so;
+    U.uAOI.value = P.ao?.blendIntensity ?? 1;
     const auto = renderer.autoClear;
     try {
       renderer.setRenderTarget(this.target);
