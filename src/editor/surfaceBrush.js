@@ -13,7 +13,8 @@
  *    painted. On by itself there, at the place's commonest covered floor plus 1.6 m (the numbers:
  *    src/files/rules/surfaceBrushes.json).
  *  - 📍 Walk-in start: a click on a floor sets where the walk-through starts (sim/walkStart.js, main.js
- *    setWalkStartAt), through the cut-away too.
+ *    setWalkStartAt), through the cut-away too. Its button here arms the sub navigation's 📍 (editor/sceneStartsBar.js,
+ *    FEAT-380), which takes the surface under the pointer from hitAt.
  */
 import * as THREE from 'three';
 import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_RULES, rayVoxels, floorCells, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke, coveredCol, applySurfaceStroke } from '../models/surfacePaint.js';
@@ -360,7 +361,8 @@ export class SurfaceBrush {
         'div',
         { class: 'row' },
         el('button', { id: 'cutAwayToggle', class: on ? 'on' : '', title: 'A section view: everything above a height is hidden, so the floors under a roof (a gallery underground, the rooms of a building) are seen and painted. Click again to show all.', onclick: toggle }, on ? '✂ Cut away: on (section view)' : '✂ Cut away: off'),
-        el('button', { class: this.tm.tool === 'walkstart' ? 'on' : '', title: 'Click a floor: where the walk-through starts (you face the way the camera looks); saved with the scene. The mouse pointer becomes a pin.', onclick: () => this.tm.setTool('walkstart') }, '📍 Walk-in start'),
+        // (the sub navigation's 📍 Walk-in start armed: one tool for it, beside 🔥 and 🪂, FEAT-380: editor/sceneStartsBar.js)
+        el('button', { class: this.ed.starts?.armed === 'walk' ? 'on' : '', title: 'Click a floor: where the walk-through starts (you face the way the camera looks); saved with the scene. The mouse pointer becomes a pin. (The same as 📍 in the bar above.)', onclick: () => (this.ed.starts ? this.ed.starts.arm('walk') : this.tm.setTool('walkstart')) }, '📍 Walk-in start'),
       ),
       el('p', { class: 'muted small' }, on ? `A section view: everything above ${this.cut.y.toFixed(1)} m is hidden, to see and paint the floors under the roof${auto ? ' (on by itself: this place is underground or indoors)' : ''}. The brushes and the 📍 walk-in start go through to the floor.` : 'Off: everything shown. Turn it on to hide everything above a height and see (and paint) the floors under a roof: underground, indoors. It is on by itself in such places.'),
       ...(on ? [el('label', { class: 'row', title: 'Everything above this height is hidden' }, el('span', { class: 'small' }, 'Hide above'), slider, label)] : []),

@@ -47,7 +47,7 @@ click elsewhere closes a picker.
 
 | Module | Second row |
 |---|---|
-| Scene | ▶ Play · ✎ Edit world · ⛰ Terrain, then the ◇ Patrols and 🎬 Movie toggles (added by `editor/patrolPanel.js` and `editor/cinemaPanel.js`) |
+| Scene | ▶ Play · ✎ Edit world · ⛰ Terrain, then the scene's starts **🔥 Fire at start ⊘ · 🪂 Deploy here ▶ · 📍 Walk-in start** ([below](#the-scenes-starts-fire-deploy-walk-in)), then the ◇ Patrols and 🎬 Movie toggles (added by `editor/patrolPanel.js` and `editor/cinemaPanel.js`) |
 | Rig | the read-outs (FPS, stats); the sections are the 🧩 Rig workbench's, docked at the top of its properties ([Rig](rig.md)) |
 | Groups | Members · Formation · Behaviour · Home area · Place ([Groups](groups.md)) |
 | Objects | Model (steps Model / Edit / Sculpt / Modifiers) · Materials · Hair · Head · Textures & UV · Physics · LOD · Import/Export · Place (`objects/panel.js` `OBJECT_TABS`; [Objects](objects-editor.md)) |
@@ -94,11 +94,31 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
   furniture, nature, whole places, *From the Rig*); then a click puts it there.
 - **Del** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo (the last 60 whole-scene states, shared
   with the Terrain mode).
-- With nothing selected the right shows the world: name, size, voxel size, ground, weather, the fire at start.
+- With nothing selected the right shows the world: name, size, voxel size, ground, weather. The fire at start, the
+  deploy point and the walk-in start are in the sub navigation ([below](#the-scenes-starts-fire-deploy-walk-in)).
 - Every change rebuilds the scene: the voxels are made from the description.
 - In a scene of several zones (the carrier), *Scene objects › Zone* takes you to any of them and lists its objects.
 - **⚙ Logic** opens the Game logic pane: the scene's rules and scripts, played in Play. See
   [Game logic](game-logic.md).
+
+### The scene's starts: fire, deploy, walk-in
+
+Three buttons side by side in the Scene's second row (`editor/sceneStartsBar.js`, FEAT-380), each dropped in the
+screen: the button arms it, the mouse pointer becomes the walk-in start's pin (`editor/surfaceBrush.js`
+`PIN_CURSOR`), and a click in the view on a floor, the ground or a deck (a wall: at its foot) puts it there with its
+marker (🔥 orange, 🪂 blue, 📍 green with an arrow the way you face). A drag still orbits; Esc or the button again
+cancels; from Play the editor goes to Edit world first; in the Terrain mode the click goes through the cut-away.
+
+| Button | What it sets | Kept as |
+|---|---|---|
+| **🔥 Fire at start** | where a fire starts when Play begins (Shift+click: one more); **⊘** beside it: no fire at start, again the scenario's (the objects burning at start). Its tooltip says which it is now. | `fireStarts` [{ p, radius }] / `noFire` |
+| **🪂 Deploy here** | where you are put down, walking, when you deploy; **▶** beside it deploys now (into Play). A place without a point puts you at its walk-in start, as before. | `deploy` { label, p, yaw } |
+| **📍 Walk-in start** | where *Walk through* starts, facing the way the camera looks ([Play](play.md)); the Terrain panel's 📍 arms this one. | `walkStart` { p, yaw } |
+
+Each is kept in the place you are in (a world of places: its zone; else the scene: `sim/sceneStarts.js`), saved in
+the scene file, one undo step, and used by Play (`sim/createSimulation.js`, `main.js` `deploy`). The fire's radius
+is in `src/files/rules/sceneStarts.json`. They replace the World properties' fire toggle and the places list's
+*Deploy here* entry.
 
 ### The outliner
 
@@ -312,6 +332,9 @@ headings and the Groups' palette by kind.
 - Localisation: the editor's panels are English only.
 
 ## History
+
+- FEAT-380 (WP-SCENEBAR): the scene's starts (🔥 fire, 🪂 deploy, 📍 walk-in) in the sub navigation, dropped in
+  the screen.
 
 - [Phase DH](../../plans/history/plan3-da-dn.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data): the Scene's
   File menu in the top bar.

@@ -43,13 +43,16 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
 - **Fire start**: every fire start (and a pending gas-pipe burst) is shown with a marker. *Choose where it starts*
   switches to the *Set fire start* tool: click the spot (Shift+click adds more) and the scene restarts with the fire
   there. You can return to the scenario's own start, or start without any fire (the tool then switches to the lighter).
+  It is kept in the place you are in, as Edit world's **🔥 Fire at start** keeps it (dropped in the screen from the sub
+  navigation, [the scene's starts](editor.md#the-scenes-starts-fire-deploy-walk-in), FEAT-380).
 - **Walk-in start**: a green marker with an arrow shows where *Walk through as a firefighter* puts you and which way you
   face. *Set the walk-in start*: click a spot, and you will face the way the camera looks. Any floor takes it (FEAT-263, `sim/walkStart.js`): the
   ground, a deck, a floor indoors, a mesh drawn only; a wall clicked puts it at its foot, a ceiling seen from under it on the
   floor under it, and in a place underground or indoors the roof clicked from above (the catacombs' rock) on the floor
   under it (or the nearest covered floor within 4 m). It is kept in the place you are in (a world of places: its zone),
   saved with the scene and taken when the place is built again (`sim/createSimulation.js` prepareScene). The same tool is
-  in the Terrain mode (**📍 Walk-in start**), where the cut-away shows the floors of a place underground. The numbers
+  Edit world's sub navigation **📍 Walk-in start** (also armed from the Terrain panel, where the click goes through the
+  cut-away that shows the floors of a place underground; [the scene's starts](editor.md#the-scenes-starts-fire-deploy-walk-in)). The numbers
   (head room 1.7 m, the step out from a wall, the reach) are in `src/files/rules/surfaceBrushes.json`.
 - **Tools** (click on a model; dragging still orbits the camera):
   - *Inspect*: material, core and surface temperature, fuel left, moisture, state (also of what is drawn over hidden
