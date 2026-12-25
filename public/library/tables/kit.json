@@ -409,6 +409,10 @@
       "label": "Hat (a felt one, brimmed)",
       "kg": 0.3
     },
+    "tricorne": {
+      "label": "Cocked hat (a tricorne: its felt brim turned up on three sides)",
+      "kg": 0.35
+    },
     "hood": {
       "label": "Hood",
       "kg": 0.3,
@@ -531,6 +535,10 @@
     "head": {
       "hat": {
         "object": "kit/headgear/hat",
+        "at": "head"
+      },
+      "tricorne": {
+        "object": "kit/headgear/tricorne",
         "at": "head"
       },
       "cap": {

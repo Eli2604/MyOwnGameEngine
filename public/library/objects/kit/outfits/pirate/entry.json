@@ -121,6 +121,7 @@
     "slot": "waistcoat",
     "t": "waistcoat",
     "object": null,
+    "mat": "wool",
     "col": "$waistcoat",
     "if": "waistcoat"
    },
@@ -147,7 +148,7 @@
    {
     "if": "hat=tricorne",
     "gear": {
-     "head": "hat"
+     "head": "tricorne"
     }
    },
    {

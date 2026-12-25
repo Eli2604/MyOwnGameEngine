@@ -7806,6 +7806,9 @@ export class OperatorFigure {
     if (a && this.shown === 'drawKnife') inHand = a.time >= KNIFE_T.grab;
     else if (a && this.shown === 'sheathKnife') inHand = a.time < KNIFE_T.release;
     this.holdKnife(inHand);
+    // (sheathed on his right hip under an outfit's clothes: kept off, as the torch (beltOff); its grip had stood out at the
+    // pirate's back right hip, a dark round knob in the lead's shot, FEAT-361)
+    if (this.beltOff && !inHand && this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
     // the rifle's sling goes with the rifle (not with the carbine on the weapon bone)
     if (this.loadout !== 'torch' && this.loadout !== 'unarmed') this.sling.visible = this.parts.rifle.parent === this.bones.weapon && PRIMARY_MESH[this.primaryKind] !== 'own';
     const fast = this.shown === 'fastRope';
@@ -8803,7 +8806,7 @@ export class OperatorFigure {
     if (this.torchBelt) this.torchBelt.visible = !!k.torch && !this.beltOff;
     if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
     flags.torch = !!k.torch;
-    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife;
+    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && !this.beltOff;
     flags.knife = !!k.knife;
     if (this.A.coil) this.setCoil(!!k.rope);
     flags.rope = !!k.rope;

@@ -131,6 +131,7 @@ export function kitLook(look, G) {
   if (Array.isArray(G.armour) && G.armour.includes('plateLegs')) L.legs = metal;
   if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') (L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hat') (L.head = lin([0.12, 0.1, 0.09])), (L.flags |= FIG_FLAG.brim);
+  else if (G.head === 'tricorne') (L.head = lin([0.06, 0.06, 0.07])), (L.flags |= FIG_FLAG.tri);
   else if (G.head === 'cap') (L.head = lin([0.2, 0.21, 0.23])), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hood') (L.flags |= FIG_FLAG.hood), (L.head = G.overColour ? hex(G.overColour) : L.head);
   if (G.face === 'balaclava' || G.face === 'gasMask') L.head = lin([0.06, 0.06, 0.07]);

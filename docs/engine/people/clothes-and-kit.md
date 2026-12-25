@@ -360,6 +360,72 @@ outfits, front and `&yaw=180`).
 still wear them by their own fields); the trousers' two back panels cross by a few mm at the seat's centre seam; a
 woman's shawl (the villager's `shawl`) is the neckerchief's template.
 
+### The pirate's waistcoat, sash and hat (WP-KITFIX2)
+
+The lead's browser shots after WP-KITFIX (`faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest`,
+front and `&yaw=180`, 2026-12-25): the waistcoat like corrugated plastic, the shirt through it in patches front and
+back and in a large patch below the sash at his back, holes in the sash, the "cocked hat" a flat black disc like a
+sombrero, a dark round knob at his back right hip. The causes and what changed:
+- *The corrugated plastic*: the waistcoat template is of silk (bend 0.03, rough 0.35, full sheen), so its strain
+  wrinkles (the four fixed-way waves, WP-CLOTHFIX) were ridged 1.3 cm apart at full depth over the whole of it, and
+  glossy. The mesh itself has no ripples (2.5 cm a vertex). The pirate's and the villager's waistcoats are
+  of wool now (an outfit's `wear` entry `"mat": "wool"`; the gentleman keeps his brocade silk), and a fitted, lined
+  garment's ridges are 0.3 as deep and 2.5 times as far apart (`garments.json` `wrinkle.fitted`, by template;
+  operator/clothFigure.js clothMaterial): soft folds where it bends.
+- *The shirt and the trousers through the waistcoat* (sim/clothDrape.js; `garments.json` `clear`): the
+  waistcoat had no gap over what is under it (`clear.gap.waistcoat`: 4 mm now). Then:
+  - `clearOver` took each garment under it by its own nearest face only; where the loose trousers' two back panels
+    cross at the seat's centre seam that was the one under, and the waistcoat stayed behind the one over it: the large
+    patch below the sash. Now every face it lies behind within reach counts (`clear.cross`), and a face's front is the
+    side the cloth over it faces (the drape's body normal; in the fit its own faces'), not its vertices' normals,
+    which a crumpled fold had turned in.
+  - The shirt's sleeve cap and front stood out between the waistcoat's coarser vertices at the armholes. `clearUnder`
+    now also pulls what is under the waistcoat, the coat and the sash (`clear.under`, by template) gap behind their
+    faces: inside a face, or on an edge it shares, or at its border straight under it (`clear.edge`, a cosine), not
+    beside it (a sleeve out through an armhole). Each garment further under goes `clear.layer` (3 mm) deeper, so a
+    shirt tucked into breeches stays behind them; a seam's two sides are pulled as the side pulled less (the shirt's
+    body pulled in at the armhole and not its sleeve had parted their seam 3.3 cm); the collar is not pulled under the
+    waistcoat (`clear.stands`: pulled, it went into the ICT neck), nor the waistband's pinned band (`clear.pinned`: it
+    sank into the tucked shirt); and in the fit nothing is pulled closer than `clear.floor` (4 mm) to his body.
+  - Posed, the waistcoat's 2.5 cm faces spanned the arm's share from a quarter to nine tenths at the armholes while
+    the shirt under them kept the body's own: linear blend skinning bent them 1-1.4 cm off each other as he lowered
+    his arms from the bind pose. Now its skin is smoothed along its edges (`clear.smooth`, passes), it is skinned as
+    what is under it further out (`clear.over`: near 2 cm, reach 4.5 cm), and what is under it within 1.5 cm of its
+    faces takes its skin there, of the same part only (`skinUnder`, `clear.skin`): the two move as one (from further
+    off, the shirt so skinned left his body and his skin showed through it). (A finer
+    waistcoat grid, 1.6 cm, was tried and dropped: the shirt came through elsewhere instead.)
+- *The holes in the sash*: the same, the sash over the waistcoat (its gap, `clearUnder`, `skinUnder`). The neckerchief
+  does not hold what is under it this way: its gap and `clearOver` keep it over the collar as before.
+- *The gentleman's coat*: holding his waistcoat off his shirt brought it out through his coat (about 20 rays before,
+  100-230 then); the coat has its own gap now (`clear.gap.periodCoat`, 4 mm), so the same rules hold the waistcoat
+  behind it.
+- *The hat*: the outfits' "tricorne" and "cocked" hats were the kit's felt hat (kit/headgear/hat, its brim flat all
+  round, 36 cm across). The 📦 library's **kit/headgear/tricorne** is the cocked hat (scripts/bakeWornGear.mjs
+  `tricorne`: its round crown, its brim turned up on three sides into walls, a point over his brow and two behind his
+  ears, a band; black felt), the kit's headgear `tricorne` (public/library/tables/kit.json); the pirate's, the
+  gentleman's and the seaman's `cocked` hats are it; the villager keeps the felt hat. Crowds draw it as before (the
+  tri flag).
+- *The knob*: nothing on his hips or thighs is drawn in node (the hidden soldier's kit only); the one thing there is the
+  soldier's combat knife sheathed on his right thigh, its grip at his back right hip at the sash's height. setOutfit
+  hides it (`beltOff`), but setLoadout showed it again by the kit's flag, as holdTorch had the torch; it is kept off
+  now in both and each frame while sheathed under an outfit.
+
+Tests: test/kitFix2.test.js (the waistcoats' wool and soft ridges; clearOver through a fold and crossing faces,
+clearUnder, skinUnder, smoothSkin; the tricorne's points and walls; on the faces page's pirate posed, rays along the
+view from the front and the back, 4 mm apart: the shirt through the waistcoat on about 15 of them at the front (68
+before), none at the back, the trousers on none (38 at the front and 247 at the back before), nothing through the sash;
+his tricorne's point over his brow; no knife; the villager, the gentleman and the seaman the same way, at most 24 rays a
+pair). test/kitFix.test.js's check of the sash over the cloth under it reads, of faces as near as the nearest within 4
+mm, the one it lies furthest over (where the trousers' two front panels cross at the fly, the sash 1 cm in front of
+both was read 12 mm in the turned-in one under). Not yet seen in a browser.
+
+**Limits:** the layering is sensitive: a millimetre in `clear` moves the counts by tens of rays one way or the other,
+and they move by a few with what was draped before in the same run (the drape's caches), so the thresholds keep a
+margin. Left: the pirate's shirt at the top of his right armhole level with the waistcoat (0-1 mm, about 2.4 cm²: it
+may flicker there); the gentleman's waistcoat and shirt through his coat in small patches by his armpits, behind his
+hanging arms; the knob is found by reasoning, not
+seen (the lead's shot after this shows whether it is gone).
+
 ## What an agent carries and wears
 
 Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),
