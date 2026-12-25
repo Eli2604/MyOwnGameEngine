@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection, normalView,
+  Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod,
 } from 'three/tsl';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
@@ -15,7 +15,7 @@ import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
 import { MOUTH_IN } from '../operator/garment.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
-import { matVec4 } from './tslLook.js';
+import { matVec4, surfaceNormalView } from './tslLook.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -202,7 +202,7 @@ export function faceSurface(U, b) {
     const vQ = (q, f) => mix(0.5, vn(q), aF(f));
     const vA = (pp, f) => vQ(pp.mul(f), f);
     // (the eye's refraction: the surface's derivatives, at the top: not inside a branch)
-    const Nv = normalize(normalView).toVar('tsl_fNv'), V = positionViewDirection, Pv = positionView;
+    const Nv = surfaceNormalView().toVar('tsl_fNv'), V = positionViewDirection, Pv = positionView;
     const dp1 = dFdx(Pv).toVar('tsl_dp1'), dp2 = dFdy(Pv).toVar('tsl_dp2'), du1 = dFdx(vUV).toVar('tsl_du1'), du2 = dFdy(vUV).toVar('tsl_du2');
     const h = headL(p).toVar('tsl_h');
     const ax = abs(h.x).toVar('tsl_ax');
