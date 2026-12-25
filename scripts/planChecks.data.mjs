@@ -1955,6 +1955,9 @@ export const CHECKS = {
     { wp: 'WP-KITFIX2', title: 'A tricorne, and no knob at his hip', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest',
       steps: ['Look at his hat: black felt, its brim turned up on three sides, one point over his brow and two behind (not a flat disc like a sombrero).', 'Add &yaw=180: no dark round knob at his back right hip.', 'Also &outfit=gentleman and &outfit=seaman&hat=cocked: the same tricorne; &outfit=period keeps a round felt hat.'],
       answer: 'Is the hat a tricorne, and is the knob at his hip gone?', state: 'waiting' },
+    { wp: 'WP-KITFIX3', title: 'His hand on his hip and his fingertips lit as skin', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest&yaw=180',
+      steps: ['From behind: at his right hip past his elbow, no dark round knob; where his hand shows past his side it is skin-coloured, a little shaded, not black.', 'Remove &yaw=180 (the front): his fingertips and nails skin-coloured on both hands, not dark.'],
+      answer: 'Is the knob gone from behind, and are his fingertips skin-coloured from the front?', state: 'waiting' },
   ],
   'FEAT-354': [
     { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',

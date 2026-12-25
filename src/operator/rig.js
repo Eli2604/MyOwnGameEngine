@@ -5110,6 +5110,10 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (his bare hands' digits capsule chains on their own bones, as the seaman's: figureDetail.js fineSkin keeps each
     // segment rigid past its knuckle; without it the nails were blended onto the joint before, black: WP-RIGFAST found
     // it once the body came from its file in time for the tests)
+    // (the occlusion of the grip's curl it was sculpted in lightened, as the sailor's own bare hands' (BARE_HAND_AO): a
+    // clothed man wears these, and unlightened (down to 0.08) his fingertips were drawn near black from the front and
+    // his hand on his hip a dark round knob past his elbow from behind; FEAT-361 WP-KITFIX3)
+    for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
     return [body, null, face, hands];
