@@ -87,6 +87,8 @@ class EditorStage {
     }
     this.webgpu = isWebGPU(r);
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opened?.want ?? 'webgl', from: opened?.from ?? 'default', reason: opened?.reason ?? '', auto: opened?.auto ?? null, surface: opened?.surface ?? 'stage', label: rendererLabel(r) };
+    // (WebGPU: one invalid draw drops the whole pass, a black view: its errors counted, the first ones kept, S.gpu.errors)
+    if (this.webgpu) watchGpuErrors(r, this.gpu);
     r.setPixelRatio(1); // (the views' sizes are in drawing-buffer pixels: each its own pixel ratio)
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -403,6 +405,48 @@ class EditorStage {
   }
 }
 
+/** The WebGPU renderer's errors (three's onError) counted into rec.errors ({ n, first: up to 5 messages }), passed on. */
+export function watchGpuErrors(r, rec) {
+  const E = (rec.errors = { n: 0, first: [] });
+  const prev = typeof r.onError === 'function' ? r.onError.bind(r) : null;
+  r.onError = (e) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(`${e?.type ?? 'GPUError'}: ${e?.message ?? e}`);
+    prev?.(e);
+  };
+  return E;
+}
+
+/**
+ * A view's renderer on the WebGPU path (WP-GPUSWITCH2): the one renderer as the view sees it. three's WebGPURenderer
+ * keeps its state on `this` (its class's methods), so a view made by Object.create (the WebGL2 path's) ran those methods
+ * on the view: faces.html's compileAsync built the head's node materials with the renderer's own render context unset
+ * (the view held it) and a render target set through a view (the camp's monitors) stayed on the view. Here every
+ * method is bound to the renderer; overrides (the view's own: render, setSize, domElement...) come first; what is set
+ * through the view stays the view's (as Object.create's view: never the renderer's). → a Proxy.
+ */
+export function rendererFacade(target, overrides = {}) {
+  const set = new Map();
+  const bound = new WeakMap();
+  return new Proxy(Object.create(Object.getPrototypeOf(target)), {
+    get(_, key) {
+      if (Object.prototype.hasOwnProperty.call(overrides, key)) return overrides[key];
+      if (set.has(key)) return set.get(key);
+      const v = target[key];
+      if (typeof v !== 'function') return v;
+      if (!bound.has(v)) bound.set(v, v.bind(target));
+      return bound.get(v);
+    },
+    set(_, key, value) {
+      set.set(key, value);
+      return true;
+    },
+    has(_, key) {
+      return Object.prototype.hasOwnProperty.call(overrides, key) || set.has(key) || key in target;
+    },
+  });
+}
+
 /** One editor view's part of the stage (EditorStage.view). */
 class StageView {
   constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null, blueprint = false } = {}) {
@@ -421,8 +465,9 @@ class StageView {
     this.raf = 0;
     const R = stage.renderer;
     const v = this;
-    // the shared renderer as this view sees it (three's methods are closures over the one renderer)
-    this.renderer = Object.create(R, {
+    // the shared renderer as this view sees it (WebGL2: three's methods are closures over the one renderer; WebGPU: they
+    // are its class's, on `this`, so rendererFacade binds them to the one renderer: WP-GPUSWITCH2)
+    const own = {
       domElement: { value: this.canvas },
       setSize: { value: (w, h) => v.setSize(w, h) },
       setPixelRatio: { value: (k) => ((v.ratio = k), v.setSize(...v.css)) },
@@ -434,7 +479,12 @@ class StageView {
       setAnimationLoop: { value: (fn) => v.setAnimationLoop(fn) },
       dispose: { value: () => v.dispose() },
       forceContextLoss: { value: () => {} },
-    });
+    };
+    if (stage.webgpu) {
+      // (renderAsync as render: the frame copied out in the same task, before WebGPU presents and clears its canvas)
+      own.renderAsync = { value: async (scene, camera) => this.renderer.render(scene, camera) };
+      this.renderer = rendererFacade(R, Object.fromEntries(Object.entries(own).map(([k, d]) => [k, d.value])));
+    } else this.renderer = Object.create(R, own);
   }
   /** The blueprint view (the film's blueprint style over this view's picture) on or off. */
   setBlueprint(on = true) {
