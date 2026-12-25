@@ -441,7 +441,7 @@ export const landingStage = {
     let floats = [];
     if (p.boatTo) {
       // (moored across the stage's end, its bow to +x: you step in from the end of the stage)
-      const b = placeRowBoat({ goesTo: p.boatTo, label: p.boatLabel, hullColor: '#2f6b4f', stripeColor: '#e8d8a0', seed: p.seed, arriveX: 0, arriveY: ph - p.sea, arriveZ: -1.9 }, [0, p.sea, L + 1.6], h, 0);
+      const b = placeRowBoat({ goesTo: p.boatTo, label: p.boatLabel, hullColor: '#2f6b4f', stripeColor: '#e8d8a0', seed: p.seed, arriveX: 0, arriveY: ph - p.sea, arriveZ: -1.9, mooredAft: true }, [0, p.sea, L + 1.6], h, 0); // (at the stage's end, fore and aft: FEAT-277)
       prims.push(...b.prims);
       floats = b.floats;
       portals.push(...b.portals);

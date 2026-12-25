@@ -1,0 +1,119 @@
+{
+ "id": "kit/outfits/royal",
+ "name": "Outfit: royal (a robe to the floor, an ermine mantle, a gold chain, a belt)",
+ "tags": [
+  "outfit",
+  "kit",
+  "medieval",
+  "royal"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A king or a queen (the castle's feast, src/sim/feast.js FEAST_DRESS): a long robe (`cloth`) to the floor, a mantle of ermine over the shoulders, a gold chain, a belt. The crown and the queen's circlet want their library objects (kit/headgear/crown: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/crown. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "royal",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/dress",
+   "over": "kit/garments/cloak",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.42,
+    0.05,
+    0.12
+   ],
+   "gold": [
+    0.95,
+    0.72,
+    0.25
+   ],
+   "gem": [
+    0.7,
+    0.05,
+    0.08
+   ],
+   "cap": [
+    0.55,
+    0.06,
+    0.1
+   ]
+  },
+  "wear": [
+   {
+    "slot": "legs",
+    "t": "trousers",
+    "object": "kit/garments/trousers",
+    "mat": "silk",
+    "col": "#2a1a12"
+   },
+   {
+    "slot": "body",
+    "t": "dress",
+    "object": "kit/garments/dress",
+    "n": "Robe",
+    "mat": "wool",
+    "col": "$cloth",
+    "ease": 0.18
+   },
+   {
+    "slot": "over",
+    "t": "cloak",
+    "object": "kit/garments/cloak",
+    "n": "Ermine mantle",
+    "mat": "wool",
+    "col": "#f0eee6",
+    "print": "dots",
+    "col2": "#0a0a0a"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Soft boots",
+    "col": "#2a1a12",
+    "h": 0.1
+   }
+  ],
+  "gear": {
+   "acc": [
+    "belt",
+    "necklace"
+   ]
+  },
+  "wants": [
+   "kit/headgear/crown"
+  ]
+ }
+}

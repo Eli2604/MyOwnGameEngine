@@ -110,21 +110,18 @@ function standIn() {
   });
 }
 
-test('the outfit\'s cloth-like pieces give way to the garments near; the plate stays', () => {
+test('the archetype\'s outfit file wears its sculpt\'s garments (WP-KITS: one source); his own clothes win over it', () => {
   const f = standIn();
-  for (const k of ['magician', 'kungfu', 'samurai']) {
+  for (const k of ['magician', 'kungfu', 'samurai', 'ninja', 'legionary', 'phalangite', 'horseArcher', 'king']) {
     f.setOutfit(ARCHETYPES[k].outfit);
-    const P = f.outfitParts[k];
-    assert.ok(P.some((m) => m.userData.clothLike), `${k}: a cloth-like piece`);
-    assert.ok(P.some((m) => !m.userData.clothLike), `${k}: the rest stays (a staff, plate, a headband)`);
+    const D = f.outfitDressed;
+    assert.deepEqual(D.cloth.g.map((g) => g.t), SCULPTS[k].outfit.map((g) => g.t), `${k}: its sculpt's garments`);
   }
-  // his clothes by patterns drawn: the outfit set again hides its cloth-like pieces, keeps the rest
-  f.cloth = { mode: 'baked' };
+  // (his looks with clothes of their own: the outfit's not put on him)
+  f.looks = { cloth: { v: 1, g: [{ t: 'tshirt' }] } };
+  f.outfitClothOn = undefined;
   f.setOutfit(ARCHETYPES.magician.outfit);
-  for (const m of f.outfitParts.magician) assert.equal(m.visible, !m.userData.clothLike);
-  f.cloth = { mode: 'painted' };
-  f.setOutfit(ARCHETYPES.magician.outfit);
-  assert.ok(f.outfitParts.magician.every((m) => m.visible), 'far: all of it, his silhouette');
+  assert.equal(f.outfitClothOn, undefined, 'his own clothes stay');
 });
 
 test('people dressed for where they are (browser check round 5: soldiers in full kit on the sofa, at the wheel, on the crag)', async () => {

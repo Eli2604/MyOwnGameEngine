@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 66768
+   "size": 41248
   },
   {
    "name": "figure.glb",
@@ -24,12 +24,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 40872
+   "size": 27032
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 15372
+   "size": 9288
   }
  ],
  "main": "object.glb",
@@ -1451,7 +1451,7 @@
    {
     "file": "lod1.glb",
     "triangles": 502,
-    "vertices": 527,
+    "vertices": 925,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1464,7 +1464,7 @@
    {
     "file": "lod2.glb",
     "triangles": 146,
-    "vertices": 187,
+    "vertices": 350,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1559,5 +1559,132 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.423Z",
- "notes": "The swallow the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
+ "notes": "The swallow the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "swallow",
+ "coats": {
+  "swallow": {
+   "label": "Swallow — swallow",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#03050f",
+      "tip": "#030308",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#03050f",
+      "tip": "#030308",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#03050f",
+      "tip": "#030308",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#03050f",
+      "tip": "#731208",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#dbccb8",
+      "tip": "#030308",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#731208",
+      "tip": "#731208",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#dbccb8",
+      "tip": "#030308",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#1d2445",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#efe7dd",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 14,
+   "len": 0.161,
+   "width": 0.057,
+   "colour": "#1d2445",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 9,
+   "len": 0.344,
+   "width": 0.102,
+   "colour": "#20284c",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 9,
+   "len": 0.34,
+   "width": 0.086,
+   "colour": "#20284c",
+   "bars": 0
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.602,
+   "width": 0.013,
+   "colour": "#1d2445",
+   "bars": 0
+  }
+ }
 }

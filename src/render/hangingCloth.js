@@ -20,6 +20,8 @@ import { cullDynamic } from './culling.js';
  *    side by side (a seam every ~0.6 m), the tabling round its edges, its reef bands with their
  *    points, the linings at its corners, a patch or two, weathered towards the foot.
  *  - A round's holes (net.holes, in the cloth's own grid): small dark frayed marks that move with it.
+ *  - A tear's running ends part way across their cells (sim/lines.js tearFront, tearProgress; FEAT-100): a
+ *    dark slit on from the opening as far as the front has run across the next cell, simulated cloth only.
  *  - By distance (net.lod, sim/lines.js stepLines by the tier's hangCloth): simulated, its points
  *    as they are each frame, its normals every `normals`-th frame; swaying: not simulated, moved a
  *    little along its normals by the wind's strength, more the farther from where it is held, every
@@ -361,6 +363,8 @@ export function sailGlow(k) {
   for (const m of SAIL_MATS.values()) m.emissive?.setRGB(0.3 * k, 0.28 * k, 0.24 * k);
 }
 
+/** A round's hole's mark (and a tear's running front, stretched: ClothSheets drawFronts). */
+const holeMaterial = () => new THREE.MeshBasicMaterial({ map: holeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 function holeTexture() {
   if (TEX.has('hole') || !hasDoc()) return TEX.get('hole') ?? null;
   const c = canvasOf(64, 64), ctx = c.getContext('2d');
@@ -434,7 +438,7 @@ export class ClothSheets {
     this.beadGeo = new THREE.SphereGeometry(1, 7, 5);
     this.rings = null;
     this.stakes = null;
-    this.stats = { sheets: 0, uploaded: 0, tris: 0, threads: 0, holes: 0 };
+    this.stats = { sheets: 0, uploaded: 0, tris: 0, threads: 0, holes: 0, fronts: 0 };
   }
   setTier(T) {
     if (T) this.tier = T;
@@ -444,7 +448,7 @@ export class ClothSheets {
     this.cloths.clear();
   }
   drop(C) {
-    for (const m of [C.mesh, C.fray, C.holes, C.beads]) {
+    for (const m of [C.mesh, C.fray, C.holes, C.fronts, C.beads]) {
       if (!m) continue;
       this.group.remove(m);
       m.geometry?.dispose?.();
@@ -460,7 +464,7 @@ export class ClothSheets {
   }
   begin() {
     this.frame++;
-    this.stats.sheets = this.stats.uploaded = this.stats.tris = this.stats.threads = this.stats.holes = 0;
+    this.stats.sheets = this.stats.uploaded = this.stats.tris = this.stats.threads = this.stats.holes = this.stats.fronts = 0;
     this._rings = [];
     this._stakes = [];
   }
@@ -728,6 +732,7 @@ export class ClothSheets {
     C.near = !!(C.threads.length && dist < (this.tier.fray ?? 0));
     this.drawFray(N, C, pos, C.near);
     this.drawHoles(N, C, pos, geo.attributes.normal.array);
+    this.drawFronts(N, C, pos, geo.attributes.normal.array, lod);
   }
 
   /** The loose threads hanging from the free edges. */
@@ -790,7 +795,7 @@ export class ClothSheets {
       }
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setIndex(idx);
-      C.holes = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: holeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      C.holes = new THREE.Mesh(g, holeMaterial());
       cullDynamic(C.holes, { pad: 0.1 });
       C.holes.renderOrder = 1;
       C.holes.name = `holes:${N.name}`;
@@ -827,6 +832,93 @@ export class ClothSheets {
     C.holes.geometry.setDrawRange(0, nh * 12);
     C.holes.visible = true;
     this.stats.holes += nh;
+  }
+
+  /**
+   * A tear's fronts part way across a cell (sim/lines.js tearFront: N._tearP, 0..1 the front's way across the
+   * thread at its end; FEAT-100): a dark slit (a round's hole's mark, stretched) on from where the sheet is
+   * open (the parted thread beside it in line) through the thread as far as the front has run; a front with
+   * no parted thread beside it (a weakened round's hole): centred on it. Simulated cloth only; the tier's
+   * holes the most drawn.
+   */
+  drawFronts(N, C, pos, nrm, lod) {
+    const P = N._tearP, B = N.broken, cols = N.cols, rows = N.rows, n1 = cols - 1, ds = N.downStart;
+    const cap0 = this.tier.holes ?? 32;
+    const list = [];
+    if (P && lod === 'sim' && cap0 > 0 && !N.mesh)
+      for (let c = 0; c < N.structEnd && list.length < cap0; c++) if (P[c] > 0.02 && P[c] < 1 && !B[c]) list.push(c);
+    if (!list.length) {
+      if (C.fronts) C.fronts.visible = false;
+      return;
+    }
+    if (!C.fronts || C.frontCap < list.length) {
+      if (C.fronts) this.group.remove(C.fronts), C.fronts.geometry.dispose();
+      const cap = Math.max(8, list.length * 2);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cap * 8 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      const uv = new Float32Array(cap * 8 * 2), idx = [];
+      for (let h = 0; h < cap * 2; h++) {
+        uv.set([0, 0, 1, 0, 0, 1, 1, 1], h * 8);
+        idx.push(h * 4, h * 4 + 2, h * 4 + 1, h * 4 + 1, h * 4 + 2, h * 4 + 3);
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      // (the holes' own mark: no material of its own)
+      C.fronts = new THREE.Mesh(g, (this._holeMat ??= holeMaterial()));
+      cullDynamic(C.fronts, { pad: 0.1 });
+      C.fronts.renderOrder = 1;
+      C.fronts.name = `fronts:${N.name}`;
+      C.frontCap = cap;
+      this.group.add(C.fronts);
+    }
+    // a thread's ends (its two points) and the threads in line beside it (the next row's across, the next column's down)
+    const ends = (c) => {
+      if (c < ds) {
+        const i = c % n1, j = (c / n1) | 0, a = i + j * cols;
+        return [a, a + 1, j > 0 ? c - n1 : -1, j < rows - 1 ? c + n1 : -1];
+      }
+      const k = c - ds, i = k % cols;
+      return [k, k + cols, i > 0 ? c - 1 : -1, i < cols - 1 ? c + 1 : -1];
+    };
+    const mid = (c, o) => {
+      const [a, b] = ends(c);
+      for (let q = 0; q < 3; q++) o[q] = (pos[a * 3 + q] + pos[b * 3 + q]) / 2;
+      return o;
+    };
+    const m = [0, 0, 0], m2 = [0, 0, 0], S = [0, 0, 0], E = [0, 0, 0];
+    const Pa = C.fronts.geometry.attributes.position.array;
+    for (let h = 0; h < list.length; h++) {
+      const c = list[h], p = P[c];
+      const [a, b, n0, n2] = ends(c);
+      mid(c, m);
+      const gone = n0 >= 0 && B[n0] ? n0 : n2 >= 0 && B[n2] ? n2 : -1;
+      if (gone >= 0) {
+        // (on from the opening: its way across the next cell)
+        mid(gone, m2);
+        for (let q = 0; q < 3; q++) (S[q] = m[q]), (E[q] = m[q] + (m[q] - m2[q]) * p);
+      } else {
+        mid(n0 >= 0 ? n0 : n2, m2);
+        for (let q = 0; q < 3; q++) (S[q] = m[q] - (m2[q] - m[q]) * p * 0.5), (E[q] = m[q] + (m2[q] - m[q]) * p * 0.5);
+      }
+      // (its width across: along the thread it is parting, a few cm, opening as it runs)
+      let wx = pos[b * 3] - pos[a * 3], wy = pos[b * 3 + 1] - pos[a * 3 + 1], wz = pos[b * 3 + 2] - pos[a * 3 + 2];
+      const wl = Math.hypot(wx, wy, wz) || 1, W = 0.025 + 0.03 * p;
+      wx *= W / wl; wy *= W / wl; wz *= W / wl;
+      const nx = nrm[a * 3], ny = nrm[a * 3 + 1], nz = nrm[a * 3 + 2];
+      for (let s = 0; s < 2; s++) {
+        const off = s ? 0.0015 : -0.0015, o = (h * 2 + s) * 12;
+        const sx = S[0] + nx * off, sy = S[1] + ny * off, sz = S[2] + nz * off;
+        const ex = E[0] + nx * off, ey = E[1] + ny * off, ez = E[2] + nz * off;
+        Pa[o] = sx - wx; Pa[o + 1] = sy - wy; Pa[o + 2] = sz - wz;
+        Pa[o + 3] = sx + wx; Pa[o + 4] = sy + wy; Pa[o + 5] = sz + wz;
+        Pa[o + 6] = ex - wx; Pa[o + 7] = ey - wy; Pa[o + 8] = ez - wz;
+        Pa[o + 9] = ex + wx; Pa[o + 10] = ey + wy; Pa[o + 11] = ez + wz;
+      }
+    }
+    C.fronts.geometry.attributes.position.needsUpdate = true;
+    C.fronts.geometry.setDrawRange(0, list.length * 12);
+    C.fronts.visible = true;
+    this.stats.fronts += list.length;
   }
 
   /** A bead curtain: a bead at every point of its strands (two colours in turn down each). */

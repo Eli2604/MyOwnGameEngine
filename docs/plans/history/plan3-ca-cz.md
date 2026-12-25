@@ -292,7 +292,7 @@ push cars from the road"*. Branch `carDynamics`.
   lift; c.wind.
 - Drivers (ai/carDriver.js roadSense): the grip they see (not black ice till it bites), speed by μ,
   slower in a side wind, the wheel held into it; the city's traffic slows and spaces out
-  (world/life/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
+  (world/transport/routes/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
   smoothGround).
 - Scene `winterPass`. Tests: test/carDynamics.test.js (9).
 - Described in [Vehicles: the road, the weather and the wind](../../engine/vehicles/cars.md#the-road-the-weather-and-the-wind).

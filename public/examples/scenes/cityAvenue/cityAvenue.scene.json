@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "cityAvenue",
+ "name": "Port city – City (down the avenue)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city",
+  "view": {
+   "camera": [
+    100,
+    3.7,
+    158.5
+   ],
+   "target": [
+    150,
+    6,
+    148
+   ],
+   "walk": false
+  }
+ }
+}

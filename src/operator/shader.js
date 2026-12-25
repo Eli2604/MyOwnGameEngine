@@ -14,13 +14,17 @@
 import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
 import { teethUniforms } from './faceTeeth.js';
-import { GARMENT_UNIFORMS, TEETH_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
+import { TEAR_SLOTS } from './faceTears.js';
+import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
+import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
-import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue } from './jiggleShader.js';
+import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
+import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6 } from './skinA6.js';
+import { RELIEF_RED } from '../render/skinRelief.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
-const SKIN_GARMENT_FRAG = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
+const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
 
 export const clayUniform = { value: 0 };
 // (no tattoo picture: one clear texel)
@@ -36,6 +40,8 @@ const TATTOO_ART = 'for(int i=0;i<4;i++){if(i>=uTatN)break;vec3 tq=(uTatP[i]*vec
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
 // instead of unrolling it: on D3D (ANGLE) the unrolled surface took 45 s to compile, the page frozen)
 const opN = { value: 4 };
+// (WP-BODYFIX: the bones', veins' and tendons' relief (shM) in the red's normal too, as much as src/files/rules/skinRelief.json redFollow; × the bump's 1.4)
+const RED_H = (1.4 * RELIEF_RED).toFixed(4);
 
 /** A material for one figure (each has its own hit flash). */
 export function makeOperatorMaterial() {
@@ -51,24 +57,37 @@ export function makeOperatorMaterial() {
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
   // his face as sculpted (sim/faceSculpt.js faceUniforms: eyes, mouth, teeth, brows, its shape): one array, all 0 the base face
   U.uFX = { value: new Float32Array(FX_N * 4) };
+  // (FEAT-347) his tears close up (operator/faceTears.js: the header's count 0, none: the painted track)
+  U[TEAR_UNIFORM] = { value: new Float32Array(TEAR_SLOTS * 4) };
+  // (FEAT-350) his make-up and marks (operator/faceMakeup.js applyMakeup: all 0 none; his ICT head's material shares it)
+  U[MAKEUP_UNIFORM] = makeupUniformValue();
   // his teeth close up (FEAT-233 T2, operator/faceTeeth.js teethUniforms: his set laid on the arch, their fade 0: folded): a
   // human's until his face says (OperatorFigure.applyFace)
   for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
   teethUniforms(null, {}, U.uTE.value, U.uTP.value);
   // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
   Object.assign(U, skinUniformValues());
+  // (FEAT-341, AAA A6: the tier's skin and eye switches and the pre-integrated table, shared; uWrk his own: skinA6.js)
+  Object.assign(U, a6Uniforms());
   // his fat and muscle swinging (jiggleShader.js; OperatorFigure.jiggleStep writes each lump's offset): all 0, nothing moves
   U[JIG_UNIFORM] = jiggleUniformValue();
   // his muscles working (jiggleShader.js MUS_UNIFORM: operator/figureDetail.js writes each slot's swell at the close rung): all 0
   U[MUS_UNIFORM] = musUniformValue();
+  // FEAT-24 (WP-JIGGLE): a waistband and a seat pressing his flesh (jiggleShader.js PRESS_UNIFORM: operator/rig.js pressStep): all 0
+  U[PRESS_UNIFORM] = pressUniformValue();
   // what a worn garment covers of him (operator/garmentWear.js garmentFrame; FEAT-204): his own drawn clothes cut away
   // there, not left to show through it: x his feet below the boots' tops, y..z his legs under trousers (m, bind pose);
   // uCov2 x..y his uniform under a coat, its sleeves too (0: nothing covered)
   U.cov = { value: new THREE.Vector4() };
   U.cov2 = { value: new THREE.Vector4() };
+  // what his clothes by patterns cover of his bare skin all round (operator/clothFigure.js skinCover; FEAT-257): his skin
+  // cut away there: uSkC x..y his legs (m, bind pose), z..w his arms (their place: shoulder 0, elbow 1, wrist 2);
+  // uSkC2 x..y his trunk, z his feet below it (his boots' tops), w on
+  U.skc = { value: new THREE.Vector4() };
+  U.skc2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v21';
+  m.customProgramCacheKey = () => 'operator-v24';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -76,13 +95,42 @@ export function makeOperatorMaterial() {
   m.userData.uSkin = U.skin;
   m.userData.uTattoo = U.tattoo;
   m.userData.tattooArt = { n: U.tatN, p: U.tatP, tex: U.tatTex };
-  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX', ...Object.keys(TEETH_UNIFORMS)].map((k) => [k, U[k]]));
+  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX', TEAR_UNIFORM, ...Object.keys(TEETH_UNIFORMS)].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
+  for (const k of A6_UNIFORM_NAMES) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
   m.userData[MUS_UNIFORM] = U[MUS_UNIFORM];
+  m.userData[PRESS_UNIFORM] = U[PRESS_UNIFORM];
   m.userData.uCover = U.cov;
   m.userData.uCover2 = U.cov2;
+  m.userData.uSkinCover = U.skc;
+  m.userData.uSkinCover2 = U.skc2;
   // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
+  m.userData.standIn = makeOperatorLite(U);
+  m.userData.U = U;
+  return m;
+}
+
+/**
+ * A sibling of a figure's material for his ICT head (operator/ictHead.js, AAA-1 A5): the same program (the same patch and
+ * key: nothing more to compile) and his uniforms (his skin, hair, clothes, his face's pose, gaze, life, hit flash): the ICT
+ * shapes move that face, not the sculpt's fields (FEAT-287: the vertex shader leaves them out on the ICT head, aG.x 3.25:
+ * faceRig.js fIct; the pose is shared so the fragment's wrinkles follow it), its own teeth close-up off (uTE, uTP 0: his ICT
+ * teeth are drawn as the painted strip's, by its slots; his tongue set's colour copied in, rig.js applyFace) and its own
+ * copy of his face's sliders (uFX: the ones the identity carries zeroed by ictHead.js).
+ */
+export function makeOperatorHeadMaterial(base) {
+  const B = base.userData.U;
+  const U = { ...B };
+  for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
+  U.uFX = { value: new Float32Array(FX_N * 4) };
+  // (A6: the wrinkles by his ICT head's own shapes, rig.js ictMeshOn binds IctHead.wrinkle)
+  U.uWrk = { value: new Float32Array(4) };
+  // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
+  const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
+  m.customProgramCacheKey = () => 'operator-v24';
+  Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   m.userData.standIn = makeOperatorLite(U);
   return m;
 }
@@ -101,8 +149,10 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-6';
+  m.customProgramCacheKey = () => 'operator-lite-7';
   m.userData.isStandIn = true;
+  // (his uniforms where the WebGPU path's port reads them: render/tslMaterials.js figureSurface; not enumerable, nothing else sees it)
+  Object.defineProperty(m.userData, 'U', { value: U });
   return m;
 }
 function operatorLiteShader(sh, U) {
@@ -111,11 +161,16 @@ function operatorLiteShader(sh, U) {
   sh.uniforms.uSkin = U.skin;
   for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
   sh.uniforms.uFX = U.uFX;
+  sh.uniforms[TEAR_UNIFORM] = U[TEAR_UNIFORM];
+  sh.uniforms[MAKEUP_UNIFORM] = U[MAKEUP_UNIFORM];
   for (const k of Object.keys(TEETH_UNIFORMS)) sh.uniforms[k] = U[k];
   sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
   sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
+  sh.uniforms[PRESS_UNIFORM] = U[PRESS_UNIFORM];
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
+  sh.uniforms.uSkC = U.skc;
+  sh.uniforms.uSkC2 = U.skc2;
   operatorVertex(sh);
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
@@ -157,43 +212,57 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  * light with its diffuse, where sSSS (skinSurf) says skin, wrapped round the terminator per channel (red the furthest, as
  * light that went under the skin and came out past the shadow's edge: the red bleed at a shadow's edge), its red lit by
  * the normal before the pores' and lines' relief (sN0: the relief blurred out of it as the light under the skin blurs
- * it); and the occlusion's shade warmer on skin (the aomap step). A few instructions a light; every rung, every tier.
+ * it) but with the bones', veins' and tendons' (shM: shapes under the skin, millimetres wide; WP-BODYFIX: left out of the
+ * red's normal, each one's side away from the light drew a saturated red line, the lead's shot's streaks over the collarbones,
+ * the chest, the elbow and the ribs; render/skinRelief.js RELIEF_RED); and the occlusion's shade warmer on skin (the aomap step). A few instructions a light; every rung, every tier.
  */
 export const SKIN_ANCHOR = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
-const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+const SKIN_LIGHT_0 = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   SKIN_ANCHOR,
   `vec3 sIrr=irradiance;
 	if(sSSS>0.){vec3 sw=vec3(.42,.16,.1);float sl0=dot(sN0,directLight.direction),sl=dot(geometryNormal,directLight.direction);
 		sIrr=mix(irradiance,clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.)*directLight.color,sSSS);}
 	reflectedLight.directDiffuse += sIrr * diffuseBRDF * ( 1.0 - F );`,
 );
+// (FEAT-341, AAA A6, operator/skinA6.js: pre-integrated diffuse and two lobes in the light; the eye, the pores by region,
+// the wrinkles by the ICT shapes in the garment's chunks: spliced at named anchors, a missing one throws)
+const A6 = patchOperatorA6({ fn: GARMENT_FRAG_FN, frag: SKIN_GARMENT_FRAG_0, light: SKIN_LIGHT_0 });
+const SKIN_LIGHT = A6.light;
+const SKIN_GARMENT_FRAG = A6.frag;
 // (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
 function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
+   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;attribute vec3 aRest;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL+A6_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT);
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=aG.x>3.1&&aG.x<3.5?aRest:position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT+A6_VERT);
 }
 /**
  * (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part; his
  * skinned meshes only (vSk): what hangs on a bone (his pack, rifle, helmet) is in that bone's frame, not cut)
  */
-const COVER_FRAG = `uniform vec4 uCov,uCov2;varying float vSk;
+const COVER_FRAG = `uniform vec4 uCov,uCov2,uSkC,uSkC2;varying float vSk;
 void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
  if(uCov.x>0.&&vObj.y<uCov.x)discard;
  if(uCov.z>0.&&vObj.y>uCov.y&&vObj.y<uCov.z&&abs(vObj.x)<.3&&cid!=1&&cid!=20)discard;
  if(uCov2.y>0.&&vObj.y>uCov2.x&&vObj.y<uCov2.y&&(cid==0||cid==17||cid==18))discard;
+ // (his bare skin under his clothes by patterns, all round: uSkC; clothFigure.js skinCovered is the same in JS)
+ if(cid==1&&uSkC2.w>.5&&vG.x<2.5){
+  if(vG.x>1.5){if(vObj.y<uSkC2.z||(vObj.y>uSkC.x&&vObj.y<uSkC.y))discard;}
+  else if(vG.x>.5){if(vG.y>uSkC.z&&vG.y<uSkC.w)discard;}
+  else if(vObj.y>uSkC2.x&&vObj.y<uSkC2.y)discard;}
 }`;
 function operatorShader(sh, U) {
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
+  sh.uniforms.uSkC = U.skc;
+  sh.uniforms.uSkC2 = U.skc2;
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;sh.uniforms[TEAR_UNIFORM]=U[TEAR_UNIFORM];sh.uniforms[MAKEUP_UNIFORM]=U[MAKEUP_UNIFORM];for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
+${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}
 ${COVER_FRAG}
-${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
 // noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster)
@@ -213,7 +282,7 @@ vec3 camo(vec3 p){
  return c;}
 vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-vec3 sc,sSheen,sEm;float sr,sm,sh;
+vec3 sc,sSheen,sEm;float sr,sm,sh,shM;
 // (AAA-2: how much of the light goes under the skin (skinSurf), the normal before the relief: SKIN_LIGHT)
 float sSSS;vec3 sN0;
 float gFw;
@@ -222,9 +291,9 @@ float gFw;
 float aF(float f){return 1.-smoothstep(.15,.45,gFw*f);}
 float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a);}
 float vA(vec3 p,float f){return vQ(p*f,f);}
-${GARMENT_FRAG_FN}${SKIN_FRAG_FN}
+${A6_FRAG_FN}${A6.fn}${SKIN_FRAG_FN}
 void surf(){
- int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
+ int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
  gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
@@ -267,12 +336,13 @@ ${SKIN_GARMENT_FRAG}
  if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
-   .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();surf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
+   .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();a6N=normalize(vNormal);surf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
-   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD;')
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=normal;normal=bumpN(-vViewPosition,normal,sh*1.4);');
+   .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
 }

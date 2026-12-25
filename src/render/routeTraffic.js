@@ -4,11 +4,11 @@ import { objectFile, wantObjectFile } from './objectFiles.js';
 import { mat } from './materials.js';
 import { worldRouteNet } from '../models/routeNet.js';
 import { routeGroundY } from './routeProps.js';
-import { attachRoadTraffic, vehiclePose } from '../world/life/flow.js';
-import { trafficKinds } from '../world/life/flowSpec.js';
+import { attachRoadTraffic, vehiclePose } from '../world/transport/routes/flow.js';
+import { trafficKinds } from '../world/transport/routes/flowSpec.js';
 
 /**
- * The traffic on the routes drawn (FEAT-238 RT3: world/life/flow.js runs it, world.roadTraffic): each kind its 📦
+ * The traffic on the routes drawn (FEAT-238 RT3: world/transport/routes/flow.js runs it, world.roadTraffic): each kind its 📦
  * library vehicle (its rig's object: the shaped sedan, van and truck, the city bus, the motorcycle, the bicycle),
  * one instanced draw a kind, its coarsest level merged into one geometry in its colours and fitted to the kind's size
  * (the rig's), each vehicle its own paint colour. Drawn: the near vehicles and the far ones within `far` m (a far one
@@ -21,11 +21,14 @@ import { trafficKinds } from '../world/life/flowSpec.js';
  */
 const COLOURS = ['#c8c8c8', '#1d1d1f', '#f2f2f0', '#7a1d1d', '#1f3d6b', '#4a4f55', '#2f5d3a', '#9a8a6a', '#b05a1a', '#3b3b6d'];
 
-/** A kind's vehicle as one geometry: its file's coarsest level, its regions' colours in its vertices, fitted to len × h × w (no len: its own size; render/airports.js draws its aircraft so). */
-export function kindGeometry(K) {
+/**
+ * A kind's vehicle as one geometry: its file's level `level` (default its coarsest), its regions' colours in its vertices,
+ * fitted to len × h × w (no len: its own size; render/airports.js draws its aircraft so, each at its rung of the ladder).
+ */
+export function kindGeometry(K, level = null) {
   const F = K.object ? objectFile(K.object) : null;
   if (!F) return null;
-  const lv = F.levels[F.levels.length - 1];
+  const lv = F.levels[Math.max(0, Math.min(F.levels.length - 1, level ?? F.levels.length - 1))];
   const list = [];
   let flat = false;
   for (const r of lv.regions) {

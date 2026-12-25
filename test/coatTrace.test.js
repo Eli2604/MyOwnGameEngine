@@ -11,6 +11,8 @@ import { buildDog } from '../src/render/dogs.js';
 import { mergeCreature, AnimalRenderer, buildAnimal } from '../src/render/animals.js';
 import { attachCoat, detachCoat, stepCoat, coatAt, CoatTraceFx } from '../src/render/coatTraceFx.js';
 import { updateCreatureFur, CT_BLANK } from '../src/render/furGroom.js';
+import { ApeRenderer, coatMaterial } from '../src/render/apes.js';
+import { MonkeyRenderer } from '../src/render/monkeys.js';
 
 /** Points over a sphere (r) at y0, their normals. */
 function sphere(n = 3000, r = 0.4, y0 = 1) {
@@ -194,4 +196,52 @@ test('a bird\'s coat: its feathers each their own wet, from the map where the sp
   for (let i = 0; i < n; i++) S[i * 4] > 0.2 ? wetN++ : dryN++;
   assert.ok(wetN > 0 && dryN > wetN, `cards wet ${wetN}, dry ${dryN}`);
   detachCoat(F);
+});
+
+test('an ape\'s and a monkey\'s coat (shared by their kind): its own copy while it has a map, its skin\'s and hair\'s texels, mud where it hit (FEAT-243)', () => {
+  const R = new ApeRenderer(new THREE.Group());
+  const apes = [{ species: 'gorilla', role: 'silverback', size: 1, p: [0, 0, 0], yaw: 0, anim: 'stand', phase: 0, seed: 0.1 }];
+  const w = { apes };
+  for (let i = 0; i < 3; i++) R.update(w, i / 60, 1 / 60, new THREE.Vector3(0, 1.3, 2));
+  const F = R.figs.get(apes[0]);
+  assert.ok(F?.ape && F.mesh && F.fur, 'its skin and its hair');
+  const shared = F.mesh.material;
+  const T = attachCoat(F, { N: 32 });
+  assert.ok(T && F.mesh.material !== shared && F.fur.material === F.mesh.material, 'its own copy of the coat, skin and hair');
+  assert.ok(F.mesh.geometry.attributes.aCtUv && F.fur.geometry.attributes.aCtUv, 'its skin\'s and hair\'s texels');
+  const fake = () => ({ uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>' });
+  const own = fake(), sh = fake();
+  F.mesh.material.onBeforeCompile(own);
+  shared.onBeforeCompile(sh);
+  assert.ok(own.uniforms.uCt.value === T.tex && own.uniforms.uCtOn.value.x === 1);
+  assert.equal(sh.uniforms.uCtOn.value.x, 0, 'the kind\'s none');
+  assert.match(own.fragmentShader, /\(1\.0 - uCtOn\.x\)/, 'its one value off while it has a map');
+  assert.match(own.vertexShader, /vCtA = texture2D\(uCt/);
+  // a bucket of mud at its right flank, as posed (its arm hanging there: the throw through its bone into the rest skin)
+  F.root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(F.mesh);
+  const mid = box.getCenter(new THREE.Vector3());
+  const fx0 = new CoatTraceFx();
+  for (const t of fx0.splatsOf(F, { splats: [{ fluid: 'mud', amount: 1, spread: 0.2, from: [mid.x + 3, mid.y, mid.z], at: [mid.x, mid.y, mid.z] }] })) T.map.throwFluid(t);
+  stepCoat(F, 0.2);
+  const hit = coatAt(F, [box.max.x, mid.y, mid.z]), far = coatAt(F, [box.min.x, mid.y, mid.z]);
+  assert.ok(hit.mud > 0.1 && far.mud < 0.01, `its flank ${hit.mud.toFixed(2)}, the other ${far.mud.toFixed(2)}`);
+  // drawn again with its own coat (dressFur keeps it), freed: the kind's again
+  R.update(w, 0.1, 1 / 60, new THREE.Vector3(0, 1.3, 2));
+  assert.equal(F.fur.material, F.coatMat);
+  detachCoat(F);
+  assert.ok(F.mesh.material === shared && F.fur.material === shared, 'the kind\'s coat again');
+  // the fx through the body weather's list: a near monkey gets one
+  const M = new MonkeyRenderer(new THREE.Group());
+  const monkeys = [{ species: 'macaque', p: [0, 0, 0], yaw: 0, anim: 'sit', phase: 0, seed: 0.2, size: 1 }];
+  for (let i = 0; i < 3; i++) M.update({ monkeys }, i / 60, 1 / 60, new THREE.Vector3(0, 0.5, 1));
+  const G = [...M.figs.values()][0];
+  assert.ok(G?.mesh, 'a monkey drawn');
+  const fx = new CoatTraceFx();
+  const st = createCreatureWeather(0.3);
+  fx.update(0.1, [{ a: monkeys[0], F: G, st, d: 1, env: null, height: 0.35 }], { quality: { N: 64, near: 8, max: 4, mid: 20 } });
+  assert.equal(fx.stats.maps, 1);
+  assert.ok(G.coatMat && G.mesh.material === G.coatMat);
+  fx.clear();
+  assert.ok(!G.coatMat && G.mesh.material === coatMaterial(G.mesh.material.userData.U.uDensity.value));
 });

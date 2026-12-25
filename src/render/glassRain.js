@@ -12,6 +12,11 @@ const RES = 512;
  * the weather, drawn into a texture of the beads' slopes, that every pane wears repeated over
  * its face (car windows, window panes: wearRain(material)). The beads catch the light (their
  * slopes bend the surface's normal) and darken the pane a little where they sit.
+ *
+ * Where a car's wipers have just been (FEAT-356, sim/carWipers.js: its windscreen's and rear window's
+ * cells' P.wipe, 1 just wiped .. 0 beaded again) the beads are left off: each material that wears the
+ * rain has its own wipe mask (glassRain.js WIPE; off but for a car's own glass, setWipeMask), a
+ * small texture of those cells over the pane's quad in the car's frame.
  */
 export const GLASS_RAIN = {
   field: new GlassDrops({ seed: 11 }),
@@ -96,6 +101,79 @@ export function updateGlassRain(dt, weather = {}) {
   paint();
 }
 
+let blank = null;
+/** Each material's wipe mask: { U (its uniforms), seen, tex }. */
+const WIPE = new WeakMap();
+/** The wipe mask's uniforms of a material that wears the rain (its own: off until setWipeMask). */
+function wipeUniforms() {
+  blank ??= new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
+  blank.needsUpdate = true;
+  const v = () => ({ value: new THREE.Vector3() });
+  return { uWipeOn: { value: 0 }, uWipeTex: { value: blank }, uWipeGrid: { value: new THREE.Vector4(1, 1, 1, 1) }, uWipeSize: { value: new THREE.Vector2(1, 1) }, uWsO: v(), uWsU: v(), uWsV: v(), uWsN: v(), uReO: v(), uReU: v(), uReV: v(), uReN: v() };
+}
+
+/**
+ * Car c's wipe mask on its glass's material (FEAT-356): its windscreen's and rear window's cells' P.wipe (c.winter,
+ * sim/carWipers.js) into the material's mask texture (the windscreen's rows, then the rear window's), their quads
+ * (sim/carWinter.js W.geo, the car's frame) into its uniforms. Off where nothing has been wiped.
+ */
+export function setWipeMask(material, c) {
+  const M = WIPE.get(material);
+  if (!M) return;
+  const U = M.U;
+  const W = c?.winter, A = W?.panes?.ws, B = W?.panes?.rear;
+  if (!A?.wipe || !W.geo) {
+    U.uWipeOn.value = 0;
+    return;
+  }
+  const key = A.version + 1e6 * (B?.version ?? 0);
+  if (M.seen === key) return;
+  M.seen = key;
+  const nb = B?.wipe ? B.nv : 0;
+  const wd = Math.max(A.nu, B?.wipe ? B.nu : 0), ht = A.nv + nb;
+  let T = U.uWipeTex.value;
+  if (T === blank || T.image.width !== wd || T.image.height !== ht) {
+    T = new THREE.DataTexture(new Uint8Array(wd * ht * 4), wd, ht, THREE.RGBAFormat);
+    T.magFilter = T.minFilter = THREE.LinearFilter;
+    U.uWipeTex.value = T;
+    M.tex?.dispose();
+    M.tex = T;
+  }
+  const D = T.image.data;
+  let any = 0;
+  const put = (P, row0) => {
+    for (let r = 0; r < P.nv; r++)
+      for (let q = 0; q < P.nu; q++) {
+        const v = P.wipe[q + P.nu * r];
+        if (v > 0.01) any = 1;
+        D[(q + wd * (row0 + r)) * 4] = Math.round(255 * Math.min(1, v));
+      }
+  };
+  put(A, 0);
+  if (nb) put(B, A.nv);
+  T.needsUpdate = true;
+  U.uWipeOn.value = any;
+  U.uWipeGrid.value.set(A.nu, A.nv, nb ? B.nu : 1, nb || 1);
+  U.uWipeSize.value.set(wd, ht);
+  // (u = (p − o)·eu / |eu|², v likewise: the pane's parallelogram, as the sim's cells lie on it)
+  const set = (O, Uu, Vv, N, g) => {
+    if (!g) return;
+    const l2 = (e) => e[0] * e[0] + e[1] * e[1] + e[2] * e[2] || 1;
+    O.value.set(...g.o);
+    Uu.value.set(...g.eu).multiplyScalar(1 / l2(g.eu));
+    Vv.value.set(...g.ev).multiplyScalar(1 / l2(g.ev));
+    N.value.set(...g.n).normalize();
+  };
+  set(U.uWsO, U.uWsU, U.uWsV, U.uWsN, W.geo.ws);
+  if (nb) set(U.uReO, U.uReU, U.uReV, U.uReN, W.geo.rear);
+}
+
+/** A material's wipe mask freed (its car gone). */
+export function dropWipeMask(material) {
+  WIPE.get(material)?.tex?.dispose();
+  WIPE.delete(material);
+}
+
 /**
  * A glass material wears the rain: the beads over its faces in world space (upright faces: the
  * drops run down; a lying face: they sit), out of doors. Chains any shader patch it had.
@@ -103,14 +181,41 @@ export function updateGlassRain(dt, weather = {}) {
 export function wearRain(material) {
   if (material.userData.rain) return material;
   material.userData.rain = true;
+  WIPE.set(material, { U: wipeUniforms(), seen: -1, tex: null });
   texture();
-  patchShader(material, 'glassRain:108', (sh, r) => {
-    Object.assign(sh.uniforms, GLASS_RAIN.uniforms);
+  patchShader(material, 'glassRain:109', function (sh) {
+    Object.assign(sh.uniforms, GLASS_RAIN.uniforms, WIPE.get(this)?.U ?? wipeUniforms());
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nvarying vec3 vRN;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRN = normalize(mat3(modelMatrix) * objectNormal);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nvarying vec3 vRN;\nvarying vec3 vRO;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRN = normalize(mat3(modelMatrix) * objectNormal);\nvRO = transformed;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nvarying vec3 vRN;\nuniform sampler2D uRainTex;\nuniform float uRainOn, uRainSize;\nfloat rainWater;\nvec2 rainSl;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vRW;
+varying vec3 vRN;
+varying vec3 vRO;
+uniform sampler2D uRainTex, uWipeTex;
+uniform float uRainOn, uRainSize, uWipeOn;
+uniform vec4 uWipeGrid;
+uniform vec2 uWipeSize;
+uniform vec3 uWsO, uWsU, uWsV, uWsN, uReO, uReU, uReV, uReN;
+float rainWater;
+vec2 rainSl;
+// (where a wiper has just been: 1 .. 0 as the rain beads it again; 0 off its panes)
+float rainWiped() {
+  if (uWipeOn < 0.5) return 0.0;
+  vec3 d = vRO - uWsO;
+  vec2 uv = vec2(dot(d, uWsU), dot(d, uWsV));
+  if (uv.x > 0.0 && uv.x < 1.0 && uv.y > -0.05 && uv.y < 1.05 && abs(dot(d, uWsN)) < 0.06)
+    return texture2D(uWipeTex, vec2(clamp(uv.x * uWipeGrid.x, 0.5, uWipeGrid.x - 0.5), clamp(uv.y * uWipeGrid.y, 0.5, uWipeGrid.y - 0.5)) / uWipeSize).r;
+  d = vRO - uReO;
+  uv = vec2(dot(d, uReU), dot(d, uReV));
+  if (uWipeSize.y > uWipeGrid.y + 0.5 && uv.x > 0.0 && uv.x < 1.0 && uv.y > -0.05 && uv.y < 1.05 && abs(dot(d, uReN)) < 0.06)
+    return texture2D(uWipeTex, vec2(clamp(uv.x * uWipeGrid.z, 0.5, uWipeGrid.z - 0.5), uWipeGrid.y + clamp(uv.y * uWipeGrid.w, 0.5, uWipeGrid.w - 0.5)) / uWipeSize).r;
+  return 0.0;
+}`,
+      )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -124,9 +229,11 @@ if (uRainOn > 0.5) {
   vec3 B = abs(n.y) > 0.9 ? vec3(0.0, 0.0, 1.0) : normalize(cross(n, T));
   vec2 ruv = vec2(dot(vRW, T), -dot(vRW, B)) / uRainSize;
   vec4 rt = texture2D(uRainTex, ruv);
-  rainWater = rt.b;
+  // (behind a wiper's blade: wiped off, beading again)
+  float wk = 1.0 - smoothstep(0.0, 0.9, rainWiped());
+  rainWater = rt.b * wk;
   // (the tilt: a bead's own up close; under a texel the beads' mean, nearly flat)
-  vec2 sl = (rt.rg - 0.5) * 2.0;
+  vec2 sl = (rt.rg - 0.5) * 2.0 * wk;
   rainSl = sl;
   vec3 nw = normalize(n * sqrt(max(0.1, 1.0 - dot(sl, sl))) + T * sl.x - B * sl.y);
   normal = normalize(mix(normal, (viewMatrix * vec4(nw, 0.0)).xyz * (gl_FrontFacing ? 1.0 : -1.0), smoothstep(0.0, 0.35, rainWater)));

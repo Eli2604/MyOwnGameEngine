@@ -1,0 +1,95 @@
+{
+ "id": "kit/outfits/horse-archer",
+ "name": "Outfit: horse archer (kaftan, trousers, riding boots; a cap)",
+ "tags": [
+  "outfit",
+  "kit",
+  "steppe"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A horse archer of the steppe (ai/archetypes.js horseArcher): the kaftan (`cloth`), wool trousers, riding boots, a cap. His bow case and quiver want their library object (kit/tools/quiver: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/tools/quiver. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "horseArcher",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body1": "kit/garments/tunic",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.42,
+    0.24,
+    0.12
+   ],
+   "trim": [
+    0.7,
+    0.62,
+    0.4
+   ]
+  },
+  "wear": [
+   {
+    "slot": "legs",
+    "object": "kit/garments/trousers",
+    "t": "trousers",
+    "mat": "wool",
+    "col": "#4a3a26",
+    "ease": 0.22
+   },
+   {
+    "slot": "body1",
+    "object": "kit/garments/tunic",
+    "t": "coat",
+    "n": "Kaftan",
+    "mat": "wool",
+    "col": "$cloth",
+    "ease": 0.1
+   },
+   {
+    "slot": "feet",
+    "object": "kit/garments/boots",
+    "t": "boots",
+    "n": "Riding boots",
+    "col": "#2a1c12",
+    "h": 0.34
+   }
+  ],
+  "gear": {
+   "head": "cap"
+  },
+  "wants": [
+   "kit/tools/quiver"
+  ]
+ }
+}

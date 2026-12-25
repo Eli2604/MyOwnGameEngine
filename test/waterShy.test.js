@@ -128,7 +128,9 @@ test('deer swim it: frightened at the river they go through', () => {
 });
 
 test('monkeys: no way on the ground over the river, no foot in the water; the troop keeps its bank', () => {
-  const trees = [[18, 14], [22, 20], [19, 25], [25, 16], [26.5, 23], [39, 15], [41, 21], [38, 26]];
+  // (a pair facing each other over the river within the ground's 9 m: its way cut. Before AAA-8 the count was met by
+  // chance: a way on the dry bank cut by an old oak's low branch)
+  const trees = [[18, 14], [22, 20], [19, 25], [25, 16], [26.5, 23], [39, 15], [41, 21], [38, 26], [35, 23]];
   const sim = meadow(trees.map(([x, z], k) => ({ type: 'tree', params: { species: 'oak', height: 7, crownRadius: 2.2, seed: k + 1 }, x, z, y: 'auto' })));
   const w = sim.world;
   const shy = MONKEY.species.macaque.waterShy;

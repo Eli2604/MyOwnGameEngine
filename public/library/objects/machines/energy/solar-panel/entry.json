@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 3052
+   "size": 2620
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 2476
+   "size": 2444
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 2160
+   "size": 2284
   }
  ],
  "main": "object.glb",
@@ -249,7 +249,7 @@
    {
     "file": "lod1.glb",
     "triangles": 10,
-    "vertices": 9,
+    "vertices": 22,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -262,7 +262,7 @@
    {
     "file": "lod2.glb",
     "triangles": 4,
-    "vertices": 6,
+    "vertices": 12,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -316,5 +316,7 @@
   }
  ],
  "savedAt": "2026-12-17T18:46:10.231Z",
- "notes": "One solar panel of the solar park (models/solarPark.js), its file its source (FEAT-200): its glass (the cells) and its aluminium frame, lying flat about its middle. render/campPower.js ParkDrawing draws every panel of a park from it (one instanced draw each for the glass and the frame), tilted and placed by the park’s layout; a panel blown away is gone from it."
+ "notes": "One solar panel of the solar park (models/solarPark.js), its file its source (FEAT-200): its glass (the cells) and its aluminium frame, lying flat about its middle. render/campPower.js ParkDrawing draws every panel of a park from it (one instanced draw each for the glass and the frame), tilted and placed by the park’s layout; a panel blown away is gone from it.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

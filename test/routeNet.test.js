@@ -8,7 +8,7 @@ import { groundSampler } from '../src/editor/terrainMode.js';
 import { driveTo, stepDriver } from '../src/ai/carDriver.js';
 import { carSpec, makeCar } from '../src/sim/carPhysics.js';
 import { cityLife } from '../src/world/life/life.js';
-import { addCar, driveCar, stepTraffic } from '../src/world/life/traffic.js';
+import { addCar, driveCar, stepTraffic } from '../src/world/transport/routes/traffic.js';
 
 const H = 0.2;
 const P = (over = {}) => resolveParams(MODELS.terrain, { width: 24, depth: 24, base: 1, surface: 'grass', areas: [], ...over });

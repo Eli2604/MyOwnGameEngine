@@ -29,7 +29,7 @@
  *   { enable: ruleId } / { disable: ruleId }
  *   { log: 'text' }                    into the trace only (the debug view)
  *   anything else: a world action, the story's (story/runner.js doAction: message, load, place, riot,
- *   drawbridge, feast, spawnObject + at/rot/tag/scale, removeObject, agent + attitude, followCam, train,
+ *   drawbridge, feast, spawnObject + at/rot/tag/scale, removeObject, agent + attitude, followCam, train, relation,
  *   nature's: earthquake, tsunami, tornado, dustDevil, meteor, meteorShower, comet)
  *
  * stepRules() is pure: it changes the logic state (flags, counters, timers) and returns the effects the
@@ -38,7 +38,7 @@
 import { holds } from '../story/story.js';
 
 export const TRIGGERS = ['event', 'start', 'every', 'after', 'when'];
-export const WORLD_ACTIONS = ['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'removeObject', 'agent', 'followCam', 'train', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet'];
+export const WORLD_ACTIONS = ['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'removeObject', 'agent', 'followCam', 'train', 'relation', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet'];
 /** Fields that go with a world action (not actions of their own). */
 const WORLD_FIELDS = ['at', 'rot', 'tag', 'scale', 'attitude'];
 export const LOGIC_ACTIONS = ['say', 'set', 'emit', 'wait', 'if', 'enable', 'disable', 'log'];
