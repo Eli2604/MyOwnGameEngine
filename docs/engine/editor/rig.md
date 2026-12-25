@@ -105,7 +105,9 @@ texts in src/files/rules/rigLayout.json `text`):
   tattoos: rigLayout.json `looks.wears`) is kept and still drawn as before (render/enemies.js `setLooks`, `outfitFor`),
   shown here with **✕ Take off** (`oldLooksOff`): no longer edited as loose fields.
 - **Head**: his head preset, face, hair, hair colour, beard, skin, age and groom as set (rigLayout.json `looks.head`),
-  with **😀 Face…** (the sculpt mode's Face tab: the head preset, the face, and now **Skin and age**) and **✂ Groom…**
+  with **😀 Face…** (the sculpt mode's Face tab: the head preset, the face, and now **Skin and age**; its Preview row
+  shows each expression, among them FEAT-347's **sad**, **crying** (the tears run and fall), **embarrassed** (blushing),
+  **worried** and **frown** (the brows' lines): [Crying, blushing, frowning](../people/hair-and-faces.md#crying-blushing-frowning-feat-347)) and **✂ Groom…**
   (the Groom tab: hairstyle, beard and now **hair colour** as its style). Saved in his looks as before (the agent
   panel's `setGroom` takes the head's looks).
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by

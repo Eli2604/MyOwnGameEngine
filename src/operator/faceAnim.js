@@ -6,9 +6,13 @@
  *    read roughly: vowels open or round the mouth, m/b/p close it, f/v bring the lip to the teeth,
  *    commas and full stops pause), timed over the line's duration (lipTrack), sampled per frame
  *    (mouthAt). No sound is needed, and none is analysed.
- *  - Expressions: calm, strain, fear, pain, anger, shout, dead: a pose each (EXPRESSIONS); which
+ *  - Expressions: calm, strain, fear, pain, anger, shout, dead, ... (faceLife.json emotions): a pose each (EXPRESSIONS); which
  *    one from the owner's state (expressionOf: dead, hurt, shouting, suppressed / afraid, firing /
- *    straining, angry); an agent's state read off the simulation's fields (faceStateOf).
+ *    straining, angry, crying, sad, embarrassed, worried, frowning); an agent's state read off the simulation's fields (faceStateOf).
+ *  - FEAT-347 (WP-FACEEMO): the emotions' life besides the pose: crying's tears (operator/faceTears.js runs them down his face
+ *    close up), the eyes and lids reddened, blushing (E[0]: rising over seconds, fading slower, coming and going), the
+ *    brows' action units lining the forehead (operator/faceWrinkles.js). For the eye's own shader (WP-EYES2) the named
+ *    parameters: FaceAnim.eyeWet (the tears, 0..1) and FaceAnim.lidRed (the red, 0..1).
  *  - Level of detail (faceLod): 2 near the camera (everything), 1 further out (blinks only), 0
  *    beyond (nothing moves, no cost per frame). The distances come from the quality tier
  *    (render/quality.js faceNear, faceFar) and shrink with the field of view (a long lens brings
@@ -26,6 +30,7 @@ import { statusOf } from '../story/agentStatus.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
@@ -169,7 +174,7 @@ export function mouthAt(track, t, out = {}) {
 
 /** Expressions: a pose each (faceRig.js: lid < 0 wide-eyed; close up the lips' press and funnel, FEAT-233 T3: 0 left out). */
 export const EXPRESSIONS = Object.fromEntries(Object.entries(LIFE.emotions).map(([k, e]) => [k, { ...e.pose }]));
-const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel'];
+const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel', 'lookY'];
 for (const n in EXPRESSIONS) EXPRESSIONS[n] = Object.fromEntries(EKEYS.map((k) => [k, EXPRESSIONS[n][k] ?? 0]));
 
 /**
@@ -190,23 +195,31 @@ export function expressionOf(s = {}) {
   if (s.disgusted) return 'disgust';
   if (s.angry) return 'anger';
   if (s.firing || s.straining) return 'strain';
+  // (FEAT-347) crying before sad; embarrassed (blushing), worried, frowning (the brows' lines)
+  if (s.crying) return 'crying';
   if (s.sad) return 'sad';
+  if (s.embarrassed) return 'embarrassed';
+  if (s.worried) return 'worried';
+  if (s.frowning) return 'frown';
   if (s.joy) return 'joy';
   return 'calm';
 }
 
 /**
  * What the face does besides its pose (PLAN3 ET): per expression the nostrils' flare (effort, anger, fear, disgust's
- * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1.
+ * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1. FEAT-347: tears, red, blush (crying, sad, embarrassed).
  */
-export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0 }]));
+export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 }]));
+/** (FEAT-347) blushing's timing: face.json blush (rise, fall: time constants, s; wave, period: its coming and going). */
+export const BLUSH = FACE_RULES.blush;
 
 /**
  * The life in a face besides its pose, off the agent (PLAN3 ET; FaceAnim.setLife): { tears (0..1: crying, tear
  * gas, smoke or grit in the eyes), red (the eyes reddened: the same, a blow to the head, strain), flush (effort and
  * heat: his body's warmth, sim/bodyWeather.js heat), blindL, blindR (an eye blind: 1 clouded, 2 scarred; his looks'
  * blindEye 'left', 'right', 'both', blindKind), freckles (his looks', 0..1), goose (0..1: fear; the cold is the
- * body's weather's: operator/rig.js) }.
+ * body's weather's: operator/rig.js), blush (0..1, FEAT-347: embarrassed or ashamed: e.embarrassed, e.mood 'embarrassed',
+ * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age) }.
  */
 export function lifeOf(e, time = 0) {
   if (!e) return {};
@@ -214,7 +227,7 @@ export function lifeOf(e, time = 0) {
   const gas = Math.max(0, Math.min(1, ((e.gasK ?? 1) - 1) / 1.5));
   const grit = Math.max(0, Math.min(1, e.dull?.eyes ?? e.senses?.eyes ?? 0));
   const smoke = Math.max(0, Math.min(1, e.smokeEyes ?? 0));
-  const crying = e.crying ? 1 : e.mood === 'sad' ? 0.6 : 0;
+  const crying = e.crying || e.mood === 'crying' ? 1 : e.mood === 'sad' ? 0.6 : 0;
   const eyes = Math.max(gas, grit * 0.8, smoke * 0.7);
   const L = e.looks ?? {};
   const side = L.blindEye ?? null, kind = L.blindKind === 'scarred' ? 2 : 1;
@@ -228,6 +241,8 @@ export function lifeOf(e, time = 0) {
     blindR: side === 'right' || side === 'both' ? kind : 0,
     freckles: Math.max(0, Math.min(1, L.freckles ?? 0)),
     goose: afraid ? 0.8 : 0,
+    blush: Math.max(e.embarrassed || e.mood === 'embarrassed' ? 1 : 0, Math.min(1, Math.max(0, e.blush ?? 0))),
+    ageWrinkles: Math.max(0, Math.min(1, L.ageWrinkles ?? 0)),
     bruises: bruisesOf(e, time),
   };
 }
@@ -295,6 +310,12 @@ export function faceStateOf(e, time = 0) {
     surprised: recent(e.startleAt, 1.4),
     disgusted: !!e.disgust,
     joy: e.mood === 'joy' || /laugh|cheer|clap/i.test(anim),
+    // (FEAT-347) crying (e.crying, a sob: anim 'cry', e.mood 'crying'), sad, embarrassed, worried, frowning (e.mood or a flag)
+    crying: !!e.crying || e.mood === 'crying' || /\bcry|sob/i.test(anim),
+    sad: e.mood === 'sad' || !!e.sad,
+    embarrassed: !!e.embarrassed || e.mood === 'embarrassed',
+    worried: !!e.worried || e.mood === 'worried',
+    frowning: !!e.frowning || e.mood === 'frown',
     expression: e.expression ?? null,
   };
 }
@@ -404,6 +425,7 @@ export class FaceAnim {
   constructor({ seed = 1, eyes = true } = {}) {
     this.rand = rnd(Number.isFinite(seed) ? Math.floor(seed) + 1 : [...String(seed)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));
     this.eyes = eyes;
+    this.seed = Number.isFinite(seed) ? Math.floor(seed) : 1; // (his tears' own rhythm too: faceTears.js)
     // the pose: A (jaw, lidL, lidR, wide), B (browIn, browOut, corner, lipUp), G (gazeX, gazeY, squint, 0)
     this.A = [0, 0, 0, 0];
     this.B = [0, 0, 0, 0];
@@ -423,7 +445,9 @@ export class FaceAnim {
     // uFL, uFM); what it eases towards (setLife), a vocal sound's face over the expression (vocal), the ears' twitch
     this.L = [0, 0, 0, 0];
     this.M = [0, 0, 0, 0];
-    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0 };
+    // (FEAT-347) E (blush, ageWrinkles: the static age-wrinkle amount, 0, 0): garment.js uFE
+    this.E = [0, 0, 0, 0];
+    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0 };
     this.vocalExpr = null;
     this.earAt = 3 + this.rand() * 8;
     this.earT = -1;
@@ -490,9 +514,10 @@ export class FaceAnim {
     return this;
   }
 
-  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles; any left out kept). */
+  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles, blush, ageWrinkles; any left out kept). */
   setLife(s = {}) {
     for (const k in this.life) if (s[k] != null) this.life[k] = s[k];
+    this.E[1] = Math.max(0, Math.min(1, this.life.ageWrinkles));
     // (what does not move is written at once: the blind eye and the freckles at any level)
     this.M[0] = this.life.blindL;
     this.M[1] = this.life.blindR;
@@ -551,10 +576,20 @@ export class FaceAnim {
     Object.assign(this.cur, E);
     // (the nostrils and the ears at rest; the tears, the red, the flush as they are: colours, no cost)
     this.L[0] = this.L[1] = 0;
-    this.L[2] = this.life.tears;
-    this.L[3] = this.life.red;
+    const FL = FACE_LIFE[this.expr] ?? FACE_LIFE.calm;
+    this.L[2] = Math.max(this.life.tears, FL.tears);
+    this.L[3] = Math.max(this.life.red, FL.red);
     this.M[2] = this.life.flush;
+    this.E[0] = Math.max(this.life.blush, FL.blush);
     this.droop();
+  }
+  /** (FEAT-347) the eye's wetness (the tears, 0..1): a named parameter for the eye's own shader (WP-EYES2's). */
+  get eyeWet() {
+    return this.L[2];
+  }
+  /** (FEAT-347) the eyes and lids reddened (0..1): a named parameter for the eye's own shader (WP-EYES2's). */
+  get lidRed() {
+    return this.L[3];
   }
 
   /** (a scarred blind eye's lid hangs half shut over it: M[0] his left, M[1] his right, 2 scarred) */
@@ -671,7 +706,7 @@ export class FaceAnim {
       EW[n] += ((n === ex ? 1 : 0) - EW[n]) * k;
       if (n !== ex && EW[n] < 1e-3) delete EW[n];
     }
-    const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' ? FACE_REST.liveStrain : FACE_REST.live;
+    const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' || ex === 'crying' ? FACE_REST.liveStrain : FACE_REST.live;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
     const M = this.mouth;
@@ -743,7 +778,7 @@ export class FaceAnim {
           this.glance[1] = (this.rand() - 0.5) * amp * 0.8;
         }
         gx = Math.max(-0.6, Math.min(0.6, (this.look?.[0] ?? 0) + this.glance[0]));
-        gy = Math.max(-0.4, Math.min(0.4, (this.look?.[1] ?? 0) + this.glance[1]));
+        gy = Math.max(-0.4, Math.min(0.4, (this.look?.[1] ?? 0) + this.glance[1] + C.lookY));
         if (Math.hypot(gx - this.gaze[0], gy - this.gaze[1]) > 0.3 && this.blinkT < 0) this.blinkAt = 0;
       }
       const s = Math.min(1, dt * 30);
@@ -763,9 +798,12 @@ export class FaceAnim {
     const e = Math.min(1, dt * 4);
     this.L[0] += (Math.max(0, FL.flare + breath) * (stillFace ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);
     this.L[1] = stillFace ? 0 : this.ear(dt);
-    this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0) - this.L[2]) * Math.min(1, dt * 0.8);
-    this.L[3] += (Math.max(Lf.red, VE?.red ?? 0) - this.L[3]) * Math.min(1, dt * 0.5);
+    this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0, FL.tears) - this.L[2]) * Math.min(1, dt * 0.8);
+    this.L[3] += (Math.max(Lf.red, VE?.red ?? 0, FL.red) - this.L[3]) * Math.min(1, dt * 0.5);
     this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;
+    // (FEAT-347) blushing: up over rise s, down over fall s, coming and going by wave while it lasts
+    const bt = Math.max(0, Math.min(1, Math.max(Lf.blush, FL.blush))) * (1 - BLUSH.wave + BLUSH.wave * Math.cos((this.t * 2 * Math.PI) / BLUSH.period));
+    this.E[0] += (bt - this.E[0]) * Math.min(1, dt / (bt > this.E[0] ? BLUSH.rise : BLUSH.fall));
     if (this.cap && !stillFace) this.captured();
     this.droop();
     return true;

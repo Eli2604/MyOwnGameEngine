@@ -88,6 +88,7 @@ import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { BodyDrips } from '../render/bodyDrips.js';
+import { drainTears } from '../operator/faceTears.js';
 import { CreatureSplat } from './creatureSplat.js';
 import { bindToWorld } from '../render/traceFx.js';
 import { LIVE } from '../render/quality.js';
@@ -5377,6 +5378,7 @@ export function mountRig(root, opts = {}) {
   const hist = [];
   let acc = 0, frames = 0, lastShown = performance.now();
   const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
+  let tearDrips = null;
   let fixedT = qs.get('t') ? +qs.get('t') : null, frozen = false, now = 0;
   function tick(dt) {
     now += dt;
@@ -5465,6 +5467,9 @@ export function mountRig(root, opts = {}) {
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
     if (selected?.fig?.traces || globalThis.__rigSplat.creature) globalThis.__rigSplat.step(frozen ? 0 : dt);
+    // (FEAT-347: tears falling off his chin, operator/faceTears.js: the drops of the stage's own)
+    for (const e of soldiers) if (e.fig.tearOut?.length) drainTears(e.fig, (tearDrips ??= new BodyDrips(scene)), scene, 0);
+    tearDrips?.update(frozen ? 0 : dt, 800);
     viewFit(dt);
     controls.update();
     renderer.render(scene, camera);
