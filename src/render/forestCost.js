@@ -8,6 +8,7 @@
  *
  *   treeCostOf(obj, h, seedIx)                  { segs, leafVox, cards, kind, family, height } of one tree object
  *   forestCost(trees, cam, tier, opts)          { draws, triangles, impostors, near, shadow } at a tier
+ *   crownLevels(tier)                           a crown's ladder at a tier: its full cards, its thinned cards, its impostor
  *
  * Its budget for pasture: src/files/rules/crowns.json `budget` (test/crowns.test.js).
  */
@@ -17,7 +18,7 @@ import { QUALITY_PRESETS } from './quality.js';
 import { leafShare, TREE_BATCH_CELL } from './trees.js';
 import { barkKey } from './barkLook.js';
 import { crownOf } from './crowns.js';
-import { impostorKind, impostorKey, ageClassOf, onImpostor } from './impostors.js';
+import { impostorKind, impostorKey, ageClassOf, onImpostor, impostorFade, impostorSwitch, IMPOSTOR } from './impostors.js';
 
 const PI = Math.PI;
 const vol = (q) => (q.shape === 'sphere' ? (4 / 3) * PI * q.r ** 3 : q.shape === 'capsule' ? PI * q.r * q.r * Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]) + (4 / 3) * PI * q.r ** 3 : 0);
@@ -64,7 +65,8 @@ export function forestCost(trees, cam, tier, { impostors = true } = {}) {
       imp++;
       tris += 2;
       atlases.add(impostorKey(c.kind, ageClassOf(c.kind, c.height)));
-      continue;
+      // (dissolving in over its cards, AAA-8: both drawn until it is whole)
+      if (impostorFade(d, tier) >= 1) continue;
     }
     near++;
     const f = leafShare(d, P.leafNear);
@@ -86,4 +88,17 @@ export function forestCost(trees, cam, tier, { impostors = true } = {}) {
   if (P.shadows) for (const B of batches.values()) shDraws += 1 + (B.leafShadow ? 1 : 0);
   draws += shDraws;
   return { draws, triangles: tris + shTris, near, impostors: imp, shadow: { draws: shDraws, triangles: shTris } };
+}
+
+/**
+ * A crown's levels at a tier (AAA-8; the distances in m as they count on the screen, render/lod.js): near, every leaf
+ * card within it (render/quality.js leafNear); mid, from there to the impostor's switch fewer and bigger cards (the
+ * share leafShare draws: down to midShare at the switch), its leaves casting a shadow within leafShadow; far, its
+ * impostor dissolving in from the switch (render/impostors.js impostorFade) over its cards, whole (and the cards gone)
+ * at whole. → { near, mid: [from, to], midShare, far, whole, leafShadow }.
+ */
+export function crownLevels(tier) {
+  const P = QUALITY_PRESETS[tier] ?? QUALITY_PRESETS.medium;
+  const s = impostorSwitch(tier);
+  return { near: P.leafNear, mid: [P.leafNear, s], midShare: leafShare(s, P.leafNear), far: s, whole: s * (1 + (IMPOSTOR.fade ?? 0)), leafShadow: P.leafShadow };
 }

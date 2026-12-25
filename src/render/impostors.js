@@ -12,6 +12,7 @@
  *   frameDir(i, j, N)                         the direction frame (i, j) was pictured from
  *   ageClassOf(kind, height)                  its age class by its height against its kind's full height
  *   impostorKey(kind, age), impostorSwitch(tier), bakePlan()
+ *   impostorFade(d, tier)                     how far its impostor has dissolved in (AAA-8: the cross-fade, no pop)
  *   ImpostorField                             the far trees drawn (three.js; the atlases from assets/impostors/)
  *
  * The numbers: src/files/rules/crowns.json `impostor`.
@@ -96,6 +97,18 @@ export function onImpostor(d, tier, was = false, R = IMPOSTOR) {
   return was ? d > s * (1 - R.hysteresis) : d > s;
 }
 
+/**
+ * How far a tree's impostor has dissolved in at (equivalent) distance d (AAA-8): 0 short of its tier's switch, 1 from
+ * fade × it further on, between in fadeSteps steps (at least one step once it is on, in its hysteresis too). Its cards
+ * are drawn until it is 1: the impostor dissolves in over them, then they go.
+ */
+export function impostorFade(d, tier, R = IMPOSTOR) {
+  const s = impostorSwitch(tier, R);
+  const n = Math.max(1, R.fadeSteps ?? 8);
+  const f = Math.max(0, Math.min(1, (d - s) / (s * Math.max(1e-6, R.fade ?? 0))));
+  return Math.max(1, Math.ceil(f * n - 1e-9)) / n;
+}
+
 /** Can a tree of this kind and height have an impostor (baked for)? */
 export const impostorKind = (kind, height, R = IMPOSTOR) => R.kinds.includes(kind) && height >= R.minHeight;
 
@@ -124,7 +137,7 @@ const atlasBase = () => new URL('../../' + IMPOSTOR.dir + '/', import.meta.url).
 
 // the frame chosen in the vertex shader (the view from the tree's middle towards the eye, in its frame turned by its
 // yaw, hemi-octahedral), its three frames' atlas cells and weights passed on; the quad faces the camera
-const IMP_VERT_HEAD = `attribute vec4 aImp;\nattribute float aYaw;\nuniform float uFrames;\nuniform vec3 uEye;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\n`;
+const IMP_VERT_HEAD = `attribute vec4 aImp;\nattribute float aYaw;\nattribute float aFade;\nuniform float uFrames;\nuniform vec3 uEye;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\nvarying float vFade;\n`;
 const IMP_VERT = `
 vec3 centre = aImp.xyz;
 float size = aImp.w;
@@ -142,6 +155,7 @@ vec2 c2 = c0 + vec2(1.0);
 vW = f.x >= f.y ? vec3(1.0 - f.x, f.x - f.y, f.y) : vec3(1.0 - f.y, f.y - f.x, f.x);
 vCell0 = c0; vCell1 = c1; vCell2 = c2;
 vQuad = position.xy + 0.5;
+vFade = aFade;
 vec3 fw = normalize(toEye);
 vec3 rt = cross(vec3(0.0, 1.0, 0.0), fw);
 rt = length(rt) < 1e-3 ? vec3(1.0, 0.0, 0.0) : normalize(rt);
@@ -153,9 +167,11 @@ gl_Position = projectionMatrix * mvPosition;
 vNormal = normalize((modelViewMatrix * vec4(normalize(fw + vec3(0.0, 0.6, 0.0)), 0.0)).xyz);
 #endif
 `;
-const IMP_FRAG_HEAD = `uniform sampler2D uAtlas;\nuniform float uFrames;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\nvec4 impAt(vec2 cell) { return texture2D(uAtlas, (cell + vQuad) / uFrames); }\n`;
+const IMP_FRAG_HEAD = `uniform sampler2D uAtlas;\nuniform float uFrames;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\nvarying float vFade;\nvec4 impAt(vec2 cell) { return texture2D(uAtlas, (cell + vQuad) / uFrames); }\n`;
 const IMP_FRAG = `vec4 imp = impAt(vCell0) * vW.x + impAt(vCell1) * vW.y + impAt(vCell2) * vW.z;
 if (imp.a < 0.5) discard;
+// (dissolving in over the tree's cards, AAA-8: an even dither, the share vFade of the pixels)
+if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vFade) discard;
 diffuseColor.rgb *= imp.rgb;
 `;
 
@@ -209,6 +225,7 @@ export class ImpostorField {
     const size = Math.max(16, cap);
     g.setAttribute('aImp', new THREE.InstancedBufferAttribute(new Float32Array(size * 4), 4));
     g.setAttribute('aYaw', new THREE.InstancedBufferAttribute(new Float32Array(size), 1));
+    g.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(size).fill(1), 1));
     // (the material library's foliage: its light, wet and dirt as every leaf's; the atlas laid on it by its frames)
     const mat = matUnique('foliage', {});
     mat.side = THREE.DoubleSide;
@@ -232,7 +249,7 @@ export class ImpostorField {
     return m;
   }
 
-  /** The trees on their impostors now: [{ key, centre, size, yaw }]. */
+  /** The trees on their impostors now: [{ key, centre, size, yaw, fade (0..1, impostorFade; 1 by default) }]. */
   set(list) {
     const by = new Map();
     for (const e of list) if (this.has(e.key)) (by.get(e.key) ?? by.set(e.key, []).get(e.key)).push(e);
@@ -241,10 +258,13 @@ export class ImpostorField {
       const m = this.mesh(key, L.length);
       const I = m.geometry.attributes.aImp.array;
       const Y = m.geometry.attributes.aYaw.array;
+      const Fd = m.geometry.attributes.aFade.array;
       L.forEach((e, k) => {
         I.set([e.centre[0], e.centre[1], e.centre[2], e.size], k * 4);
         Y[k] = e.yaw ?? 0;
+        Fd[k] = e.fade ?? 1;
       });
+      m.geometry.attributes.aFade.needsUpdate = true;
       m.count = L.length;
       m.geometry.attributes.aImp.needsUpdate = true;
       m.geometry.attributes.aYaw.needsUpdate = true;
