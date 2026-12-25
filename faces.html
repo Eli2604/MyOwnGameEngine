@@ -47,6 +47,9 @@
               his gaze, the lower teeth with his jaw
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
+  &clothHead=dog&skinStiff=<×>&skinShake=1|loop&skinPull=x,y,z,dx,dy,dz   (FEAT-377) the head's skin as cloth (ui/headClothLab.js):
+              the dog's head preset, the skin's stiffness, a shake at the start (loop: every 3 s), a head-local point held
+              pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
   &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
@@ -91,6 +94,7 @@ import { loadTeethSet } from './src/models/teethSet.js';
 import { mountStrandPanel } from './src/rig/strandEditTab.js';
 import { emotionEditor } from './src/rig/emotionEditor.js';
 import { FACE_FIELDS } from './src/sim/faceSculpt.js';
+import { mountHeadCloth } from './src/ui/headClothLab.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -490,6 +494,8 @@ if (qs.get('emote') === '1') {
   if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
   emoB.onclick();
 }
+// (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)
+const headCloth = mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit });
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
@@ -504,6 +510,7 @@ function tick() {
   applyManual();
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
+  headCloth.update(dt);
   frame();
   renderer.render(scene, camera);
   perf.update(raw, renderer);

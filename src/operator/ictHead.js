@@ -1155,6 +1155,7 @@ export class IctHead {
       p.set(this.P0);
       nn.set(this.N0);
       this.neckBend?.reapply();
+      this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
       this.weights.fill(0);
       this.mixes = 0;
       lo = 0;
@@ -1191,6 +1192,7 @@ export class IctHead {
         p.set(this.P0);
         nn.set(this.N0);
         this.neckBend?.reapply();
+        this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
         this.mix(W);
         lo = 0;
         hi = this.D.n - 1;

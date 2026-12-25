@@ -1503,6 +1503,54 @@ and the channels' ranges (one emotion by name in full). `defineEmotion` makes a 
 channels set, or tweaks a built-in one (`remove`: the new one goes, or the built-in one comes back). Both work
 immediately and keep their changes in this browser.
 
+### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
+
+The head's soft skin (the cheeks, the jowls under them, the lips, the soft under the chin, the neck's folds) is a layer of
+cloth over the skull with a stiffness (sim/headCloth.js): the head's skin vertices gathered on a grid of 13 to 14 mm, a
+node at each cell's mean; each node held to its place on the skull by a spring, and to its neighbours by the skin's
+stretch. How tightly it is held is how loose the skin is there (`looseAt`: the preset's ellipsoids in the head's own
+frame, the largest of a base and each region's looseness × (1 − q²); held fast at the pins: the neck's foot, the nose):
+over the skull ~32 Hz and critically damped (it hardly moves), in the loosest jowls ~2.4 Hz with a damping ratio of 0.12
+(it swings past and settles). The nodes live in the world: their anchors are the head's matrix each frame (eased across
+the substeps), so a head that turns leaves the loose skin behind, it overshoots and settles; gravity is felt as the head
+tips from upright (as modelled upright it hangs as modelled). The skull's spring and its damping are integrated implicitly
+(a node's own: stable however stiff), the stretch explicitly, in steps of 1/240 s. A vertex moves by its nearest four
+nodes (a gaussian, the weights summing to one: the skin moved whole moves its vertices whole).
+
+- **The pull**: the node nearest the point grabbed and those within 12 mm of it drawn to where the mouse drags it, never
+  further than 6 cm from the skull; let go, it springs back by its stiffness.
+- **The stiffness** (× every spring, 0.25 .. 4): the stiffer, the less it gives to a pull and the less it swings.
+- **On the ICT head** (operator/headClothFig.js `HeadClothOnFigure`, his own moving copy at the close rung): its face and
+  its head and neck move (not the eyes, teeth, gums or the mouth's inside), the offsets turned to the figure's space by
+  each vertex's frame down the neck (as the neck's correctives), none at the neck's foot (the seam with the body stays
+  closed), its normals by how the moved triangles' normals changed; written incrementally into the positions the face's
+  shapes are mixed into, so the expressions, the tongue and the neck's correctives stay theirs (IctHead.mix puts its
+  moves back after a reset). ~1200 nodes, ~11 k vertices, ~2.5 ms a frame on the CPU.
+- **The dog's head** (models/dogHead.js): a preset of its own: its skull and muzzle sculpted of masses (render/sculpt.js:
+  the cranium, stop, brows, cheeks, the muzzle and lower jaw, the flews hanging over the jaw with dark edges, the nose's
+  leather with its nostrils, the eyes, the dropped ears, the neck and the dewlap), drawn in the apes' coat
+  (render/apes.js `coatMaterial`: the skin and eight shells of hair in one draw; no new material): the nose dark and wet
+  (glossy as an eye), the lips' edges dark and bare, a black mask over fawn. Its flews, ears and dewlap are the loosest
+  skin, so a shake throws them (up to the 6 cm cap) and they flap and settle; its crown hardly moves.
+- **The shake** (the preset's: the human's 0.3 rad at 3.2 Hz for 1.4 s about his up, the dog's 0.45 rad at 4 Hz for
+  1.6 s about the neck's axis), eased in and out: on the ICT head over his head bone after his clip, the dog's head about
+  its neck.
+
+**In the head editor** (faces.html, ui/headClothLab.js): shift-drag on the head pulls the skin (or tick **🤏 Pull** for a
+plain drag), **Stiffness**, **🫨 Shake**, and the head: **🙂 Human head** or **🐕 Dog head** (the figures hidden while the dog
+shows). The query: `clothHead=dog`, `skinStiff=<×>`, `skinShake=1|loop` (once at the start, or every 3 s),
+`skinPull=x,y,z,dx,dy,dz` (a head-local point held pulled by that much); `faceLab.headCloth: { preset(id), stiffness(s),
+shake(), pull(p, d), letGo(), state() }`.
+
+**Not yet:** the skin as cloth only in the head editor (the game's figures and the Rig's Face tab do not step it); the
+near rung's shared still copy and the far meshes none; the sculpted head none; the dog's head a preset of its own, not
+the dogs' figure (render/dogs.js); no collision of the skin with itself or the teeth (a lip pulled hard may pass the
+other); on WebGPU the dog's coat is drawn as the apes' are.
+
+**Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
+`src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `faces.html`.
+**Tests:** test/headCloth.test.js.
+
 ### The user's face findings (FEAT-352)
 
 The user's browser check of `faces.html?quality=high&head=ict&dist=1` with the head round merged (2026-12-25), each

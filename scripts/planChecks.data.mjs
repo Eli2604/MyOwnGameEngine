@@ -2212,6 +2212,17 @@ export const CHECKS = {
       steps: ['Move points is on: the handles are blue. Drag a mouth corner up and out, a brow up: his mouth is wider with its corners higher and his brows higher, in every expression.', 'Press Pose, drag joy\'s corners further up: the smile grows; joy (tweaked) in the list; ↺ Revert: joy as before.', 'In the Rig (↗ In the editor), 😀 Face, 🎬 Face test, ✎ Emotions: the same handles over the man on the stage.'],
       answer: 'Do the blue handles move his face\'s parts and the yellow ones the emotion, in faces.html and the Rig?', state: 'waiting' },
   ],
+  'FEAT-377': [
+    { wp: 'WP-HEADCLOTH', title: 'Pulling the cheek and the jowl, springing back', link: '/faces.html?quality=high&head=ict&dist=0.45',
+      steps: ['Shift-drag on his cheek or his jowl (or tick 🤏 Pull and drag): the skin there comes with the mouse, the skin round it stretched with it, the forehead and the crown hardly move.', 'Let go: it springs back and settles in a moment, a small wobble in the jowl.', 'Stiffness to the left: the same drag pulls it further and it wobbles longer; to the right: it hardly gives.', '&skinPull=0.05,-0.085,0.06,0.02,-0.01,0.02 holds his right jowl pulled out (the shot).'],
+      answer: 'Does the skin come with the mouse where you pull it, by its stiffness, and spring back when let go?', state: 'waiting' },
+    { wp: 'WP-HEADCLOTH', title: 'Shaking his head: the cheeks and jowls lag and swing', link: '/faces.html?quality=high&head=ict&dist=0.45&skinShake=loop',
+      steps: ['Every 3 s his head shakes no: his cheeks, jowls and lips lag behind the turn, swing past and settle after it stops; his forehead and nose move with the skull.', 'No crack opens at the neck\'s foot; his expressions (press joy, speak a line) still play over it.'],
+      answer: 'Do his cheeks and jowls follow the shake with lag and a little overshoot, then settle?', state: 'waiting' },
+    { wp: 'WP-HEADCLOTH', title: 'The dog\'s head: dark wet nose, flews thrown by a shake', link: '/faces.html?quality=high&clothHead=dog&dist=0.9&yaw=35&skinShake=loop',
+      steps: ['A dog\'s head (skull, stop, muzzle, dropped ears, the dewlap under the throat) in a short fawn coat with a dark mask; the nose dark and glossy with its two nostrils; the lips\' edges dark.', 'Every 3 s it shakes its head: the flews (the hanging upper lips) and the ears flap out and slap back, the dewlap swings; the crown hardly moves.', 'Shift-drag a flew down or out: it stretches and springs back; the Stiffness slider makes it give more or less.', 'The head menu back to 🙂 Human head: the figure again.'],
+      answer: 'Does the dog\'s head read as a dog with a dark wet nose, and do its lips and ears swing when it shakes?', state: 'waiting' },
+  ],
   'FEAT-376': [
     { wp: 'WP-MOUTH', title: 'Crowded, gap-toothed and a missing front tooth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=crowded',
       steps: ['His front teeth turned and overlapping, the upper left canine high and out; none through the lips or the gums.', 'teethPreset=gapToothed: a gap between the two upper front teeth; teethPreset=missingFront: the upper right front tooth gone, a dark gap.', '&crooked=1&uneven=1 on the straight preset: every tooth a little turned and of a different length, the front ones most.', 'In the Rig\'s 😀 Face tab, 🦷 Teeth: the presets, then A tooth of his own: pick Upper 5, turn it and make it longer: only that tooth moves.'],
