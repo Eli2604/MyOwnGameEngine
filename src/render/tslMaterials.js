@@ -14,7 +14,8 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, neckBlush } from './tslFace.js';
+import { faceSurface, neckBlush, vec4s } from './tslFace.js';
+import { bodyHairNode, wetSkinNode, wxRegionNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaCoastFoam } from './tslSea.js';
@@ -443,8 +444,26 @@ export function figureSurface(m = null) {
   }
   // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
   const H = FU ? handSurface({ color: col, rough: materialRoughness, vId, vG }) : null;
-  const h = H ? (rh ? rh.add(H.h) : H.h) : rh;
-  return { ...skinPores({ color: flash(H ? H.color : col), rough: H ? H.rough : materialRoughness, ...(h ? { h } : {}) }, skinK), skin: skinK };
+  let h = H ? (rh ? rh.add(H.h) : H.h) : rh;
+  let sc = H ? H.color : col, sr = H ? H.rough : materialRoughness;
+  // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
+  // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into skinPores' relief)
+  if (FU?.uBH && FU?.uWx) {
+    const p = varying(attribute('position', 'vec3'));
+    const W = vec4s(FU.uWx, 18).element(int(wxRegionNode(p, vG).add(0.5)));
+    const uv = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
+    const BH = U('uBH'), BH2 = U('uBH2');
+    const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
+    const T = bodyHairNode({ color: sc, rough: sr }, { p, vG, BH, BH2, hair, W, uv });
+    sc = mix(sc, T.color, hairOn);
+    sr = mix(sr, T.rough, hairOn);
+    const Wt = wetSkinNode({ color: sc, rough: sr }, { p, vG, W });
+    sc = mix(sc, Wt.color, skinK);
+    sr = mix(sr, Wt.rough, skinK);
+    const bh = T.h.mul(hairOn).add(Wt.h.mul(skinK));
+    h = h ? h.add(bh) : bh;
+  }
+  return { ...skinPores({ color: flash(sc), rough: sr, ...(h ? { h } : {}) }, skinK), skin: skinK };
 }
 
 /** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */

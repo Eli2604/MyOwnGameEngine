@@ -8,6 +8,8 @@ import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind } from '../sim/wind.js';
+import { reliefOn } from '../operator/sculptLayers.js';
+import { RELIEF_RULES } from './skinRelief.js';
 
 /**
  * The weather on the people and animals of a scene, each frame (the sculpting tool's phase 5; the
@@ -88,6 +90,8 @@ export class BodyWeatherFx {
       }
       if (cam) TL.push({ fig: f, st, d: Math.hypot(e.p[0] - cam[0], e.p[1] + 1.2 - cam[1], e.p[2] - cam[2]), env: st.env, act: st.act, splats: e.splats, ground: e.p[1], always: !!e.closeUp });
       if (applyBodyWeather(f, st)) S.applied++;
+      // (FEAT-379 stage 2: his effort and heat from his work and the weather, his veins filled through his skin: render/skinRelief.js)
+      if (t) reliefLive(f, st);
       windOnFigure(f, st, dt, this.t);
       // (FEAT-347: the tears that fell off his chin or jaw, operator/faceTears.js)
       if (f.tearOut?.length) drainTears(f, this.drips, this.parent, e.p[1]);
@@ -165,17 +169,34 @@ export class BodyWeatherFx {
 }
 const _v = new THREE.Vector3();
 
+/** His effort (his exertion now) and heat (his body's warmth) on his figure's relief (operator/sculptLayers.js reliefOn), when either moved by a step (src/files/rules/skinRelief.json liveStep). */
+const RELIEF_STEP = RELIEF_RULES.liveStep;
+function reliefLive(f, st) {
+  const effort = Math.round((st.act?.exert ?? 0) / RELIEF_STEP) * RELIEF_STEP, heat = Math.round((st.heat ?? 0) / RELIEF_STEP) * RELIEF_STEP;
+  const L = f.reliefLive;
+  if ((L?.effort ?? 0) === effort && (L?.heat ?? 0) === heat) return;
+  reliefOn(f, { effort, heat });
+}
+
 /**
- * Drops off a wet man (st.drip a second): from his hands, chin, forearms and chest (his figure's
- * bones), falling to his feet (p). drips: a BodyDrips; parent: the frame they are drawn in.
+ * Drops off a wet man (st.drip a second): from where the running water leaves him (sim/bodyWet.js st.dripAt, FEAT-379 stage 2:
+ * his chin, elbows and fingertips, each by its rate), else from his hands, chin, forearms and chest (his figure's bones), falling
+ * to his feet (p). drips: a BodyDrips; parent: the frame they are drawn in.
  */
 export function dripsFrom(drips, parent, f, st, p, dt) {
   st.dripAcc = (st.dripAcc ?? 0) + st.drip * dt;
   if (st.dripAcc < 1) return;
   const B = f.bones;
   const from = B ? [B.handL, B.handR, B.head, B.foreArmL, B.foreArmR, B.chest].filter(Boolean) : [];
+  const A = B ? st.dripAt : null;
+  let sum = 0;
+  if (A) for (const k in A) sum += A[k];
   while (st.dripAcc >= 1) {
     st.dripAcc -= 1;
+    if (sum > 0 && Math.random() * Math.max(st.drip, sum) < sum && dripSite(B, A, sum, parent)) {
+      drips.spawn([_v.x + (Math.random() - 0.5) * 0.01, _v.y, _v.z + (Math.random() - 0.5) * 0.01], [0, -0.15, 0], p[1], 0.007 + Math.random() * 0.006, 1.2);
+      continue;
+    }
     const b = from.length ? from[(Math.random() * from.length) | 0] : null;
     if (b) {
       b.getWorldPosition(_v);
@@ -184,6 +205,38 @@ export function dripsFrom(drips, parent, f, st, p, dt) {
     } else _v.set(p[0], p[1] + 1.2, p[2]);
     drips.spawn([_v.x + (Math.random() - 0.5) * 0.06, _v.y, _v.z + (Math.random() - 0.5) * 0.06], [0, -0.3, 0], p[1], 0.008 + Math.random() * 0.006, 1.2);
   }
+}
+const _w = new THREE.Vector3();
+/** A drip site picked by its rate (A: st.dripAt; sum their total), its point in _v (the parent's frame); false when its bone is missing. */
+function dripSite(B, A, sum, parent) {
+  let r = Math.random() * sum, k = null;
+  for (const s in A) if ((r -= A[s]) <= 0 && A[s] > 0) {
+    k = s;
+    break;
+  }
+  if (!k) return false;
+  const side = k.endsWith('L') ? 'L' : 'R';
+  if (k === 'chin') {
+    if (!B.head) return false;
+    B.head.getWorldPosition(_v);
+    parent.worldToLocal(_v);
+    _v.y -= 0.12;
+    return true;
+  }
+  const fore = B['foreArm' + side], hand = B['hand' + side];
+  if (k.startsWith('elbow')) {
+    if (!fore) return false;
+    fore.getWorldPosition(_v);
+  } else {
+    // (the fingertips: on past the wrist, along the forearm's line, a hand's length)
+    if (!hand || !fore) return false;
+    hand.getWorldPosition(_v);
+    fore.getWorldPosition(_w);
+    _w.subVectors(_v, _w).normalize();
+    _v.addScaledVector(_w, 0.17);
+  }
+  parent.worldToLocal(_v);
+  return true;
 }
 
 /** The wind at a creature (its fur's spring): the air's at its back, else the weather's; none indoors. */

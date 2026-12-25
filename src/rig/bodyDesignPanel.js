@@ -3,6 +3,7 @@ import { normalizeBody, POSTURE_FIELDS, POSTURE_KEYS, ASYM_FIELDS, ASYM_KEYS } f
 import { FAT_REGIONS, FAT_KEYS, FAT_RANGE, layersOf } from '../sim/bodyLayers.js';
 import { MUSCLE_GROUPS, MUSCLE_GROUP_KEYS, groupOf, setGroup, buildOf, setBuild, setBodyFat, setFatRegion, setAge, setPosture, DESIGNS, DESIGN_KEYS, designBody, randomBody, LAYER_VIEWS, LAYER_VIEW_KEYS, physicsText, jiggleAmount, SEX_BODIES, SEX_KEYS, sexBody, sexOf, fatnessOf, setFatness, muscleOf, setMuscle } from '../sim/bodyDesign.js';
 import { voiceFromBody } from '../audio/voice.js';
+import { growthOf, setBodyHair } from '../sim/bodyHair.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 
 /**
@@ -14,7 +15,9 @@ import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
  *    an old man, a teenager), 🎲 a random body within plausible ranges (a man, a woman, either), ↺ the average man.
  *  - **♀ Female, ♂ Male** (FEAT-379): her or his body (proportions, fat and muscle as the sex carries them), his brush
  *    sculpt and posture kept; **Fatness** and **Muscle** (0..1: the fat going where his sex puts it, every muscle's volume
- *    and definition), the bones and veins showing through the skin as they let them (render/skinRelief.js).
+ *    and definition), the bones and veins showing through the skin as they let them (render/skinRelief.js). **Body hair**
+ *    (FEAT-379 stage 2: its growth 0..1 on the arms, chest, armpits, legs and back as his sex and age carry it; sim/bodyHair.js),
+ *    saved with the body.
  *  - **Build** (every muscle together), **body fat**, **age** (the skin's, and what hangs on him sagging).
  *  - **Muscle** by group (neck, shoulders, chest, back, arms, forearms, abs, glutes, thighs, calves): volume and
  *    definition. **Fat** by region (belly, hips, buttocks, thighs, chest, arms, face and neck).
@@ -95,6 +98,7 @@ export function mountDesignSection(host, o) {
       el('div', { className: 'row' }, ...SEX_KEYS.map((k) => btn(SEX_BODIES[k].label, () => put(sexBody(k, { keep: B }), true, true), `The ${k} body: proportions, fat and muscle as the sex carries them (his brush sculpt and posture kept)`, 'sex-' + k, !!B && sexOf(B) === k))),
       slider('Fatness', fatnessOf(B), 0, 1, 0.01, (v, done) => put(setFatness(now(), v), done, done), (v) => v.toFixed(2), 'His body fat and where it sits by his sex (a man: belly and love handles first; a woman: hips, seat, thighs, breasts): 0 lean, 0.5 the average, 1 fat. The bones and veins show through the skin as it falls', 'designFatness'),
       slider('Muscle', muscleOf(B), 0, 1, 0.01, (v, done) => put(setMuscle(now(), v), done, done), (v) => v.toFixed(2), 'Every muscle’s volume and definition (deltoids, pecs, abs, biceps and triceps, quads…): 0 wasted, 0.5 the average, 1 a bodybuilder', 'designMuscle'),
+      slider('Body hair', growthOf(B), 0, 1, 0.01, (v, done) => put(setBodyHair(now(), v), done, done), (v) => v.toFixed(2), 'His body hair’s growth (0 none or shaved, 1 full): on the arms, chest, armpits, legs and back as his sex and age carry it; wet, it clumps', 'designBodyHair'),
     );
     // the three that make most of a body
     box.append(

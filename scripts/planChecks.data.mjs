@@ -2276,6 +2276,15 @@ export const CHECKS = {
     { wp: 'WP-BODYSCULPT', title: 'The bones and veins through a lean man\'s skin', link: '/faces.html?n=1&body=male&dress=gym&dist=1.1&pitch=-10&fatness=0.05&muscle=0.7&effort=0.8',
       steps: ['Close on a lean, muscular man\'s bare chest and belly: the collarbones and the hollow above them, the notch at the throat, the lower ribs on his flanks, the hip bones\' points and the groin\'s lines, a few veins on the lower belly and the inner legs.', 'Then &fatness=0.6: all of it gone, the skin smooth.', 'Then on WebGPU (the corner\'s switch): the same relief.'],
       answer: 'Do the bones and veins show on the lean man, fade as he gets fatter, and look the same on WebGPU?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT2', title: 'A lean, muscled man believable: his arms his skin, his pecs flat (the lead\'s shot)', link: '/faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9',
+      steps: ['Bare-chested in shorts: his upper arms skin-coloured like his forearms and chest, no grey sleeve, no seam at the elbow, no bulb.', 'His pecs a firm plate, not round and hanging; no red stripes over the chest or the ribs\' side.', 'Then &fatness=0.9: a heavy man, soft arms; and &body=female: her body as before.'],
+      answer: 'Do the lean muscled man\'s arms and chest read as skin and muscle, and the heavy man and the woman as before?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT2', title: 'Body hair by sex and growth', link: '/faces.html?n=2&person=0&body=male&dress=gym&dist=1.6&pitch=-5&bodyHair=1',
+      steps: ['Two bare-chested men: hair on the forearms (less on the upper arms), the chest\'s middle and the line down the belly, the armpits, the shins; a little on the upper back.', 'Close (&dist=0.7): strands lying along the arm, darker than the skin, in his hair\'s colour; further off only a soft tint.', 'Then &bodyHair=0: none. Then &body=female&bodyHair=1: fine hair on the arms and legs, the armpits, none on the chest.', 'In the Rig (Body › Design) the Body hair slider does the same and is kept when the agent is saved.'],
+      answer: 'Does the body hair sit where a man\'s and a woman\'s grows, read as hair near and a tint far, and go with the slider?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT2', title: 'Wet from a shower, the water running and dripping off; sweat in beads', link: '/faces.html?n=1&body=male&dress=gym&dist=1.6&pitch=-5&shower',
+      steps: ['Under a shower: the head and shoulders wet first, then all of him darker and glossy, thin rivulets running down, drops falling off his chin, elbows and fingertips; his body hair clumped.', 'Run faceLab.bodyWet({ shower: 0 }) in the console: the running stops, the drips stop, beads stay, and he dries over some minutes.', 'Then /faces.html?n=1&body=male&dress=gym&dist=1&pitch=-5&effort=1&heat=1: sweat beading on his chest, armpits and back over a minute or two.', 'Then on WebGPU: the same wet look.'],
+      answer: 'Does he wet from above, run and drip off the low points, dry over time, and sweat in beads, on both renderers?', state: 'waiting' },
   ],
   'FEAT-372': [
     { wp: 'WP-RIGFAST', title: 'The Rig opens at once', link: '/?mode=rig',
@@ -2292,5 +2301,10 @@ export const CHECKS = {
     { wp: 'WP-HANDSCULPT', title: 'The Rig\'s Hands section', link: '/?mode=rig',
       steps: ['The Agent tab, Body pane: under the skeleton the Hands section.', 'Finger: Ring, Hand: Left, Length up: only his left ring finger grows; Hand: Both: both ring fingers.', 'Nails: length up, shape square; Polish: On “The finger above”, a colour: only that nail is painted; “All nails” another colour: the rest take it.', 'Fat: down to lean: the back of his hand shows its bones and veins; ↺ Body\'s fat, ↺ As sculpted.', 'Save the agent and open it again: his hands as set.'],
       answer: 'Do the Hands controls change his fingers, nails and polish where you pick, and stay saved?', state: 'waiting' },
+  ],
+  'FEAT-380': [
+    { wp: 'WP-SCENEBAR', title: 'Fire, deploy and walk-in dropped in the screen from the sub navigation', link: '/?scenario=carrier&mode=edit',
+      steps: ['In the second row, after ▶ Play · ✎ Edit world · ⛰ Terrain: 🔥 Fire at start ⊘ · 🪂 Deploy here ▶ · 📍 Walk-in start, side by side. The World properties (nothing selected) have no fire toggle any more; the places list no Deploy here.', '🔥 Fire at start: the pointer becomes a red pin; click a deck or the ground: an orange Fire start (yours) marker there, the scene built again. Shift+click another spot: a second one. ▶ Play: it burns there. Ctrl+Z in Edit world: the marker gone.', '⊘: no fire marker (the button lit); ⊘ again: the scenario\'s fire back.', 'Go to the camp island (its place in the list). 🪂 Deploy here, click the ground: a blue Deploy point marker with an arrow the way the camera looks. ▶ beside it: Play, walking, standing at that marker.', '📍 Walk-in start, click a floor: the green Walk-in start marker moves there. In ⛰ Terrain the panel\'s 📍 does the same (through the cut-away). Esc cancels an armed button.', 'Save the scene (File › Save as…), open it again: the three markers where you left them.'],
+      answer: 'Are the three buttons together in the sub navigation, each dropped where you click, and do Play and a saved scene use them?', state: 'waiting' },
   ],
 };

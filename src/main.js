@@ -11,7 +11,7 @@ import { Walkthrough } from './player/walk.js';
 import { attachRail } from './world/transport/rail/trains.js';
 import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/transport/sea/voyages.js';
 import { carryFrigate, shipPlaceAt } from './vehicles/ship/frigateWorld.js';
-import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
+import { defaultStartPower, walkMarker, deployMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
 import { openRenderer } from './render/gpuPath.js';
@@ -58,6 +58,7 @@ import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
 import { walkStartFromHit, setWalkStart, walkStartMessage } from './sim/walkStart.js';
+import { fireStartFromHit, setFireStart, setNoFire, useScenarioFire, fireStateOf, fireStartMessage, deployFromHit, setDeploy, deployMessage, deployTarget, deploySpawn } from './sim/sceneStarts.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { setMotionSetting } from './operator/motionMatch.js';
 import { setPlayerVoice } from './audio/voice.js';
@@ -266,7 +267,7 @@ function zoneDesc(name) {
   // (a world of places with lines, the region's (FEAT-272): its lines and every place's routes in this one's frame, so
   // a train, a bus or a flight runs from a station in one place to one in another: models/transitRoutes.js)
   const transit = scene.transport?.lines?.length && zd.origin ? { transport: scene.transport, transitRoutes: placesTransitRoutes(scene, name) } : {};
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, within: zd.within, zone: name, zones: { [name]: zone }, ...transit };
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, fireStarts: zd.fireStarts, noFire: zd.noFire, deploy: zd.deploy, within: zd.within, zone: name, zones: { [name]: zone }, ...transit };
 }
 
 /** Where you are: the current zone, or the scene. */
@@ -940,18 +941,19 @@ function goToPlace(name) {
 
 /**
  * Put the player down at a place (a zone with `deploy`: the camp island's landing ground behind its
- * ridge): it runs, and you are walking from its walk-in start (its terrain's spawn, the carrier's file, zone camp).
- * The places list ("Deploy here"), the Play panel and ?deploy=<place> do it.
+ * ridge; a scene of one place with a deploy point): it runs, and you are walking from its deploy point (set by
+ * Edit world's 🪂 Deploy here, FEAT-380: sim/sceneStarts.js), else its walk-in start (its terrain's spawn, the
+ * carrier's file, zone camp). Edit world's ▶ beside 🪂, the Play panel and ?deploy=<place> do it.
  */
-function deploy(name = Object.keys(scene.zones ?? {}).find((k) => scene.zones[k].deploy)) {
-  const zd = scene.zones?.[name];
-  if (!zd?.deploy) return;
+function deploy(name = null) {
+  const t = deployTarget(scene, name);
+  if (!t) return;
   if (editor.mode !== 'play') editor.setMode('play'); // (walking is Play's)
   editor.select(-1);
   if (walk.active) walk.exit();
-  if (name !== scene.zone) activateZone(name);
-  startWalk();
-  walk.say(zd.deploy.label ?? zd.name, 4);
+  if (t.name && t.name !== scene.zone) activateZone(t.name);
+  startWalk(deploySpawn(t.host));
+  walk.say(t.host.deploy.label ?? t.host.name ?? scene.name ?? '', 4);
 }
 
 /** The place whose box (or name) is under the pointer, if it is nearer than the scenery there. */
@@ -1096,7 +1098,7 @@ function load(desc, fresh = true) {
   buildWeatherFolder();
   buildObjectsFolder();
   updateLegend();
-  deployCtl.show(Object.values(scene.zones ?? {}).some((z) => z.deploy));
+  deployCtl.show(!!deployTarget(scene));
 }
 
 function restart() {
@@ -1130,9 +1132,9 @@ const deployCtl = gui.add({ deploy: () => deploy() }, 'deploy').name('🪂 Deplo
 // --- fire starts: shown as markers; the "Set fire start" tool replaces them (Shift+click adds)
 const fFire = gui.addFolder('Fire start');
 fFire.add(state, 'markers').name('Show markers').onChange((v) => (view.markers.visible = v));
-fFire.add({ reset: () => { delete scene.fireStarts; delete scene.noFire; restart(); } }, 'reset').name("↺ Use the scenario's fire start");
+fFire.add({ reset: () => { useScenarioFire(scene); restart(); } }, 'reset').name("↺ Use the scenario's fire start");
 fFire.add({ pick: () => setTool('firestart') }, 'pick').name('🔥 Choose where it starts (click the scene)');
-fFire.add({ none: () => { scene.noFire = true; delete scene.fireStarts; restart(); setTool('ignite'); } }, 'none').name('No fire at start (light it yourself)');
+fFire.add({ none: () => { setNoFire(scene); restart(); setTool('ignite'); } }, 'none').name('No fire at start (light it yourself)');
 
 const fSim = gui.addFolder('Simulation');
 fSim.add(state, 'running').name('Running');
@@ -1770,6 +1772,41 @@ function setWalkStartAt(hit) {
   return start;
 }
 
+/**
+ * Edit world's 🔥 Fire at start dropped in the screen (FEAT-380): a fire start on what the click hit, in the place
+ * you are in (add: beside the ones placed). The scene is built again by the editor (it ignites when built).
+ * → the starts, or null (refused: said).
+ */
+function setFireStartAt(hit, { add = false } = {}) {
+  const r = fireStartFromHit(sim.world, hit);
+  if (r.refused) {
+    notify(fireStartMessage(r), { key: 'fire-start', ms: 4500, error: true });
+    return null;
+  }
+  const starts = setFireStart(scene, r, { add });
+  notify(fireStartMessage(r, starts.length), { key: 'fire-start', ms: 4500 });
+  return starts;
+}
+
+/**
+ * Edit world's 🪂 Deploy here dropped in the screen (FEAT-380): the deploy point on the floor a click hit (as the
+ * walk-in start: sim/walkStart.js), kept in the place you are in, saved with the scene; its marker drawn.
+ */
+function setDeployAt(hit) {
+  const w = sim.world;
+  const zd = scene.zones?.[scene.zone];
+  const cam = view.root.worldToLocal(view.camera.position.clone());
+  const r = deployFromHit(w, hit, [cam.x, cam.y, cam.z], { enclosed: exposureOf(zd ?? scene) !== 'outdoor' || !!zd?.interior });
+  notify(deployMessage(r), { key: 'deploy-point', ms: 4500, error: !!r.refused });
+  if (r.refused) return null;
+  const d = setDeploy(scene, r);
+  sim.markers = [...sim.markers.filter((m) => m.kind !== 'deploy'), deployMarker(sim, d)];
+  view.markers.setMarkers(sim.markers, w);
+  deployCtl.show(!!deployTarget(scene));
+  editor.files?.changed?.();
+  return d;
+}
+
 /** Point the extinguisher: the nozzle stands back from the target, up to the agent's range. */
 function aim(e) {
   const hit = view.pick(e.clientX, e.clientY);
@@ -1852,9 +1889,8 @@ canvas.addEventListener('pointerup', (e) => {
     }
     case 'firestart': {
       const start = { p: c, radius: Math.max(w.h * 2, state.toolRadius), power: defaultStartPower(w) };
-      const keep = (scene.fireStarts ?? []).filter((f) => f.power > 0);
-      scene.fireStarts = e.shiftKey ? [...keep, start] : [start];
-      delete scene.noFire;
+      // (kept in the place you are in, as Edit world's 🔥 Fire at start keeps it: sim/sceneStarts.js, FEAT-380)
+      setFireStart(scene, start, { add: e.shiftKey });
       for (const e of flattenObjects(scene.objects)) e.node.ignite = false;
       restart();
       break;
@@ -2057,6 +2093,13 @@ const editor = new Editor({
   deploy,
   // (the walk-in start on the floor a click hit: the Terrain mode's 📍 tool too, FEAT-263)
   setWalkStartAt: (hit) => setWalkStartAt(hit),
+  // (Edit world's sub navigation: the fire at start and the deploy point dropped in the screen, FEAT-380)
+  setFireStartAt: (hit, o) => setFireStartAt(hit, o),
+  setDeployAt: (hit) => setDeployAt(hit),
+  setNoFire: () => setNoFire(scene),
+  useScenarioFire: () => useScenarioFire(scene),
+  fireState: () => fireStateOf(scene),
+  deployTarget: () => deployTarget(scene),
   pickPlace: (e) => {
     const pl = placeAt(e);
     if (pl) goToPlace(pl);
@@ -2449,12 +2492,19 @@ window.addEventListener('keydown', (e) => {
 });
 window.fireSaves = { saves, quickSave, quickLoad, profiler, loading, subtitles, gameRoot, opaqueSet };
 
-function startWalk() {
+/** Into the walk-through: at the walk-in start, or at `at` ({ p, yaw }: a deploy point, FEAT-380) this once. */
+function startWalk(at = null) {
   inspected = -1;
   inspectedCloth = null;
   inspectedThing = null;
   $('inspect').hidden = true;
-  walk.enter();
+  const keep = sim.spawn;
+  if (at) sim.spawn = at;
+  try {
+    walk.enter();
+  } finally {
+    sim.spawn = keep;
+  }
 }
 
 // deep links: ?scenario=catacombs&zone=catacombs&walk=1&at=x,y,z,yaw,pitch opens a scene

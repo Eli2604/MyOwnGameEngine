@@ -97,6 +97,17 @@ export function skinCovered(C, rg, t, y) {
   if (rg > 0.5) return t > C.arms[0] && t < C.arms[1];
   return y > C.trunk[0] && y < C.trunk[1];
 }
+/**
+ * His outfit's painted clothes (operator/garment.js, the uniform uGOn: the old clothed meshes' sleeves, breeches, gloves) on or
+ * off: off on the bare body under his garments by patterns, so his bare arms and legs are his skin (FEAT-379 stage 2: a gym's
+ * bare-chested man had his outfit's sleeves painted on his upper arms, inflated by his muscle); on again as his outfit has it.
+ */
+export function paintedOn(fig, on) {
+  const U = fig.mat?.userData?.garment?.uGOn;
+  if (!U) return;
+  if (!on) fig.garmentOn ??= U.value.slice();
+  U.value[0] = on ? (fig.garmentOn?.[0] ?? U.value[0]) : 0;
+}
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
@@ -896,12 +907,14 @@ export class ClothRig {
     // his old painted ones with the loose garments over them (update)
     const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true } : A0.lo;
     fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 };
+    paintedOn(fig, false);
     this.retake();
   }
   bareOff() {
     const fig = this.fig;
     if (!fig.A?.clothBase) return;
     fig.A = fig.A.clothBase;
+    paintedOn(fig, true);
     this.retake();
   }
   /** His meshes taken again from fig.A (the bare body or his old one), his flesh baked on them. */

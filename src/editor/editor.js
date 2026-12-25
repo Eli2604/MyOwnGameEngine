@@ -38,6 +38,7 @@ import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { rigFileActions } from '../rig/rigFileMenu.js';
 import { TopBar, moduleOf } from './topBar.js';
+import { SceneStartsBar } from './sceneStartsBar.js';
 import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
@@ -257,6 +258,9 @@ export class Editor {
     // (the agents', groups', objects' and stories' files: their File menus, the Open dialog, a file dropped: PLAN3 FW)
     this.libraryFiles = new LibraryFileMenu(this);
     this.buildUi();
+    // the scene's starts in the sub navigation: 🔥 Fire at start, 🪂 Deploy here, 📍 Walk-in start, each dropped in the
+    // screen (editor/sceneStartsBar.js, FEAT-380); made before the Terrain mode and the patrols, so its click comes first
+    this.starts = new SceneStartsBar(this);
     // the gizmo: moves (on the ground plane, and up) and turns (about the vertical) a stand-in
     // for the selected object; the scene is rebuilt when you let go
     const v = ctx.view;
@@ -454,6 +458,7 @@ export class Editor {
   /** The Scene module's selection: the scene's name. */
   showScene() {
     const n = (this.files?.mark() ?? '') + (this.ctx.scene?.name ?? 'Scene'); // (• unsaved changes: first, the name may be cut short)
+    this.starts?.sync(); // (the fire at start's state, ▶ deploy: a scene opened from elsewhere too)
     if (n !== this.topBar.selection('scene')) this.topBar.setSelection('scene', n);
   }
 
@@ -525,6 +530,8 @@ export class Editor {
     const C = this.ctx;
     if (m === this.mode && m !== 'rig') return;
     this.stopGait(false);
+    // (a start armed in the sub navigation: dropped in Edit world or the Terrain mode only, FEAT-380)
+    if (m !== 'edit' && m !== 'terrain') this.starts?.disarm();
     const prev = this.mode;
     if (STAGE_MODES.includes(prev)) this.stages[prev]?.hide();
     // (the Scene module comes back to the mode it was in: editor/topBar.js)
@@ -1316,8 +1323,8 @@ export class Editor {
             el('span', { class: 'facts' }, el('span', { class: 'tag' }, f.where), el('span', { class: 'tag' }, f.size), el('span', { class: 'tag' }, f.voxels)),
           ),
         );
-        // a place you can be put down in (the camp island's landing ground): walking, from its deploy point
-        if (z.deploy && C.deploy) places.append(el('button', { class: 'deploy', title: 'Into Play, walking, from where you are put down there', onclick: () => C.deploy(k) }, el('span', { class: 'pname' }, `🪂 ${z.deploy.label ?? 'Deploy here'}`)));
+        // (a place you can be put down in, the camp island's landing ground: the sub navigation's 🪂 Deploy here sets
+        // where, its ▶ deploys: editor/sceneStartsBar.js, FEAT-380)
       }
       o.append(places);
       o.append(el('h4', { class: 'muted' }, 'Objects here'));
@@ -1379,6 +1386,7 @@ export class Editor {
     nodes.unshift({ id: 'world', icon: '🌍', label: 'World', labelCls: this.sel < 0 ? 'on' : '', title: 'The world itself: its size, ground, weather, sky (the properties)', onClick: () => this.select(-1) });
     const tree = (this.outlinerTree = mountTree(list, nodes, { key: `outliner:${S.name ?? 'scene'}`, selected: this.sel >= 0 ? `o:${this.sel}` : 'world' }));
     o.firstChild?.append?.(treeTools(tree));
+    this.starts?.sync();
     o.append(
       el(
         'select',
@@ -1445,7 +1453,7 @@ export class Editor {
       if (!ws.ground) ws.ground = 'soil';
       gui.add(ws, 'ground', MATERIAL_NAMES).name('Ground').onFinishChange(change);
       this.weatherFolder(gui, change);
-      gui.add({ fire: () => (S.noFire = !S.noFire, change()) }, 'fire').name(S.noFire ? 'Fire at start: none (click: the scenario’s)' : 'Fire at start: the scenario’s (click: none)');
+      // (the fire at start: the sub navigation's 🔥 Fire at start, dropped in the screen, and its ⊘ none: FEAT-380)
       return;
     }
     const M = MODELS[ob.type];
@@ -2323,6 +2331,8 @@ export class Editor {
       e.code === 'KeyY' || e.shiftKey ? this.doRedo() : this.doUndo();
       return;
     }
+    // (Esc: a start armed in the sub navigation not armed, FEAT-380)
+    if ((e.code === 'Escape' || e.key === 'Escape') && this.starts?.armed) return this.starts.disarm();
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
     if (this.terrain.key(e)) return; // (Esc, Del, Ctrl+D on a terrain's picked area)

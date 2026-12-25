@@ -8,6 +8,7 @@ import { simRandom } from './rng.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
 import { createLips, lipWeatherStep } from './lipCracks.js';
+import { showerOn, runoff } from './bodyWet.js';
 
 /**
  * The weather on the body, fur and cloth (the sculpting tool's phase 5): per figure, per region of
@@ -400,6 +401,10 @@ export function stepBodyWeather(st, env, act, dt) {
   up /= 7;
   const outOfWater = wasIn > 0.3 && lineNow <= 0 ? 25 * Math.min(1, wasIn) : 0;
   st.drip = Math.max(st.drip * Math.exp(-dt / 2.5), up > 0.35 ? (up - 0.35) * 10 + rain * open * 0.4 : 0, outOfWater);
+  // (FEAT-379 stage 2, sim/bodyWet.js: a shower's water from above; the water and the sweat over what the skin holds running
+  // down, dripping off his chin, elbows and fingertips: st.dripAt)
+  if (env.shower > 0) showerOn(st, env.shower, dt);
+  runoff(st, dt);
   st.breath = 0.28 + 0.35 * st.heat;
   // charred (PLAN3 DF, sim/bodyHarm.js): a soot crust where he burnt, through the mud mask's channel
   // (the figure's skin and clothes read it: operator/bodyWeatherFig.js), its colour a burnt black-brown
