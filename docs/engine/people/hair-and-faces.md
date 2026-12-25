@@ -852,6 +852,53 @@ roll + his left ear to his left shoulder.
 (`turnHead`, `setHeadPose`, `headTurnNow`, `updateFace`), `src/operator/ictHead.js` (`neckFrameOf`, IctHead's
 `neckBend`), `src/rig/facePanel.js`. **Tests:** test/neckTurn.test.js.
 
+### The face test in the editor (FEAT-354)
+
+The user, 2026-12-25: everything the face lab (faces.html) tests, on the character in the editor, in one place, with the
+camera up at the face. The Rig's sculpt mode, 😀 Face tab, first block **🎬 Face test** (rig/faceTest.js, made by
+rig/sculptPanel.js, drawn by rig/facePanel.js), on whichever man is selected: the Rig's own figure or an agent opened
+from the editor. Its numbers: `src/files/rules/faceTest.json`.
+
+| | faces.html (the lab) | the Face tab before | the face test |
+| --- | --- | --- | --- |
+| Expressions | every faceLife.json one | ten (calm … frown) | every one, at an amount (0 .. 1.5), held or played once |
+| Speech | a typed line, lip-sync | one fixed line | a line picked or typed, lip-sync in the expression's voice (or one chosen), heard |
+| Hair | `&hair` at load | the ✂ Groom tab | style (every one), beard, colour, on him at once |
+| The view | orbit, Turn, `&dist`, `&pitch` | ⌖ Face | 🎥 Up front (lit), Front, ¾, Profile, ↩ Back; `dist`, `pitch` |
+| Head turn | – | yaw, pitch, roll | linked (its sliders stay where they are) |
+| Eyes | `&look` | – | gaze, focus distance, at the camera, his own; Light × and the read-out (lux, pupil) |
+| Quality | `&quality`, `&eyes`, `&teethClose` | – | Quality (people): the tier's LIVE numbers |
+| Head model | `&head=ict` or `sculpted` | the head preset | the Rig's `&head` |
+| Teeth and tongue | `&jaw`, `&teeth`, `&tongueSet`, `&tongueMotion` | teeth and tongue sets | the tongue's motions; the sets below |
+| Lashes and brows sets | `&lashes=mh`, `&brows=mh` | – | – (the lab's comparison) |
+| FPS | the corner read-out | – | in the read-out |
+| Shape, age, asymmetry, make-up | – | the groups | linked: each block opened from the test |
+
+- **The camera up front** (`faceFrame`, pure): the face's middle (the head bone + `frame.lift`) seen at the distance that
+  shows `frame.half` above and below it and `frame.halfW` each side in the view's field and shape (or `dist`), from his
+  front turned by the view's angle (`frame.views`, + toward his left) and raised by `pitch`; a directional fill light
+  from the camera (`fill`) while framed: the eyes count it, so the pupils narrow a little. ↩ Back puts the camera back.
+- **An expression's amount**: operator/faceAnim.js `setState(name, amount)` (operator/rig.js `setFaceState(s, amount)`):
+  its pose, its shapes' share (FaceAnim `ew`) and its life (tears, red, flush, blush, the flare) scaled from calm's; 1 as
+  faceLife.json has it, at most 1.5. Agents and the films keep 1.
+- **Speech**: the line said by the figure (rig.js `say` with the resolved voice's rate and loudness: the lips' pace and
+  the jaw's opening) and heard through the browser's speech (audio/speechLines.js `speakLine`); the voice the
+  expression's by `speech.voices` (crying and sad: sad; shout: shouting; embarrassed: whispering …).
+- **Hair**: rig/groomPanel.js `humanBases`, the Groom tab's own list (sim/groom.js HAIR_STYLES: none, short and every
+  hairStyles.json style), set in his looks at once.
+- **Eyes and light**: the gaze a point at the focus distance before his eyes (rig.js `setLookAt`: the pupils narrow near,
+  the eyes converge: [the eyes](eyes.md)); **Light ×** scales the stage's lights (the ones operator/eyeAim.js counts),
+  put back on close.
+- **faces.html stays the lab** (a page with one figure and no editor, quick to load, for the bench shots and the user's
+  checks such as `faces.html?quality=high&head=ict&dist=1`: every URL parameter kept). It uses the same code: its
+  expression buttons are the face test's list (`FACE_TEST_EXPRESSIONS`), its line the first of `speech.lines`, and
+  **↗ In the editor** opens the face test with its query (`?mode=rig&faceTest=1&quality=…&head=…&dist=…`; rig/stage.js
+  hands it to `fromQuery`).
+
+**Files:** `src/files/rules/faceTest.json`, `src/rig/faceTest.js`, `src/rig/facePanel.js` (the hook),
+`src/rig/sculptPanel.js`, `src/rig/stage.js` (`?faceTest`), `src/operator/faceAnim.js` (`setState`'s amount,
+`lifeScaled`), `faces.html`. **Tests:** test/faceTest.test.js.
+
 ### Make-up and marks (FEAT-350)
 
 Layers on the face's skin, one table: `src/files/rules/makeup.json` (`src/sim/faceMakeup.js`, the shader's chunks

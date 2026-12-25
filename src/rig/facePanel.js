@@ -171,6 +171,8 @@ export function faceTab(env) {
     if (!b) return;
     box = b;
     b.replaceChildren();
+    // (FEAT-354: the 🎬 Face test first, env.test: rig/faceTest.js; the camera up front, every expression, speech, hair, eyes and light)
+    env.test?.draw(b);
     // presets
     const P = el('div', { className: 'lab', textContent: 'Presets' });
     const whole = el('select');

@@ -211,6 +211,13 @@ export function expressionOf(s = {}) {
  * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1. FEAT-347: tears, red, blush (crying, sad, embarrassed).
  */
 export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 }]));
+/** (FEAT-354) an expression's life at an amount (setState's): each value × a, one shared copy (a = 1: the table's own). */
+const _lifeA = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+export function lifeScaled(FL, a = 1) {
+  if (a === 1) return FL;
+  for (const k in _lifeA) _lifeA[k] = (FL[k] ?? 0) * a;
+  return _lifeA;
+}
 /** (FEAT-347) blushing's timing: face.json blush (rise, fall: time constants, s; wave, period: its coming and going). */
 export const BLUSH = FACE_RULES.blush;
 
@@ -457,6 +464,8 @@ export class FaceAnim {
     this.loud = 1;
     this.level = -1;
     this.expr = 'calm';
+    // (FEAT-354) how strongly the expression shows (setState's amount; 1 as written)
+    this.amount = 1;
     this.cur = { ...EXPRESSIONS.calm };
     // (FEAT-337) each expression's share of the face now, eased as cur is (the shapes the pose does not reach: faceShapes.js); the blink's height
     this.ew = { calm: 1 };
@@ -474,9 +483,14 @@ export class FaceAnim {
     this.dirty = true;
   }
 
-  /** His state (expressionOf's) or an expression's name. */
-  setState(s) {
+  /**
+   * His state (expressionOf's) or an expression's name; amount (FEAT-354: the Rig's face test) how strongly it shows,
+   * 0..1.5 (1 the expression as faceLife.json has it; its pose, shapes and life scaled from calm's).
+   */
+  setState(s, amount = 1) {
     const e = typeof s === 'string' ? s : expressionOf(s);
+    const a = Math.max(0, Math.min(1.5, Number.isFinite(+amount) ? +amount : 1));
+    if (a !== this.amount) (this.amount = a), (this.dirty = true);
     if (e !== this.expr && EXPRESSIONS[e]) {
       this.expr = e;
       this.dirty = true;
@@ -702,11 +716,13 @@ export class FaceAnim {
     const ex = VE ? VE.expr : this.expr;
     const E = EXPRESSIONS[ex], C = this.cur;
     const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
-    for (const key of EKEYS) C[key] += (E[key] - C[key]) * k;
+    // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
+    const amt = VE ? 1 : this.amount;
+    for (const key of EKEYS) C[key] += (E[key] * amt - C[key]) * k;
     const EW = this.ew;
     EW[ex] ??= 0;
     for (const n in EW) {
-      EW[n] += ((n === ex ? 1 : 0) - EW[n]) * k;
+      EW[n] += ((n === ex ? amt : 0) - EW[n]) * k;
       if (n !== ex && EW[n] < 1e-3) delete EW[n];
     }
     const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' || ex === 'crying' ? FACE_REST.liveStrain : FACE_REST.live;
@@ -796,7 +812,7 @@ export class FaceAnim {
     }
     // (PLAN3 ET) the nostrils flared by effort, anger, fear and disgust's wrinkle, with each breath of a hard one; the
     // ears' twitch; tears and red eyes eased (a vocal sound's own on top: a cough, crying); the flush
-    const FL = FACE_LIFE[ex] ?? FACE_LIFE.calm, Lf = this.life;
+    const FL = lifeScaled(FACE_LIFE[ex] ?? FACE_LIFE.calm, amt), Lf = this.life;
     const breath = FL.flare > 0.4 ? 0.15 * Math.sin(this.t * 5.5) : 0;
     const e = Math.min(1, dt * 4);
     this.L[0] += (Math.max(0, FL.flare + breath) * (stillFace ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);

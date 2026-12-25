@@ -7883,9 +7883,9 @@ export class OperatorFigure {
       if (s !== want) TE[TEETH_SHOW] = !faceView.on || this.faceCloseUp ? want : want > s ? Math.min(1, s + dt / TEETH_TC.FADE) : Math.max(0, s - dt / TEETH_TC.FADE);
     }
   }
-  /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name. */
-  setFaceState(s) {
-    this.face.setState(s);
+  /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name; amount how strongly it shows (0..1.5, FEAT-354). */
+  setFaceState(s, amount = 1) {
+    this.face.setState(s, amount);
     return this;
   }
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
