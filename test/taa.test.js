@@ -259,7 +259,7 @@ test('every moving program writes its motion or its reactive mask (the shader te
   for (const k of ['uInvVP', 'uPrevVP', 'texelFetch(tDepth', 'motion += v.xy']) assert.ok(MOTION_FRAG.includes(k), k);
   // the chain: the scene's target has the velocity output, the passes in it, SMAA/FXAA off under TAA
   const post = src('render/post.js');
-  for (const k of ['count: 2', 'new SceneMark(this)', 'new MotionPass(', 'new TAAPass(', '!taa && p.aa === \'smaa\'']) assert.ok(post.includes(k), k);
+  for (const k of ['count: 3', 'new SceneMark(this)', 'new MotionPass(', 'new TAAPass(', '!taa && p.aa === \'smaa\'']) assert.ok(post.includes(k), k);
 });
 
 test('three\'s Skeleton untouched; last frame\'s bones a texture of their own, moved on at the first bind of a frame', () => {

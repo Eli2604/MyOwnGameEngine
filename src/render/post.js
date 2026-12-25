@@ -10,7 +10,8 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { MediaPass } from './media.js';
 import { TemporalAA, SceneMark, MotionPass, TAAPass } from './taa.js';
-import { clearVelocity, velocityWrites } from './velocity.js';
+import { clearVelocity, velocityWrites, materialWrites } from './velocity.js';
+import { SSRPass, ssrConfig } from './ssr.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -22,6 +23,10 @@ import { clearVelocity, velocityWrites } from './velocity.js';
  *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less. From the
  *             scene's own depth (the target's depth texture; the normals from it): the scene is
  *             not drawn a second time for its normals, which doubled the frame's draw calls
+ *   ssr       (WP-SSR, AAA-14; render/ssr.js) screen-space reflections, on high and ultra with the TAA: a ray from each
+ *             half-resolution pixel marched against the scene's depth, jittered by the surface's roughness (the third
+ *             output below), the colour it meets mixed in by the Fresnel; where it misses, the sky's or the probe's
+ *             reflection the surface was drawn with. Never draws the scene: reads its colour, depth and material output
  *   fog       the weather zones' fog banks as a volume (render/weatherZones.js GroundFogPass):
  *             from the scene's depth; on only while a zone has fog
  *   guard     the firefly guard (FIREFLY): a value that is not a number black, +Inf and anything
@@ -44,7 +49,9 @@ import { clearVelocity, velocityWrites } from './velocity.js';
  * the reactive mask, whether it wrote one): render/velocity.js; SceneMark notes which of the two targets the scene
  * was drawn into this frame. Only the scene's draw and the overlay's write it, and only with the TAA on
  * (velocityWrites around them): every other pass draws into the same two targets with their velocity draw buffer
- * off, so a pass with no output for it (three's OutputPass, a raw GLSL 1 program) is a valid draw (WP-TAA2).
+ * off, so a pass with no output for it (three's OutputPass, a raw GLSL 1 program) is a valid draw (WP-TAA2). A third,
+ * 'material' (RG8: the roughness, the metalness and whether to trace a reflection: render/velocity.js), is drawn into
+ * with the velocity only while the SSR is on (materialWrites): 2 bytes a pixel, no second draw of the scene (WP-SSR).
  *
  * The TAA safe by default (WP-TAA2): off, with the tier's SMAA/FXAA, where the renderer has no velocity
  * (renderer.velocityWhyNot: no float colour buffers, not WebGL 2), where a pass of its chain throws or its programs
@@ -61,10 +68,16 @@ export class PostFX {
     this.camera = camera;
     this.overlayScene = overlay;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true, count: 2 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true, count: 3 });
     // (the velocity output: render/velocity.js; read texel by texel)
     rt.textures[1].name = 'velocity';
     rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
+    // (WP-SSR: the material output, RG8 (R roughness, G the reflection mask and metalness), read texel by texel: render/ssr.js)
+    const mt = rt.textures[2];
+    mt.name = 'material';
+    mt.format = THREE.RGFormat;
+    mt.type = THREE.UnsignedByteType;
+    mt.minFilter = mt.magFilter = THREE.NearestFilter;
     const composer = new EffectComposer(renderer, rt);
     this.composer = composer;
     this.renderPass = new RenderPass(scene, camera);
@@ -114,6 +127,10 @@ export class PostFX {
     // TAA's motion: the camera's and each surface's own, the reactive mask (render/taa.js; off without TAA)
     this.motion = new MotionPass(this, this.temporal);
     composer.addPass(this.motion);
+    // WP-SSR: the screen-space reflections, over the frame before the media, the bloom and the tone mapping (render/ssr.js;
+    // on high and ultra with the TAA; it reads the scene's colour, depth and material output, never draws the scene)
+    this.ssr = new SSRPass(this);
+    composer.addPass(this.ssr);
     // the participating media in one march: the fog banks, the dust, the air grid's smoke (render/media.js)
     this.groundFog = new MediaPass();
     // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
@@ -170,6 +187,14 @@ export class PostFX {
     this.taaOn = taa;
     this.temporal.configure(p.taa, taa);
     this.motion.enabled = this.taaPass.enabled = taa;
+    // WP-SSR: where the tier has it (p.ssr: render/quality.js TIER_SECTIONS.ssr) and the TAA is on; the scene's material output drawn only then
+    if (this.ssr) {
+      const S = ssrConfig(p.ssr, { taa, off: !!p.ssrOff });
+      this.ssrOn = S.on;
+      this.ssr.enabled = S.on;
+      if (S.on) this.ssr.configure(S);
+      materialWrites(S.on);
+    }
     this.smaa.enabled = !taa && p.aa === 'smaa';
     this.fxaa.enabled = !taa && p.aa === 'fxaa';
   }

@@ -19,7 +19,8 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   the camera (texel-snapped, blended into it), PCSS on the nearest, contact shadows and the cards' shadow pools:
   [shadows.md](shadows.md) (AAA A12).
 - **Post-processing**, in order: GTAO (from the scene's own depth, normals reconstructed: no second scene draw), the
-  overlay's flames and spray (before the bloom, so fire glows), the media pass (fog banks, ground dust, sand haze,
+  overlay's flames and spray (before the bloom, so fire glows), on high and ultra the screen-space reflections
+  ([reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14), AAA-14), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
   over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), ACES tone mapping, a
   colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA, or on the
@@ -93,6 +94,6 @@ voxel irradiance probes ([probe-gi.md](probe-gi.md), AAA A4; three's own `LightP
 probe, not used). **On WebGL, its uniforms used**: the sun light's (`isSunLight`: `sunShadowMap`, `sunShadowMatrix[]`,
 `sunShadowCascade[]`) carry our near cascades' atlas ([shadows.md](shadows.md), AAA A12; three's addon `SunLight` and its
 view-depth fit not used). **On WebGL, not yet used**:
-`renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass, GTAOPass).
+`renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass; our own SSR is render/ssr.js).
 **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the LightMapper, VXGI; and
 `WebGPURenderer` does not run `onBeforeCompile` patches (the look's roadmap step A15). See [the plan: the look](../../plans/PLAN.md#area-look).

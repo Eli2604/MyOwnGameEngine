@@ -20,7 +20,9 @@ end), `src/render/nodePost.js` (the WebGPU path). Numbers: `src/files/rules/taa.
 
 The scene's target has a second colour output (RGBA16F): **RG** each surface's own motion on the screen since the
 last frame (UV), **B** the reactive mask, **A** whether the surface wrote a motion of its own. The camera's motion is
-not in it: the motion pass adds it from the depth, so static geometry costs nothing and needs nothing.
+not in it: the motion pass adds it from the depth, so static geometry costs nothing and needs nothing. A third output,
+`material` (RG8: the roughness and metalness for the [screen-space reflections](reflections-and-mirrors.md#screen-space-reflections-aaa-14),
+WP-SSR), comes from the same hook and is drawn into only while the SSR is on (`materialWrites`).
 
 One shared patch, not one per material:
 

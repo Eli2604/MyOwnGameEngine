@@ -52,6 +52,8 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *                               beginFrame): the times'
  *   prevTime(u)                 a uniform holding the value u had last frame (a patch's `uTime` → its uTimePrev)
  *   clearVelocity(renderer)     the bound target's velocity zeroed (the overlay's own: render/post.js)
+ *   materialWrites(on)          (WP-SSR) the third output, the surface's roughness and metalness (MAT_DECL below), drawn
+ *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out
  */
 
 export const VEL_R = RULES.reactive;
@@ -180,7 +182,10 @@ export function velocityFragment(src, writes, R = VEL_R) {
     writes ? 'in highp vec4 vVelCur;\nin highp vec4 vVelPrev;' : '',
     '',
   ].join('\n');
-  let out = src.replace(FS_ANCHOR, FS_ANCHOR + '\n' + decl);
+  let out = src.replace(FS_ANCHOR, FS_ANCHOR + '\n' + decl + '\n' + MAT_DECL);
+  // (WP-SSR: the lit surface's roughness and metalness, as three's physical lighting has them; not on the water's
+  // surfaces, which have their own mirror, nor on a material that asks not: SSR_SKIP)
+  if (!SSR_NOT.test(out)) out = out.replace(MAT_AT, MAT_AT + MAT_SET);
   out = out.replace(MAIN, 'void velMain_()');
   const motion = writes
     ? 'if (vVelCur.w > 0.0 && vVelPrev.w > 0.0) velV = (vVelCur.xy / vVelCur.w - vVelPrev.xy / vVelPrev.w) * 0.5;'
@@ -200,9 +205,38 @@ void main() {
 		velOut = vec4(velV, max(VEL_R_BLEND, velReactive), velA);
 	#endif
 #endif
+#ifdef OPAQUE
+	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, 0.0, 1.0) : 0.0, 0.0, 1.0);
+#else
+	velMat = vec4(0.0);
+#endif
 }
 `;
   return out;
+}
+
+// ---- the surface's roughness and metalness (WP-SSR, AAA-14: render/ssr.js) ----
+
+/**
+ * The third output (location 2, the scene target's 'material' texture, RG8: render/post.js): R the roughness, G 0
+ * where no reflection is to be traced (the sky, a surface not lit by three's physical lighting, the water, a blended
+ * surface), else 0.5 + 0.5 × the metalness. Set after three's physical lighting's own roughness line (its geometry's
+ * roughness and the floor added: what its specular uses), so every patch that lowered roughnessFactor before it (the
+ * weather's wet masks: render/materials.js, surface.js, voxels.js) is in it. Drawn into only while the SSR is on
+ * (materialWrites); a blended surface writes zeros with alpha 0, leaving what is under it.
+ */
+const MAT_DECL = ['layout(location = 2) out highp vec4 velMat;', 'highp float velRough = 1.0;', 'highp float velMetal = 0.0;', 'highp float velSsr = 0.0;', '#define VEL_MAT 1', ''].join('\n');
+/** (the line of three's lights_physical_fragment after which the material's roughness is final) */
+export const MAT_AT = 'material.roughness = min( material.roughness, 1.0 );';
+const MAT_SET = '\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;';
+/** A program the SSR skips: a material's SSR_SKIP define (ssrSkip), or the water's surfaces (their planar mirror: render/waterOptics.js WATER_SURFACE_GLSL's uWMirror). */
+const SSR_NOT = /#define SSR_SKIP\b|uniform sampler2D uWMirror\b/;
+
+/** A material the SSR is not to trace (its own mirror, a screen): its programs write no reflection mask. → material */
+export function ssrSkip(material) {
+  material.defines = { ...(material.defines ?? {}), SSR_SKIP: '' };
+  material.needsUpdate = true;
+  return material;
 }
 
 /**
@@ -351,6 +385,7 @@ export function velocitySupport(renderer) {
 
 let installed = null;
 let writes = false;
+let matWrites = false;
 
 /** Whether a target is a velocity target (the scene's: its second texture named 'velocity', render/post.js). */
 export const isVelocityTarget = (t) => !!t && (t.textures?.length ?? 1) >= 2 && t.textures[1]?.name === 'velocity';
@@ -370,6 +405,20 @@ export function velocityWrites(on) {
 export const velocityWriting = () => writes;
 
 /**
+ * The material output (a velocity target's third texture, render/post.js: the SSR's roughness and metalness) drawn into
+ * too while the velocity is (on: the SSR is on, render/ssr.js), else its draw buffer NONE (no bandwidth). Applied at once.
+ */
+export function materialWrites(on) {
+  on = !!on;
+  if (on === matWrites) return;
+  matWrites = on;
+  if (installed) applyDrawBuffers(installed, installed.getRenderTarget());
+}
+
+/** (the tests) whether the material output is drawn into with the velocity */
+export const materialWriting = () => matWrites;
+
+/**
  * A velocity target just bound: its draw buffers as the gate says. three keeps its own record of the draw buffers
  * (both on, set once per framebuffer) and never sets them again while the target's texture count is the same, so
  * this is set after three's at every bind.
@@ -379,7 +428,8 @@ function applyDrawBuffers(renderer, target) {
   const gl = renderer.getContext();
   const n = target.textures.length;
   const bufs = [];
-  for (let i = 0; i < n; i++) bufs.push(i === 0 || writes ? gl.COLOR_ATTACHMENT0 + i : gl.NONE);
+  // (0 the colour always; 1 the velocity while written; 2 the material output while written and the SSR on)
+  for (let i = 0; i < n; i++) bufs.push(i === 0 || (writes && (i === 1 || matWrites)) ? gl.COLOR_ATTACHMENT0 + i : gl.NONE);
   gl.drawBuffers(bufs);
 }
 
@@ -443,6 +493,8 @@ export function clearVelocity(renderer) {
   const t = renderer.getRenderTarget();
   if (!writes || !isVelocityTarget(t)) return;
   renderer.getContext().clearBufferfv(renderer.getContext().COLOR, 1, ZERO);
+  // (the material output: no reflection where nothing was drawn)
+  if (matWrites && t.textures.length >= 3) renderer.getContext().clearBufferfv(renderer.getContext().COLOR, 2, ZERO);
 }
 
 /** Whether the hook is on (the view's renderer). */

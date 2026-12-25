@@ -399,6 +399,11 @@ test('node post: builds, takes the presets\' keys, frees', async () => {
   for (const k of ['contrast', 'saturation', 'vignette']) assert.ok(Number.isFinite(GRADE_DEFAULTS[k]), k);
   p.configure({ bloom: true, aa: 'fxaa', grade: true, firefly: 2 });
   p.configure({ bloom: false, aa: 'none', grade: false, firefly: 0 });
+  // (WP-SSR: three's SSRNode in the graph where the tier's ssr and the TAA are on; none without the TAA)
+  p.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2, taa: { on: true }, ssr: { on: true, maxDist: 40 } });
+  assert.ok(p.ssrNode, 'the SSR node built');
+  p.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2, ssr: { on: true, maxDist: 40 } });
+  assert.equal(p.ssrNode, null, 'no TAA: no SSR');
   assert.equal(typeof p.dispose, 'undefined', 'not freed by rendererSet (its own free())');
   p.free();
 });
