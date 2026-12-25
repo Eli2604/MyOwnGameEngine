@@ -227,10 +227,12 @@ offers a reload.
   by `openRenderer`) rebuilds a render object whose object's skeleton has another count than when it was made, as three
   rebuilds one whose key changed (its version reset: three compares the keys, disposes it and makes a new one; the
   builds are cached by key, so going back and forth between the rungs builds each once). The console's `AttributeNode:
-  Vertex attribute "aG" not found on geometry` with it: built in node, the only draws missing `aG` are the operator's
-  kit (rifle, magazine, carbine, pack, helmet, sling: the figure's material on geometries without `aG`, read as nought
-  as WebGL reads a missing attribute; hidden on the sailor), not the head, the hands or anything shown: every attribute
-  their materials read is on their geometries, through the packing guard as well (test/webgpuVertexBuffers.test.js).
+  Vertex attribute "aG" not found on geometry` with it was the legs' slot under his clothes (operator/clothFigure.js
+  `EMPTY`: the bare body has legs of its own, so the slot is a geometry of no vertices, nothing drawn, but built), made
+  without `aG`; it has it now. The operator's kit (rifle, magazine, carbine, pack, helmet, sling) has none either, the
+  figure's material on geometries without `aG` read as nought as WebGL reads a missing attribute, hidden on the sailor.
+  Every attribute the shown meshes' materials read is on their geometries, through the packing guard as well
+  (test/webgpuVertexBuffers.test.js).
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
