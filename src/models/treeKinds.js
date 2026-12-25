@@ -27,6 +27,7 @@ export const TREE_KINDS = {
     label: 'Oak',
     about: 'Thick trunk forking into heavy limbs, a broad crown of leaf clusters. Dense hardwood: its limbs mostly burn where they are.',
     form: 'oak', wood: 'oak', leaves: 'leaves', leafColor: [0.22, 0.4, 0.13], render: 'oak',
+    crownBase: 0.35, shape: 'round', taper: 0.85, // (its crown of clumps: models/tree.js clumped, AAA-8)
     defaults: { height: 8, crownRadius: 3, trunkRadius: 0.22, branches: 6, deadBranches: 0, seed: 1 },
   },
   willow: {

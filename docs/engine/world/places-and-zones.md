@@ -50,7 +50,10 @@ Places of the same `group` are neighbours.
   (render/places.js); close up, its scenery: the place you are in as its voxels, the others as their stand-ins (their
   last state, render/proxies.js) and scenery. Click a box or its name and it becomes the place that runs (built the
   first time); the others wait where they were.
-- **In Play** (not walking or flying) bringing the camera close to a neighbour does the same. Walking or flying, the
+- **In Play** (not walking or flying) looking at a neighbour (the orbit's target in it, panned or zoomed to) does the
+  same, the camera and its orbit point carried over together (FEAT-318: by the camera's own place the region's and
+  Fantasy's start cameras, beside their place, handed over at once and the orbit point jumped to a metre ahead of the
+  camera; [the region](region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2)). Walking or flying, the
   world is its scenery (no boxes) and areas are crossed on foot or by car (below).
 - **Places inside or under another** (below deck, the catacombs under a church, a building's inside) have no
   `origin` but a schematic `box` for the overview; they are reached by their portals.

@@ -2,6 +2,7 @@ import { G, RHO_SEA, rot, waveHeight, updateMass } from './buoyancy.js';
 import { waveField, waveImpact, seaWaves, shoal, SPRAY } from './waveSpray.js';
 import { OARS } from './boats.js';
 import { ring } from './wading.js';
+import { shelterAt } from './seaShelter.js';
 
 /**
  * The waves on what floats and moves (sim/waveSpray.js does what stands still): a boat's sides,
@@ -247,7 +248,8 @@ export function hullSprayBoat(w, f, dt, ctx) {
     world(HL.x[0], yWL, HL.z[0], P);
     if (Math.hypot(P[0] - S.px[0], P[2] - S.px[2]) > 40 * h + 1) S.first = true;
   }
-  const Hs = spec?.Hs ?? 0;
+  // (in a harbour, behind a breakwater: the sea's shelter where she lies, sim/seaShelter.js, FEAT-46)
+  const Hs = (spec?.Hs ?? 0) * (spec?.shelterGrid && f.body ? shelterAt(spec.shelterGrid, f.body.X, f.body.Z) : 1);
   const depth = Math.max(0.3, level - (f.bottom ?? level - 30));
   const shoaled = spec ? Hs * shoal(depth, Hs, spec.Tp) : 0;
   // (the share of the big crests a gale breaks at it, whitecaps: none under ~6 m/s, most of them past ~18)

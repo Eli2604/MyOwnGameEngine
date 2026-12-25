@@ -208,7 +208,9 @@ test('the ancient oak and the cherries: hero form, blossom held, petals drifting
       const i = s.world.solids[k];
       if (s.world.owner[i] === o && s.world.flags[i] & F_BURNING) burning++;
     }
-    assert.ok(burning > 5, `${type}: ${burning} burning`);
+    // (the fire lit round its trunk at its ignite point: the cherry's limbs fork from higher since its crown is clumps,
+    // AAA-8, so its 0.6 m ball takes 4 voxels of its bole where it took 7 with the limbs' feet)
+    assert.ok(burning > 3, `${type}: ${burning} burning`);
   }
 });
 

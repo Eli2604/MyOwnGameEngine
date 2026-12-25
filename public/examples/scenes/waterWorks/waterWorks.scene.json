@@ -3,13 +3,13 @@
  "version": 1,
  "id": "waterWorks",
  "name": "Water works: water with weight and force (a mill race and its wheels, a bucket filling, a tipping trough, a flushing sluice into a yard, hoses)",
- "description": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an undershot wheel: the current at its axle drags on the paddles and turns the wheel; beside it an overshot wheel under a flume over its timber tail race, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (its litres and its kilograms), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the middle a stone pond fed by a flume holds 1.4 m of water behind a flushing sluice gate: when the water’s push on its leaf beats its latch (25 kN) the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried, the car is shoved, a bucket standing in it fills over its rim, a water butt goes over. Run down, the gate swings shut, its feed is opened and the pond fills again: about every two minutes it goes again. In the south-west a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along; a second one, turned on a man standing beside them from 14 to 22 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water.",
+ "description": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an undershot wheel: the current at its axle drags on the paddles and turns the wheel; beside it an overshot wheel under a flume over its timber tail race, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (its litres and its kilograms), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the middle a stone pond fed by a flume from the feed race holds 1.4 m of water behind a flushing sluice gate: when the water’s push on its leaf beats its latch (25 kN) the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried, the car is shoved, a bucket standing in it fills over its rim, a water butt goes over. Run down, the gate swings shut, its feed is opened and the pond fills again: about every two minutes it goes again. In the south-west a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along; a second one, turned on a man standing beside them from 14 to 22 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water. Where each water comes from (all of it in the editor): the head race and the wheel leat are water paths of the terrain (Terrain › Polyline › 〰 River: their flow, level, width), each from a spring at its west end; the undershot wheel turns in the head race’s current, the overshot wheel’s flume takes the leat’s water at its end. The pond is fed only by its flume (📦 Add › Water › Flume, 1600 l/s at most), which carries the feed race’s water (on the bank west of the pond, 1.6 m³/s from its spring) over the pond’s back wall; the flume shuts while the gate is open. The pump and the pipes (Spout: its flow, speed and times) and the two hoses (Hose jet: flow, speed, on and off) are objects of their own under Add › Water.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Water works: water with weight and force (a mill race and its wheels, a bucket filling, a tipping trough, a flushing sluice into a yard, hoses)",
-  "description": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an undershot wheel: the current at its axle drags on the paddles and turns the wheel; beside it an overshot wheel under a flume over its timber tail race, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (its litres and its kilograms), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the middle a stone pond fed by a flume holds 1.4 m of water behind a flushing sluice gate: when the water’s push on its leaf beats its latch (25 kN) the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried, the car is shoved, a bucket standing in it fills over its rim, a water butt goes over. Run down, the gate swings shut, its feed is opened and the pond fills again: about every two minutes it goes again. In the south-west a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along; a second one, turned on a man standing beside them from 14 to 22 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water.",
+  "description": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an undershot wheel: the current at its axle drags on the paddles and turns the wheel; beside it an overshot wheel under a flume over its timber tail race, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (its litres and its kilograms), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the middle a stone pond fed by a flume from the feed race holds 1.4 m of water behind a flushing sluice gate: when the water’s push on its leaf beats its latch (25 kN) the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried, the car is shoved, a bucket standing in it fills over its rim, a water butt goes over. Run down, the gate swings shut, its feed is opened and the pond fills again: about every two minutes it goes again. In the south-west a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along; a second one, turned on a man standing beside them from 14 to 22 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water. Where each water comes from (all of it in the editor): the head race and the wheel leat are water paths of the terrain (Terrain › Polyline › 〰 River: their flow, level, width), each from a spring at its west end; the undershot wheel turns in the head race’s current, the overshot wheel’s flume takes the leat’s water at its end. The pond is fed only by its flume (📦 Add › Water › Flume, 1600 l/s at most), which carries the feed race’s water (on the bank west of the pond, 1.6 m³/s from its spring) over the pond’s back wall; the flume shuts while the gate is open. The pump and the pipes (Spout: its flow, speed and times) and the two hoses (Hose jet: flow, speed, on and off) are objects of their own under Add › Water.",
   "world": {
    "size": [
     48,
@@ -91,9 +91,9 @@
       "nz": 30,
       "x0": -11,
       "z0": -7.5,
-      "h": "0*270,7,8,7,6,5*2,4,3*2,2*3,1*3,0*5,1*7,2*6,1,0*9,40,-35*2,-36*2,36*2,35,34,33,32,31,30,29,28,27,26,25,24,23,22,21*2,20,19,18,17,16,15,14,13,-61,-63,-65,10,4,0*7,7,-35*3,-36*3,-37*3,-38*3,-39*3,-40*3,-41,-42,-44,-45,-47,-49,-50,-52,-53,-55,-57,-58,-60,-61,-63,-65*2,10,0*7,2,40,-35*2,-36*3,-37*3,-38*3,-39*3,-40*3,-41,-42,-44,-45,-47,-49,-50,-52,-53,-55,-57,-58,-60,-61,-63,-65*2,10,0*8,17,40,39,38,37,36*2,35,34,33,32,31,30,29,28,27,25,24,22*2,21*3,20,19,18,17,16,15,14,13,12,11,10*2,0*465,14,25*2,24,23*2,22,21*2,20*2,19,18*2,17,16*2,15*2,0*25,25,-40*2,-41,-42*2,-43,-44*2,-45*2,-46,-47*2,-48,-49*2,-50*2,9,0*24,25,-40*2,-41,-42*2,-43,-44*2,-45*2,-46,-47*2,-48,-49*2,-50,15,5,0*25,15,16*2,15*2,14*3,13*2,12*3,11*2,10*2,5,0*224",
-      "s": "0*313,1,2*4,1*26,2*3,1,0*9,2*35,1,0*8,1,2*34,1,0*9,1*34,0*466,3*18,0*25,3,4*18,0*25,3,4*17,3,0*268",
-      "v": "0*313,1*35,0*9,1*36,0*8,1*36,0*9,1*34,0*466,1*18,0*25,1*19,0*25,1*19,0*268",
+      "h": "0*270,7,8,7,6,5*2,4,3*2,2*3,1*3,0*5,1*7,2*6,1,0*9,40,-35*2,-36*2,36*2,35,34,33,32,31,30,29,28,27,26,25,24,23,22,21*2,20,19,18,17,16,15,14,13,-61,-63,-65,10,4,0*7,7,-35*3,-36*3,-37*3,-38*3,-39*3,-40*3,-41,-42,-44,-45,-47,-49,-50,-52,-53,-55,-57,-58,-60,-61,-63,-65*2,10,0*7,2,40,-35*2,-36*3,-37*3,-38*3,-39*3,-40*3,-41,-42,-44,-45,-47,-49,-50,-52,-53,-55,-57,-58,-60,-61,-63,-65*2,10,0*8,17,40,39,38,37,36*2,35,34,33,32,31,30,29,28,27,25,24,22*2,21*3,20,19,18,17,16,15,14,13,12,11,10*2,0*400,6,15,14,13*17,5,0*23,384,350,316,310*18,124,25*2,24,23*2,22,21*2,20*2,19,18*2,17,16*2,15*2,0*4,319,285,251,245*18,310,-40*2,-41,-42*2,-43,-44*2,-45*2,-46,-47*2,-48,-49*2,-50*2,9,0*3,384,285,251,245*17,310,271,-40*2,-41,-42*2,-43,-44*2,-45*2,-46,-47*2,-48,-49*2,-50,15,5,0*3,236,259,234,229*17,191,7,15,16*2,15*2,14*3,13*2,12*3,11*2,10*2,5,0*224",
+      "s": "0*313,1,2*4,1*26,2*3,1,0*9,2*35,1,0*8,1,2*34,1,0*9,1*34,0*444,1*21,0,3*18,0*4,2*21,1,4*18,0*4,1,2*19,1*2,4*17,3,0*268",
+      "v": "0*313,1*35,0*9,1*36,0*8,1*36,0*9,1*34,0*444,1*21,0,1*18,0*4,1*40,0*4,1*40,0*268",
       "surfaces": [
        "masonry",
        "channelStone",
@@ -188,12 +188,117 @@
         "sourceArea": "",
         "mouth": "none",
         "mouthArea": ""
+       },
+       {
+        "id": "wheel-leat",
+        "name": "Wheel leat",
+        "points": [
+         [
+          -10.5,
+          3.88
+         ],
+         [
+          -1,
+          3.88
+         ]
+        ],
+        "width": 0.8,
+        "depth": 0.3,
+        "flow": 0.035,
+        "bank": "mud",
+        "kind": "channel",
+        "bankHeight": 0.35,
+        "lining": "stone",
+        "level": 2.75,
+        "fall": 0,
+        "source": "spring",
+        "sourceArea": "",
+        "mouth": "none",
+        "mouthArea": ""
        }
       ]
      }
     },
     "x": 37,
     "z": 7.5
+   },
+   {
+    "type": "terrain",
+    "params": {
+     "width": 11,
+     "depth": 10,
+     "base": 2.5,
+     "surface": "grass",
+     "edge": 2.5,
+     "areas": [],
+     "layer": {
+      "cell": 0.5,
+      "nx": 22,
+      "nz": 20,
+      "x0": -5.5,
+      "z0": -5,
+      "h": "0*155,2,5,2,0*14,2,5,8,0,174,201,130,59,12,5*12,12,59,130,201,248*2,121,50,-21,-68,-75*12,-68,-21,50,121,168,248,121,50,-21,-68,-75*12,-68,-21,50,121,168,174,201,130,59,12,5*12,12,59,130,201,248,0,2,5,2,0*14,2,5,8,0*155",
+      "s": "0*177,1*22,2*21,1,2*21,0,1*21,0*176",
+      "v": "0*177,1*65,0,1*21,0*176",
+      "surfaces": [
+       "planking",
+       "channelTimber"
+      ],
+      "vegs": [
+       {
+        "trees": "none",
+        "treeDensity": 2,
+        "treeAge": 40,
+        "ageSpread": 0.5,
+        "shrubs": 0,
+        "shrubKind": "shrub",
+        "flowers": 0,
+        "flowerColor": "mixed",
+        "mushrooms": 0,
+        "mushroomKind": "mixed",
+        "grassTufts": 0,
+        "deadWood": 0,
+        "webs": 0,
+        "ecology": 1,
+        "stones": 0,
+        "stoneSize": 0.5,
+        "vegSeed": 1
+       }
+      ],
+      "water": -0.2,
+      "rivers": [
+       {
+        "id": "pond-feed",
+        "name": "Pond feed race",
+        "points": [
+         [
+          -4.5,
+          0
+         ],
+         [
+          4.8,
+          0
+         ]
+        ],
+        "width": 1.4,
+        "depth": 0.5,
+        "flow": 1.6,
+        "bank": "mud",
+        "kind": "race",
+        "bankHeight": 0.3,
+        "lining": "timber",
+        "level": -0.25,
+        "fall": 0,
+        "source": "spring",
+        "sourceArea": "",
+        "mouth": "none",
+        "mouthArea": ""
+       }
+      ]
+     }
+    },
+    "x": 5.5,
+    "z": 25
    },
    {
     "type": "waterWheel",
@@ -219,8 +324,9 @@
      "width": 0.7,
      "paddles": 16,
      "paddleDepth": 0.3,
-     "flow": 35,
-     "load": 650
+     "flow": 60,
+     "load": 650,
+     "flumeLength": 4
     },
     "onPath": {
      "path": "tail-race",
@@ -301,6 +407,18 @@
     "z": 9
    },
    {
+    "type": "flume",
+    "params": {
+     "length": 2.4,
+     "height": 2.15,
+     "width": 1.2,
+     "flow": 1600,
+     "speed": 0.9
+    },
+    "x": 10.3,
+    "z": 25
+   },
+   {
     "type": "sluice",
     "params": {
      "length": 12,
@@ -312,7 +430,7 @@
      "latch": 25,
      "apron": 24,
      "apronWalls": 0.9,
-     "refill": 1600,
+     "refill": 0,
      "reclose": true
     },
     "x": 24,

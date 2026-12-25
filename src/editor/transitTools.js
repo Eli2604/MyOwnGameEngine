@@ -3,14 +3,14 @@
  * routes drawn in the terrain, and the scene's lines through them with their timetables.
  *
  *  - Click near a drawn route (a road, a railway, a sea or an air route): a station of the chosen kind is put on it,
- *    snapped to its line (world/transport/routes.js snapToRoute: within reach of its edge, as a water structure snaps to
+ *    snapped to its line (world/transport/routes/routes.js snapToRoute: within reach of its edge, as a water structure snaps to
  *    its water path), named, with its platforms (berths, gates) and its dwell. It is kept in the route's record (its
  *    `stops`), so it moves with the route and is saved, undone and redone with the terrain.
  *  - The panel lists the stations of the picked route: rename one, its platforms and dwell, remove it.
- *  - Lines (scene.transport.lines, world/transport/schedule.js): a new line through the picked route's stations in their
+ *  - Lines (scene.transport.lines, world/transport/routes/schedule.js): a new line through the picked route's stations in their
  *    order, with its vehicle kind and capacity, departures every N minutes between two times on a kind of day; the
  *    scene's lines listed with their stations and times, one removed. Saved with the scene, one undo step each.
- *    In Play the lines run (world/transport/service.js; render/transit.js draws the vehicles).
+ *    In Play the lines run (world/transport/routes/service.js; render/transit.js draws the vehicles).
  *
  * The 🚆 Routing pane (editor/routingPanel.js, FEAT-238 RT4) shows the network, a line's timetable as a table and its
  * time–distance graph, its stations reordered across routes, the departure boards and a time of day previewed.
@@ -20,8 +20,8 @@
  *   addLine(scene, routes, routeId, o)   a new line through a route's stations: scene.transport kept clean (pure; tests)
  */
 import { layerFor, encodeLayer, decodeLayer } from '../models/terrainLayer.js';
-import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND } from '../world/transport/routes.js';
-import { normalizeSceneTransport, DAY_KINDS, PATTERNS } from '../world/transport/schedule.js';
+import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND } from '../world/transport/routes/routes.js';
+import { normalizeSceneTransport, DAY_KINDS, PATTERNS } from '../world/transport/routes/schedule.js';
 import { el } from '../ui/dom.js';
 import { airportFields, airportStopFields, nextAirportLayout } from './airportTools.js';
 

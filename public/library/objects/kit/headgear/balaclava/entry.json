@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 50688
+   "size": 26428
   }
  ],
  "main": "object.glb",
@@ -4083,5 +4083,7 @@
   }
  ],
  "notes": "A knitted balaclava (FACEGEAR balaclava): the crown and back, a band below the eyes, the face below them and the neck, fitted on the head’s frame (Balaclava @headFrame). It hides his hair and his face; kitGear drew it in code until WP-F198.",
- "savedAt": "2026-12-23T18:03:02.328Z"
+ "savedAt": "2026-12-23T18:03:02.328Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

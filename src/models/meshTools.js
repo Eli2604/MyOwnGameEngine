@@ -87,6 +87,33 @@ function unskin(root) {
     sm.parent.remove(sm);
   }
 }
+/**
+ * A file of the model pipeline (FEAT-330, objects/meshOpt.js: quantised, its dequantising move on its mesh node) read
+ * back as the file it was made from: float attributes, the move baked into the points, every node at rest. So what reads
+ * a model's arrays (the editor, the shape's cells, the levels made from it) sees the same numbers as before.
+ */
+function dequantize(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const meshes = [];
+  root.traverse((o) => o.isMesh && meshes.push(o));
+  for (const m of meshes) {
+    const g = m.geometry.clone();
+    for (const name of Object.keys(g.attributes)) {
+      const a = g.attributes[name];
+      if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
+      if (/^skin/.test(name)) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+      g.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    g.boundingBox = g.boundingSphere = null;
+    m.geometry = g;
+  }
+  root.traverse((o) => o !== root && (o.position.set(0, 0, 0), o.quaternion.identity(), o.scale.set(1, 1, 1)));
+  root.updateMatrixWorld(true);
+}
 /** A .glb's json chunk, parsed. */
 const glbJson = (ab) => JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, new DataView(ab).getUint32(12, true))));
 /** A .glb's bytes with its images, textures and samplers left out (and its materials' references to them). */
@@ -140,6 +167,8 @@ export async function parseModel(files) {
       GLTF_INFO.set(root, { json: json ?? gltf.parser.json, associations: gltf.parser.associations });
       // (a rigged object exported here, objects/riggedGlb.js: its mesh as it stands; the world skins it again from its rig)
       if (gltf.parser.json.scenes?.[0]?.extras?.fireSim) unskin(root);
+      // (an optimised file of the library, FEAT-330: its numbers as the file it was made from)
+      if (gltf.parser.json.asset?.extras?.optimized) dequantize(root);
       // (its textures load after this: the manager waits for them in a browser)
       return root;
     }
@@ -189,7 +218,8 @@ export async function parseModel(files) {
     return root;
   } finally {
     // (object URLs are read when the textures load: freed a while later)
-    if (typeof setTimeout === 'function') setTimeout(done, 30000);
+    // (unref'd in node: nothing waits for it, so a script or a test is not held 30 s at its end)
+    if (typeof setTimeout === 'function') setTimeout(done, 30000)?.unref?.();
   }
 }
 

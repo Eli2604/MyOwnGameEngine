@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
 import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAYER_PRESETS, LAYER_PRESET_KEYS, layersPreset, normalizeLayers, skinDetail, MAX_SCARS } from '../sim/bodyLayers.js';
 import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
-import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS } from '../sim/body.js';
+import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS, BODY_FIELDS } from '../sim/body.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { viewLayers, LAYER_VIEWS } from '../sim/bodyDesign.js';
 import { mountDesignSection } from './bodyDesignPanel.js';
@@ -18,6 +18,11 @@ import { groomTab, humanBases } from './groomPanel.js';
 import { clothTab } from './clothPanel.js';
 import { weatherTab } from './weatherPanel.js';
 import { faceTab } from './facePanel.js';
+import { faceTest } from './faceTest.js';
+import { headPointOf, onHead } from './headBrush.js';
+import { dragTurn, dragNeck } from '../sim/neckTurn.js';
+import { brushFace, MAKEUP } from '../sim/faceMakeup.js';
+import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -80,7 +85,7 @@ export function openSculpt(env) {
   let S = startSculpt(fig, normalizeBody(man.body));
   let L = normalizeLayers(man.body?.layers) ?? null;
   let bones = null; // (a preset's skeleton over his: the woman's)
-  const state = { tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, layerView: 'skin', bones: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
+  const state = { headDrag: null, faceBrush: null, tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, layerView: 'skin', bones: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
   // everything he carries hidden (whatever is on his bones but his body's own meshes: the kit, the
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
@@ -300,6 +305,50 @@ export function openSculpt(env) {
     // (each dab shown at once: the moved vertices are uploaded by S.stroke, the overlay follows them)
     paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
+  /* ---------- FEAT-355: the head dragged and the brush on his head (the Face tab; rig/headBrush.js, sim/neckTurn.js, sim/faceMakeup.js) ---------- */
+  let faceHold = null;
+  const neckRange = { min: BODY_FIELDS.neck.min, max: BODY_FIELDS.neck.max };
+  /** A dab of the brush at the ray: the face changed (shown; saved when done). → whether it landed. */
+  const faceDab = (R, done) => {
+    const hp = headPointOf(fig, R);
+    if (!hp) return faceT.paint(faceT.face, false, 'Not on his head (the realistic head, close up)'), false;
+    if (faceHold?.last && Math.hypot(hp.p[0] - faceHold.last[0], hp.p[1] - faceHold.last[1], hp.p[2] - faceHold.last[2]) < (faceHold.space ?? 0)) return true;
+    const B = state.faceBrush;
+    const r = brushFace(faceT.face, B.tool, hp.p, { strength: B.strength, size: B.size });
+    if (faceHold) faceHold.last = hp.p;
+    faceT.paint(r.face, done, r.done ?? r.why);
+    return !!r.done;
+  };
+  const faceDown = (ev, R) => {
+    if (state.faceBrush?.tool) {
+      if (!headPointOf(fig, R)) return false;
+      const mark = state.faceBrush.tool === 'pimple' || state.faceBrush.tool === 'wart' || state.faceBrush.tool === 'erase';
+      faceHold = { brush: true, mark, space: mark ? Infinity : MAKEUP.brush.space, last: null };
+      faceDab(R, mark);
+      return true;
+    }
+    if (!state.headDrag || !onHead(fig, R)) return false;
+    const hb = fig.bones.head.getWorldPosition(new THREE.Vector3());
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), hb);
+    const q = R.intersectPlane(plane, new THREE.Vector3());
+    faceHold = { mode: state.headDrag, x: ev.clientX, y: ev.clientY, t0: faceT.turn, plane, y0: q?.y ?? hb.y, neck0: bodyNow()?.neck ?? 1 };
+    return true;
+  };
+  const faceMove = (ev) => {
+    const H = faceHold;
+    if (H.brush) return void (!H.mark && faceDab(rayOf(ev), false));
+    if (H.mode === 'turn') return void faceT.setTurn(dragTurn(H.t0, ev.clientX - H.x, ev.clientY - H.y));
+    const q = rayOf(ev).intersectPlane(H.plane, new THREE.Vector3());
+    if (!q) return;
+    H.neck = dragNeck(H.neck0, q.y - H.y0, neckRange);
+    setDesign({ ...bodyNow(), neck: H.neck }, false);
+  };
+  const faceUp = () => {
+    const H = faceHold;
+    faceHold = null;
+    if (H.brush && !H.mark) faceT.paint(faceT.face, true, faceT.brush.said);
+    if (H.mode === 'lift' && H.neck != null) (setDesign({ ...bodyNow(), neck: H.neck }, true), readOut());
+  };
   const onDown = (ev) => {
     // (✥ Drag bones: a joint's handle under the mouse takes the drag before the brush)
     if (ev.target === canvas && ev.button === 0 && state.bones && state.tab === 'body' && handles.down(ev)) {
@@ -311,6 +360,14 @@ export function openSculpt(env) {
     }
     if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
+    // (FEAT-355: the Face tab's head dragged (a turn, or up and down: the neck's length) or its brush clicked on his head)
+    if (state.tab === 'face' && (state.headDrag || state.faceBrush) && faceDown(ev, R)) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      controls.enabled = false;
+      canvas.setPointerCapture?.(ev.pointerId);
+      return;
+    }
     if (state.tab === 'groom') {
       if (!groom?.down(R)) return;
       ev.stopImmediatePropagation();
@@ -347,6 +404,7 @@ export function openSculpt(env) {
   };
   const onMove = (ev) => {
     if (handles.dragging) return void handles.move(ev);
+    if (faceHold) return void faceMove(ev);
     if (ev.target !== canvas && !stroke) return;
     pending = ev;
     raf ||= requestAnimationFrame(step);
@@ -354,6 +412,7 @@ export function openSculpt(env) {
   const onUp = () => {
     controls.enabled = true;
     if (handles.dragging) return void handles.up();
+    if (faceHold) return void faceUp();
     if (!stroke) return;
     if (stroke.groom) return void ((stroke = null), groom?.up());
     stroke = null;
@@ -629,17 +688,7 @@ export function openSculpt(env) {
     mp.add(new Option('Build…', ''));
     for (const k of LAYER_PRESET_KEYS) mp.add(new Option(LAYER_PRESETS[k].label, k));
     mp.addEventListener('change', () => {
-      if (!mp.value) return;
-      const P = layersPreset(mp.value);
-      L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lc.skin.scars } }) : null;
-      // (a build with a skeleton of its own: the woman's; the others keep his bones)
-      const bp = LAYER_PRESETS[mp.value].bones;
-      // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
-      if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
-      else if (bones) bones = AVG_BONES;
-      layersChanged();
-      commit();
-      draw();
+      if (mp.value) startFrom(mp.value);
     });
     body.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Start from' }), mp));
     for (const k of MUSCLE_KEYS) {
@@ -653,7 +702,9 @@ export function openSculpt(env) {
     // skin
     body.append(head('Skin'));
     const sk = skinDetail(L);
-    for (const [k, label] of [['veins', 'Veins'], ['tendons', 'Tendons'], ['age', 'Age']]) body.append(slider(label + (Lc.skin[k] == null && k !== 'age' ? ' (auto)' : ''), sk[k], 0, 1, 0.05, (v, done) => setL((X) => (X.skin[k] = v), done)));
+    for (const [k, label] of [['veins', 'Veins'], ['tendons', 'Tendons']]) body.append(slider(label + (Lc.skin[k] == null ? ' (auto)' : ''), sk[k], 0, 1, 0.05, (v, done) => setL((X) => (X.skin[k] = v), done)));
+    // (FEAT-355: the skin's age in years, sim/ageYears.js; kept 0..1 in his layers)
+    body.append(slider('Age (years)', yearsOf(sk.age ?? 0), AGE_YEARS.from, AGE_YEARS.to, AGE_YEARS.step, (v, done) => setL((X) => (X.skin.age = +ageOf(v).toFixed(3)), done), (v) => Math.round(v) + ' y'));
     const scars = el('div', { className: 'row' });
     scars.append(
       btn(state.scar ? '✚ Click its two ends…' : `✚ Scar (${Lc.skin.scars.length}/${MAX_SCARS})`, () => ((state.scar = []), draw()), 'Click its two ends on him', !!state.scar, 'addScar'),
@@ -711,7 +762,9 @@ export function openSculpt(env) {
     ctx: looksOf,
     stored: () => looksOf().groom ?? null,
     save: (g) => setLooks({ ...looksOf(), groom: g ?? undefined }),
-    live: (regions, doc) => fig.hair?.live(looksOf(), regions, doc),
+    live: (regions, doc, guides) => fig.hair?.live(looksOf(), regions, doc, guides),
+    // (FEAT-374: the 🧵 Strands block, his guides as an overlay on him)
+    fig,
     bases: humanBases(looksOf),
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
@@ -727,6 +780,22 @@ export function openSculpt(env) {
     camera.lookAt(c);
     controls.update();
   };
+  /** His body started from a build (sim/bodyLayers.js LAYER_PRESETS: the Body tab's Start from, a head preset's matching body). */
+  const startFrom = (key) => {
+    if (!LAYER_PRESETS[key]) return;
+    const P = layersPreset(key);
+    L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lnow().skin.scars } }) : null;
+    // (a build with a skeleton of its own: the woman's; the others keep his bones)
+    const bp = LAYER_PRESETS[key].bones;
+    // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
+    if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
+    else if (bones) bones = AVG_BONES;
+    layersChanged();
+    commit();
+    draw();
+  };
+  // (FEAT-355: the head dragged from the test too (the Face tab's own switch), the Rig's overlays hidden while framed (env.clean), his hair as it is)
+  const faceTestT = faceTest({ fig, camera, controls, scene, facing, looks: looksOf, setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }), dragHead: (m) => faceT.setDrag(m), dragMode: () => faceT.dragMode, clean: env.cleanView ?? null });
   const faceT = faceTab({
     stored: () => looksOf().face ?? null,
     save: (f) => setLooks({ ...looksOf(), face: f ?? undefined }),
@@ -734,8 +803,20 @@ export function openSculpt(env) {
     ctx: () => ({ woman: normalizeBody({ ...S.body(), ...(bones ?? {}) })?.preset === 'woman' }),
     speak: (t) => fig.say?.(t, 3.2),
     express: (e) => fig.setFaceState?.(e),
+    // (FEAT-351: his head turned on his neck, held while the tab shows it; rig.js setHeadPose)
+    headPose: (t) => fig.setHeadPose?.(t),
     frame: frameFace,
     brushUI: (b) => brushUI(b),
+    // (FEAT-273: his skin and age, made on the head)
+    looks: looksOf,
+    setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    // (a head preset's matching body, FEAT-268 (3): the woman's head brings the woman's body; the Body tab adjusts it)
+    bodyFrom: startFrom,
+    // (FEAT-354: the 🎬 Face test, the tab's first block: rig/faceTest.js; put back as the mode closes)
+    test: faceTestT,
+    // (FEAT-355: the head dragged on the stage, the brush clicked on his head)
+    headDrag: (m) => (state.headDrag = m || null),
+    faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5 } : null),
   });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });
@@ -765,6 +846,8 @@ export function openSculpt(env) {
     paintCursor(null);
     ring.visible = false;
     groom.showRing(null);
+    // (FEAT-374: the strands' overlay hidden off the Groom tab)
+    if (t !== 'groom' && groom.strands?.on) groom.strands.setOn(false);
     draw();
   };
   showCloth();
@@ -823,6 +906,7 @@ export function openSculpt(env) {
     clearTimeout(commitT);
     groom.close();
     faceT.close();
+    faceTestT.close();
     wxT?.close();
     wxT = null;
     clothT.close();
@@ -888,6 +972,8 @@ export function openSculpt(env) {
     groom,
     /** The Face tab's (rig/facePanel.js): its face, set(face). */
     face: faceT,
+    /** The Face tab's 🎬 Face test (rig/faceTest.js, FEAT-354): frame, express, say, setHair, gaze, light, quality, fromQuery. */
+    faceTest: faceTestT,
     frameFace,
     /** The Cloth tab's (rig/clothPanel.js): its api (add, sew, movePoint…), state. */
     cloth: clothT,

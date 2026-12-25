@@ -9,19 +9,33 @@
  *     destroyed cockpit (the pilot hit) cannot eject. A zero-zero seat: level on the ground is fine.
  *
  *   const c = new Chute({ p, v, heading, up });  // fired from the cockpit, `up`: the seat's way out
- *   c.step(dt, { left, right, flare }, wind, ground)  // events: 'separate', 'open', 'land' | 'plf' | 'splashdown'
+ *   c.step(dt, { left, right, flare }, wind, ground, env?)  // events: 'separate', 'open', 'land' | 'plf' | 'splashdown', 'released', 'canopyOver'
  *   c.phase   'seat' (rocket) → 'free' (man-seat separation) → 'deploy' (inflating) → 'open'
  *             → 'plf' (parachute landing fall: a roll) → 'landed' | 'afloat' (in the water, the life vest)
  *   c.pose()  what the figure does: seated, eject, tumble, hang, steerLeft, steerRight, flare, plf, stand, float
  *
- * Under the canopy: ~5 m/s down, ~4 m/s forward where it points, plus the wind; a toggle pulled
- * turns it (0.9 rad/s); both pulled (flare) slows the sink and the forward speed for a few seconds,
- * which is what you do just before touching down.
+ * Under the canopy (FEAT-2: sim/parachute.js, its kind from src/files/rules/chutes.json, the pilot's a steerable
+ * round): no fixed fall speed; his weight, his body's drag and the canopy's pull in the air (sim/wind.js windAt
+ * with its gusts, the air's density by height). Near the eye (env.eye) the canopy is a cloth net of sim/lines.js,
+ * its lines and risers cords of the same net on his harness (what pulls him is their tension); far off its
+ * filled shape, the same law. It opens from its pack by the air coming past him, breathes, collapses when the
+ * air leaves its mouth (a downdraught, on the ground), steady at ~4.5 m/s down and ~3 m/s forward where it
+ * points, plus the wind; a toggle pulled turns it (0.9 rad/s open); both (a flare) brake it: more drag and lift
+ * for a moment, the sink slowed while his speed lasts. Down, the canopy still on him in the wind fills and drags
+ * him ('released' once he has it off: kind.release s); in the water in a light wind it comes down over him
+ * ('canopyOver'). c.canopy (its net near: .net, .drawn()), c.shoot(from, d, maxT) (a round through it),
+ * c.dragged, c.attached.
  */
 
+import { Canopy, CHUTE_AIR, CHUTE_BODY, airDensity, chuteKind, steadyGlide } from './parachute.js';
+import { windAt } from './wind.js';
+
 export const SEAT = { burn: 0.25, accel: 110, separate: 0.7, deployAt: 1.2, inflate: 1.4 };
-export const CANOPY = { sink: 5, forward: 4, turn: 0.9, flareSink: 1.6, flareForward: 1.5, flareTime: 3 };
+/** The pilot's round as it flies (sea level, 100 kg; its numbers the kind's: sim/parachute.js steadyGlide): its sink and forward speed (m/s), turn (rad/s), how long a flare holds (s). */
+const GL = steadyGlide('round', 100);
+export const CANOPY = { sink: GL.sink, forward: GL.forward, turn: chuteKind('round').turn, flareTime: 3 };
 const G = 9.81;
+const _w = [0, 0, 0], _w2 = [0, 0, 0];
 
 /** Can the pilot get out (and under a canopy) from here? */
 export function ejectionEnvelope({ height = 0, sink = 0, pitch = 0, roll = 0, cockpit = 0 } = {}) {
@@ -34,18 +48,23 @@ export function ejectionEnvelope({ height = 0, sink = 0, pitch = 0, roll = 0, co
 }
 
 export class Chute {
-  constructor({ p, v = [0, 0, 0], heading = 0, up = [0, 1, 0] }) {
+  /** o: { p, v, heading, up (the seat's way out), kind (chutes.json: 'round' the pilot's), mass (kg: him and his kit) }. */
+  constructor({ p, v = [0, 0, 0], heading = 0, up = [0, 1, 0], kind = 'round', mass }) {
     this.p = p.slice();
     this.v = v.slice();
     this.up = up.slice();
     this.heading = heading;
     this.phase = 'seat';
     this.t = 0;
-    this.inflate = 0;
     this.flareT = 0;
     this.turn = 0;
     this.sinkAtTouch = 0;
     this.events = [];
+    this.K = chuteKind(kind);
+    this.mass = mass ?? this.K.payload;
+    this.canopy = new Canopy(this.K, { heading });
+    this.dragged = false;
+    this.groundT = 0;
   }
 
   get open() {
@@ -54,31 +73,52 @@ export class Chute {
   get down() {
     return this.phase === 'plf' || this.phase === 'landed' || this.phase === 'afloat';
   }
+  /** How open the canopy looks (0..1: the renderer's, breathing). */
+  get inflate() {
+    return this.canopy.shown;
+  }
+  set inflate(x) {
+    this.canopy.fill = this.canopy.shape = x;
+  }
+  /** Still on his harness (not released, not cut away). */
+  get attached() {
+    return this.canopy.attached && this.phase !== 'seat' && this.phase !== 'free';
+  }
+
+  /** The air ([x, y, z] m/s) at q: env.windAt, the world's (sim/wind.js windAt with its gusts), or the given wind. */
+  airAt(q, out, wind, env) {
+    if (env.windAt) return env.windAt(q, out);
+    if (env.sim) {
+      const A = windAt(env.sim, q[0], q[1], q[2], _w, { gusts: true });
+      out[0] = A.vx;
+      out[1] = A.vy;
+      out[2] = A.vz;
+      return out;
+    }
+    out[0] = wind[0];
+    out[1] = 0;
+    out[2] = wind[1];
+    return out;
+  }
 
   /**
-   * @param input { left, right, flare } (booleans)
-   * @param wind [wx, wz] m/s
+   * @param input { left, right, flare } (booleans, or 0..1)
+   * @param wind [wx, wz] m/s (the weather's, when env has no air of its own)
    * @param ground (x, z) → { y, water } under the pilot
+   * @param env { eye ([x, y, z]: the canopy's net near it), near (true/false: forced), sim (the world: its air, gusts),
+   *   windAt(p, out), rho, solid(x, y, z), snags, capsules }
    */
-  step(dt, input = {}, wind = [0, 0], ground = () => ({ y: 0, water: false })) {
+  step(dt, input = {}, wind = [0, 0], ground = () => ({ y: 0, water: false }), env = {}) {
     const ev = [];
     this.t += dt;
+    this._ground = ground;
     const g = ground(this.p[0], this.p[2]);
-    if (this.phase === 'plf') {
-      if (this.t - this.landT > 1.2) {
-        this.phase = 'landed';
-        ev.push('land');
-      }
-      return ev;
-    }
-    if (this.phase === 'landed' || this.phase === 'afloat') {
-      // afloat: drifting a little with the wind
-      if (this.phase === 'afloat') {
-        this.p[0] += wind[0] * 0.05 * dt;
-        this.p[2] += wind[1] * 0.05 * dt;
-      }
-      return ev;
-    }
+    const rho = env.rho ?? airDensity(this.p[1]);
+    const B = CHUTE_BODY;
+    // toggles: one turns; both (a flare) brake
+    const tl = +(input.left ?? 0) || 0, tr = +(input.right ?? 0) || 0;
+    const both = input.flare ? 1 : Math.min(tl, tr);
+    const toggles = [Math.max(tl, both), Math.max(tr, both)];
     if (this.phase === 'seat') {
       // the rocket: out along the seat's way out
       const a = this.t < SEAT.burn ? SEAT.accel : 0;
@@ -88,39 +128,32 @@ export class Chute {
         this.phase = 'free';
         ev.push('separate');
       }
+      this.move(dt);
     } else if (this.phase === 'free') {
+      // falling free: gravity and his body's drag in the air
+      this.airAt(this.p, _w, wind, env);
+      this.bodyDrag(dt, rho, B.freeCdA);
       this.v[1] -= G * dt;
-      // air drag slows the man falling away from the seat
-      const s = Math.hypot(...this.v);
-      const k = Math.min(0.5, 0.004 * s) * dt * 10;
-      for (let i = 0; i < 3; i++) this.v[i] *= 1 - k;
+      this.move(dt);
       if (this.t > SEAT.deployAt) {
+        // the pack opens: the canopy out behind him on its lines, into the air coming past him
         this.phase = 'deploy';
         this.deployT = this.t;
+        this.canopy.axis = this.relAir(wind, env);
         ev.push('open');
       }
-    } else {
-      if (this.phase === 'deploy') {
-        this.inflate = Math.min(1, (this.t - this.deployT) / SEAT.inflate);
-        if (this.inflate >= 1) this.phase = 'open';
+    } else if (this.open) {
+      this.flying(dt, toggles, both, wind, env, rho);
+      if (this.phase === 'deploy' && this.canopy.fill >= 0.9) this.phase = 'open';
+    } else if (this.phase === 'plf' || this.phase === 'landed' || this.phase === 'afloat') {
+      this.onGround(dt, g, wind, env, rho, ev);
+      if (this.phase === 'plf' && this.t - this.landT > 1.2) {
+        this.phase = 'landed';
+        ev.push('land');
       }
-      // steering: one toggle turns; both (a flare) slows it all down for a few seconds
-      const flaring = input.flare || (input.left && input.right);
-      this.flareT = flaring ? this.flareT + dt : 0;
-      const flare = flaring && this.flareT < CANOPY.flareTime ? 1 : 0;
-      this.turn = flare ? 0 : (input.left ? 1 : 0) - (input.right ? 1 : 0);
-      this.heading += this.turn * CANOPY.turn * this.inflate * dt;
-      const fwd = flare ? CANOPY.flareForward : CANOPY.forward;
-      const sink = flare ? CANOPY.flareSink : CANOPY.sink;
-      const tx = Math.cos(this.heading) * fwd + wind[0] * 0.8;
-      const tz = -Math.sin(this.heading) * fwd + wind[1] * 0.8;
-      const k = Math.min(1, (dt / 1.5) * Math.max(0.2, this.inflate));
-      this.v[0] += (tx - this.v[0]) * k;
-      this.v[2] += (tz - this.v[2]) * k;
-      // the canopy takes hold as it fills (a jolt), then a steady sink
-      this.v[1] += (-sink - this.v[1]) * Math.min(1, (dt / 0.7) * Math.max(0.15, this.inflate));
+      this.events.push(...ev);
+      return ev;
     }
-    for (let k = 0; k < 3; k++) this.p[k] += this.v[k] * dt;
     if (this.p[1] <= g.y) {
       this.p[1] = g.y;
       this.sinkAtTouch = -this.v[1];
@@ -141,6 +174,196 @@ export class Chute {
     return ev;
   }
 
+  move(dt) {
+    for (let k = 0; k < 3; k++) this.p[k] += this.v[k] * dt;
+  }
+
+  /** His body's drag (CdA m²) for the air _w: v changed. */
+  bodyDrag(dt, rho, CdA) {
+    const rx = _w[0] - this.v[0], ry = _w[1] - this.v[1], rz = _w[2] - this.v[2];
+    const r = Math.hypot(rx, ry, rz);
+    const k = (0.5 * rho * CdA * r * dt) / this.mass;
+    const f = k / (1 + k);
+    this.v[0] += rx * f;
+    this.v[1] += ry * f;
+    this.v[2] += rz * f;
+  }
+
+  /** The air's way relative to him (unit): where a canopy pulled out of its pack goes. */
+  relAir(wind, env) {
+    this.airAt(this.p, _w, wind, env);
+    const r = [_w[0] - this.v[0], _w[1] - this.v[1], _w[2] - this.v[2]];
+    const l = Math.hypot(...r);
+    return l > 0.5 ? r.map((x) => x / l) : [0, 1, 0];
+  }
+
+  /** The canopy's form by the eye: its net near, the filled shape far. */
+  lodFor(env) {
+    const C = this.canopy, K = this.K;
+    let near = env.near;
+    if (near == null) {
+      const e = env.eye;
+      if (!e || !(K.near > 0)) near = false;
+      else {
+        const d = Math.hypot(this.p[0] - e[0], this.p[1] - e[1], this.p[2] - e[2]);
+        near = d < K.near * (C.net ? 1.1 : 1);
+      }
+    }
+    // (a ram-air's net only from its opening: one that opened far off stays the filled shape: FEAT-2 left)
+    if (near && !C.net && !K.farOnly && (K.shape !== 'square' || C.fill < 0.05)) C.toNear(() => ({ p: this.p, heading: this.heading, lying: this.down }));
+    else if (!near && C.net) C.toFar();
+  }
+
+  /** Under the canopy: his weight, his body's drag, the canopy's pull (its net's risers, or the law), the toggles. */
+  flying(dt, toggles, brake, wind, env, rho) {
+    const C = this.canopy, K = this.K;
+    this.lodFor(env);
+    const flaring = brake > 0.5;
+    this.flareT = flaring ? this.flareT + dt : 0;
+    this.turn = toggles[0] - toggles[1];
+    if (Math.abs(this.turn) < 0.2) this.turn = 0;
+    // the heading: one toggle turns it, as far as it is open
+    this.heading += Math.sign(this.turn) * Math.min(1, Math.abs(this.turn)) * K.turn * Math.min(1, C.fill) * dt;
+    const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+    const Fn = C.net ? C.F.slice() : null;
+    // (its net just made from the filled shape: the shape's pull handed over to the net's)
+    const hand = C.net && C.blend < 1 ? 1 - C.blend : 0;
+    const q = [0, 0, 0];
+    for (let s = 0; s < n; s++) {
+      this.airAt(this.p, _w, wind, env);
+      this.bodyDrag(h, rho, CHUTE_BODY.CdA);
+      let F = Fn;
+      if (!F || hand > 0) {
+        // the filled shape: the law at the canopy (up its lines), for the air there relative to him
+        const L = K.lineLen + K.riser;
+        for (let k = 0; k < 3; k++) q[k] = this.p[k] + C.axis[k] * L;
+        this.airAt(q, _w2, wind, env);
+        const V = [_w2[0] - this.v[0], _w2[1] - this.v[1], _w2[2] - this.v[2]];
+        F = !C.attached ? [0, 0, 0] : Fn ? C.farForce(V, rho, this.heading, brake) : C.stepFar(h, V, rho, this.heading, brake);
+        // (its pull no more than stops him against the air in the small step)
+        const fl = Math.hypot(...F), vl = Math.hypot(...V);
+        const lim = (this.mass * vl) / h;
+        if (fl > lim) for (let k = 0; k < 3; k++) F[k] *= lim / fl;
+        if (Fn) F = F.map((u, k) => u * hand + Fn[k] * (1 - hand));
+      }
+      for (let k = 0; k < 3; k++) this.v[k] += (F[k] / this.mass) * h;
+      this.v[1] -= G * h;
+      this.move(h);
+    }
+    if (C.net) {
+      const capsules = [{ a: [this.p[0], this.p[1] - 0.9, this.p[2]], b: [this.p[0], this.p[1] + 0.3, this.p[2]], r: 0.25 }];
+      C.stepNear(dt, this.nearCtx(env, rho, toggles, wind, capsules));
+    }
+  }
+
+  nearCtx(env, rho, toggles, wind, capsules) {
+    const gr = env.netGround;
+    return {
+      windAt: (p, out) => this.airAt(p, out, wind, env),
+      rho,
+      v: this.v,
+      toggles,
+      ground: gr ?? ((x, z) => {
+        const G = this._ground?.(x, z);
+        if (!G) return -Infinity;
+        // (in the water: the soaked canopy sinks a little under it)
+        return G.water ? G.y - Math.min(1.2, 0.08 * this.groundT) : G.y;
+      }),
+      solid: env.solid ?? null,
+      snags: env.snags ?? [],
+      capsules: (env.capsules ?? []).concat(capsules),
+      t: this.t,
+      // (a pull past CHUTE_AIR.maxG on him: its step has gone wrong; the filled shape takes over)
+      maxPull: CHUTE_AIR.maxG * this.mass * G,
+    };
+  }
+
+  /**
+   * Down (on the ground, in the water): the canopy still on him in the wind falls in on itself, or fills
+   * and drags him (along the ground against his friction, across the water against its drag) until he gets it
+   * off (kind.release s); in the water in a light wind it comes down over him.
+   */
+  onGround(dt, g, wind, env, rho, ev) {
+    const C = this.canopy, K = this.K, B = CHUTE_BODY;
+    this.groundT += dt;
+    if (C.attached && this.groundT > K.release) {
+      C.release();
+      ev.push('released');
+    }
+    // (let go of: its net lies a while, then the filled shape's record only; the filled shape falls in)
+    if (!C.attached && C.net && this.groundT > K.release + 20) C.toFar();
+    if (!C.attached && !C.net) {
+      C.fill = C.shape = C.fill * Math.max(0, 1 - dt);
+      this.dragged = false;
+      if (this.phase === 'afloat') {
+        this.p[0] += wind[0] * 0.05 * dt;
+        this.p[2] += wind[1] * 0.05 * dt;
+      }
+      return;
+    }
+    this.lodFor(env);
+    let F = [0, 0, 0];
+    if (C.net) {
+      const lying = [{ a: [this.p[0] - 0.6, this.p[1] + 0.2, this.p[2]], b: [this.p[0] + 0.6, this.p[1] + 0.2, this.p[2]], r: 0.25 }];
+      F = C.stepNear(dt, this.nearCtx(env, rho, [0, 0], wind, lying));
+      if (!C.attached) F = [0, 0, 0];
+    } else if (C.attached) {
+      const L = K.lineLen + K.riser;
+      const q = [this.p[0] + C.axis[0] * L, this.p[1] + C.axis[1] * L, this.p[2] + C.axis[2] * L];
+      this.airAt(q, _w2, wind, env);
+      const V = [_w2[0] - this.v[0], _w2[1] - this.v[1], _w2[2] - this.v[2]];
+      F = C.stepFar(dt, V, rho, this.heading, 0);
+      // (on the ground its axis lies down: it cannot hang over him without the air holding it)
+      if (C.axis[1] > 0 && C.fill < 0.5) C.axis = [C.axis[0], C.axis[1] * (1 - Math.min(1, dt)), C.axis[2]].map((x, k, a) => x / (Math.hypot(...a) || 1));
+    }
+    // the canopy over him in the water (a light wind: it falls back on him)
+    if (this.phase === 'afloat' && !this.over && this.groundT > 1.5 && Math.hypot(wind[0], wind[1]) < B.overWind && (!C.net || this.canopyOverHim())) {
+      this.over = true;
+      ev.push('canopyOver');
+    }
+    const Fh = Math.hypot(F[0], F[2]);
+    if (this.phase === 'afloat') {
+      // (across the water: its drag on him, ½ρCdA: F = c·v²)
+      const v = Fh > 1 ? Math.sqrt(Fh / B.water) : 0;
+      this.v = [Fh > 1 ? (F[0] / Fh) * v : 0, 0, Fh > 1 ? (F[2] / Fh) * v : 0];
+      this.dragged = v > 0.3;
+    } else {
+      const N = Math.max(0, this.mass * G - F[1]);
+      const hv = Math.hypot(this.v[0], this.v[2]);
+      if (Fh > B.mu * N || (hv > 0.05 && Fh > B.muSlide * N)) {
+        // (dragged: the pull less his sliding friction)
+        const fr = B.muSlide * N;
+        const ux = hv > 0.05 ? this.v[0] / hv : F[0] / Fh, uz = hv > 0.05 ? this.v[2] / hv : F[2] / Fh;
+        this.v[0] += ((F[0] - fr * ux) / this.mass) * dt;
+        this.v[2] += ((F[2] - fr * uz) / this.mass) * dt;
+        if (Math.hypot(this.v[0], this.v[2]) < 0.05 && Fh <= B.mu * N) this.v[0] = this.v[2] = 0;
+        this.dragged = true;
+      } else {
+        this.v[0] = this.v[2] = 0;
+        this.dragged = false;
+      }
+    }
+    this.p[0] += this.v[0] * dt;
+    this.p[2] += this.v[2] * dt;
+    this.p[1] = g.y;
+  }
+
+  /** Its net's cloth over his head (near). */
+  canopyOverHim() {
+    const D = this.canopy.drawn();
+    if (!D) return false;
+    for (let q = 0; q < D.quads.length; q++) {
+      const k = D.quads[q] * 3;
+      if (Math.hypot(D.x[k] - this.p[0], D.x[k + 2] - this.p[2]) < 1.2 && D.x[k + 1] < this.p[1] + 1.2) return true;
+    }
+    return false;
+  }
+
+  /** A round through the canopy (from, unit d, maxT m): its cloth holed (near) or a share of it gone (far). */
+  shoot(from, d, maxT) {
+    return this.canopy.shoot(from, d, maxT);
+  }
+
   /** What the pilot's figure does now. */
   pose() {
     switch (this.phase) {
@@ -153,7 +376,7 @@ export class Chute {
       case 'plf':
         return 'plf';
       case 'landed':
-        return 'stand';
+        return this.dragged ? 'plf' : 'stand';
       case 'afloat':
         return 'float';
     }

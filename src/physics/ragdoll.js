@@ -183,6 +183,9 @@ export function createRagdoll(world, spec, { pose = null, velocity = null, mass 
       if (v) b.vel = v.slice();
     }
   }
+  // (posed partly in a floor or a wall, a limb caught in the voxels fights its joints for ever: a body that never
+  // comes to rest, twitching and crawling, or pushed out through the floor's far side; moved the least way out first)
+  if (pose) unstick(world.collider, Object.values(bodies));
   // 4. air drag on its plates (wings, fins): ½ρ·Cd·A·v_n² against their normal (the plate's thin axis)
   const D = spec.drag ?? { cd: 1.3, rho: 1.2 };
   for (const p of spec.parts) {
@@ -199,6 +202,45 @@ export function createRagdoll(world, spec, { pose = null, velocity = null, mass 
   }
   return new Ragdoll(world, spec, bodies, joints, boneOf, rest);
 }
+/** How far, at most, a ragdoll posed in the solid is moved out of it (m: up; and sideways). */
+export const UNSTICK = { up: 0.6, side: 0.4, step: 0.05 };
+/**
+ * Bodies posed partly inside the collider's solid (a limb in a floor or a wall: FEAT-242 13) moved together the
+ * least way that frees them all (up to UNSTICK.up up and UNSTICK.side aside); left as they are if none does.
+ * Returns the move ([0, 0, 0]: none needed) or null (none found).
+ */
+export function unstick(C, bodies) {
+  if (!C?.solidAt) return [0, 0, 0];
+  const pts = [];
+  for (const b of bodies) {
+    const S = b.shape;
+    const at = (v) => b.shapeToWorld(v);
+    if (S?.type === 'capsule') {
+      const A = at(S.a), B = at(S.b);
+      for (const t of [0.2, 0.5, 0.8]) pts.push([...lerp(A, B, t), S.r]);
+    } else pts.push([...b.pos, S?.r ?? 0.1]);
+  }
+  // (caught: its axis in the solid deeper than its own radius; one only touching the floor, its round side in it a
+  // little, a foot standing on it, is not: the contacts push that out)
+  const caught = (p, d) => C.solidAt([p[0] + d[0], p[1] + d[1], p[2] + d[2]]) && C.solidAt([p[0] + d[0], p[1] + d[1] + p[3], p[2] + d[2]]);
+  const free = (d) => !pts.some((p) => caught(p, d));
+  if (free([0, 0, 0])) return [0, 0, 0];
+  const { up, side, step } = UNSTICK;
+  const cand = [];
+  for (let dy = 0; dy <= up + 1e-9; dy += step)
+    for (let r = 0; r <= side + 1e-9; r += step * 2)
+      for (let k = 0, n = r ? 8 : 1; k < n; k++) cand.push([r * Math.cos((k * Math.PI) / 4), dy, r * Math.sin((k * Math.PI) / 4)]);
+  cand.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1]);
+  const d = cand.find(free);
+  if (!d) return null;
+  for (const b of bodies) {
+    b.pos = vadd([0, 0, 0], b.pos, d);
+    b.prevPos = b.pos.slice();
+    b.aabbDone = false;
+  }
+  return d;
+}
+
 /** A plate's normal in its frame: its thinnest axis (a capsule: none, y). */
 function thinAxis(p) {
   if (!p.box) return [0, 1, 0];

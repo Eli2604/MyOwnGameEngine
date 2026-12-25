@@ -16,6 +16,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { saveDesign } from '../src/objects/library.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';
+import { readGlbMesh } from '../src/objects/glbRead.js';
 
 const doc = installFakeDom();
 
@@ -28,22 +29,12 @@ function twoRegions() {
   return mergeMeshes(a, b);
 }
 
-/** A .glb's first mesh (positions, indices, uv): the library's TRELLIS camel, read here without three.js. */
+/** A .glb's first mesh (positions, indices, uv): the library's TRELLIS camel, read as the library reads it (objects/glbRead.js
+ * readGlbMesh: the model pipeline quantised it, FEAT-330; read here as floats its 16-bit points were megametres off). */
 function readGlb(path) {
-  const b = fs.readFileSync(path);
-  const L = b.readUInt32LE(12);
-  const J = JSON.parse(b.subarray(20, 20 + L).toString());
-  const bin = 20 + L + 8;
-  const acc = (i, C) => {
-    const A = J.accessors[i], V = J.bufferViews[A.bufferView];
-    const n = A.count * { SCALAR: 1, VEC2: 2, VEC3: 3 }[A.type];
-    const o = bin + (V.byteOffset ?? 0) + (A.byteOffset ?? 0);
-    const T = A.componentType === 5126 ? Float32Array : A.componentType === 5125 ? Uint32Array : Uint16Array;
-    return C.from(new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + n * T.BYTES_PER_ELEMENT)));
-  };
-  const p = J.meshes[0].primitives[0];
-  const idx = acc(p.indices, Uint32Array);
-  return { pos: acc(p.attributes.POSITION, Float32Array), idx, uv: acc(p.attributes.TEXCOORD_0, Float32Array), reg: new Uint8Array(idx.length / 3), regions: [{ name: 'Body', color: '#ffffff', material: 'plaster' }], col: null, texture: null };
+  const M = readGlbMesh(new Uint8Array(fs.readFileSync(path)));
+  const idx = Uint32Array.from(M.regions.flatMap((r) => [...r.index]));
+  return { pos: Float32Array.from(M.pos), idx, uv: M.uv ? Float32Array.from(M.uv) : null, reg: new Uint8Array(idx.length / 3), regions: [{ name: 'Body', color: '#ffffff', material: 'plaster' }], col: null, texture: null };
 }
 /** The connected parts of a mesh (by shared vertices). */
 function parts({ pos, idx }) {

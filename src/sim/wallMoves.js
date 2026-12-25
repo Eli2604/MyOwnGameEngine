@@ -7,6 +7,7 @@ import { fling } from './flung.js';
 import { bodyLanding } from './impact.js';
 import { emit } from './events.js';
 import { simRandom } from './rng.js';
+import { bargeThrough } from './crush.js';
 
 /**
  * The parkour wall moves in the world (PLAN3 FB; the logic: ai/wallMoves.js): the grip a wall
@@ -22,7 +23,8 @@ import { simRandom } from './rng.js';
  *    by its odds and his judgement tried or declined; done, he walks back round by his return lane
  *    (down off a ledge, up onto his platform: the drops and the mantle of ai/parkour.js); fallen, he
  *    lies, gets up, is whole again (a training course) and walks back. Events: 'wallMove' { kind,
- *    ok, odds, mu, why } as he starts and as it ends.
+ *    ok, odds, mu, why } as he starts and as it ends. A runner whose move is 'barge' runs straight on into a thin wall
+ *    ahead (FEAT-363, sim/crush.js bargeThrough): through it at a run (R.broke), stopped at a walk (R.stopped).
  *
  * No runners in the world: stepWallMoves returns at once.
  */
@@ -101,7 +103,7 @@ export function stepWallRunners(sim, dt) {
       // up to his speed; then, each step, what is ahead of him
       const top = R.speed ?? 5;
       R.v = Math.min(top, R.v + RUNNER.accel * dt);
-      const P = R.ran >= RUNNER.runUp ? planWall(solid, m, m.p, R.dir, R.v, { mu: (x, y, z) => wallGrip(sim, x, y, z, R.wet || null) }, { want: R.move }) : null;
+      const P = R.ran >= RUNNER.runUp && R.move !== 'barge' ? planWall(solid, m, m.p, R.dir, R.v, { mu: (x, y, z) => wallGrip(sim, x, y, z, R.wet || null) }, { want: R.move }) : null;
       if (P) {
         // his judgement: a move with poor odds a seasoned man leaves alone (R.dare: he tries anyway)
         const J = experienceOf(m).judgement ?? 0.75;
@@ -119,6 +121,18 @@ export function stepWallRunners(sim, dt) {
       // nothing for him: on, to the end of his run-up (or the edge of his floor)
       const nx = m.p[0] + R.dir[0] * R.v * dt, nz = m.p[2] + R.dir[1] * R.v * dt;
       const fy = floorAt(sim, nx, nz, m.p[1]);
+      // (barge: a thin wall ahead (plasterboard, a 2 cm partition) run through by the one failure rule, sim/crush.js
+      // bargeThrough: through at what speed the wall leaves him, or stopped by it and back)
+      if (R.move === 'barge' && (solid(nx, m.p[1] + 1, nz) || solid(nx + R.dir[0] * 0.3, m.p[1] + 1, nz + R.dir[1] * 0.3))) {
+        const B = bargeThrough(sim, m, R.dir, R.v);
+        if (B?.through) {
+          R.v = Math.max(0.5, B.v);
+          R.broke = (R.broke ?? 0) + 1;
+          R.ran = Math.min(R.ran, RUNNER.give - 3); // (on through it, a few metres more)
+          continue;
+        }
+        if (B) R.stopped = (R.stopped ?? 0) + 1;
+      }
       if (R.ran > RUNNER.give || fy == null || Math.abs(fy - m.p[1]) > 0.45 || solid(nx + R.dir[0] * 0.3, m.p[1] + 1, nz + R.dir[1] * 0.3)) {
         R.state = 'back';
         R.way = backWay(m, R);

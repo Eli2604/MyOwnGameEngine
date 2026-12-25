@@ -1,5 +1,5 @@
 import { frigateLayout } from './frigateLayout.js';
-import { registerStations, station } from '../../ai/stations.js';
+import { vehicleStations, stationOf as station } from '../core/stations.js';
 
 /**
  * The frigate's stations (PLAN3 GO, FEAT-190: ai/stations.js), in her frame, from her layout
@@ -15,7 +15,8 @@ import { registerStations, station } from '../../ai/stations.js';
  *   anchor.<anchor>.<task>  at the cathead (cat), the stopper, the cable at the bitts
  *   pump.<k>                at her pumps (the carpenter's)
  *
- * frigateStations(L) the list; registered for any object with her layout (a Frigate: ship.L).
+ * frigateStations(L) the list; registered for any object with her layout (a Frigate: ship.L), as any
+ * vehicle's are (src/vehicles/core/stations.js).
  */
 export function frigateStations(L = frigateLayout()) {
   const out = [];
@@ -42,8 +43,5 @@ export function frigateStations(L = frigateLayout()) {
   return out;
 }
 
-let CACHE = null;
-registerStations(
-  (obj) => !!obj?.L?.crewStations && !!obj.L.guns,
-  (obj) => (obj.L === frigateLayout() ? (CACHE ??= frigateStations(obj.L)) : frigateStations(obj.L)),
-);
+// (any object with her layout: src/vehicles/core/stations.js, the shared layout's list made once)
+vehicleStations((obj) => !!obj?.L?.crewStations && !!obj.L.guns, frigateStations, frigateLayout);

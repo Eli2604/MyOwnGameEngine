@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "cityNight",
+ "name": "Port city – City (at night)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city",
+  "weather": {
+   "time": 23
+  }
+ }
+}

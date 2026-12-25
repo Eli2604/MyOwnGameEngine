@@ -38,6 +38,7 @@ export const EXAMPLE_LEVELS = {
   // (worn on the head at every distance, FEAT-198: far off, the figure rung, a third of its faces in one material,
   // operator/kitGear.js its far level)
   'kit/headgear/hat': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'kit/headgear/tricorne': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   'kit/headgear/cap': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   'kit/headgear/nasal-helm': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   // (its rotors turn, its blades hide in their blur, its doors slide and its boom breaks off at every distance: its

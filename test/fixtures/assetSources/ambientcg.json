@@ -1,0 +1,72 @@
+{
+ "totalResults": 35,
+ "nextPageHttp": "https://ambientcg.com/api/v3/assets?type=material&q=brick&sort=popular&limit=2&offset=2&include=downloads%2Cpreviews%2Cthumbnails%2Cmaps%2Ctags%2Ctitle",
+ "currentPageHttp": "https://ambientcg.com/api/v3/assets?type=material&q=brick&sort=popular&limit=2&include=downloads%2Cpreviews%2Cthumbnails%2Cmaps%2Ctags%2Ctitle",
+ "previousPageHttp": null,
+ "assets": [
+  {
+   "id": "Ground111",
+   "downloads": [
+    {
+     "attributes": "1K-JPG",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=Ground111_1K-JPG.zip",
+     "size": 9761806
+    },
+    {
+     "attributes": "2K-JPG",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=Ground111_2K-JPG.zip",
+     "size": 34401646
+    }
+   ],
+   "thumbnails": {
+    "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground111.png",
+    "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground111.png"
+   },
+   "maps": [
+    "color",
+    "displacement",
+    "normal",
+    "roughness",
+    "ambient-occlusion"
+   ],
+   "tags": [
+    "111",
+    "brick",
+    "brown",
+    "construction",
+    "debris",
+    "dirt",
+    "fragments",
+    "gravel",
+    "gray",
+    "ground",
+    "ground111",
+    "orange",
+    "rock",
+    "rough",
+    "rubble",
+    "scattered",
+    "urban"
+   ],
+   "prettyTags": [
+    "brick",
+    "brown",
+    "construction",
+    "debris",
+    "dirt",
+    "fragments",
+    "gravel",
+    "gray",
+    "orange",
+    "rock",
+    "rough",
+    "rubble",
+    "scattered",
+    "urban"
+   ],
+   "title": "Ground 111"
+  }
+ ]
+}
