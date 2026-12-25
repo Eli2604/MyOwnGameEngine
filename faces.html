@@ -56,7 +56,8 @@ import { stripKit } from './src/render/bareFigure.js';
 import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
-import { editorStage } from './src/render/stage.js';
+import { editorStage, prepareEditorStage } from './src/render/stage.js';
+import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead } from './src/operator/ictHead.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
@@ -80,7 +81,10 @@ const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
 const head = new THREE.Vector3(0, 1.6, 0);
+// (its renderer: WebGL2, or WebGPU as chosen in the corner's switch, ui/gpuSwitch.js; ?stagegpu= for one visit)
+await prepareEditorStage('faces');
 const view = editorStage().view({ pixelRatio: 1, shadow: { half: 0.8, near: 0.05, far: 8, at: head, normalBias: 0.005 } });
+mountGpuSwitch({ surface: 'faces', active: editorStage().gpu });
 const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
@@ -242,13 +246,13 @@ lab.tongueSet = (id) =>
 lab.tongueMotion = (name, loop = true) => lab.figs.forEach((f) => f.tongueMotion(name || null, { loop }));
 /** The cost: ms a frame over `frames` with the faces animated, and with them still (gl.finish each frame). */
 lab.cost = async (frames = 60) => {
-  const gl = renderer.getContext();
+  const gl = renderer.getContext?.(); // (WebGPU: no GL finish; the frame timed as submitted)
   const run = (anim) => {
     const t0 = performance.now();
     for (let i = 0; i < frames; i++) {
       for (const f of lab.figs) anim ? f.updateFace(1 / 60) : 0;
       renderer.render(scene, camera);
-      gl.finish();
+      gl?.finish?.();
     }
     return (performance.now() - t0) / frames;
   };

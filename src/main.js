@@ -15,6 +15,8 @@ import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
 import { openRenderer } from './render/gpuPath.js';
+import { worldSetting } from './render/gpuChoice.js';
+import { prepareEditorStage } from './render/stage.js';
 import { setWebGPUModule } from './render/gpuAdapter.js';
 // (the scenes are their files, public/examples/scenes/: opened by key here, read once each; PLAN3 HE)
 import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './editor/sceneKeys.js';
@@ -129,13 +131,20 @@ const shipCam = { on: false }; // ("follow the battle": src/render/followShips.j
 
 const $ = (id) => document.getElementById(id);
 // the renderer's path (render/gpuPath.js, FEAT-332): WebGL2 as ever, or three's WebGPURenderer behind ?gpu=webgpu or
-// Graphics › Renderer, falling back to WebGL2 where there is no WebGPU. Its node materials and post-processing loaded
-// only on that path (render/tslMaterials.js, render/nodePost.js)
+// Graphics › Renderer (Auto, WebGPU, WebGL2), falling back to WebGL2 where there is no WebGPU. Its node materials and
+// post-processing loaded only on that path (render/tslMaterials.js, render/nodePost.js). A page opened in an editor
+// mode (?mode=edit, rig, …) takes the editor's own choice for the world's view instead (render/gpuChoice.js, the
+// editor's ▦ View menu: WP-GPUSWITCH)
+const gpuPick = worldSetting({ search: location.search, gameSetting: loadSettings().graphics.renderer });
 const gpuOpen = await openRenderer($('view'), { antialias: true }, {
-  setting: loadSettings().graphics.renderer,
+  setting: gpuPick.setting,
   onWebGPU: (r, W) => setWebGPUModule(W),
 });
-if (gpuOpen.want === 'webgpu' && gpuOpen.path !== 'webgpu') console.warn('WebGPU asked for, WebGL2 drawn:', gpuOpen.reason);
+gpuOpen.owner = gpuPick.owner;
+if (gpuOpen.want !== 'webgl' && gpuOpen.path !== 'webgpu') console.warn(`${gpuOpen.want === 'auto' ? 'Auto' : 'WebGPU asked for'}: WebGL2 drawn:`, gpuOpen.reason);
+// the editor's stage (render/stage.js: the Rig, the Objects, the pictures) on its own path, chosen in the editor's ▦ View
+// menu (WebGL2 unless chosen; ?stagegpu= for one visit): opened now, before anything draws through it
+await prepareEditorStage('stage');
 const gpuNodes =
   gpuOpen.path === 'webgpu'
     ? await Promise.all([import('./render/tslMaterials.js'), import('./render/nodePost.js'), import('./render/pbr.js'), import('./render/gpuPath.js')]).then(([T, P, B, G]) => ({ ...T, NodePost: P.NodePost, pbrContext: B.pbrContext, pbrContextFill: B.pbrContextFill, PBR_NAMES: B.PBR_NAMES, RULES: G.GPU_RULES }))
@@ -2171,7 +2180,7 @@ function playStoryMovie(m, done) {
 const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
 const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
 // (the renderer drawing, named at the readout's head: WebGL2 or WebGPU and the GPU; FEAT-332)
-profiler.renderer = () => view.gpu.label + (view.gpu.want === 'webgpu' && view.gpu.path !== 'webgpu' ? ` (WebGPU asked for: ${view.gpu.reason})` : '');
+profiler.renderer = () => view.gpu.label + (view.gpu.want !== 'webgl' && view.gpu.path !== 'webgpu' ? ` (${view.gpu.want === 'auto' ? 'Auto' : 'WebGPU asked for'}: ${view.gpu.reason})` : view.gpu.want === 'auto' ? ' (Auto)' : '');
 function applySettings(s) {
   // language and accessibility (ui/i18n.js; style.css: the palette's colours, the interface's size)
   const A = s.access;
@@ -2217,6 +2226,8 @@ function applySettings(s) {
 }
 const gameMenu = new GameMenu({
   walk,
+  // (Graphics › Renderer's line under it: what this page draws with now, render/gpuPath.js via the view)
+  gpu: () => view.gpu,
   getSettings: () => settings,
   apply: (s) => applySettings(s),
   // (the open project's own scenes first, `@<id>`, then the examples': editor/fileMenu.js sceneChoices, FEAT-9)

@@ -10,6 +10,7 @@
  */
 import { LOOK_NAMES } from '../cinema/filmLook.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { SWITCH_RULES } from '../render/gpuChoice.js';
 
 /** [id, label, default keys, default gamepad (button index or stick direction), group] */
 const A = [
@@ -71,8 +72,13 @@ export const WORLD_SURFACES = ['smooth', 'cubes'];
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 /** Motion matching and foot locking (operator/motionMatch.js, FEAT-340): the tier's (auto), on, off. */
 export const MOTION_MATCHING = ['auto', 'on', 'off'];
-/** The renderer (render/gpuPath.js, FEAT-332): WebGL2, or three's WebGPURenderer (WebGL2 where the browser has no WebGPU); taken at the next load. */
-export const RENDERERS = ['webgl', 'webgpu'];
+/**
+ * The renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto (WebGPU where the adapter passes gpuSwitch.json auto,
+ * else WebGL2), WebGPU (WebGL2 where the browser has none) or WebGL2; taken at the next load, ?gpu= over it for one visit.
+ * Its default: gpuSwitch.json play.default.
+ */
+export const RENDERERS = SWITCH_RULES.choices;
+export const RENDERER_DEFAULT = SWITCH_RULES.play.default;
 
 /** Colour palettes (style.css body.palette-*; render/colors.js): normal, safe for red–green and for blue–yellow colour blindness. */
 export const PALETTES = ['normal', 'deutan', 'tritan'];
@@ -89,7 +95,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: 'webgl', look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },

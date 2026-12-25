@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three';
 import { editorStage } from '../render/stage.js';
+import { makePMREM } from '../render/gpuAdapter.js';
 import { VIEW_PARTS, normalizeView } from '../rig/rigWorkbench.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,7 +35,8 @@ async function hdriStudio(studio) {
   const tex = await new HDRLoader().loadAsync(url);
   tex.mapping = THREE.EquirectangularReflectionMapping;
   const S = editorStage();
-  const pm = new THREE.PMREMGenerator(S.renderer);
+  // (the stage's renderer: WebGL2's or WebGPU's prefilter, render/gpuAdapter.js; WP-GPUSWITCH)
+  const pm = makePMREM(S.renderer);
   const rt = pm.fromEquirectangular(tex);
   pm.dispose();
   tex.dispose();

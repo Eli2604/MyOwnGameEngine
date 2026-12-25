@@ -38,6 +38,7 @@ import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { rigFileActions } from '../rig/rigFileMenu.js';
 import { TopBar, moduleOf } from './topBar.js';
+import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
@@ -68,7 +69,7 @@ import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
-import { disposeEditorStage } from '../render/stage.js';
+import { disposeEditorStage, stageGpu } from '../render/stage.js';
 import { el } from '../ui/dom.js';
 import { registerPane, paneKey } from '../ui/panes.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -349,6 +350,13 @@ export class Editor {
       onHelp: () => this.onHelp?.(), // (main.js: the help over the page, on this mode's topic)
       onUndo: () => this.doUndo(),
       onRedo: () => this.doRedo(),
+      // the renderer's switch for the world's view and the editor's stage (WP-GPUSWITCH: taken at the next load)
+      viewGroups: () =>
+        gpuViewGroups({
+          active: { world: this.ctx.view?.gpu ?? null, stage: stageGpu() },
+          mode: this.mode,
+          reload: (mode) => globalThis.location?.assign?.(reloadUrl(globalThis.location.href, mode)),
+        }),
     }));
     T.setUndo?.(this.undo.length > 0, this.redo.length > 0);
     const bar = (this.bar = T.el);

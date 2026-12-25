@@ -136,13 +136,41 @@ stays the default and draws as it always has**: test/webgpuPath.test.js holds ev
 shader patches, program key and uniforms to the round's base (test/fixtures/webglMaterials.json, made with
 test/webglMaterialsSnap.mjs).
 
-**The switch** (render/gpuPath.js, its numbers in src/files/rules/gpuPath.json): the link's `?gpu=webgpu` (or
-`webgl`; aliases `wgpu`, `webgl2`, `gl`) first, then Graphics › Renderer (ui/settings.js `graphics.renderer`, after a
-reload), else WebGL2. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
+**The switch** (render/gpuPath.js and render/gpuChoice.js, their numbers and rules in src/files/rules/gpuPath.json and
+gpuSwitch.json; WP-GPUSWITCH): the link's `?gpu=webgpu` (or `webgl`, `auto`; aliases `wgpu`, `webgl2`, `gl`) first,
+then the page's setting, else WebGL2. Each is taken when the page loads: the renderer is never swapped under a running
+page (the world's and the stage's materials, render targets and views are made for one), so a change says so and
+offers a reload.
+
+- *Playing*: Graphics › Renderer (ui/settings.js `graphics.renderer`, ui/gameMenu.js) is **Auto**, **WebGPU** or
+  **WebGL2**; its default is gpuSwitch.json `play.default` (`webgl` until the WebGPU path draws all the WebGL one
+  does: the lists below). Under it the menu says what the page draws with now (`view.gpu`), and why where WebGPU was
+  asked for and not taken. **Auto** asks for the adapter and takes WebGPU only where `autoVerdict` passes it
+  (gpuSwitch.json `auto`): not a fallback or software adapter (`softwareNames`: SwiftShader, llvmpipe, lavapipe,
+  Microsoft Basic Render), not a vendor in `webglVendors` (none yet), each of `minLimits` met
+  (`maxStorageBufferBindingSize` 1 GiB for the air grid in one buffer, `maxTextureDimension2D` 16384, 256 compute
+  invocations a workgroup, 16 sampled textures a stage), each of `features` present (none yet); else WebGL2 with the
+  first rule it failed (`Auto kept WebGL2: …`, in the F3 readout and the menu). `three/webgpu` is not loaded then.
+- *The editor*: each surface remembers **WebGL2** (the default) or **WebGPU** on its own (localStorage
+  `fireSim.editorGpu`: `{ world, stage, faces }`; `loadEditorGpu`, `saveEditorGpu`). **world**: the world's view on a
+  page opened in an editor mode (`?mode=edit`, `rig`, `camp`, `terrain`, `story`, `groups`, `objects`:
+  `worldSetting`); a page opened to play takes the game's setting. **stage**: the editor's one stage (render/stage.js:
+  the Rig, the Objects, the Groups' preview, the camp, the pictures). **faces**: faces.html's stage. Set in the editor's
+  **▦ View** menu (editor/gpuMenu.js; [the editor](../editor/editor.md)) and faces.html's corner (ui/gpuSwitch.js),
+  each with the path drawing now and **↻ Reload to apply** when the choice is not what the page opened with. The
+  stage's link key is `?stagegpu=` (not `?gpu=`, so the look bench's WebGPU shots keep the stage as it was).
+- *The stage on WebGPU* (`prepareEditorStage(surface)`, awaited by main.js and faces.html before anything draws
+  through the stage: `editorStage()` stays synchronous): WebGL2 chosen, nothing is opened (the stage made as ever when
+  first asked for); WebGPU, its renderer is opened and initialised then, its node materials hooked in
+  (render/tslMaterials.js, the PBR sets with the stage's copies, filled from the world's renderer or its baker), the
+  studio's environment prefiltered by three/webgpu's PMREM (gpuAdapter.js `makePMREM`, the look bench's HDRI too). Its
+  views are drawn into the top of its canvas (WebGPU's viewport is from the top, WebGL's from the foot) and copied out
+  as on WebGL. Left: the skin's SSS pass (the node skin's wrapped light) and the blueprint view (drawn plain).
+  `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
 canvas keeps its first context type). The F3 readout's first line names the renderer and the GPU
-(`view.gpu`: `path`, `want`, `from`, `reason`, `label`); the reason for a fallback is warned in the console.
+(`view.gpu`: `path`, `want`, `from`, `reason`, `auto`, `owner` (`play` or `editor`), `label`); the reason for a fallback is warned in the console.
 
 **Materials** (render/tslMaterials.js): WebGPURenderer converts each classic material into its node version itself
 and ignores `onBeforeCompile`; we hook its `library.fromMaterial`. Ported to TSL, each port reading the WebGL
@@ -199,7 +227,7 @@ macro variation, roof and parallax; the voxel char, glow and crust; the figure's
 skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
 wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
-only); the head's parts listed below; the particles' soft depth fade; the editor's stage stays on WebGL2 on both paths.
+only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
 
 ### The head and the sky on WebGPU
 
