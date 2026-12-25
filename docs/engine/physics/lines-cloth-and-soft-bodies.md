@@ -79,7 +79,9 @@ burnt })`: a grid (`cols` × `rows`) of the same solver: structural constraints 
 diagonals, a push-only bend over every two; the columns solved as chains. `CLOTHS`: cotton, linen, canvas,
 silk, wool, nylon, polyester, leather, pvc (a tarpaulin, a strip curtain): areal mass, strength a metre of
 width, stiffness, bending, drag; wet (water per dry weight) adds mass and changes strength by
-`wetStrength` (cotton and linen a little stronger wet; silk, wool and nylon weaker). A constraint past its
+`wetStrength` (cotton and linen a little stronger wet; silk, wool and nylon weaker); its strength is the line
+strength of [the one failure rule](destruction.md#one-failure-rule-sheets-and-voxels-simfailurejs) that plasterboard and
+boards share (FEAT-363). A constraint past its
 strength tears (`clothTorn`) and weakens the ones round it (a nick runs into a rip, three a step at most);
 a cut (`clothCut`), a round (`roundThroughLines`: a hole where it passes) and a blast (`blastLines`:
 pushed, shredded close) break constraints; `N.burnt(p)` (sim/hangingCloth.js: its voxels burnt away,

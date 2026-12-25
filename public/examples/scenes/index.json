@@ -1944,6 +1944,21 @@
    "bytes": 3417
   },
   {
+   "id": "breakWalls",
+   "title": "Walls that break by their material and thickness: plasterboard run through, brick shot (FEAT-363)",
+   "category": "Other examples",
+   "thumbnail": "breakWalls/thumbnail.svg",
+   "scene": "breakWalls.scene.json",
+   "scenes": [
+    "breakWalls.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A yard of walls (sim/failure.js, the one failure rule). Left, a runner charges a 12.5 mm plasterboard wall at 5 m/s and goes straight through it: a hole about his size, its pieces and dust falling,…",
+   "bytes": 4262
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",

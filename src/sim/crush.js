@@ -1,10 +1,12 @@
-import { MATERIALS, mechanics } from './materials.js';
+import { MATERIALS } from './materials.js';
 import { F_ANCHOR, F_FALLING } from './world.js';
 import { launchVoxel } from './vessels.js';
 import { markDamaged } from './collapseMarks.js';
 import { raiseDust } from './groundDust.js';
 import { simRandom } from './rng.js';
 import { tiersOf } from '../render/quality.js';
+import { emit } from './events.js';
+import { FAILURE, failureOf, voxelWork, sheetWork, sheetAnswer, lineStrength, isSheet } from './failure.js';
 
 /**
  * The debris of a ram by the quality tier (render/quality.js: the presets' `debris`): `chunks`
@@ -66,10 +68,9 @@ export function crush(sim, p, r, force, from) {
   return broke;
 }
 
-/** Its tensile (bending) strength (Pa): masonry, concrete, stone a tenth of their crushing strength, wood half. */
+/** Its tensile (bending) strength (Pa): masonry, concrete, stone a tenth of their crushing strength, wood half (sim/failure.js failureOf). */
 export function tensileOf(M) {
-  const s = mechanics(M.name).strength;
-  return M.combustible ? 0.5 * s : 0.1 * s;
+  return failureOf(M).tensile;
 }
 /**
  * The work that breaks a voxel out of what it is built into (J): its tensile strength over its
@@ -77,10 +78,9 @@ export function tensileOf(M) {
  * wall of the test track, 14 m/s: the wall's course broken out over its bumper as before; a car at
  * 11 m/s into a concrete parapet's end breaks a corner off it). A cracked one (w.crack) takes less.
  */
-export const RAM_WORK = 0.06;
+export const RAM_WORK = FAILURE.workStrain;
 export function breakWork(w, i) {
-  const M = MATERIALS[w.mat[i]];
-  return tensileOf(M) * w.h ** 3 * Math.min(1, w.dens[i] ?? 1) * RAM_WORK;
+  return voxelWork(failureOf(MATERIALS[w.mat[i]]), w.h, Math.min(1, w.dens[i] ?? 1));
 }
 /** Of what a vehicle brings into a structure (½ m v_n²), the share the structure takes (the rest its own crumple zone). */
 export const RAM_SHARE = { car: 0.4, tank: 0.85, dragon: 0.55 };
@@ -100,11 +100,66 @@ export const rammable = (M) => !!M && !(M.fluidity >= 0.95 || GROUND.has(M.name)
  * plate, the vehicles' own voxels (opts.skip: owners). → { broke, cracked, used }
  * A push straight down (n mostly vertical: a dragon falling on a roof, PLAN3 FA): the patch lies
  * flat (width along x, height along z), depth down into it; what breaks is knocked down and in.
+ * A sheet met first (FEAT-363: voxels thinner than their cell, world.dens: plasterboard, a 2 cm partition, a
+ * board) is punched through whole round the face's rim by the one rule (sim/failure.js sheetWork) or cracked by
+ * the share it got (→ out.sheet { work, t, rim, through }); sheetsOnly: nothing else is broken (a man's barge).
  */
-export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null } = {}) {
+export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null, sheetsOnly = false } = {}) {
   const w = sim.world;
   const out = { broke: 0, cracked: 0, used: 0 };
   if (!w?.mat || !(E > 0)) return out;
+  const F = faceCells(sim, p, n, width, height, depth, skip);
+  if (!F) return out;
+  const { cand, f, s } = F;
+  const broke = [];
+  let left = E;
+  // a sheet met first (a plasterboard, a 2 cm partition, a board: thinner than its cell): punched through whole
+  // round the face's rim by the one rule (sim/failure.js sheetWork), or cracked by the share it got
+  const sheet = isSheet(w, cand[0][1]) && !failureOf(MATERIALS[w.mat[cand[0][1]]]).glass ? sheetOf(w, F, width, height) : null;
+  if (sheet) {
+    out.sheet = { work: sheet.work, t: sheet.t, rim: sheet.rim, through: false };
+    if (left >= sheet.work) {
+      left -= sheet.work;
+      broke.push(...sheet.cells);
+      out.sheet.through = true;
+    } else {
+      for (const i of sheet.cells) w.crack[i] = (w.crack[i] ?? 0) + left / sheet.work;
+      out.cracked += sheet.cells.length;
+      left = 0;
+    }
+  }
+  const most = debrisOf(w).perRam;
+  if (left > 0 && !sheetsOnly)
+    for (const [, i] of cand) {
+      if (sheet?.set.has(i)) continue;
+      if (broke.length >= most) break;
+      const M = MATERIALS[w.mat[i]];
+      const glass = M.shatterTemp !== Infinity;
+      const full = breakWork(w, i) * (glass ? 0.05 : 1);
+      // (what it has taken already counts: work done on it by earlier blows is not lost, a push
+      // that cracks it a little each tick breaks it in the end)
+      const need = full * Math.max(0, 1 - (w.crack[i] ?? 0));
+      if (left >= need) {
+        left -= need;
+        if (glass) {
+          w.flags[i] |= F_FALLING;
+          out.broke++;
+        } else broke.push(i);
+        continue;
+      }
+      w.crack[i] = (w.crack[i] ?? 0) + left / full;
+      out.cracked++;
+      left = 0;
+      break;
+    }
+  out.used = E - left;
+  landBroken(sim, out, broke, p, f, s, width, height, speed);
+  return out;
+}
+
+/** The voxels of what is built in a contact's face (width across n, height, up to depth into it), nearest first. */
+function faceCells(sim, p, n, width, height, depth, skip) {
+  const w = sim.world;
   const h = w.h;
   const l0 = Math.hypot(n[0], n[2]), l = l0 || 1;
   const vert = Math.abs(n[1] ?? 0) > 2 * l0;
@@ -124,38 +179,47 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
     const d = [c[0] - p[0], c[1] - p[1], c[2] - p[2]];
     const a = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], b = d[0] * s[0] + d[2] * s[2], e = d[1] * u[1] + d[2] * u[2];
     if (a < -h || a > depth || Math.abs(b) > width / 2 + h * 0.5 || Math.abs(e) > height / 2 + h * 0.5) return;
-    cand.push([Math.max(0, a) + 0.5 * Math.abs(b) + 0.5 * Math.abs(e), i]);
+    cand.push([Math.max(0, a) + 0.5 * Math.abs(b) + 0.5 * Math.abs(e), i, a, b, e]);
   });
-  if (!cand.length) return out;
+  if (!cand.length) return null;
   cand.sort((A, B) => A[0] - B[0]);
-  const broke = [];
-  let left = E;
-  const most = debrisOf(w).perRam;
-  for (const [, i] of cand) {
-    if (broke.length >= most) break;
-    const M = MATERIALS[w.mat[i]];
-    const glass = M.shatterTemp !== Infinity;
-    const full = breakWork(w, i) * (glass ? 0.05 : 1);
-    // (what it has taken already counts: work done on it by earlier blows is not lost, a push
-    // that cracks it a little each tick breaks it in the end)
-    const need = full * Math.max(0, 1 - (w.crack[i] ?? 0));
-    if (left >= need) {
-      left -= need;
-      if (glass) {
-        w.flags[i] |= F_FALLING;
-        out.broke++;
-      } else broke.push(i);
-      continue;
-    }
-    w.crack[i] = (w.crack[i] ?? 0) + left / full;
-    out.cracked++;
-    left = 0;
-    break;
+  return { cand, f, s, u };
+}
+
+/**
+ * The sheet in a face (the voxels thinner than their cell in the first layer met, of its material): its thickness
+ * (h · dens, their mean), its rim (the face's, no wider than the sheet there), what it takes to punch through
+ * (sim/failure.js sheetWork, less what cracks have done), its line strength (σt · t). → null when none.
+ */
+function sheetOf(w, F, width, height) {
+  const h = w.h;
+  const [, i0, a0] = F.cand[0];
+  const m0 = w.mat[i0];
+  const cells = [];
+  let t = 0, crack = 0, b0 = Infinity, b1 = -Infinity, e0 = Infinity, e1 = -Infinity;
+  for (const [, i, a, b, e] of F.cand) {
+    if (w.mat[i] !== m0 || !isSheet(w, i) || Math.abs(a - a0) > h * 0.5) continue;
+    cells.push(i);
+    t += h * Math.min(1, w.dens[i] ?? 1);
+    crack += Math.min(1, w.crack[i] ?? 0);
+    b0 = Math.min(b0, b), b1 = Math.max(b1, b), e0 = Math.min(e0, e), e1 = Math.max(e1, e);
   }
-  out.used = E - left;
+  if (!cells.length) return null;
+  t /= cells.length;
+  crack /= cells.length;
+  const fl = failureOf(MATERIALS[m0]);
+  const rim = 2 * (Math.min(width, b1 - b0 + h) + Math.min(height, e1 - e0 + h));
+  const weak = Math.max(0, 1 - crack);
+  return { cells, set: new Set(cells), t, rim, f: fl, work: sheetWork(fl, t, rim) * weak, strength: lineStrength(fl, t) * weak };
+}
+
+/** What a ram or a push broke: its dust, its pieces thrown on, the place marked for the load check. */
+function landBroken(sim, out, broke, p, f, s, width, height, speed) {
+  const w = sim.world;
+  const h = w.h;
   out.broke += broke.length;
   if (broke.length) {
-    // the dust of it (mortar, brick and concrete dust, splinters' fines): a little of what broke,
+    // the dust of it (mortar, brick and concrete dust, plaster, splinters' fines): a little of what broke,
     // its colour, into the shared dust volume (sim/groundDust.js)
     let kg = 0;
     const col = [0, 0, 0];
@@ -174,7 +238,58 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
     w.listDirty = true;
     w.geomVersion++;
   }
+}
+
+/**
+ * A force F (N) pressed on what is built at p along n over a face (width × height): a sheet there (thinner than its
+ * cell) holds or is punched through by the one rule's line load (sim/failure.js sheetAnswer: F over the face's rim
+ * against σt · t), as a cloth is (sim/rigForceSinks.js rigTear). Thick things are not broken by a steady push here
+ * (ramStructure by energy, sim/tankCrush.js by bending). → { tears, q, strength, over, broke, sheet }
+ */
+export function pressSheet(sim, p, n, F, { width = 0.4, height = 0.5, depth = 0.4, speed = 1, skip = null } = {}) {
+  const w = sim.world;
+  const out = { tears: false, q: 0, strength: Infinity, over: 0, broke: 0, cracked: 0, sheet: false };
+  if (!w?.mat || !(F > 0)) return out;
+  const Fc = faceCells(sim, p, n, width, height, depth, skip);
+  if (!Fc || !isSheet(w, Fc.cand[0][1])) return out;
+  const S = sheetOf(w, Fc, width, height);
+  if (!S || S.f.glass) return out;
+  Object.assign(out, sheetAnswer(F, S.rim, S.strength), { sheet: true });
+  if (out.tears) landBroken(sim, out, S.cells, p, Fc.f, Fc.s, width, height, speed);
   return out;
+}
+
+/**
+ * A man running (or walking) into a wall (FEAT-363): m (his p, mass), dir [x, z] his heading, v (m/s). A sheet
+ * wall in front of his chest (plasterboard, a 2 cm plaster partition, a board) takes `body.share` of his ½ m v²:
+ * enough for the one rule's punch-through work round his outline (failure.json body: 0.5 × 1.7 m), and he is
+ * through, a hole about his size, its pieces and dust falling, his speed what the wall's work leaves him
+ * (√(v² − 2 W / m)); not enough, it cracks and he is stopped. A thick wall (a voxel filled) stops him whole.
+ * → null (nothing within reach), or { through, sheet, v, used, broke, material }
+ */
+export function bargeThrough(sim, m, dir, v, o = {}) {
+  const w = sim.world;
+  const B = FAILURE.body;
+  const h = w.h;
+  const l = Math.hypot(dir[0], dir[1]) || 1;
+  const n = [dir[0] / l, 0, dir[1] / l];
+  const y = m.p[1] + (o.height ?? B.height) / 2 + 0.05;
+  let hit = -1, at = 0;
+  for (let d = 0; d <= (o.reach ?? B.reach) && hit < 0; d += h * 0.5) {
+    const i = w.voxelAt(m.p[0] + n[0] * d, m.p[1] + 1.2, m.p[2] + n[2] * d);
+    if (i >= 0 && w.mat[i] && !(w.flags[i] & F_FALLING) && MATERIALS[w.mat[i]].fluidity < 0.95) (hit = i), (at = d);
+  }
+  if (hit < 0) return null;
+  const material = MATERIALS[w.mat[hit]].name;
+  if (!isSheet(w, hit) || !rammable(MATERIALS[w.mat[hit]])) return { through: false, sheet: false, v: 0, used: 0, broke: 0, material };
+  const mass = o.mass ?? m.mass ?? B.mass;
+  const E = B.share * 0.5 * mass * v * v;
+  const q = [m.p[0] + n[0] * Math.max(0, at - h * 0.5), y, m.p[2] + n[2] * Math.max(0, at - h * 0.5)];
+  const r = ramStructure(sim, q, n, E, { width: o.width ?? B.width, height: o.height ?? B.height, depth: h * 1.5, speed: v, sheetsOnly: true });
+  const through = !!r.sheet?.through;
+  const vOut = through ? Math.sqrt(Math.max(0, v * v - (2 * r.used) / mass)) : 0;
+  emit(w, { type: 'wallBroken', pos: q, time: w.time, by: m.name ?? null, material, through, v, vOut, work: r.sheet?.work ?? 0, name: through ? `Through the ${material} wall` : `Stopped by the ${material} wall` });
+  return { through, sheet: true, v: vOut, used: r.used, broke: r.broke, material, work: r.sheet?.work ?? 0 };
 }
 
 /** The voxels broken out (cells) thrown on along f (s across it): lumps of rigid debris, or flying voxels. */
