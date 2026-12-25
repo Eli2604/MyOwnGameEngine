@@ -170,7 +170,7 @@ export function faceTab(env) {
     const pv = el('div', { className: 'row' });
     pv.append(
       btn('🗣 Speak', () => env.speak?.('Aye, and what of it? Open your mouth and say ah!'), 'A line said: his lips and teeth as he speaks', false, 'faceSpeak'),
-      ...['calm', 'fear', 'anger', 'pain', 'shout'].map((e) => btn(e, () => env.express?.(e), 'His expression', false, 'expr-' + e)),
+      ...['calm', 'fear', 'anger', 'pain', 'shout', 'sad', 'crying', 'embarrassed', 'worried', 'frown'].map((e) => btn(e, () => env.express?.(e), 'His expression (FEAT-347: crying, the tears run down his face, embarrassed blushes, worried and frown line the forehead)', false, 'expr-' + e)),
       btn('⌖ Face', () => env.frame?.(), 'His face framed, close', false, 'faceFrame'),
     );
     b.append(el('div', { className: 'lab', textContent: 'Preview' }), pv);

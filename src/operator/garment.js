@@ -29,6 +29,7 @@ import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
 import { WRINKLE_GLSL } from './faceWrinkles.js';
 import { teethShadeGlsl } from '../sim/headShape.js';
+import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
@@ -120,14 +121,21 @@ export function faceOf(seed = 1, L = {}) {
 }
 
 const HF = SC.P.H;
+const BL = FACE_RULES.blush;
+const f = (v) => {
+  const s = (+v).toFixed(6).replace(/0+$/, '');
+  return s.endsWith('.') ? s + '0' : s;
+};
+const v3f = (a) => `vec3(${a.map(f).join(',')})`;
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
 // program of its own: every figure the same program, its values its own)
-const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR;uniform vec4 uFX[${FX_N}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
+const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR,uFE;uniform vec4 uFX[${FX_N}];uniform vec4 uTD[${TEAR_SLOTS}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
 // (PLAN3 ET, operator/faceAnim.js FaceAnim L, M: uFL the nostrils' flare, the ears' twitch, tears, red eyes; uFM a blind
 // eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles; FEAT-233 T3: uFT the tongue (up, out) and the
-// lips' funnel and press, uFR the lips rolled in (upper, lower) and the tongue's side and flicker (FEAT-233 T9): faceRig.js)
+// lips' funnel and press, uFR the lips rolled in (upper, lower) and the tongue's side and flicker (FEAT-233 T9): faceRig.js;
+// FEAT-347: uFE (FaceAnim E) the blush, the static age-wrinkle amount; uTD his tears close up: operator/faceTears.js)
 /** The face's sculpt's uniform (an array of FX_N vec4s: sim/faceSculpt.js faceUniforms). */
 export const FACE_FX_UNIFORM = 'uFX';
 /**
@@ -161,7 +169,9 @@ export function mouthInside(hz, uvy, ao, E = 1) {
 }
 
 /** The uniforms' names (shader.js: each figure's material its own). */
-export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM', 'uFT', 'uFR'];
+export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM', 'uFT', 'uFR', 'uFE'];
+/** (FEAT-347) his tears close up: TEAR_SLOTS vec4s (operator/faceTears.js TearSim pack; each figure's material its own as uFX). */
+export const TEAR_UNIFORM = 'uTD';
 
 export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}`;
 /**
@@ -242,6 +252,9 @@ void skinSurf(vec3 p,bool face){
   float ln=0.;if(la>0.){float wv=.35*vn(p*70.);
    ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
   sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
+ // (FEAT-347) blushing's neck and throat: below the jaw, front and sides (face.json blush.neck), body or head skin alike
+ if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
+  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*uFE.x*nk);}
  if(!face)return;
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks
@@ -251,6 +264,11 @@ void skinSurf(vec3 p,bool face){
  // (the flush of effort and heat over his own (uFM.z, faceAnim.js); pale with fear, grey in death (< 0))
  sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));
  if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);
+ // (FEAT-347) blushing (uFE.x, faceAnim.js E[0]): the blood under the skin, the cheeks most, the ears, the nose; a multiply by the
+ // haemoglobin's tint, so a dark skin shows less of it (face.json blush)
+ if(uFE.x>0.){float bl=${f(BL.cheeks.w)}*e2(vec2(ax-${f(BL.cheeks.c[0])},h.y-(${f(BL.cheeks.c[1])}))/vec2(${f(BL.cheeks.r[0])},${f(BL.cheeks.r[1])}))*step(.03,h.z)
+   +${f(BL.nose)}*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+${f(BL.ears)}*smoothstep(.066,.08,ax);
+  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount)}*uFE.x*min(bl,1.));}
  float by=browY(ax);
  float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax))*(1.+.5*uFX[7].w);
  float brow=step(.011+.004*uFX[8].y,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
@@ -300,17 +318,19 @@ void skinSurf(vec3 p,bool face){
  sh+=.00001*vA(h,2400.)*(1.-lip);
  // the wrinkles (FEAT-287, FEAT-290; operator/faceWrinkles.js): the forehead's lines, the crow's feet, the folds from the nose
  // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
- // faint at rest by his age, deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
- float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w,0.,1.);
+ // faint at rest by his age (and the static age-wrinkle amount, uFE.y: faceWrinkles.js wrinkleAge), deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
+ float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.);
  ${WRINKLE_GLSL}
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
  // from the inner corner down beside the nose over the cheek (darker, glossy); a scarred blind eye: a pale, raised
  // line down through the brow and the lids; freckles over the nose and the cheeks (the skin rung's: colour from 2)
  if(uFL.w>0.){float rim=exp(-sq((de-.0115)/.0035))*step(.05,h.z);sc=mix(sc,sc*vec3(1.12,.7,.7),uFL.w*.55*rim);}
+ // (FEAT-347) close up his tears as they run (uTD: operator/faceTears.js), the painted track only where they are not simulated
  if(uFL.z>0.){float ty=clamp((.012-h.y)/.075,0.,1.);float tx=.02+.014*ty+.0015*sin(h.y*110.);
-  float tr=(1.-smoothstep(.001,.0028,abs(ax-tx)))*step(h.y,.012)*(1.-smoothstep(-.07,-.085,h.y))*step(.055,h.z);
+  float tr=uTD[0].x>.5?0.:(1.-smoothstep(.001,.0028,abs(ax-tx)))*step(h.y,.012)*(1.-smoothstep(-.07,-.085,h.y))*step(.055,h.z);
   float lw=exp(-sq((de-.0105)/.0018))*step(h.y,.017)*step(.06,h.z);float wt=uFL.z*max(tr*(1.-.6*smoothstep(.6,1.,ty)),lw);
   sc*=1.-.14*wt;sr=mix(sr,.05,wt);sh+=.00015*tr*uFL.z;}
+ {${TEAR_GLSL}}
  float bsc=h.x>0.?uFM.x:uFM.y;if(bsc>1.5){float lx=abs(ax-.031-.12*(h.y-.017));float sl=(1.-smoothstep(.0008,.0022,lx))*smoothstep(-.012,-.002,h.y)*(1.-smoothstep(.05,.06,h.y))*step(.05,h.z);
   sc=mix(sc,sc*vec3(1.15,.92,.9),sl*.8);sh+=.0004*sl;sr=mix(sr,.3,sl);}
  if(uFM.w>0.&&uSkM.z!=1.){float fz=e2(vec2(ax-.03,h.y+.006)/vec2(.034,.024))*step(.04,h.z);float fa=aF(420.);float fr=smoothstep(.62,.74,vQ(h*420.,420.))*fz;

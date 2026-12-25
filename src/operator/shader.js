@@ -14,7 +14,8 @@
 import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
 import { teethUniforms } from './faceTeeth.js';
-import { GARMENT_UNIFORMS, TEETH_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
+import { TEAR_SLOTS } from './faceTears.js';
+import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
@@ -52,6 +53,8 @@ export function makeOperatorMaterial() {
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
   // his face as sculpted (sim/faceSculpt.js faceUniforms: eyes, mouth, teeth, brows, its shape): one array, all 0 the base face
   U.uFX = { value: new Float32Array(FX_N * 4) };
+  // (FEAT-347) his tears close up (operator/faceTears.js: the header's count 0, none: the painted track)
+  U[TEAR_UNIFORM] = { value: new Float32Array(TEAR_SLOTS * 4) };
   // his teeth close up (FEAT-233 T2, operator/faceTeeth.js teethUniforms: his set laid on the arch, their fade 0: folded): a
   // human's until his face says (OperatorFigure.applyFace)
   for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
@@ -86,7 +89,7 @@ export function makeOperatorMaterial() {
   m.userData.uSkin = U.skin;
   m.userData.uTattoo = U.tattoo;
   m.userData.tattooArt = { n: U.tatN, p: U.tatP, tex: U.tatTex };
-  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX', ...Object.keys(TEETH_UNIFORMS)].map((k) => [k, U[k]]));
+  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX', TEAR_UNIFORM, ...Object.keys(TEETH_UNIFORMS)].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   for (const k of A6_UNIFORM_NAMES) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
@@ -152,6 +155,7 @@ function operatorLiteShader(sh, U) {
   sh.uniforms.uSkin = U.skin;
   for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
   sh.uniforms.uFX = U.uFX;
+  sh.uniforms[TEAR_UNIFORM] = U[TEAR_UNIFORM];
   for (const k of Object.keys(TEETH_UNIFORMS)) sh.uniforms[k] = U[k];
   sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
   sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
@@ -243,7 +247,7 @@ function operatorShader(sh, U) {
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
   sh.uniforms.uSkC2 = U.skc2;
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;sh.uniforms[TEAR_UNIFORM]=U[TEAR_UNIFORM];for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>

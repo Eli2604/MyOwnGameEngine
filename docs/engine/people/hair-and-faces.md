@@ -734,8 +734,8 @@ One table, `src/files/rules/faceLife.json`, read by `operator/faceAnim.js` (what
   ICT shapes the channels do not reach, crossfaded between the two visemes the mouth is between (`mouthAt`'s `va`,
   `vb`, `u`);
 - **emotions**: the expressions (calm, strain, fear, pain, anger, shout, dead, asleep, joy, surprise, disgust, **sad**
-  (new: the inner brows up, the corners down, the chin raised) and the apes' threat, hoot, alert, content): their
-  `pose`, `life` (the nostrils' flare, the flush) and `shapes` (joy the cheeks raised and dimples, disgust and pain the
+  (the inner brows up, the corners down, the chin raised), **crying**, **embarrassed**, **worried**, **frown** (FEAT-347) and the apes' threat, hoot, alert, content): their
+  `pose`, `life` (the nostrils' flare, the flush; FEAT-347 the tears, the red eyes, the blush) and `shapes` (joy the cheeks raised and dimples, disgust and pain the
   nose's sneer, fear the mouth stretched, anger the jaw forward), each by its share of the face as it eases in and out
   (`FaceAnim.ew`);
 - **blink**: its timing (closing 70 ms, shut 35 ms, opening 130 ms; a double blink by chance; sooner in fear and pain;
@@ -1018,6 +1018,51 @@ His face (operator/faceAnim.js, operator/faceRig.js, the one operator program: o
   panting, laugh, crying, whistle; `VOCAL_FACE`), from the events that carry his voice (render/enemies.js `voiceToFace`:
   the man whose voice it is, nearest the sound, at the close rung).
 - Anyone drawn bare under pattern clothes has eyes of his own to move.
+
+### Crying, blushing, frowning (FEAT-347)
+
+Three emotions the head lacked, each a state the Rig, the films' scripts and agents drive (`setFaceState(name)`,
+`e.expression`, or the agent's fields through `faceStateOf`), with its numbers in rules files:
+
+| State | From | What the face does |
+|---|---|---|
+| `crying` | `e.crying`, `e.mood` 'crying', a sob (`anim` cry, sob), the `cry` vocal | sad's pose deeper (inner brows up, corners down, chin raised, lips stretched); tears 1, eyes and lids red 0.8, a little blush; the face's restless wobble |
+| `sad` | `e.mood` 'sad', `e.sad` | the eyes well (tears 0.3: a drop now and then), a little red; the eyes down |
+| `embarrassed` | `e.embarrassed`, `e.mood` 'embarrassed', `e.blush` (0..1, life only) | blushing (1), a pressed small smile, the eyes down (`lookY`) |
+| `worried` | `e.worried`, `e.mood` 'worried' | the inner brows up and drawn together (the ICT `browDown` shape with `browInnerUp`): the forehead's middle lined and bowed up, the frown's lines |
+| `frown` | `e.frowning`, `e.mood` 'frown' | the brows drawn down (as anger, without its mouth): the corrugator's upright lines, the procerus across the nose's root |
+
+The emotions' `life` in `src/files/rules/faceLife.json` now carries `tears`, `red` and `blush` besides `flare` and
+`flush`; `lookY` in a pose turns the eyes down or up. The Rig's Face tab previews each (sad, crying, embarrassed,
+worried, frown beside calm, fear, anger, pain, shout).
+
+**Crying** (operator/faceTears.js, face.json `tears`). Each eye's lake fills while he cries (`FaceAnim` `L[2]`) and
+spills a drop at the inner corner or along the lower lid's rim (a bead shows it welling). The drop runs down the face by
+gravity along its surface: his own ICT head's skin at rest as a heightfield in the head's frame (`heightfieldOf`), the
+world's down taken into the head's frame each frame, so a tilted head sends the tears sideways. A drop too small for the
+slope sticks (a bead that dries); it loses volume to its trail; it follows an earlier wet trail it meets (real tears take
+the same path again) and two drops that meet run on as one. Under the jaw or the chin (the surface facing down below the
+mouth, or the jaw's edge) it hangs a moment and falls: one of the engine's drops (render/bodyDrips.js, through
+`fig.tearOut` and `drainTears`: the scene's in render/bodyWeatherFx.js, the Rig stage's own). The trails shine, a
+little darker, and dry over `trail.dry` s. Close rung only (rig.js `updateFace` at level 2); mid and far heads keep
+the painted track (`uFL.z`), at no new cost. The eyes' wetness and red for the eye's own shader are named:
+`FaceAnim.eyeWet`, `FaceAnim.lidRed` (the lid rims are reddened on the skin by `uFL.w`, as before).
+
+**Blushing** (face.json `blush`; `FaceAnim` `E[0]`, uniform `uFE.x`). The blood under the skin: the cheeks most, then
+the ears, the nose, a little of the neck and throat (below the jaw, on the body's skin or the head's), a multiply by the
+haemoglobin's tint (a dark skin shows less of it). The skin model (skinA6) has no haemoglobin map, so it is this tint on
+the skin's colour, beside effort's flush (`uFM.z`). It rises over `rise` s, fades over `fall` s and comes and goes by
+`wave` every `period` s while it lasts.
+
+**Frowning** (operator/faceWrinkles.js, face.json `wrinkles.brows`): the brow action units each line the forehead their
+own way. The frontalis: the inner brows raised (AU1, `B[0] > 0`) line its middle and bow its lines up there (the worried
+omega, `arch`), the outer (AU2, `B[1] > 0`) its sides, each a `spread` of the other's. The corrugator (AU4, the brows
+drawn down: `B[0] < 0`, or the ICT head's `browDown` shape through `uWrk.w`): the frown's upright lines, a second pair
+leaning out beside the first. The procerus: short level lines across the nose's root.
+
+**Age's wrinkles** (the input WP-FACESHAPE's age writes): `ageWrinkles` 0..1 (`setLife({ ageWrinkles })`, an agent's
+`looks.ageWrinkles` through `lifeOf`; `FaceAnim` `E[1]`, `uFE.y`) is added to the age the wrinkles read
+(`wrinkleAge`: his looks' age past 0.35 and the sculpt's own) and deepens each line by `wrinkles.age.deeper`.
 
 ### Skin and goosebumps
 
