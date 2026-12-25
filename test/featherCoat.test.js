@@ -180,6 +180,7 @@ test('the renderer: its cards by tract, sized and coloured by the entry, darkene
   assert.ok(n > 0, 'cards drawn');
   const MO = R.mesh.geometry.attributes.aMore.array;
   let dark = 0;
-  for (let i = 0; i < n; i++) dark += MO[i * 4 + 2] > 0.01 ? 1 : 0;
+  // (packed with the root's cover, WP-FEATHERS2: the darkening the fraction)
+  for (let i = 0; i < n; i++) dark += MO[i * 4 + 2] % 1 > 0.01 ? 1 : 0;
   assert.ok(dark > n * 0.1 && dark < n, `${dark} of ${n} darkened`);
 });

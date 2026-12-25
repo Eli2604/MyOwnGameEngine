@@ -102,7 +102,86 @@
       "secondaries": 1,
       "breast": 1,
       "coverts": 2,
-      "back": 3
+      "back": 3,
+      "under": 1,
+      "tertials": 2,
+      "small": 2.5,
+      "head": 3,
+      "neck": 3
+    },
+    "ao": {
+      "about": "WP-FEATHERS2 (AAA-11): the occlusion between the layers drawn on each card (render/feathers.js; sim/featherCoat.js featherAmbient, contactShade). The ambient: a card darkened by perDepth for each layer of the stack over its own (the top layer’s none: layers above, its key: a tract, or tertials, small (the lesser and median coverts), under (the underwing’s), head, neck), the down by down, plus tableK × the wing’s fold-dependent cover (the wing’s tracts only: the body’s rows each the same, no bands), at most max. The contact shade at its root: each feather under the one in front over cover (0..1 of its length, by its key) darkened by k, its edge soft over soft and scalloped by the round tips over it (the line at cover × (scallop[0] + scallop[1] × a²), a across the vane −1..1).",
+      "perDepth": 0.05,
+      "down": 0.5,
+      "tableK": 0.6,
+      "max": 0.6,
+      "contact": {
+        "k": 0.5,
+        "soft": 0.14,
+        "scallop": [0.8, 0.35],
+        "cover": {
+          "primaries": 0.3,
+          "secondaries": 0.35,
+          "tertials": 0.3,
+          "coverts": 0.45,
+          "small": 0.5,
+          "under": 0.4,
+          "tail": 0.35,
+          "back": 0.55,
+          "breast": 0.55,
+          "head": 0.45,
+          "neck": 0.5,
+          "down": 0
+        }
+      }
+    },
+    "jitter": {
+      "about": "WP-FEATHERS2: each feather its own within its key’s ranges (by the bird’s seed and the card’s place: sim/featherCoat.js featherJitter): lift 0..its rad (up only: never into the feather under it), yaw ± rad, len ± its length’s share (its width half as much), shade ± its colour’s share; tilt the vane’s normal ± rad (the shader’s, so no two catch the light alike).",
+      "tilt": 0.22,
+      "keys": {
+        "primaries": { "lift": 0.015, "yaw": 0.02, "len": 0.03, "shade": 0.04 },
+        "secondaries": { "lift": 0.015, "yaw": 0.025, "len": 0.03, "shade": 0.04 },
+        "tertials": { "lift": 0.02, "yaw": 0.05, "len": 0.05, "shade": 0.05 },
+        "coverts": { "lift": 0.03, "yaw": 0.06, "len": 0.07, "shade": 0.06 },
+        "small": { "lift": 0.06, "yaw": 0.12, "len": 0.14, "shade": 0.08 },
+        "under": { "lift": 0.02, "yaw": 0.06, "len": 0.08, "shade": 0.05 },
+        "tail": { "lift": 0.01, "yaw": 0.02, "len": 0.03, "shade": 0.04 },
+        "back": { "lift": 0.08, "yaw": 0.14, "len": 0.14, "shade": 0.08 },
+        "breast": { "lift": 0.08, "yaw": 0.14, "len": 0.14, "shade": 0.07 },
+        "head": { "lift": 0.04, "yaw": 0.1, "len": 0.1, "shade": 0.05 },
+        "neck": { "lift": 0.05, "yaw": 0.12, "len": 0.1, "shade": 0.06 },
+        "down": { "lift": 0.2, "yaw": 0.3, "len": 0.15, "shade": 0.05 }
+      }
+    },
+    "iridescence": {
+      "about": "WP-FEATHERS2: the thin film’s sheen (render/feathers.js; plumageOf’s iri, neckIri, tailIri the bird’s): where on the bird a film shows (× by its key: a starling’s and a crow’s most on the head, the neck, the back and the coverts, less on the flight feathers, little under the wing, none on the down), and how strong (the sun’s as FQ had it, 0.22 and 0.05, a little more highlight; the sky’s new): spec × its highlight from the sun (pow(n·h, 6)) and base its broad sheen, sky × the sky’s and the ambient’s light (seen in the dusk and the shade, where the sun’s alone shows none), darken how much the pigment under it gives way to the film.",
+      "spec": 0.26,
+      "base": 0.05,
+      "sky": 0.2,
+      "darken": 0.5,
+      "where": {
+        "primaries": 0.55,
+        "secondaries": 0.65,
+        "tertials": 0.8,
+        "coverts": 0.9,
+        "small": 1,
+        "under": 0.3,
+        "tail": 1,
+        "back": 1,
+        "breast": 0.85,
+        "head": 1,
+        "neck": 1,
+        "down": 0
+      }
+    },
+    "grass": {
+      "about": "WP-FEATHERS2: a bird on the ground no longer hidden by grass taller than it is: the close grass’s blades (render/grassFur.js) parted and laid down round the nearest count birds of at most maxLength m within near m of the eye, over reach × its length (fully inside inner of that), by press (the blades’ bend, as a man pushing through).",
+      "maxLength": 0.5,
+      "near": 15,
+      "count": 8,
+      "reach": 1.7,
+      "inner": 0.35,
+      "press": 0.7
     },
     "occlusion": {
       "samples": [

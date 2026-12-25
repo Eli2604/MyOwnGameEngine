@@ -116,6 +116,10 @@ no cards. The rungs by distance × √size: **near** (within `near` m) the cards
   `refLength` (never under `minShare`). One draw a carded creature; the geometry is built once a creature and drawn
   as a prefix (cards in random order).
 - The material `coatCards:card` (the material library's organic, vertex colours, double-sided), one per pattern.
+- The birds' feathers share the file (`feathers`): the tracts' layers and cover, and since WP-FEATHERS2 the occlusion
+  drawn on each feather (`ao`: an ambient by its depth in the stack, a contact shade at its root under the one in
+  front), each feather's own lift, yaw, length and shade (`jitter`), the film's sheen (`iridescence`) and the grass
+  parted round the small birds (`grass`): [animal-life.md › Feathers](../creatures/animal-life.md#tracts-and-occlusion).
 
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
