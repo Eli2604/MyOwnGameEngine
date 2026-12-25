@@ -63,6 +63,10 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
   `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
   ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
+- **`preset.ssr`** (render/ssr.js, its pass in render/post.js; src/files/rules/ssr.json `tiers`; AAA-14, WP-SSR): the
+  screen-space reflections, on high and ultra only and only with the TAA on (`res` 0.5 a side, `steps` 32 / 48, `refine`
+  4 / 5, `maxDist` 40 / 60 m, `maxRough` 0.6 / 0.7); off below (the probe and the sky). A change of tier compiles
+  nothing: [reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14).
 - **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
   FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their
   `splits` m and `tile` texels, `farEvery` (the sun's own map, the far cascade, every 2nd / 3rd frame then), `pcss` on

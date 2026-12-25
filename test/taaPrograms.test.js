@@ -83,6 +83,7 @@ const count = (s, re) => (s.match(re) ?? []).length;
 test('every family\'s programs with the hook: each new declaration once, one main, two outputs, the varyings well inside the GPU\'s', async () => {
   const progs = await compileAll(true);
   let n = 0;
+  let lit = 0;
   for (const [label, list] of progs) {
     for (const { v, f } of list) {
       n++;
@@ -99,6 +100,11 @@ test('every family\'s programs with the hook: each new declaration once, one mai
       assert.equal(count(va, /uniform highp sampler2D boneTexture;/g), skin ? 1 : 0, `${name}: three's bone texture as it was`);
       assert.equal(count(fa, /layout\(location = 0\)/g), 1, `${name}: location 0`);
       assert.equal(count(fa, /layout\(location = 1\) out highp vec4 velOut;/g), 1, `${name}: location 1`);
+      // (WP-SSR: the material output, location 2; the roughness and metalness set where three's physical lighting is)
+      assert.equal(count(fa, /layout\(location = 2\) out highp vec4 velMat;/g), 1, `${name}: location 2`);
+      const physical = /\bPhysicalMaterial material;/.test(fa);
+      assert.equal(count(fa, /velRough = material\.roughness; velMetal = material\.metalness; velSsr = 1\.0;/g), physical ? 1 : 0, `${name}: the SSR's roughness`);
+      if (physical) lit++;
       assert.equal(count(fa, /\bvoid\s+main\s*\(/g), 1, `${name}: one main`);
       assert.equal(count(fa, /\bvoid\s+velMain_\s*\(/g), 1, `${name}: one wrap`);
       assert.equal(count(fa, /\bin highp vec4 vVelCur;/g), own ? 0 : 1, `${name}: reads the pair`);
@@ -107,6 +113,7 @@ test('every family\'s programs with the hook: each new declaration once, one mai
     }
   }
   assert.ok(n >= 10, `${n} programs`);
+  assert.ok(lit >= 3, `${lit} programs lit by three's physical lighting carry the SSR's roughness`);
   for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial']) assert.ok(progs.get(k)?.length, `${k} compiled`);
 });
 

@@ -1796,6 +1796,17 @@ export const CHECKS = {
       steps: ['In the pasture, set the wind to a strong breeze (Weather, ~8 m/s) and walk up to an oak: its clumps move each on its own beat over the whole tree\'s sway, the leaves fluttering.', 'Walk slowly back from a tree until it is 150-300 m off (watch it, not the ground): its leaves thin out and grow bigger in steps, then (once the impostors are baked) the far tree dissolves into its picture with no pop.'],
       answer: 'Do the clumps sway apart, and does a tree go far off without a pop?', state: 'waiting' },
   ],
+  'AAA-14': [
+    { wp: 'WP-SSR', title: 'Wet streets mirror the city', link: '/?scenario=city&quality=high',
+      steps: ['Weather › Presets › Rain; wait half a minute for the street to get wet.', 'Look along the avenue at eye height: the buildings, the parked cars and the lamps mirrored in the wet asphalt, blurred a little, stronger toward the distance (grazing).', 'Turn slowly: a reflection fades out near the screen\'s edge rather than cutting off; where its source is off the screen the street shows the sky\'s reflection as before.', 'Graphics › Quality medium: the mirrored buildings gone (the sky only); back to high: they return. No flicker or crawling dots on the street.'],
+      answer: 'Does the wet street mirror the city, fading softly at the edges, with no flicker?', state: 'waiting' },
+    { wp: 'WP-SSR', title: 'A puddled square and the water left alone', link: '/?scenario=city&quality=ultra',
+      steps: ['Rain until puddles stand in a square or on the pavement.', 'Puddles: the façades and the sky in them as before (their own planar mirror), with no second, doubled reflection on top.', 'The wet stone round them: the façades mirrored faintly; dry stone after the rain stops: much less.'],
+      answer: 'Do the puddles look as before and the wet stone round them reflect, with no doubled images?', state: 'waiting' },
+    { wp: 'WP-SSR', title: 'A car\'s paint and chrome; a polished floor', link: '/?scenario=city&quality=high',
+      steps: ['Walk up to a parked car (dry weather): the street, the kerb and the next car show in its paint and chrome, moving right as you walk past; its windows (glass) as before.', 'Place a church (Objects) and walk in: its marble floor mirrors the pews and the columns, softly.', 'Look straight down at the floor: almost no reflection head-on; it grows as you look along it.'],
+      answer: 'Do the car and the polished floor reflect what is round them, stronger at grazing angles?', state: 'waiting' },
+  ],
   'AAA-12': [
     { wp: 'WP-TREES2', title: 'The bark close up: scanned, with relief', link: '/?scenario=oldWood&quality=high',
       steps: ['In the old wood, walk up to the old oak until its trunk fills half the view (2-3 m).', 'Its bark is a photo-real oak\'s: deep fissures that shift against each other as you move sideways (parallax), dark in their bottoms, no flat painted look; moss on the north side over it.', 'Then the birch (pale, dark lenticels across it), the beech (smooth grey), the pine (plates between dark seams), the plane (flakes) and the maple (ridges): each its own bark, no seam or stretched band round the trunk.'],

@@ -6,6 +6,7 @@ import SKY_RULES from '../files/rules/sky.json' with { type: 'json' };
 import TRIM_RULES from '../files/rules/buildingTrim.json' with { type: 'json' };
 import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
 import EDGE_DECAL_RULES from '../files/rules/edgeDecals.json' with { type: 'json' };
+import SSR_RULES from '../files/rules/ssr.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -128,6 +129,9 @@ import EDGE_DECAL_RULES from '../files/rules/edgeDecals.json' with { type: 'json
  *   taa        temporal anti-aliasing (render/taa.js; FEAT-339): { on, jitter (the Halton points in its cycle), sharpen
  *              (RCAS, stops: 0 the most, -1 none), upscale (TAAU: the canvas at the device's pixels, the scene at
  *              scale) }: src/files/rules/taa.json tiers. Where on, the tier's aa is the fallback only
+ *   ssr        screen-space reflections (render/ssr.js, its pass in render/post.js; AAA-14, WP-SSR): { on, res (its share
+ *              of the frame a side), steps, refine, maxDist m, maxRough }: src/files/rules/ssr.json tiers. On high and
+ *              ultra only, and only with the TAA on (render/ssr.js ssrConfig)
  *   lights     the light rig's real lights (render/lightRig.js): point and spot lights used, and how many
  *              of them cast shadows; made once at the start tier's counts (a light added later compiles
  *              every lit shader again), a tier change uses fewer or more of those, never makes one
@@ -255,6 +259,8 @@ export const FX_TIERS = {
 export const TIER_SECTIONS = {
   // temporal AA by tier (src/files/rules/taa.json tiers; render/taa.js)
   taa: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, TAA_RULES.tiers[L]])),
+  // screen-space reflections by tier (src/files/rules/ssr.json tiers; render/ssr.js; WP-SSR): high and ultra
+  ssr: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, SSR_RULES.tiers[L]])),
   apes: {
     // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
     // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
