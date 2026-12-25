@@ -103,6 +103,7 @@ import { chordDir } from '../sim/bulletFlight.js';
 import { weatherWind } from '../sim/wind.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
+import { groundProbeOf } from '../operator/groundIK.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
@@ -1024,6 +1025,8 @@ export class Walkthrough {
     } else if (f.shown !== name) f.play(name);
     // (yours matched to how you move, your feet held where they are down: operator/motionMatch.js, on the tiers that do)
     f.motionNear = true;
+    // (and your feet on the ground under them: operator/groundIK.js, AAA-23)
+    f.groundProbe = groundProbeOf(w);
     f.update(dt);
   }
 

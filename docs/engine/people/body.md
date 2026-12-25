@@ -50,6 +50,12 @@ Each bone's length and width, kept with the agent (ai/agents.js `body`) and carr
   proportions (two-bone IK in the parent's frame, the end bone turned as the clip has it). It is undone at the start
   of the next frame, as the twist and look are. Bone transforms only, nothing allocated: about 2–5 µs a man a frame
   (node).
+- **On uneven ground** (AAA-23 stage 1): after the fit and A10's foot locking, near figures on the tiers that do
+  have each foot put on the ground under it (a slope, a step, a kerb, a rock), its sole turned to it within the
+  ankle's range, the hips lowered to the lower foot, the knees bent within theirs, the pelvis rolled and the back
+  leant over the feet (operator/groundIK.js; numbers src/files/rules/groundIK.json, ranges his rig file's: [the
+  animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)). Undone at the start
+  of the next frame with the rest.
 - What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the hats, helmet and
   goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new lengths and widths. Re-fitted after
   `setLooks`, `setLoadout`, `setOutfit` and the weapon setters.

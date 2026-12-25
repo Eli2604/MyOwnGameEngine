@@ -215,11 +215,16 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   fire close spooks it (rears and bolts a moment), and one who has not learnt to ride (Skills › Vehicles › Riding a
   horse) may be thrown. A man rides only if he has learnt to (`mayRideHorse`).
 
+- **On a slope or a bank** (AAA-23 stage 1): near ones (their nearest level) have each hoof put on the ground under
+  it, the body (pelvis and chest) pitched up or down the slope by the fore and hind feet's ground and lowered to it,
+  the head kept up by half of that, each leg reaching its hoof (rig/beastGround.js; numbers src/files/rules/groundIK.json
+  `beasts`; [the animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)).
+
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
 **Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
-`ai/riding.js`, `player/horseRide.js`.
+`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)

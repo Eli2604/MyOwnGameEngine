@@ -1981,4 +1981,16 @@ export const CHECKS = {
       steps: ['Let the pasture run a minute: the mounted knight rides past the horse herd near x 70, z 74.', 'The horses look up but graze on; they shy away only if he rides within a few metres of one. Any other man on foot still puts them off at their usual distance.'],
       answer: 'Do the horses let the rider pass without bolting?', state: 'waiting' },
   ],
+  'AAA-23': [
+    { wp: 'WP-ANIM1', title: 'Your own feet on a slope, a step and a kerb', link: '/?scenario=fantasy&walk=1&quality=high',
+      steps: ['H for third person. Walk onto a hillside (the great forest\'s slopes, the meadow) and stop across the slope.', 'Both feet on the ground, neither sunk in nor floating; the downhill knee bent and the hips a little lower; the soles turned to the slope; the pelvis tipped a little to the lower foot, the back upright.', 'Turn to face up the slope and stop: the toes up with the slope, a slight lean forward; face down it: the toes down.', 'Stop with one foot on a step or a kerb (the village\'s doorsteps, a stair, a rock): that foot up on it, the other on the floor, the knee bent; nothing jitters as you stand.', 'Walk up and down a slope: the feet meet the ground where they land, no skating where they are held (A10\'s locking), nothing pops as you start or stop.', 'Graphics low or lowest: the feet as the clip has them (flat through the slope), to compare.'],
+      answer: 'Do your feet stand on the ground on slopes and steps, the knees and hips taking up the difference, with nothing popping?', state: 'waiting' },
+    { wp: 'WP-ANIM1', title: 'People near you standing on uneven ground', link: '/?scenario=portCity&walk=1&quality=high',
+      steps: ['Walk up to people standing on the quay\'s steps, a kerb or the street\'s slope (the port city\'s people; the fantasy village\'s too).', 'Close (the nearest level of detail): their feet on the ground under each, the hips lowered to the lower foot; standing at the bar, their feet on the floor.', 'Step back past twenty metres: nothing changes that you can see (the far ones keep the clip, no probes).', 'Watch one walk onto a step and stop: his feet settle onto it in about a tenth of a second, no jump.'],
+      answer: 'Do the near people stand on the ground on steps and slopes, and is there any jump as you come close or go?', state: 'waiting',
+      note: 'Hands on a wall, a railing or a table are not done yet (stage 2): there is no contact point to reach for.' },
+    { wp: 'WP-ANIM1', title: 'A horse on a slope', link: '/?scenario=pasture&walk=1&quality=high',
+      steps: ['Walk up to a horse, a cow or a deer standing or grazing on a slope or a bank.', 'Its four hooves on the ground; its body pitched up or down the slope (the forehand higher facing uphill), the head kept up; nothing floats.', 'Mount the saddled horse by the gate and ride over a bank: the horse\'s body tips with the ground.'],
+      answer: 'Do the animals stand on all four hooves on slopes, their bodies following the ground?', state: 'waiting' },
+  ],
 };

@@ -375,6 +375,62 @@ the clip has it (a jump in place) it lets go at once. Plain clips are held only 
 aim-walk, aim, crouch, the guards, stairs); a walk held still (time scale ~0) is not. An adjustment's own `footLock`
 (the animation editor's) takes precedence on its clip.
 
+## Feet on uneven ground
+
+AAA-23 stage 1 (WP-ANIM1): full-body IK on uneven ground, over the clips (made on a level floor through the root),
+the matching and the foot locking above. operator/groundIK.js `groundFit` (OperatorFigure.update's hook, right after
+`motion.feet`) for people; rig/beastGround.js `groundBeast` (render/animals.js, after `poseAnimal`) for the
+skinned four-legged beasts. Its numbers: src/files/rules/groundIK.json; the joints' ranges: the rig files
+(public/examples/rigs/human.rig.json `ragdoll` hinges and `tuning` `joint.ankle` −20…45°, `joint.ankleRoll` 15°,
+read by operator/jointLimits.js); the sole's point: the human rig's `ground.contacts` (`soleL.at`).
+
+**A person.** Each frame, for each foot:
+
+- **The probe** (`groundProbeOf(world)`, one per world; its owner sets `fig.groundProbe`: render/enemies.js
+  `driveOperator`, player/walk.js `thirdView`): sim/ground.js `groundAt` with its normal, looked for down from
+  `probeUp` 0.6 m over the foot; the terrain read as the plane through its column's top along its neighbours' normal
+  (a slope of voxels is a slope, not stairs of 5 cm columns); a structure's floor (a step, a kerb, a stair's tread,
+  a deck) level. Ground more than `maxStep` 0.45 m from his root's: not reached for (the clip's foot as it is). A
+  planted foot's probe is kept while it stays within `reprobe` 1 cm.
+- **The sole** kept as far over the ground, along its normal, as the clip has it over the level floor (3 cm at rest;
+  a stride's swing keeps its own height over the ground under it); turned to the ground while it is down (fully
+  within `alignFull` 4 cm of its rest height, the clip's turn past `alignNone` 14 cm), then back within the ankle's
+  range (`limitEnd`): on a step up with the knee over the toes the heel comes a little off, as it does.
+- **The hips** lowered by as much as the lower foot needs (`maxDrop` 0.3 m; raised at most `maxRise` 4 cm where
+  both soles are higher, facing up a slope), a lifting foot's need left out as it lifts (`hipLiftFrom` … `hipLiftTo`).
+- **The legs**: two-bone IK (animAdjust.js `solveLimb`: the least turn from the clip's leg, so nothing pops), the
+  knee towards where the clip bends it leant forward; bent past the knee's range (the rig's ragdoll hinge), about
+  its own hinge within it (jointLimits.js `hingeIK`); two passes, the second taking up what the ankle's range left.
+- **The upper body** over the feet: the pelvis rolled towards the lower foot (`rollShare` of the feet's difference
+  across the hips, up to `rollMax`, both feet down) with the spine turned back upright; the back leant into a slope
+  ahead (`leanShare`, up to `leanMax`).
+
+**With A10's foot locking.** The lock holds a foot where it came down in x and z; this sets its height and turn on the
+ground there. A locked foot is down: its sole at its rest height over the ground (the lock's own height is that of
+his level floor when it came down, wrong once his root has gone up or down the slope since) and flat on it, whatever
+turn its leg gives it as his body goes on over it. So a held foot stays put on a slope (test: under 1 cm).
+
+**Eased.** On and off over `blend` 0.15 s (from the clip's pose: about 7 mm a frame at most coming onto a 20° slope);
+the ground followed with a time constant of `follow` 0.05 s; off, the ground last seen kept while it eases out.
+
+**When.** Only for a figure his owner marks near (`fig.motionNear`: the nearest level of detail, render/enemies.js
+`lodBefore`; the player's), on the tiers of `tiers` (ultra, high, medium; not low, lowest: their far clip as it is),
+while he plays one of `human.clips` (idle, walk, run, aim, aim-walk, crouch, the guards, talk, at the bar …), upright,
+and no other IK has his legs (an IK pose: a rider, a climber, the crew on a heeling deck with their own
+`groundFeet`; a vault, `fitParkour`; a wall move, `fitWall`). The stairs' own clips (stairsUp, stairsDown) are made
+for stairs and left as they are; standing on stairs plays idle, and that is fitted. Its readings: `fig.groundIK`
+(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). `setGroundIKSetting('on' | 'off' | 'auto')`
+(the tests'; no settings pane entry yet).
+
+**A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
+of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
+together: the `body` bone, `hips` and `chest` under it) pitched by the difference between the fore and hind feet's
+ground over their span (up to `beasts.maxPitch` 0.45 rad), the head kept up by `headKeep` of it; then lowered or
+raised by what the hooves, carried with it, are still off their places on the whole (`maxDrop`, `maxRise`); each leg
+onto its hoof's place by `ikChain` (CCD, `iters` 12), the hoof turned to the ground where it is down (standing, or
+down by its gait). Over its foot lock (beastClips.js `footLock`). Near only (`F.footLock`: render/animals.js's
+nearest level), on the same tiers, upright (no pitch of its own), not in `skipAnims` (a leap, lying, the air).
+
 ### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
 **+ New clip › 🦴 From a BVH or FBX file** (the workbench's Animations) or **+ New animation › A BVH or FBX file**
@@ -427,6 +483,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   src/files/motionDb.json (+ motionDb.js), src/files/rules/motionMatching.json; BVH: src/rig/bvhImport.js,
   src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh); FBX (Mixamo, Agora):
   src/rig/skeletonMotion.js, src/files/rules/skeletonMaps.json; test/mixamoRetarget.test.js
+- Feet on uneven ground: src/operator/groundIK.js, src/rig/beastGround.js, src/files/rules/groundIK.json;
+  test/groundIK.test.js
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -449,6 +507,11 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   procedural clips, so the matched motion is only as rich as they are (capture from video and BVH clips are not in
   the database yet); an edited (overridden) walk or run is played but the database's features are the built-in's.
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
+- Feet on uneven ground (stage 1): no hands on what they touch yet (a hand on a wall or a railing when leaning, on a
+  table or the bar: there is no contact point to reach for, only `e.atBar`); the beasts' legs bend by CCD without
+  their joints' ranges (their rig files' ragdoll hinges are not read yet), and the parted animals (cats, the small
+  ones) and the dogs are not fitted; the foot lock's reach test is measured against his level floor, so walking up a
+  steep slope it lets go a little early; no settings pane entry (the tiers decide).
 - Figure sound cues play only for custom clips and edited built-ins (the built-ins as made have none); an imported
   audio file is decoded on its first play (a moment's delay).
 
@@ -462,3 +525,4 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.
 - [FEAT-7](../../plans/PLAN.md#feat-7) (WP-ASSISTRIG): the assistant keys a whole motion (`keyClip` `setKeys`) within the joints' limits.
 - [FEAT-340](../../plans/PLAN.md#feat-340) (AAA A10, WP-MOTION): motion matching over our own clips, foot locking, the walk's and run's knee phase, a BVH import.
+- [AAA-23](../../plans/PLAN.md#aaa-23) stage 1 (WP-ANIM1): feet on uneven ground, a person's and a beast's.

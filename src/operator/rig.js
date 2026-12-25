@@ -80,6 +80,7 @@ import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB, HOLD, lowGrips, backHand } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
+import { groundFit } from './groundIK.js';
 import { FigureMotion } from './motionMatch.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
@@ -7680,6 +7681,8 @@ export class OperatorFigure {
     if (this.bodyLo) this.fitPose();
     // (his feet held where they are down: the matched frame's contacts or the clip's own)
     motion?.feet(dt);
+    // (and on the ground under them: a slope, a step, a kerb; the hips lowered to the lower foot: operator/groundIK.js, AAA-23)
+    groundFit(this, dt);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {
