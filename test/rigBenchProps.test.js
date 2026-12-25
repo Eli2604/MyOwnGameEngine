@@ -137,7 +137,7 @@ test('FEAT-316: on the stage: the crate drawn beside him, on his hands while hel
     group.updateMatrixWorld(true);
   };
   const h = S.holders.get(id);
-  assert.ok(h.group.children.length === 1, 'its model loaded');
+  assert.ok(h.group.children.filter((c) => !c.userData.benchGrip).length === 1, 'its model loaded (beside its grip balls)');
   for (const t of [0, 0.5, 1, 1.5, 2]) {
     poseAt(t);
     S.step({ def: D, anim: 'lift', t, fig });

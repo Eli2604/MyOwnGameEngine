@@ -70,7 +70,8 @@ import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalize
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
 import { TEST_TOOLS, TEST_TOOL_IDS, TP, testAction } from './testPhysics.js';
-import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, propEvent, removePropEvent, propTrack, propPose } from './benchProps.js';
+import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, propEvent, removePropEvent, propTrack, propPose, defaultGrips } from './benchProps.js';
+import { grabMoment } from './benchClips.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
 
@@ -810,6 +811,52 @@ export function mountRigWorkbenchPanel(o = {}) {
     removePropEventAt(id, t) {
       return this.propsChanged(removePropEvent(this.curRig(), this.propAnim(), id, t), `${id}: event at ${(+t).toFixed(2)} s removed`);
     },
+    /* (WP-BENCHOBJ: the gizmo, the grip points, his own clip, the grab's moment from his clip) */
+    /** Moved on the stage (the gizmo let go): keyed at the transport's time when the clip keys it, else put there. */
+    propMoved(id, { at, rot } = {}) {
+      const anim = this.propAnim();
+      if (anim && propTrack(this.curRig(), anim, id).keys.length) return this.keyPropAt(id, { at, rot });
+      return this.placeProp(id, { ...(at ? { at } : {}), ...(rot ? { rot } : {}) });
+    },
+    /** A grip point of it (L, R) where the hand goes: [x, y, z] in its own frame (m). */
+    setGrip(id, side, xyz) {
+      try {
+        const P = this.benchProps().find((p) => p.id === id);
+        if (!P) throw new Error(`No object “${id}” on the bench.`);
+        if (side !== 'L' && side !== 'R') throw new Error('A grip point is L or R.');
+        return this.propsChanged(setBenchProp(this.curRig(), id, { grip: { ...P.grip, [side]: xyz } }), `${id}: its ${side === 'L' ? 'left' : 'right'} grip moved`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    /** Its grip points back on its sides by its shape. */
+    resetGrips(id) {
+      const P = this.benchProps().find((p) => p.id === id);
+      if (!P) return this.fail(`No object “${id}” on the bench.`), null;
+      return this.propsChanged(setBenchProp(this.curRig(), id, { grip: defaultGrips(o.objectShape?.(P.object) ?? null) }), `${id}: its grips on its sides`);
+    },
+    /** The objects' clip played on him as one of his own clips (a person's: ai/customAnims.js), its length his clip's. */
+    propClip(clipId) {
+      const anim = this.propAnim();
+      if (!anim) return this.fail('Add a clip (＋ New clip) to key them in.'), null;
+      const own = (o.ownClips?.() ?? []).find((c) => c.id === clipId) ?? null;
+      const D = this.curRig();
+      const next = { ...D, animations: D.animations.map((a) => (a.id === anim ? { ...a, target: clipId ? 'agent' : a.target, clip: clipId ?? '', ...(own?.length ? { length: own.length } : {}) } : a)) };
+      return this.propsChanged(next, clipId ? `“${D.animations.find((a) => a.id === anim)?.name}” plays his clip ${own?.label ?? clipId}` : 'his clip taken off');
+    },
+    /** ✊ at his reach: the moment his clip brings his hands nearest its grip points, read from the clip (not played through), grabbed there. */
+    grabAtReach(id, bone = this.propCarrier ?? 'hands') {
+      const anim = this.propAnim();
+      if (!anim) return this.fail('Add a clip (＋ New clip) to key them in.'), null;
+      const c = o.clipCarrier?.(anim) ?? o.carrier ?? null;
+      const g = c ? grabMoment(this.curRig(), anim, id, c) : null;
+      if (!g) return this.fail('His clip has no hands to read (pick his clip, or play it once).'), null;
+      this.transport.t = g.t;
+      const D = this.propGrab(id, bone, g.t);
+      if (D) this.status = `✊ ${id} grabbed at ${g.t.toFixed(2)} s: his hands ${Math.round(g.d * 100)} cm from its grips${g.d > BP.reachTol ? ' (not quite there: key it nearer, or move its grips)' : ''}.`;
+      this.render();
+      return g;
+    },
     propsBlock() {
       const B = el('div', { 'data-id': 'wbProps', style: 'display:grid;gap:4px' });
       const list = this.benchProps();
@@ -825,6 +872,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       const anim = this.propAnim(), t = this.transport.t;
       B.append(el('p', { class: 'wbSmall' }, anim ? `Keyed in “${this.curRig().animations.find((a) => a.id === anim)?.name}” at the transport’s time (${(+t).toFixed(2)} s).` : 'Add a clip (＋ New clip) to key them in.'));
+      const own = o.ownClips?.() ?? [];
+      if (anim && own.length) {
+        const cur = this.curRig().animations.find((a) => a.id === anim)?.clip ?? '';
+        const sel = el('select', { 'data-id': 'wbPropClip', title: 'His own clip played with the objects (a pick-up of his): its hands read for the grab' },
+          el('option', { value: '' }, '(his clip: none of his own)'), ...own.map((c) => el('option', { value: c.id, selected: c.id === cur }, c.label ?? c.id)));
+        sel.onchange = (e) => this.propClip(e.target.value || null);
+        B.append(el('div', { class: 'wbRow wbSmall' }, el('span', {}, 'His clip'), sel));
+      }
       for (const P of list) {
         const T = anim ? propTrack(this.curRig(), anim, P.id) : { keys: [], events: [] };
         const num = (v, on, title) => el('input', { type: 'number', step: 0.01, value: v, title, style: 'width:54px', onchange: (e) => on(+e.target.value) });
@@ -839,7 +894,18 @@ export function mountRigWorkbenchPanel(o = {}) {
           carrier,
           el('button', { 'data-id': 'wbPropGrab', title: 'Attached here: it follows the carrier from this time (the hands reach its grip points)', disabled: !anim, onclick: () => this.propGrab(P.id, this.propCarrier ?? 'hands') }, '✊ Grab'),
           el('button', { 'data-id': 'wbPropRelease', title: 'Let go here: it stays where it is', disabled: !anim, onclick: () => this.propRelease(P.id) }, '✋ Release'),
+          el('button', { 'data-id': 'wbPropMove', title: 'Move it on the stage with the gizmo (keyed at this time when the clip keys it, else put there)', onclick: () => o.onPropGizmo?.(P.id, 'move') }, '✥'),
           el('button', { title: 'Off the bench', onclick: () => this.removeProp(P.id) }, '✕')));
+        // (its grip points: typed, or moved on the stage; the grab at the moment his clip brings his hands to them)
+        const gnum = (side, k) => num(P.grip[side][k], (v) => this.setGrip(P.id, side, P.grip[side].map((x, i) => (i === k ? v : x))), `${side === 'L' ? 'left' : 'right'} grip ${'xyz'[k]} (m, its own frame)`);
+        B.append(el('div', { class: 'wbRow wbSmall', 'data-prop-grips': P.id },
+          el('span', {}, 'grips'),
+          el('span', { style: `color:${BP.ballColours.L}` }, 'L'), ...[0, 1, 2].map((k) => gnum('L', k)),
+          el('button', { 'data-id': 'wbGripL', title: 'Move the left grip point on the stage', onclick: () => o.onPropGizmo?.(P.id, 'L') }, '✥'),
+          el('span', { style: `color:${BP.ballColours.R}` }, 'R'), ...[0, 1, 2].map((k) => gnum('R', k)),
+          el('button', { 'data-id': 'wbGripR', title: 'Move the right grip point on the stage', onclick: () => o.onPropGizmo?.(P.id, 'R') }, '✥'),
+          el('button', { 'data-id': 'wbGripReset', title: 'Back on its sides by its shape', onclick: () => this.resetGrips(P.id) }, '↺'),
+          el('button', { 'data-id': 'wbPropReach', title: 'Grabbed at the moment his clip brings his hands nearest its grip points (read from his clip)', disabled: !anim, onclick: () => this.grabAtReach(P.id) }, '✊ At his reach')));
         if (T.keys.length || T.events.length)
           B.append(el('div', { class: 'wbRow wbSmall', 'data-prop-track': P.id },
             ...T.keys.map((k) => el('button', { title: `Key at ${k.t} s: at (${k.at.join(', ')}); click: to there; ⇧-click: removed`, onclick: (e) => (e?.shiftKey ? this.unkeyPropAt(P.id, k.t) : this.setTransport({ t: k.t, playing: false })) }, `◆ ${k.t.toFixed(2)}`)),

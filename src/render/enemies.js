@@ -6,6 +6,8 @@ import { archetypeOf } from '../ai/archetypes.js';
 import { outfitFor } from '../ai/agents.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
+import { benchPlayDraw } from './benchPlayDraw.js';
+import { stepWorldBenchPlays } from '../rig/benchPlayWorld.js';
 import * as THREE from 'three';
 import { drawsFrom, objectModel } from './objectFiles.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -808,6 +810,9 @@ export class EnemyRenderer {
         (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }
     });
+    // (FEAT-316: a Rig bench clip played on a placed object, rig/benchPlayWorld.js: on by dt, its objects drawn in their hands)
+    if (world.benchPlays?.length) stepWorldBenchPlays(world, dt);
+    this.benchDraw?.sweep();
     this.standIns(far.length ? waiting.concat(far) : waiting, time);
     // the climbers' planned routes and their ghosts (🧗 Routes: render/climbRoute.js)
     if (climbRouteView.on || this.routes) (this.routes ??= new ClimbRouteView(this.scene)).update(world, (e) => this.pool.of(e));
@@ -1308,6 +1313,8 @@ export class EnemyRenderer {
       f.lodDt = 0;
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
+    // (FEAT-316: a Rig bench clip he plays on a placed object: his clip at its time, the object in his hands, render/benchPlayDraw.js)
+    if (e.benchPlay) (this.benchDraw ??= benchPlayDraw(this.scene)).figure(f, e);
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)
     // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js; a climber
     // come off the rock, limp as he falls and lies where he landed, ai/climbAI.js m.limp)

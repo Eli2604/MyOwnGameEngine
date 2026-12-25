@@ -57,7 +57,13 @@
     "gripHeight": 0.6,
     "inset": 0.01,
     "reach": 0.3,
-    "carriers": ["hands", "handR", "handL", "chest", "hips"]
+    "carriers": ["hands", "handR", "handL", "chest", "hips"],
+    "_gizmo": "WP-BENCHOBJ: the stage's gizmo on an object or a grip point (gizmoSize: TransformControls' size); the grip points drawn as balls of ball m radius in their colours (L, R); the grab's moment found by stepping his clip by sampleStep s (the time his hands come nearest its grips, within reachTol m counts as reached); a world play's man stands where the clip's start puts the object on the placed one.",
+    "gizmoSize": 0.6,
+    "ball": 0.03,
+    "ballColours": { "L": "#e8673a", "R": "#3a8fe8" },
+    "sampleStep": 0.05,
+    "reachTol": 0.12
   },
   "text": {
     "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
