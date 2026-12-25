@@ -1655,6 +1655,12 @@ export const CHECKS = {
     { wp: 'WP-AAALOOK1', title: 'The pond at dusk', link: '/?bench=teaser-pond&tier=high',
       steps: ['The bench\'s new teaser-pond shot (the pond from its east bank, into the low sun) at tier=high, then ultra, medium and low (change tier= in the link).', 'The water mirrors the evening sky\'s glow, the far bank, the house and the trees at this glancing look; nearer, the bed shows through, darker where it is deep; small ripples, no flow.', 'Then /?bench=teaser-land&tier=high: the pond from above, the bed and the sky\'s colour, not a flat grey disc.'],
       answer: 'Does the pond read as water at dusk (the sky and the banks mirrored, the bed through the shallows), not a flat grey disc?', state: 'waiting' },
+    { wp: 'WP-POND2', title: 'The pond\'s shore and water', link: '/?bench=teaser-pond&tier=high',
+      steps: ['The bench\'s teaser-pond shot at tier=high, then ultra and medium (change tier= in the link).', 'Its outline: a round, slightly irregular shore with a bay on the far right, no straight polygon sides; the water meets the bank flush, no dark band or step under its edge, no black wedge on the near left (under the tree).', 'Its water: the bed seen in the shallows near the shore, going into a murky brown-green further out; no brown camouflage blotches; the sky and the banks still mirrored.', 'Its bank: a wet, darker mud margin going over into the grass in patches (not along a line), a few stones and tufts of sedge on the far, left and right banks.'],
+      answer: 'Does the pond sit in its hollow as water (a natural round shore, flush with the bank, murky depth, no blotches), with a soft wet margin into the grass?', state: 'waiting' },
+    { wp: 'WP-POND2', title: 'The pond from above and with Water reflections off', link: '/?bench=teaser-land&tier=high',
+      steps: ['The bench\'s teaser-land shot: the pond from above with its bay, its bed through the shallows, murkier in the middle.', 'Then Graphics › Water reflections: off: the water still a flat surface at the bank (its voxels drawn, the sheet over them), no water standing over the bank.'],
+      answer: 'Is the pond right from above, and with Water reflections off?', state: 'waiting' },
   ],
   'AAA-7': [
     { wp: 'WP-AAALOOK1', title: 'The terrain\'s edge', link: '/?bench=teaser-land&tier=high',

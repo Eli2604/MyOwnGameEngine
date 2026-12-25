@@ -8,6 +8,7 @@ import { duneFieldOptions } from './dunePaint.js';
 import { terrainIvy } from './ivyPaint.js';
 import { pathRivers } from './waterPaths.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
+import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
 /**
@@ -106,6 +107,8 @@ export const AREA_PARAMS = {
   slope: { value: 2, min: 0, max: 40, step: 0.1, label: 'Edge slope width (m; 0: a cliff)' },
   profile: { value: 'smooth', options: ['smooth', 'linear', 'dome'], label: 'Slope profile' },
   noise: { value: 0, min: 0, max: 4, step: 0.05, label: 'Roughness (m)' },
+  // (AAA-6: a pond's wet margin going over into the grass in patches, not along a line; its height as it is)
+  feather: { value: 0, min: 0, max: 10, step: 0.05, label: 'Ragged edge (m: its surface in patches this far in from its outline)' },
   surface: { value: 'grass', options: [...SURFACE_KEYS, 'keep'], label: 'Surface (keep: height only)' },
   // (null: the terrain's own)
   moisture: { value: null, min: 0.03, max: 1.5, step: 0.01, label: 'Grass moisture (kg/kg): <0.15 dry, >0.6 green' },
@@ -235,6 +238,18 @@ function noise1(x, z, s) {
   return a + (b - a) * fz;
 }
 export const roughness = (x, z, s) => (noise1(x / 3, z / 3, s) - 0.5) * 1.4 + (noise1(x / 1.2, z / 1.2, s + 7) - 0.5) * 0.6;
+const FEATHER = HORIZON.areaFeather;
+/**
+ * An area's ragged edge (its `feather`, m; AAA-6): does its surface lie at (x, z), d m in from its outline? Within
+ * feather of it, where a noise of patches (horizon.json areaFeather: two octaves, m across) is under d / feather:
+ * none at the outline, all of it feather in, the patches between running out into what lies round it.
+ */
+export function featherIn(a, x, z, d, seed) {
+  if (!(a.feather > 0) || d >= a.feather) return true;
+  let n = 0;
+  FEATHER.scales.forEach((m, k) => (n += FEATHER.weights[k] * noise1(x / m, z / m, seed + 29 + k)));
+  return n < d / a.feather;
+}
 
 /**
  * The terrain's height field at voxel size h: cells of h with their centres on whole multiples of
@@ -311,6 +326,7 @@ export function terrainField(p, h) {
         if (S?.dunes && a.dunes > 0) ground[c] += a.dunes * w * duneProfile(x, z, a.duneDir ?? 0, seed);
         if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, 0.5 + toArea(a, x, z)[1] / Math.max(0.2, a.depth)));
         if (!S) continue; // ('keep': its height only)
+        if (!featherIn(a, x, z, d, seed)) continue; // (its ragged edge: the surface round it here)
         // (a pond's bed: the surface it lies in kept, for its bank above the water: below)
         if (a.surface === 'water' && surf[c] !== si) (bankOf ??= new Int16Array(N).fill(-1))[c] = surf[c];
         surf[c] = si;

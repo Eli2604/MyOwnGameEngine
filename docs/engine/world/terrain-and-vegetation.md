@@ -29,6 +29,9 @@ with the scene like any parameter:
   ground as the areas before left it, `level` flattens the ground at `height` above the base (a terrace, a pad). The
   flanks lie inside the footprint: `slope` metres wide (0: a cliff), `profile` smooth, linear or dome; `noise` metres
   of roughness. A pit goes down to the world's ground layer at most.
+- **Ragged edge**: `feather` metres (0: none): within it of the outline the area's surface lies in patches (a noise
+  of ~0.9 m and ~0.35 m patches against how far in it is: models/terrain.js `featherIn`, src/files/rules/horizon.json
+  `areaFeather`), so a pond's wet mud goes over into the grass in patches, not along a line; its height as it is.
 - **Surface**: `grass` (a turf of grass on soil; `moisture` dry < 0.15 kg/kg, green > 0.6; `tall` metres of tall grass
   over it: real grass fuel, a fire runs over it, and its blades are drawn), `soil`, `mud`, `sand`, `gravel`, `rock`,
   `volcanic` (basalt), `ash` (volcanic ash and cinders on basalt), `snow` (`snow` metres of the snow field,
