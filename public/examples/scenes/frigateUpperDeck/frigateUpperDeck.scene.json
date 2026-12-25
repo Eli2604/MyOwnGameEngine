@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "frigateUpperDeck",
+ "name": "Fantasy world – Frigate (at the docks) (the upper deck)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "frigate",
+  "view": {
+   "camera": [
+    5.5,
+    14.45,
+    27.5
+   ],
+   "target": [
+    19,
+    9.85,
+    23.6
+   ],
+   "walk": false
+  }
+ }
+}

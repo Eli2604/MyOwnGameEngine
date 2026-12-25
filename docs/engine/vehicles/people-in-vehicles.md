@@ -4,10 +4,50 @@ How people (the AI's and you) get into and out of a vehicle round its body and b
 they sit and hold the wheel, the cars' mirrors, and what a crash does: to the car (crush, parts torn off,
 engine bay, wheels, glass) and to the people (injuries scored per body region, thrown out through the
 windscreen as an articulated ragdoll).
-Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/core/boardClip.js`,
+Main files: `sim/occupants.js`, `sim/carDoors.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/core/boardClip.js`,
 `operator/rig.js` (car clips), `render/enemies.js`, `sim/suvParts.js`, `sim/crashDeform.js`,
 `sim/crashGlass.js`, `render/crashDamage.js`, `sim/injury.js`, `sim/bodyRagdoll.js`,
 `sim/inspectVehicles.js`.
+
+## The doors of a car's body (FEAT-260)
+
+- **Rigged parts of the body** (`sim/carDoors.js`, its numbers in `public/examples/rigs/shaped-cars.rig.json`, each
+  family's `doors`): a sedan's and a jeep's four doors, a van's and a truck's cab doors and a van's two sliding doors,
+  laid on the family's lines at the car's size: the front doors hinged on a line of the shape (`front`: `archFront`
+  behind the front wheel arch, `wsFoot` under the windscreen, plus `dx`), a rear door behind its front door
+  (`after`, `gap`), each its `length` (or a `rear` line), `open` (rad at openness 1; a slide: m back), its `sill`
+  and `top`; the outside `handle` by its rear edge under the belt, the `inside` handle; `reach` and `lean` (how far
+  a man's hand goes to a handle, and leaning out to it). `carDoors(c)`, `seatDoor(c, seat)` (the door of a seat:
+  its side, its span nearest the seat), `doorPoint(D, p, u)` (a point of the door where it is at openness u),
+  `inDoor` (the body's skin that is the door: over its span, clear of the wheel arches), `standX` (where a man stands
+  at its opening).
+- **Drawn swinging** (`render/carShape.js`): the paint's triangles over each door are marked with its number
+  (`aDoor`; their points shared with the body copied, so it comes away along its own edges) and turned on its hinge in
+  the paint's shader (`uDoor`, `DOOR_GLSL`; its shadow too: the paint's depth material); the side glass over it is a
+  mesh of its own on the door's pivot (`car:door:<id>`); a frosted side window's sheet goes with it
+  (`render/carWinter.js`). `poseShapedDoors(m, c)` each frame from the sim's openness (`setDoor`: `c.doorOpen`); the
+  plain car's front doors (`rig/vehicleMeshes.js`) on their file's pivots (`render/cars.js`).
+- **The hand on the handle** (`sim/occupants.js doorHand`): the getting-in and -out clips (`parts.rig.json` car,
+  SUV, van `getIn` / `getOut`) key `hand.outside` and `hand.inside` (how much his hand is on each, 0..1); while it
+  is, `m.doorHand` is the handle where the door has swung it (outside: the hand on the hinge's side; inside: the hand
+  by the door), weighed off as it swings past his reach; the figure's arm is put on it by IK, leaning out to it
+  (`render/enemies.js doorIK`, operator/rig.js `setIKPose` with `reach`).
+- **Step by step** (FEAT-328, `sim/carEntry.js`): at a shaped car's door the clips' phases put his hand on the
+  handle (the door going where the hand takes it), a step into the opening, one leg over the sill, his hips onto the
+  seat ducking under the frame, the other leg, the door pulled shut by the inside handle; out the same backwards. His
+  hands, feet and hips are the figure's IK targets (`m.carIK`, `render/enemies.js carEntryIK`); see
+  [the Rig's phases](../editor/rig.md#into-a-car-step-by-step-feat-328).
+- **One get-in and get-out for all** (`carRunOpts(c, seat)`: the seat's door and where to stand, into `sim/boarding.js
+  startRun`, and `samplePartClip`'s `door`): the AI's (`stepBoarding`, `stepAlighting`, `exitSequence`), the
+  squads' (`ai/vehicles.js boardingRun`), yours (`vehicles/core/boardClip.js PlayerBoard.forCar`) and the films'
+  (`cinema/worldActions.js` disembark). While a clip plays, `sim/cars.js placeAboard` leaves his clip be (the door
+  pulled shut seated, not `carDrive`).
+- **The freezing morning's driver** (`?scenario=winterMorning`): to start the engine he gets in by the door (the clip,
+  not seated as the car's driver: that would drive it off), turns the key (`KEY`: the engine, the heater, the rear
+  window) and gets out by it again; then clears the glass, then gets in and drives.
+- Tests: `test/carDoors.test.js` (the rig file's doors and handles; drawn: no triangle across a door's edge, the
+  shader's turn the sim's, the glass with it; a man in by the door, his hand on the handle, seated at the seat point,
+  the door shut; out by it; the winterMorning driver).
 
 ## Getting in and sitting
 
@@ -19,8 +59,8 @@ Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/
 - **Getting in** (`sim/occupants.js boardSequence`): a crew set to walk in (the vehicle's `crewBoard`:
   `'walk in'`) walk up to the doors of their seats **round the car, not through it** (`aroundCar`: from the
   far side or past an end, by its corners, 0.6 m clear, to the door's side). At the door each reaches for
-  the handle and pulls the door open (the SUV's door swings on its hinge; a car without hinged parts:
-  `c.doorOpen`), turns, **ducks** at the door frame (the first `SIT_DUCK` = 0.3 of the sit:
+  the handle and pulls the door open (the SUV's door swings on its hinge; a shaped car's door is a part of its body,
+  `c.doorOpen`: see above), turns, **ducks** at the door frame (the first `SIT_DUCK` = 0.3 of the sit:
   `operator/rig.js carEnterPose`), goes in under it and down onto the seat, then pulls the door shut
   (`carDoorClose`). Then he is in it (`sim/cars.js boardCar`) and the driver drives off (its route, its
   orders). Phase lengths: `BOARD` (reach 0.5 s, open 0.55, sit 1.1, close 0.8).
@@ -33,7 +73,10 @@ Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/
   dashboard is a shelf under the windscreen with the footwell open under it and the front seats 0.85 m back
   from the firewall: knees under the dash, toes short of the firewall. The cushion's top (`carSeats`) is
   0.48 m in a car (its 1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's
-  feet go `SEAT_DROP` = 0.45 m below it.
+  feet go `SEAT_DROP` = 0.45 m below it. A van's and a truck's front seats are in the cab (sim/carShape.js
+  `cabSeat`: `CAB_SEAT.behindWindscreen` 0.34 m behind the windscreen's foot less the seat's depth, the cushion
+  `CAB_SEAT.underBelt` 0.47 m under the belt line), so the driver shows through its windscreen and side window
+  (FEAT-242); a car's are where they were.
 - **Drawn seated whatever AI he is under** (`render/enemies.js carSeated`): a man in a car's seat whose
   clip is a car clip is drawn with that clip at its phase, turned with the car (yaw, pitch and roll), not
   with his AI state's clip.

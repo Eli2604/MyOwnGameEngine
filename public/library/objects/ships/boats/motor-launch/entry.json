@@ -15,7 +15,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 44724
+   "size": 29852
   }
  ],
  "main": "object.glb",
@@ -2099,5 +2099,7 @@
    },
    "tags": []
   }
- ]
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

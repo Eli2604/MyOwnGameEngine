@@ -25,6 +25,7 @@ import { swayState, stepSway, stanceOf, holdMaxOf } from '../ai/sway.js';
 import { recoilSpec, riseFor, shotReaction, VIEW_SHARE } from '../ai/recoil.js';
 import { GL } from '../ai/attachments.js';
 import { EXPERIENCE } from '../ai/experience.js';
+import { SIDEARM } from '../ai/loadout.js';
 
 /** Hip-fire spread (rad, ~gaussian sd) and aimed spread (the gun's own, without the sway). */
 export const SPREAD = { hip: 0.011, aimed: 0.0009 };
@@ -65,17 +66,48 @@ export class PlayerArms {
     this.climb = 0;
     this.time = 0;
   }
-  /** Your kit changed (a scene's loadout, the Rig's attachments): a new gun with its magazines. */
+  /**
+   * Your kit changed (a scene's loadout, the Rig's attachments): a new gun with its magazines, and
+   * your sidearm's (ai/loadout.js SIDEARM: a pistol, the compact carbine) with its own. Each keeps
+   * its rounds, magazines and reload while the other is in your hands (select; FEAT-225).
+   */
   setKit(kit = {}) {
     const primary = kit.primary && GUN[gunKey(kit.primary)] && kit.primary !== 'flamer' && kit.primary !== 'none' ? kit.primary : 'rifle';
-    this.kitKey = JSON.stringify([primary, kit.mags, kit.attach ?? null]);
+    const side = SIDEARM[kit.sidearm]?.arms ?? null;
+    this.kitKey = JSON.stringify([primary, kit.mags, kit.attach ?? null, side, side ? kit.sideMags ?? null : null]);
     this.primary = primary;
     const K = EXPERIENCE[this.skill] ?? EXPERIENCE.regular;
-    this.gun = newGun(primary, { mags: kit.mags ?? 4, attach: kit.attach, skillK: K.reload });
+    this.guns = {
+      primary: newGun(primary, { mags: kit.mags ?? 4, attach: kit.attach, skillK: K.reload }),
+      sidearm: side ? newGun(side, { mags: kit.sideMags ?? SIDEARM[kit.sidearm].mags, skillK: K.reload }) : null,
+    };
+    this.slot = 'primary';
+    this.gun = this.guns.primary;
     this.R = recoilSpec(primary === 'carbine' ? 'rifle' : primary);
     this.aimSkill = K.aim;
     this.zoomI = 0;
     this.mode = 'gun';
+  }
+  /** The gun in your hands and what is fitted to it (the first-person view is fitted again when it changes). */
+  get viewKey() {
+    return `${this.kitKey}|${this.slot}`;
+  }
+  /**
+   * To the gun of a slot ('primary' | 'sidearm'): the one in your hands put away (a reload under way
+   * broken off), its rounds kept. False: no gun in that slot.
+   */
+  select(slot) {
+    const g = this.guns?.[slot];
+    if (!g) return false;
+    if (slot === this.slot) return true;
+    this.holster();
+    this.slot = slot;
+    this.gun = g;
+    this.R = recoilSpec(slot === 'primary' ? (this.primary === 'carbine' ? 'rifle' : this.primary) : g.kind === 'secondary' ? 'rifle' : g.kind);
+    this.zoomI = 0;
+    this.mode = 'gun';
+    this.trigWas = false;
+    return true;
   }
   get fx() {
     return this.gun.fx;

@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
 import { addUnderwater } from './waterSurface.js';
 import { shadeVoxel, SHADE_OUT, waterTops } from './voxels.js';
-import { F_HIDDEN } from '../sim/world.js';
-import { MAT } from '../sim/materials.js';
+import { F_HIDDEN, F_GROUND } from '../sim/world.js';
+import { MAT, MATERIALS } from '../sim/materials.js';
+import { RAMPED_M } from '../sim/groundRamp.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
+import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP, LAID_GROUND } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant, TINT_OF_MAT } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
@@ -23,9 +24,11 @@ const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
 const TINT_W = TINT_OF_MAT;
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
 // the ground whose terraces of voxel steps are laid onto a smooth height field (render/mesher.js groundOf):
-// earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor cobbles (a laid paving)
-const FIELD = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'waterEdge', 'moss']);
-const FIELD_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (FIELD.has(PBR_LAYERS[k].name) ? 1 : 0));
+// earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor concrete (a kerb, a slab, a floor):
+// sim/groundRamp.js, the wheels' rule as well. A terrain's paving and asphalt are concrete laid as ground
+// (sim/world.js F_GROUND): their samples carry LAID_GROUND (sampleAt, gatherFineSteps), ramped as earth (FEAT-48)
+const FIELD_MAT = RAMPED_M;
+if (MATERIALS.length > LAID_GROUND) throw new Error('worldSurface: more materials than LAID_GROUND leaves room for');
 const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass, L_GRAVEL = PBR.gravel, L_PLASTER = PBR.plaster;
 
 /**
@@ -115,6 +118,8 @@ export class WorldSurface {
     this.roadIceQ = 2; // (quality presets: roadIce)
     pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    // (the WebGPU path's port reads the surface's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
+    Object.defineProperty(this.material.userData, 'surfaceU', { value: this.uniforms });
     patchShader(this.material, 'worldSurface:116', (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -399,7 +404,7 @@ export class WorldSurface {
     const i = x + w.nx * (y + w.ny * z);
     const m = w.mat[i];
     if (m === MAT.water && y >= (this.waterTop()?.[x + w.nx * z] ?? w.ny)) return 0;
-    return m && !(w.flags[i] & F_HIDDEN) ? m : 0;
+    return m && !(w.flags[i] & F_HIDDEN) ? (w.flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
   }
 
   /**
@@ -706,7 +711,7 @@ export class WorldSurface {
           else {
             const i = row + x;
             const m = mat[i];
-            data[k] = m && !(flags[i] & F_HIDDEN) && !(m === water && top && y >= top[x + nx * z]) ? m : 0;
+            data[k] = m && !(flags[i] & F_HIDDEN) && !(m === water && top && y >= top[x + nx * z]) ? (flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
           }
         }
       }

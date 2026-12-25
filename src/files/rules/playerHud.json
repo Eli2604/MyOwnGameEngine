@@ -1,0 +1,26 @@
+{
+  "_": "The player's weapons on the HUD (FEAT-225; src/player/playerHud.js, the panel src/player/weaponHud.js, the editor's 🎯 Your weapons in the 🚗 Vehicles page: src/editor/weaponPage.js). weapons: what you can hold, in the list's order, each with its default key (a KeyboardEvent code), the walker's tool it puts in your hands (player/walk.js), what it needs (ext / reel: the scene gives one; primary / sidearm: a gun of that slot in your kit, ai/loadout.js) and again: what the same key does pressed again with it in hand. A player's own keys and HUD style are kept per browser (localStorage fireSim.playerHud) over these. hud: the panel's default style (align left | center | right of the bottom edge; bottom and size in px); limits: what the editor lets them be. colours: the ammunition low (under lowAmmo of a magazine), empty, reloading, and the weapon in hand. preview: the editor's sample gun (the share of its magazine left, its spare magazines); editorKit: what the editor's page lists the weapons for, over the firefighter's kit (ai/swim.js PLAYER_KIT). guns: the names the HUD gives the guns (ai/weaponState.js kinds).",
+  "hud": { "align": "right", "bottom": 24, "size": 13, "color": "#ffe9c8", "background": "rgba(16,12,8,0.6)", "border": "#a76", "padding": "6px 10px" },
+  "limits": { "bottom": [0, 400], "size": [8, 24] },
+  "places": ["left", "center", "right"],
+  "lowAmmo": 0.25,
+  "preview": { "magShare": 0.67, "spares": 2 },
+  "editorKit": { "sidearm": "pistol", "sideMags": 2 },
+  "colours": { "low": "#ffb13a", "empty": "#ff4a3a", "reload": "#5fb8ff", "on": "#ff9800" },
+  "weapons": [
+    { "id": "hose", "label": "Hose", "tool": "hose", "key": "Digit1" },
+    { "id": "torch", "label": "Fire torch", "tool": "torch", "key": "Digit2" },
+    { "id": "grenade", "label": "Grenade", "tool": "grenade", "key": "Digit3", "again": "nextGrenade" },
+    { "id": "ext", "label": "Extinguisher", "tool": "ext", "key": "Digit4", "needs": "ext" },
+    { "id": "reel", "label": "Hose reel", "tool": "reel", "key": "Digit5", "needs": "reel" },
+    { "id": "bow", "label": "Bow", "tool": "bow", "key": "Digit6" },
+    { "id": "primary", "label": "Rifle", "tool": "rifle", "slot": "primary", "key": "Digit7", "needs": "primary", "again": "launcher" },
+    { "id": "fists", "label": "Bare hands", "tool": "fists", "key": "Digit8" },
+    { "id": "cutter", "label": "Laser cutter", "tool": "cutter", "key": "Digit9" },
+    { "id": "spear", "label": "Spear", "tool": "spear", "key": "Digit0", "again": "machete" },
+    { "id": "sidearm", "label": "Pistol", "tool": "rifle", "slot": "sidearm", "key": "Minus", "needs": "sidearm" }
+  ],
+  "grenades": ["frag", "gas", "smoke", "stone"],
+  "grenadeNames": { "frag": "frag", "gas": "tear gas", "smoke": "smoke", "stone": "stone" },
+  "guns": { "rifle": "Rifle", "carbine": "Carbine", "secondary": "Compact carbine", "marksman": "Marksman rifle", "mg": "Machine gun", "shotgun": "Shotgun", "pistol": "Pistol", "crossbow": "Crossbow" }
+}

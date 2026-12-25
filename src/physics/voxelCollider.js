@@ -3,9 +3,11 @@
  *
  *   new VoxelGridCollider({ h, nx, ny, nz, solid(x, y, z) → bool, material(x, y, z) → id,
  *                           floor = true, ground(x, z) → y | null })
- *   VoxelGridCollider.fromWorld(world, { ignore(i) → bool })   over a sim World (sim/world.js):
+ *   VoxelGridCollider.fromWorld(world, { ignore(i) → bool, floors })   over a sim World (sim/world.js):
  *       solid = a voxel that is not liquid (water, molten metal) and not ignored (a moving body's
- *       own voxels); below the grid is solid (floor), beside and above it open.
+ *       own voxels); below the grid is solid (floor), beside and above it open. floors: the world's
+ *       walk bodies marked `ground` (sim/walkBodies.js groundBodyTop: a climbing gym's mats and floors,
+ *       thinner than a voxel) as the heightfield, when it has any (the ragdolls on them; FEAT-267).
  *
  * Contacts against it (collideWorld) have their normal from the world into the body and are found
  *   - for a sphere (and the spheres along a capsule): against each solid cell near it, the
@@ -21,6 +23,7 @@
 import { vdot, vsub, vlen, vscale, m3mulv, m3tmulv, vadd } from './math.js';
 import { closestOnPoly, mulR } from './collide.js';
 import { walkCells } from '../sim/raycast.js';
+import { groundBodyTop } from '../sim/walkBodies.js';
 
 const T = () => [0, 0, 0];
 const F_LIQUID = 1;
@@ -38,10 +41,12 @@ export class VoxelGridCollider {
     this.origin = origin;
     this.maxCorners = 4000; // the exposed-corner test is skipped for bodies over this many grid corners
   }
-  static fromWorld(w, { ignore = null } = {}) {
+  static fromWorld(w, { ignore = null, floors = false } = {}) {
     const { nx, ny, nz } = w;
     const nxy = nx * ny;
+    const ground = floors && w.walkBodies?.some((b) => b.ground) ? (x, z) => groundBodyTop(w, x, z) : null;
     return new VoxelGridCollider({
+      ground,
       h: w.h,
       nx,
       ny,
@@ -243,7 +248,10 @@ function sphereGrid(C, c, r, margin, emit, sub) {
 
 function groundNormal(C, x, z) {
   const e = 0.05;
-  const gx = (C.ground(x + e, z) - C.ground(x - e, z)) / (2 * e), gz = (C.ground(x, z + e) - C.ground(x, z - e)) / (2 * e);
+  // (a heightfield with edges, the floors' boxes: off one, as flat as where it is)
+  const g0 = C.ground(x, z);
+  const g = (a, b) => C.ground(a, b) ?? g0;
+  const gx = (g(x + e, z) - g(x - e, z)) / (2 * e), gz = (g(x, z + e) - g(x, z - e)) / (2 * e);
   const l = Math.hypot(gx, 1, gz);
   return [-gx / l, 1 / l, -gz / l];
 }

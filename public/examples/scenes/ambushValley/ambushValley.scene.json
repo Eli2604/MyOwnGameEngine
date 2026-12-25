@@ -70,6 +70,11 @@
    ],
    "yaw": 0
   },
+  "playerKit": {
+   "sidearm": "pistol",
+   "sideMags": 2,
+   "frag": 3
+  },
   "objects": [
    {
     "type": "road",

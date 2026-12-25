@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "cityStation",
+ "title": "Port city – City (the station)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "cityStation.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "cityStation.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "railway",
+ "uses": [
+  "portCity"
+ ]
+}

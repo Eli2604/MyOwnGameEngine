@@ -1,0 +1,94 @@
+{
+ "ArmChair_01": {
+  "name": "Arm Chair 01",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "gothic",
+   "vintage",
+   "chair",
+   "furniture",
+   "victorian",
+   "couch",
+   "wood",
+   "varnished",
+   "classic"
+  ],
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "max_resolution": [
+   4096,
+   4096
+  ],
+  "dimensions": [
+   848.4309017658234,
+   765.7602727413177,
+   1065.087635157397
+  ],
+  "download_count": 34182,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/ArmChair_01.png?width=256&height=256&format=webp&v=abbc4732"
+ },
+ "BarberShopChair_01": {
+  "name": "Barber Shop Chair 01",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "chair",
+   "vintage",
+   "wood",
+   "leather",
+   "fancy",
+   "upholstery",
+   "barber",
+   "salon"
+  ],
+  "authors": {
+   "Fernando Quinn": "All"
+  },
+  "max_resolution": [
+   8192,
+   8192
+  ],
+  "dimensions": [
+   756.5155327320099,
+   1327.9063999652863,
+   1489.0052630568675
+  ],
+  "download_count": 20871,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/BarberShopChair_01.png?width=256&height=256&format=webp&v=5ed6c0ec"
+ },
+ "ClassicConsole_01": {
+  "name": "Classic Console 01",
+  "categories": [
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "wood",
+   "vintage",
+   "table",
+   "gothic",
+   "victorian",
+   "decorative"
+  ],
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "max_resolution": [
+   4096,
+   4096
+  ],
+  "dimensions": [
+   1543.0203676223755,
+   589.2754197120667,
+   949.0714100943478
+  ],
+  "download_count": 40531,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/ClassicConsole_01.png?width=256&height=256&format=webp&v=c007d2fa"
+ }
+}

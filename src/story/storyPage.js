@@ -11,6 +11,8 @@ import { registerPane, typing } from '../ui/panes.js';
 import { mountTree, treeTools } from '../ui/tree.js';
 import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart, fitView, zoomView, panView, nodesInBox } from './boardOps.js';
 import { fail, askText, notify } from '../ui/dialogs.js';
+import { registerFactionsPane } from './factionsPane.js';
+import { loadFactions, RELATIONS } from '../ai/factions.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -88,7 +90,7 @@ export function mountStory(root, o = {}) {
 .story svg.panning{cursor:grabbing}
 .story svg.space{cursor:grab}
 </style>
-<div class="st-main"><div class="st-bar" data-s="bar"></div><div class="st-board"><svg data-s="svg" tabindex="0"></svg><div class="st-hint" data-s="hint"></div><svg class="st-mini" data-s="mini" hidden></svg><div class="st-zoom" data-s="zoom"></div></div></div><div class="st-side" data-s="side"></div>`;
+<div class="st-main"><div class="st-bar" data-s="bar"></div><div class="st-board"><svg data-s="svg" tabindex="0"></svg><div class="st-hint" data-s="hint"></div><svg class="st-mini" data-s="mini" hidden></svg><div class="st-zoom" data-s="zoom"></div></div></div><div class="st-side" data-s="side"></div><div class="st-side" data-s="fac"></div>`;
   const $ = (k) => root.querySelector(`[data-s="${k}"]`);
   const svg = $('svg');
   const NS = 'http://www.w3.org/2000/svg';
@@ -943,7 +945,21 @@ export function mountStory(root, o = {}) {
         field('…what he came for: nodes (empty: what comes next)', text(F.nodes, upd('nodes'))).title = 'Node ids or labels of his skill tree (the Rig’s Skills section), comma-separated; he learns what leads to them first';
         if (F.place === 'master') field('…the master (a man by his name; empty: what the place teaches)', text(F.master, upd('master')));
       }
-      // (the view rides with what is in the air: cinema/followCam.js; 'shot': your next round)
+      // (how two factions stand from then on, FEAT-243 / FEAT-268: ai/factions.js setRelation; the Factions pane's names)
+      {
+        const FD = loadFactions();
+        const fac = [['', '—'], ...Object.entries(FD.factions).map(([id, F]) => [id, F.name])];
+        const R0 = Array.isArray(e.action?.relation) ? e.action.relation[0] : e.action?.relation;
+        const setRel = (patch) => {
+          const R = { ...(R0 ?? {}), ...patch };
+          act({ relation: R.a ? { a: R.a, b: R.b ?? '', is: R.is ?? 'allied' } : undefined });
+        };
+        field('Then set how two factions stand (the Factions pane)', select(fac, R0?.a ?? '', (v) => setRel({ a: v || undefined })));
+        if (R0?.a) {
+          field('…and', select(fac, R0.b ?? '', (v) => setRel({ b: v || undefined })));
+          field('…from then on', select(RELATIONS.map((r) => [r, r]), R0.is ?? 'allied', (v) => setRel({ is: v })));
+        }
+      }      // (the view rides with what is in the air: cinema/followCam.js; 'shot': your next round)
       field('Then follow (a camera rides with it)', select([['', '—'], ['shot', 'Your next shot (the bullet cam)'], ['any', 'What is in the air, nearest'], ['grenade', 'A grenade'], ['gl', 'A 40 mm grenade'], ['rocket', 'A rocket'], ['arrow', 'An arrow'], ['drone', 'A drone'], ['bullet', 'A round in flight']], e.action?.followCam?.target ?? '', (v) => (e.action = { ...(e.action ?? {}), followCam: v ? { target: v } : undefined })));
     } else {
       h(S.name);
@@ -984,6 +1000,8 @@ export function mountStory(root, o = {}) {
   };
 
   // the side panel folds to a tab (ui/panes.js); the board takes its room
+  // (the factions, FEAT-268: who is allied, neutral or hostile; story/factionsPane.js)
+  registerFactionsPane($('fac'), { onChange: () => sel?.kind === 'edge' && draw() });
   registerPane($('side'), { module: 'story', id: 'properties', label: 'Properties', side: 'right', sides: ['left', 'right', 'float'], flow: true, size: 320, onChange: () => root.isConnected && draw() });
   draw();
   return {

@@ -49,7 +49,8 @@ import { framePose, toWorld as hullToWorld } from '../sim/buoyancy.js';
 import { initBoat, boardSeat, leaveSeat, rower } from '../sim/boats.js';
 import { placeCrew } from '../sim/boatCrew.js';
 import { boardCar, leaveCar, carUsable, placeAboard } from '../sim/cars.js';
-import { exitSequence, setDoor, DOOR_OPEN } from '../sim/occupants.js';
+import { exitSequence, setDoor, DOOR_OPEN, carRunOpts } from '../sim/occupants.js';
+import { seatDoor } from '../sim/carDoors.js';
 import { startRun, rigKindOf } from '../sim/boarding.js';
 import { carToWorld, startEngine } from '../sim/carPhysics.js';
 import { driveTo } from './carDriver.js';
@@ -328,6 +329,9 @@ function carAdapter(c) {
     place: () => placeAboard(c),
     rigKind: rigKindOf(c) === 'tank' ? 'tank' : rigKindOf(c) ?? 'car',
     setPart: (id, u) => (/^door/.test(id) ? setDoor(c, id, DOOR_OPEN * u) : ((c.rigOpen ??= {})[id] = u)),
+    // (a shaped car's doors are its body's: the seat's door, where he stands at it, his hand on its handle: FEAT-260)
+    runOpts: (s) => carRunOpts(c, s),
+    doorOf: (s) => (seatDoor(c, s) ? { car: c, D: seatDoor(c, s) } : null),
   };
   V.free = () => freeSeats(V);
   V.entry = (i) => entryOf(V, i);
@@ -470,7 +474,10 @@ function plainAdapter(x, kind) {
 export function boardingRun(V, m, i, dir = 'in') {
   const s = V.seats[i];
   if (!s || !V.rigKind) return null;
-  return startRun({ kind: V.rigKind, clip: dir, at: s.at, W: 2 * (V.halfW ?? 0.9), toWorld: (l) => V.toWorld(l), setPart: (id, u, v) => V.setPart?.(id, u, v), from: dir === 'in' ? m.p.slice() : null, by: m });
+  const R = startRun({ kind: V.rigKind, clip: dir, at: s.at, W: 2 * (V.halfW ?? 0.9), toWorld: (l) => V.toWorld(l), setPart: (id, u, v) => V.setPart?.(id, u, v), from: dir === 'in' ? m.p.slice() : null, by: m, ...(V.runOpts?.(s) ?? {}) });
+  // (his hand on the door's handle as it plays: sim/occupants.js doorHand, by whoever steps it)
+  if (R) R.doorOf = V.doorOf?.(s) ?? null;
+  return R;
 }
 
 /** The seats a squad man may take: not the vehicle's own crew's, no one in them. */

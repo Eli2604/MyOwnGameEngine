@@ -1,0 +1,50 @@
+{
+  "_": "Screen-space reflections on the WebGL path (AAA-14, WP-SSR; src/render/ssr.js, its pass in render/post.js; docs/engine/rendering/reflections-and-mirrors.md 'Screen-space reflections'). A ray marched in view space from each half-resolution pixel's surface (its position and normal from the scene's depth, as GTAO's), jittered by its roughness (resolved by the TAA), the colour where it meets the depth buffer mixed in by the Fresnel; where it misses, the surface keeps the sky's or the probe's reflection it was drawn with. The roughness and metalness come from the scene's draw itself (a third output of its target, 2 bytes a pixel, written only while the pass is on: render/velocity.js). Every tier's numbers in `tiers` (render/quality.js TIER_SECTIONS.ssr); the shared ones below.",
+  "march": {
+    "_": "The ray (render/ssr.js ssrMarch, SSR_TRACE): `steps` samples along it to `maxDist` m (spaced by t = (i / steps)^grow × maxDist: dense near the surface), then `refine` halvings between the last miss and the hit. A sample is a hit where it lies behind the depth buffer by less than `thickness` m plus `thickGrow` × its distance from the eye (the far surfaces' depth is coarser). `bias` m: the ray starts off the surface along its normal.",
+    "grow": 1.6,
+    "thickness": 0.25,
+    "thickGrow": 0.015,
+    "bias": 0.03
+  },
+  "rough": {
+    "_": "The roughness (the surface's own, from the scene's draw; the wet ground's already lowered by the weather's masks: render/materials.js, surface.js, voxels.js): the ray's direction jittered by a GGX sample of the surface's lobe (× jitter: 1 the full lobe) each frame, the TAA averaging them; the reflection faded out from fadeFrom to the tier's maxRough (past it the probe and the sky alone).",
+    "jitter": 1,
+    "fadeFrom": 0.35
+  },
+  "fade": {
+    "_": "Where a found reflection is trusted less (each 0..1, multiplied): screen: the hit within this share of the screen's edge fades to 0; far: the last share of the ray's length; toward: a ray heading back to the eye (its view-space z > toward) fades out by toward + 0.3 (what is behind the eye is not on the screen); edge: a hit far behind the depth buffer (its depth error over the thickness) fades by this share.",
+    "screen": 0.08,
+    "far": 0.25,
+    "toward": 0.2,
+    "edge": 0.5
+  },
+  "mix": {
+    "_": "How much of the found reflection replaces the pixel: the Fresnel (Schlick, F0 = f0 for dielectrics, 1 for metals; a metal's reflection tinted by its own colour) × the fades × intensity, at most max. wetLift: on the ground facing up (its normal within upFrom..upTo of straight up), × (1 + wetLift × the scene's wetness: render/materials.js MAT_GLOBAL.uMatWx.x) — a wet street mirrors more than its roughness alone gives.",
+    "f0": 0.04,
+    "intensity": 1,
+    "max": 0.92,
+    "wetLift": 0.6,
+    "upFrom": 0.7,
+    "upTo": 0.95
+  },
+  "upsample": {
+    "_": "The half-resolution reflection brought to the frame (SSR_COMPOSITE): its four nearest texels weighted bilinearly × exp(−|Δz| / (depthK × z)) against the pixel's own depth (no reflection bled across an object's edge); without the scene's depth at hand (the ambient occlusion off: the frame and its depth one target) plain bilinear.",
+    "depthK": 0.04
+  },
+  "tiers": {
+    "_": "on: the pass (it needs the TAA on: the jitter is resolved by it, and the velocity hook draws the roughness output; off otherwise, whatever the tier says); res: its share of the frame's resolution a side (0.5: half, a quarter of the pixels); steps, refine as march; maxDist m; maxRough as rough. Off below high: medium and low keep the probes and the sky.",
+    "ultra": { "on": true, "res": 0.5, "steps": 48, "refine": 5, "maxDist": 60, "maxRough": 0.7 },
+    "high": { "on": true, "res": 0.5, "steps": 32, "refine": 4, "maxDist": 40, "maxRough": 0.6 },
+    "medium": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 },
+    "low": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 },
+    "lowest": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 }
+  },
+  "webgpu": {
+    "_": "The WebGPU path (render/nodePost.js): three's SSRNode (three/addons/tsl/display/SSRNode.js) over the scene pass's output, depth, view normal and metalness/roughness (MRT), where the tier's `on` and the TAA are; stochastic under TRAA. Its own numbers: resolutionScale, quality (0..1 of its 64 steps), maxDistance m, thickness m.",
+    "resolutionScale": 0.5,
+    "quality": 0.5,
+    "maxDistance": 40,
+    "thickness": 0.25
+  }
+}

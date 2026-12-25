@@ -1,0 +1,28 @@
+{
+  "_": "The emotions edited (FEAT-375, WP-EMOTE; sim/faceEmotions.js): new emotions and the built-in ones tweaked, and the face's handles the editor draws as an overlay (faces.html's ✎ Emotions, the Rig's 😀 Face tab's face test). emotions: by name, in faceLife.json's emotions' format (pose: the face's channels, life, shapes; voice: the speech's emotion it speaks with, faceTest.json speech.voices), merged into faceLife.json's at load (a built-in name: that emotion tweaked, its life and shapes kept unless given), so a person's expression, a crowd's and the assistant's take it by name; written by the editor's Export (the browser keeps its own under kept until then). ranges: each pose channel's least and most. handles: the face's control points, head-local metres (x his left, y up, z forward; the ICT head's frame, sculpt.js P.H) at a calm base face; mirror: one on each side (at's x his left, the other's mirrored; x then means out from the middle); pose: a drag's axis (x, y) moving a channel of the emotion edited, [channel, units per metre]; rest: the same moving the face's own sliders (sim/faceSculpt.js FACE_FIELDS: the feature's place at rest, kept in the face's looks.face).",
+  "kept": "fireSim.faceEmotions",
+  "ranges": {
+    "jaw": [0, 1],
+    "wide": [-1, 1],
+    "lipUp": [0, 1],
+    "corner": [-1, 1],
+    "browIn": [-1, 1],
+    "browOut": [-1, 1],
+    "lid": [-1, 1],
+    "squint": [0, 1],
+    "press": [0, 1],
+    "funnel": [0, 1],
+    "lookY": [-0.5, 0.5]
+  },
+  "handles": {
+    "browIn": { "label": "Brow, inner end", "at": [0.016, 0.041, 0.097], "mirror": true, "pose": { "y": ["browIn", 100] }, "rest": { "y": ["browHeight", 80], "x": ["browGap", 80] } },
+    "browOut": { "label": "Brow, outer end", "at": [0.046, 0.039, 0.083], "mirror": true, "pose": { "y": ["browOut", 100] }, "rest": { "y": ["browHeight", 80] } },
+    "lid": { "label": "Upper lid", "at": [0.031, 0.027, 0.091], "mirror": true, "pose": { "y": ["lid", -120] }, "rest": { "y": ["eyeHeight", 80], "x": ["eyeSpacing", 80] } },
+    "cheek": { "label": "Cheek", "at": [0.042, -0.012, 0.088], "mirror": true, "pose": { "y": ["squint", 120] }, "rest": { "y": ["cheekbones", 60] } },
+    "corner": { "label": "Mouth corner", "at": [0.024, -0.047, 0.092], "mirror": true, "pose": { "y": ["corner", 100], "x": ["wide", 100] }, "rest": { "y": ["corners", 80], "x": ["mouthWidth", 80] } },
+    "lipUp": { "label": "Upper lip", "at": [0, -0.038, 0.104], "pose": { "y": ["lipUp", 150] }, "rest": { "y": ["upperLip", 80] } },
+    "jaw": { "label": "Chin (the jaw open)", "at": [0, -0.088, 0.088], "pose": { "y": ["jaw", -40] }, "rest": { "y": ["chin", 60] } },
+    "jawSide": { "label": "Jaw's side", "at": [0.052, -0.072, 0.058], "mirror": true, "pose": { "y": ["jaw", -40] }, "rest": { "x": ["jaw", 60] } }
+  },
+  "emotions": {}
+}

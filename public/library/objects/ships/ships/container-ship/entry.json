@@ -1,0 +1,932 @@
+{
+ "id": "ships/ships/container-ship",
+ "name": "Container ship",
+ "tags": [
+  "ship",
+  "container",
+  "cargo",
+  "vessel",
+  "sea",
+  "port"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 91080
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 50152
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 9820
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 1
+ },
+ "parts": [
+  {
+   "name": "object / Bottom",
+   "color": "#8a2a22",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hull",
+   "color": "#26364a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sheer",
+   "color": "#d8d8d4",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hatches",
+   "color": "#3f4a52",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Guides",
+   "color": "#6a6e72",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Superstructure",
+   "color": "#ecebe6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#1d2a33",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Funnel",
+   "color": "#2b2b2b",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Band",
+   "color": "#c43c2c",
+   "material": "steel",
+   "tags": [
+    "physics:soft",
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 18000000,
+ "shape": {
+  "min": [
+   -80,
+   0,
+   -12
+  ],
+  "max": [
+   80,
+   32,
+   12
+  ],
+  "size": [
+   160,
+   32,
+   24
+  ],
+  "cell": 2.5,
+  "origin": [
+   -80,
+   -0.25,
+   -12.5
+  ],
+  "n": [
+   64,
+   13,
+   10
+  ],
+  "cells": "OQEHADkBBwA5AQcAOQEHADkCBwA5AggAAQUBAAIFBAArBAUCEAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDwAFBjsABQY3ADsBBQA7AQUAOwEFADsBBQA7AgUAOwIIAAYGKwQHAggABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQ4ABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBjsABQY3AD0BAwA9AQMAPQEDAD0BAwA9AgMAPQIGAAYGKwQJAgYABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQ4ABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBjsABQY3AD8BAQA/AQEAPwEBAD8BAQA+AgIAPwIEAAYGKwQKAgUABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAgkGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUMAAIJBgY7AAUGNwCAAgGAAQIBAAIIBgYrBAwCAQACCAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAggGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUMAAIIBgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDAACCAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAggGBjgAAwgFBjcAgAIBgAECAQACCAYGKwQMAgEAAggGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUMAAIIBgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDAACCAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAggGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUMAAIIBgY4AAMIBQY3AD8BAQA/AQEAPwEBAD8BAQA+AgIAPwICAAIIBgYrBAoCAwACCAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAggGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUMAAIIBgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDAACCAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQwAAggGBjgAAwgFBjcAPQEDAD0BAwA9AQMAPQEDAD0CAwA9AgYABgYrBAkCBgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQ4ABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGOwAFBjcAOwEFADsBBQA7AQUAOwEFADsCBQA7AggABgYrBAcCCAAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGAQUEAAEFBAACBQQAAQUEAAIFAwACBQQAAQUEAAIFAwACBQ4ABgYBBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDgAGBgEFBAABBQQAAgUEAAEFBAACBQMAAgUEAAEFBAACBQMAAgUOAAYGOwAFBjcAOQEHADkBBwA5AQcAOQEHADkCBwA5AggAAQUBAAIFBAArBAUCEAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFFAABBQQAAQUEAAIFBAABBQQAAgUDAAIFBAABBQQAAgUDAAIFDwAFBjsABQY3AA==",
+  "count": 5125,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    12
+   ],
+   [
+    0,
+    0,
+    -1,
+    12
+   ],
+   [
+    -1,
+    0,
+    0,
+    80
+   ],
+   [
+    0.47885,
+    0,
+    0.8779,
+    38.30817
+   ],
+   [
+    0.47885,
+    0,
+    -0.8779,
+    38.30817
+   ],
+   [
+    0.2788,
+    0.96035,
+    0,
+    38.14981
+   ],
+   [
+    0.40799,
+    0.5235,
+    0.74799,
+    41.2773
+   ],
+   [
+    0.02701,
+    0.22571,
+    0.97382,
+    16.97643
+   ],
+   [
+    0.05006,
+    0.99458,
+    -0.09117,
+    28.47503
+   ],
+   [
+    0,
+    0.98776,
+    -0.15596,
+    31.99832
+   ],
+   [
+    0.05613,
+    0.99842,
+    0,
+    27.93633
+   ],
+   [
+    0.40984,
+    0.51719,
+    -0.75137,
+    41.3205
+   ],
+   [
+    0.02557,
+    0.2137,
+    -0.97657,
+    16.72787
+   ],
+   [
+    0,
+    0.98776,
+    0.15596,
+    31.99832
+   ],
+   [
+    0.05014,
+    0.99458,
+    0.09106,
+    28.46908
+   ],
+   [
+    0,
+    1,
+    0,
+    32
+   ],
+   [
+    -0.65345,
+    0.43563,
+    -0.61906,
+    65.80336
+   ],
+   [
+    -0.98639,
+    0.1644,
+    0,
+    81.2131
+   ],
+   [
+    -0.65345,
+    0.43563,
+    0.61906,
+    65.80336
+   ]
+  ],
+  "tris": 2340
+ },
+ "category": "Vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:10:00.572Z",
+ "kind": "vehicle",
+ "layout": {
+  "points": {
+   "bay1": {
+    "type": "mount",
+    "at": [
+     -49.9,
+     14.8,
+     0
+    ],
+    "note": "bay 1: the middle of its first tier's floor"
+   },
+   "bay2": {
+    "type": "mount",
+    "at": [
+     -36.51,
+     14.8,
+     0
+    ],
+    "note": "bay 2: the middle of its first tier's floor"
+   },
+   "bay3": {
+    "type": "mount",
+    "at": [
+     -23.12,
+     14.8,
+     0
+    ],
+    "note": "bay 3: the middle of its first tier's floor"
+   },
+   "bay4": {
+    "type": "mount",
+    "at": [
+     -9.73,
+     14.8,
+     0
+    ],
+    "note": "bay 4: the middle of its first tier's floor"
+   },
+   "bay5": {
+    "type": "mount",
+    "at": [
+     3.65,
+     14.8,
+     0
+    ],
+    "note": "bay 5: the middle of its first tier's floor"
+   },
+   "bay6": {
+    "type": "mount",
+    "at": [
+     17.04,
+     14.8,
+     0
+    ],
+    "note": "bay 6: the middle of its first tier's floor"
+   },
+   "bay7": {
+    "type": "mount",
+    "at": [
+     30.43,
+     14.8,
+     0
+    ],
+    "note": "bay 7: the middle of its first tier's floor"
+   },
+   "bay8": {
+    "type": "mount",
+    "at": [
+     43.83,
+     14.8,
+     0
+    ],
+    "note": "bay 8: the middle of its first tier's floor"
+   },
+   "keel": {
+    "type": "mount",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "note": "amidships on her keel: her origin"
+   },
+   "gangway": {
+    "type": "door",
+    "at": [
+     -56,
+     14,
+     -12
+    ],
+    "note": "the gangway’s head at her port side (to the quay)"
+   }
+  }
+ },
+ "vessel": {
+  "length": 160,
+  "beam": 24,
+  "depth": 14,
+  "draft": 9,
+  "tiers": 4,
+  "bays": 8,
+  "rows": 8
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Bottom",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hull",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sheer",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hatches",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Guides",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Superstructure",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Funnel",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Band",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "sea",
+  "gravity": 1,
+  "buoyancy": 1,
+  "wind": 0.3
+ },
+ "hitZones": [
+  {
+   "id": "zone-guides",
+   "name": "Guides",
+   "shape": "box",
+   "center": [
+    -11,
+    19.58,
+    0
+   ],
+   "size": [
+    130.571,
+    11.16,
+    23
+   ],
+   "multiplier": 1,
+   "hp": 2000000,
+   "effect": "break",
+   "linkedPart": "Guides"
+  },
+  {
+   "id": "zone-bottom",
+   "name": "Bottom",
+   "shape": "box",
+   "center": [
+    0,
+    4.25,
+    0
+   ],
+   "size": [
+    160,
+    8.5,
+    24
+   ],
+   "multiplier": 1.2,
+   "hp": 1000000,
+   "effect": "break",
+   "linkedPart": "Bottom"
+  },
+  {
+   "id": "zone-hull",
+   "name": "Hull",
+   "shape": "box",
+   "center": [
+    0,
+    12.5,
+    0
+   ],
+   "size": [
+    160,
+    8,
+    24
+   ],
+   "multiplier": 1.2,
+   "hp": 1000000,
+   "effect": "break",
+   "linkedPart": "Hull"
+  },
+  {
+   "id": "zone-superstructure",
+   "name": "Superstructure",
+   "shape": "box",
+   "center": [
+    -65,
+    22.25,
+    0
+   ],
+   "size": [
+    12,
+    16.5,
+    24
+   ],
+   "multiplier": 1.2,
+   "hp": 1000000,
+   "effect": "break",
+   "linkedPart": "Superstructure"
+  },
+  {
+   "id": "zone-hatches",
+   "name": "Hatches",
+   "shape": "box",
+   "center": [
+    -3.04,
+    14.4,
+    0
+   ],
+   "size": [
+    106.52,
+    0.8,
+    22
+   ],
+   "multiplier": 1.2,
+   "hp": 1000000,
+   "effect": "break",
+   "linkedPart": "Hatches"
+  },
+  {
+   "id": "zone-sheer",
+   "name": "Sheer",
+   "shape": "box",
+   "center": [
+    0,
+    13.8,
+    0
+   ],
+   "size": [
+    160,
+    0.4,
+    24
+   ],
+   "multiplier": 1.2,
+   "hp": 1000000,
+   "effect": "break",
+   "linkedPart": "Sheer"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 936,
+    "vertices": 2410,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 260,
+    "vertices": 356,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-bottom",
+   "name": "Bottom",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hull",
+   "name": "Hull",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sheer",
+   "name": "Sheer",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hatches",
+   "name": "Hatches",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-guides",
+   "name": "Guides",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-superstructure",
+   "name": "Superstructure",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    6
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-funnel",
+   "name": "Funnel",
+   "regions": [
+    7
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-band",
+   "name": "Band",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

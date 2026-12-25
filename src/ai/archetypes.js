@@ -23,6 +23,8 @@ export const ARCHETYPES = {
     kit: {},
     outfit: { id: 'soldier', cloth: null },
     skills: ['military', 'cloak', 'swim', 'jump', 'parkour', 'equipment', 'vehicles'],
+    // (the trodden grass, as every soldier read it before the Tracking discipline: ai/skills.js, sim/tracking.js)
+    extra: ['trailTrace'],
     style: { range: 'firearm' },
   },
   knight: {
@@ -66,10 +68,10 @@ export const ARCHETYPES = {
   },
   ninja: {
     label: 'Ninja',
-    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'] } },
+    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'], pipe: true } },
     outfit: { id: 'ninja', cloth: [0.07, 0.07, 0.09], mix: 1, trim: [0.16, 0.14, 0.12] },
     skills: ['ninja', 'cloak', 'parkour', 'jump'],
-    extra: ['knife'],
+    extra: ['knife', 'trailTrace', 'trackTrace', 'brushTrace'],
     style: { range: 'throw' },
   },
   // the historic formations (ai/formations.js, PLAN3 EM): a Roman legionary (scutum, pilum, gladius),
@@ -94,7 +96,8 @@ export const ARCHETYPES = {
     kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'horseArcher', cloth: [0.42, 0.24, 0.12], mix: 1, trim: [0.7, 0.62, 0.4] },
     skills: ['archery', 'kendo', 'jump'],
-    extra: ['horse', 'closeOrder', 'horseArchery', 'knife'],
+    // (a hunter of the steppe: the Tracking discipline high, FEAT-338)
+    extra: ['horse', 'closeOrder', 'horseArchery', 'knife', 'trailTrace', 'trackTrace', 'bloodTrace', 'brushTrace', 'castLost', 'scentTrace'],
     style: { range: 'bow' },
   },
 };

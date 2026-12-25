@@ -5,17 +5,19 @@ import { FLARE } from '../sim/signalFlares.js';
 import { RigPointLight } from './lightRig.js';
 import { particlesFor } from './particles.js';
 import { mat } from './materials.js';
+import LG from '../files/rules/laserGlow.json' with { type: 'json' };
 
 /**
  * The soldiers' kit that shows (drawn only; the logic is theirs):
  *
- *  - A laser designator's beam and dot (ai/laserMark.js: w.lasers: { from, to, until, on }). The
- *    beam is light scattered on its way: nearly nothing in clear daylight, a clear line at night,
- *    in fog or rain, and brightest where it runs through smoke (the air's smoke sampled along it:
- *    the beam lights up the cloud it passes through). A thin hot core with a soft halo round it,
- *    a ribbon turned to the camera. The dot is always there: a small hot point on the target,
- *    kept big enough to see from far off, with a glow round it (and a red light on what it lies
- *    on, at the higher tiers).
+ *  - A laser designator's beam and dot (ai/laserMark.js: w.lasers: { from, to, until, on }). Never a
+ *    hard line, in any weather (FEAT-268 (8)): where the air holds something to scatter it (smoke,
+ *    dust, fog, rain, haze) the beam is a soft glow, bright on its line and fading to nothing at its
+ *    edges, drifting through the light like dust in a sunbeam (patches carried through it: beamMotes),
+ *    its strength by the air's particles (beamScatter); in clear air nothing of it shows. The dot is
+ *    always there: a small hot point on the target, kept big enough to see from far off, with a glow
+ *    round it (and a red light on what it lies on, at the higher tiers). Its numbers:
+ *    src/files/rules/laserGlow.json.
  *  - Signal and illumination flares (sim/signalFlares.js: w.signalFlares): the star (red, green,
  *    white) with its glow, the smoke it trails, sparks falling off it, its small parachute over
  *    it as it comes down, and its light on the scene: a point light that moves with it, coloured
@@ -30,17 +32,41 @@ import { mat } from './materials.js';
  */
 const X = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), C = new THREE.Vector3();
 const MAX_BEAMS = 4, MAX_SEG = 48, MAX_FLARES = 6, MAX_TRAIL = 96, MAX_SPARKS = 240;
+/** The laser's glow's numbers (src/files/rules/laserGlow.json). */
+export const LASER_GLOW = LG;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+/**
+ * How bright a laser's glow shows at a point of it for what is in the air (0: none, only the dot is seen):
+ * fog (0..1: haze from LG.air.hazeFrom on, a thick fog most), smoke there (0..1), rain (the weather's rate), dust (0..1).
+ */
+export function beamScatter(fog = 0, smoke = 0, rain = 0, dust = 0) {
+  const a = LG.air;
+  const haze = clamp01((fog - a.hazeFrom) / (1 - a.hazeFrom));
+  return Math.min(a.most, a.fog * haze + Math.min(a.rainMost, a.rain * Math.max(0, rain)) + a.dust * clamp01(dust) + a.smoke * clamp01(smoke));
+}
+/**
+ * The dust drifting through the light at a point (x, y, z) at time t: between 1 - contrast and 1 (patches of
+ * LG.motes.size carried by its drift; with fine, a smaller grain over them).
+ */
+export function beamMotes(x, y, z, t, fine = false) {
+  const M = LG.motes, f = (Math.PI * 2) / M.size, d = M.drift * f * t;
+  const n = Math.sin(x * f + d) * Math.sin(y * f * 1.31 - d * 0.7) * Math.sin(z * f * 0.87 + d * 1.13);
+  let m = 0.5 + 0.5 * n;
+  if (fine) m = m * (1 - M.fine) + M.fine * (0.5 + 0.5 * Math.sin(x * f * 3.7 - d * 2.1) * Math.sin(z * f * 4.1 + y * f * 2.3 + d * 1.7));
+  return 1 - M.contrast + M.contrast * m;
+}
 
+/** A ribbon three across (its edges dark, its middle lit: soft, no hard line), additive. */
 function ribbon() {
   const g = new THREE.BufferGeometry();
-  const n = MAX_BEAMS * (MAX_SEG + 1) * 2;
+  const n = MAX_BEAMS * (MAX_SEG + 1) * 3;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const idx = [];
   for (let b = 0; b < MAX_BEAMS; b++)
     for (let s = 0; s < MAX_SEG; s++) {
-      const o = (b * (MAX_SEG + 1) + s) * 2;
-      idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+      const o = (b * (MAX_SEG + 1) + s) * 3;
+      for (const e of [0, 1]) idx.push(o + e, o + e + 1, o + e + 3, o + e + 1, o + e + 4, o + e + 3);
     }
   g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
@@ -74,10 +100,9 @@ export class SoldierFx {
     this.world = null;
     this.sim = null;
     this.fx = fxOf(null);
-    // the beams: a core and a halo
-    this.core = ribbon();
-    this.halo = ribbon();
-    this.root.add(this.core, this.halo);
+    // the beams: a soft glow each (no hard core)
+    this.glow = ribbon();
+    this.root.add(this.glow);
     const ball = new THREE.SphereGeometry(1, 12, 8);
     this.dots = Array.from({ length: MAX_BEAMS }, () => {
       const g = new THREE.Group();
@@ -163,16 +188,17 @@ export class SoldierFx {
   beams(w, now, time, cam, env) {
     const fx = this.fx;
     const L = (w.lasers ?? []).filter((q) => now < q.until && q.on !== false).slice(0, MAX_BEAMS);
-    this.core.visible = this.halo.visible = false;
+    this.glow.visible = false;
     for (const d of this.dots) d.g.visible = false;
     if (this.dotLight) this.dotLight.intensity = 0;
     if (!L.length || !cam) return;
     const seg = Math.min(MAX_SEG, fx.beamSeg);
-    // what the air scatters of it everywhere: a little by day, much in the dark, fog and rain
+    const Wd = LG.width, Dt = LG.dot, [cr, cg, cb] = LG.colour;
+    const fog = env.fog ?? 0, rain = env.rain ?? 0, dust = env.dust ?? 0;
+    // (the dot's glow by the dark round it)
     const night = env.dark ? 1 : 1 - Math.min(1, Math.max(0, (env.light ?? 1) * 1.4));
-    const base = 0.03 + 0.42 * night + 0.5 * Math.min(1, env.fog ?? 0) + 0.25 * Math.min(1, env.rain ?? 0);
-    const cp = this.core.geometry.attributes.position.array, cc = this.core.geometry.attributes.color.array;
-    const hp = this.halo.geometry.attributes.position.array, hc = this.halo.geometry.attributes.color.array;
+    let seen = 0;
+    const P = this.glow.geometry.attributes.position.array, Col = this.glow.geometry.attributes.color.array;
     L.forEach((q, b) => {
       A.set(q.from[0], q.from[1], q.from[2]);
       B.set(q.to[0], q.to[1], q.to[2]);
@@ -181,35 +207,35 @@ export class SoldierFx {
       for (let s = 0; s <= seg; s++) {
         const u = s / seg;
         X.copy(A).addScaledVector(D, u);
-        // the ribbon's width across the line of sight, wider with distance so it does not vanish to less than a pixel
+        // the glow's width across the line of sight, wider with distance so it does not vanish to less than a pixel
         C.subVectors(cam.position, X);
         const dist = C.length();
         C.cross(D).normalize();
         const sm = fx.beamSmoke ? this.smokeAt(X) : 0;
-        // (motes drifting through it: a faint shimmer along its length at the higher tiers)
-        const shimmer = fx.beamShimmer ? 0.85 + 0.15 * Math.sin(u * len * 3.1 - time * 2.3 + b) * Math.sin(u * len * 0.7 + time * 1.1) : 1;
-        const k = Math.min(1.6, (base + 1.4 * sm) * shimmer);
-        const wc = Math.max(0.006, dist * 0.0009), wh = Math.max(0.035, dist * 0.004) * (1 + 1.5 * sm);
-        const o = (b * (MAX_SEG + 1) + s) * 6;
-        for (const [P, Col, wd, r, g, bl] of [[cp, cc, wc, 1, 0.42, 0.34], [hp, hc, wh, 0.5, 0.035, 0.02]]) {
-          P[o] = X.x + C.x * wd; P[o + 1] = X.y + C.y * wd; P[o + 2] = X.z + C.z * wd;
-          P[o + 3] = X.x - C.x * wd; P[o + 4] = X.y - C.y * wd; P[o + 5] = X.z - C.z * wd;
-          Col[o] = Col[o + 3] = r * k; Col[o + 1] = Col[o + 4] = g * k; Col[o + 2] = Col[o + 5] = bl * k;
-        }
+        // (the dust drifting through the light: patches carried along and across it)
+        const k = beamScatter(fog, sm, rain, dust) * beamMotes(X.x, X.y, X.z, time, !!fx.beamShimmer);
+        seen = Math.max(seen, k);
+        const wd = Math.max(Wd.near, dist * Wd.perM) * (1 + Wd.smokeGrow * sm);
+        const o = (b * (MAX_SEG + 1) + s) * 9;
+        P[o] = X.x + C.x * wd; P[o + 1] = X.y + C.y * wd; P[o + 2] = X.z + C.z * wd;
+        P[o + 3] = X.x; P[o + 4] = X.y; P[o + 5] = X.z;
+        P[o + 6] = X.x - C.x * wd; P[o + 7] = X.y - C.y * wd; P[o + 8] = X.z - C.z * wd;
+        Col[o] = Col[o + 1] = Col[o + 2] = Col[o + 6] = Col[o + 7] = Col[o + 8] = 0;
+        Col[o + 3] = cr * k; Col[o + 4] = cg * k; Col[o + 5] = cb * k;
       }
-      // (segments past the tier's count: folded onto the end)
+      // (sections past the tier's count: folded onto the end)
       for (let s = seg + 1; s <= MAX_SEG; s++) {
-        const o = (b * (MAX_SEG + 1) + s) * 6, e = (b * (MAX_SEG + 1) + seg) * 6;
-        for (let i = 0; i < 6; i++) (cp[o + i] = cp[e + i]), (hp[o + i] = hp[e + i]), (cc[o + i] = hc[o + i] = 0);
+        const o = (b * (MAX_SEG + 1) + s) * 9, e = (b * (MAX_SEG + 1) + seg) * 9;
+        for (let i = 0; i < 9; i++) (P[o + i] = P[e + i]), (Col[o + i] = 0);
       }
       // the dot
       const dot = this.dots[b];
       const dc = cam.position.distanceTo(B);
-      const r = Math.max(0.018, dc * 0.0022) * (0.9 + 0.1 * Math.sin(time * 37 + b));
+      const r = Math.max(Dt.min, dc * Dt.perM) * (0.9 + 0.1 * Math.sin(time * 37 + b));
       dot.g.position.copy(B);
       dot.hot.scale.setScalar(r);
-      dot.halo.scale.setScalar(r * (fx.beamHalo ? 4.5 : 3));
-      dot.halo.material.opacity = 0.35 + 0.3 * night;
+      dot.halo.scale.setScalar(r * (fx.beamHalo ? Dt.halo : Dt.haloLow));
+      dot.halo.material.opacity = Dt.haloDay + (Dt.haloNight - Dt.haloDay) * night;
       dot.g.visible = true;
       if (b === 0 && fx.dotLight) {
         if (!this.dotLight) {
@@ -218,22 +244,18 @@ export class SoldierFx {
         }
         // (a little towards the marker: on the face the dot lies on, not inside it)
         this.dotLight.position.copy(B).addScaledVector(D, -0.12 / len);
-        this.dotLight.intensity = 0.6 + 1.2 * night;
+        this.dotLight.intensity = Dt.lightDay + (Dt.lightNight - Dt.lightDay) * night;
       }
     });
     for (let b = L.length; b < MAX_BEAMS; b++) {
-      const o0 = b * (MAX_SEG + 1) * 6;
-      cc.fill(0, o0, o0 + (MAX_SEG + 1) * 6);
-      hc.fill(0, o0, o0 + (MAX_SEG + 1) * 6);
+      const o0 = b * (MAX_SEG + 1) * 9;
+      Col.fill(0, o0, o0 + (MAX_SEG + 1) * 9);
     }
-    for (const m of [this.core, this.halo]) {
-      m.geometry.attributes.position.needsUpdate = true;
-      m.geometry.attributes.color.needsUpdate = true;
-    }
-    this.core.geometry.setDrawRange(0, L.length * MAX_SEG * 6);
-    this.halo.geometry.setDrawRange(0, L.length * MAX_SEG * 6);
-    this.core.visible = true;
-    this.halo.visible = !!fx.beamHalo;
+    this.glow.geometry.attributes.position.needsUpdate = true;
+    this.glow.geometry.attributes.color.needsUpdate = true;
+    this.glow.geometry.setDrawRange(0, L.length * MAX_SEG * 12);
+    // (clear air: the dot alone)
+    this.glow.visible = seen > LG.air.seen;
   }
 
   stars(w, now, time, dt, cam, env) {

@@ -1,0 +1,26 @@
+{
+  "format": "fireSim.handReach",
+  "version": 1,
+  "note": "Hands that reach what they touch (AAA-23 stage 2, WP-ANIM2; docs/engine/editor/animation-editor.md#hands-on-what-they-touch): an action sets a contact on the one doing it (e.handTouch { L, R }: a world point, the surface's normal, its kind, until when; sim/handContacts.js), his figure puts that hand's palm on it (operator/handReach.js: two-bone IK from the clip's arm, the elbow within the rig's ragdoll hinge, the wrist within joint.wristSwing and joint.wristTwist; the chest turned a little towards it), eased on over the kind's `in` s and off over its `out`. palm: the palm's middle from the wrist (along the fingers) and off the hand's bone (half the hand's thickness), m at size 1. Each kind: w (how far onto the point), fingers (where the fingers point, in his frame: +x his left, +y up, +z ahead; the right hand's mirrored), hand (the fingers' pose: null his own, grip:<r> closed round a rail of that radius). bar, door, rail: where the actions put the contact (the counter's near edge ahead of him; the door's face at the handle; a rail's top). Lengths in m, times in s.",
+  "enabled": true,
+  "tiers": { "ultra": true, "high": true, "medium": true, "low": false, "lowest": false },
+  "skipClips": ["die", "proneAim", "proneShoot", "crawl", "swim", "climb", "fastRope", "rappel", "rappelQuick", "rappelHold", "rappelStart", "rappelEnd", "throwGrenade", "throwFlash", "throwShuriken"],
+  "palm": { "along": 0.075, "off": 0.022 },
+  "follow": 0.06,
+  "passes": 3,
+  "reachFrac": 0.94,
+  "shoulderShare": 0.3,
+  "shoulderMax": 0.14,
+  "elbowBias": { "back": 0.5, "down": 0.4, "out": 0.5 },
+  "kinds": {
+    "bar": { "w": 1, "in": 0.35, "out": 0.3, "fingers": [-0.4, 0, 1], "hand": null },
+    "table": { "w": 1, "in": 0.35, "out": 0.3, "fingers": [-0.4, 0, 1], "hand": null },
+    "rail": { "w": 1, "in": 0.3, "out": 0.3, "fingers": [0, 0, 1], "hand": "grip:0.025" },
+    "door": { "w": 1, "in": 0.12, "out": 0.25, "fingers": [0.7, 0.7, 0], "hand": null },
+    "wall": { "w": 1, "in": 0.15, "out": 0.35, "fingers": [0, 1, 0], "hand": null },
+    "rung": { "w": 1, "in": 0.2, "out": 0.2, "fingers": [0, 1, 0], "hand": "grip:0.02" }
+  },
+  "bar": { "side": 0.16, "aheadFrom": 0.2, "aheadTo": 0.85, "step": 0.05, "inset": 0.1, "ahead": 0.42, "heightMin": 0.75, "heightMax": 1.3, "hold": 0.25 },
+  "door": { "handleY": 1.05, "handleOut": 0.32, "faceOff": 0.03, "hold": 0.6 },
+  "rail": { "hold": 0.25 }
+}

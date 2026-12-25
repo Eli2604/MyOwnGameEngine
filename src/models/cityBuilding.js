@@ -53,6 +53,13 @@ export function floorBand(p, F) {
   return [lo, hi];
 }
 
+/**
+ * The file, seed and band of floors a building's stored `furniture` is of (models/citySaved.js writes it as the editor
+ * saves the scene, FEAT-220): furniture of others (its seed or floors changed since) is not read. Furniture without one
+ * is read (tools/authoring/makeCity.mjs).
+ */
+export const furnitureOf = (p, file, [lo, hi]) => `${file}:${p.seed ?? 1}:${lo}-${hi}`;
+
 /** Does a file's set (its generator's params) make the fabric of these parameters? */
 const madeOf = (E, p) => {
   const g = E?.generator?.params;
@@ -223,7 +230,7 @@ const MODEL = {
     const furniture = [];
     let ignite = null;
     const band = P.levels.filter((L) => L.floor >= lo && L.floor < hi);
-    const data = p.furniture && typeof p.furniture === 'object' && p.furniture.rooms ? p.furniture : null;
+    const data = p.furniture && typeof p.furniture === 'object' && p.furniture.rooms && (!p.furniture.of || p.furniture.of === furnitureOf(p, fileId, [lo, hi])) ? p.furniture : null;
     for (const L of band) {
       const f = (L.floor - lo) * H;
       // the furniture, room by room: where its scene's file put it (`furniture`: tools/authoring/makeCity.mjs), else furnished
@@ -271,4 +278,4 @@ function coreMap(core) {
 const FLIGHT = (CORE_W - 0.2) / 2; // a flight's width
 
 /** Its parameters' defaults (a scene's object may leave some out). */
-const MODEL_DEFAULTS = () => Object.fromEntries(Object.entries(MODEL.params).map(([k, v]) => [k, v.value]));
+export const MODEL_DEFAULTS = () => Object.fromEntries(Object.entries(MODEL.params).map(([k, v]) => [k, v.value]));

@@ -1,6 +1,6 @@
 /**
- * A flag painted from its rules (FEAT-206: the nations' flags are data, public/examples/rigs/frigate.rig.json, rig
- * frigate's tuning 'nation.<id>', 'flag.colours', 'flag.patterns'; src/ai/nations.js reads them).
+ * A flag painted from its rules (FEAT-206: the nations' flags are data, src/files/rules/factions.json since FEAT-243:
+ * its factions' ensign and pennant, its colours and patterns; src/ai/nations.js reads them).
  *
  *   flagColour(rules, u, v, colours, patterns) → [r, g, b]: the first rule whose conditions all hold ([0, 0, 0] when none)
  *     u along the flag from the hoist to the fly, v down it from the top (0..1)

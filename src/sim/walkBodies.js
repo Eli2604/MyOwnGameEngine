@@ -17,6 +17,9 @@
  *   bodySolidAt(w, x, y, z)        is (x, y, z) inside any body's box
  *   bodyFloorAt(w, x, z, from)     the highest top of a box under (x, z) at or below `from`, or −Infinity
  *   bodyAt(w, x, y, z)             the body whose floor is under (x, y, z) (standing in a car), or null
+ *   groundBodyTop(w, x, z)         the highest top under (x, z) of a body marked `ground` (its boxes stand on the
+ *                                  floor: a mat, a pavement thinner than a voxel), or null: the ragdolls' heightfield
+ *                                  (physics/voxelCollider.js fromWorld { floors: true }; FEAT-267)
  *
  * The walk-through (player/walk.js) takes the voxels' floor or a body's, whichever is higher, and is
  * stopped by either.
@@ -124,4 +127,18 @@ export function bodyAt(w, x, y, z) {
     if (f > y - 0.3) return b;
   }
   return null;
+}
+
+/** The highest top under (x, z) of the boxes of the bodies marked `ground` (standing on the floor), or null. */
+export function groundBodyTop(w, x, z) {
+  let best = null;
+  for (const b of w?.walkBodies ?? []) {
+    if (!b.ground || !near(b, x, z)) continue;
+    const [lx, , lz] = toBody(b, x, 0, z);
+    for (const q of b.boxes) {
+      const top = b.origin[1] + q.max[1];
+      if (lx >= q.min[0] && lx <= q.max[0] && lz >= q.min[2] && lz <= q.max[2] && (best == null || top > best)) best = top;
+    }
+  }
+  return best;
 }

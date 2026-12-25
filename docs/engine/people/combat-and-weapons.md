@@ -27,19 +27,36 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **Take** (`bowTake`): the left hand goes over his shoulder, closes on the bow and brings it round
   low in front of him. Only when the bow is not in his hand already: it stays there
   `draw.stowAfter` s after a shot, then goes back on his back.
+- **Stow** (`bowStow`, [WP-ARMS2](../../plans/PLAN.md#feat-216)): the take played backwards: the bow
+  lifted from low in front of him over his left shoulder and let go onto his back (`carry.back`,
+  `carry.backUp`: `operator/rig.js` `bowBack()`). `operator/bowRig.js` `bowStep` plays it when the
+  hold time runs out, he is standing (not moving) and in no other one-off clip; on the move the bow
+  still glides onto his back.
 - **The shot** (`bowDraw`): **nock** (the right hand to the quiver at his hip, the arrow onto the
   string; he turns side-on, his left shoulder to the target, his head turned back along the aim,
   the bow set upright before his chest), **draw** (the string hand back to the anchor under the
-  right of his jaw while the bow arm pushes the bow out on the aim), **hold**, **loose** (the arrow
+  right of his jaw while the bow arm pushes the bow out on the aim; his hips turned `draw.turnHips`
+  (−1.1 rad), chest `turnChest`, neck `turnNeck` and head `turnHead` back so his face looks along the
+  aim, `nod` down onto the string), **hold**, **loose** (the arrow
   away, the string snapping back and quivering out, the hand following through past the jaw),
   **recover** (the bow lowered, the hand down).
-- **The hands** are IK targets in the clip (figure space; `ai/archery.js` `ANCHOR` and `bowGrip`),
-  not keyed bones. The bow is held at the left fist's grip through the take and the shot, on the
-  aim while it is raised.
+- **The hands** are IK targets in the clip (figure space; `ai/archery.js` `anchor()` (`draw.anchor`) and
+  `bowGrip`), not keyed bones; the wrists turned `draw.wristL`, `draw.wristR`. At full draw the string
+  hand is under his jaw (`draw.jaw`: a point in his head's frame, under the jaw line; test/arms2.test.js:
+  within 2 cm, 0.5 cm as tuned) and his face looks along the aim. The bow is held at the left fist's
+  grip through the take and the shot: on the aim the **hand** is turned so the bow stands upright, its
+  back to the target (the wrist kept within its limits, `clampWrist`), the handle in the fist (< 1 mm)
+  along the fist's axis; the fingers close round it (the bow's grip, 0.017 m: the left hand
+  `grip:0.017`, below).
+- **The quiver** (`kit/tools/quiver`, a library object made by `scripts/bakeWornGear.mjs quiver`: a
+  leather tube, a brass rim, a belt loop, six arrows' shafts and fletching) hangs at his right hip
+  (`carry.quiver`, `carry.quiverUp`), worn whenever a bow is his weapon (`bowRig.js` `wearQuiver`).
+  The nock's fetch reaches into it (`carry.quiverHand`).
 - **The string** follows the draw hand: its nock is the right hand's grip point (where the fingers
   hook it) from the arrow on the string to the loose, to the millimetre. **The limbs** are one
   bent tube whose curve deepens with how far the string is drawn past the brace (`draw.bend` at the
-  full `draw.length`), the string running tip to tip through the nock. **The arrow** comes from the
+  full `draw.length`), the string running tip to tip through the nock (a cord in the library's rope,
+  `operator/drawnString.js`, the crossbow's string the same). **The arrow** comes from the
   quiver in the string hand, lies on the string from the nock to the grip, and is gone at the loose.
 - **The arrow in flight** leaves from the nock at full draw (`ai/archery.js` `nockWorld`: under his
   jaw), along the aim, at the arrow's speed off the string (its munition, `v0`) (`sim/acts.js`
@@ -47,37 +64,98 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **Parameters, in the bow's rig file** (`public/examples/rigs/bows.rig.json`, the bow's
   `draw.*` tuning; live, the Rig's edit plays): `length` (draw length, m), `brace` (brace height),
   `bend` (each tip's travel at full draw), the times `take`, `nock`, `draw`, `hold`, `loose`,
-  `recover`, `stowAfter`, and the arrow's `arrow` length. The clips' lengths are read when they are
-  baked; the act reads them at each shot.
+  `recover`, `stowAfter`, and the arrow's `arrow` length; the pose: `anchor`, `jaw`, `turnHips`,
+  `turnChest`, `turnNeck`, `turnHead`, `nod`, `wristL`, `wristR`; the carry (`carry.*`): `back`,
+  `backUp`, `backHand`, `lowHand`, `quiverHand`, `set`, `quiver`, `quiverUp`. The clips' lengths are
+  read when they are baked; the act reads them at each shot.
 
 **Use:** the pet yard's archer (an *Actor* with *Act* bow and *In his hands* bow): he takes the bow
 off his back, nocks, draws and looses at the range target every 7 s. The formations' volley line
 draws with the same `bowDraw` clip.
-**Limits:** the bow goes back on his back without a clip (it glides there over a quarter second);
-no quiver is drawn; the left fist does not close round the grip by its fingers (the hand's grip,
-[FEAT-202](../../plans/PLAN.md#feat-202)); the aim is level (the arrow's arc is the act's).
-**Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/rig.js` (`bowTakePose`,
+**Limits:** on the move the bow goes onto his back without a clip (it glides there); the string hand
+is a fist, not two fingers hooked on the string; the quiver has no picture in the library yet
+(`node scripts/objectThumbs.mjs --only kit/tools/quiver`); the aim is level (the arrow's arc is the act's).
+**Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/drawnString.js`, `src/operator/rig.js` (`bowTakePose`,
 `bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
+
+### The crossbow's string
+
+A crossbow (its 📦 file, `kit/weapons/crossbow`: Stock, Prod, Trigger, String, Bolt, Bolt head) has its string drawn as the
+bow's is ([FEAT-198](../../plans/history/done-items.md#feat-198), WP-XBOW; `operator/crossbowRig.js`, the cord of
+`operator/drawnString.js` in the String piece's own rope material):
+- **Cocked** (as it is carried, and once spanned and loaded): the string from the prod's tips back to the latch
+  (`draw.latch` up the stock from the grip), the steel prod's tips bent back `draw.bend`, the bolt laid in the groove
+  with its nock against the string.
+- **The shot**: the sim's crossbowman (`ai/soldier.js`) looses at most every `draw.every` s (and never sooner than the
+  cycle below); `render/enemies.js` tells his figure (`OperatorFigure.loose()`, from `m.loosedAt`). The string snaps
+  off the latch to the tips' line in `draw.loose` s, the bolt gone, and quivers out (`draw.quiver` m).
+- **Spanned by hand** ([FEAT-249](../../plans/PLAN.md#feat-249), WP-SPAN): braced and empty for `draw.spanAfter` s,
+  then he plays the spanning clip (`operator/rig.js` `xbowSpanPose`: `xbowSpanStirrup` or `xbowSpanLever`, by the
+  crossbow's `span.by`), held by `operator/crossbowRig.js` at the time since his shot, his feet planted where he
+  stood with it (the guard he holds it in):
+  1. **brace** (`span.brace` s): set down from his hand nose first, the stirrup (`span.stirrup`, on the crossbow) over
+     the toes of his front foot (`span.toe` from that ankle), the stock leant `span.lean`, the deck towards him; or,
+     spanned with a goat's foot, braced before his right hip (`span.hip`, nose down `span.pitch`, the deck up);
+  2. **hook** (`span.hook` s): bent over it (the hips down and back, the back stooped, the knees out), each hand on the
+     string beside the stock (`span.hook0`); or his left hand under the fore-end (`span.hold`) and the lever set on its
+     pegs, its claws on the string, its handle in his right hand;
+  3. **draw** (`span.draw` s): the hands up to beside the latch (`span.hook1`), or the handle swung back over the
+     stock (`span.swing`); **the string follows them**: the nock where the string through each hand's grip meets the
+     stock (`operator/crossbowSpan.js` `nockFromHand`), or where the lever's claws are for its handle's angle (a
+     crank and a slider: `span.pegs`, `span.crank`, `span.link`, `span.handle`; `leverAt`); the prod bends with
+     it; caught on the latch;
+  4. **fetch** (`span.fetch` s): his right hand to the quiver at his right hip (`span.quiver`), closing on a bolt at
+     `span.grab` of it, the left hand steadying the crossbow by its butt (`span.steady`);
+  5. **lay** (`span.lay` s): the bolt in his hand over the groove (`span.groove`) and down onto it, its nock against
+     the string;
+  6. **lift** (`span.lift` s): his hand back on the grip, the crossbow lifted into it, cocked; he goes on with what
+     the sim asked of him meanwhile (`OperatorFigure.play` holds the clip through it).
+  The sim's cycle (`ai/crossbow.js` `xbowPhase`, `xbowCycle`, `spanTimes`) only says which step the clip is in. A
+  figure far off (no detail) shows the string by the times alone, the crossbow in his hand.
+- **Parameters**: the crossbow's `draw.*` and `span.*` in `public/examples/rigs/bows.rig.json` (live, the Rig's
+  edit plays; the clips' lengths are read when they are built). The prod lies across the stock's front on its deck (the
+  old code's stood up over the stock: laid flat by `node scripts/bakeWornGear.mjs crossbow-prod`).
+
+**Limits:** the goat's foot is drawn as three bars in the crossbow's steel (no 📦 file of its own) and is not carried
+when not in use; the crossbow file has no stirrup piece (its nose is the stirrup); the quiver is a point at his hip
+(none drawn); a crossbowman who walks off while spanning finishes the clip first; the formations' volleys (no figure
+clip) do not tell the figure of their shots. **Files:** `src/ai/crossbow.js`, `src/operator/crossbowRig.js`,
+`src/operator/crossbowSpan.js`, `src/operator/rig.js` (`xbowSpanPose`), `src/operator/kitGear.js` (`weaponOf`:
+the moving pieces kept their own meshes), `test/crossbowString.test.js`, `test/crossbowSpan.test.js`.
 
 ## Blowpipe
 
 A ninja's blowpipe (FEAT-239) is a silent ranged weapon: a bamboo tube 1.35 m long
 (`kit/weapons/blowpipe`) that blows a needle dart with a fluff tail (`kit/weapons/blowdart`). It
-is carried on his back, the muzzle over his right shoulder, and taken into both hands for a shot:
+is carried on his back from the start (his kit's `gear.pipe`: the ninja's kit preset in
+`ai/archetypes.js` and `ninja.agent.json`), the muzzle over his right shoulder, drawn from its
+library file (`operator/blowpipeRig.js`: no mesh built in code), and taken into both hands for a
+shot (FEAT-240 finished it):
 - **Take** (`blowTake`): the right hand goes over his right shoulder, closes on the pipe and
   brings it round low before him, the left hand meeting it. Only when it is not in his hands
-  already: it stays there `blow.stowAfter` s after a shot, then goes back on his back.
+  already: it stays there `blow.stowAfter` s after a shot (or a take), held low with both hands
+  on it, then goes back on his back.
 - **The shot** (`blowShot`): **raise** (the mouthpiece to his lips, the tube level along the aim,
   the head along it), **aim**, **breath** (in through the nose, the chest filling), **blow** (the
   puff: the dart leaves the muzzle halfway through), **recover** (the pipe lowered).
 - **The hands** are IK targets in the clip (figure space; `ai/blowpipe.js` `mouthPoint` and
   `pipeGrips`: the right hand `blow.gripR` and the left `blow.gripL` along the tube from the
-  mouthpiece), not keyed bones.
+  mouthpiece), not keyed bones. Held low and on his back, their targets are the rig file's
+  `hold.*`: the pipe held low (`hold.lowAt`, `hold.lowDir`; the hands on the same grips along
+  it), on his back (`hold.backAt`, `hold.backDir`), the right hand taking it there
+  (`hold.backGrip` along the tube, `hold.backReach` from it), the wrists from their grip
+  points (`hold.wristR`, `hold.wristL`). Between his clips his hands are kept on the pipe
+  held low (`operator/kitGear.js` `reachTo`).
+- **The cheeks** puff out with the shot (`pipePhase` `puff` → the face's `puff`,
+  `operator/faceAnim.js`): the ICT head's `cheekPuff` shapes, and on both heads the jaw shut
+  and the lips pursed and pressed on the mouthpiece (`src/files/rules/faceLife.json` `puff`).
 - **The dart in flight** leaves from the muzzle (his lips and the tube's length along the aim) at
   the dart's `v0`, on the arc that reaches the target (`sim/acts.js` `blowpipeShot` and
   `puffDart`), and flies with gravity and its tail's drag (`sim/darts.js`, on
   `sim/projectiles.js` `stepProjectile`): about half its speed is gone by 20 m. A man whose body
-  its path crosses is pricked.
+  its path crosses is pricked. **Drawn** (`render/darts.js`, kept by `render/markers.js`): the
+  library's dart, its tip along its flight; stuck where it hit (the ground, a wall, or a man:
+  it goes with him).
 - **Silent:** the puff is `blow.puffDb` (32 dB at 1 m) and the prick 25 dB: heard a few metres
   off, not by a guard 15 m away (a gunshot is). No alarm.
 - **The tip** (the munition's `tip`: `effect`, `dose`, `onset` s, `duration` s; `sim/darts.js`
@@ -86,12 +164,23 @@ is carried on his back, the muzzle over his right shoulder, and taken into both 
     asleep (`asleep`; held where he is by `stunnedUntil`, so the guards' and squads' AI leaves
     him be; drawn lying) for the duration, then it wears off over a fifth of it and he wakes.
     Under 1 it only slows him (`tipSlow`).
+  - **Slowed:** his walk and run are × `tipSlow` (`ai/enemies.js`, `ai/squad.js`,
+    `player/walk.js`: `sim/darts.js` `tipPace`), and he stumbles now and then
+    (`tip.stumbleRate` × the share it takes off a second; his step × `tip.stumblePace` for
+    `tip.stumbleFor` s; an event `stumble`).
   - `poison`: dose × 100 health over the duration after the onset (in 5-point bites).
   - `paralytic`: slowed to 1 − 0.8 × dose for the duration.
   - `none`: a prick.
+- **The player darted** (`player/darted.js`; his tips kept on the world's `w.playerDart`, as
+  his own object is made again each frame): slowed and stumbling as a sedative takes, the
+  screen fading to black from `tip.fadeFrom` of the dose, asleep (no step) for its duration,
+  then the black fades as it wears off and he wakes ("You wake"); a poison's bites come off his
+  health. The HUD's warning line says it: `DARTED – DROWSY n %`, `ASLEEP`, `POISONED`,
+  `SLOWED`.
 - **Parameters, in the blowpipe's rig file** (`public/examples/rigs/blowpipe.rig.json`, its
   `blow.*` tuning; live): `take`, `raise`, `aim`, `breath`, `blow`, `recover`, `stowAfter`,
-  `length`, `mouth`, `gripR`, `gripL`, `range` (the AI's), `puffDb`. The dart in its
+  `length`, `mouth`, `gripR`, `gripL`, `range` (the AI's), `puffDb`; `hold.*` (above);
+  `tip.stumbleRate`, `tip.stumbleFor`, `tip.stumblePace`, `tip.fadeFrom`. The dart in its
   `munitions`: 1.5 g, 50 m/s, drag `cd` 0.9 on its tail's area, range 18 m, its tip a
   sedative (dose 1, onset 4 s, duration 60 s).
 
@@ -99,18 +188,22 @@ is carried on his back, the muzzle over his right shoulder, and taken into both 
 *Actor* with *Act* blowpipe blows a dart at its target again and again. The ninja AI
 (`ai/soldier.js` `blowpipeTurn`) uses it before the shuriken against a man who does not know he
 is there, from 6 m to `blow.range` (`ai/blowpipe.js` `prefersBlowpipe`), six darts.
-**Limits:** the pipe on the figure is drawn by code at the object's size, in the bow's wood
-colour (not yet loaded from its library file); no cheek puff on the face; `tipSlow` is set but
-the walking code does not read it yet; the player cannot be put to sleep (only the guards' and
-the AI's men are stepped).
+**A patrol put to sleep** (`test/blowpipeFinish.test.js`): a ninja darts two guards of three
+(12 m and 11.7 m off); both sleep after the onset; the third, 15 m from him and 7.8 m from the
+nearer sleeper, hears neither the puffs nor the pricks and stays on his patrol.
+**Limits:** the sculpted head's cheeks do not bulge (its lips press and purse; the bulge is the
+ICT head's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
+where it went in as he stood; the guards do not yet find a sleeping comrade or a dart in him;
+the AI does not blow darts at the player (a dart that reaches him does its work).
 **Files:** `src/ai/blowpipe.js`, `src/sim/darts.js`, `src/operator/blowpipeRig.js`,
+`src/render/darts.js`, `src/player/darted.js`,
 `src/operator/rig.js` (`blowTakePose`, `blowShotPose`), `src/sim/acts.js` (`blowpipeShot`,
 `puffDart`), `public/examples/rigs/blowpipe.rig.json`.
 
 ## How each weapon is held
 
 The weapon in a man's hands changes his animations and his moves (`ai/weapons.js` `HANDLING`, one
-profile per weapon; `operator/rig.js` `WEAPON_STYLE` holds them on the figure). Primaries: the
+profile per weapon; the grips, carry and aim in the firearms' rig file, below). Primaries: the
 **rifle**, a **pump shotgun** (12 gauge, 7 shells), a **pistol** (9 mm), the gunner's **machine
 gun** and the **flame gun** (its tanks on his back); the carbine is everyone's secondary.
 
@@ -123,11 +216,26 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
 | Flame gun | trigger grip and the wand's grip | hip carry / from the hip, the nozzle raised | no roll or dive (a crouched side step), no crawling or going prone, no climbing or mantling, side or step-over vaults ×1.4 only, drops up to 1.6 m, no slide; sprint ×0.72 |
 | Unarmed | fists (boxing guard) | — | everything allowed, a little quicker (the most agile profile) |
 
+- **The holds in the rig file** ([WP-ARMS2](../../plans/PLAN.md#feat-271)): each firearm's `hold.*` tuning in
+  `public/examples/rigs/firearms.rig.json` (the flame gun's in its rig `flameGun`): `grip` and `fore` (the
+  hands' points on the gun), `muzzle` (and the carbine's `flash`, `lamp` along it), `carryOff`, `carryRot`,
+  `aOff`, `aPitch`, `square`, `lean`, `wide`, `oneHand`, `oneHandAim`. `operator/rig.js` reads them
+  (`GUN_HOLD`, `holdStyle`, `WEAPON_STYLE`, `gunPoints`, `gunAlong`): nothing hard-coded; a retune plays.
+- **Fingers wrapped to each grip**: every held thing's rig has a top-level `grip: { radius, fore? }` (the
+  firearms, blades, axes, polearms, maces, shields, the bow and crossbow, the pickaxe, torch and the crutch).
+  `operator/figureDetail.js` `handPoseOf` gives the hand `grip:<radius>` (`heldItems.js` `heldGripRadius`,
+  `gunGrip`: the left hand on a gun the `fore`), and `rig/rigDetail.js` curls each finger to that
+  radius within its joint's limits (a dagger's 12 mm closes further than a goedendag's 20 mm). The rifle and
+  carbine keep their sculpted grip (`grip:bind`).
 - **Clips per weapon**, baked once each and shared: every armed clip held that weapon's way (grip
   offsets along the weapon, carry, aim, stance), its own reload (the shotgun's shells one at a time
   from the belt, the pistol's magazine), and the firing clips from its recoil (`ai/recoil.js`: the
   shotgun's heavy single kick, then the pump stroke; the pistol's muzzle rise). The figure swaps
   them as the weapon in his hands changes; the shotgun's pump slides with the hand.
+- **The wrists within a man's limits**: a clip that bends a hand past the human rig file's wrist limits (the
+  left hand under the fore-end aiming, bent 1.4–2.0 rad) is eased each frame near the camera by moving the elbow round
+  (the hands stay on their grips; operator/heldItems.js `easeWrists`). The long shafts (spear, pike, halberd, the
+  staff) and shields: [Clothes and kit › weapons held](clothes-and-kit.md#weapons-held-clear-and-by-their-grips).
 - **The AI respects them**: `ai/evade.js` picks a crouched **side step** (`sidestepLeft` /
   `sidestepRight`) or a **dive into cover** where the weapon rules a roll out; `ai/parkour.js`
   `ability()` leaves out the moves it rules out (the route planner goes round) and slows the rest;
@@ -138,7 +246,8 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
 **Use:** models: the squad's *Riflemen carry* and the guards' *Weapon* (rifle, shotgun, pistol,
 mixed, unarmed). Rig: the Gear tab's *Primary* select shows each weapon's poses (Animate tab), lists
 its grip, carry, aim and what it rules out, and greys out the acts it does not allow.
-**Files:** `src/ai/weapons.js` (HANDLING), `src/operator/rig.js` (WEAPON_STYLE, clips),
+**Files:** `src/ai/weapons.js` (HANDLING), `src/operator/rig.js` (GUN_HOLD, holdStyle, WEAPON_STYLE, clips),
+`public/examples/rigs/firearms.rig.json` (`hold.*`, `grip`), `src/operator/heldItems.js` (gripOf, heldGripRadius),
 `src/ai/recoil.js`, `src/ai/evade.js`, `src/ai/parkour.js` (ability).
 
 ## Weapons as things: magazines, cases, reloads, attachments
@@ -325,7 +434,9 @@ frame on the sim's body: render/enemies.js):
 - **Held**: his clip (`<throw>_d`) until he leaves the thrower (`THROW_FLIGHT.release`).
 - **In the air**: let go from the release point (over the thrower's hip or shoulder; off his swept
   foot) with the throw's momentum (a hip throw ~3.2 m/s along, a shoulder throw ~3.6, a sweep 2
-  back), under gravity, his body a ball round his hips.
+  back), under gravity, his body a ball round his hips. He turns over at the throw's `spin` (× the
+  thrower's power) as far as flat (`flatAfter`: on his back after a hip or shoulder throw) and no
+  further, so a hard throw does not send him head over heels through the air.
 - **A wall** in the way: he hits it at the speed into it (an impact, `sim/impact.js`: flesh on
   brick or concrete; it hurts) and comes back off it (a third of that speed), sliding down it.
 - **Landing**: on his back, rolled onto. The throw's own landing is in its damage already; only

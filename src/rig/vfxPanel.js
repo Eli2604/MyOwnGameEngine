@@ -3,6 +3,11 @@
  * canvas, with their property settings and an animation pane (keys of their values over time).
  * Effects are kept in the browser (loadVfxLibrary / saveVfxLibrary); the assistant tools
  * listVfx / setVfx / keyVfx edit the same library.
+ *
+ * On the stage (FEAT-365, light painting): an effect fixed to a bone of the figure or a held prop's tip
+ * follows his animation on the Rig's stage (rig/vfxStage.js), with its light trail (rig/vfxTrail.js):
+ * its lifetime (or until cleared), width, colours, glow, fade, the stage dark; 🖌 Light painting sets
+ * it all at once; 🧹 Clears the trails.
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
@@ -13,6 +18,8 @@ import {
   normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader, vfxId,
   loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary,
 } from './vfx.js';
+import { VFX_ATTACH_BONES, VFX_PROPS, LIGHT_PAINT, TRAIL_SPEC, TRAIL_NUMERIC, TRAIL_FADES, normalizeAttach, normalizeTrail, defaultTrail, lightPaintPreset } from './vfxTrail.js';
+import { rigVfxLayer } from './vfxStage.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const MAX_POINTS = 600;
@@ -110,7 +117,8 @@ export class VfxPanel {
     P.append(el('div', { class: 'row' }, el('strong', {}, 'Animation pane '), el('span', { class: 'muted small' }, `${D.keys.length} key${D.keys.length === 1 ? '' : 's'} · values blend between keys`)));
     P.append(krow);
     for (const k of D.keys) {
-      const vals = VFX_PARAM_KEYS.filter((f) => k[f] !== undefined).map((f) => `${f} ${typeof k[f] === 'number' ? r2(k[f]) : k[f]}`).join(', ');
+      const tr = k.trail ? ` · trail ${Object.entries(k.trail).map(([f, v]) => `${f} ${typeof v === 'number' ? r2(v) : v}`).join(', ')}` : '';
+      const vals = VFX_PARAM_KEYS.filter((f) => k[f] !== undefined).map((f) => `${f} ${typeof k[f] === 'number' ? r2(k[f]) : k[f]}`).join(', ') + tr;
       P.append(el('div', { class: 'row vfxKey' }, el('span', { class: 'small' }, `${r2(k.t)} s: ${vals}`), el('button', { title: 'Remove this key', onclick: () => this.removeKey(k.t) }, '✕')));
     }
     // settings (the sampled values at the preview time, stored as the effect's values)
@@ -128,10 +136,111 @@ export class VfxPanel {
       grid.append(wrap);
     }
     P.append(grid);
+    this.renderStage(P, D);
     P.append(el('p', { class: 'muted small' }, 'Changes are saved in this browser. The assistant can read the list (listVfx), change effects (setVfx) and add keys (keyVfx).'));
     this.buildPreview();
     this.updateShader();
     this.tLabel.textContent = `${r2(this.t)} s`;
+  }
+
+  /** FEAT-365: on the stage (fixed to a bone or a held prop's tip) and its light trail. */
+  renderStage(P, D) {
+    P.append(el('h4', {}, 'On the stage · light painting'));
+    const A = D.attach ?? null;
+    const cur = A ? (A.prop ? `prop:${A.prop}` : `bone:${A.bone}`) : '';
+    const opts = [el('option', { value: '', selected: !cur }, 'Not on the stage (preview only)')];
+    for (const b of VFX_ATTACH_BONES) opts.push(el('option', { value: `bone:${b}`, selected: cur === `bone:${b}` }, `Bone: ${b}`));
+    for (const p of VFX_PROPS) opts.push(el('option', { value: `prop:${p}`, selected: cur === `prop:${p}` }, `Held: ${LIGHT_PAINT.props[p].label}`));
+    const row = el('div', { class: 'row' }, el('label', { class: 'small' }, 'Fixed to '), el('select', { 'data-id': 'vfxAttach', title: 'Where the effect is fixed on the figure: a bone (a hand…) or a held prop\'s tip; it follows his animation', onchange: (e) => this.setAttachTo(e.target.value) }, ...opts));
+    if (A?.bone && LIGHT_PAINT.fingertip[A.bone] && !A.prop) row.append(el('button', { title: 'At the tip of his fingers', onclick: () => this.setAttach({ offset: LIGHT_PAINT.fingertip[A.bone] }) }, '☝ Fingertip'));
+    P.append(row);
+    if (A) {
+      const off = el('div', { class: 'row' }, el('span', { class: 'small' }, 'Offset (m, in the bone\'s frame) '));
+      A.offset.forEach((v, i) => off.append(el('input', { type: 'number', step: 0.01, min: -2, max: 2, value: v, style: 'width:4.5em', title: 'xyz'[i], onchange: (e) => { const o = [...A.offset]; o[i] = +e.target.value; this.setAttach({ offset: o }); } })));
+      P.append(off);
+    }
+    const T = D.trail ?? null;
+    P.append(el('div', { class: 'row' },
+      el('label', { class: 'small', title: 'A ribbon recording where the effect went: kept as a long exposure would' }, el('input', { type: 'checkbox', 'data-id': 'vfxTrailOn', checked: !!T, onchange: (e) => this.setTrailWhole(e.target.checked ? defaultTrail(false) : null) }), ' Light trail'),
+      el('button', { 'data-id': 'vfxLightPaint', title: 'Light painting: on his right fingertip, a glowing trail kept until cleared, the stage dark (src/files/rules/lightPaint.json)', onclick: () => this.applyLightPaint() }, '🖌 Light painting'),
+      el('button', { 'data-id': 'vfxClearTrails', title: 'Clear the trails on the stage', onclick: () => this.clearTrails() }, '🧹 Clear trails')));
+    if (!T) return;
+    const g = el('div', { class: 'vfxGrid' });
+    g.append(el('label', { class: 'small', title: 'Painting (keyed off: the pen lifted)' }, 'Painting', el('input', { type: 'checkbox', checked: T.on, onchange: (e) => this.setTrail('on', e.target.checked) })));
+    for (const k of TRAIL_NUMERIC) {
+      const sp = TRAIL_SPEC[k];
+      g.append(el('label', { class: 'small', title: sp.label }, sp.label, el('input', { type: 'range', min: sp.min, max: sp.max, step: sp.step, value: T[k], oninput: (e) => this.setTrail(k, +e.target.value) })));
+    }
+    g.append(el('label', { class: 'small' }, 'Colour', el('input', { type: 'color', value: T.colour, oninput: (e) => this.setTrail('colour', e.target.value) })));
+    g.append(el('label', { class: 'small', title: 'At the end of its life (kept until cleared: at its oldest point)' }, 'Colour at its end', el('input', { type: 'color', value: T.colour2, oninput: (e) => this.setTrail('colour2', e.target.value) })));
+    g.append(el('label', { class: 'small', title: 'age: it fades as it ages; none: as bright till it goes (a long exposure)' }, 'Fade', el('select', { onchange: (e) => this.setTrail('fade', e.target.value, true) }, ...TRAIL_FADES.map((v) => el('option', { value: v, selected: v === T.fade }, v)))));
+    g.append(el('label', { class: 'small', title: 'The stage dimmed while it paints (the long exposure\'s dark room)' }, 'Dark stage', el('input', { type: 'checkbox', checked: T.dark, onchange: (e) => this.setTrail('dark', e.target.checked) })));
+    P.append(g);
+    P.append(el('p', { class: 'muted small' }, 'Play a clip on the transport: the trail follows. ＋ Add key also keys the trail (painting on or off, width, glow, colours). For a still: let it paint, pause, then take the picture or record a film.'));
+  }
+
+  setAttachTo(v) {
+    const D = this.cur();
+    if (!D) return;
+    if (!v) delete D.attach;
+    else {
+      const [k, name] = v.split(':');
+      // (a hand: at his fingertip, as light painting wants; any other bone: at the bone)
+      const off = k === 'bone' && LIGHT_PAINT.fingertip[name] ? LIGHT_PAINT.fingertip[name] : [0, 0, 0];
+      D.attach = normalizeAttach(k === 'prop' ? { prop: name, offset: [0, 0, 0] } : { bone: name, offset: off });
+    }
+    this.save();
+    this.render();
+    this.startLoop();
+  }
+
+  setAttach(patch) {
+    const D = this.cur();
+    if (!D?.attach) return;
+    D.attach = normalizeAttach({ ...D.attach, ...patch });
+    this.save();
+    this.render();
+    this.startLoop();
+  }
+
+  setTrailWhole(T) {
+    const D = this.cur();
+    if (!D) return;
+    if (T) D.trail = normalizeTrail(T);
+    else delete D.trail;
+    this.save();
+    this.render();
+    this.startLoop();
+  }
+
+  /** One trail setting (live: the pane not drawn again, as a slider moves). */
+  setTrail(k, v, redraw = false) {
+    const D = this.cur();
+    if (!D?.trail) return;
+    D.trail = normalizeTrail({ ...D.trail, [k]: v });
+    this.save();
+    if (redraw) {
+      this.render();
+      this.startLoop();
+    }
+  }
+
+  /** 🖌 Light painting: this effect on his right fingertip, its particles and trail the preset's, the stage dark. */
+  applyLightPaint() {
+    const D = this.cur();
+    if (!D) return;
+    const L = lightPaintPreset();
+    D.params = normalizeVfx({ ...D, params: L.params }).params;
+    D.attach = L.attach;
+    D.trail = L.trail;
+    this.save();
+    this.clearTrails();
+    this.render();
+    this.startLoop();
+  }
+
+  clearTrails() {
+    rigVfxLayer()?.clear();
   }
 
   duration(D) {

@@ -35,11 +35,15 @@ import { editorStage } from '../render/stage.js';
 import { stageTools } from './stageTools.js';
 import { regionLook, lookMaterial } from './looks.js';
 import { hasLayers } from './materialLayers.js';
+import { COAT_BRUSH } from './coatingPanel.js';
 import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
-import { objectLooks, lookedId } from './objectLooks.js';
+import { objectLooks, lookedId, coatColors } from './objectLooks.js';
 import { objectSplat } from './splatTool.js';
+import { forceStage } from './forceStage.js';
+import { FORCE_RULES, createForceSet, fieldPushed, pushOfDrag, placeElement } from './forceElements.js';
+import { objectEdgeDecals } from '../render/edgeDecals.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -66,6 +70,10 @@ const CSS = `
 .objst .ed-props .obj-force button.big{margin:4px 0 0}
 .objst .ed-props button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer;text-align:left}
 .objst .ed-props button.on{background:color-mix(in srgb,var(--accent) 25%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.objst .ed-props button.toggle{width:100%;text-align:center;margin:4px 0;font-weight:600}
+.objst .ed-props .obj-forces .frow{display:flex;gap:4px;align-items:center;margin:2px 0}
+.objst .ed-props .obj-forces .frow button.fname{flex:1}
+.objst .ed-props .obj-forces .fdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .objst .ed-props button.big{background:var(--accent);color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
 .objst .ed-props canvas.obj-photo{max-width:100%;border-radius:4px;margin:6px 0;cursor:crosshair;display:block}
 .objst .ed-props .hint,.objst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
@@ -243,7 +251,15 @@ export function mountObjects(root, opts = {}) {
    * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
    * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
    */
-  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0 };
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {} };
+  /** One of a creature's coats shown (FEAT-275): its parts tinted with the coat's colours (objects/objectLooks.js coatColors). */
+  async function setCoat(E, key) {
+    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key ? coatColors(E, key) : {} });
+    const D = panel?.doc?.();
+    if (D?.mesh) await redraw(D, 'regions');
+    return look.coat;
+  }
+  const coatColor = (r) => (look.coatId && panel?.doc?.()?.entry?.id === look.coatId ? look.coatColors[partOf(r)] : undefined);
   const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
   async function setLook(E, key) {
     const seq = ++look.seq;
@@ -318,7 +334,7 @@ export function mountObjects(root, opts = {}) {
         const lm = look.maps.get(partOf(r));
         const own = (lm ?? r.map)?.data && m.uv ? slotTex(r, lm ?? r.map, true, 'map') : null;
         const map = own ?? texture;
-        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
+        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? coatColor(r) ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
@@ -461,7 +477,7 @@ export function mountObjects(root, opts = {}) {
       hitGizmo.getHelper().visible = false;
     }
   }
-  function testForce({ kind, id, direction = [1, 0, 0], strength = 100, region = null, point = null, radius = 0.3 } = {}) {
+  function testForce({ kind, id, direction = [1, 0, 0], strength = FORCE_RULES.push.strength, region = null, point = null, radius = FORCE_RULES.push.radius } = {}) {
     if (!view) return;
     const D = panel.doc();
     const m = D?.mesh;
@@ -469,7 +485,10 @@ export function mountObjects(root, opts = {}) {
     const entry = D.entry;
     const zone = kind === 'hitZone' ? entry?.hitZones?.find((z) => z.id === id) : null;
     const copy = cloneMesh(m);
-    const dir = new THREE.Vector3(...direction).normalize().multiplyScalar(Math.min(1, strength / 100) * 0.08);
+    // (pushed as the force elements already push it: FEAT-382)
+    const field = fieldPos(m);
+    if (field) copy.pos.set(field);
+    const dir = new THREE.Vector3(...direction).normalize().multiplyScalar(Math.min(FORCE_RULES.push.maxShift, strength * FORCE_RULES.push.mPerN));
     const linked = (zone?.linkedPart ?? '').trim().toLowerCase();
     const linkedRegions = new Set();
     if (linked) m.regions.forEach((r, k) => {
@@ -501,10 +520,71 @@ export function mountObjects(root, opts = {}) {
       if (w > 0) copy.pos[k] += dir.x * w, copy.pos[k + 1] += dir.y * w, copy.pos[k + 2] += dir.z * w;
     }
     if (forceMark && point) (forceMark.position.fromArray(point), (forceMark.visible = true));
-    redraw({ ...D, mesh: copy }, 'dab');
+    // (the impact: an arrow ending where it pushed, a ring there — FEAT-382; a part or zone: at its middle)
+    const at = point ?? impactPoint(m, zone, region, linkedRegions);
+    if (at) forces.impact(at, direction, strength);
+    if (!showPos(copy.pos)) redraw({ ...D, mesh: copy }, 'dab');
     clearTimeout(testForce.t);
-    testForce.t = setTimeout(() => redraw(D, 'mesh'), 650);
+    testForce.t = setTimeout(() => (showPos(fieldPos(m) ?? m.pos) ? null : redraw(D, 'mesh')), FORCE_RULES.push.dentSeconds * 1000);
   }
+  /** Where a part's or a zone's push is drawn: the zone's middle, or its faces' middle. */
+  function impactPoint(m, zone, region, linked) {
+    if (zone) return zone.center.slice();
+    if (region == null && !linked.size) return null;
+    let n = 0;
+    const c = [0, 0, 0];
+    for (let t = 0; t < m.reg.length; t++) if (m.reg[t] === region || linked.has(m.reg[t]))
+      for (let q = 0; q < 3; q++) for (let k = 0; k < 3; k++) (c[k] += m.pos[m.idx[t * 3 + q] * 3 + k]), k === 2 && n++;
+    return n ? c.map((v) => v / n) : null;
+  }
+  /**
+   * A mesh's points shown in the drawn geometry as they are (the push, the force elements), its faces and
+   * framing kept; false: the geometry is not the mesh's (a LOD, a stack's result, exploded): drawn anew instead.
+   */
+  function showPos(pos) {
+    const G = view?.geometry;
+    const D = panel?.doc?.();
+    if (!G || !D?.mesh || (panel?.previewLevel?.() ?? 0) > 0 || panel?.modifierView?.() || panel?.remeshPreview?.() || (panel?.explodeValue?.() ?? 0) > 0) return false;
+    const src = G.userData.src;
+    if (G.userData.of !== D.mesh.pos) return false;
+    const A = G.getAttribute('position');
+    if (src) for (let i = 0; i < src.length; i++) A.array.set(pos.subarray(src[i] * 3, src[i] * 3 + 3), i * 3);
+    else if (A.array.length === pos.length) A.array.set(pos);
+    else return false;
+    A.needsUpdate = true;
+    G.computeVertexNormals();
+    G.computeBoundingSphere();
+    G.computeBoundingBox();
+    return true;
+  }
+  /* ---------- the force elements (FEAT-382: objects/forceElements.js, objects/forceStage.js), kept per object for this session ---------- */
+  const forceSet = opts.forceSet ?? createForceSet();
+  const objId = () => panel?.doc?.()?.entry?.id ?? '';
+  const forcesOn = () => panel?.active?.() === 'physics' && forceSet.of(objId()).some((e) => e.on);
+  let fieldCache = null;
+  /** The mesh's points as its force elements push it (in Physics, one or more on), or null. */
+  function fieldPos(m) {
+    if (!m || !forcesOn()) return null;
+    const L = forceSet.of(objId());
+    const key = JSON.stringify(L);
+    if (fieldCache?.pos === m.pos && fieldCache.key === key) return fieldCache.out;
+    const flex = (k) => m.regions[k]?.phys?.stiffness ?? 1;
+    const out = fieldPushed(m, L, { flex }).pos;
+    fieldCache = { pos: m.pos, key, out };
+    return out;
+  }
+  let fieldShown = false, fieldT = 0;
+  /** The force elements' push shown (or taken off), throttled while a gizmo is dragged. */
+  function applyField(now = false) {
+    const D = panel?.doc?.();
+    if (!D?.mesh || !view) return;
+    if (!now && performance.now() - fieldT < 60) return void (clearTimeout(applyField.t), (applyField.t = setTimeout(() => applyField(true), 70)));
+    fieldT = performance.now();
+    const pos = fieldPos(D.mesh);
+    if (pos) fieldShown = showPos(pos) || fieldShown;
+    else if (fieldShown) (fieldShown = false), showPos(D.mesh.pos) || redraw(D, 'mesh');
+  }
+  let forces = null;
   /** The remesh preview's wire (its quads' edges, the diagonals left out; else every edge) over the view, or none. */
   let remeshWire = null;
   function showRemeshWire(pv) {
@@ -523,6 +603,7 @@ export function mountObjects(root, opts = {}) {
     if (!full) {
       if (view) holder.remove(view), view.geometry.dispose();
       view = null;
+      syncEdgeDecals(null);
       return;
     }
     const useLod = (panel?.previewLevel?.() ?? 0) > 0 && lodMesh;
@@ -569,6 +650,7 @@ export function mountObjects(root, opts = {}) {
     // (a figure's variant shown in its place: PLAN3 HL)
     view.visible = !look.variant;
     tools.applyView(view, rm);
+    syncEdgeDecals(dm);
     tools.mesh(what);
     syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
@@ -584,6 +666,18 @@ export function mountObjects(root, opts = {}) {
     }
     syncGroom(D);
     syncHeadFace(D);
+  }
+  /* ---------------- the edge decals drawn (FEAT-366: objects/edgeDecals.js, render/edgeDecals.js; always, not by distance) ---------------- */
+  let edgeGroup = null;
+  function syncEdgeDecals(m) {
+    if (edgeGroup) {
+      holder.remove(edgeGroup);
+      edgeGroup.dispose();
+      edgeGroup = null;
+    }
+    if (!m || look.variant) return;
+    edgeGroup = objectEdgeDecals(m, { always: true });
+    if (edgeGroup) holder.add(edgeGroup);
   }
   /* ---------------- the hair pieces' groom drawn (FEAT-212: objects/hairGroom.js, operator/objectGroom.js) ---------------- */
   let groomGroup = null;
@@ -687,14 +781,14 @@ export function mountObjects(root, opts = {}) {
       R.scale.setScalar(B.radius);
     };
     place(ring, h.p, h.n);
-    if (B.mirror && Math.abs(h.p[0]) > 1e-4) place(mirrorRing, [-h.p[0], h.p[1], h.p[2]], [-h.n[0], h.n[1], h.n[2]]);
+    if (B.mirror && !COAT_BRUSH.includes(B.kind) && Math.abs(h.p[0]) > 1e-4) place(mirrorRing, [-h.p[0], h.p[1], h.p[2]], [-h.n[0], h.n[1], h.n[2]]);
     else mirrorRing.visible = false;
     const lay = LAYER_BRUSH.includes(B.kind) ? panel.layerCtx && pickedLayer(panel.doc().mesh?.regions[B.region], B.region) : null;
-    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' ? '#ff5a5a' : lay ? lay.color : '#ff9a4a');
+    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' || B.kind === 'coatErase' ? '#ff5a5a' : B.kind === 'coatIvy' ? '#4f8a2c' : B.kind === 'coatBoulders' ? '#a09888' : lay ? lay.color : '#ff9a4a');
   }
   let stroking = null, grooming = false;
   // (the material layers' brushes, PLAN3 GE: the picked layer's mask painted, erased; its decal placed)
-  const LAYER_BRUSH = ['layer', 'layerErase', 'decal'];
+  const LAYER_BRUSH = ['layer', 'layerErase', 'decal', ...COAT_BRUSH];
   const brushNow = (e) => {
     const B = { ...panel.brush };
     if (e.shiftKey && B.kind !== 'paint' && !LAYER_BRUSH.includes(B.kind)) B.kind = 'smooth';
@@ -713,8 +807,29 @@ export function mountObjects(root, opts = {}) {
       if (lpAgain) (lpAgain = false), layerRedraw(panel.doc());
     }
   }
+  // (Physics › Push it armed: a click on the object pushes there, a drag from it sets the way and how hard — FEAT-382)
+  let pushDrag = null;
+  const pushRay = (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray;
+  };
+  const toLocal = (w) => holder.worldToLocal(w.clone());
+  // (where the left button went down: a release far from it was a drag of the view, not a click on an element)
+  let downAt = null;
+  canvas.addEventListener('pointerdown', (e) => e.button === 0 && (downAt = [e.clientX, e.clientY]));
+  const wasClick = (e) => !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < FORCE_RULES.push.dragPx;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (panel?.pushArmed?.() && !forces.busy() && !forces.pick(pushRay(e))) {
+      const h = hitAt(e);
+      if (h) {
+        canvas.setPointerCapture?.(e.pointerId);
+        pushDrag = { h, x: e.clientX, y: e.clientY, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), h.world), end: null };
+        return;
+      }
+    }
     const D = panel.doc();
     const sec = panel.active();
     if (sec === 'groom') {
@@ -736,12 +851,22 @@ export function mountObjects(root, opts = {}) {
   function dab(e, h) {
     const D = panel.doc();
     const B = brushNow(e);
+    // (a coating's brush, FEAT-309: objects/coatingPanel.js)
+    if (COAT_BRUSH.includes(B.kind)) return void (panel.coatDab?.(B, h) && layerRedraw(D));
     if (LAYER_BRUSH.includes(B.kind)) return void (panel.layerDab(B, h) && layerRedraw(D));
     const changed = D.sculpt.stroke(B, h);
     if (changed.size) redraw(D, B.kind === 'paint' ? 'regions' : B.kind === 'mask' || B.kind === 'unmask' ? 'mask' : 'dab');
   }
   canvas.addEventListener('pointermove', (e) => {
     if (!panel) return;
+    if (pushDrag) {
+      const q = pushRay(e).ray.intersectPlane(pushDrag.plane, new THREE.Vector3());
+      const px = Math.hypot(e.clientX - pushDrag.x, e.clientY - pushDrag.y);
+      pushDrag.end = q ? toLocal(q).toArray() : null;
+      const P = pushOfDrag(pushDrag.h.p, pushDrag.end, { px });
+      forces.preview(P ? pushDrag.h.p : null, P?.direction, P?.strength);
+      return;
+    }
     const sec = panel.active();
     if (grooming) {
       panel.groomMove?.(rayOfEvent(e));
@@ -800,16 +925,31 @@ export function mountObjects(root, opts = {}) {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (e.button !== 0) return;
+    // (Physics › Push it: pushed where it was clicked, or along the drag)
+    if (pushDrag) {
+      const D = pushDrag;
+      pushDrag = null;
+      forces.preview(null);
+      const drag = pushOfDrag(D.h.p, D.end, { px: Math.hypot(e.clientX - D.x, e.clientY - D.y) });
+      const viewDir = holder.worldToLocal(camera.position.clone().add(pushRay(e).ray.direction)).sub(holder.worldToLocal(camera.position.clone())).normalize().toArray();
+      const P = panel.pushOf?.(D.h, { drag, viewDir });
+      if (P) testForce(P);
+      return;
+    }
+    // (a force element clicked: on or off — FEAT-382; the gizmo just let go is not a click)
+    if (panel?.active?.() === 'physics' && !forces.busy() && wasClick(e)) {
+      const id = forces.pick(pushRay(e));
+      if (id) {
+        forces.select(id);
+        const E = forceSet.toggle(objId(), id);
+        panel.say?.(`${E.on ? '●' : '○'} ${id}: ${E.on ? 'on (it pushes the object)' : 'off'}.`);
+        return;
+      }
+    }
     // (Physics › Splat it: a click throws it there)
     if (splat.wants()) {
       const h = hitAt(e);
       if (h) splat.click(h);
-      return;
-    }
-    // (the force's point picked on the model: Physics › Push it)
-    if (panel?.forcePick?.()) {
-      const h = hitAt(e);
-      if (h) panel.setForcePoint(h.p);
       return;
     }
     if (!hitMeshes.length) return;
@@ -851,6 +991,9 @@ export function mountObjects(root, opts = {}) {
     lastT = now;
     tickAnimatedTextures(dt);
     splat.tick(dt);
+    forces.tick(dt);
+    // (another object opened: its own force elements)
+    if (forcesFor !== objId()) (forcesFor = objId()), forces.sync(), (fieldCache = null), applyField(true);
     controls.update();
     renderer.render(scene, camera);
   }
@@ -858,26 +1001,40 @@ export function mountObjects(root, opts = {}) {
   leftForTool(controls, canvas, (e) => {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
-    if (panel?.forcePick?.() && hitAt(e)) return true;
+    if (panel?.active?.() === 'physics' && forces.pick(pushRay(e))) return true;
+    if (panel?.pushArmed?.() && hitAt(e)) return true;
     if (splat.wants() && hitAt(e)) return true;
     if (sec === 'groom' && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
   // the Splat tool (FEAT-197: objects/splatTool.js): its stand-in in the object's place while on
-  const splat = objectSplat({ camera, view: () => view, doc: () => panel?.doc?.(), say: (t) => panel?.say?.(t) });
+  const splat = objectSplat({ camera, view: () => view, doc: () => panel?.doc?.(), say: (t) => panel?.say?.(t), onArm: () => panel?.pushArmed?.() && panel.armPush(false) });
+  let forcesFor = null;
+  forces = forceStage({
+    scene, holder, camera, renderer, controls, set: forceSet, objectId: objId,
+    onEdit: (id, end) => end && panel?.forcesChanged?.(),
+    objectSize: () => {
+      const m = panel?.doc?.()?.mesh;
+      return m ? Math.max(0.1, Math.hypot(...meshBounds(m).size)) : 1;
+    },
+  });
+  // (the panel's list drawn again on a change, not on each step of a gizmo's drag: once it is let go)
+  forceSet.onChange((id, what) => (forces.sync(), applyField(), what !== 'set' && panel?.forcesChanged?.()));
   const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, sv, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,
     thumb: opts.thumb ?? thumbOf,
     download: opts.download ?? download,
-    onMesh: (D, what) => (what === 'layers' ? layerRedraw(D) : redraw(D, what)),
+    onMesh: (D, what) => Promise.resolve(what === 'layers' ? layerRedraw(D) : redraw(D, what)).then(() => forcesOn() && applyField(true)),
     // (its regions' material layers baked into the .glb it is kept as: objects/layerTextures.js)
     layerMaps: opts.layerMaps ?? ((mesh) => layerMaps(mesh)),
     onLod: (level) => void previewLod(level),
     onObject: (E) => opts.onObject?.(E),
     // (one of its looks picked in the panel: shown here, PLAN3 HL)
     onLook: (E, key) => void (look.pending = setLook(E, key)),
+    // (one of a creature's coats picked: its parts tinted so here, FEAT-275)
+    onCoat: (E, key) => void (look.pending = setCoat(E, key)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);
@@ -886,6 +1043,26 @@ export function mountObjects(root, opts = {}) {
     onRegionSelect: (k) => (highlightRegion(k), opts.onRegionSelect?.(k)),
     testForce,
     splatTool: splat,
+    // (the camera's way, the Push it's "into the surface" off a click: the hit zone's push)
+    viewDir: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
+    // (the force elements: the panel's 🌬 Forces in the view group — FEAT-382)
+    forceField: {
+      list: () => forceSet.of(objId()),
+      add: (type) => {
+        const m = panel?.doc?.()?.mesh;
+        const L = forceSet.of(objId());
+        const B = m ? meshBounds(m) : null;
+        const E = forceSet.add(objId(), placeElement(type, B, L.length));
+        forces.select(E.id);
+        return E;
+      },
+      toggle: (id) => forceSet.toggle(objId(), id),
+      remove: (id) => forceSet.remove(objId(), id),
+      select: (id) => forces.select(id),
+      selected: () => forces.selected(),
+      mode: (m) => forces.mode(m),
+      kept: 'session',
+    },
     hitZoneTool: (mode) => {
       if (!hitZoneSelected) return;
       hitGizmo.setMode(mode === 'scale' ? 'scale' : 'translate');
@@ -894,7 +1071,7 @@ export function mountObjects(root, opts = {}) {
     },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
-    onSection: (k) => (tools.section(k), opts.onSection?.(k)),
+    onSection: (k) => (tools.section(k), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
     onGroomLive: (D) => syncGroom(D),
     onHeadLive: (D) => syncHeadFace(D),
     groomScene: () => ({ scene, camera }),
@@ -904,6 +1081,7 @@ export function mountObjects(root, opts = {}) {
     previewLook: (look, k) => tools.previewLook(look, k),
   });
   tools.section(panel.active());
+  forces.show(panel.active() === 'physics');
   addEventListener('resize', resize);
   // (and when the stage's own box changes size: the docks, the bar's rows, shown after being hidden)
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => shown && resize()).observe(root);
@@ -935,6 +1113,8 @@ export function mountObjects(root, opts = {}) {
       syncHitZones(panel.doc().entry);
     },
     testForce,
+    /** The force elements (FEAT-382): their set (per object, this session), drawn, the field shown. */
+    forces: { set: forceSet, stage: forces, apply: () => applyField(true), objectId: objId },
     /** The Splat tool (objects/splatTool.js: Physics › Splat it; the assistant's splat on an object). */
     splat,
     /** A dab where the view's pixel (x, y) falls (the captures): { p, n } or null. */
