@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
-import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
-import { groomBare } from '../sim/groom.js';
+import { groomBare, resolveGroom } from '../sim/groom.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
+import { furShadow, furShellDepth } from './furShadow.js';
 import { gaitNums, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
@@ -170,6 +172,10 @@ function template(sp, coatName, male, tack) {
   const bare = coatIsBare(fig.entry, coatName);
   const shells = bare ? 1 : look.shells ?? 4;
   const aShell = new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, k) => k / Math.max(1, shells - 1)), 1);
+  // (its kind's groom over the hide, WP-FUR: each region's length, density, tip and the way it lies, from its coat in its entry)
+  const KG = beastKindGroom(sp, coatName, fig, H);
+  hideAttrs.aKindG = KG.groom;
+  hideAttrs.aKindF = KG.flow;
   const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
     for (const [k, v] of Object.entries(hideAttrs)) g.setAttribute(k, v);
@@ -198,11 +204,40 @@ function template(sp, coatName, male, tack) {
     width: V.width,
     variant: vk,
     bare,
+    flows: KG.flows,
+    kindGroom: KG.regions,
   };
   TEMPLATES.set(key, T);
   return T;
 }
+/**
+ * A hoofed beast's or the fox's groom over its hide (WP-FUR; sim/kindGroom.js): its coat's groom in its library entry
+ * (the coat's, else its first), each vertex's region by its bone; the hide's own long hair (a mane's, a tail's: aHair.z
+ * over the rules' hide.long) kept. Shared attributes (the template's): aKindG (length ×, density, the tip's shade),
+ * aKindF (the lean along the surface).
+ */
+function beastKindGroom(sp, coatName, fig, H) {
+  const C = fig.entry?.coats ?? {};
+  const c = C[coatName] ?? Object.values(C)[0];
+  const regions = resolveGroom('animal', { species: sp, coat: coatName }, c?.groom ?? null, { SPECIES }).regions;
+  const flows = kindFlows(fig.entry?.groomFlow ?? null);
+  const A = H.attributes, n = A.position.array.length / 3;
+  const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
+  const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
+  const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
+  const G = c?.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
+  return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
+}
+
 /* ─────────────────────────────── the materials ─────────────────────────────── */
+
+/**
+ * The shells' place (the colour pass's and the fur's shadow's, render/furShadow.js): out along the normal and along its
+ * kind's flow (rules fur.json hide.lean), its length the groom's (aKindG.x), long hair falling, the winter coat longer.
+ */
+export const BEAST_HAIR_OFFSET = `// (the shells out along the normal and the coat's flow, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
+float hairL = aHair.x * aKindG.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
+transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * hairL;`;
 
 /** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
 function hideMaterial(B, coat) {
@@ -223,7 +258,7 @@ function hideMaterial(B, coat) {
   patchShader(m, 'beasts:1257', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -231,9 +266,8 @@ ${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
-// (the shells out along the normal, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
-float hairL = aHair.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
-transformed += normal * aShell * hairL;
+vKindG = aKindG;
+${BEAST_HAIR_OFFSET}
 transformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
 transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
@@ -254,6 +288,8 @@ vec3 bumpN(vec3 sp, vec3 sn, vec2 dH, float fd) {
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vHair;
+varying vec4 vKindG;
+float beastCover = 0.0;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -310,6 +346,9 @@ float worley(vec3 p) {
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
   float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
   if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;
+  // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
+  if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
+  beastCover = 1.0 - fine;
   vec3 c = diffuseColor.rgb;
   if (uPattern > 2.5) {
     // an elephant's hide: a net of creases, deeper and across the legs and the trunk
@@ -329,16 +368,31 @@ float worley(vec3 p) {
   // (each strand its own shade; darker at the root)
   c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);
   c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
+  // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
+  c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
   diffuseColor.rgb = c;
 }`,
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
       // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-197)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'))
+      // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v4';
+  m.customProgramCacheKey = () => 'beast-hide-v5';
   m.userData.U = U;
   return m;
+}
+
+/** The hide's shells' depth (render/furShadow.js): placed as the colour pass places them (BEAST_HAIR_OFFSET), shared. */
+let BEAST_DEPTH = null;
+function beastShellDepth() {
+  return (BEAST_DEPTH ??= furShellDepth({
+    key: 'beast',
+    decl: 'attribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\n' + COAT_WX_DECL,
+    vertex: BEAST_HAIR_OFFSET + '\ntransformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);',
+    uniforms: { uCoatWx: CREATURE_WX },
+  }));
 }
 
 /** The plain parts: colours, roughness and metalness by vertex. */
@@ -396,6 +450,8 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     root.add(m);
     cullSkinned(m, { pad: 0.05, hair: { attr: 'aHair', k: 3.5 } }); // (by its bones; the hair's shells stand off the hide: render/culling.js)
   }
+  // (its shells cast as drawn on the tiers that cast the fur's shadow, WP-FUR: render/furShadow.js; a bare hide its own shape)
+  if (!T.bare) furShadow(hide, (T.furDepth ??= beastShellDepth()));
   const F = {
     kind: 'beast',
     beast: true,

@@ -3631,74 +3631,111 @@
       "len": 0.022,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.05,
+      "lie": 0.7,
       "root": "#bd571a",
-      "tip": "#120e0b",
+      "tip": "#aa4e17",
       "pattern": "none"
      },
      "leg": {
-      "len": 0.011,
+      "len": 0.009,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.04,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.9,
       "root": "#bd571a",
-      "tip": "#120e0b",
+      "tip": "#aa4e17",
       "pattern": "none"
      },
      "head": {
-      "len": 0.0132,
+      "len": 0.012,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.08,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.8,
       "root": "#bd571a",
-      "tip": "#120e0b",
+      "tip": "#aa4e17",
       "pattern": "none"
      },
      "tail": {
-      "len": 0.022,
+      "len": 0.05,
       "dens": 1,
-      "clump": 0.3,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.25,
+      "curl": 0.05,
+      "lie": 0.45,
       "root": "#bd571a",
-      "tip": "#f5f2eb",
+      "tip": "#aa4e17",
       "pattern": "none"
      },
      "muzzle": {
-      "len": 0.0055,
-      "dens": 1,
-      "clump": 0.15,
+      "len": 0.007,
+      "dens": 0.9,
+      "clump": 0.03,
       "curl": 0,
-      "lie": 0.8,
+      "lie": 0.85,
       "root": "#f0e8db",
-      "tip": "#120e0b",
+      "tip": "#d8d1c5",
       "pattern": "none"
      },
      "mane": {
-      "len": 0.022,
+      "len": 0.026,
       "dens": 1,
-      "clump": 0.45,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.25,
+      "curl": 0.05,
+      "lie": 0.55,
       "root": "#f5f2eb",
-      "tip": "#f5f2eb",
+      "tip": "#dddad4",
       "pattern": "none"
      },
      "pale": {
-      "len": 0.0132,
+      "len": 0.022,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.05,
+      "lie": 0.65,
       "root": "#f0e8db",
-      "tip": "#120e0b",
+      "tip": "#d8d1c5",
       "pattern": "none"
      }
     }
    }
   }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.3,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.4,
+   -1
+  ],
+  "muzzle": [
+   0,
+   0.3,
+   -1
+  ],
+  "mane": [
+   0,
+   -0.8,
+   -0.5
+  ],
+  "pale": [
+   0,
+   -0.5,
+   -1
+  ],
+  "tail": [
+   0,
+   -0.2,
+   -1
+  ]
  }
 }

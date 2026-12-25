@@ -22,6 +22,8 @@ const memory = () => {
 };
 const BEFORE = JSON.parse(readFileSync(new URL('./fixtures/speciesGrooms.before.json', import.meta.url), 'utf8'));
 await loadSpeciesPresets();
+/** The kinds WP-FUR gave a groom of their own (AAA-10): their entries' lengths, lie and tips their own now. */
+const REGROOMED = new Set(['horse', 'cattle', 'sheep', 'deer', 'boar', 'fox']);
 const BUILTIN = builtinGroomPresets();
 
 test('FEAT-275: every preset of the old grooms file is a coat of its creature’s entry, found by species and coat, the same groom', () => {
@@ -35,11 +37,18 @@ test('FEAT-275: every preset of the old grooms file is a coat of its creature’
     assert.ok(P, `${p.species}/${p.coat}`);
     assert.equal(P.coat, p.coat);
     assert.equal(P.label, p.label);
-    assert.deepEqual(P.groom, normalizeGroom(p.groom, 'animal'), `${p.species}/${p.coat}: the same groom`);
-    // (in the entry as it was in the file: the raw groom)
     const id = coatEntryId(p.species);
     const E = JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
-    assert.deepEqual(E.coats[p.coat].groom, p.groom, `${id} has ${p.coat} as the file had it`);
+    if (REGROOMED.has(p.species)) {
+      // (WP-FUR gave the hoofed beasts and the fox a groom of their own: the same regions and root colours, its own lengths, lie, tips)
+      assert.deepEqual(Object.keys(P.groom.regions).sort(), Object.keys(normalizeGroom(p.groom, 'animal').regions).sort(), `${p.species}/${p.coat}: its regions`);
+      for (const [r, g] of Object.entries(p.groom.regions)) assert.equal(E.coats[p.coat].groom.regions[r].root, g.root, `${p.species}/${p.coat}.${r}: its root`);
+      assert.deepEqual(P.groom, normalizeGroom(E.coats[p.coat].groom, 'animal'), `${p.species}/${p.coat}: its entry's groom`);
+    } else {
+      assert.deepEqual(P.groom, normalizeGroom(p.groom, 'animal'), `${p.species}/${p.coat}: the same groom`);
+      // (in the entry as it was in the file: the raw groom)
+      assert.deepEqual(E.coats[p.coat].groom, p.groom, `${id} has ${p.coat} as the file had it`);
+    }
     assert.equal(E.coats[p.coat].species ?? E.species, p.species);
     // (an object save keeps them: normalizeEntry)
     assert.deepEqual(normalizeEntry(E).coats[p.coat], E.coats[p.coat]);

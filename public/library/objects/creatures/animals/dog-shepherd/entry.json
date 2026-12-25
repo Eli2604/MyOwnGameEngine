@@ -2818,11 +2818,11 @@
       "patCol": "#504b45"
      },
      "leg": {
-      "len": 0.0225,
+      "len": 0.0135,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.04,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#d3b58c",
       "tip": "#cead81",
       "pattern": "none"
@@ -2897,11 +2897,11 @@
       "patCol": "#4b453f"
      },
      "leg": {
-      "len": 0.011,
+      "len": 0.0066,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.04,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#d8bb91",
       "tip": "#d4b586",
       "pattern": "none"
@@ -2978,11 +2978,11 @@
       "patCol": "#99999e"
      },
      "leg": {
-      "len": 0.025,
+      "len": 0.015,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.04,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#d4d4d6",
       "tip": "#c4c4c7",
       "pattern": "none"
@@ -3057,11 +3057,11 @@
       "patCol": "#86817c"
      },
      "leg": {
-      "len": 0.0275,
+      "len": 0.0165,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.04,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#c5beb3",
       "tip": "#b5ada2",
       "pattern": "none"
@@ -3132,6 +3132,43 @@
   "bags": [
    "pack",
    "pouches"
+  ]
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.35,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.3,
+   -1
+  ],
+  "muzzle": [
+   0,
+   0.2,
+   -1
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -0.4,
+   -1
+  ],
+  "tail": [
+   0,
+   -0.3,
+   -1
   ]
  }
 }

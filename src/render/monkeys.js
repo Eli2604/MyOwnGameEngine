@@ -3,7 +3,7 @@ import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, mon
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
-import { skinGeometry, coatMaterial, dressFur, keyedOver, apeRegions } from './apes.js';
+import { skinGeometry, coatMaterial, dressFur, keyedOver, apeRegions, groomSculptFur } from './apes.js';
 import { CoatCardRung, buildSculptCards, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
 import { ApeFace } from './apeFace.js';
@@ -250,6 +250,7 @@ export class MonkeyRenderer {
       st.drawn++;
       coatNear.push({ F, m, d, size: 1, length: 0.6 });
       const furT = dressFur(F, coatMaterial(DENSITY));
+      groomSculptFur(F.T, m.species ?? 'macaque', MONKEY_BONE_NAMES);
       st.calls += 1 + (furT ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }

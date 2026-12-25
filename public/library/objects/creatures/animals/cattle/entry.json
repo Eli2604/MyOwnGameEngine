@@ -6292,78 +6292,78 @@
     "v": 1,
     "regions": {
      "trunk": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#e6e3db",
-      "tip": "#090808",
+      "tip": "#f8f5ed",
       "patCol": "#090808",
       "pattern": "spots"
      },
      "leg": {
-      "len": 0.0035,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.05,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#e6e3db",
-      "tip": "#090808",
+      "tip": "#f8f5ed",
       "patCol": "#090808",
       "pattern": "spots"
      },
      "head": {
       "len": 0.0042,
       "dens": 1,
-      "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.3,
+      "curl": 0.45,
+      "lie": 0.5,
       "root": "#e6e3db",
-      "tip": "#090808",
+      "tip": "#f8f5ed",
       "patCol": "#090808",
       "pattern": "spots"
      },
      "tail": {
-      "len": 0.007,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.3,
+      "clump": 0.1,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.8,
       "root": "#e6e3db",
-      "tip": "#e6e3db",
+      "tip": "#f8f5ed",
       "patCol": "#e6e3db",
       "pattern": "spots"
      },
      "muzzle": {
-      "len": 0.00175,
-      "dens": 1,
-      "clump": 0.15,
+      "len": 0.0025,
+      "dens": 0.7,
+      "clump": 0.02,
       "curl": 0,
       "lie": 0.8,
       "root": "#ebe8e0",
-      "tip": "#090808",
+      "tip": "#fefbf2",
       "pattern": "none"
      },
      "mane": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
-      "clump": 0.45,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.15,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#e6e3db",
-      "tip": "#e6e3db",
+      "tip": "#f8f5ed",
       "patCol": "#090808",
       "pattern": "spots"
      },
      "pale": {
-      "len": 0.0042,
+      "len": 0.0045,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#ebe8e0",
-      "tip": "#090808",
+      "tip": "#fefbf2",
       "pattern": "none"
      }
     }
@@ -6375,73 +6375,73 @@
     "v": 1,
     "regions": {
      "trunk": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#752b12",
-      "tip": "#5c210d",
+      "tip": "#7e2e13",
       "pattern": "none"
      },
      "leg": {
-      "len": 0.0035,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.05,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#752b12",
-      "tip": "#5c210d",
+      "tip": "#7e2e13",
       "pattern": "none"
      },
      "head": {
       "len": 0.0042,
       "dens": 1,
-      "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.3,
+      "curl": 0.45,
+      "lie": 0.5,
       "root": "#752b12",
-      "tip": "#5c210d",
+      "tip": "#7e2e13",
       "pattern": "none"
      },
      "tail": {
-      "len": 0.007,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.3,
+      "clump": 0.1,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.8,
       "root": "#752b12",
-      "tip": "#ebe6db",
+      "tip": "#7e2e13",
       "pattern": "none"
      },
      "muzzle": {
-      "len": 0.00175,
-      "dens": 1,
-      "clump": 0.15,
+      "len": 0.0025,
+      "dens": 0.7,
+      "clump": 0.02,
       "curl": 0,
       "lie": 0.8,
       "root": "#e6e0d6",
-      "tip": "#5c210d",
+      "tip": "#f8f2e7",
       "pattern": "none"
      },
      "mane": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
-      "clump": 0.45,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.15,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#ebe6db",
-      "tip": "#ebe6db",
+      "tip": "#fef8ed",
       "pattern": "none"
      },
      "pale": {
-      "len": 0.0042,
+      "len": 0.0045,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#e6e0d6",
-      "tip": "#5c210d",
+      "tip": "#f8f2e7",
       "pattern": "none"
      }
     }
@@ -6453,77 +6453,114 @@
     "v": 1,
     "regions": {
      "trunk": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#8f663d",
-      "tip": "#523821",
+      "tip": "#9a6e42",
       "pattern": "none"
      },
      "leg": {
-      "len": 0.0035,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.15,
+      "clump": 0.05,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.85,
       "root": "#8f663d",
-      "tip": "#523821",
+      "tip": "#9a6e42",
       "pattern": "none"
      },
      "head": {
       "len": 0.0042,
       "dens": 1,
-      "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.3,
+      "curl": 0.45,
+      "lie": 0.5,
       "root": "#8f663d",
-      "tip": "#523821",
+      "tip": "#9a6e42",
       "pattern": "none"
      },
      "tail": {
-      "len": 0.007,
+      "len": 0.004,
       "dens": 1,
-      "clump": 0.3,
+      "clump": 0.1,
       "curl": 0,
-      "lie": 0.6,
+      "lie": 0.8,
       "root": "#8f663d",
-      "tip": "#8f663d",
+      "tip": "#9a6e42",
       "pattern": "none"
      },
      "muzzle": {
-      "len": 0.00175,
-      "dens": 1,
-      "clump": 0.15,
+      "len": 0.0025,
+      "dens": 0.7,
+      "clump": 0.02,
       "curl": 0,
       "lie": 0.8,
       "root": "#c2a37a",
-      "tip": "#523821",
+      "tip": "#d2b084",
       "pattern": "none"
      },
      "mane": {
-      "len": 0.007,
+      "len": 0.005,
       "dens": 1,
-      "clump": 0.45,
-      "curl": 0,
-      "lie": 0.6,
+      "clump": 0.15,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#8f663d",
-      "tip": "#8f663d",
+      "tip": "#9a6e42",
       "pattern": "none"
      },
      "pale": {
-      "len": 0.0042,
+      "len": 0.0045,
       "dens": 1,
       "clump": 0.15,
-      "curl": 0,
-      "lie": 0.6,
+      "curl": 0.1,
+      "lie": 0.7,
       "root": "#c2a37a",
-      "tip": "#523821",
+      "tip": "#d2b084",
       "pattern": "none"
      }
     }
    }
   }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.4,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.8,
+   -0.6
+  ],
+  "muzzle": [
+   0,
+   0.5,
+   -1
+  ],
+  "mane": [
+   0,
+   -0.7,
+   -0.5
+  ],
+  "pale": [
+   0,
+   -0.3,
+   -1
+  ],
+  "tail": [
+   0,
+   -1,
+   -0.3
+  ]
  }
 }
