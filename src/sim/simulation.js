@@ -29,6 +29,7 @@ import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
 import { stepSeaState } from './seaState.js';
 import { stepFoliage } from './foliage.js';
+import { stepMoss } from './mossLife.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { findSigns, followSigns } from './tracking.js';
@@ -626,6 +627,7 @@ export class Simulation {
     stepLights(this, dt); // the light the eyes see by: the sky (sun, moon, clouds), fires, lamps, torches, flashes, headlights (sim/lights.js)
     stepSurveil(this, dt); // security cameras, their power and server, mirrors the agents see by and break (sim/surveil.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
+    stepMoss(this, dt); // the mosses on the trees growing over wet days and drying in dry ones (sim/mossLife.js; AAA-12)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)

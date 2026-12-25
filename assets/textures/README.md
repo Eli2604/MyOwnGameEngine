@@ -12,6 +12,11 @@ Per layer folder: `albedo.jpg` (colour, 1024²), `nh.jpg` (normal xy, OpenGL, + 
 | stoneAshlar | [ph:castle_brick_01](https://polyhaven.com/a/castle_brick_01) | Rob Tuytel | 1.5 | CC0 1.0 |
 | bark | [ph:bark_brown_02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel | 1 | CC0 1.0 |
 | barkPine | [ph:pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | 2 | CC0 1.0 |
+| barkOak | [ph:jolcham_oak_bark_01](https://polyhaven.com/a/jolcham_oak_bark_01) | Charlotte Baglioni | 2 | CC0 1.0 |
+| barkBeech | [acg:Bark005](https://ambientcg.com/view?id=Bark005) | ambientCG (Lennart Demes) | 1 | CC0 1.0 |
+| barkBirch | [acg:Bark009](https://ambientcg.com/view?id=Bark009) | ambientCG (Lennart Demes) | 1 | CC0 1.0 |
+| barkPlane | [ph:bark_platanus](https://polyhaven.com/a/bark_platanus) | Dimitrios Savva | 1.5 | CC0 1.0 |
+| barkMaple | [ph:trident_maple_bark](https://polyhaven.com/a/trident_maple_bark) | Charlotte Baglioni | 1.8 | CC0 1.0 |
 | leafLitter | [ph:forest_leaves_04](https://polyhaven.com/a/forest_leaves_04) | Rob Tuytel | 1.5 | CC0 1.0 |
 | needleLitter | [ph:forest_ground_04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | 3.15 | CC0 1.0 |
 | soil | [ph:brown_mud_02](https://polyhaven.com/a/brown_mud_02) | Rob Tuytel | 1.3 | CC0 1.0 |
