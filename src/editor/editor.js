@@ -30,6 +30,7 @@ import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js';
+import { followCity } from '../world/gen/city/cityFollow.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
 import { cloneScene, pageScenes } from './sceneKeys.js';
@@ -1972,6 +1973,10 @@ export class Editor {
     // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
     // worker builds: their gizmo, their saved place; FEAT-235 W2)
     if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
+    // (a baked city following its terrain's edits: a block's area moved, its buildings with it; a street redrawn, the
+    // junctions its people and cars go by; FEAT-269, src/world/gen/city/cityFollow.js)
+    const zc = (C.scene?.zones?.[C.scene.zone] ?? C.scene)?.city;
+    if (zc && C.scene?.objects) followCity({ objects: C.scene.objects, city: zc });
     // (a group's home round it and a patrol area drawn in its frame made places in the world, so saved: FEAT-232,
     // ai/placeConvert.js; not the patrol area being drawn now, editor/patrolPanel.js: made one when it is done)
     if (C.scene?.objects) toWorldAreas(C.scene, { skip: (node) => this.patrol?.drawingArea?.(node) });

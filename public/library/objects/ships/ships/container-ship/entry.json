@@ -472,7 +472,16 @@
   "draft": 9,
   "tiers": 4,
   "bays": 8,
-  "rows": 8
+  "rows": 8,
+  "afloat": {
+   "kg": 8,
+   "run": 3
+  },
+  "gangway": {
+   "object": "ships/parts/gangway",
+   "point": "gangway",
+   "side": -1
+  }
  },
  "motion": {
   "model": "rigid",

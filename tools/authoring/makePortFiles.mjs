@@ -16,6 +16,9 @@
  *   vehicles/rail/shunting-loco      a diesel shunting locomotive (17 m), its cab and hood
  *   props/lights/yard-light-mast     a terminal yard's light mast, 28 m, a head of four floodlights
  *   props/lights/road-light-mast     a highway's lighting mast, 12 m, two arms 5.5 m out each side (along z)
+ *   ships/parts/gangway              a ship's gangway (7 m, its walkway 0.9 m wide, rails either side), hinged at its head
+ *                                    (its rig's pivot), a roller at its foot: the container ship's, rigged from her deck
+ *                                    down to the quay (sim/shipAfloat.js; FEAT-269, WP-PORTCITY2)
  *
  * Their entries carry named points (`layout.points`: where a box stands on a wagon, the ship's bays) for the scene and the
  * terminal. Run it to remake them after changing a design here:
@@ -24,6 +27,10 @@
  *   node tools/authoring/makePortFiles.mjs scene      the Port city's scene: its voxel ship, wagons and light masts
  *                                                    (models/port.js) replaced by these objects where they stood
  *                                                    (portObjects below); run again it changes nothing
+ *   node tools/authoring/makePortFiles.mjs terrain    the Port city's harbour, highway and railway: their coast land
+ *                                                    (models/portCoast.js portLand) baked into a terrain each, voxel
+ *                                                    for voxel (src/world/gen/port/coastBake.js; FEAT-269); a place
+ *                                                    baked already is left as it is
  */
 import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
 import { shipStowage, FT40, CH, LINE_LOOKS } from '../../src/models/port.js';
@@ -49,6 +56,10 @@ function slab(b, name, poly, y0, y1) {
 // The container ship: as models/port.js containerShip drew her in voxels (her numbers the Port city's: 160 × 24 m, 14 m
 // to her main deck, 9 m draught), now meshes of her parts.
 export const SHIP = { length: 160, beam: 24, depth: 14, draft: 9, tiers: 4 };
+// (afloat, FEAT-269: her centre of mass over her keel, her run aft (m): sim/shipAfloat.js vesselSpec; her gangway: the
+// object, her named point its head is at, the side it goes down (−1: her port side, −z))
+export const SHIP_AFLOAT = { kg: 8, run: 3 };
+export const SHIP_GANGWAY = { object: 'ships/parts/gangway', point: 'gangway', side: -1 };
 B['ships/ships/container-ship'] = () => {
   const P = SHIP;
   const L = P.length / 2, Bm = P.beam / 2, D = P.depth, wl = P.draft;
@@ -94,7 +105,7 @@ B['ships/ships/container-ship'] = () => {
   return {
     b, kg: 18000000, hp: 2000000, zones: 6, kind: 'vehicle', category: 'Vehicles', physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0.3 }, levels: true,
     layout: { points },
-    vessel: { length: P.length, beam: P.beam, depth: P.depth, draft: P.draft, tiers: P.tiers, bays: S.bays.length, rows: S.rows.length },
+    vessel: { length: P.length, beam: P.beam, depth: P.depth, draft: P.draft, tiers: P.tiers, bays: S.bays.length, rows: S.rows.length, afloat: { ...SHIP_AFLOAT }, gangway: { ...SHIP_GANGWAY } },
     name: 'Container ship', tags: ['ship', 'container', 'cargo', 'vessel', 'sea', 'port'],
     notes: 'A 160 m container ship (beam 24 m, 14 m keel to main deck, 9 m draught), its file its source (tools/authoring/makePortFiles.mjs, own geometry): her hull (Hull, its antifouling Bottom below the waterline, its white Sheer line), the forecastle, the hatch covers of her eight bays (Hatches) and their cell guides (Guides, her bollards), the accommodation aft with its windows, bridge and wings (Superstructure, Glass), the funnel and its band. The boxes on her deck are the container objects (props/containers/container-40: the terminal works them, render/terminal.js). Her numbers (`vessel`) and named points (her bays, keel, gangway) in her entry. Frame: x to the bow, y up from the keel, z across, amidships. Placed in the Port city’s harbour in place of the voxel model of models/port.js.',
   };
@@ -180,6 +191,44 @@ B['props/lights/road-light-mast'] = () => {
   };
 };
 
+// A ship's gangway (an accommodation gangway, aluminium): its frame x along it (its head at −length/2, its foot at
+// +length/2), y up from its stringers' underside (its deck's top at `deck`), z across. Hinged at its head (the pivot),
+// a roller under its foot that rolls on the quay as the ship rises and falls. Its numbers (`gangway`) in its entry: what
+// sim/shipAfloat.js rigs it by (its length, width, deck and rails; how far up and down it swings, degrees).
+export const GANGWAY = { length: 7, width: 0.9, deck: 0.3, rail: 1.0, min: -10, max: 40 };
+B['ships/parts/gangway'] = () => {
+  const G = GANGWAY;
+  const L = G.length / 2, w = G.width / 2, t = G.deck;
+  const b = Building();
+  b.part('Stringers', 'aluminium', '#b8bcbf', ['physics:rigid']);
+  b.part('Treads', 'aluminium', '#8e9396', ['physics:rigid']);
+  b.part('Rails', 'aluminium', '#d0d3d5', ['physics:rigid']);
+  b.part('Roller', 'rubber', '#262626', ['physics:rigid']);
+  // the stringers either side, the deck plate between them, its treads across it every 0.4 m
+  for (const s of [-1, 1]) b.box('Stringers', [-L, 0, s > 0 ? w : -w - 0.08], [L, t, s > 0 ? w + 0.08 : -w]);
+  b.box('Treads', [-L, t - 0.05, -w], [L, t - 0.02, w]);
+  for (let x = -L + 0.3; x < L - 0.1; x += 0.4) b.box('Treads', [x, t - 0.02, -w], [x + 0.05, t, w]);
+  // the stanchions every metre and the handrails over them, `rail` over the deck
+  for (const s of [-1, 1]) {
+    const z = s * (w + 0.04);
+    for (let x = -L + 0.1; x <= L - 0.05; x += 1) b.cylinder('Rails', [x, t, z], [x, t + G.rail, z], 0.02, 0.02, 8);
+    b.cylinder('Rails', [-L + 0.05, t + G.rail, z], [L - 0.05, t + G.rail, z], 0.025, 0.025, 8);
+    b.cylinder('Rails', [-L + 0.05, t + G.rail / 2, z], [L - 0.05, t + G.rail / 2, z], 0.015, 0.015, 6);
+  }
+  // the roller across its foot, under it (its underside the gangway's lowest point)
+  b.cylinder('Roller', [L - 0.15, 0.12, -w], [L - 0.15, 0.12, w], 0.12, 0.12, 14);
+  const rad = (d) => Math.round(((d * Math.PI) / 180) * 1e4) / 1e4;
+  return {
+    b, kg: 450, hp: 900, zones: 1, kind: 'thing', category: 'Vehicles', levels: true,
+    // (its hinge: about z at its head, on its deck; lowered is a turn about −z)
+    pivots: [{ name: 'hinge', label: 'Gangway hinge (its head)', role: 'hinge', at: [-L, t, 0], axis: [0, 0, -1], min: rad(G.min), max: rad(G.max), parts: ['Stringers', 'Treads', 'Rails', 'Roller'] }],
+    layout: { points: { head: { type: 'mount', at: [-L, t, 0], note: 'its head: the hinge on the ship’s deck' }, foot: { type: 'mount', at: [r2(L - 0.15), 0, 0], note: 'its foot: the roller on the quay' } } },
+    gangway: { ...G },
+    name: 'Gangway (ship’s, aluminium)', tags: ['gangway', 'ship', 'port', 'walkway', 'vessel'],
+    notes: 'A ship’s accommodation gangway (7 m, its walkway 0.9 m wide), its file its source (tools/authoring/makePortFiles.mjs, own geometry): its stringers either side and the deck plate between (Stringers), the treads across it (Treads), the stanchions and handrails (Rails), the roller under its foot (Roller). Hinged at its head (its rig’s pivot); its numbers (`gangway`) what sim/shipAfloat.js rigs it by from a ship’s deck down to the quay. Frame: x along it (its head at −3.5, its foot at +3.5), y up from its underside, z across.',
+  };
+};
+
 /**
  * The Port city's things that were voxel models (models/port.js containerShip, railWagons, lightMast) as these objects:
  * zone → its objects with each replaced in its place by the placed objects (the train: its locomotive, its wagons and
@@ -225,8 +274,38 @@ async function writeScene() {
 }
 const PORT_VOXELS = new Set(['containerShip', 'railWagons', 'lightMast']);
 
+/** The Port city's coast places baked into terrains (coastBake.js), each from its world as the scene builds it now. */
+async function writeTerrains() {
+  const { createSimulation } = await import('../../src/sim/createSimulation.js');
+  const { registerEntries, normalizeEntry } = await import('../../src/models/modelLibrary.js');
+  const { bakeCoastZone, isBakedCoast } = await import('../../src/world/gen/port/coastBake.js');
+  const { writeSceneFile } = await import('./makeCity.mjs');
+  const { diskScene } = await import('../../src/editor/sceneKeys.js');
+  const F = JSON.parse(await readFile(`${ROOT}/public/examples/scenes/portCity/portCity.scene.json`, 'utf8'));
+  const done = [];
+  for (const key of COAST_PLACES) {
+    const zd = F.scene.zones[key];
+    if (!zd || isBakedCoast(zd)) continue;
+    // (the library's objects the place puts on its coast: as the page has them, so what stands on them stands as there)
+    const ids = new Set(zd.objects.filter((o) => o.type === 'imported').map((o) => o.params.id.split('#')[0]));
+    const entries = [];
+    for (const id of ids) entries.push(normalizeEntry(JSON.parse(await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8'))));
+    registerEntries(entries);
+    const sim = createSimulation({ ...diskScene('portCity'), zone: key, noFire: true });
+    F.scene.zones[key] = bakeCoastZone(zd, sim.world);
+    done.push(key);
+  }
+  await writeSceneFile('portCity', F);
+  console.log(`portCity: ${done.length ? done.join(', ') + ' baked into terrains' : 'nothing to bake'}`);
+}
+const COAST_PLACES = ['harbour', 'highway', 'railway'];
+
 // (run as a script; imported (the tests: portObjects) it does nothing)
 const MAIN = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (MAIN && process.argv.includes('terrain')) {
+  await writeTerrains();
+  process.exit(0);
+}
 if (MAIN && process.argv.includes('scene')) {
   await writeScene();
   process.exit(0);
@@ -237,8 +316,9 @@ for (const id of MAIN ? want.filter((i) => B[i]) : []) {
   const old = await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8').then(JSON.parse).catch(() => null);
   const { entry: E, files } = await bakeBuilding(id, R, old);
   if (R.vessel) E.vessel = R.vessel;
+  if (R.gangway) E.gangway = R.gangway;
   // (a ship's collision on the harbour's metre grid: her hull's voxels a metre each)
-  if (id.startsWith('ships/')) E.collision = { mode: 'voxels', cell: 1 };
+  if (id.startsWith('ships/ships/')) E.collision = { mode: 'voxels', cell: 1 };
   await writeObject(ROOT, { entry: E, files });
   console.log(id, E.parts.map((p) => `${p.name}=${p.material}`).join(', '), files.map((f) => `${f.name} ${Math.round((f.data.length * 3) / 4 / 1024)} KB`).join(', '));
 }

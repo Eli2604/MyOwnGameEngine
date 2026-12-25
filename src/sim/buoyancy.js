@@ -1583,9 +1583,11 @@ function bottomUnder(w, x, z, level, f) {
   for (let y = Math.min(w.ny - 1, Math.floor(level / w.h)); y >= 0; y--) {
     const i = w.idx(cx, y, cz);
     const m = w.mat[i];
-    if (m && m !== MAT.water && !floatOwns(f, i)) return (y + 1) * w.h - rutAt(w, x, z); // (less a furrow cut in it: sim/groundContact.js)
+    // (a ship whose voxels stay as she was built, her drawing afloat: they are not the bottom under her, sim/shipAfloat.js)
+    if (m && m !== MAT.water && !floatOwns(f, i) && !(f?.hullStays && w.owner[i] === f.owner)) return (y + 1) * w.h - rutAt(w, x, z); // (less a furrow cut in it: sim/groundContact.js)
   }
-  return 0;
+  // (no floor under her keel: the deep water drawn, not voxels (a harbour's basin), her `deep` m of it)
+  return f?.hullStays ? level - f.deep : 0;
 }
 
 /** Cell i holds one of this float's own voxels (its planking, thwarts, oars: wherever it is now). */

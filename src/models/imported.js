@@ -20,6 +20,7 @@ import { normalizeWind } from '../objects/wind.js';
 import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { coatingBuild } from './coatings.js';
+import { floatsAsShip, vesselFloat, gangwayBoxes } from '../sim/shipAfloat.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -181,6 +182,10 @@ export default {
     const lights = pieceLightsFromEntry(E, null, { scale: k });
     // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
     const coat = coatingBuild(E, k);
+    // a ship of the library on the sea (her entry's vessel, the sea her element): a float as well, moored, her drawing
+    // in its pose; her gangway rigged down to the quay, walked (sim/shipAfloat.js, render/floatPoses.js; FEAT-269)
+    const afloat = k === 1 && floatsAsShip(E) ? vesselFloat(E, E.vessel.gangway?.object ? getEntry(E.vessel.gangway.object) : null) : null;
+    const gw = afloat?.gangway;
     return {
       prims: coat.prims.length ? [...prims, ...coat.prims] : prims,
       ...(coat.climbRocks.length ? { climbRocks: coat.climbRocks } : {}),
@@ -189,7 +194,13 @@ export default {
       ...(ignite ? { ignite } : {}),
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
-      props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E) }],
+      props: [
+        { type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E), ...(afloat ? { follow: 'float' } : {}) },
+        ...(gw ? [{ type: 'gangway', imported: gw.id, follow: 'gangway', p: gw.head.slice(), gangway: { length: gw.length, deck: gw.deck } }] : []),
+      ],
+      ...(afloat ? { floats: [afloat] } : {}),
+      // (its gangway's walk body: out over her side from its head, level until her float's first step rigs it)
+      ...(gw ? { walkBodies: [{ id: 'gangway', boxes: gangwayBoxes(gw), origin: gw.head.slice(), yaw: gw.side < 0 ? Math.PI / 2 : -Math.PI / 2 }] } : {}),
     };
   },
 };

@@ -68,7 +68,7 @@ async function setsWanted() {
  * insides once, in their buildings (a zone that is a place lifted out of its object left out, as editor/sceneFile.js
  * toSceneFile leaves it: models/composite.js liftPlaces lifts it again; FEAT-220).
  */
-async function writeSceneFile(key, F) {
+export async function writeSceneFile(key, F) {
   for (const [k, z] of Object.entries(F.scene?.zones ?? {})) if (z?.type === 'place') delete F.scene.zones[k];
   const text = JSON.stringify(F) + '\r\n';
   await writeFile(sceneFile(key), text);

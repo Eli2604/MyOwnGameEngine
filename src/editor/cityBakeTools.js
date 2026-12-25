@@ -6,7 +6,9 @@
  *                                   scene: its ground a terrain with its streets and railway as routes and its blocks as
  *                                   areas, its trees and buildings placed objects (src/world/gen/city/cityMake.js
  *                                   bakePlacedCity, src/world/gen/city/cityBake.js); the place's `city` its layout (what
- *                                   its people and traffic read). One undo step; saving the scene keeps it.
+ *                                   its people and traffic read); each building's inside with it (its door a portal into
+ *                                   it: places of their own, named apart from the scene's others, lifted as the world's
+ *                                   zones; WP-PORTCITY2). One undo step; saving the scene keeps it.
  *
  *   ✈ Convert the airport into objects   each procedural airport on the place's terrains (a stop of kind airport on an
  *                                   air route, laid out by its parameters) made the scene's own (world/gen/airport/
@@ -21,6 +23,7 @@
  *   placedCities(scene)            the city streets objects of the place being edited
  */
 import { el } from '../ui/dom.js';
+import { uniquifyPlaces, placeKeys, liftPlaces } from '../models/composite.js';
 
 export const placedCities = (scene) => (scene?.objects ?? []).filter((o) => o?.type === 'cityStreets');
 
@@ -37,10 +40,19 @@ export async function bakePlacedCities(ed) {
   for (const node of list) {
     const at = S.objects.indexOf(node);
     const { objects, city } = bakePlacedCity(node, { h: C.sim?.world?.h ?? S.world?.h ?? 1, key: S.zone ?? 'city' });
+    // (its buildings' insides under names of their own: none the scene's others; their doors renamed with them)
+    const taken = new Set(placeKeys(S));
+    for (const o of objects) {
+      if (!o.children?.length) continue;
+      uniquifyPlaces(o, taken);
+      for (const c of o.children) if (c.key) taken.add(c.key);
+    }
     // (the objects' array is the zone's own: changed in place)
     S.objects.splice(at, 1, ...objects);
     zd.city = city;
   }
+  // (the insides the world's zones, as a scene's file is lifted as it opens: their doors lead in at once)
+  if (S.zones) liftPlaces(S);
   ed.rebuild();
   return list.length;
 }

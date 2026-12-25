@@ -33,6 +33,20 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   voxelises its window of it (`portLand`: columns, down to the floor along the quay's wall; no voxels at all over deep
   water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
   (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
+- **The harbour, the highway and the railway on terrains** (FEAT-269, WP-PORTCITY2: src/world/gen/port/coastBake.js,
+  run by `node tools/authoring/makePortFiles.mjs terrain`): each place's ground is a terrain (models/terrain.js,
+  `baked: 'coast'`) with a height map (models/terrainHeightmap.js) of the coast's columns as `portLand` laid them: the
+  quay and its wall down to the floor, the yard's paving and lines, the access road, the highway's asphalt, lines and
+  the interchange's embankments, the crane rails and the spur's rails flush in their ground, the railway's bed, its
+  embankment and cutting, the river's channel (their tops, depths, materials and colours: models/groundTakeover.js
+  `startTakeover` with `owners`, every voxel of the coast object its ground). The Terrain mode's brushes, areas, roads
+  and water edit it as any taken-over ground. The coast object stays for the sea only (`seaOnly`: the sea's level, and
+  on the highway the ramp's walk boxes up to the city), as in the cities; what stood on the coast (`y: 'auto'`) is put
+  at the height it stood at (the terrain is laid after the place's objects); a thing added after the terrain with
+  `y: 'auto'` (a car put on the highway) stands on it (models/voxelizer.js lays the terrain first then). The world built from the terrain is the
+  coast's voxel for voxel, its colours too (test/coastBake.test.js, against the place on its coast land again:
+  `unbakeCoastZone`). The land drawn round the places is still the coast's function (`LANDS.portCoast`): an edit of a
+  terrain is not drawn past its place's edge.
 - **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
   `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
@@ -49,8 +63,25 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   tools/authoring/makePortFiles.mjs (own geometry, the library's materials) and placed in the scene where the voxel models
   of models/port.js stood (`makePortFiles.mjs scene`: `portObjects`, run again it changes nothing); the models stay in
   Edit world's Port group for a scene of one's own. The ship is placed moored at her draught (her keel at y −6 of the
-  harbour's frame) as a still object: she does not yet ride the water simulation (the frigate's sim/buoyancy.js), nor
-  is her gangway rigged.
+  harbour's frame).
+- **The ship afloat, her gangway rigged** (FEAT-269, WP-PORTCITY2: sim/shipAfloat.js, render/floatPoses.js): a library
+  object whose entry gives a vessel's numbers (`vessel`: length, beam, depth, draught; `vessel.afloat`: her centre of
+  mass `kg` over her keel, her `run` aft) and the sea as its element (`physics.environment`) is, placed on the sea, a
+  float as well as its voxels (models/imported.js: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
+  waves): her hull a ship's of her size, her weight that of the water she displaces at her draught, put over the middle
+  of it so she lies on an even keel (`vesselSpec`); moored (no helm, no drift) she lies where she was put, rising,
+  rolling and pitching there (a few centimetres in the harbour's breeze). Her voxels (walked on, hit, burnt) stay as she
+  was built (`hullStays`: they are not the bottom under her; where the world has no floor under her keel,
+  `deepWater` m of it); her drawing goes with the float (a prop with `follow: 'float'`). Her gangway (the 📦
+  `ships/parts/gangway`: 7 m of aluminium walkway, its treads, stanchions and handrails, a roller under its foot; its
+  numbers `gangway` and its hinge, a pivot of its rig, in its entry; `vessel.gangway` names it, the point of her its
+  head is at and her side) is hinged on her deck: its foot finds the quay (the first solid ground it reaches lowered
+  out over her port side) and each step its head goes where her deck is now and it turns about it, so its foot stays
+  on the quay (`stepGangways`, a world step of the 'ships' slot); a walk body (sim/walkBodies.js: its deck, its rails)
+  walked from the quay up onto her deck, drawn in its pose. The numbers: src/files/rules/shipAfloat.json (the water
+  under her, her centre of mass and run when her entry gives none, her topsides to the wind, how the gangway's foot
+  looks for the quay). test/portShipAfloat.test.js. Left: the boxes the terminal works on her deck (render/terminal.js)
+  are drawn in the harbour's frame (they do not rise and fall with her); her voxels do not move with her drawing.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond
@@ -213,10 +244,21 @@ inside): moved and turned in the editor as any object. The page runs no generato
 against the generator's streets, blocks, buildings, rails and stations; test/cityFromFile.test.js). The world built
 from the terrain is the one the streets object built (the same voxels by material within a few hundred of 239 000).
 In the editor, ⛰ Terrain › **🏙 Bake city into the scene** does the same for a city placed there (a City streets object:
-editor/cityBakeTools.js, cityMake.js `bakePlacedCity`; its insides are not made there). Left: the city does not follow
-an edit of its routes or areas (a street redrawn, a block moved: its buildings, pavements and the layout its people read
-stay as baked); the harbour, the highway and the railway's places are still the coast's land (`lands.portCoast`), not a
-terrain.
+editor/cityBakeTools.js, cityMake.js `bakePlacedCity`), its buildings' insides with it (WP-PORTCITY2): each building's
+inside places its children, its door a portal into it, named apart from the scene's other places (models/composite.js
+`uniquifyPlaces`) and, in a world of places, lifted as its zones at once (`liftPlaces`), furnished where its building's
+file is read (else by its rooms' kinds as it is built, and written as the scene is saved: models/citySaved.js).
+test/cityFollow.test.js.
+
+**Following its edits** (WP-PORTCITY2: src/world/gen/city/cityFollow.js `followCity`, run as the editor builds the scene
+again, editor/editor.js `rebuild`): a block's area moved (the Terrain mode, the terrain's properties), its buildings
+move by as much (their insides with them, as their children) and so do the block and its buildings where the city's
+layout has them (rects, entrances, units' rooms: what its people read); a street's points moved (the 🚆 Routing pane,
+the Terrain mode), its junctions in the layout go where the route has them (where its residents walk and its cars
+drive; a junction two streets share goes with the one moved). The streets' junctions and points as followed last are
+kept with the city (`city.streets`, by the routes' names' ends: `avenue-1`, `street-4` …). Left: an area turned or
+resized (its buildings stay), the pavements painted along a street (its carriageway is the route's, laid again by the
+routing pane), the railway's tracks, the trees along the avenues.
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
   of varied sizes between them (55–110 m apart); the main avenue runs along the middle from the place's west edge,
