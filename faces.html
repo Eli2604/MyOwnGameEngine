@@ -51,6 +51,7 @@
 import * as THREE from 'three';
 import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
 import { stripKit } from './src/render/bareFigure.js';
+import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage } from './src/render/stage.js';
@@ -113,8 +114,11 @@ for (let i = 0; i < n; i++) {
   fig.autoDetail = false;
   if (who !== 'soldier') {
     stripKit(fig, A);
-    // (&outfit=<id>: another outfit from the kit's outfits, e.g. pirate, seaman, gentleman; default the period dress)
-    fig.setOutfit?.(qs.get('outfit') ? { id: qs.get('outfit') } : { id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
+    // (&outfit=<id>: another outfit from the kit's outfits, e.g. pirate, seaman, gentleman, period: worn fully, as its
+    // file's look has it and its seed's choices (people/kit/outfits.js dressFor, FEAT-361: the pirate by his id alone
+    // had worn the seaman's shirt, trousers and red scarf); default the period dress)
+    const oid = qs.get('outfit');
+    fig.setOutfit?.(oid ? (outfitEntry(oid) ? dressFor(oid, 7 + i * 13) : { id: oid }) : { id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
     // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
     // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
     const seed = 7 + i * 13, person = qs.has('person') ? qs.get('person') === '1' : n > 1;

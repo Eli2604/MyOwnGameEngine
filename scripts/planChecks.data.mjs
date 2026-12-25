@@ -1771,6 +1771,17 @@ export const CHECKS = {
       steps: ['Look at the white shirt on his chest and sleeves: no zigzag or chevron bands; its folds and creases soft, its weave fine or plain.', 'Zoom in and out slowly: the weave comes and goes without shimmering.', 'Look at the shirt\'s front: no glossy streaks running over it.'],
       answer: 'Is the shirt free of moiré and of glossy streaks, at every distance?', state: 'waiting' },
   ],
+  'FEAT-361': [
+    { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
+      steps: ['Open the page and wait for "ICT head" in the line at the foot: the pirate in a white shirt, a brown waistcoat, loose brown trousers, a red sash round his waist knotted at his left hip, sea boots and a cocked hat.', 'Change the end of the address to &outfit=seaman (a shirt, maybe striped, light breeches with a waistband, a kerchief at his throat, shoes), &outfit=gentleman (a long blue coat, a checked waistcoat, dark breeches, a tricorne) and &outfit=period (a shirt, a dark waistcoat, breeches, a felt hat).', 'Add &yaw=180 to each to see the back.'],
+      answer: 'Does each of the four look like its own outfit, none of them the sailor\'s look of before?', state: 'waiting' },
+    { wp: 'WP-KITFIX', title: 'The kerchief knotted at the throat, not flickering', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=seaman',
+      steps: ['Look at the kerchief: round his neck over the shirt\'s collar, knotted at the front of his throat, two short ends (about a hand long), not a long tie down his front.', 'Turn him with Turn and zoom in (the wheel): the kerchief and the collar never flicker or show through each other.', 'Also &outfit=seaman&yaw=180: the back of the neck.'],
+      answer: 'Does the kerchief sit over the collar, knotted at the throat with short ends, with no flicker?', state: 'waiting' },
+    { wp: 'WP-KITFIX', title: 'Nothing through his legs; the shirt into the waistband', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
+      steps: ['Look at his right hip and thigh: no black bar (the soldier\'s torch) beside or through his leg.', 'Look at the pirate\'s sash, then at &outfit=seaman and &outfit=period: where the shirt goes into the trousers or breeches a waistband lies over it, the shirt a little bloused above it, no hard jagged edge.', 'Add &yaw=180: the shirt stays inside the trousers at the back.'],
+      answer: 'Is there nothing through his legs, and does the shirt go cleanly into a waistband, front and back?', state: 'waiting' },
+  ],
   'FEAT-354': [
     { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',
       steps: ['The page opens the Rig, the sculpt mode\'s 😀 Face tab, its 🎬 Face test first, the camera before his face, close and lit (if not: select the man, Body, 🗿 Sculpt…, 😀 Face, 🎥 Up front).', 'Click every expression in turn (calm … frown, tired); set Amount to 0.5 and to 1.5 on crying and embarrassed (fewer and more tears, less and more blush); try Play once.', 'Front, ¾ left, Profile, ¾ right, then ↩ Back: the camera where it was.'],

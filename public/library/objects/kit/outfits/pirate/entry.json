@@ -112,7 +112,7 @@
    },
    {
     "slot": "sash",
-    "t": "scarf",
+    "t": "sash",
     "object": "kit/garments/scarf",
     "n": "Sash",
     "col": "$sash"
@@ -172,6 +172,16 @@
      ]
     }
    }
-  ]
+  ],
+  "look": {
+   "_": "What he wears when the outfit is asked for by its id alone (people/kit/outfits.js dressFor: faces.html?outfit=pirate, a figure set to the outfit with nothing else): the waistcoat, sea boots, the cocked hat; a figure's own fields (a crew's pirateLook) over these, a null one leaving it off.",
+   "waistcoat": [
+    0.35,
+    0.22,
+    0.12
+   ],
+   "boots": true,
+   "hat": "tricorne"
+  }
  }
 }
