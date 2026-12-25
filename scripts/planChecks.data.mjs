@@ -1659,4 +1659,9 @@ export const CHECKS = {
       steps: ['The bench\'s new snow-far shot (skyValley\'s opening view at 13:00, clear) at tier=high, then medium and low.', 'The far snow: shaded by its relief (not a flat clipped white); its border with the grass: in column steps, or smooth?'],
       answer: 'Is the far snow still a flat bright white, and its border with the grass in steps?', state: 'waiting' },
   ],
+  'ENG-16': [
+    { wp: 'WP-RIGID1', title: 'The football on the rigid-body core', link: '/?scenario=tracesYard',
+      steps: ['Walk to the ball in the mud yard and press E at it: it rolls off the way you look and slows to a stop on the mud, leaving its trail, as before.', 'Shift+E: it flies lofted, lands and bounces a little (lower than before on mud: its bounce is now rubber on mud), then rolls on.', 'Kick it at a wall or at the crate: it comes back off it; walk into it: it is dribbled on ahead of you.'],
+      answer: 'Does the ball roll, bounce and come off walls and the crate naturally, as it did?', state: 'waiting' },
+  ],
 };

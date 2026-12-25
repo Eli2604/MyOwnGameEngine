@@ -3,6 +3,9 @@ import { tuned } from '../rig/rigTuning.js';
 import { GC, G, shareLoads, rollingResistance } from './contactImage.js';
 import { stampContacts } from './groundMarks.js';
 import { groundTop, surfaceAt } from './groundContact.js';
+import { Body } from '../physics/body.js';
+import { coreOfRig, coreShape, coreBodyOptions, coreSurface } from '../physics/rigCore.js';
+import { sharedWorld, vehicleFilter, vehicleColliderOf, stepVehicles, setMassProps } from '../physics/vehicleCore.js';
 
 /**
  * Things on the ground that move and leave their traces, as real things in the world (FEAT-258): a cart hitched to a
@@ -27,9 +30,13 @@ import { groundTop, surfaceAt } from './groundContact.js';
  *   groundLoadOf(who, now) → { load (N), traction (N) }   what the one pulling, pushing or carrying it bears now
  *   propGround(ref) → { ref, object, mass, cargo, parts, T (its tuning: prop.*), model (model.*) }
  *
- * The motion is the world's own, kept simple: a cart's axle follows its horse's hitch (a trailer); a ball rolls,
- * slowed by its surface's rolling resistance, bounces after a lofted kick, stops at a wall; a crate slides only while
- * it is pushed or dragged, and not at all when its friction is more than a man's strength. No three.js.
+ * The motion: a cart's axle follows its horse's hitch (a trailer); a ball is a body on the rigid-body core (ENG-16 stage
+ * 1, WP-RIGID1: a sphere from its rig file's core in the world's one PhysicsWorld, physics/vehicleCore.js sharedWorld;
+ * a kick or a dribble sets its velocity and its roll, gravity, the voxels' contacts and its surface's rolling resistance
+ * do the rest: it rolls, bounces off the ground and walls by the materials, meets debris, cars and loose things; its
+ * physics 'legacy' keeps the old point model: slowed by the same resistance, a bounce of prop.bounce, a wall's 0.5); a
+ * crate slides only while it is pushed or dragged, and not at all when its friction is more than a man's strength.
+ * No three.js.
  */
 
 export const GROUND_PROPS_FILE = 'ground-props';
@@ -95,6 +102,7 @@ export function kickBall(w, ball, yaw, speed, o = {}) {
   if (!ball || ball.kind !== 'ball') return false;
   ball.v = [Math.sin(yaw) * speed, Math.cos(yaw) * speed];
   ball.vy = (o.loft ?? 0) * speed;
+  ball.kicked = true; // (a core ball's body takes it at its next step)
   ball.stats.kicks++;
   ball.lastBy = o.by ?? null;
   ball.lastT = w?.time ?? 0;
@@ -254,6 +262,8 @@ function stepBall(sim, pr, dt, now) {
     kickBall(w, pr, Math.atan2(ux, uz), want, { by: key });
     pr.stats.dribbles = (pr.stats.dribbles ?? 0) + 1;
   }
+  if (ballPhysics(pr, w) === 'core') return stepBallCore(sim, pr, dt, now, R);
+  pr.kicked = false;
   const p0 = [pr.p[0], pr.p[2]];
   const S0 = surface(w, pr.p[0], pr.p[2], pr.p[1] + pr.y);
   // in the air after a lofted kick: falls, bounces
@@ -283,6 +293,10 @@ function stepBall(sim, pr, dt, now) {
     sp = Math.hypot(pr.v[0], pr.v[1]);
   }
   settle(w, pr);
+  ballMarks(w, pr, p0, sp, R);
+}
+/** After its step (either model): how far it rolled, and its patch drawn into the contact image when it moved on the ground. */
+function ballMarks(w, pr, p0, sp, R) {
   const moved = Math.hypot(pr.p[0] - p0[0], pr.p[2] - p0[1]);
   pr.speed = sp;
   pr.rolled = (pr.rolled ?? 0) + moved / R;
@@ -291,6 +305,87 @@ function stepBall(sim, pr, dt, now) {
   shareLoads([{ id: 'ball', mass: propMass(pr), contacts: pr.parts }]);
   stamp(w, pr, live);
   pr.settled = true;
+}
+
+/**
+ * The ball on the rigid-body core (ENG-16 stage 1). 'core' when its rig has a core and the world has voxels (a body
+ * needs the grid), unless the ball's own physics or BALL_PHYSICS.default says 'legacy' (the old point model; the
+ * environment's GROUND_PROPS_PHYSICS=legacy for a headless run, to compare).
+ */
+const ENV = typeof process !== 'undefined' ? process.env?.GROUND_PROPS_PHYSICS : undefined;
+export const BALL_PHYSICS = { default: ENV === 'legacy' ? 'legacy' : 'core' };
+export function ballPhysics(pr, w) {
+  const want = pr.physics ?? BALL_PHYSICS.default;
+  if (want !== 'core' || !w?.mat || !w.nx) return 'legacy';
+  const [file, id] = String(pr.ref).split('#');
+  return coreOfRig(file, id) ? 'core' : 'legacy';
+}
+/** Its body (made the first time, in the world's one PhysicsWorld): resting on the ground under it, or where it flies. */
+function ballBody(w, pr, R) {
+  const PW = sharedWorld(w);
+  if (pr._body && pr._body._pw === PW) return pr._body;
+  if (pr._body) dropBallBody(pr);
+  const [file, id] = String(pr.ref).split('#');
+  const C = coreOfRig(file, id);
+  settle(w, pr);
+  const B = new Body(coreBodyOptions(C, { shape: coreShape(C, { radius: R }), position: [pr.p[0], pr.p[1] + R + Math.max(0, pr.y), pr.p[2]], velocity: [pr.v[0], pr.vy, pr.v[1]] }));
+  coreSurface(C, B);
+  const k = C.inertiaK ?? 0.4, m = propMass(pr), I = k * m * R * R;
+  setMassProps(B, m, [0, 0, 0], [I, 0, 0, 0, I, 0, 0, 0, I]);
+  vehicleFilter(B, 'prop');
+  B.collider = vehicleColliderOf(w, 'car'); // (the grid past grass, leaves and snow: its ground is the floor under them)
+  B.userData.prop = pr;
+  B._pw = PW;
+  B._k = k;
+  PW.addBody(B);
+  // (not saved with the world: made again from the prop)
+  Object.defineProperty(pr, '_body', { value: B, writable: true, configurable: true, enumerable: false });
+  return B;
+}
+/** Its body out of the world (the prop gone). */
+export function dropBallBody(pr) {
+  const B = pr?._body;
+  if (!B) return;
+  B._pw?.removeBody(B);
+  pr._body = null;
+}
+
+function stepBallCore(sim, pr, dt, now, R) {
+  const w = sim.world;
+  const T = propGround(pr.ref).T;
+  const B = ballBody(w, pr, R);
+  if (pr.kicked) {
+    // (a kick: its velocity, and rolling with it, ω = (up × v) / r, so it leaves the foot without skidding)
+    pr.kicked = false;
+    B.vel = [pr.v[0], pr.vy, pr.v[1]];
+    B.angVel = [pr.v[1] / R, 0, -pr.v[0] / R];
+    B.wake();
+  }
+  // its surface's rolling resistance (the old model's crr, more in snow by its depth): the core's rolling torque
+  // rr·r·N slows a ball of inertia k·m·r² rolling on it by rr·g / (1 + k), so rr = crr·(1 + k) slows it as before
+  const S0 = surface(w, pr.p[0], pr.p[2], pr.p[1] + pr.y);
+  const kind = S0?.snow ? 'snow' : S0?.kind;
+  const crr = rollingResistance(kind) * (S0?.snow ? 1 + GC.load.snowDepthK * Math.min(1, S0.snow.depth ?? 0) : 1);
+  B.rollingResistance = crr * (1 + B._k);
+  const p0 = [pr.p[0], pr.p[2]];
+  stepVehicles(w, B._pw, [B], dt, () => {
+    pr.p[0] = B.pos[0];
+    pr.p[2] = B.pos[2];
+    settle(w, pr);
+    const h = B.pos[1] - R - pr.p[1];
+    pr.y = h > (T.airborne ?? 0.02) ? h : 0;
+    pr.vy = pr.y > 0 ? B.vel[1] : 0;
+    pr.v = [B.vel[0], B.vel[2]];
+    let sp = Math.hypot(pr.v[0], pr.v[1]);
+    if (pr.y <= 0 && sp > 0 && sp < (T.rest ?? 0.08)) {
+      // (slower than its rest speed on the ground: at rest, as before)
+      B.vel[0] = B.vel[2] = 0;
+      B.angVel = [0, 0, 0];
+      pr.v = [0, 0];
+      sp = 0;
+    }
+    ballMarks(w, pr, p0, sp, R);
+  });
 }
 
 /* ------------------------------------------------------------------ a crate pushed and dragged */
@@ -374,7 +469,10 @@ export function stepGroundProps(sim, dt) {
   const now = w.time ?? 0;
   PEOPLE = people(sim, dt);
   for (const pr of w.groundProps) {
-    if (pr.gone) continue;
+    if (pr.gone) {
+      if (pr._body) dropBallBody(pr);
+      continue;
+    }
     pr.stats.steps++;
     if (pr.kind === 'cart') stepCart(sim, pr, dt, now);
     else if (pr.kind === 'ball') stepBall(sim, pr, dt, now);

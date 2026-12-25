@@ -174,7 +174,8 @@ library object with its rig file (public/examples/rigs/ground-props.rig.json: `c
 Rig's Machines & props). A **cart** hitched to a horse (`hitch`: the horse's key) follows its tongue as a trailer, its
 load (cargo + its own mass) on its two wheels and its tongue weight and rolling resistance on the horse's hooves
 (`shareLoads` hitch link): its ruts, the hooves deeper. A **ball** a man walking into dribbles on, **E** kicks
-(**Shift+E** hard, lofted), rolls and slows by its surface's resistance, bounces off walls: its trail. A **crate** a
+(**Shift+E** hard, lofted), rolls and slows by its surface's resistance, bounces off walls: its trail. It is a
+body on the rigid-body core (its rig's `core`, the world's one PhysicsWorld: [one rigid-body core](../physics/rigid-bodies.md#stage-1-the-football-on-the-core-wp-rigid1)). A **crate** a
 man walks into he pushes; **E** takes hold and drags it (again: lets go), too heavy past the man's `strength`: its
 drag band, his boots deeper by the friction pushed through them (`groundLoadOf`). Placed by the scene object
 `groundProp` (models/groundProp.js: `what` cart, ball or crate; a cart comes with its horse walking a round of
