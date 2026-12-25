@@ -58,8 +58,8 @@ Places of the same `group` are neighbours.
 - **Places inside or under another** (below deck, the catacombs under a church, a building's inside) have no
   `origin` but a schematic `box` for the overview; they are reached by their portals.
 - **Edit world** lists the places at the top of the outliner (outdoors, indoors, underground or sealed; size; voxels;
-  a click goes there) and shows their outlines and names all the time; a place with a deploy point has a
-  *Deploy here* entry.
+  a click goes there) and shows their outlines and names all the time. Where a place puts you down when you
+  deploy is set by the sub navigation's 🪂 *Deploy here* and its ▶ deploys ([the scene's starts](../editor/editor.md#the-scenes-starts-fire-deploy-walk-in), FEAT-380).
 
 ## Areas side by side
 
