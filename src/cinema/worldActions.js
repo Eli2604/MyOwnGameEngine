@@ -8,7 +8,7 @@
  * (sim/gas.js: let in at vents, carried by the air simulation; a man with a mask in his kit pulls it on).
  *
  * Actions (a: the action's data; points in the place's frame; who: one of the film's cast):
- *   drive     { car, all?, empty?, set?: {…}, brake?, engine?, after?: {…}, wipers?, to?: [x, y|null, z|null], speed, direct, radius }
+ *   drive     { car, all?, empty?, set?: {…}, brake?, engine?, after?: {…}, wipers? (true, false, auto, int, slow, fast, once), to?: [x, y|null, z|null], speed, direct, radius }
  *   car       { car, washer?: s, mark?: 'kind' (its wipers on or off), arrived?: 'kind' (where it stopped) }
  *   ground    { wet }                         the roads' surface wet through (sim/groundContact.js)
  *   surveil   {}                              the place's cameras and cabinets made (sim/surveil.js)
@@ -70,7 +70,7 @@
  */
 import { registerFilmActions, runActions, spotPoint } from './filmScript.js';
 import { driveTo } from '../ai/carDriver.js';
-import { setWipers, washer, glassInRain } from '../sim/carWinter.js';
+import { setWiperMode, washer, glassInRain, wiperStatus } from '../sim/carWipers.js';
 import { startEngine, carToWorld } from '../sim/carPhysics.js';
 import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
 import { exitSequence } from '../sim/occupants.js';
@@ -121,16 +121,16 @@ function drive(I, a) {
       if (a.radius != null) o.radius = a.radius;
       driveTo(c, [a.to[0] ?? c.x, a.to[1] ?? 0, a.to[2] ?? c.z], o);
     }
-    if (a.wipers != null) setWipers(c, a.wipers);
+    if (a.wipers != null) setWiperMode(c, a.wipers); // (true: slow, false: off, or auto, int, slow, fast, once)
   }
 }
 function car(I, a) {
   const c = I.car(a.car);
   if (a.washer) washer(c, a.washer);
-  if (a.mark) I.mark(a.mark, { on: !!c?.winter?.wipers });
+  if (a.mark) I.mark(a.mark, { on: !!c && wiperStatus(c).running });
   if (a.arrived) I.mark(a.arrived, { at: [c.x, c.z].map((v) => +v.toFixed(1)) });
-  // (a step: the rain on its glass and the wipers, the place's heat held: the film steps them, sim/carWinter.js)
-  if (a.rainGlass && c) glassInRain(c, I.stepDt, I.sim().weather.rain ?? 0);
+  // (its glass's state made: the world's step wets it in the rain and runs the wipers, sim/carWipers.js)
+  if (a.rainGlass && c) glassInRain(c);
 }
 
 // ------------------------------------------------------------------ the cast taken from the world

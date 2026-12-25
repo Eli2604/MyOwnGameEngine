@@ -254,5 +254,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ WP-ASSISTRIG, FEAT-7: rigModel, moveCamera, keyClip's setKeys: 567, 46644 → 47211)
   // (+ WP-W4, FEAT-235: layWaterPath, putOnPath, operateWater: 717, 47211 → 47928)
   // (+ WP-HEADEDIT, FEAT-355: lookAt in world, the age in years, the pupil and look limits in setAgentLooks: about 235, → 48153)
-  assert.ok(mcpToolTokens(TOOLS) < 48320,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ WP-WIPERS, FEAT-356: setWipers in world, a car's wipers: about 176, → 48329)
+  assert.ok(mcpToolTokens(TOOLS) < 48500,`all ${mcpToolTokens(TOOLS)}`);
 });

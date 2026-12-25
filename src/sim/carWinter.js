@@ -39,7 +39,7 @@ import { carShapeOf, shapePanels } from './carShape.js';
  *   carWinter(c, env)            its state (made on first use)
  *   scrape(c, pane, u, v, r, dt) a scraper's stroke at (u, v) (0..1 over the pane), r metres
  *   pourWater(c, pane, litres, Tw)
- *   setWipers(c, on), washer(c, seconds), setHeater(c, on), setRearHeat(c, on)
+ *   setHeater(c, on), setRearHeat(c, on)   (the wipers and the washer: sim/carWipers.js, FEAT-356)
  *   sightOf(c)                   0..1
  */
 export const WINTER = {
@@ -117,6 +117,7 @@ function makePane(id, geo) {
     frost: new Float32Array(n), ice: new Float32Array(n), snow: new Float32Array(n), mist: new Float32Array(n),
     wet: new Float32Array(n), anti: new Float32Array(n), T: new Float32Array(n), clear: new Float32Array(n).fill(1),
     scr: new Float32Array(n), // (where a scraper has been: its lines drawn there, render/carWinter.js)
+    wipe: new Float32Array(n), // (where a wiper's blade has just been: 1 .. 0 as the rain beads it again, sim/carWipers.js)
     version: 0,
   };
 }
@@ -129,7 +130,7 @@ export function carWinter(c, env = {}) {
   const W = {
     geo, panes: {}, Tc: Tamb, rhoC: satDensity(Tamb) * Math.min(1, RH + 0.1),
     surf: { roof: { d: 0, slide: 0 }, bonnet: { d: 0, slide: 0 }, boot: { d: 0, slide: 0 } },
-    bodyFrost: 0, heater: false, rearHeat: false, rearUntil: 0, wipers: false, wiperT: 0, wiperA: 0, washT: 0,
+    bodyFrost: 0, heater: false, rearHeat: false, rearUntil: 0, wipers: false, washT: 0,
     washAnti: c.params?.screenwash === 'water' ? 0 : c.params?.screenwash === 'summer' ? 0.05 : 0.45,
     chunks: [], events: [], sight: 1, version: 0, uPrev: 0,
   };
@@ -419,7 +420,6 @@ export function stepOneCar(c, dt, env) {
     if (W.rhoC < 0) W.rhoC = 0;
   }
   stepSurfaces(c, W, dt, { Tamb: env.Tamb, RH: env.RH, hOut, qSky, qSun, snowRate: env.snowRate ?? 0, Te });
-  stepWipers(c, W, dt);
   for (const id of PANES) updateClear(W.panes[id]);
   W.sight = sightOf(c);
   W.version++;
@@ -497,17 +497,6 @@ export function stepCarWinter(sim, dt, D = {}) {
 
 /* ------------------------------------------------------------------ clearing it */
 
-/** The wipers: on or off (they sweep each WIPER.period s). */
-export const WIPER = { period: 1.3, sweep: 1.9, pivots: [0.08, 0.5], reach: 0.95 };
-export function setWipers(c, on) {
-  carWinter(c).wipers = !!on;
-}
-/** The washer: fluid sprayed on the windscreen for s seconds (and the wipers on). */
-export function washer(c, s = 1.5) {
-  const W = carWinter(c);
-  W.washT = Math.max(W.washT, s);
-  W.wipers = true;
-}
 export function setHeater(c, on) {
   const W = carWinter(c);
   W.heater = !!on;
@@ -520,77 +509,7 @@ export function setRearHeat(c, on) {
   W.rearUntil = on ? (c.t ?? 0) + 900 : 0;
 }
 
-/**
- * Rain on its glass (mm/h): a wet film on the windscreen and the rear window (more on the windscreen at
- * speed: it drives into the drops), running off; then the wipers (each heat step it is in
- * stepCarWinter; a director holding a place's heat steps it itself: cinema/filmDirector.js).
- */
-export function glassInRain(c, dt, rain = 0) {
-  const W = carWinter(c);
-  if (rain > 0) {
-    const sp = Math.abs(c.u ?? 0);
-    for (const [id, k] of [['ws', 1 + sp / 8], ['rear', 0.4], ['sideL', 0.25], ['sideR', 0.25]]) {
-      const P = W.panes[id];
-      const add = rain * 2.2e-4 * k * dt;
-      for (let i = 0; i < P.wet.length; i++) P.wet[i] = Math.min(0.06, P.wet[i] * (1 - 0.15 * dt) + add * (0.6 + 0.8 * hash(i + Math.floor((c.t ?? 0) * 3) * 977, 9)));
-      P.version++;
-    }
-  }
-  stepWipers(c, W, dt);
-  W.panes.ws.version++;
-}
-
-function stepWipers(c, W, dt) {
-  const P = W.panes.ws;
-  if (W.washT > 0) {
-    const s = Math.min(dt, W.washT);
-    W.washT -= s;
-    for (let i = 0; i < P.wet.length; i++) {
-      const v = Math.floor(i / P.nu) / (P.nv - 1);
-      // (the jets hit its upper middle; it runs down)
-      const m = 0.06 * s * (0.5 + 0.5 * v);
-      const tot = P.wet[i] + m;
-      P.anti[i] = (P.anti[i] * P.wet[i] + W.washAnti * m) / tot;
-      P.wet[i] = tot;
-    }
-  }
-  if (!W.wipers && W.wiperA <= 0.001) return;
-  // the blades' angle: up from flat and back each period (they park flat when switched off)
-  const a0 = W.wiperA;
-  W.wiperT += dt;
-  let a = (WIPER.sweep * (1 - Math.cos((2 * Math.PI * W.wiperT) / WIPER.period))) / 2;
-  if (!W.wipers && a < a0 && a < 0.02) {
-    a = 0;
-    W.wiperT = 0;
-  }
-  W.wiperA = a;
-  const lo = Math.min(a0, a), hi = Math.max(a0, a);
-  if (hi - lo < 1e-4) return;
-  // (heavy snow stops them: they push it to the sides and stall)
-  const stall = W.panes.ws.snow.reduce((s, x) => s + x, 0) / P.snow.length > 0.03;
-  for (const px of WIPER.pivots) {
-    const R = WIPER.reach * P.h;
-    for (let r = 0; r < P.nv; r++)
-      for (let q = 0; q < P.nu; q++) {
-        const x = ((q + 0.5) / P.nu - px) * P.w, y = ((r + 0.5) / P.nv) * P.h;
-        const d = Math.hypot(x, y);
-        if (d > R || d < 0.06 * P.h) continue;
-        // (each blade parks flat along the foot of the glass, to its pivot's right, and sweeps up and over)
-        const th = Math.atan2(y, x);
-        if (th < lo || th > hi) continue;
-        const i = q + P.nu * r;
-        if (stall) {
-          P.snow[i] *= 0.9;
-          continue;
-        }
-        P.snow[i] *= 0.15;
-        P.wet[i] *= 0.4;
-        // (rubber over frost: it smears what has softened, barely touches hard frost)
-        P.frost[i] *= P.T[i] > -1 || P.anti[i] > 0.2 ? 0.55 : 0.97;
-        P.ice[i] *= P.T[i] > -0.5 ? 0.7 : 0.995;
-      }
-  }
-}
+/* (the wipers, the washer and the rain on the glass: sim/carWipers.js, FEAT-356) */
 
 /** Cells of pane P within r metres of (u, v): fn(i, closeness 0..1). */
 function cellsNear(P, u, v, r, fn) {

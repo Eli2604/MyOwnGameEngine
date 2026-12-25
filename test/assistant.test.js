@@ -807,3 +807,34 @@ test('lookAt (FEAT-355): someone in the world looks at a person (followed), an o
   assert.equal(ageInput(45), ageOf(45));
   assert.match(TOOLS.find((t) => t.name === 'setAgentLooks').description, /age \(years\)/);
 });
+
+test('setWipers (FEAT-356): a car\'s wipers set by name or id, the one driven by default; the rear one; bad modes refused', async () => {
+  const { ed, api } = await makeApi();
+  const { newCar } = await import('../src/sim/cars.js');
+  const { wiperState } = await import('../src/sim/carWipers.js');
+  const a = newCar({ length: 4.4, width: 1.85, height: 1.8 }), b = newCar({ length: 5.2, width: 2, height: 2 });
+  a.obj = { type: 'car', name: 'Blue' };
+  b.obj = { type: 'car', name: 'Van' };
+  b.owner = 1;
+  ed.ctx.sim = { world: { cars: [a, b] } };
+  let r = await api.call('setWipers', { car: 'blue', mode: 'fast', rear: 'on' });
+  assert.ok(!r.error, r.error);
+  assert.equal(wiperState(a).set, 'fast');
+  assert.equal(wiperState(a).rear, 'on');
+  assert.equal(r.cars[0].car, 'Blue');
+  assert.equal(wiperState(b).set, 'auto');
+  r = await api.call('setWipers', { car: '1', mode: 'int' });
+  assert.equal(wiperState(b).set, 'int');
+  // none named: the one driven, else all
+  b.player = true;
+  await api.call('setWipers', { mode: 'off' });
+  assert.equal(wiperState(b).set, 'off');
+  assert.equal(wiperState(a).set, 'fast');
+  b.player = false;
+  await api.call('setWipers', { mode: 'slow' });
+  assert.ok([a, b].every((c) => wiperState(c).set === 'slow'));
+  assert.ok((await api.call('setWipers', { car: 'Blue', mode: 'turbo' })).error);
+  assert.match((await api.call('setWipers', { car: 'Nobody', mode: 'off' })).error, /No car/);
+  assert.ok(TOOL_GROUPS.world.tools.includes('setWipers'));
+  for (const q of ['turn the wipers on fast on the blue car', 'set the van\'s wiper to intermittent']) assert.ok(pickToolGroups(q).includes('world'), q);
+});

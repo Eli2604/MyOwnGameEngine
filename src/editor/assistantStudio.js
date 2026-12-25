@@ -18,6 +18,7 @@
  * preview), or the scene; the methods (read, view) on the editor.
  */
 import { toolNamed } from './assistantTools.js';
+import { setWiperMode, setRearWiper, wiperStatus, wiperBlades } from '../sim/carWipers.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -215,6 +216,31 @@ export const studioMethods = {
       }
     }
     throw new Error(`No one called "${a.who}" in the world (listPeople), nor on the Rig’s stage.`);
+  },
+  /**
+   * FEAT-356: a car's wipers in the running world (sim/carWipers.js): the front ones' setting (auto: by the rain on
+   * the glass; off, int, slow, fast; once: one sweep) and the rear one's (auto, off, on). The car by its name or its
+   * scene object's id; none: the one you drive, else every car with wipers.
+   */
+  setWipers(a = {}) {
+    const w = this.ed.ctx.sim?.world;
+    const cars = (w?.cars ?? []).filter((c) => wiperBlades(c).length);
+    if (!cars.length) throw new Error('No car with wipers in the running world.');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const nameOf = (c) => c.obj?.name ?? c.obj?.params?.name ?? c.name ?? c.label ?? null;
+    let pick;
+    if (a.car != null && a.car !== '') {
+      const id = Number(a.car), o = Number.isInteger(id) ? this.ed.ctx.scene?.objects?.[id] : null;
+      pick = cars.filter((c) => (o && c.obj === o) || (Number.isInteger(id) && c.owner === id) || low(nameOf(c)) === low(a.car));
+      if (!pick.length) throw new Error(`No car "${a.car}" with wipers (getScene: its name or id).`);
+      pick = pick.slice(0, 1);
+    } else pick = cars.some((c) => c.player) ? cars.filter((c) => c.player) : cars;
+    if (a.mode == null && a.rear == null) throw new Error('Give mode (auto, off, int, slow, fast, once) or rear (auto, off, on).');
+    for (const c of pick) {
+      if (a.mode != null) setWiperMode(c, a.mode);
+      if (a.rear != null) setRearWiper(c, a.rear);
+    }
+    return { cars: pick.map((c) => ({ car: nameOf(c), ...wiperStatus(c) })) };
   },
   groundAt({ points }) {
     return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };

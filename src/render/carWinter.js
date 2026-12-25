@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PANES, SURFACES, WIPER } from '../sim/carWinter.js';
+import { PANES, SURFACES } from '../sim/carWinter.js';
+import { wiperBlades, bladeAngle } from '../sim/carWipers.js';
 import { carToWorld, carRot } from '../sim/carPhysics.js';
 import { frostCrystals } from './frostCrystals.js';
 import { patchShader } from './shaderPatch.js';
@@ -439,24 +440,27 @@ export class CarWinterRenderer {
   }
 
   /**
-   * The wipers (sim/carWinter.js W.wiperA: the blades' angle up from parked flat along the foot of the
-   * windscreen): two arms with their blades on the glass, swept about their pivots; drawn while they
-   * run or are not yet parked (two draws a car, none otherwise).
+   * The SUV of parts' wipers (sim/carWipers.js: its blades from the rig file's suv family, their angle): an arm with
+   * its blade on the glass for each, swept about its pivot, drawn while they run or are not yet parked. (A shaped
+   * body draws its own, parked or not: render/carShape.js.)
    */
   drawWipers(c, W) {
     let m = this.wipers?.get(c);
-    const on = !!W && (W.wipers || W.wiperA > 0.001) && !!W.geo?.ws;
+    const S = c.wipers;
+    const B = c.spec?.dyn === 'multibody' && S ? wiperBlades(c) : [];
+    const on = B.length > 0 && (S.mode !== 'off' || S.f > 0.001 || S.R.f > 0.001);
     if (!on) {
       if (m) m.group.visible = false;
       return;
     }
+    void W;
     if (!m) {
       this.wipers ??= new Map();
       this.wiperGeo ??= new THREE.BoxGeometry(1, 0.018, 0.022);
       this.wiperMat ??= mat('gunmetal', { color: 0x141517, rough: 0.55, metal: 0.4 });
       const group = new THREE.Group();
       group.rotation.order = 'YZX';
-      const arms = WIPER.pivots.map(() => {
+      const arms = B.map(() => {
         const a = new THREE.Mesh(this.wiperGeo, this.wiperMat);
         a.castShadow = false;
         group.add(a);
@@ -469,18 +473,15 @@ export class CarWinterRenderer {
     m.group.visible = true;
     m.group.position.set(c.x, c.y, c.z);
     m.group.rotation.set((c.rollG ?? c.roll ?? 0) + (c.rollS ?? 0), c.yaw, (c.pitchG ?? c.pitch ?? 0) + (c.pitchS ?? 0));
-    const P = W.geo.ws;
-    const u = P.eu.map((v) => v / (P.w || 1)), v = P.ev.map((x) => x / (P.h || 1)), n = P.n;
-    const R = WIPER.reach * P.h;
-    const th = W.wiperA;
-    const d = [u[0] * Math.cos(th) + v[0] * Math.sin(th), u[1] * Math.cos(th) + v[1] * Math.sin(th), u[2] * Math.cos(th) + v[2] * Math.sin(th)];
-    // (its frame: x along the blade, y off the glass, z across it)
-    const X = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(...n).normalize(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
-    const M = new THREE.Matrix4().makeBasis(X, Y, Z);
-    WIPER.pivots.forEach((px, k) => {
+    B.forEach((b, k) => {
+      const th = bladeAngle(c, b);
+      const d = [0, 1, 2].map((i) => b.dir * b.U[i] * Math.cos(th) + b.V[i] * Math.sin(th));
+      // (its frame: x along the blade, y off the glass, z across it)
+      const X = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(...b.N).normalize(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
+      const M = new THREE.Matrix4().makeBasis(X, Y, Z);
+      const R = b.arm + b.len / 2;
       const a = m.arms[k];
-      const base = [P.o[0] + P.eu[0] * px + n[0] * 0.018, P.o[1] + P.eu[1] * px + n[1] * 0.018, P.o[2] + P.eu[2] * px + n[2] * 0.018];
-      a.position.set(base[0] + d[0] * R * 0.5, base[1] + d[1] * R * 0.5, base[2] + d[2] * R * 0.5);
+      a.position.set(b.at[0] + b.N[0] * 0.018 + d[0] * R * 0.5, b.at[1] + b.N[1] * 0.018 + d[1] * R * 0.5, b.at[2] + b.N[2] * 0.018 + d[2] * R * 0.5);
       a.quaternion.setFromRotationMatrix(M);
       a.scale.set(R, 1, 1);
     });

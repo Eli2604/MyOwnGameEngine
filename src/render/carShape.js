@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { carShapeOf, shapeFor } from '../sim/carShape.js';
-import { wearRain } from './glassRain.js';
+import { wearRain, setWipeMask, dropWipeMask } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
-import { matUnique } from './materials.js';
+import { mat, matUnique } from './materials.js';
 import { drawsFrom, objectFile, objectModel } from './objectFiles.js';
 import { rigOf, BUILTIN_RIG_FILES } from '../rig/rigFiles.js';
 import { DASH } from '../models/car.js';
 import { shapeDoors, inDoor, doorOpenness, doorAngle } from '../sim/carDoors.js';
+import { wiperBlades, bladeAngle } from '../sim/carWipers.js';
 
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
@@ -41,6 +42,14 @@ import { shapeDoors, inDoor, doorOpenness, doorAngle } from '../sim/carDoors.js'
  * its hinge in the paint's shader (uDoor: each door's hinge and angle, or a slide's way back; its shadow too),
  * so the paint stays one mesh (its char, its dents, its rime); the side glass over each door is a mesh of its own
  * on the door's pivot (car:door:<id>).
+ *
+ * Its wipers (FEAT-356: sim/carWipers.js, their numbers the rig file's `wipers`) are rigged parts too: each an arm
+ * and its blade on a pivot on the scuttle (car:wiper:<id>: the pane's frame, turned about its normal), parked low
+ * along the glass's foot and swept as the sim has them (poseShapedWipers); not on the lowest tier. A car with
+ * wipers has its glass's material of its own, so the drops are left off where its blades have just been
+ * (render/glassRain.js setWipeMask).
+ *
+ *   poseShapedWipers(m, c)                      its wipers as the sim has them, the drops off behind them
  */
 
 const RIG_FILE = 'shaped-cars';
@@ -391,7 +400,10 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   }
   // the glass: its own (cut where it broke), the rain on it
   glassMat ??= wearRain(matUnique('glass', { ...look(R.glass.pieces[0]).draw, side: THREE.DoubleSide }));
-  const glass = new THREE.Mesh(G.glass.clone(), glassMat);
+  // (a car with wipers: its own, so the drops can be left off where its blades have been, FEAT-356)
+  const blades = wiperBlades(c);
+  const ownGlass = blades.length ? wearRain(matUnique('glass', { ...look(R.glass.pieces[0]).draw, side: THREE.DoubleSide })) : null;
+  const glass = new THREE.Mesh(G.glass.clone(), ownGlass ?? glassMat);
   glass.name = 'car:glass';
   glass.renderOrder = 1;
   // the trim: the file's look, shared by the cars of its size
@@ -417,6 +429,8 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     }
     return { id, k, D, pivot, glass: gm, u: 0 };
   });
+  // its wipers (FEAT-356): each an arm and its blade, on its pivot on the scuttle, in the pane's frame
+  const wipers = detail > 0 ? blades.map((b) => wiperRig(b, body)) : [];
   // (the lamps lit: render/cars.js shows head and tail separately, by their own piece schedules)
   const lamps = new THREE.Group();
   lamps.name = 'car:lamps';
@@ -494,7 +508,7 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     wheels.push({ steer, spin, front, side, r: S.wr, x });
   }
   return {
-    group, body, wheels, glass: [glass, ...doors.map((d) => d.glass).filter(Boolean)], doors, doorU, paint, paintMat, lamps, headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass, ...doors.map((d) => d.glass).filter(Boolean)], doors, doorU, wipers, ownGlass, paint, paintMat, lamps, headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {
@@ -502,8 +516,53 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
       });
       paintMat.dispose();
       paint.customDepthMaterial?.dispose();
+      if (ownGlass) (dropWipeMask(ownGlass), ownGlass.dispose());
     },
   };
+}
+
+/** (the wipers' arms and blades: one box, scaled; their look the library's, shared) */
+let wiperBox = null;
+const WIPER_LOOK = { color: 0x141517, rough: 0.55, metal: 0.4 };
+/**
+ * Blade b's rig on the body: a pivot in the pane's frame (x: the way it parks, y: up the glass, z: out of it) a
+ * hair off the glass, turned about its normal by the blade's angle; on it the arm (pivot to the blade's middle)
+ * and the blade across its tip, along it.
+ */
+function wiperRig(b, body) {
+  wiperBox ??= new THREE.BoxGeometry(1, 1, 1);
+  const m = mat('gunmetal', WIPER_LOOK);
+  const base = new THREE.Group();
+  base.name = `car:wiper:${b.id}`;
+  const X = new THREE.Vector3(...b.U).multiplyScalar(b.dir), Y = new THREE.Vector3(...b.V), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
+  base.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  base.position.set(b.at[0] + b.N[0] * 0.014, b.at[1] + b.N[1] * 0.014, b.at[2] + b.N[2] * 0.014);
+  const spin = new THREE.Group();
+  base.add(spin);
+  const part = (len, w, h, x, name) => {
+    const q = new THREE.Mesh(wiperBox, m);
+    q.scale.set(len, w, h);
+    q.position.set(x, 0, 0);
+    q.castShadow = true;
+    q.name = name;
+    q.userData.shared = true;
+    q.userData.noDent = true;
+    spin.add(q);
+    return q;
+  };
+  // (the blade's middle at the arm's tip; the arm a hair further off the glass than the blade's rubber)
+  const arm = part(b.arm, 0.014, 0.012, b.arm / 2, 'car:wiperArm');
+  arm.position.z = Math.sign(Z.dot(new THREE.Vector3(...b.N))) * 0.008;
+  part(b.len, 0.02, 0.016, b.arm, 'car:wiperBlade');
+  spin.rotation.z = b.park;
+  body.add(base);
+  return { b, base, spin };
+}
+
+/** Its wipers as the sim has them (sim/carWipers.js: each blade's angle from its park line), the drops off behind them. */
+export function poseShapedWipers(m, c) {
+  for (const w of m.wipers ?? []) w.spin.rotation.z = bladeAngle(c, w.b);
+  if (m.ownGlass) setWipeMask(m.ownGlass, c);
 }
 
 /**

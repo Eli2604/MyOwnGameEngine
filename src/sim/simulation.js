@@ -147,6 +147,7 @@ import { stepRoadIce, initRoadIce } from './roadIce.js';
 import { stepCups } from './tea.js';
 import { stepExhaust } from './exhaust.js';
 import { stepCarWinter } from './carWinter.js';
+import { stepCarWipers } from './carWipers.js';
 import { stepFurniture, igniteFurniture } from './furniture.js';
 import { stepSmithies } from './smithy.js';
 import { stepPower } from './power.js';
@@ -514,7 +515,7 @@ export class Simulation {
     if (w.roadIce) stepRoadIce(this, dt, D);
     stepCups(this, dt, D); // cups of tea: they cool, steam, freeze
     stepExhaust(this, dt, D); // the cars' exhaust into the air: heat, steam, soot (sim/exhaust.js)
-    stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater, the wipers (sim/carWinter.js)
+    stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater (sim/carWinter.js)
     stepPower(this, dt, D); // wind turbines, solar parks and the camps they power (sim/power.js)
     // the clouds forming, growing and merging, raining themselves out (sim/clouds.js, PLAN3 DE)
     this.cloudLife = stepCloudLife(this.cloudLife, this.weather, dt);
@@ -667,6 +668,7 @@ export class Simulation {
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
+    if (w.cars?.length) stepCarWipers(this, dt, D); // their wipers by the rain on the glass or as set, clearing it (sim/carWipers.js, FEAT-356)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     lap('close combat');
