@@ -162,7 +162,8 @@ forest's rainforest by the river, adders on warm stones, buzzards over the mount
 
 The hoofed animals and the fox (models/animal.js kinds `ungulate` and `fox`): red deer (the first of a herd a stag
 with antlers, *Males*), wild boar (a tusker), the red fox, horses (bay, chestnut, dapple grey, black; *Saddled*),
-cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns).
+cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns), goats (Saanen,
+chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goats)).
 
 - **Bodies** (render/beasts.js): skin over a skeleton. The torso and neck one surface lofted through cross-sections
   (width, depth over and under its line, squareness) from the buttock along the back to the withers and up the crest;
@@ -222,6 +223,46 @@ the great forest's broadleaf woods and on its alpine meadow, a sounder of boar b
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)
+
+### Goats
+
+WP-GOAT (AAA-10): a herd of goats, *Animal › Species › goat* (the first a billy, the rest nannies; *Males*). Their
+numbers are in `src/files/rules/goat.json`: the species (0.7 m at the withers, 55 kg, its gaits, senses and herd; it
+jumps up 1.5 m and leaps down off a height as a cat does), its breeds' coats and its days in the herd.
+
+- **Breeds** (by seed, or *Coat*): Saanen (white, a pink nose), chamoisée (bay with a black dorsal stripe, belly, legs
+  and face), Toggenburg (fawn, white stripes down the face, a white muzzle and white socks), black. Their markings are
+  the coat's `marks` in the rules file, laid on its hide by place when its body was made.
+- **Body**: its figure `public/library/objects/creatures/animals/goat/figure.glb`, a variant each breed and sex,
+  drawn as the other hoofed beasts are (render/beasts.js). It was made by
+  `scripts/creatureFigures/makeGoat.mjs` from `scripts/creatureFigures/bodies/goat.body.json`, with the hoofed beasts'
+  old lofting builder from git. The body is lean and deep-bellied, with slim legs and cloven hooves, a long straight
+  face and lateral ears. Its eyes are amber with a level slit pupil, and its tail is carried up. Both sexes have short
+  ridged horns swept back (a billy's longer). The beard is long hair on its jaw (a billy's longer), stirring as it
+  moves and chewing with the jaw.
+- **Coat** ([fur](fur.md#each-kinds-groom)): coarse guard hair in locks. Each coat's groom is in its library entry:
+  3.5 cm on the trunk, longest along the spine (the mane region, 4.5 cm) and in the skirt under the belly; short on
+  the legs and the face. The tail's hair is carried up (groomFlow). The guard-hair cards and the shells read it.
+- **Its days** (sim/herds.js `goatAct`): it grazes, but browses as much. To browse it walks up to a shrub's or a
+  tree's lowest twig in reach (`browseSpot`: within 8 m), faces it and puts its head up into it, chewing. For a twig
+  out of reach it rears up on its hind legs, its fore legs folded and its hind feet where they stood (`a.rear`). It
+  climbs onto something higher near it (`climbSpot`: a rock, a wall's top, a ledge, 0.35–3 m up within 9 m), leaping
+  up what is in the way, and stands up there to look out a while; it leaps down when the herd moves on. Frightened, the
+  herd flees together as the others do.
+- **Poses**: the browse and the rear are the hoofed rig's tuning (`public/examples/rigs/animals.rig.json` hoofed:
+  `browse`, `browseUp`, `browseRear`, `browseLift`, `browseBack`, `browseFore`, `browseHind`; its graze `graze.goat`).
+- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on the sheep's gait,
+  pieces, hit zones, its coats and groomFlow), made once by `scripts/creatureFigures/goatObject.mjs`. Its feet for
+  its prints are in `src/files/rules/beastTracks.json` (`scripts/beastFeet.mjs`).
+
+**Use:** *Pasture*: five goats by the two boulders at the wood's west end. They browse the wood's edge and climb the
+boulders.
+**Files:** `src/files/rules/goat.json`, `models/animal.js`, `sim/herds.js`, `render/beasts.js`,
+`scripts/creatureFigures/makeGoat.mjs`, `scripts/creatureFigures/goatObject.mjs`. **Tests:** `test/goat.test.js`.
+**Limits:** a goat's breed is its coat (no mixed coats, no polled or long-haired breeds). Its groom is its breed's (a
+billy's coat no longer than a nanny's). It browses twigs, not the leaves of a crown it cannot reach, and does not
+rear against a trunk. Climbing finds a top by looking round, not by a path up a cliff: it leaps up only what is at
+most its jump at a time.
 
 ## Elephants and eagles
 

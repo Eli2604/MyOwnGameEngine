@@ -73,7 +73,7 @@ function simRandom() {
 const SEASON_BEES = { spring: 0.8, summer: 1, autumn: 0.3, winter: 0 };
 const SEASON_FLIES = { spring: 0.6, summer: 1, autumn: 0.7, winter: 0 };
 /** The flies a host draws at most (before the weather and the heat): by what it is. */
-const FLIES_ON = { cattle: 12, horse: 9, sheep: 4, elephant: 10, deer: 3, boar: 3, dung: 26, deadMan: 16, dead: 12 };
+const FLIES_ON = { cattle: 12, horse: 9, sheep: 4, goat: 4, elephant: 10, deer: 3, boar: 3, dung: 26, deadMan: 16, dead: 12 };
 const LOUD = new Set(['gunshot', 'explosion', 'grenade', 'rocket', 'flashbang', 'eruption', 'crash', 'canister', 'catapult']);
 
 const BEE_SPEED = 4.5; // m/s, a honeybee's cruise

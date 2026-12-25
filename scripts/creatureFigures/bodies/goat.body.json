@@ -1,0 +1,74 @@
+{
+  "about": "The goat's body (WP-GOAT), the numbers scripts/creatureFigures/makeGoat.mjs makes its figure.glb from with the hoofed beasts' old builder (render/beasts.js at 4059a4220^, the code their figures were made with): each in units of its shoulder height (the withers 1). torso [z, y, half width, over, under, squareness] from the buttock forward and up the neck to under the poll; anchors the bones along it (key indices); poll, pitch the head's angle below level; head [along, up, half width, over, under, squareness] from behind the poll to the nose; jaw where it hinges; eye [along, angle round the head, radius], eyeColour (linear), pupil its slit's scale (a goat's level, across); ear; nose; legs: x (top, foot), stations [z, y, front, back, side], joints j (shoulder or hip, elbow or stifle, knee or hock, fetlock); tail its line and radii (held up); hoof; the hide's look (shells of fur, the strands' density, roughness, sheen, bump) and its hair's length (fur, m: the groom in its library entry sets each region's over it). horns (both sexes; head [along, up, out] points, their radius at the root and the tip, the colours at the root and the tip, ridges); beard (head [along, down] points, its radius, its hair's length m; a billy's male × as long, maleHair × its hair; jaw the share the jaw carries).",
+  "torso": [
+    [-0.5, 0.82, 0.06, 0.06, 0.06, 2.2],
+    [-0.47, 0.82, 0.14, 0.15, 0.19, 2.3],
+    [-0.37, 0.81, 0.175, 0.17, 0.25, 2.4],
+    [-0.2, 0.79, 0.2, 0.17, 0.3, 2.4],
+    [-0.02, 0.78, 0.2, 0.18, 0.31, 2.4],
+    [0.15, 0.8, 0.18, 0.19, 0.27, 2.3],
+    [0.28, 0.83, 0.14, 0.17, 0.22, 2.2],
+    [0.38, 0.93, 0.1, 0.11, 0.16, 2.2],
+    [0.45, 1.06, 0.075, 0.08, 0.11, 2.2],
+    [0.51, 1.18, 0.065, 0.065, 0.08, 2.2],
+    [0.55, 1.27, 0.058, 0.055, 0.065, 2.2]
+  ],
+  "anchors": { "hips": 2, "body": 3.8, "chest": 5.4, "neck": 6.5, "neck2": 8.4 },
+  "poll": [0.575, 1.325],
+  "pitch": 0.75,
+  "head": [
+    [-0.03, -0.01, 0.045, 0.045, 0.045, 2.2],
+    [0.02, -0.02, 0.06, 0.055, 0.06, 2.3],
+    [0.08, -0.025, 0.062, 0.052, 0.068, 2.4],
+    [0.15, -0.025, 0.05, 0.045, 0.055, 2.4],
+    [0.22, -0.02, 0.04, 0.036, 0.043, 2.3],
+    [0.28, -0.02, 0.033, 0.03, 0.035, 2.2],
+    [0.32, -0.025, 0.026, 0.024, 0.028, 2.2]
+  ],
+  "jaw": 0.15,
+  "eye": [0.1, 1.15, 0.016],
+  "eyeColour": [0.62, 0.42, 0.1],
+  "pupil": [0.45, 0.38, 1.05],
+  "ear": { "at": [0.03, 0.035, 0.05], "len": 0.14, "wid": 0.055, "cup": 0.02, "rot": [-0.5, 0, 1.2] },
+  "nose": "pad",
+  "fore": {
+    "x": [0.1, 0.085],
+    "st": [[0.3, 0.66, 0.075, 0.08, 0.06], [0.3, 0.54, 0.06, 0.06, 0.05], [0.29, 0.44, 0.042, 0.04, 0.036], [0.29, 0.35, 0.03, 0.026, 0.026], [0.29, 0.26, 0.026, 0.026, 0.026], [0.29, 0.15, 0.018, 0.02, 0.018], [0.29, 0.08, 0.022, 0.025, 0.022], [0.295, 0.04, 0.022, 0.02, 0.022]],
+    "j": [[0.31, 0.6], [0.29, 0.44], [0.29, 0.25], [0.29, 0.07]]
+  },
+  "hind": {
+    "x": [0.11, 0.09],
+    "st": [[-0.36, 0.72, 0.09, 0.1, 0.07], [-0.34, 0.58, 0.085, 0.09, 0.065], [-0.34, 0.47, 0.055, 0.065, 0.045], [-0.38, 0.36, 0.03, 0.04, 0.028], [-0.41, 0.26, 0.026, 0.034, 0.025], [-0.4, 0.16, 0.018, 0.02, 0.018], [-0.395, 0.08, 0.022, 0.025, 0.022], [-0.39, 0.04, 0.022, 0.02, 0.022]],
+    "j": [[-0.36, 0.66], [-0.3, 0.47], [-0.41, 0.26], [-0.395, 0.07]]
+  },
+  "tail": { "pts": [[-0.48, 0.9], [-0.52, 0.95], [-0.55, 0.99], [-0.57, 1.02]], "r": [0.032, 0.028, 0.022, 0.01], "hair": 0.03 },
+  "hoof": { "cloven": true, "r": 0.024, "h": 0.034 },
+  "shells": 6,
+  "density": 520,
+  "rough": 0.82,
+  "sheen": 0.35,
+  "bump": 0.8,
+  "fur": 0.012,
+  "horns": {
+    "female": { "pts": [[0.045, 0.03, 0.028], [0.0, 0.07, 0.034], [-0.05, 0.1, 0.04], [-0.1, 0.11, 0.045]], "r0": 0.02, "r1": 0.005 },
+    "male": { "pts": [[0.045, 0.035, 0.03], [-0.01, 0.085, 0.038], [-0.08, 0.125, 0.05], [-0.16, 0.14, 0.065], [-0.23, 0.13, 0.08]], "r0": 0.027, "r1": 0.006 },
+    "base": [0.36, 0.32, 0.27],
+    "tip": [0.2, 0.18, 0.16],
+    "ridges": 0.6
+  },
+  "beard": { "pts": [[0.2, -0.05], [0.235, -0.09], [0.265, -0.125], [0.29, -0.155]], "r": [0.026, 0.022, 0.016, 0.006], "hair": 0.035, "male": 1.5, "maleHair": 1.7, "jaw": 0.7 },
+  "groom": {
+    "about": "Its coats' groom as first written into its library entry (scripts/creatureFigures/goatObject.mjs; the entry is the source after: the Rig's groom panel edits it): coarse guard hair, each region's length (m), density, clump, curl, lie; its colours each coat's (src/files/rules/goat.json): root the region's colour, tip × tipShade; the regions' colour from: base, belly, dark (the coat's stripe) or mane, mixed by the breed's marks (legs, face, dorsal, belly); groomFlow the way it lies by region (+z its nose, +y up: its tail carried up).",
+    "regions": {
+      "trunk": { "len": 0.035, "dens": 1, "clump": 0.35, "curl": 0.05, "lie": 0.75, "from": "base", "mark": "dorsal", "markK": 0.35 },
+      "leg": { "len": 0.01, "dens": 1, "clump": 0.06, "curl": 0, "lie": 0.9, "from": "base", "mark": "legs", "markK": 0.8 },
+      "head": { "len": 0.008, "dens": 0.95, "clump": 0.08, "curl": 0, "lie": 0.85, "from": "base", "mark": "face", "markK": 0.8 },
+      "tail": { "len": 0.03, "dens": 1, "clump": 0.3, "curl": 0.05, "lie": 0.5, "from": "base", "mark": "dorsal", "markK": 1 },
+      "muzzle": { "len": 0.004, "dens": 0.8, "clump": 0.02, "curl": 0, "lie": 0.85, "from": "base", "mark": "face", "markK": 1 },
+      "mane": { "len": 0.045, "dens": 1, "clump": 0.4, "curl": 0.05, "lie": 0.6, "from": "base", "mark": "dorsal", "markK": 1 },
+      "pale": { "len": 0.03, "dens": 1, "clump": 0.3, "curl": 0.05, "lie": 0.7, "from": "belly", "mark": "belly", "markK": 1 }
+    },
+    "tipShade": 0.88,
+    "flow": { "trunk": [0, -0.5, -1], "leg": [0, -1, -0.15], "head": [0, 0.6, -1], "muzzle": [0, 0.4, -1], "mane": [0, -0.8, -0.5], "pale": [0, -1, -0.2], "tail": [0, 0.6, -1] }
+  }
+}

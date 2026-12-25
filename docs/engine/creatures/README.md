@@ -5,7 +5,7 @@ its limits. What was done when is in [PLAN3](../../plans/PLAN3.md) and in git.
 
 | File | What is in it |
 |---|---|
-| [land-animals.md](land-animals.md) | Working dogs and scent, cats, squirrels, rabbits, mice, snakes, birds, deer, boar, fox, horses, cattle, sheep, elephants, eagles, knights on horses, predators, fleeing fire, the forests' spider, monkeys and songbirds, apes; their bodies, rigs and files |
+| [land-animals.md](land-animals.md) | Working dogs and scent, cats, squirrels, rabbits, mice, snakes, birds, deer, boar, fox, horses, cattle, sheep, goats, elephants, eagles, knights on horses, predators, fleeing fire, the forests' spider, monkeys and songbirds, apes; their bodies, rigs and files |
 | [animal-life.md](animal-life.md) | Bees, flies and other insects, the animals' days, years and moods, feathers |
 | [dragon-and-phoenix.md](dragon-and-phoenix.md) | The island's dragon (its route, its fire, the walls it breaks) and the phoenix of the catacombs |
 | [sea-creatures.md](sea-creatures.md) | Dolphins and whales, the kraken |

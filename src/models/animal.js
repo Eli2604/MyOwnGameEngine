@@ -16,13 +16,14 @@
  *             unless something scares it off (fire, a torch, a shot, a shout, a wound: sim/fear.js)
  *  hunger     (a hunter) the hungrier, the bolder
  *  aloft      (the birds) in the air from the start (auto: a buzzard soars)
- *  males      (a herd) auto: its first a stag (antlers), a ram (curled horns), a tusker (tusks)
+ *  males      (a herd) auto: its first a stag (antlers), a ram (curled horns), a billy (long horns, a long beard), a tusker (tusks)
  *  tack       (a horse) saddled and bridled: you ride it (E by it: player/horseRide.js, ai/riding.js)
- * The hoofed (red deer, wild boar, horses, cattle, sheep) and the red fox: render/beasts.js draws
+ * The hoofed (red deer, wild boar, horses, cattle, sheep, goats) and the red fox: render/beasts.js draws
  * them, sim/herds.js gives them their days (grazing in a herd, fleeing in one, a boar's charge, a
  * fox's hunt).
  */
 import { parkMiller } from '../sim/rng.js';
+import GOAT from '../files/rules/goat.json' with { type: 'json' };
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
 export const COATS = {
   tabby: { base: [0.48, 0.4, 0.3], stripe: [0.12, 0.1, 0.08], belly: [0.75, 0.68, 0.56], pattern: 1 },
@@ -124,6 +125,10 @@ export const SPECIES = {
   // dead trees, keeps to its nest (nest: an eyrie of sticks where it is set); stoops on a rabbit in the
   // open (or a fish at the water's top: sim/animals.js eaglePrey) and eats it where it took it
   eagle: { label: 'Golden eagle', kind: 'bird', shoulder: 0.35, kg: 4.5, length: 0.85, span: 2.1, coats: ['goldenEagle'], gaits: { walk: 0.6, trot: 1.2, run: 2 }, fly: 13, flap: 2.0, glides: 0.85, soars: true, hunter: true, sight: 120, hear: 1.3, nose: 0.1, alertAt: 50, fleeAt: 30, flee: 'fly', jump: 0, calm: 40, perches: 0.95 },
+  // the goats (WP-GOAT): a herd of a billy and nannies, coarse-haired, bearded, horned; they graze, browse shrubs and
+  // low branches (up on their hind legs to reach) and climb onto rocks, walls and ledges (sim/herds.js). Their numbers
+  // and their breeds' coats: src/files/rules/goat.json
+  goat: GOAT.species,
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
 /**
@@ -170,12 +175,14 @@ Object.assign(COATS, {
   rooster: { base: [0.36, 0.08, 0.03], stripe: [0.02, 0.025, 0.02], belly: [0.03, 0.03, 0.025], pattern: 10, mane: [0.78, 0.42, 0.08], beak: [0.62, 0.5, 0.25], legs: [0.62, 0.5, 0.2], eye: [0.45, 0.25, 0.05] },
 });
 SPECIES.chicken = { label: 'Chickens (hens and a cock)', kind: 'bird', shoulder: 0.32, kg: 2.2, length: 0.45, span: 0.75, coats: ['hen'], maleCoat: 'rooster', male: 'cock', grounded: true, gaits: { walk: 0.5, trot: 1.2, run: 3.2 }, fly: 5, flap: 6, glides: 0.05, sight: 30, hear: 1.5, nose: 0.1, alertAt: 8, fleeAt: 3.5, flee: 'away', jump: 0.6, calm: 10, perches: 0 };
-const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
+// (the goats' breeds: src/files/rules/goat.json coats; their labels and markings with them, render/beasts.js's figure made with them)
+for (const [k, c] of Object.entries(GOAT.coats)) if (k !== 'about') COATS[k] = c;
+const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace', ...GOAT.species.coats];
 
 const rng = (seed) => parkMiller(seed);
 
 export default {
-  label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds; deer, boar, fox, horses, cattle, sheep)',
+  label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds; deer, boar, fox, horses, cattle, sheep, goats)',
   params: {
     species: { value: 'cat', options: Object.keys(SPECIES), label: 'Species' },
     coat: { value: 'auto', options: COAT_OPTIONS, label: 'Coat (a cat’s: tabby, black, ginger, white; a squirrel’s: red, grey; a mouse’s; an adder’s)' },

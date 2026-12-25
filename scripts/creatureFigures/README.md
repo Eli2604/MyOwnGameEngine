@@ -34,6 +34,8 @@ now. Each script names its revision (`REV=` overrides it).
 | `seaGolden.mjs [rev] \| --write` | the sea life's poses (a reef stepped 40 frames: every mesh, instance, aSwim, wag) against the renderer at rev, or written as test/fixtures/seaPoseGolden.json | rev (HEAD) render/seaLife.js |
 | `cmpOctopus.mjs [rev]` | the octopuses' arms drawn instanced (HK) against a mesh a segment: each segment's world matrix per arm and frame (float32: ~1e-7) | `eb394ad9` |
 | `makeSeaCreatures.mjs <out.glb>` / `cmpSeaCreatures.mjs` | the octopus's parts, the shark, the jellyfish's bell and tentacles, the crab and the ray: the old renderer's own geometries (built over a reef) / against the renderer now, every attribute and triangle to the bit | `d6cc48a5` render/seaLife.js |
+| `makeGoat.mjs <out.glb>` | the goat (WP-GOAT): a body the hoofed beasts' old builder never had, made with it (its numbers `bodies/goat.body.json`, its breeds src/files/rules/goat.json; what the builder did not know of a goat put into its copy: the coat by place, horns, beard, eyes), a variant each breed and sex | `4059a4220^` render/beasts.js |
+| `goatObject.mjs [figure.glb]` | the goat's library object from its figure (creatures/animals/goat: its mesh at rest, levels, rig, pieces, hit zones, its coats' groom and groomFlow), as GY's figureObjects.js beastObject made the others' | – |
 | `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
 
 The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,

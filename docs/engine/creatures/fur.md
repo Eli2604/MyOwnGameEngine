@@ -27,7 +27,7 @@ A creature's coat is its library entry's (`public/library/objects/creatures/anim
 - `groomFlow`: the way the coat lies by region in the creature's rest frame (+z its nose, +y up), over the defaults in
   `fur.json` `flow` (the body back to the tail, the legs down, the head back over the poll, the mane down the neck).
 
-The hide's shells (render/beasts.js: horse, cattle, sheep, deer, boar, fox) and the apes' and monkeys' hair
+The hide's shells (render/beasts.js: horse, cattle, sheep, goat, deer, boar, fox) and the apes' and monkeys' hair
 (render/apes.js, render/monkeys.js: chimpanzee, gorilla, capuchin, langur, macaque) take per vertex
 (sim/kindGroom.js `hideGroom`):
 
@@ -43,7 +43,8 @@ The dogs and the other merged creatures (cats, squirrels, rabbits) take the flow
 `groomBase`) has each region's length and clump from `fur.json` `parts`.
 
 The tests (test/fur.test.js) hold every listed kind to a groom of its own (`kindGroomGaps`: trunk, legs and head
-each with a length, a density and colours, and a flow). There is no goat in the engine yet.
+each with a length, a density and colours, and a flow). The goat's coat (WP-GOAT) is coarse guard hair in locks:
+[goats](land-animals.md#goats).
 
 ### The fur's shadow
 
@@ -67,7 +68,7 @@ shape: the sun's map is too coarse there for a fur's fringe). The coat's own sha
 
 Farther off every kind draws fewer shells (the hoofed beasts half, then the hide alone past their middle level; the
 dogs and cats fewer by `creatureLod`), the cards only near (`coats.json`). The hoofed beasts' shell counts are their
-body files' (horse and cattle 4, deer 5, boar 8, fox 9, sheep 10). The groom arrays are built once a kind's template
+body files' (horse and cattle 4, deer 5, goat 6, boar 8, fox 9, sheep 10). The groom arrays are built once a kind's template
 (shared by every animal of it), not a frame.
 
 **Files:** `sim/kindGroom.js`, `render/furShadow.js`, `render/furShade.js`, `render/furGroom.js`,
@@ -75,4 +76,4 @@ body files' (horse and cattle 4, deer 5, boar 8, fox 9, sheep 10). The groom arr
 `src/files/rules/fur.json`.
 **Bench shots:** `pasture` (the hoofed beasts), `coats` (the wolves), the `teaser-*` shots with the rescue team's dog.
 **Limits:** a beast's groom is its kind's coat's, not the animal's own (the template is shared); the merged
-creatures take the rules' flow, not their entry's; no goat.
+creatures take the rules' flow, not their entry's.

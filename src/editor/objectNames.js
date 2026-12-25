@@ -22,7 +22,7 @@ import { GROUP_KINDS } from '../ai/groups.js';
 export const plainName = (label) => String(label ?? '').replace(/\s*\(.*\)\s*$/, '').trim();
 
 /** The species' icons (a species not named: its kind's). */
-const SPECIES_ICONS = { horse: '🐎', deer: '🦌', boar: '🐗', fox: '🦊', cattle: '🐄', sheep: '🐑', elephant: '🐘', cat: '🐈', tiger: '🐅', leopard: '🐆', lion: '🦁', squirrel: '🐿', rabbit: '🐇', mouse: '🐁', eagle: '🦅', owl: '🦉', bat: '🦇', chicken: '🐔', gull: '🕊', pigeon: '🕊' };
+const SPECIES_ICONS = { horse: '🐎', deer: '🦌', boar: '🐗', fox: '🦊', cattle: '🐄', sheep: '🐑', goat: '🐐', elephant: '🐘', cat: '🐈', tiger: '🐅', leopard: '🐆', lion: '🦁', squirrel: '🐿', rabbit: '🐇', mouse: '🐁', eagle: '🦅', owl: '🦉', bat: '🦇', chicken: '🐔', gull: '🕊', pigeon: '🕊' };
 const KIND_ICONS = { feline: '🐈', squirrel: '🐿', rabbit: '🐇', mouse: '🐁', snake: '🐍', ungulate: '🐾', fox: '🦊', bird: '🐦' };
 /** The people's and the other creatures' icons, by their object's type. */
 const TYPE_ICONS = { enemy: '🧍', squad: '🪖', campPatrol: '🪖', cavalry: '🏇', actor: '🎭', dragon: '🐉', agentGroup: '👥' };

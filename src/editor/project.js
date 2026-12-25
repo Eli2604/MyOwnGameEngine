@@ -431,7 +431,7 @@ const KIND = [
   [/water|pond|lake|river|sea|pool|ocean|canal|fountain|wave/i, '#4f8fc0'],
   [/tree|forest|bush|hedge|grass|plant|crop|garden|meadow|flower|foliage|reed/i, '#3f7a3a'],
   [/agent|human|person|squad|soldier|crowd|group|people|enemy|player|figure/i, '#f0c040'],
-  [/dog|horse|animal|deer|bird|ape|wolf|bear|cow|sheep|fish|dragon|kraken|creature/i, '#d98c3c'],
+  [/dog|horse|animal|deer|bird|ape|wolf|bear|cow|sheep|goat|fish|dragon|kraken|creature/i, '#d98c3c'],
   [/car|truck|suv|bus|tank|vehicle|bike|moto|jet|heli|plane|boat|ship|frigate|carrier|train|drone|kart/i, '#d0503c'],
   [/fire|wood|log|camp|stove|fuel|gas|cylinder|barrel/i, '#e07a2e'],
   [/camera|light|sound|marker|zone|trigger|spawn|path|route/i, null],

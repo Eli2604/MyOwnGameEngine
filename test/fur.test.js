@@ -19,8 +19,8 @@ import { groomStrandPoint } from '../src/render/furGroom.js';
 import { catalogOfEntries } from '../src/files/creatureCoats.js';
 
 const entry = (d) => JSON.parse(readFileSync(new URL(`../public/library/objects/creatures/animals/${d}/entry.json`, import.meta.url), 'utf8'));
-/** The kinds AAA-10 named: the hoofed beasts (no goat in the engine), the fox, the apes and monkeys. */
-const KINDS = ['horse', 'cattle', 'sheep', 'deer', 'boar', 'fox', 'chimpanzee', 'gorilla-silverback', 'monkey-capuchin', 'monkey-langur', 'monkey-macaque'];
+/** The kinds AAA-10 named: the hoofed beasts (the goat with them since WP-GOAT), the fox, the apes and monkeys. */
+const KINDS = ['horse', 'cattle', 'sheep', 'goat', 'deer', 'boar', 'fox', 'chimpanzee', 'gorilla-silverback', 'monkey-capuchin', 'monkey-langur', 'monkey-macaque'];
 const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 
 test('every listed kind has a groom of its own in its entry: length, density, colours, pattern and flow by region', () => {

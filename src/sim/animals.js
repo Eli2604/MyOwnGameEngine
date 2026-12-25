@@ -1070,8 +1070,8 @@ function move(sim, a, goal, speed, dt, S) {
     if (routeStep(sim, a, goal, s, { profile: S, maxNodes: S.kg < 3 ? 500 : 1500, speed })) a.speed = speed;
     return;
   }
-  if (a.p[1] - fy > 0.5 && S.kind === 'feline') {
-    // down off something: a little leap
+  if (a.p[1] - fy > 0.5 && (S.kind === 'feline' || S.climbs)) {
+    // down off something: a little leap (a cat; a goat off a rock, a wall, a ledge)
     a.leap = { from: a.p.slice(), to: [nx + (dx / L) * 0.3, fy, nz + (dz / L) * 0.3], t: 0, T: 0.35, h: 0.1, kind: 'jump' };
     return;
   }
