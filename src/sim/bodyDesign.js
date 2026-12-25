@@ -19,6 +19,10 @@
  *  - **What moves on him** (`jiggleSpec`): the lumps of fat and muscle that swing against his bones' accelerations
  *    (sim/softBodies.js `jiggle`; operator/rig.js OperatorFigure.jiggleStep), each lump's stiffness, damping and reach
  *    from the tissue there: a lean man's barely, a heavy man's much, a tensed muscle stiff; age's sag.
+ *  - **Bodies sculpted** (FEAT-379; src/files/rules/bodySculpt.json): a female and a male body (`SEX_BODIES`, `sexBody`), and
+ *    fat and muscle as two settings 0..1 (`setFatness`: his body fat and where it goes by his sex, the belly and the love
+ *    handles a man's, the hips, seat, thighs and breasts a woman's; `setMuscle`: every muscle's volume and definition, by
+ *    group as his sex has it), read back by `fatnessOf`, `muscleOf`, `sexOf`.
  *  - **What it does in the simulation** (`bodyPhysics`, `physOf`): mass and where it sits (the centre of mass's height,
  *    the steadiness of his stance: ai/closeCombat.js comOf), strength by muscle (strengthOf), what carrying his fat
  *    costs (ai/loadout.js mobility: the stamina's drain), his density and whether he floats (sim/waterBody.js
@@ -27,6 +31,7 @@
 import { normalizeBody, bodyStats, stature, bf, AVG, AVG_KG, BODY_FIELDS, BODY_KEYS, BODY_PRESETS, POSTURE_KEYS, POSTURE_FIELDS, ASYM_FIELDS } from './body.js';
 import { AGE_MAX } from './ageYears.js';
 import { normalizeLayers, layersOf, layersStats, MUSCLES, MUSCLE_KEYS, FAT_KEYS, FAT_REGIONS, AVG_FAT, FAT_RANGE } from './bodyLayers.js';
+import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -164,6 +169,66 @@ export function designBody(key, keep = null) {
   if (!D) return null;
   const base = BODY_PRESETS[D.bones?.preset] ?? {};
   return normalizeBody({ ...base, ...(D.bones ?? {}), ...(D.layers ? { layers: D.layers } : {}), ...(D.posture ? { posture: D.posture } : {}), ...(D.asym ? { asym: D.asym } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}) });
+}
+
+/* ------------------------------------------------------------------ bodies sculpted: female and male, fat and muscle (FEAT-379) */
+
+/** The female and the male body to start from (src/files/rules/bodySculpt.json sexes). */
+export const SEX_BODIES = SCULPT.sexes;
+export const SEX_KEYS = Object.keys(SEX_BODIES);
+/** 'female' or 'male' of a body (a woman's skeleton: hers; anything else his). */
+export const sexOf = (B) => (B?.preset === 'woman' ? 'female' : 'male');
+/** A piecewise line through [y at 0, at 0.5, at 1] at x (clamped to 0..1). */
+const pw = (Y, x) => {
+  const t = clamp(x, 0, 1);
+  return t < 0.5 ? Y[0] + (Y[1] - Y[0]) * t * 2 : Y[1] + (Y[2] - Y[1]) * (t - 0.5) * 2;
+};
+/** Its inverse (Y rising): the x where the line is y. */
+const pwInv = (Y, y) => (y <= Y[1] ? clamp((y - Y[0]) / Math.max(1e-9, Y[1] - Y[0]), 0, 1) * 0.5 : 0.5 + clamp((y - Y[1]) / Math.max(1e-9, Y[2] - Y[1]), 0, 1) * 0.5);
+/** His fatness (0 lean .. 0.5 his sex's average .. 1 fat) from his body fat. */
+export const fatnessOf = (B) => r3(pwInv(SCULPT.fatness[sexOf(B)].total, layersOf(B?.layers ?? null).fat.total));
+/**
+ * Fatness set (0..1): his body fat and each region's share as his sex carries it (src/files/rules/bodySculpt.json fatness):
+ * the belly and the flanks first on a man, the hips, seat, thighs and breasts on a woman. → the body (normalized).
+ */
+export function setFatness(B, f) {
+  const F = SCULPT.fatness[sexOf(B)];
+  const L = layersFull(B);
+  L.fat.total = clamp(pw(F.total, f), FAT_RANGE[0], FAT_RANGE[1]);
+  for (const k of FAT_KEYS) if (F[k]) L.fat[k] = clamp(pw(F[k], f), 0, FAT_REGIONS[k].max ?? 2);
+  return withLayers(B, L);
+}
+/** His muscle (0 wasted .. 0.5 the average .. 1 a bodybuilder's) from his muscles' volumes (his sex's offsets by group taken off). */
+export function muscleOf(B) {
+  const L = layersOf(B?.layers ?? null), G = SEX_BODIES[sexOf(B)].groups ?? {};
+  let v = 0;
+  for (const k of MUSCLE_KEYS) v += L.muscle[k].v - (G[k] ?? 0);
+  return r3(pwInv(SCULPT.muscle.v, v / MUSCLE_KEYS.length));
+}
+/**
+ * Muscle set (0..1): every muscle's volume (the overall's, src/files/rules/bodySculpt.json muscle.v, and his sex's offset by
+ * group) and its definition (muscle.d; drawn as far as his fat lets it show). → the body (normalized).
+ */
+export function setMuscle(B, m) {
+  const L = layersFull(B), G = SEX_BODIES[sexOf(B)].groups ?? {};
+  const v = pw(SCULPT.muscle.v, m), d = pw(SCULPT.muscle.d, m);
+  for (const k of MUSCLE_KEYS) L.muscle[k] = { v: clamp(v + (G[k] ?? 0), -1, 1), d: clamp(d, 0, 1) };
+  return withLayers(B, L);
+}
+/**
+ * The female or the male body (sex 'female' | 'male'; 'woman', 'man' too): her or his bones and proportions (the shoulders,
+ * hips, torso, neck and limbs), fat and muscle at the sex's own (or as given, 0..1), the skin's own. keep: a body whose
+ * brush sculpt, posture and asymmetry stay. → the body (normalized).
+ */
+export function sexBody(sex, { fatness = null, muscle = null, keep = null } = {}) {
+  const k = sex === 'woman' || sex === 'female' ? 'female' : 'male';
+  const S = SEX_BODIES[k];
+  const base = BODY_PRESETS[S.bones.preset] ?? {};
+  let B = normalizeBody({ ...base, ...S.bones, layers: { skin: S.skin ?? {} }, ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}) });
+  // (the bones alone normalize to a body with no layers: its sex by its preset all the same)
+  B ??= { preset: S.bones.preset };
+  B = setFatness(B, fatness ?? S.fatness);
+  return setMuscle(B, muscle ?? S.muscle);
 }
 
 /* ------------------------------------------------------------------ a random body, within plausible ranges */

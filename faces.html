@@ -28,6 +28,10 @@
               (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
               past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
               faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
+    &body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1   (FEAT-379) her or his body (proportions, fat
+              and muscle as the sex carries them: sim/bodyDesign.js sexBody), its fatness and muscle; gym: bare-chested in
+              shorts (a woman in a vest), so the build and the bones and veins through the skin show (render/skinRelief.js);
+              effort, heat: his veins filled (faceLab.body({ body, fatness, muscle, dress, effort, heat }) live)
     &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
               before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
               (faceLab.hands(name) live)
@@ -75,6 +79,12 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
+import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
+import { reliefOn } from './src/operator/sculptLayers.js';
+import { dressedAs } from './src/ai/archetypes.js';
+import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
+import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
+import { loadTeethSet } from './src/models/teethSet.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -84,6 +94,16 @@ function handsOn(f, name) {
   f.handPose = name && name !== 'rest' && name !== 'guard' ? { L: name, R: name } : null;
 }
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
+/** (FEAT-379) a figure's body: &body (female, male), &fatness, &muscle over it, &dress=gym, &effort, &heat; o: the same live (faceLab.body). */
+function bodyOn(f, seed, o = {}) {
+  const q = (k) => (k in o ? o[k] : qs.has(k) ? qs.get(k) : null);
+  let B = q('body') ? sexBody(q('body'), { keep: f.body }) : f.body ?? null;
+  if (q('fatness') != null) B = setFatness(B ?? sexBody('male'), +q('fatness'));
+  if (q('muscle') != null) B = setMuscle(B ?? sexBody('male'), +q('muscle'));
+  if (B !== (f.body ?? null)) f.setBody(B);
+  if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
+  if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
+}
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
 const head = new THREE.Vector3(0, 1.6, 0);
@@ -154,6 +174,7 @@ for (let i = 0; i < n; i++) {
   // rest (empty-handed: the hands down at his sides, relaxed), or a hand pose held in the guard: fist, relaxed, open, point,
   // pinch, crimp, grip; lab.hands(name) live)
   handsOn(fig, qs.get('hands'));
+  if (who !== 'soldier') bodyOn(fig, 7 + i * 13);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
@@ -171,6 +192,8 @@ if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some
   });
 }
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
+/** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
+lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
@@ -355,6 +378,53 @@ lab.scars = (list) =>
   });
 if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
 if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
+// (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
+// out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
+// indoors=<h> after it, lick=1; the stretch by the pose: &expr=smile, &jaw=0.5)
+const faceOf = (f, o) => {
+  const face = { ...(f.looks?.face ?? {}) };
+  for (const [k, v] of Object.entries(o)) if (v == null) delete face[k];
+  else face[k] = v;
+  f.looks = { ...(f.looks ?? {}), face };
+  f.applyFace();
+};
+lab.lips = (o = {}) => lab.figs.forEach((f) => faceOf(f, { lipLines: o.lines, lipChapped: o.chapped, lipBalm: o.balm, lipAuto: o.auto === false ? false : undefined }));
+lab.cold = (hours, env = {}) =>
+  lab.figs.map((f, i) => {
+    const st = wetSt[i], L = (st.lips ??= createLips()), E = { T: env.T ?? -8, RH: env.RH ?? 0.3, wind: [env.wind ?? 8, 0], indoor: !!env.indoor };
+    for (let t = 0; t < hours * 3600; t += 30) lipWeatherStep(L, E, 30);
+    applyBodyWeather(f, st, true);
+    return +L.chap.toFixed(3);
+  });
+lab.lick = () => lab.figs.forEach((f) => f.tongueMotion('lick'));
+if (qs.has('lipLines') || qs.has('chapped') || qs.has('balm')) lab.lips({ lines: qs.has('lipLines') ? num('lipLines', 0) : undefined, chapped: qs.has('chapped') ? num('chapped', 0) : undefined, balm: qs.has('balm') ? num('balm', 0) : undefined });
+if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('coldRH', 0.3), wind: num('coldWind', 8) });
+if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
+if (qs.get('lick') === '1') lab.lick();
+// (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
+// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } } }); the query's teethPreset, braces,
+// crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…)
+lab.teethLook = async (o = {}) => {
+  for (const f of lab.figs) {
+    let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
+    if (o.braces !== undefined) face.braces = o.braces || undefined;
+    if (o.crooked !== undefined) face.teethCrooked = o.crooked;
+    if (o.uneven !== undefined) face.teethUneven = o.uneven;
+    if (o.each) face.teethEach = { ...(face.teethEach ?? {}), ...o.each };
+    if (face.teeth) await loadTeethSet(face.teeth).catch(() => {});
+    f.looks = { ...(f.looks ?? {}), face };
+    f.applyFace();
+  }
+};
+if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth')) {
+  const each = {};
+  for (const s of (qs.get('tooth') ?? '').split(';').filter(Boolean)) {
+    const [i, v] = s.split(':');
+    const n = (v ?? '').split(',').map(Number);
+    each[+i] = Object.fromEntries(EACH_KEYS.map((k, j) => [k, n[j] || 0]));
+  }
+  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined });
+}
 const jwS = document.createElement('select');
 jwS.dataset.id = 'faceJewel';
 jwS.title = 'Jewellery from the library (FEAT-368): a model put on every figure at its own place (a ring on the left ring finger, a bracelet on the left wrist), in place of its kind\'s; None: all taken off';

@@ -25,7 +25,7 @@
  *
  * Pure but for the reads (files/publicFiles.js): no three.js, no DOM.
  */
-import { isNode, readPublicBytes, readPublicJson } from './publicFiles.js';
+import { isNode, readNodeText, readPublicBytes, readPublicJson } from './publicFiles.js';
 
 /** The folder (in public/) the parts are baked into. */
 export const SCULPT_FILES = 'library/objects/creatures/humans/human/sculpt/';
@@ -59,7 +59,7 @@ function sourceText(file) {
         try {
           const url = new URL(`../operator/${file}`, import.meta.url);
           let t;
-          if (isNode) t = process.getBuiltinModule('node:fs').readFileSync(url, 'utf8');
+          if (isNode) t = readNodeText(url);
           else {
             const r = await fetch(url);
             t = r.ok ? await r.text() : '';

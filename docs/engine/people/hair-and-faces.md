@@ -804,6 +804,14 @@ since FEAT-248 (2026-12-24).
     `head.coverUp` (`head.cover` outside its skin, the body's skin only, material id 1: a shirt's or a shemagh's collar is
     left over the neck; not where it is `head.coverMax` wider: the trapezius, which meets the neck at the sides, 1.52 m),
     and that neck is skinned up the neck and under the skull as the face's neck is (tuning group `anatNeck`).
+  - Left (WP-GYM3, tried and not taken): at the sides the bare body's trapezius rises to the neck (1.48 m at 19 cm from
+    its axis, 1.52 m at 9 cm), so the head's neck goes into it there up to 1.52-1.53 m where in front and behind it meets
+    the body's top (1.475 m). Covering the trapezius with the head's neck (`head.coverMax` 0.11-0.14 at the sides) closes
+    that seam on every body (no body skin above the neck at the sides), but the neck then lies over the trapezius as a
+    skirt 2 mm out of it (2.1-2.7 cm past the body's rim over its top: the stand FEAT-285 took away) and the seam held
+    worse when he turns (a woman's 0.64 → 1.04 cm, past the 1 cm bound). Lowering the trapezius by the neck instead is
+    the sculpt's (operator/sculpt.js, a rebake, the clothed figures' fit): left for a pass of its own with the lead's
+    shots.
   - Over the body's top the neck stands out past the rim by at most `head.neckSlope` of its height there (an older man's
     neck flared 2.7 cm past it 2 cm up; now 0.45 cm), only below the jaw line (the chin's underside, 3-5 cm over the top
     in front, had been pulled in with it).
@@ -1115,7 +1123,8 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   (`e.lookAt`), a person he is told to look at, followed as he moves (`e.lookAtWho`), the camera (`e.lookAtCam`), his aim's
   target, the one he talks to, where he last saw you, a noise he investigates, **where he walks to** within
   `look.walk.within` 12 m. render/enemies.js asks it from the head's rung (`look.level`: the near rung's bones too, the
-  close rung's eyes). operator/rig.js `turnHead`: the eyes at once (they lead), the head and neck eased to their share
+  close rung's eyes). operator/rig.js `turnHead` (the angle measured from the head as this frame's pose has it, its
+  matrix made current first, the turns as they stand taken off for the eyes; WP-FIX7): the eyes at once (they lead), the head and neck eased to their share
   within his own reach (`lookSplit`), and past the neck's reach (the angle beyond `max.yaw / share.yaw` or `max.yaw +
   body.eyes`, the sooner) the chest and spine turn too, `body.share` of it, at most `body.max`, eased slower
   (`body.ease`), split `spine` 0.4, `chest` 0.6 (`LookFollow` the same in one pure stepper). The assistant's **lookAt**
@@ -1284,6 +1293,79 @@ the **Scar** slider (a scar down every face's left cheek at that age; the far le
 **Files:** `src/files/rules/faceScars.json`, `src/sim/faceScars.js`, `src/operator/faceMakeup.js`, `src/sim/faceMakeup.js`
 (`MK_SCAR`, `MK_N`), `src/rig/headJewelPanel.js`, `src/rig/faceTest.js`, `faces.html`.
 **Tests:** test/headJewellery.test.js, test/faceMakeup.test.js.
+
+### The lips' lines and cracks, chapped in the cold (FEAT-373)
+
+The lips have a texture of their own on the close rung (the skin's fine detail): their **upright lines**, and some of those
+lines **fine cracks**, a piece of the lip each. The cracks **open as the lips stretch** and close as they relax: the stretch
+is the face's pose itself, worked out in the shader from the uniforms that move the face (`uFA` the jaw and a wide mouth or a
+pucker, `uFB` the corners' smile, `uFT` the funnel's pout; sim/lipCracks.js `lipStretch` the same sum), so a smile, a
+shout or a pout opens them with no work a frame. **Chapped lips**: the more chapped, the more of the lines are cracks, open
+wider and deeper (their raw red inside), the lips paler and rougher, dry flakes lifting off them; **moist** (licked, lip
+balm) glossier and the flakes laid down.
+
+How chapped comes from the weather a person is out in, over time (sim/lipCracks.js `lipWeatherStep`, stepped with his body
+weather: sim/bodyWeather.js `st.lips`): out of doors the cold, the dry air and the wind drive it (`lipWant`: the cold makes
+the dry air and the wind bite) towards that level over `build` s (about 40 minutes to most of it); indoors (or under a roof
+out of the wind) it heals over `heal` s; out of doors in mild weather more slowly still. A lick (`tongueMotion('lick')`)
+wets them, drying off in a minute or two (faster in the wind and the dry air, slower indoors) and in the cold wind leaves
+them a little more chapped. The figure's make-up uniform `uMK` has a slot for them (`MK_LIP`, the header's last:
+lines, chapped, moist; sim/faceMakeup.js), his face's settings laid over his exposure (operator/faceMakeup.js `applyLips`,
+called with his make-up and whenever his body weather steps: operator/bodyWeatherFig.js).
+
+Both renderers: the GLSL chunk `MK_LIP_TEX` in the skin (operator/faceMakeup.js, after the lipstick in garment.js skinSurf)
+and its port in render/tslFace.js (`lipTexture`), reading the same rules. Its relief goes on the skin's normal as the pores'
+do (on WebGPU from `surfaceNormalView()`, tslLook.js).
+
+**Settings** (the Face tab's 👄 Mouth group; saved in `looks.face`): **Lip lines and cracks** (-1 smooth .. +1 twice the
+rules'), **Chapped lips** (over the weather's), **Lip balm** (the weather's chapping kept off by its share, the lips
+glossier), and **Chapped by the weather** (`lipAuto: false` leaves the weather off his lips). The 🎬 Face test's **👄 Lips**:
+**🥶 An hour in the cold**, **🏠 An hour indoors**, **👅 Lick**. faces.html: `lab.lips({ lines, chapped, balm, auto })`,
+`lab.cold(hours, { T, RH, wind, indoor })`, `lab.lick()`; the query's `lipLines`, `chapped`, `balm`, `cold=<hours>` (with
+`coldT`, `coldRH`, `coldWind`), `indoors=<hours>` after it, `lick=1`; the stretch by `expr=` or `jaw=`.
+
+**Files:** `src/files/rules/lips.json`, `src/sim/lipCracks.js`, `src/operator/faceMakeup.js`, `src/sim/faceMakeup.js`
+(`MK_LIP`), `src/render/tslFace.js`, `src/sim/bodyWeather.js`. **Tests:** test/mouth.test.js, test/webgpuHead.test.js.
+
+### Teeth that differ: crooked, uneven, missing, braces (FEAT-376)
+
+The ICT head's own 32 teeth each turned about its upright axis, shifted along the arch (away from the middle: a gap) or out
+of it (or in), tipped (its tip out), longer or shorter (its crown, from the gum line), bigger or smaller, or **missing**
+(folded into its root: no triangle drawn), on the head at rest (operator/ictHead.js `ictRest`: after its shape, before the
+figure's space; the moving head's shapes move them as before, the jaw the lower row). A tooth's numbers (sim/teethVary.js
+`toothMoves`) come from:
+- his **teeth set**'s slot (models/teethSet.js: `turn`, `along`, `out` -1..1 new, with `tilt`, `len`, `size` and the
+  state `missing` or `stump`, which until now only the painted strip and the sculpted head's close-up read). New sets:
+  `anatomy/teeth/crowded` (front teeth turned and overlapping, the upper left canine high and out) and
+  `anatomy/teeth/missing-front` (the upper right central incisor gone, its neighbour drifted into the gap); the
+  gap-toothed set's two front teeth now apart;
+- his face's **Crooked teeth** and **Uneven teeth** sliders: each tooth's own randoms by his seed (incisors most, molars
+  least: the rules' class weights);
+- **his own** per tooth (`looks.face.teethEach: { <slot 0..31>: { turn, along, out, tilt, len } }`, each -1..1);
+- his face's missing teeth (`missing`, the strip's 20 front teeth, over the set's there).
+
+What 1 means (degrees, millimetres) is in `src/files/rules/teethVary.json` `slot`. A head with all its teeth as they grow
+shares the plain rest head; the moves are in its key (and the face's: `ictFaceKey`), so a set read later builds it again.
+The sculpted head and its close-up teeth (operator/faceTeeth.js) are unchanged (the figure's baked parts too).
+
+**Dental braces** (`looks.face.braces`: a style of the rules' `braces.styles`: steel, gold, clear ceramic brackets on a
+steel wire): a bracket on the front of each present tooth from the first molars to the first molars (sim/teethVary.js
+`braceAnchors`: the tooth's front vertex nearest the bracket's height, its face's way turned with the tooth) and a wire
+through the brackets a row: one mesh in his head's frame (operator/teethBraces.js), its brackets and wire in the material
+library's kinds (no hand-made material), each vertex following its tooth's vertex as the face moves (as the head jewellery
+follows the skin); drawn only on his own moving ICT head (the close rung) where his rung shows jewellery.
+
+**Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
+**Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
+its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back**, **↺ This tooth**. A crowd's people by
+chance and age (personLooks.json `teeth`: crooked and uneven teeth worse as they age, braces for the young, missing teeth more
+often older; sim/teethVary.js `drawTeeth`). faces.html: `lab.teethLook({ preset, braces, crooked, uneven, each })`; the
+query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `braces` (steel, gold, clear), `crooked`,
+`uneven`, `tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…`.
+
+**Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
+`src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `faces.html`.
+**Tests:** test/mouth.test.js, test/teethSet.test.js.
 
 ### The user's face findings (FEAT-352)
 

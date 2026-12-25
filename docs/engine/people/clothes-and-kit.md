@@ -426,6 +426,23 @@ may flicker there); the gentleman's waistcoat and shirt through his coat in smal
 hanging arms; the knob is found by reasoning, not
 seen (the lead's shot after this shows whether it is gone).
 
+### The knob was his hand (WP-KITFIX3)
+
+The lead's shots after WP-KITFIX2 (the same page, `&yaw=180` and the front): the dark round knob, 4-5 cm, still at his
+right hip past his elbow, and the fingertips of a hand dark from the front. Found in node by listing every visible mesh of
+the faces page's pirate posed, with its world box, and rays along the view from behind over his hips: nothing of the kit
+is drawn there (the knife was hidden by WP-KITFIX2); the knob is **his right hand** on his hip, the inside of its curl
+seen past his side between his arm and the waistcoat (about 3 × 4 cm at x ≈ −0.23 m, y ≈ 1.10 m), drawn near black.
+His bare hands (sculpt.js `handsBare`) carry the occlusion of the rifle grip's curl they are sculpted round; the sailor's
+own bare hands have it lightened (rig.js `BARE_HAND_AO`, 0.5), but a clothed man wears the bare body's
+(clothFigure: `loadAnatAssets`' hands), which kept it raw: down to 0.08 inside the curl, the fingertips 0.74 on average,
+their nails (of the skin, id 1) dark. `loadAnatAssets` lightens it the same way now (least 0.54; the fingertips about
+0.87). Nothing else hidden or removed.
+
+Tests: test/kitFix2.test.js (the clothed man's hands' occlusion as the bare sailor's; from behind, rays 1.5 cm apart over
+a box at each hip hit only his body, his hands and his outfit's cloth, his hand there at 0.5 or lighter; the fingertips'
+nails of the skin, their occlusion 0.85 or lighter on average, none under 0.5). Not yet seen in a browser.
+
 ## What an agent carries and wears
 
 Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),

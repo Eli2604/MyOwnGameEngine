@@ -13,7 +13,7 @@
  *    of their own past the fingertip (rounded, square or pointed; drooping a little), rigid on the last bone
  *    (figureDetail.js fineSkin reads userData.digitOwn).
  *  - **The fat**: his own (looks.hands.fat) inflates or thins the hand along its normals, faded out at the wrist; with
- *    the body's fat (none of his own) only the relief: what shows through the skin (sim/skinRelief.js: the knuckles'
+ *    the body's fat (none of his own) only the relief: what shows through the skin (render/skinRelief.js: the knuckles'
  *    bones, the tendons, the veins: uHd).
  *
  * One mesh a design (shapeKey), shared by every figure with those hands, at most hands.json cache.budget of them.
@@ -34,7 +34,7 @@ import { HAND_FRAMES } from './skinShader.js';
 import { prepared, digitPoints, poseCurl } from '../rig/rigDetail.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { HAND_RULES, DIGIT_IDS, normalizeHands, fingerOf, shapeKey, handFat, nailUniform } from '../sim/handShape.js';
-import { reliefOf } from '../sim/skinRelief.js';
+import { reliefOf } from '../render/skinRelief.js';
 
 export const HAND_COST = { meshes: 0, ms: 0, refused: 0 };
 const RR = SC.P.R;

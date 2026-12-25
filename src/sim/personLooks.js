@@ -2,18 +2,22 @@
  * Every figure a different person (FEAT-291): a seed picks one of the rules' people (src/files/rules/personLooks.json:
  * `variants` of them, so figures share their heads' builds in a crowd) and that person's sex, head preset, face sliders,
  * ICT identity modes, hair style and colour, beard, skin, age, freckles, piercings and tattoos, by the rules' chances; make-up,
- * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup).
+ * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup); crooked, uneven and missing teeth and braces (FEAT-376, sim/teethVary.js drawTeeth).
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
- *   personOf(seed, rules)        → { variant, sex, body ({ preset: 'woman' } or null), looks, life: { freckles } }
+ *   personOf(seed, rules)        → { variant, sex, body (FEAT-379: the female or the male body, sim/bodyDesign.js sexBody, its
+ *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges), looks, life: { freckles } }
  *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (looks.person
  *                                true: his own choices win, each one fixed where he sets it)
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
+import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
 import { crowdHands } from './handShape.js';
+import { sexBody } from './bodyDesign.js';
+import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 export const PERSON_RULES = RULES;
 
@@ -118,10 +122,15 @@ export function personOf(seed, rules = RULES, o = {}) {
   if (life.freckles) looks.freckles = life.freckles;
   // (FEAT-350: make-up and marks by sex and age, the freckles' density and size where he has them; a stream of its own)
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
-  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, fat, nails and polish; a stream of their own)
-  const hands = crowdHands(rng(variant * 2654435761 + 65537), sex);
+  // (FEAT-379: her or his body, the fatness and muscle drawn in a stream of their own: the rest as before)
+  const RB = rng(variant * 2654435761 + 65537), PB = SCULPT.person;
+  const body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
+  // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
+  drawTeeth(rng(variant * 2246822519 + 131071), age, face, rules.teeth);
+  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)
+  const hands = crowdHands(rng(variant * 668265263 + 524287), sex);
   if (hands) looks.hands = hands;
-  return { variant, sex, body: woman ? { preset: 'woman' } : null, looks, life };
+  return { variant, sex, body, looks, life };
 }
 
 /**

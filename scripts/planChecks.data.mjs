@@ -807,6 +807,12 @@ export const CHECKS = {
         'A fall on the rope: hangs, tries again, after three tries "Take!" and lowered slowly.',
         '🧗 Routes on a high-wall climber: holds, start tape, top anchor and quickdraws shown.'],
       answer: 'Which of these still look wrong?', state: 'waiting' },
+    { wp: 'WP-GYM3', title: 'The gym\'s rope routes climbed to the top', link: '/?scenario=climbGym',
+      steps: ['Evening (18:30), 🧗 Routes on: watch climbers on the three high walls (auto-belay, top rope, lead).',
+        'Each rope climber\'s route line goes from the taped start holds (hands there, not on a chip above them) to the top anchor, with no stop part-way where he hangs and reads again.',
+        'Climbers on the lead wall (the overhanging one) get past 1.9 m; on the top-rope wall past 3.4, 5.0 and 5.7 m; they reach the top and are lowered.',
+        'Every route has a small foot chip of its colour beside each hand hold; the lead wall has no round slopers on it.'],
+      answer: 'Do the rope climbers get to the top of their routes, and does anything on the walls look newly wrong?', state: 'waiting' },
   ],
 
   // ---- the Open dialog's pictures (WP-THUMB)
@@ -1958,6 +1964,9 @@ export const CHECKS = {
     { wp: 'WP-KITFIX2', title: 'A tricorne, and no knob at his hip', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest',
       steps: ['Look at his hat: black felt, its brim turned up on three sides, one point over his brow and two behind (not a flat disc like a sombrero).', 'Add &yaw=180: no dark round knob at his back right hip.', 'Also &outfit=gentleman and &outfit=seaman&hat=cocked: the same tricorne; &outfit=period keeps a round felt hat.'],
       answer: 'Is the hat a tricorne, and is the knob at his hip gone?', state: 'waiting' },
+    { wp: 'WP-KITFIX3', title: 'His hand on his hip and his fingertips lit as skin', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest&yaw=180',
+      steps: ['From behind: at his right hip past his elbow, no dark round knob; where his hand shows past his side it is skin-coloured, a little shaded, not black.', 'Remove &yaw=180 (the front): his fingertips and nails skin-coloured on both hands, not dark.'],
+      answer: 'Is the knob gone from behind, and are his fingertips skin-coloured from the front?', state: 'waiting' },
   ],
   'FEAT-354': [
     { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',
@@ -2167,6 +2176,22 @@ export const CHECKS = {
       steps: ['The same dawn on the WebGPU renderer.', 'The low mist and its glow toward the sun are there (no shafts yet on this path: no shadow map); no flicker once the camera stops.'],
       answer: 'Is the mist there on WebGPU, steady, with no hard banding?', state: 'waiting' },
   ],
+  'FEAT-373': [
+    { wp: 'WP-MOUTH', title: 'The lips\' lines and cracks, opening in a smile', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&lipLines=0.6',
+      steps: ['Close on his mouth: fine upright lines on both lips, a few of them darker short cracks.', 'Press joy (a smile), then shout: the cracks open wider and darker as the lips stretch; back to calm: they close again.', 'The same link with &stagegpu=webgpu: the same lines and cracks.'],
+      answer: 'Do the lips show fine lines and cracks that open as he smiles or shouts and close at rest?', state: 'waiting' },
+    { wp: 'WP-MOUTH', title: 'Chapped in the cold, healing indoors', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&cold=2',
+      steps: ['Two hours out at -8 °C, dry and windy: his lips paler, rougher, more and deeper cracks, dry flakes on them.', 'In the console: faceLab.cold(2, { indoor: true }): they heal, most of the chapping gone.', 'faceLab.lick(): for a minute they are glossy, then dry again.', 'In the Rig\'s 😀 Face tab, 🎬 Face test, 👄 Lips: 🥶 An hour in the cold twice, 🏠 An hour indoors; the mouth group\'s Lip balm keeps the weather off them.'],
+      answer: 'Do his lips look chapped after the cold, heal indoors and shine for a moment when licked?', state: 'waiting' },
+  ],
+  'FEAT-376': [
+    { wp: 'WP-MOUTH', title: 'Crowded, gap-toothed and a missing front tooth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=crowded',
+      steps: ['His front teeth turned and overlapping, the upper left canine high and out; none through the lips or the gums.', 'teethPreset=gapToothed: a gap between the two upper front teeth; teethPreset=missingFront: the upper right front tooth gone, a dark gap.', '&crooked=1&uneven=1 on the straight preset: every tooth a little turned and of a different length, the front ones most.', 'In the Rig\'s 😀 Face tab, 🦷 Teeth: the presets, then A tooth of his own: pick Upper 5, turn it and make it longer: only that tooth moves.'],
+      answer: 'Do the teeth look crowded, gapped or missing as asked, each tooth its own?', state: 'waiting' },
+    { wp: 'WP-MOUTH', title: 'Dental braces following the teeth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=braces',
+      steps: ['A steel bracket on the front of each tooth from the first molars forward and a wire through them, upper and lower.', 'Press shout and speak a line: the lower brackets move with the lower teeth, none floats off a tooth; with the mouth shut they are behind the lips (or push them only a little).', '&braces=clear: white ceramic brackets on a steel wire; &braces=gold.'],
+      answer: 'Do the braces sit on the teeth and move with them?', state: 'waiting' },
+  ],
   'FEAT-370': [
     { wp: 'WP-CAUSTICS', title: 'The net of light on a shallow bed at noon', link: '/?scenario=riverBank&quality=high',
       steps: ['Set the time of day to about noon, the sky clear.', 'Walk to the river\'s or the pond\'s shallow edge and look down at its bed through the water.', 'A moving net of thin bright lines lies on the bed, sharp near the bank, fading and blurring into the deeper water; stones and anyone wading take it too, below the waterline only.', 'Make the water murky (Weather: turbidity up): the net fades within a metre or two.', 'Quality low: the net goes back to the old one the water draws itself; medium: the same net as high.'],
@@ -2174,6 +2199,17 @@ export const CHECKS = {
     { wp: 'WP-CAUSTICS', title: 'The water\'s flicker on the quay and the frigate\'s hull', link: '/?scenario=frigateQuay&quality=high',
       steps: ['Mid-afternoon, the sun on the water in front of the quay.', 'Look at the quay wall and the frigate\'s hull just above the water: a faint, moving flicker of light thrown up by the water, strongest at the waterline, gone a few metres up.', 'Below the waterline on the hull the net of light rides the swells.', 'Quality medium: the flicker above the water goes, the net under it stays; low: both go.', 'The same link with &gpu=webgpu: the same light.'],
       answer: 'Do the quay wall and the hull show a faint flicker from the water close above it, and the net under it?', state: 'waiting' },
+  ],
+  'FEAT-379': [
+    { wp: 'WP-BODYSCULPT', title: 'A female and a male body, bare in shorts', link: '/faces.html?n=2&person=0&body=female&dress=gym&dist=2.4&pitch=-5',
+      steps: ['Two figures bare-chested in shorts (the woman in a vest), seen whole.', 'Then the same with &body=male: his shoulders broader than his hips, his chest, shoulders and arms fuller; hers narrower at the shoulders, wider at the hips, with breasts, a narrower waist and fuller thighs.', 'In the Rig (Agent tab › Body › Design) the ♀ Female and ♂ Male buttons give the same bodies, and his clothes still sit on him.'],
+      answer: 'Do the female and the male body read as a woman\'s and a man\'s, and do the clothes still fit them?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT', title: 'Fatness and muscle shape the build', link: '/faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.9&muscle=0.5',
+      steps: ['A heavy man (fatness 0.9): his belly and love handles out, his chest and arms soft.', 'Then &fatness=0.1&muscle=0.9: lean and muscular, the deltoids, pecs, abs, biceps and quads defined.', 'Then &body=female&fatness=0.9: her fat on the hips, seat, thighs and breasts more than on the belly.'],
+      answer: 'Does fat go where a man\'s and a woman\'s goes, and muscle make the build bigger and more defined?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT', title: 'The bones and veins through a lean man\'s skin', link: '/faces.html?n=1&body=male&dress=gym&dist=1.1&pitch=-10&fatness=0.05&muscle=0.7&effort=0.8',
+      steps: ['Close on a lean, muscular man\'s bare chest and belly: the collarbones and the hollow above them, the notch at the throat, the lower ribs on his flanks, the hip bones\' points and the groin\'s lines, a few veins on the lower belly and the inner legs.', 'Then &fatness=0.6: all of it gone, the skin smooth.', 'Then on WebGPU (the corner\'s switch): the same relief.'],
+      answer: 'Do the bones and veins show on the lean man, fade as he gets fatter, and look the same on WebGPU?', state: 'waiting' },
   ],
   'FEAT-372': [
     { wp: 'WP-RIGFAST', title: 'The Rig opens at once', link: '/?mode=rig',

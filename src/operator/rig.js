@@ -102,9 +102,11 @@ import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
+import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { stepEyes } from './eyeAim.js';
-import { applyMakeup } from './faceMakeup.js';
+import { applyMakeup, applyLips } from './faceMakeup.js';
+import { createLips, lipLick } from '../sim/lipCracks.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
@@ -5111,6 +5113,10 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (his bare hands' digits capsule chains on their own bones, as the seaman's: figureDetail.js fineSkin keeps each
     // segment rigid past its knuckle; without it the nails were blended onto the joint before, black: WP-RIGFAST found
     // it once the body came from its file in time for the tests)
+    // (the occlusion of the grip's curl it was sculpted in lightened, as the sailor's own bare hands' (BARE_HAND_AO): a
+    // clothed man wears these, and unlightened (down to 0.08) his fingertips were drawn near black from the front and
+    // his hand on his hip a dark round knob past his elbow from behind; FEAT-361 WP-KITFIX3)
+    for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
     markNails(hands); // (FEAT-378: the nails marked for their polish)
@@ -6857,6 +6863,8 @@ export class OperatorFigure {
     // (FEAT-350: his make-up and marks, operator/faceMakeup.js: the uniform, his pimples and warts on his ICT head at rest)
     const ih = this.ictHead ?? this.ictNear;
     applyMakeup(this, f, ctx, ih?.H ? { H: ih.H, D: ictHeadReady() } : null);
+    // (FEAT-376: his braces on his own ICT head's teeth, operator/teethBraces.js)
+    wearBraces(this, f);
     return this;
   }
   /**
@@ -8071,13 +8079,15 @@ export class OperatorFigure {
     // the near rung; his far meshes' sculpted head beyond)
     if (this.ictStep(lv, dt) && lv === 2) {
       // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
-      if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) followHeadJewels(this);
+      if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) (followHeadJewels(this), followBraces(this));
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
       // Adam's apple his face's, sim/headShape.js)
       const I = this.ictHead;
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
+    // (FEAT-376: his braces drawn on his own moving ICT head only)
+    showBraces(this, lv);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
@@ -8106,6 +8116,8 @@ export class OperatorFigure {
    */
   tongueMotion(name, o = {}) {
     this.face.tongueMotion(name, this.tongueSetNow ?? HUMAN_TONGUE, o);
+    // (FEAT-373: a lick wets his lips, and in the cold wind chaps them a little more: sim/lipCracks.js)
+    if (name === 'lick') (lipLick(this.bwOwner?.lips ?? (this.lipState ??= createLips()), this.bwOwner?.env ?? {}), applyLips(this));
     return this;
   }
   /** A captured face over his own (ARKit blendshapes by name: a lip-sync track's frame, faceAnim.js faceFromArkit) or null. */
@@ -8258,15 +8270,20 @@ export class OperatorFigure {
     let wy = 0, wp = 0, wb = 0;
     if (this.lookTarget && this.faceLevel >= LK.level && this.shown !== 'die') {
       const hb = this.bones.head;
+      // (measured from his head as this frame's pose has it, before this frame's look turns (the neck's, the body's):
+      // its world matrix made current here, not whatever an earlier step left it (the last frame's turned head, or
+      // operator/groundIK.js's refresh of the un-turned pose: the turn counted twice, WP-FIX7))
+      hb.updateWorldMatrix(true, false);
       const v = _fv.copy(this.lookTarget).applyMatrix4(_fm.copy(hb.matrixWorld).invert()).sub(_fo);
       const x = v.dot(_fx), y = v.dot(_fy), z = v.dot(_fz);
       // (behind him: he does not wring his neck)
       if (z > -0.2 * Math.hypot(x, z)) {
+        // (the angle from his un-turned body; FEAT-355: within his own reach, face.turn, and past it the chest and spine
+        // turn too, slower: sim/neckTurn.js lookSplit)
         const yaw = Math.atan2(x, z), pitch = Math.atan2(y, Math.hypot(x, z));
-        this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already; they lead, the head follows)
-        // (the angle from his un-turned body: the head's turn and the body's he has now added back; FEAT-355: within his own
-        // reach, face.turn, and past it the chest and spine turn too, slower: sim/neckTurn.js lookSplit)
-        const S = lookSplit(yaw + T[0] + (this.lookBody ?? 0), pitch + T[1], lookMaxOf(this.faceNow ?? this.looks?.face));
+        // (what is left for the eyes: less the head's and the body's turns as they stand; they lead, the head follows)
+        this.face.lookAt(yaw - T[0] - (this.lookBody ?? 0), pitch - T[1]);
+        const S = lookSplit(yaw, pitch, lookMaxOf(this.faceNow ?? this.looks?.face));
         [wy, wp] = S.head;
         wb = S.body;
       } else this.face.lookAt(null);

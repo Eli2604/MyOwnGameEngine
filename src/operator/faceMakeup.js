@@ -19,14 +19,17 @@
  *   snapSpots(spots, H, n, out, at) the spots onto the head at rest (H head-local, its first n vertices the skin) → count
  *   applyMakeup(fig, face, ctx, head) the figure's uniform from his face (rig.js applyFace; head { H, D } his ICT head at rest and
  *                                   its data, operator/ictHead.js; null none yet); his mascara kept (fig.mascaraNow)
- *   MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_LASH_ICT, MK_FRECKLES_BODY  the GLSL
+ *   applyLips(fig, L)               (FEAT-373) the uniform's lips slot again: his face's lips over his exposure L (his body
+ *                                   weather's st.lips, sim/lipCracks.js; default fig.bwOwner's, else his own fig.lipState)
+ *   MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_LASH_ICT, MK_FRECKLES_BODY  the GLSL
  */
-import { MAKEUP, MK_N, MK_HEAD, MK_SCAR, SPOT_MAX, makeupUniforms, spotsOf, mascaraOf } from '../sim/faceMakeup.js';
+import { MAKEUP, MK_N, MK_HEAD, MK_SCAR, MK_LIP, SPOT_MAX, makeupUniforms, spotsOf, mascaraOf } from '../sim/faceMakeup.js';
+import { LIPS, lipUniform } from '../sim/lipCracks.js';
 import { FACE_SCARS, SCAR_MAX, normalizeFaceScars, bodyScarsOnFace, snapScars } from '../sim/faceScars.js';
 import { SC } from './sculpt.js';
 
 export const MAKEUP_UNIFORM = 'uMK';
-export { MK_N, MK_HEAD, MK_SCAR, SPOT_MAX };
+export { MK_N, MK_HEAD, MK_SCAR, MK_LIP, SPOT_MAX };
 
 const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
@@ -98,6 +101,32 @@ export const MK_EYES = `
 export const MK_LIPS = `
  // (FEAT-350) lipstick (uMK[1].w, its colour uMK[3].rgb; the upper lip a little darker), matte .. glossy (uMK[2].w)
  if(uMK[1].w>0.){float ls=lip*uMK[1].w;sc=mix(sc,uMK[3].rgb*mix(${f(LS.upper)},1.,step(h.y,-.0528)),${f(LS.opacity)}*ls);sr=mix(sr,mix(${f(LS.rough[0])},${f(LS.rough[1])},uMK[2].w),ls);}`;
+
+/**
+ * (skinSurf, after the lipstick: lip, lq, lyy, cr in scope) the lips' texture (FEAT-373, sim/lipCracks.js; src/files/rules/lips.json):
+ * their upright lines and, some of them, fine cracks (a piece of its lip each) opening as the lips stretch (the face's pose: the
+ * jaw, a wide mouth or a pucker, a smile, a pout; lipStretch) and the more chapped they are; chapped paler, rougher, deeper,
+ * with dry flakes; moist (licked, balm) glossier. uMK[MK_LIP]: lines, chapped, moist; the pattern by the freckles' seed (uMK[4].z).
+ */
+const LP = LIPS, LS2 = LP.stretch, LL = LP.lines, LC = LP.cracks, LCH = LP.chapped, LF2 = LP.flakes;
+export const MK_LIP_TEX = `
+ // (FEAT-373) the lips' lines and cracks, opening as they stretch; chapped in the cold (uMK[${MK_LIP}]: lines, chapped, moist)
+ if(cr>0.&&lip>0.&&(uMK[${MK_LIP}].x>0.||uMK[${MK_LIP}].y>0.)){vec4 LM=uMK[${MK_LIP}];float lch=LM.y,lmo=LM.z;
+  float lst=clamp(${f(LS2.jaw)}*max(uFA.x,0.)+${f(LS2.wide)}*max(uFA.w,0.)+${f(LS2.pucker)}*max(-uFA.w,0.)+${f(LS2.smile)}*max(uFB.z,0.)+${f(LS2.pout)}*max(uFT.z,0.),0.,1.);
+  float lop=clamp(${f(LC.open.rest)}+${f(LC.open.stretch)}*lst+${f(LC.open.chapped)}*lch,0.,1.);
+  float lla=aF(${f(LL.freq)}),lca=aF(${f(LL.freq * 0.5)});
+  if(lca>0.){float ay=abs(lq.y);
+   float lu=h.x*${f(LL.freq)}*(1.+${f(LL.border)}*ay)+${f(LL.wave)}*vn(vec3(h.x*260.,lyy*700.,uMK[4].z*37.));float fu=abs(fract(lu)-.5);
+   vec3 sd=vec3(floor(lu),step(0.,lyy),uMK[4].z*91.);float r1=h31(sd+3.),r2=h31(sd+11.),r3=h31(sd+17.);
+   float ln=(1.-smoothstep(0.,${f(LL.width)},fu))*(1.-smoothstep(.75,1.,ay))*lla*(.5+.5*r2);
+   float cl=${f(LC.len[0])}+${f(LC.len[1] - LC.len[0])}*r3,cw=${f(LC.width[0])}+${f(LC.width[1] - LC.width[0])}*lop;
+   float ck=step(1.-(${f(LC.share)}+${f(LC.chapShare)}*lch),r1)*(1.-smoothstep(cw*.55,cw,fu))*(1.-smoothstep(cl*.7,cl,abs(ay-.25-.5*r2)))*lca;
+   sh-=(${f(LL.depth)}*LM.x*ln+${f(LC.depth)}*ck*lop*(1.+${f(LCH.depth)}*lch)*max(LM.x,.35))*lip;
+   sc*=1.-${f(LL.dark)}*LM.x*ln*lip;sc=mix(sc,sc*${v3(LC.tint)},ck*lop*lip*.8);sc*=1.-${f(LC.dark)}*ck*lop*lip;}
+  if(lch>0.){sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*${v3(LCH.paleTo)}*1.25,${f(LCH.pale)}*lch*lip);sr=mix(sr,${f(LCH.rough)},lch*lip*(1.-lmo));
+   float fa=aF(${f(LF2.freq)});if(fa>0.){float fth=1.-${f(LF2.share)}*lch;float fl=smoothstep(fth,fth+.08,vn(vec3(h.x*${f(LF2.freq)},lyy*${f(LF2.freq * 1.7)},uMK[4].z*53.)))*fa*lip*(1.-.7*lmo);
+    sc=mix(sc,max(sc,${v3l(LF2.colour)}*.55),fl*.75);sh+=${f(LF2.height)}*fl;sr=mix(sr,${f(LF2.rough)},fl);}}
+  sr=mix(sr,${f(LP.moist.rough)},lmo*lip);}`;
 
 /** The freckles' frequency and cut by the sliders (uMK[4].y the size, uMK[4].x the density). */
 const frq = (base) => `${f(base)}*exp2(-uMK[4].y)`;
@@ -177,6 +206,9 @@ export function applyMakeup(fig, face, ctx = {}, head = null) {
   const A = U.value;
   const keep = A.slice(MK_HEAD * 4);
   makeupUniforms(face, ctx, A);
+  // (FEAT-373: his lips' settings kept for his weather's exposure laid over them, applyLips)
+  fig.lipFace = face ?? null;
+  applyLips(fig);
   const H = head?.H ?? null;
   const spots = spotsOf(face, ctx);
   // (FEAT-368: the face's scars, and the body's that lie on his head, sim/faceScars.js)
@@ -196,4 +228,13 @@ export function applyMakeup(fig, face, ctx = {}, head = null) {
     snapScars(scars, H, n, A, MK_SCAR, MAKEUP.spots.snap);
     fig.mkSpots = { H, key };
   }
+}
+
+/**
+ * (FEAT-373) the make-up uniform's lips slot again: his face's lips (fig.lipFace, applyMakeup's) over his exposure L (sim/lipCracks.js
+ * { chap, moist }: his body weather's st.lips, sim/bodyWeather.js; else his own fig.lipState: a lick, the face test's weather).
+ */
+export function applyLips(fig, L = fig?.bwOwner?.lips ?? fig?.lipState ?? null) {
+  const A = fig?.mat?.userData?.U?.[MAKEUP_UNIFORM]?.value;
+  if (A) lipUniform(fig.lipFace ?? null, L, A, MK_LIP);
 }

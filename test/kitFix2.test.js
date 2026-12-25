@@ -335,3 +335,74 @@ test('the villager, the gentleman and the seaman: no shirt through the waistcoat
       }
   }
 });
+
+// FEAT-361 (WP-KITFIX3): the lead's shots after WP-KITFIX2: from behind a dark round knob, 4-5 cm, still at his right hip
+// past his elbow (not the knife: hidden, it stayed), and from the front the fingertips of a hand dark. Both his bare hand:
+// the clothed man's hands (clothFigure: the bare body's, loadAnatAssets) carried the occlusion of the rifle grip's curl
+// they are sculpted round unlightened (down to 0.08; the sailor's own bare hands' lightened, BARE_HAND_AO): the inside of
+// his right hand's curl, on his hip, was seen from behind between his arm and his side near black, and his fingertips
+// (their nails of the skin, id 1) dark.
+test("from behind nothing dark nor foreign at his hips (his hand on his hip lit as skin), and his fingertips' nails not near black", async () => {
+  const f = await figure('pirate');
+  const vis = (o) => {
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  const meshes = [];
+  f.group.traverse((o) => o.isMesh && vis(o) && o.geometry.getAttribute('position')?.count && meshes.push(o));
+  const hands = meshes.find((m) => m.geometry.userData.digitsRigid);
+  assert.ok(hands, 'his bare hands drawn');
+  const ao = hands.geometry.getAttribute('aAO').array;
+  // the occlusion as the sailor's bare hands' (the same sculpt, lightened the same)
+  const own = S.person[3].getAttribute('aAO').array;
+  assert.equal(ao.length, own.length);
+  let worst = 0;
+  for (let i = 0; i < ao.length; i++) worst = Math.max(worst, Math.abs(ao[i] - own[i]));
+  assert.ok(worst < 1e-5, `the clothed man's hands' occlusion as the bare sailor's: off by ${worst}`);
+  // what may be seen at his hips: his body, his hands, his outfit's cloth (nothing of the kit, nothing else)
+  const ok = (o) => o === hands || o.userData.clothHook || o.userData.cloth;
+  // faces.html's view from behind (&dist=2.2&pitch=-5&yaw=180): rays over a box at each hip
+  const head = f.bones.head.getWorldPosition(new THREE.Vector3());
+  const d = 2.2,
+    pitch = (-5 * Math.PI) / 180;
+  const c = head.clone().add(new THREE.Vector3(0, 0.035 - Math.min(0.75, Math.max(0, (d - 0.9) * 0.32)), 0));
+  const cam = new THREE.Vector3(c.x, c.y + 0.02 + Math.sin(pitch) * d, c.z - Math.cos(pitch) * d);
+  const rc = new THREE.Raycaster(),
+    bad = [],
+    dark = [];
+  let onHand = 0;
+  for (const sx of [-1, 1])
+    for (let x = 0.15; x <= 0.32; x += 0.015)
+      for (let y = 0.95; y <= 1.16; y += 0.015) {
+        rc.set(cam, new THREE.Vector3(sx * x, y, 0).sub(cam).normalize());
+        const h = rc.intersectObjects(meshes, false)[0];
+        if (!h) continue;
+        if (!ok(h.object)) bad.push(`${h.object.name || h.object.type} at ${h.point.toArray().map((v) => v.toFixed(3))}`);
+        else if (h.object === hands) {
+          onHand++;
+          const a = (ao[h.face.a] + ao[h.face.b] + ao[h.face.c]) / 3;
+          if (a < 0.5) dark.push(`${a.toFixed(2)} at ${h.point.toArray().map((v) => v.toFixed(3))}`);
+        }
+      }
+  assert.deepEqual(bad, [], 'nothing but his body, his hands and his outfit at his hips from behind');
+  assert.ok(onHand > 0, 'his right hand on his hip seen past his side from behind (the knob was its curl)');
+  assert.deepEqual(dark, [], 'his hand there lit as skin, not near black');
+  // his fingertips (the hands' vertices furthest from the wrists, posed): their nails drawn as skin (id 1), not dark
+  const P = posed(hands),
+    wr = [f.bones.handR, f.bones.handL].map((b) => b.getWorldPosition(new THREE.Vector3()));
+  const far = [];
+  for (let i = 0; i < P.length / 3; i++) {
+    v3.fromArray(P, i * 3).applyMatrix4(hands.matrixWorld);
+    far.push([Math.min(...wr.map((w) => v3.distanceTo(w))), i]);
+  }
+  far.sort((a, b) => b[0] - a[0]);
+  const tips = far.slice(0, Math.ceil(far.length * 0.05)).map((p) => p[1]);
+  const id = hands.geometry.getAttribute('aId').array;
+  assert.ok(
+    tips.every((i) => Math.round(id[i]) === 1),
+    'the nails of the skin',
+  );
+  const mean = tips.reduce((s, i) => s + ao[i], 0) / tips.length,
+    min = Math.min(...tips.map((i) => ao[i]));
+  assert.ok(mean >= 0.85 && min >= 0.5, `the fingertips' occlusion mean ${mean.toFixed(3)}, least ${min.toFixed(3)} (was 0.74, 0.08)`);
+});

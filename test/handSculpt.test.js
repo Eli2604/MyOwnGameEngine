@@ -7,7 +7,7 @@ import { glStandIn, canvasStandIn, preprocess } from './helpers/glStandIn.mjs';
 // FEAT-378 (WP-HANDSCULPT, the user 2026-12-25 night, P0): "hand sculpting: finger length and thickness, and length of nails;
 // allow for nail colouring; fatness, which leads to more or less viewing the bones and veins". His looks.hands (sim/handShape.js)
 // laid over the baked bare hands (operator/handSculpt.js: the mesh and the digit bones; operator/handShader.js and
-// render/tslHand.js: the nails' polish, the bones, tendons and veins through the skin; sim/skinRelief.js how much shows).
+// render/tslHand.js: the nails' polish, the bones, tendons and veins through the skin; render/skinRelief.js how much shows).
 
 const doc = installFakeDom();
 const mk = doc.createElement.bind(doc);
@@ -20,7 +20,7 @@ const Q = await import('../src/render/quality.js');
 const { rigFile } = await import('../src/rig/rigFiles.js');
 const { prepared, digitPoints, poseCurl } = await import('../src/rig/rigDetail.js');
 const HS = await import('../src/sim/handShape.js');
-const { reliefOf } = await import('../src/sim/skinRelief.js');
+const { reliefOf } = await import('../src/render/skinRelief.js');
 const HC = await import('../src/operator/handSculpt.js');
 const { normalizeAgent } = await import('../src/ai/agents.js');
 const { personOf } = await import('../src/sim/personLooks.js');

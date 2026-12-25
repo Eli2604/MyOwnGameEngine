@@ -2,7 +2,7 @@
  * The hands sculpted in the operator's one shared program (FEAT-378, WP-HANDSCULPT; WebGL: spliced in by operator/skinShader.js;
  * the WebGPU port is render/tslHand.js): uniforms of each figure's material, so no figure has a program of its own.
  *
- *  - uHd: what shows through the back of the hand (sim/skinRelief.js reliefOf by its fat, age): x veins, y tendons,
+ *  - uHd: what shows through the back of the hand (render/skinRelief.js reliefOf by its fat, age): x veins, y tendons,
  *    z the knuckles' bones (< 0: dimples, a plump hand's), w on (the hand's own relief: skinShader.js skinDetail then leaves
  *    the hands to it). Warmth (the hand's sweat, uWx) and effort (its muscles' load, uVn.w) raise the veins and tendons live.
  *  - uNl[5]: the nails' polish, two slots a vec4 (the slots 1..10: sim/handShape.js DIGIT_IDS): its colour packed
@@ -38,7 +38,7 @@ void handSkin(vec3 p){
  vec3 d=p-W;float back=dot(d,Bk);if(back<.002)return;float bm=smoothstep(.002,.008,back);
  // (warmth and effort live: the hand's sweat, its muscles' load)
  float sw=uWx[p.x<0.?11:10].w,ef=uVn.w;
- float vk=clamp(uHd.x+${f(RELIEF.veins.warm)}*sw+${f(RELIEF.veins.effort)}*ef,0.,1.2),tk=clamp(uHd.y+${f(RELIEF.tendons.warm)}*sw+${f(RELIEF.tendons.effort)}*ef,0.,1.2);
+ float vk=clamp(uHd.x+${f(RELIEF.hands.veins.warm)}*sw+${f(RELIEF.hands.veins.effort)}*ef,0.,1.2),tk=clamp(uHd.y+${f(RELIEF.hands.tendons.warm)}*sw+${f(RELIEF.hands.tendons.effort)}*ef,0.,1.2);
  if(vk>0.){float v=handVeins(p,W,A,C,Bk,L)*vk;if(v>0.){sh+=.0013*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}}
  float te=0.,kb=0.;
  for(int k=0;k<4;k++){vec3 K=r?HK0[k]:HK1[k];

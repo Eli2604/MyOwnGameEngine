@@ -43,6 +43,8 @@ import { tongueSetId } from '../models/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
 import { SHAPE_FIELDS, shapeKey } from './headShape.js';
 import { MAKEUP_FIELDS, MAKEUP_COLOURS, normalizeMakeup } from './faceMakeup.js';
+import { LIP_FIELDS } from './lipCracks.js';
+import { TEETH_VARY_FIELDS, normalizeTeethVary } from './teethVary.js';
 import { normalizeLookMax } from './neckTurn.js';
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 
@@ -80,6 +82,9 @@ export const FACE_FIELDS = {
   teethShade: F('teeth', 'Teeth: bleached .. natural .. stained'),
   teethSize: F('teeth', 'Teeth size'),
   teethGap: F('teeth', 'Gaps between them', 0, 1),
+  // (FEAT-376: crooked and uneven teeth by his seed on the ICT head, sim/teethVary.js; FEAT-373: the lips' lines, cracks, chapping, sim/lipCracks.js)
+  ...TEETH_VARY_FIELDS,
+  ...LIP_FIELDS,
   browArch: F('brows', 'Arch (straight .. arched)'),
   browAngle: F('brows', 'Angle (a peak)'),
   browThick: F('brows', 'Thickness'),
@@ -204,6 +209,8 @@ export function normalizeFace(f) {
   }
   // (FEAT-350: the marks' seed and the hand-placed pimples and warts, sim/faceMakeup.js)
   Object.assign(o, normalizeMakeup(f));
+  // (FEAT-376: his own teeth turned, shifted, longer or shorter; his braces; FEAT-373 his lips kept from the weather: sim/teethVary.js)
+  Object.assign(o, normalizeTeethVary(f));
   // (FEAT-355: his own pupil's size (eyes.json pupilRatio) and his own look limits (neckTurn.json look.person))
   if (Number.isFinite(f.pupilRatio)) o.pupilRatio = +clamp(f.pupilRatio, EYES.pupilRatio.min, EYES.pupilRatio.max).toFixed(3);
   const tl = normalizeLookMax(f.turn);

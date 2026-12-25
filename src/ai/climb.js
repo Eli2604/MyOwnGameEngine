@@ -737,7 +737,12 @@ export const handAllows = (knows) => (h, limb) => !limb.startsWith('hand') || ![
 
 /** Holds to start on from where you stand (local p, your feet): hands up, feet low. */
 export function startHolds(H, p, allow = () => true) {
-  const pick = (q, foot, not) => holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'))[0];
+  // (a gym's route: the hands on its taped start holds where they are in reach, not a foot chip above them:
+  // models/climbRock.js gymRoutes `start`, FEAT-306)
+  const pick = (q, foot, not) => {
+    const near = holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'));
+    return (!foot && near.find((h) => h.start)) || near[0];
+  };
   const y = p[1];
   // (on the face: an overhang's face is further out the higher it is)
   const t = Math.tan(H.spec.lean);

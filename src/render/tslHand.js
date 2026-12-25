@@ -81,8 +81,8 @@ export function handSurface(b) {
   // the back of the hand (the nearer hand's frames): veins, tendons, knuckles, raised by warmth and effort as the GLSL's
   const right = length(p.sub(c3(FRAMES[0].W))).lessThan(length(p.sub(c3(FRAMES[1].W))));
   const sw = select(right, sweatR.w, sweatL.w), ef = Vn.w;
-  const vk = clamp(Hd.x.add(sw.mul(RELIEF.veins.warm)).add(ef.mul(RELIEF.veins.effort)), 0, 1.2);
-  const tk = clamp(Hd.y.add(sw.mul(RELIEF.tendons.warm)).add(ef.mul(RELIEF.tendons.effort)), 0, 1.2);
+  const vk = clamp(Hd.x.add(sw.mul(RELIEF.hands.veins.warm)).add(ef.mul(RELIEF.hands.veins.effort)), 0, 1.2);
+  const tk = clamp(Hd.y.add(sw.mul(RELIEF.hands.tendons.warm)).add(ef.mul(RELIEF.hands.tendons.effort)), 0, 1.2);
   const veins = select(right, handVeins(p, FRAMES[0]), handVeins(p, FRAMES[1])).mul(vk);
   const T0 = tendonsKnuckles(p, FRAMES[0], KNUCKLES[0]), T1 = tendonsKnuckles(p, FRAMES[1], KNUCKLES[1]);
   const Bk = select(right, c3(FRAMES[0].back), c3(FRAMES[1].back)), W = select(right, c3(FRAMES[0].W), c3(FRAMES[1].W));

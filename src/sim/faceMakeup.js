@@ -28,6 +28,7 @@
  */
 import MAKEUP from '../files/rules/makeup.json' with { type: 'json' };
 import { SCAR_SLOTS, normalizeFaceScars } from './faceScars.js';
+import { lipUniform } from './lipCracks.js';
 
 export { MAKEUP };
 
@@ -49,8 +50,9 @@ export const MAKEUP_COLOURS = Object.fromEntries(Object.entries(MAKEUP.colours).
 export const MAKEUP_COLOUR_DEFAULTS = Object.fromEntries(Object.entries(MAKEUP.colours).map(([k, C]) => [k, C.def]));
 
 const SP = MAKEUP.spots, PI = SP.pimples, WA = SP.warts;
-/** The uniform's header (vec4s), the most spots (pimples and warts), all its vec4s. */
-export const MK_HEAD = 5;
+/** The uniform's header (vec4s; FEAT-373: its last the lips', sim/lipCracks.js), the most spots (pimples and warts), all its vec4s. */
+export const MK_LIP = 5;
+export const MK_HEAD = MK_LIP + 1;
 export const SPOT_MAX = PI.max + WA.max;
 /** (FEAT-368: the face's scars after the spots, three vec4s a scar: sim/faceScars.js snapScars) */
 export const MK_SCAR = MK_HEAD + SPOT_MAX;
@@ -210,6 +212,8 @@ const colourOf = (f, k) => linOf(hexOf(f?.[k]) ?? MAKEUP_COLOUR_DEFAULTS[k]);
  * fill once they are on his head):
  *  0 mascara, lidSmudge, blush, eyeshadow · 1 blush rgb (linear), lipstick · 2 eyeshadow rgb, lipGloss
  *  3 lipstick rgb, freckles (over his looks') · 4 freckleDensity, freckleSize, the freckles' seed (0..1), wartTint
+ *  5 (FEAT-373) the lips' lines, chapped, moist, 0 (sim/lipCracks.js lipUniform: his face's alone here; operator/faceMakeup.js
+ *  applyLips lays his weather's exposure over it)
  */
 export function makeupUniforms(f, ctx = {}, out = new Float32Array(MK_N * 4)) {
   out.fill(0);
@@ -219,6 +223,7 @@ export function makeupUniforms(f, ctx = {}, out = new Float32Array(MK_N * 4)) {
   put(2, ...colourOf(f, 'shadowColor'), val(f, 'lipGloss'));
   put(3, ...colourOf(f, 'lipstickColor'), val(f, 'freckles'));
   put(4, val(f, 'freckleDensity'), val(f, 'freckleSize'), (hash(f?.markSeed ?? ctx?.seed ?? 'marks') % 1000) / 1000, val(f, 'wartTint'));
+  lipUniform(f, null, out, MK_LIP);
   return out;
 }
 

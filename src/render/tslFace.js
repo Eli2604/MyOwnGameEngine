@@ -9,7 +9,8 @@ import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { SC } from '../operator/sculpt.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HEAD_SHAPE } from '../sim/headShape.js';
-import { MAKEUP, MK_N, MK_HEAD, SPOT_MAX } from '../sim/faceMakeup.js';
+import { MAKEUP, MK_N, MK_HEAD, MK_LIP, SPOT_MAX } from '../sim/faceMakeup.js';
+import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
 import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
 import { MOUTH_IN } from '../operator/garment.js';
@@ -170,6 +171,44 @@ function teethShade(s) {
 const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
 
 /**
+ * (FEAT-373) the lips' texture (operator/faceMakeup.js MK_LIP_TEX, the same rules: src/files/rules/lips.json): the upright lines,
+ * the cracks opening with the stretch (the face's pose: uFA, uFB, uFT) and the chapping (mk(MK_LIP): lines, chapped, moist),
+ * chapped paler, rougher, flaking, moist glossier; the pattern by the freckles' seed (mk(4).z). Within the face's If.
+ */
+function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
+  const L = LIPS, S = L.stretch, LL = L.lines, C = L.cracks, CH = L.chapped, F = L.flakes;
+  const FA = U4('uFA'), FB = U4('uFB'), FT = U4('uFT'), LM = mk(MK_LIP), seed = mk(4).z;
+  If(cr.greaterThan(0).and(lip.greaterThan(0)).and(LM.x.greaterThan(0).or(LM.y.greaterThan(0))), () => {
+    const lch = LM.y.toVar('tsl_lipTex'), lmo = LM.z;
+    const lst = clamp(max(FA.x, 0).mul(S.jaw).add(max(FA.w, 0).mul(S.wide)).add(max(FA.w.negate(), 0).mul(S.pucker)).add(max(FB.z, 0).mul(S.smile)).add(max(FT.z, 0).mul(S.pout)), 0.0, 1.0);
+    const lop = clamp(lst.mul(C.open.stretch).add(lch.mul(C.open.chapped)).add(C.open.rest), 0.0, 1.0);
+    const lla = aF(LL.freq), lca = aF(LL.freq * 0.5);
+    const ay = abs(lq.y);
+    const lu = h.x.mul(LL.freq).mul(ay.mul(LL.border).add(1)).add(vn(vec3(h.x.mul(260), lyy.mul(700), seed.mul(37))).mul(LL.wave));
+    const fu = abs(fract(lu).sub(0.5));
+    const sd = vec3(floor(lu), step(0, lyy), seed.mul(91));
+    const r1 = h31(sd.add(3)), r2 = h31(sd.add(11)), r3 = h31(sd.add(17));
+    const ln = one.sub(smoothstep(0, LL.width, fu)).mul(one.sub(smoothstep(0.75, 1.0, ay))).mul(lla).mul(r2.mul(0.5).add(0.5));
+    const cl = r3.mul(C.len[1] - C.len[0]).add(C.len[0]), cw = lop.mul(C.width[1] - C.width[0]).add(C.width[0]);
+    const ck = step(one.sub(lch.mul(C.chapShare).add(C.share)), r1).mul(one.sub(smoothstep(cw.mul(0.55), cw, fu))).mul(one.sub(smoothstep(cl.mul(0.7), cl, abs(ay.sub(0.25).sub(r2.mul(0.5)))))).mul(lca);
+    sh.subAssign(LM.x.mul(LL.depth).mul(ln).add(ck.mul(lop).mul(lch.mul(CH.depth).add(1)).mul(max(LM.x, 0.35)).mul(C.depth)).mul(lip));
+    sc.mulAssign(one.sub(LM.x.mul(LL.dark).mul(ln).mul(lip)));
+    sc.assign(mix(sc, sc.mul(vec3(...C.tint)), ck.mul(lop).mul(lip).mul(0.8)));
+    sc.mulAssign(one.sub(ck.mul(lop).mul(lip).mul(C.dark)));
+    // chapped: paler, rougher, the dry flakes
+    sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(...CH.paleTo)).mul(1.25), lch.mul(CH.pale).mul(lip)));
+    sr.assign(mix(sr, CH.rough, lch.mul(lip).mul(one.sub(lmo))));
+    const fth = one.sub(lch.mul(F.share));
+    const fl = smoothstep(fth, fth.add(0.08), vn(vec3(h.x.mul(F.freq), lyy.mul(F.freq * 1.7), seed.mul(53)))).mul(aF(F.freq)).mul(lip).mul(one.sub(lmo.mul(0.7))).mul(step(1e-4, lch));
+    sc.assign(mix(sc, max(sc, lin3(F.colour).mul(0.55)), fl.mul(0.75)));
+    sh.addAssign(fl.mul(F.height));
+    sr.assign(mix(sr, F.rough, fl));
+    // moist: licked or balmed
+    sr.assign(mix(sr, L.moist.rough, lmo.mul(lip)));
+  });
+}
+
+/**
  * The ICT head's look (its material: userData.head) over the stand-in's base b: { color, rough, metal, vId, vG, tone (the skin's
  * linear colour), uv (aUV) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
  */
@@ -258,6 +297,8 @@ export function faceSurface(U, b) {
       const ls = lip.mul(mk(1).w);
       sc.assign(mix(sc, mk(3).xyz.mul(mix(LS.upper, 1.0, step(h.y, -0.0528))), ls.mul(LS.opacity)));
       sr.assign(mix(sr, mix(LS.rough[0], LS.rough[1], mk(2).w), ls));
+      // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
+      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh });
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
       const bIn = max(FB.x, 0), bOu = max(FB.y, 0);
