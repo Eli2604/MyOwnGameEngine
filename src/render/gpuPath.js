@@ -75,7 +75,11 @@ export async function openRenderer(canvas, params = {}, o = {}) {
   let W, r;
   try {
     W = await (o.loadWebGPU ?? defaultLoad)();
-    r = new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, alpha: params.alpha ?? false });
+    // (the air grid of a big scene in one storage buffer: render/tslAir.js runs the air on this device, so it asks for
+    // what the adapter has, as sim/gpu/gpuContext.js does for the air's own device)
+    const lim = av.adapter?.limits;
+    const requiredLimits = lim?.maxStorageBufferBindingSize ? { maxStorageBufferBindingSize: lim.maxStorageBufferBindingSize, maxBufferSize: lim.maxBufferSize } : undefined;
+    r = new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, alpha: params.alpha ?? false, ...(requiredLimits ? { requiredLimits } : {}) });
     await r.init();
   } catch (e) {
     try {

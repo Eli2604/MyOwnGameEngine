@@ -111,6 +111,20 @@ export const CHECKS = {
         'The walls of the buildings: grime streaks under sills, damp low down, soot over chimneys and openings, as in the WebGL tab.'],
       answer: 'Do the insides darken and the walls carry their streaks and soot on WebGPU as on WebGL?', state: 'waiting' },
   ],
+  'ENG-15': [
+    { wp: 'WP-WGPU3', title: 'The air on the renderer\'s device (WebGPU path)', link: '/?scenario=campIsland&gpu=webgpu', also: ['FEAT-332'],
+      steps: ['In Edge or Chrome (WebGPU on). F3 says `WebGPU · <your GPU>`.',
+        'Simulation › *Air runs on*: `GPU (<vendor> <architecture>, the renderer\'s device)`.',
+        'Tools › Ignite near a building: the smoke and hot gas rise and spread as in a second tab without `&gpu=webgpu` (there *Air runs on* says `GPU (…)` without "the renderer\'s device").',
+        'The HUD\'s *Air solver* row: round trip, KB up, KB back (smaller every other step).',
+        'The console: no WebGPU validation error naming `air_`; if there is one, *Air runs on* says `CPU (GPU failed: …)` (copy the error).'],
+      answer: 'Does the air run on the renderer\'s device on WebGPU, with the fire\'s smoke and heat as on the WebGL tab? What does the Air solver row say?', state: 'waiting' },
+    { wp: 'WP-WGPU3', title: 'The air on WebGPU: speed and losing the device', link: '/?scenario=campIsland&gpu=webgpu&solver=gpu',
+      steps: ['With a fire going, set the time scale to 20×: note the FPS, *x real time* and the *Air solver* round trip.',
+        'The same in the WebGL tab (`/?scenario=campIsland&solver=gpu`), and with Simulation › Grid solvers › CPU in each.',
+        'Open `chrome://gpucrash` in another tab: *Air runs on* turns to `CPU (GPU device lost …)` and the simulation goes on (the picture may stop: the renderer lost its device too).'],
+      answer: 'The FPS and round trips on WebGPU against WebGL (GPU and CPU solvers); does the air fall back to the CPU when the device is lost?', state: 'waiting' },
+  ],
   // ---- the 2026-12-23 round's checks (FEAT-215 … FEAT-218, FEAT-231)
   'FEAT-231': [
     { wp: null, title: 'Every scene says ready on the GPU', link: '/?scenario=fantasy',
