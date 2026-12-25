@@ -1037,6 +1037,11 @@ cause and its fix:
 `src/operator/eyeLife.js`, `src/operator/faceMakeup.js`, `src/operator/faceTears.js`, `src/operator/garment.js`
 (`blushMul`), `src/files/rules/face.json` (`blush`). **Tests:** test/faceFix.test.js.
 
+**On the WebGPU path** (WP-HEADGPU, FEAT-332): this round's head (tears, blushing, the wrinkles, the eyes of FEAT-348,
+make-up, the teeth's shade) is drawn there too, in TSL from the same uniforms and rules (render/tslFace.js); what is still
+left (the scene mirrored on the cornea, the lids' shade on the ball, the painted brows and beard) is listed in
+[the renderer's WebGPU section](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu).
+
 ### The far-face bake
 
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),

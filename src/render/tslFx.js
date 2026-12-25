@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, PointsNodeMaterial, Sprite } from 'three/webgpu';
 import {
   Fn, float, vec2, vec3, vec4, reference, texture, attribute, varying, instancedBufferAttribute, If, Discard, uv, cameraPosition, positionLocal,
-  modelViewMatrix, cameraProjectionMatrix, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, sin, cos, atan, select, step, length,
+  modelViewMatrix, cameraProjectionMatrix, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, sin, cos, atan, select, step, length, acos, asin,
 } from 'three/tsl';
 import { FLAME_SAT } from './flameLook.js';
-import { cloudDensity } from './tslLook.js';
+import { cloudDensity, liveTexture } from './tslLook.js';
+import { SKY_RULES } from './atmosphere.js';
 
 /**
  * The WebGPU path's ShaderMaterials and the clouds, stage 2 (FEAT-332, AAA roadmap A15 stage 2; the list:
@@ -20,6 +21,10 @@ import { cloudDensity } from './tslLook.js';
  *   moonMaterial(m)         render/sky.js's moon (tag 'moon'): the maria, highlands, rays, the phase, the eclipse
  *   smokeSprites(points)    render/smoke.js's air cells (tag 'smoke', a THREE.Points: WebGPU draws points one pixel big):
  *                           the same buffers drawn as instanced sprites (pointsAsSprites, the renderer's object hook)
+ *   skyPhysical(U)          the dome's newer sky (render/sky.js domeFrag, WP-HEADGPU): Hillaire's sky-view LUT by day
+ *                           (render/atmosphere.js; .lut(col, d, h)), the Milky Way (.milky(col, d, h)), the eclipse (.cover,
+ *                           .eclipse(col, q, r, c, h): the moon's disc over the sun, the corona and prominences, totality's
+ *                           sunset all round)
  *   skyClouds(U, col, d)    the dome's flat cloud layer (sim/clouds.js's field, shaded as render/clouds.js flatCloud), the
  *                           stand-in for the volume clouds (a GLSL march into a GL target, skipped on this path)
  */
@@ -319,4 +324,80 @@ export function skyClouds(U, col, d) {
   const a = float(1).sub(exp(den.mul(-3.5))).mul(smoothstep(0.0, 0.06, d.y)).mul(float(1).sub(smoothstep(0.75, 1.0, t.div(range))));
   const on = step(1e-6, cover).mul(step(0.0, d.y)).mul(step(1e-6, rise));
   return mix(col, cc, a.mul(on));
+}
+
+/* --------------------------------------------------------------- the newer sky --------------------------------------------------------------- */
+
+// render/sky.js domeFrag's mwHash, mwNoise
+const mwHash = (p0) => {
+  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17.0);
+  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
+};
+const mwNoise = (x) => {
+  const i = floor(x), f0 = fract(x), f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  const h = (a, b, c) => mwHash(i.add(vec3(a, b, c)));
+  return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y), mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y), f.z);
+};
+/**
+ * render/sky.js's dome by day and night beyond the keyed gradient, from the dome's own uniforms (U: SkyRenderer.uniforms): the
+ * physical sky (the sky-view LUT, its share, gain and peak; its texture swapped as the baker finishes), the Milky Way (the
+ * galactic frame, its octaves by the tier), the eclipse. Each step as domeFrag's, in its order (tslMaterials.js skyMaterial).
+ */
+export function skyPhysical(U) {
+  const K = R(U.uSkyLutK, 'vec4'), sun = R(U.uSkyLutSun, 'vec2'), peak = R(U.uSkyLutPeak, 'float');
+  const gal = R(U.uGal, 'mat3'), milky = R(U.uMilky, 'float'), oct = R(U.uMilkyOct, 'float');
+  const ecl = R(U.uEcl, 'vec4'), eMoon = R(U.uEclMoon, 'vec3');
+  /** domeFrag skyLut: the LUT's radiance along d, its brightness capped at the keyed sky's peak. */
+  const lutAt = (d) => {
+    const zh = K.z, beta = K.w;
+    const z = acos(clamp(d.y, -1.0, 1.0));
+    const v = select(z.lessThanEqual(zh), float(1).sub(sqrt(max(0.0, float(1).sub(z.div(zh))))).mul(0.5), sqrt(clamp(z.sub(zh).div(beta), 0.0, 1.0)).mul(0.5).add(0.5));
+    const u = sqrt(clamp(dot(normalize(d.xz.add(1e-5)), sun).negate().mul(0.5).add(0.5), 0.0, 1.0));
+    const L = liveTexture(U.uSkyLut, vec2(u, v)).rgb.mul(K.y);
+    return L.mul(min(1.0, peak.div(max(dot(L, vec3(0.2126, 0.7152, 0.0722)), 1e-5))));
+  };
+  /** domeFrag milkyWay: the band along the galactic equator, the bulge, the star clouds, the dust lanes (the Great Rift). */
+  const milkyAt = (d) => {
+    const g = gal.mul(d);
+    const b = asin(clamp(g.z, -1.0, 1.0));
+    const l = atan(g.y, g.x);
+    const cl = cos(l);
+    const w = cl.mul(0.5).add(0.5).mul(0.05).add(0.09);
+    const band = exp(b.mul(b).negate().div(w.mul(w)));
+    const bulge = exp(l.mul(l).negate().div(0.12).sub(b.mul(b).div(0.026)));
+    const bright = cl.mul(0.5).add(0.5).mul(0.55).add(0.45).add(exp(pow(l.sub(1.35).div(0.35), 2.0).negate()).mul(0.3));
+    const o1 = step(0.5, oct), o2 = step(1.5, oct), o3 = step(2.5, oct);
+    const n1 = mix(0.5, mwNoise(g.mul(17.0)), o1);
+    const n = mix(n1, n1.mul(0.55).add(mwNoise(g.mul(43.0)).mul(0.45)), o2);
+    const d1 = mix(0.5, mwNoise(g.mul(26.0).add(3.1)), o1);
+    const dust = mix(d1, d1.mul(0.65).add(mwNoise(g.mul(70.0)).mul(0.35)), o3);
+    let m = band.mul(bright).mul(n.mul(0.8).add(0.45)).add(bulge.mul(n.mul(0.5).add(0.7)));
+    const rift = exp(pow(b.sub(0.03).sub(sin(l.mul(3.0)).mul(0.02)).div(0.025), 2.0).negate()).mul(smoothstep(1.3, 0.5, abs(l.sub(0.35))));
+    m = m.mul(float(1).sub(rift.mul(0.8).mul(smoothstep(0.25, 0.65, dust))).sub(band.mul(0.35).mul(smoothstep(0.55, 0.85, dust))));
+    return mix(vec3(0.62, 0.68, 0.85), vec3(0.95, 0.82, 0.62), bulge).mul(max(m, 0.0));
+  };
+  return {
+    /** The physical sky over the keyed one by day (its share K.x), none below the horizon. */
+    lut: (col, d, h) => mix(col, lutAt(d), K.x.mul(smoothstep(-SKY_RULES.dome.below, 0.0, h)).mul(step(1e-6, K.x))),
+    /** The Milky Way, faint, over the night's dark. */
+    milky: (col, d, h) => col.add(milkyAt(d).mul(milky).mul(0.016).mul(smoothstep(0.0, 0.25, h)).mul(step(1e-6, milky))),
+    /** In an eclipse, how much of the sun's disc the moon's covers at the disc's point q (sr, su: the disc's frame), c its cosine. */
+    cover: (q, sr, su, c) => {
+      const qm = vec2(dot(eMoon, sr), dot(eMoon, su)).div(max(ecl.x, 1e-6));
+      const km = ecl.y.div(max(ecl.x, 1e-6));
+      return smoothstep(km.add(0.025), km.sub(0.025), length(q.sub(qm))).mul(step(1e-6, ecl.y)).mul(step(0.9, c));
+    },
+    /** The corona and the prominences round the covered sun, the moon's black disc, totality's sunset all round. */
+    eclipse: (col, q, r, c, h, cover) => {
+      const a = atan(q.y, q.x);
+      const str = sin(a.mul(2.0).add(1.3)).mul(0.5).add(0.5).mul(sin(a.mul(9.0).add(0.7)).mul(0.45).add(0.55)).mul(sin(a.mul(23.0)).mul(0.3).add(0.7)).mul(0.5).add(0.5);
+      const ro = max(r, 1.0);
+      const cor = pow(ro, -7.0).mul(2.2).add(pow(ro, -2.6).mul(0.6).mul(str)).mul(smoothstep(0.97, 1.03, r));
+      const prom = vec3(1.0, 0.22, 0.35).mul(smoothstep(1.09, 1.0, r)).mul(smoothstep(0.97, 1.0, r)).mul(pow(max(0.0, sin(a.mul(7.0).add(2.0)).mul(sin(a.mul(13.0).add(0.5)))), 3.0)).mul(3.0);
+      const on = step(1e-6, ecl.z).mul(step(0.9, c));
+      let out = col.add(vec3(0.92, 0.95, 1.0).mul(cor).add(prom).mul(ecl.z).mul(float(1).sub(cover)).mul(on));
+      out = mix(out, out.mul(0.03), cover.mul(ecl.z).mul(on));
+      return out.add(vec3(1.0, 0.52, 0.22).mul(ecl.w).mul(0.09).mul(exp(max(h, 0.0).mul(-8.0))).mul(smoothstep(-0.06, 0.01, h)).mul(step(1e-6, ecl.w)));
+    },
+  };
 }

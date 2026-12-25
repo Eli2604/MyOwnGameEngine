@@ -153,13 +153,13 @@ material's own uniforms (`materialReference` on its `userData`), so the code tha
 | `mat` (render/materials.js) | `tsl:mat` | colour and roughness wandering, wear, dirt, the scene's and the material's wetness |
 | `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out |
 | `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights, the voxel's colour, the wet sheen |
-| `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash |
+| `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash; on the ICT head's material the head's look (render/tslFace.js: [the head and the sky](#the-head-and-the-sky-on-webgpu)) |
 | `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
 | `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel |
-| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash |
+| the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash; the sky-view LUT by day, the Milky Way, the eclipse (WP-HEADGPU, render/tslFx.js `skyPhysical`) |
 | `hairCards:card` (operator/hairCardMaterial.js) | `tsl:hair` | stage 2: the strand atlas or the cap's combed strands, the tips' fade, an alpha test against a still dither, the card's width before skinning and the wind's bend, wet, snow, rime; R and TRT lobes along the strand (its tangent from the card's v on the screen), the self-shadow, the scatter, the inner layers' indirect; WP-HAIR2: each card's and strand's value, darker roots, the highlight's shift a strand, the flyaways, the hairline in hairs, low's hard cut (the moving dither and the outward back-face normal are the WebGL path's only) |
 | `coatCards:card` (render/coatCards.js) | `tsl:coat` | stage 2: tapering strands, darker at the root, a Holstein's patches, a dapple grey's dapples |
-| `mhEye:a6` (operator/skinA6.js) | `tsl:eye` | stage 2: the cornea shell left out, the iris refracted through the cornea, the limbal ring, the cornea's gloss |
+| `mhEye:a6` (operator/skinA6.js) | `tsl:eye` | stage 2: the cornea shell left out, the iris refracted through the cornea, the limbal ring, the cornea's gloss; the pupil by the light and the reddened white from the figure's `uEyP` (WP-HEADGPU) |
 | the particles (tag `particles`, render/particles.js) | `tsl:particles` | stage 2: every pool's motion in the vertex stage, the puff and its broken edge, the blackbody or the lit kinds; the overlay is drawn inside the scene's pass on this path (render/view.js) |
 | the moon (tag `moon`) | `tsl:moon` | stage 2: maria, highlands, rays, phase, the Earth's shadow |
 | the air grid's smoke (tag `smoke`, render/smoke.js) | `tsl:smoke` | stage 2: its `THREE.Points` drawn as instanced sprites from the same buffers (render/tslFx.js `pointsAsSprites`, the renderer's object hook: WebGPU points are one pixel) |
@@ -187,9 +187,34 @@ under them, the probes and the clouds' shadow on their light; ShaderMaterials wi
 the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
 macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
 skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
-wakes and mirror; the sky's Milky Way, eclipse, rain shafts and the volume clouds' march (the flat layer stands in); the
-aerial perspective and LUT sky (FEAT-345: not on stage 2's base); the particles' soft depth fade; the editor's stage
-stays on WebGL2 on both paths.
+wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in); the aerial perspective
+(FEAT-345: an addition to three's GLSL fog chunks) and the night sky's stars, meteors and aurora; the head's parts listed
+below; the particles' soft depth fade; the editor's stage stays on WebGL2 on both paths.
+
+### The head and the sky on WebGPU
+
+WP-HEADGPU (FEAT-332, A15's next stage): the close head's look and the newer sky, as TSL over the ports above. Each part
+reads the WebGL material's own uniforms (the figure's `userData.U`: `uFE`, `uFL`, `uFM`, `uFB`, `uFG`, `uWrk`, `uEyP`, the
+arrays `uFX`, `uTD`, `uMK` sent each frame by render/tslFace.js `vec4s`; the dome's `SkyRenderer.uniforms`) and the same rules
+files (face.json, eyes.json, skin.json, makeup.json, headShape.json, sky.json); the few shapes the GLSL writes in its own text
+(the blush's nose and ears, the flush, the lips, the brows' line, the red rims, the painted tear track, the eyeball's iris)
+are in `FACE_GLSL_NUMBERS`, each held to the GLSL's text by test/webgpuHead.test.js. The WebGL path is unchanged (its
+programs' keys, test/webgpuPath.test.js).
+
+| Part | On WebGPU now | Where | Left |
+|---|---|---|---|
+| tears | the painted track, the lower lid's wet rim, the simulated trails and beads (`uTD`, operator/faceTears.js) | tslFace.js `faceSurface` (a loop over the trail's nodes and beads) | |
+| blushing | the cheeks, nose, ears and the neck (on the body's material too), less on a dark skin (face.json `blush.dark`) | `faceSurface`, `neckBlush` | |
+| frown and forehead | every wrinkle of faceWrinkles.js (forehead with the frontalis' parts, crow's feet, folds, frown, procerus), with the head's own shapes (`uWrk`) | `faceSurface`: colour and relief | |
+| the eyes (WP-EYES2) | the iris as it grows, its colour by seed (eyes.json palette) or the sculpt, the pupil by the light, the refraction, the limbal ring, the tear film's gloss, tiredness's veins and red, crying's red; the inner corner (caruncle, plica, wet margin) | `faceSurface` (id 23, the skin), tslLook.js `eyeNode` (MakeHuman's eye) | the scene mirrored on the cornea (the reflection probes are off on this path: three's environment reflects instead); the lids' shade on the ball and each eye's aim in it; a blind eye |
+| make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
+| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside | `faceSurface` (id 22, 21) | the tongue |
+| the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the scars, the sculpted heads' painted eyes |
+| the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the aerial perspective on the materials, the volume clouds, the rain shafts, the stars |
+
+The relief (wrinkles, tears' beads, pimples and warts) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
+mouth's light through the lips as the material's emission. The head's fragment is about twice the body's (WGSL, the noise
+and the loops as functions); only the ICT head's material (the close rungs) carries it.
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
@@ -226,6 +251,7 @@ largest storage buffers for them (`requiredLimits`).
 `node scripts/lookBench.mjs --label <x> --webgpu` puts `gpu=webgpu` on every shot's link (and records the renderer
 each picture was drawn with); compare with the same shots with `--gpu`. Stage 2's shots to compare: the rig group
 (rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
+WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day).
 
 ## Shapes from library files
 

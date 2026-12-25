@@ -7,6 +7,7 @@ import {
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
@@ -35,7 +36,7 @@ const R = (obj, t) => reference('value', t, obj);
 const LOOK = RULES.look;
 
 /** A texture node that follows a uniform whose texture is swapped (the decals' maps, the probes' atlas). */
-function liveTexture(holder, uvNode, make = texture) {
+export function liveTexture(holder, uvNode, make = texture) {
   const t = make(holder.value, uvNode);
   t.setUpdateMatrix?.(false);
   t.onRenderUpdate(() => {
@@ -513,7 +514,8 @@ const E = SKIN.eye, ME = SKIN.mhEye;
 /**
  * operator/skinA6.js mhEyeShader on n (MakeHuman's eye): the cornea shell's patch left out, the iris seen through the
  * cornea (its uv moved by the refracted view, eyeShade 2), the limbal ring by the view's angle and the cornea's gloss
- * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL.
+ * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL. WP-HEADGPU: with the figure's uEyP on the material
+ * (operator/mhEyesTeeth.js puts it on userData) the pupil by the light and the white reddened (operator/eyeShade.js EYE_MH).
  */
 export function eyeNode(m, n) {
   const A6 = R(A6_UNIFORM, 'vec4');
@@ -537,8 +539,17 @@ export function eyeNode(m, n) {
     const off = Rr.mul(float(E.depth).mul(max(0.0, float(1).sub(r.mul(r)))).div(max(dot(Rr, Nv).negate(), 0.25)));
     const dUv = clamp(vec2(dot(Tu, off), dot(Tv, off)).div(select(abs(det).greaterThan(1e-20), det, float(1))), -0.05, 0.05);
     const on = step(1.5, A6.y).mul(step(r, 1.12)).mul(step(1e-20, abs(det)));
-    const uvE = uvN.add(dUv.mul(float(1).sub(smoothstep(1.0, 1.12, r))).mul(on));
+    let uvE = uvN.add(dUv.mul(float(1).sub(smoothstep(1.0, 1.12, r))).mul(on));
+    const EP = m.userData?.uEyP ? R(m.userData.uEyP, 'vec4') : null;
+    if (EP) {
+      // (EYE_MH.uv: the texture's pupil remapped radially to the one wanted, the iris's fibres squeezed, not cut)
+      const p0 = float(EYES.mhPupil), p1 = clamp(select(EP.x.greaterThan(0), EP.x.div(EYES.pupil.base), float(1)).mul(0.145 / E.iris), 0.15, 0.8);
+      const r2 = select(r.lessThan(p1), r.mul(p0).div(p1), p0.add(r.sub(p1).mul(float(1).sub(p0)).div(float(1).sub(p1))));
+      uvE = select(r.lessThan(1).and(r.greaterThan(1e-4)), mid.add(uvE.sub(mid).mul(r2.div(max(r, 1e-4)))), uvE);
+    }
     let c = materialColor.rgb.mul(m.map ? texture(m.map, uvE).rgb : vec3(1));
+    // (EYE_MH.red: tiredness and crying redden the white)
+    if (EP) c = mix(c, c.mul(vec3(...EYES.tired.whiteTint)), clamp(EP.y.mul(EYES.tired.white).add(EP.z), 0.0, 1.0).mul(0.7).mul(smoothstep(1.0, 2.1, r)));
     const nv = clamp(dot(Nv, V), 0.0, 1.0);
     const lr = r.sub(1).div(E.limbalWidth / E.iris);
     c = c.mul(float(1).sub(float(E.limbal).mul(exp(lr.mul(lr).negate())).mul(float(1).sub(nv).mul(0.45).add(0.55)).mul(step(0.5, A6.y))));
@@ -578,15 +589,17 @@ export function skinPores(s, mask) {
   const pf = af.mul(L.fine).mul(float(1).sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
   const pc = ac.mul(L.coarse).mul(float(1).sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(5.3)))));
   const po = min(pf.add(pc), 1.0).mul(mask).mul(step(2.5, A6.x)).toVar();
-  const ht = po.mul(-L.depth);
+  // (and the relief the head's look adds: render/tslFace.js faceSurface's h, m)
+  const ht = s.h ? po.mul(-L.depth).add(s.h) : po.mul(-L.depth);
   // the relief: the height's slope on the screen (Mikkelsen's surface gradient, in metres)
   const P = positionView, N = s.normal ?? normalize(normalView);
   const sX = dFdx(P), sY = dFdy(P);
   const R1 = cross(sY, N), R2 = cross(N, sX);
   const det = dot(sX, R1);
   const grad = R1.mul(dFdx(ht)).add(R2.mul(dFdy(ht))).mul(select(det.lessThan(0), float(-1), float(1)));
+  const { h: _h, ...rest } = s;
   return {
-    ...s,
+    ...rest,
     color: s.color.mul(float(1).sub(po.mul(PO.dark))),
     rough: (s.rough ?? float(0.5)).add(po.mul(PO.rough)),
     normal: normalize(abs(det).mul(N).sub(grad)),

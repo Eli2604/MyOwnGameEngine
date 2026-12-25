@@ -12,7 +12,8 @@ import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame } from './tslLook.js';
-import { particleMaterial, moonMaterial, skyClouds, pointsAsSprites } from './tslFx.js';
+import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
+import { faceSurface, neckBlush } from './tslFace.js';
 
 export { setProbeGrid, lookFrame };
 
@@ -369,8 +370,12 @@ export function terrainSurface(ctx) {
 
 /* -------------------------------------------------------- the people: skin and clothes -------------------------------------------------------- */
 
-/** operator/shader.js operatorLiteShader's liteCol: each part's colour by its id (the stand-in's), the AO, the hit flash. */
-export function figureSurface() {
+/**
+ * operator/shader.js operatorLiteShader's liteCol: each part's colour by its id (the stand-in's), the AO, the hit flash; on the
+ * ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions, eyes,
+ * make-up, teeth), on the body's blushing's neck (neckBlush).
+ */
+export function figureSurface(m = null) {
   const vId = varying(attribute('aId', 'float')).setInterpolation('flat');
   const vG = varying(attribute('aG', 'vec2'));
   const vAO = varying(attribute('aAO', 'float'));
@@ -411,11 +416,19 @@ export function figureSurface() {
   for (let i = table.length - 1; i >= 0; i--) col = select(is(...table[i][0]), table[i][1], col);
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
   col = col.mul(mix(1.0, aoD, 0.45));
-  col = mix(col, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
   // the bare skin (the body's parts where no garment is drawn over them): its pores and its wrapped light (stage 2)
   const covered = worn.and(vG.x.lessThan(2.5)).and(vG.x.lessThanEqual(1.5).or(gLegs.w.greaterThan(0))).or(worn.and(vG.x.greaterThan(4.5)));
   const skinK = select(is(1, 20).and(covered.not()), float(1), float(0)).toVar();
-  return { ...skinPores({ color: col, rough: materialRoughness }, skinK), skin: skinK };
+  const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
+  const FU = m?.userData?.U;
+  if (FU && m.userData.head) {
+    // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
+    const F = faceSurface(FU, { color: col, rough: materialRoughness, metal: materialMetalness, vId, vG, tone: liteSkin });
+    const s = skinPores({ color: F.color, rough: F.rough, h: F.h }, skinK);
+    return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
+  }
+  if (FU) col = neckBlush(FU, { color: col, tone: liteSkin, skin: skinK });
+  return { ...skinPores({ color: flash(col), rough: materialRoughness }, skinK), skin: skinK };
 }
 
 /** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */
@@ -475,7 +488,10 @@ function seaMaterial(m) {
 
 /* ---------------------------------------------------------------- the sky ---------------------------------------------------------------- */
 
-/** render/sky.js's dome: the gradient, under the horizon, the sun's glow and the sunset's band, its disc, lightning, under the sea. */
+/**
+ * render/sky.js's dome: the gradient, under the horizon, the sun's glow and the sunset's band, the physical sky (the LUT) by
+ * day, the Milky Way, its disc and an eclipse over it, lightning, under the sea (tslFx.js skyPhysical: WP-HEADGPU).
+ */
 export function skyMaterial(m) {
   const U = m.uniforms;
   const R = (k, t) => reference('value', t, U[k]);
@@ -492,13 +508,18 @@ export function skyMaterial(m) {
   const band = pow(side, 2.5).mul(exp(abs(h).mul(-7.0)));
   col = mix(col, glow, clamp(glowK.mul(band.mul(0.75).add(pow(c, 6.0).mul(0.6))), 0.0, 0.9));
   col = col.add(glow.mul(glowK).mul(pow(c, 90.0)).mul(0.6));
-  // the sun's disc, its limb darker
+  // the physical sky by day (render/atmosphere.js's sky-view LUT), the Milky Way by night
+  const P = U.uSkyLut ? skyPhysical(U) : null;
+  if (P) col = P.milky(P.lut(col, d, h), d, h);
+  // the sun's disc, its limb darker; in an eclipse the moon's disc over it, the corona
   const sr = normalize(cross(sunDir, select(abs(sunDir.y).lessThan(0.99), vec3(0, 1, 0), vec3(1, 0, 0))));
   const su = cross(sr, sunDir);
   const q = vec2(dot(d, sr), dot(d, su)).div(sunR);
   const r = length(q);
   const disc = select(c.greaterThan(0.9), smoothstep(1.03, 0.97, r), float(0));
-  col = col.add(sunCol.mul(sunDisc).mul(disc).mul(sqrt(max(0.0, float(1).sub(r.mul(r)))).mul(0.45).add(0.55)).mul(4.0));
+  const cover = P ? P.cover(q, sr, su, c) : float(0);
+  col = col.add(sunCol.mul(sunDisc).mul(disc).mul(sqrt(max(0.0, float(1).sub(r.mul(r)))).mul(0.45).add(0.55)).mul(float(1).sub(cover)).mul(4.0));
+  if (P) col = P.eclipse(col, q, r, c, h, cover);
   // the clouds it looks through: the flat layer (render/clouds.js flatCloud; the volume's stand-in on this path)
   if (U.uCloudCover) col = skyClouds(U, col, d);
   col = mix(col, vec3(0.72, 0.8, 1.0), flash);
@@ -517,8 +538,8 @@ export function skyMaterial(m) {
 /** The base { color, rough, metal } of a classic material: three's own reads (its colour, map, roughness, metalness). */
 const baseOf = () => ({ color: materialColor, rough: materialRoughness, metal: materialMetalness });
 
-const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float' };
-const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode' };
+const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3' };
+const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode' };
 /**
  * The surface's nodes on the material, worked out once: the colour's slot is one function (built first, at the top of
  * the fragment) that also puts the roughness, metalness, normal and occlusion into named properties the other slots
@@ -576,9 +597,9 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.via === 'tsl:figure') {
     // (the stand-in's flat colours per part; no sheen: the physical material's white sheen was meant per part)
     n.sheen = 0;
-    const f = figureSurface();
+    const f = figureSurface(m);
     const skinP = property('float', 'tsl_skin');
-    apply(n, { ...f, pre: [[skinP, f.skin]] });
+    apply(n, { ...f, pre: [[skinP, f.skin], ...(f.pre ?? [])] });
     return litWith(n, { probe: true, wrap: { k: RULES.look.skin.wrap, color: diffuseColor.rgb, mask: skinP } });
   }
   if (P.via === 'tsl:terrain') {
