@@ -24,7 +24,8 @@ import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
  *   guard     the firefly guard's cap (post.js FIREFLY_CAP: the luminance a pixel keeps, its hue kept)
  *   bloom     three's BloomNode over the part above the threshold (post.js softBloom's soft knee and BLOOM_CLAMP,
  *             worked out here: the node is given what is over, threshold 0); strength and radius: gpuPath.json post
- *   output    tone mapping (the renderer's: ACES filmic, its exposure) and sRGB: renderOutput
+ *   output    tone mapping (the renderer's curve: ACES filmic, AgX or PBR Neutral, render/toneCurve.js; its exposure) and
+ *             sRGB: renderOutput, given the curve the renderer has when the chain is built (toneChanged builds it again)
  *   grade     post.js GRADE: the night's rods, split toning, contrast, saturation, the vignette (uNight by the view)
  *   aa        FXAA's node (for 'smaa' too on this path; none under TAA)
  *
@@ -124,10 +125,17 @@ export class NodePost {
       const bright = c.mul(min(over, BLOOM_CLAMP).div(max(v, 1e-4)));
       c = c.add(bloom(vec4(bright, 1), B.strength, B.radius, 0).rgb);
     }
-    let out = renderOutput(vec4(c, 1));
+    let out = renderOutput(vec4(c, 1), this.renderer.toneMapping, this.renderer.outputColorSpace);
     if (o.grade) out = vec4(this.gradeNode(out.rgb), 1);
     if (o.aa === 'fxaa') out = fxaa(out);
     return out;
+  }
+
+  /** The renderer's tone curve changed (render/view.js applyTone, FEAT-371): the chain built again with it. */
+  toneChanged() {
+    if (!this.options) return;
+    this.pipeline.outputNode = this.graph(this.options);
+    this.pipeline.needsUpdate = true;
   }
 
   /** post.js GRADE on the tone-mapped picture. */

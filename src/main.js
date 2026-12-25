@@ -2214,6 +2214,7 @@ function applySettings(s) {
   view.camera.far = G.viewDistance;
   view.camera.updateProjectionMatrix();
   view.setWaterReflections(G.waterReflections); // (render/waterMirror.js)
+  view.toneSetting = G.tone; // (the tone curve: render/toneCurve.js; view.applyTone puts it on each frame)
   // Play's view option: a film look, lens flare, motion blur, depth of field over your view (cinema/director.js renderPlay)
   view.playLook = { look: G.look, flare: G.flare, motionBlur: G.motionBlur, dof: G.dof };
   view.playLookGate = () => walk.active;

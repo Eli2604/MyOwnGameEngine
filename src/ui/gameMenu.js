@@ -1,6 +1,6 @@
 import { LOOK_MENU } from '../cinema/filmLook.js';
 import { SWITCH_RULES } from '../render/gpuChoice.js';
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, TONES, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
@@ -374,6 +374,9 @@ export class GameMenu {
     this.slider(body, t('g.fov'), G, 'fov', 50, 110, 1, (v) => `${v}°`);
     this.slider(body, t('g.viewDistance'), G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
     this.select(body, t('g.water'), G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
+    // the tone curve (render/toneCurve.js, FEAT-371): auto (ACES) or AgX or PBR Neutral, its exposure matched at mid-grey;
+    // a film look's own and ?tone= in the link come first
+    this.select(body, t('g.tone'), G, 'tone', TONES.map((q) => [q, { auto: 'Auto (ACES filmic)', aces: 'ACES filmic', agx: 'AgX (hues kept in the highlights)', neutral: 'PBR Neutral (colours as made, soft roll-off)' }[q] ?? q]));
     // the renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto, WebGPU or WebGL2 (gpuSwitch.json), taken at the next
     // load; ?gpu= in the link overrides for one visit. Under it: what this page draws with now (host.gpu: the view's record)
     this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, SWITCH_RULES.labels[q] ?? q]));

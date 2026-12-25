@@ -22,7 +22,8 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   overlay's flames and spray (before the bloom, so fire glows), on high and ultra the screen-space reflections
   ([reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14), AAA-14), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
-  over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), ACES tone mapping, a
+  over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), tone mapping (ACES
+  filmic by default: [the tone curve](#the-tone-curve)), a
   colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA, or on the
   tiers with it the temporal AA and its sharpening ([temporal-aa.md](temporal-aa.md)).
 - Passes are switched on and off, never added: a change of quality compiles nothing. The post's precompile takes its
@@ -30,6 +31,36 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
 - Outdoors the fog has at least the quality's density (aerial perspective: far islands paler).
 - The x-ray and echo visions' screen overlay (render/anatomyVision.js) is hidden until a vision is chosen
   (test/anatomyVision.test.js); under it every scene would be drawn near black.
+
+## The tone curve
+
+FEAT-371 (WP-TONE; [standard-techniques.md](standard-techniques.md)): the curve that maps the frame's linear HDR to the
+screen is one of three.js r187's three, named in `src/files/rules/tone.json`:
+
+| curve | three.js | exposure factor | what it does |
+|---|---|---|---|
+| `aces` (the default) | `ACESFilmicToneMapping` | 1 | the filmic S curve, three's 1/0.6 brighter; bright saturated colours shift (fire goes yellow, skin and neon flatten) |
+| `agx` | `AgXToneMapping` | 0.9916 | Blender's AgX (Filament's): the hues held into the highlights, which desaturate towards white |
+| `neutral` | `NeutralToneMapping` | 1.4061 | Khronos PBR Neutral: colours as made up to near white, a soft roll-off above |
+
+- **Who chooses** (render/toneCurve.js `resolveTone`, the first that names a curve): the link's `?tone=aces|agx|neutral`;
+  a film look's `tone` (the film looks' *Tone* group: *AgX tone*, *PBR Neutral tone*, *ACES filmic tone*; a world
+  camera's *Tone curve* param) while a camera is looked through or Play's view option has the look; Graphics › *Tone
+  curve* (ui/settings.js `graphics.tone`, `auto` by default); the rules' `default`.
+- **The exposure matched at mid-grey**: each curve's factor brings 0.18 out where ACES puts it at exposure 1 (0.2131
+  linear), so a curve changes the highlights and the colours, not the picture's brightness (PBR Neutral unmatched is
+  about a stop darker there). toneCurve.js has the three curves written out from three's shaders, `midGreyFactor` finds
+  the factor by bisection; test/toneCurve.test.js checks the stored ones.
+- **The renderers**: render/view.js `applyTone`, each frame, sets the renderer's `toneMapping` and its
+  `toneMappingExposure` = the eye's exposure (`setExposure`: 1 by day, wider by night) × the curve's factor. The readers
+  of the exposure (the eyes' pupils, the flames' adaptation, the flash) take the eye's, not the factor. WebGL:
+  post.js's OutputPass reads the renderer's curve as it draws (no post.js change). WebGPU: render/nodePost.js's
+  `renderOutput` is given the curve when the chain is built, and `toneChanged` builds it again when the curve changes.
+  The editor's stage (render/stage.js `setTone`: the Rig's close-ups, the labs) takes the link's or the saved setting's
+  curve when it is made.
+- **Judged on the bench**: `node scripts/lookBench.mjs --label tone --tone all` shoots the fire, the face, the dusk
+  sky, the pasture and the snow once per curve ([look-bench.md](look-bench.md#the-tone-curves-compared)); the lead
+  keeps ACES or changes the rules' default.
 
 ## A fire's light in a big place
 
