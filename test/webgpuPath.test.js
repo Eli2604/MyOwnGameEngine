@@ -26,7 +26,7 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 test('the switch: the link first, then the setting, else WebGL2; names and aliases', () => {
   assert.deepEqual(GPU_PATHS, ['webgl', 'webgpu']);
   assert.equal(GPU_RULES.default, 'webgl');
-  assert.deepEqual(RENDERERS, GPU_PATHS, 'the setting offers the paths');
+  assert.deepEqual([...RENDERERS].filter((r) => r !== 'auto').sort(), [...GPU_PATHS].sort(), 'the setting offers the paths, and Auto (WP-GPUSWITCH)');
   assert.equal(settingsDefaults().graphics.renderer, 'webgl', 'the setting defaults to WebGL2');
   const store = (g) => ({ getItem: () => JSON.stringify({ graphics: g }) });
   assert.equal(loadSettings(store({ renderer: 'webgpu' })).graphics.renderer, 'webgpu');

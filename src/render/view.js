@@ -312,7 +312,7 @@ export class View {
     this.renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true });
     // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
     this.webgpu = isWebGPU(this.renderer);
-    this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', label: '' };
+    this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', auto: opts.gpu?.auto ?? null, owner: opts.gpu?.owner ?? 'play', label: '' };
     this.nodes = this.webgpu ? opts.nodes : null;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // the velocity target every program writes beside its colour, for the temporal AA (render/velocity.js, render/taa.js;

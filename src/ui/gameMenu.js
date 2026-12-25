@@ -1,4 +1,5 @@
 import { LOOK_MENU } from '../cinema/filmLook.js';
+import { SWITCH_RULES } from '../render/gpuChoice.js';
 import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
@@ -373,8 +374,18 @@ export class GameMenu {
     this.slider(body, t('g.fov'), G, 'fov', 50, 110, 1, (v) => `${v}°`);
     this.slider(body, t('g.viewDistance'), G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
     this.select(body, t('g.water'), G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
-    // the renderer (render/gpuPath.js, FEAT-332): taken at the next load; ?gpu=webgpu in the link does the same for one visit
-    this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, { webgl: 'WebGL2 (as ever)', webgpu: 'WebGPU (WebGL2 where the browser has none)' }[q]]));
+    // the renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto, WebGPU or WebGL2 (gpuSwitch.json), taken at the next
+    // load; ?gpu= in the link overrides for one visit. Under it: what this page draws with now (host.gpu: the view's record)
+    this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, SWITCH_RULES.labels[q] ?? q]));
+    const g = this.host.gpu?.();
+    if (g) {
+      const now = document.createElement('p');
+      now.className = 'gm-tip';
+      now.dataset.gpuNow = g.path;
+      const why = g.from === 'url' ? ` · ${t('g.rendererUrl')}` : g.want !== 'webgl' && g.path !== 'webgpu' ? ` · ${g.reason}` : g.want === 'auto' ? ' · Auto' : '';
+      now.textContent = `${t('g.rendererNow')}: ${g.label || g.path}${why}`;
+      body.appendChild(now);
+    }
     // a film look over your view and the lens's effects (cinema/director.js renderPlay; the techniques of a film are left out)
     this.select(body, t('g.look'), G, 'look', [['', 'None'], ...LOOK_MENU.filter(([g]) => g !== 'Technique').flatMap(([g, names]) => names.map((n) => [n, `${g}: ${n}`]))]);
     this.check(body, t('g.flare'), G, 'flare');
