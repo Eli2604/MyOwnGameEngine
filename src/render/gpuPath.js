@@ -1,6 +1,6 @@
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { autoVerdict } from './gpuChoice.js';
-import { guardVertexBuffers, guardSharedBindings } from './gpuVertexBuffers.js';
+import { guardVertexBuffers, guardSharedBindings, guardBoneCounts } from './gpuVertexBuffers.js';
 
 /**
  * The renderer's path (FEAT-332, AAA roadmap A15 stage 1; docs/engine/rendering/renderer-core.md "The WebGPU path").
@@ -121,6 +121,8 @@ export async function openRenderer(canvas, params = {}, o = {}) {
   // render/gpuVertexBuffers.js, WP-GPUSWITCH4)
   guardVertexBuffers(r);
   guardSharedBindings(r);
+  // (a skinned draw rebuilt when its skeleton's bones change: the close rung's digit bones, WP-GPUSWITCH5)
+  guardBoneCounts(r);
   await o.onWebGPU?.(r, W);
   return { renderer: r, path: 'webgpu', want, from, reason: '', W, auto };
 }

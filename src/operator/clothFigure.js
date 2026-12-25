@@ -725,9 +725,11 @@ const WX_LO = REGION_GEO.map((g) => g.lo);
 const PART_WX = { torso: [2, 3, 4, 5], neck: [1], head: [0], armL: [6, 8], armR: [7, 9], legL: [12, 14], legR: [13, 15], feet: [16, 17] };
 
 const IDENT = new THREE.Matrix4();
+// (the legs' slot under the bare body, which has legs of its own: nothing drawn, with every attribute the figure's
+// material reads, aG too: WP-GPUSWITCH5, the WebGPU path's node build warned 'Vertex attribute "aG" not found' for it)
 const EMPTY = (() => {
   const g = new THREE.BufferGeometry();
-  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
+  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1], ['aG', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
   g.setIndex([]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.01);
   return g;

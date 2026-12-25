@@ -13,7 +13,7 @@ import { GPU_RULES } from '../src/render/gpuPath.js';
 import { installNodeMaterials } from '../src/render/tslMaterials.js';
 import { pbrContext } from '../src/render/pbr.js';
 import { parseIctHead, setIctHead } from '../src/operator/ictHead.js';
-import { vertexBuffersOf, vertexBufferLimitOf, packFor, packedOf, packable, hookRenderObject, guardVertexBuffers, guardSharedBindings, withPacked } from '../src/render/gpuVertexBuffers.js';
+import { vertexBuffersOf, vertexBufferLimitOf, packFor, packedOf, packable, hookRenderObject, guardVertexBuffers, guardSharedBindings, guardBoneCounts, withPacked } from '../src/render/gpuVertexBuffers.js';
 
 const LIMIT = GPU_RULES.vertexBuffers.limit;
 const THREE_SRC = readFileSync(new URL('../node_modules/three/build/three.webgpu.js', import.meta.url), 'utf8');
@@ -29,11 +29,16 @@ const CAM = new THREE.PerspectiveCamera();
 const LIGHT = new THREE.DirectionalLight();
 const HEMI = new THREE.HemisphereLight();
 SCENE.add(LIGHT, HEMI);
-/** The node attributes a mesh's draw reads on the WebGPU path (its material as the path converts it). */
+/**
+ * The node attributes a mesh's draw reads on the WebGPU path (its material as the path converts it), the warnings its
+ * build gave (an attribute not found on its geometry: read as nought) and the bytes of its bone matrices' uniform buffer
+ * (three's skinning: array<mat4x4f, n> sized by the skeleton's bones at the build; 0 unskinned).
+ */
 function nodeAttributesOf(o, m) {
   const n = R.library.fromMaterial(m);
   const oe = console.error, ow = console.warn;
-  console.error = console.warn = () => {};
+  const warns = [];
+  console.error = console.warn = (...a) => warns.push(a.join(' '));
   try {
     const b = new W.WGSLNodeBuilder(o, R);
     b.scene = SCENE;
@@ -44,7 +49,9 @@ function nodeAttributesOf(o, m) {
     b.environmentNode = null;
     b.fogNode = null;
     b.build();
-    return { attrs: b.getAttributesArray(), name: n.name || n.type };
+    let boneBytes = 0;
+    for (const g of b.getBindings()) for (const x of g.bindings) if (x.isNodeUniformBuffer && x.nodeUniform?.bufferType === 'mat4') boneBytes = Math.max(boneBytes, x.nodeUniform.bufferCount * 64);
+    return { attrs: b.getAttributesArray(), name: n.name || n.type, warns, boneBytes };
   } finally {
     console.error = oe;
     console.warn = ow;
@@ -311,4 +318,128 @@ test('the writeBuffer fault: a render object disposed before its bindings were m
   B.deleteForRender(drawn);
   assert.equal(shared.destroyed, true, 'freed with its last user');
   assert.equal(guardSharedBindings({}), false);
+});
+
+// WP-GPUSWITCH5: the close rung's digit bones. The stage's sailor drew his face and hands black on WebGPU, the console:
+// "Write range (size: 3456) does not fit in [Buffer UniformBuffer_N (vertex)] size (1408)" every frame (54 bones written
+// where 22 were built for).
+test('three sizes a skinned draw\'s bone buffer by its skeleton at the build, and rebuilds on that count only when the material\'s version moves', () => {
+  const SK = readFileSync(new URL('../node_modules/three/src/nodes/accessors/Skinning.js', import.meta.url), 'utf8');
+  assert.match(SK, /referenceBuffer\( 'skeleton\.boneMatrices', 'mat4', skeleton\.bones\.length \)/);
+  assert.match(THREE_SRC, /if \( object\.skeleton \) \{\s+cacheKey \+= object\.skeleton\.bones\.length \+ ',';/);
+  assert.match(THREE_SRC, /if \( renderObject\.version !== material\.version \|\| renderObject\.sourceMaterialVersion !== sourceMaterialVersion \|\| renderObject\.needsUpdate \|\| force \) \{\s+if \( renderObject\.initialCacheKey !== renderObject\.getCacheKey\(\) \) \{\s+renderObject\.dispose\(\);/);
+});
+
+/** three's RenderObjects.get as r187 has it (the steps the bone guard relies on): one render object per object and material, rebuilt only when the material's version moved (or its geometry's attributes) and its key changed; the key holds the skeleton's bones. */
+class MiniRenderObjects {
+  constructor() {
+    this.map = new Map();
+    this.made = 0;
+  }
+  key(o) {
+    return Object.keys(o.geometry.attributes).sort().join(',') + '|' + (o.skeleton ? o.skeleton.bones.length : '');
+  }
+  get(object, material) {
+    let ro = this.map.get(object);
+    if (!ro) {
+      const map = this.map;
+      ro = { object, material, version: material.version, initialCacheKey: this.key(object), build: nodeAttributesOf(object, material), dispose: () => map.delete(object) };
+      this.made++;
+      map.set(object, ro);
+    } else if (ro.version !== material.version) {
+      if (ro.initialCacheKey !== this.key(object)) {
+        ro.dispose();
+        ro = this.get(object, material);
+      } else ro.version = material.version;
+    }
+    return ro;
+  }
+}
+
+test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its skeleton\'s bones, its bone buffer as large as what is written to it; every attribute its material reads found', async () => {
+  await sailor();
+  const { loadSailorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  const { stripKit } = await import('../src/render/bareFigure.js');
+  const doc = globalThis.document;
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const S = await loadSailorAssets({ lod: 'low', sync: true });
+    const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+    f.autoDetail = false;
+    stripKit(f, S);
+    f.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
+    f.setLooks({ skin: 'tan', hair: 'short', hairColour: '#3b2a1a', seed: 7 });
+    f.weapon = 'fists';
+    await f.setHeadModel('ict');
+    SCENE.add(f.group);
+    try {
+      const skinned = () => {
+        const out = [];
+        f.group.traverse((o) => o.isSkinnedMesh && o.material && shown(o) && out.push(o));
+        return out;
+      };
+      // (as faces.html: compiled before his first frame, on his 22 bones; then a frame, the close rung's digit bones on)
+      SCENE.updateMatrixWorld(true);
+      const plain = new MiniRenderObjects(), guarded = new MiniRenderObjects();
+      const r = { _objects: guarded };
+      assert.equal(guardBoneCounts(r), true);
+      assert.equal(guardBoneCounts(r), true, 'once');
+      assert.equal(guardBoneCounts({}), false);
+      for (const o of skinned()) (plain.get(o, o.material), r._objects.get(o, o.material));
+      const bones0 = new Map(skinned().map((o) => [o, o.skeleton.bones.length]));
+      for (let i = 0; i < 3; i++) f.update(1 / 60);
+      SCENE.updateMatrixWorld(true);
+      const grown = skinned().filter((o) => bones0.has(o) && o.skeleton.bones.length > bones0.get(o));
+      assert.ok(grown.length >= 1, 'the hands (and feet) on the digit bones');
+      const hands = f.lod.find(([, k, i]) => k === 'person' && i === 3)[0];
+      assert.ok(grown.includes(hands), 'his hands');
+      // (the fault reproduced: three's own render object kept, its bone buffer built for 22 and 54 written)
+      for (const o of grown) {
+        const ro = plain.get(o, o.material);
+        const wrote = o.skeleton.boneMatrices.byteLength;
+        assert.ok(ro.build.boneBytes < wrote, `unguarded: ${ro.build.boneBytes} < ${wrote}`);
+      }
+      assert.equal(plain.get(hands, hands.material).build.boneBytes, 1408);
+      // the guard: every skinned draw's buffer holds what its skeleton writes, the rest kept as they were
+      const before = guarded.made;
+      for (const o of skinned()) {
+        const ro = r._objects.get(o, o.material);
+        const wrote = o.skeleton.boneMatrices.byteLength;
+        assert.ok(ro.build.boneBytes >= wrote, `${o.name || o.geometry.name || o.type}: bone buffer ${ro.build.boneBytes} bytes, ${wrote} written`);
+        assert.equal(r._objects.get(o, o.material), ro, 'built once, then kept');
+      }
+      assert.equal(guarded.made - before, grown.length + skinned().filter((o) => !bones0.has(o)).length, 'only the grown ones (and the new) rebuilt');
+      assert.equal(r._objects.get(hands, hands.material).build.boneBytes, 3456);
+      // and off the close rung (figureDetail.js detach: his own skeleton back): rebuilt for his 22 again
+      const sk = hands.skeleton;
+      hands.skeleton = f.skel;
+      assert.equal(r._objects.get(hands, hands.material).build.boneBytes, 1408);
+      hands.skeleton = sk;
+      assert.equal(r._objects.get(hands, hands.material).build.boneBytes, 3456);
+      // every attribute each shown mesh's material reads is on its geometry, and so through the packing guard
+      let n = 0;
+      f.group.traverse((o) => {
+        if (!o.isMesh || !o.material || !shown(o)) return;
+        for (const m of [].concat(o.material)) {
+          const { attrs, warns } = nodeAttributesOf(o, m);
+          const label = `${o.name || o.geometry.name || o.type} [${m.name || m.type}]`;
+          assert.deepEqual(warns.filter((w) => /not found on geometry/.test(w)), [], label);
+          const ro = hookRenderObject(new MiniRenderObject(o, attrs), LIMIT);
+          ro.getAttributes();
+          for (const a of attrs) {
+            if (a.node?.attribute) continue;
+            assert.ok(o.geometry.getAttribute(a.name), `${label}: ${a.name}`);
+            withPacked(o.geometry, () => assert.ok(o.geometry.getAttribute(a.name), `${label}: ${a.name} through the guard`));
+          }
+          n++;
+        }
+      });
+      assert.ok(n > 5 && f.ictOn, `${n} meshes, the ICT head on`);
+    } finally {
+      SCENE.remove(f.group);
+    }
+  } finally {
+    globalThis.document = doc;
+  }
 });
