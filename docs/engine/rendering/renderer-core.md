@@ -191,6 +191,32 @@ offers a reload.
   after the build and, over the device's limit, throws, so three builds that object with a plain `NodeMaterial` (its
   own fallback for a material that fails to build) and the rest of the pass draws; the message names the material,
   the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`).
+- *The vertex buffers a draw* (WP-GPUSWITCH4): WebGPU allows `maxVertexBuffers` vertex buffers in a pipeline, 8 by
+  default and on most adapters (gpuPath.json `vertexBuffers.limit`), and three binds one for each separate attribute a
+  draw reads. The ICT head reads nine (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and so do the
+  hair cards (position, normal, skinIndex, skinWeight, aSide, aCard, aLay, aRoot, aTip): their pipelines failed
+  (`Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)`) and faces.html stayed black. So on this
+  path render/gpuVertexBuffers.js `guardVertexBuffers` (installed by `openRenderer`) hooks every render object three
+  makes (`renderer._objects.get`): when a draw's attributes (its node build's, counted by buffer as three's
+  `RenderObject.getAttributes`) are over the device's limit, its geometry's Float32, non-normalized attributes it reads
+  are copied into one `InterleavedBuffer` (the rules' `keep`, position, normal and tangent, only if still over; integer
+  and normalized ones keep their own format, so the WGSL already built is unchanged) and the render object takes those
+  in their place (three reads them through `geometry.getAttribute(name)`, answered with the packed ones during its own
+  calls only). The geometry itself is untouched: its arrays stay what the CPU reads and writes (hairBuild.js, rig.js,
+  sculptLayers.js…); the copy follows them by their versions each frame (only what changed is copied), is planned again
+  when one is replaced (the draw rebuilt once), and its GPU buffer freed with the geometry. The head draws from 4
+  buffers now, the hair cards from 6 (test/webgpuVertexBuffers.test.js builds the stage's sailor, compiles every mesh as
+  this path draws it and lays out each draw with three's own WebGPU code). A draw still over once packed is named in
+  `S.gpu.errors` (`<material> on <object>: N vertex buffers (the device allows 8), not drawn`). WebGL is not touched.
+- *The writeBuffer fault* (WP-GPUSWITCH4): `GPUQueue.writeBuffer: parameter 1 is not of type 'GPUBuffer'` in
+  `WebGPUBindingUtils.updateBinding` is a uniform buffer written after it was destroyed. three counts the users of a
+  shared bind group (the render group's camera, the frame's time) when a render object's bindings are made
+  (`Bindings.getForRender`) and uncounts them when the object is disposed (`deleteForRender`), but uncounts also for one
+  whose bindings were never made: one made by `compileAsync` (faces.html compiles while its loop draws) and replaced
+  before it was drawn (its material's version moved, its geometry swapped: the figure dressing, the ICT head coming in).
+  That brought a shared group to nought while others still drew with it. Not caused by the failed pipelines (a failed
+  one is only skipped at draw), so it would not have gone with them: render/gpuVertexBuffers.js `guardSharedBindings`
+  (installed by `openRenderer`) lets `deleteForRender` uncount only what was counted.
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a

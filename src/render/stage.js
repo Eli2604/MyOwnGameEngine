@@ -10,6 +10,7 @@ import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
 import { openRenderer, gpuWanted, guardUniformLimit } from './gpuPath.js';
+import { guardVertexBuffers } from './gpuVertexBuffers.js';
 import { stageSetting } from './gpuChoice.js';
 import { resolveTone } from './toneCurve.js';
 import { load as loadSettings } from '../ui/settings.js';
@@ -442,6 +443,11 @@ export function watchGpuErrors(r, rec) {
     prev?.(e);
   };
   guardUniformLimit(r, (msg) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(msg);
+  });
+  // (a draw still over the vertex buffers once packed: render/gpuVertexBuffers.js, WP-GPUSWITCH4)
+  guardVertexBuffers(r, (msg) => {
     E.n++;
     if (E.first.length < 5) E.first.push(msg);
   });

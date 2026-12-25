@@ -9,6 +9,12 @@
     "uniformBuffersPerStage": 12,
     "keepSkipped": 20
   },
+  "vertexBuffers": {
+    "_": "WebGPU's vertex buffers a pipeline (WP-GPUSWITCH4): maxVertexBuffers is 8 by default and on most adapters, one buffer for each separate attribute a draw reads; the ICT head (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and the hair cards read nine, and their pipelines failed (faces.html black). On the WebGPU path such a draw is given its geometry's Float32 attributes joined in one interleaved copy, kept in step with the geometry's own by their versions (render/gpuVertexBuffers.js; test/webgpuVertexBuffers.test.js). limit: when the device does not say; keep: packed last, only if still over (rewritten by the CPU most often); maxStride: WebGPU's maxVertexBufferArrayStride in bytes.",
+    "limit": 8,
+    "keep": ["position", "normal", "tangent"],
+    "maxStride": 2048
+  },
   "pbrContext": {
     "_": "On the WebGPU path the PBR library's layers are baked by a small hidden WebGL2 renderer (render/pbr.js as ever) and read back into texture arrays the node materials sample (pbr.js pbrContext): their size a side, at most, whatever the tier's bake size.",
     "maxSize": 512,
