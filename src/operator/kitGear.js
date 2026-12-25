@@ -13,6 +13,8 @@ import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 import { gripSpec, shaftGrip } from './heldItems.js';
+import { headJewelParts } from './headJewels.js';
+import { isHeadJewel, jewelEntry, JEWEL_METALS } from '../sim/headJewellery.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -814,7 +816,7 @@ onWornReady((id) => {
       wearKitGear(f, f.kitGearKit);
     }
     if (f.faceWorn?.object === id) dropDefaultFace(f);
-    if (f.jewelObjects?.includes(id)) wearJewellery(f, f.jewelKey, f.jewelMetal);
+    if (f.jewelObjects?.includes(id)) wearJewellery(f, f.jewelKey, f.jewelMetal, f.jewelHeadNow);
   }
 });
 const wears = (fig, id) => (WEARERS.get(id) ?? WEARERS.set(id, new Set()).get(id)).add(fig);
@@ -965,14 +967,22 @@ const JEWEL_METAL = new Set(['gold', 'silver', 'brass']);
  * their 📦 objects (ai/agentKit.js KIT_OBJECTS.jewel: the kit's own necklace, earrings and ring where it has them; FEAT-198),
  * each part on its bone, its metal parts in his looks' metal (gold, silver): [{ bone (a BONES name or 'headFrame'),
  * mesh (in its bone's frame), object }], .objects the objects asked for (one not read yet: left out, wearJewellery
- * dresses him again when it comes). None cast a shadow.
+ * dresses him again when it comes). None cast a shadow. The head jewellery library's models (FEAT-368: an entry 'id' or
+ * 'id:metal', sim/headJewellery.js) at their points on his head (operator/headJewels.js; head: his head's model and shape at
+ * rest, { model, H, n }), in the entry's metal, else his looks', else their own.
  */
-export function jewelParts(kinds, metal = 'gold') {
+export function jewelParts(kinds, metal = null, head = null) {
   const out = [];
   out.objects = [];
-  const M = mat(metal === 'silver' ? 'silver' : 'gold');
+  const M = mat(JEWEL_METALS[metal] ? metal : 'gold');
   const pts = kitAttachPoints();
   for (const k of new Set(kinds)) {
+    if (isHeadJewel(jewelEntry(k).id)) {
+      const H = headJewelParts(k, metal, head);
+      out.objects.push(...H.objects);
+      out.push(...H);
+      continue;
+    }
     const I = kitObject('jewel', k);
     if (!I) continue;
     out.objects.push(I.object);
@@ -997,7 +1007,7 @@ export function jewelParts(kinds, metal = 'gold') {
  * bones (his head's frame for what sits at the ears), one group shown and hidden together (fig.jewels: the ladder's
  * close rung, applyLadder); again when an object of it comes in or is edited in Objects. → fig.jewels or null.
  */
-export function wearJewellery(fig, list = null, metal = 'gold') {
+export function wearJewellery(fig, list = null, metal = null, head = null) {
   if (fig.jewels) {
     for (const m of fig.jewels.userData.parts) m.parent?.remove(m);
     fig.jewels = null;
@@ -1005,9 +1015,10 @@ export function wearJewellery(fig, list = null, metal = 'gold') {
   for (const id of fig.jewelObjects ?? []) WEARERS.get(id)?.delete(fig);
   fig.jewelObjects = null;
   fig.jewelMetal = metal;
+  fig.jewelHeadNow = head;
   const L = Array.isArray(list) ? list : typeof list === 'string' ? list.split(/[ ,]+/).filter(Boolean) : [];
   if (!L.length) return null;
-  const parts = jewelParts(L, metal);
+  const parts = jewelParts(L, metal, head);
   fig.jewelObjects = parts.objects;
   for (const id of parts.objects) wears(fig, id);
   const J = { userData: { parts: [] } };

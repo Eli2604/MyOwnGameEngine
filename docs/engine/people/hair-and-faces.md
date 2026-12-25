@@ -1256,6 +1256,35 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
 `src/operator/mhBrowsLashes.js`, `src/sim/faceSculpt.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`.
 **Tests:** test/faceMakeup.test.js.
 
+### Scars on the face (FEAT-368)
+
+A face's own scars, kept in `looks.face.scars` (sim/faceScars.js `normalizeFaceScars`, kept by `normalizeFace` through
+sim/faceMakeup.js `normalizeMakeup`), up to six, each:
+- **placed**: `x`, `y` head-local metres (x his left, y up from the eyes' line); `z` where it was clicked (else the
+  front-most skin there);
+- **sized**: `len` its length, `w` its width (m);
+- **oriented**: `rot` degrees in the face's plane (0 across toward his left, 90 up);
+- **aged**: `age` 0 a fresh wound (red, raised, moist, a red halo round it) through healing pink to 1 an old scar (pale
+  silver, a little sunken, smooth and shiny).
+
+Drawn on the close ICT head as the skin's fine detail, the same rung and head as the pimples and warts: the figure's `uMK`
+uniform has three slots a scar after the spots (`MK_SCAR`: its ends and middle snapped to his head at rest, its width and
+age; sim/faceScars.js `snapScars`), and the skin shader's `mkScars` (operator/faceMakeup.js `MK_FN`, called from
+`MK_SPOTS`) draws a line along them that narrows at its ends: its colour, roughness and relief (`sh`: raised fresh,
+dented old: the normal follows). The **body's scars** (sim/bodyLayers.js `skin.scars`, the figure's bind space) whose both
+ends lie on the head (the rules' `body` box) are taken into the head's frame and drawn the same way, as old scars
+(`bodyScarsOnFace`). Not on the WebGPU path's face yet (render/tslFace.js), as the body's scars there.
+
+**Use:** the Rig's 😀 Face tab, 🎬 Face test, **Scars on the face**: **+ Add a scar** (down the left cheek), then each
+scar's sliders (across, up, length, width, turn, age) and **✕ Remove** (rig/headJewelPanel.js `scarEditor`). faces.html:
+the **Scar** slider (a scar down every face's left cheek at that age; the far left none), or the query
+`scars=x,y,len,rot,age[,w];…`. The assistant: `setAgentLooks { looks: { face: { scars: [{ x, y, len, rot, age }] } } }`
+(listLooks `faceScars` gives the ranges).
+
+**Files:** `src/files/rules/faceScars.json`, `src/sim/faceScars.js`, `src/operator/faceMakeup.js`, `src/sim/faceMakeup.js`
+(`MK_SCAR`, `MK_N`), `src/rig/headJewelPanel.js`, `src/rig/faceTest.js`, `faces.html`.
+**Tests:** test/headJewellery.test.js, test/faceMakeup.test.js.
+
 ### The user's face findings (FEAT-352)
 
 The user's browser check of `faces.html?quality=high&head=ict&dist=1` with the head round merged (2026-12-25), each
@@ -1585,7 +1614,9 @@ seed, the cornea's scene reflection, the inner corner): [eyes.md](eyes.md).
 - **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR, a bracelet, nose, brow and lip
   piercings; `looks.metal` gold or silver): 📦 library objects on his bones (the kit's own necklace, earrings and ring; a
   chain, studs, a bracelet and the piercings their own: operator/kitGear.js `wearJewellery`), their metal his looks',
-  drawn at the close rung only, no shadow ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)).
+  drawn at the close rung only, no shadow ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)); and the head
+  jewellery library's models (FEAT-368: many earrings, ear, nose, brow and lip piercings, on the ICT head's skin; rings
+  on any finger's segment that bend with it, necklaces, bracelets and arm bands; `looks.metal` also steel, brass or bronze: [jewellery as a library](clothes-and-kit.md#jewellery-as-a-library-feat-368)).
 - **A sitter** (models/portrait.js, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
   facing where he is told, going through his expressions in turn, saying his lines in his own voice (events: heard, and
   seen on his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets sitters out

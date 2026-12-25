@@ -10,7 +10,8 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
-import { normalizeGear, normalizeMarks } from './agentKit.js';
+import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
+import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
 
 /**
@@ -155,6 +156,12 @@ export function normalizeAgent(a = {}) {
     const mk = normalizeMarks(o.looks.marks);
     if (mk) o.looks.marks = mk;
     else delete o.looks.marks;
+    // (his jewellery, FEAT-368: the old kinds and the head jewellery library's models, sim/headJewellery.js)
+    if (o.looks.jewellery !== undefined) {
+      const jw = normalizeJewellery(o.looks.jewellery, JEWELLERY);
+      if (jw) o.looks.jewellery = jw;
+      else delete o.looks.jewellery;
+    }
     // (his kit's extras, ai/loadout.js kit.gear: kept compact)
     if (o.kit?.gear !== undefined) {
       const G = normalizeGear(o.kit.gear);

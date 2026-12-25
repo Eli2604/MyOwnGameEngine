@@ -99,6 +99,7 @@ import { attachCloth } from './clothFigure.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
+import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { stepEyes } from './eyeAim.js';
 import { applyMakeup } from './faceMakeup.js';
@@ -5939,10 +5940,12 @@ export const BRUISE_AT = {
 /**
  * His looks' jewellery (setJewellery) as its 📦 objects (FEAT-198, WP-F198: operator/kitGear.js jewelParts): [{ bone,
  * mesh (in its bone's frame; bone 'headFrame': his head's frame), object }]. kinds: necklace, chain, earrings, studs,
- * bracelet, nose, brow, lip, ring (his left hand), ringR (his right); metal gold or silver.
+ * bracelet, nose, brow, lip, ring (his left hand), ringR (his right), and the head jewellery library's models (FEAT-368:
+ * sim/headJewellery.js, at their points on his head; head: { model, H, n }, operator/headJewels.js); metal gold, silver,
+ * steel or brass.
  */
-export function jewelMeshes(kinds, metal = 'gold') {
-  return jewelParts(kinds, metal);
+export function jewelMeshes(kinds, metal = 'gold', head = null) {
+  return jewelParts(kinds, metal, head);
 }
 
 /** The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: the sculpted head stays. */
@@ -7851,6 +7854,8 @@ export class OperatorFigure {
     this.pressStep(dt);
     // (his fingers, toes and working muscles by the ladder and his rig file: operator/figureDetail.js, FEAT-202)
     detailStep(this, dt);
+    // (FEAT-368: the rings on his fingers on the fingers' own bones while they are made, operator/headJewels.js)
+    if (this.jewels) followFingerJewels(this);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
@@ -7885,7 +7890,8 @@ export class OperatorFigure {
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
     if (this.ictStep(lv, dt) && lv === 2) {
-      this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
+      // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
+      if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) followHeadJewels(this);
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
       // Adam's apple his face's, sim/headShape.js)
       const I = this.ictHead;
@@ -8018,7 +8024,8 @@ export class OperatorFigure {
     }
     if (this.bruises !== this.bruisesShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
     const jk = this.looks?.jewellery ?? null;
-    if (jk !== this.jewelKey) this.setJewellery(jk);
+    // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
+    if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
     // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
     kitLadder(this);
@@ -8050,8 +8057,15 @@ export class OperatorFigure {
    */
   setJewellery(list = null) {
     this.jewelKey = list;
-    wearJewellery(this, list, this.looks?.metal === 'silver' ? 'silver' : 'gold');
+    wearJewellery(this, list, this.looks?.metal ?? null, this.jewelHead());
     return this;
+  }
+  /** (setJewellery's) his head for the head jewellery (FEAT-368, operator/headJewels.js): its model, and the ICT head's shape at rest and its skin's vertices. */
+  jewelHead() {
+    const I = this.ictHead ?? this.ictNear, D = ictHeadReady();
+    if (this.headModelNow() !== 'ict' || !I?.H || !D) return { model: 'sculpted' };
+    const hn = D.parts.find((p) => p.name === 'headNeck');
+    return { model: 'ict', H: I.H, n: hn ? hn.s + hn.c : 0 };
   }
 
   /**

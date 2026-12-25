@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { personOf, personLooks, seedHash, PERSON_RULES } from '../src/sim/personLooks.js';
 import { HAIR_STYLES } from '../src/sim/groom.js';
+import { jewelEntry, jewelModelOf } from '../src/sim/headJewellery.js';
 
 // FEAT-291 (WP-FACE): "they look very much like each other, all male, don't see much difference in nose, ear, eyes or mouth
 // formation and the hair is same style also the same type of wimpers, no freckles, tatoos, piercings or scars": each
@@ -37,7 +38,9 @@ test('8 seeds: 8 different faces, both sexes, 3 hair styles or more, the lashes 
   for (const h of hair) assert.ok(h in HAIR_STYLES || h === 'none', `${h} a style that exists`);
   const lashes = new Set(P.map((p) => [p.looks.face.lashLen ?? 0, p.looks.face.lashCurl ?? 0, p.looks.face.lashDens ?? 0].join()));
   assert.ok(lashes.size >= 6, 'the lashes differ');
-  const marked = P.filter((p) => p.looks.freckles || p.looks.jewellery || p.looks.marks);
+  // (a piercing a mark; a ring, a necklace, a bracelet (FEAT-368, the user's addition) jewellery many wear, not a mark)
+  const pierced = (p) => (p.looks.jewellery ?? []).some((j) => !['finger', 'neck', 'wrist', 'arm'].includes(jewelModelOf(jewelEntry(j).id)?.kind));
+  const marked = P.filter((p) => p.looks.freckles || pierced(p) || p.looks.marks);
   assert.ok(marked.length >= 2 && marked.length < 8, `marks on some: ${marked.length} of 8`);
   console.log('# ' + P.map((p) => `${p.sex[0]} ${p.looks.hair} ${p.looks.face.head}${p.looks.freckles ? ' freckles' : ''}${p.looks.jewellery ? ' ' + p.looks.jewellery : ''}${p.looks.marks ? ' tattoo' : ''}`).join(' · '));
 });

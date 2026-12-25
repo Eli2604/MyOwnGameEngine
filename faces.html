@@ -69,6 +69,8 @@ import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
 import { createBodyWeather } from './src/sim/bodyWeather.js';
 import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
+import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
+import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -326,6 +328,46 @@ const wetD = Object.assign(document.createElement('input'), { type: 'checkbox', 
 wetD.onchange = () => (wetNow.dries = wetD.checked);
 wetL.append(wetI, wetD, ' dries');
 bar.append(wetL);
+// (FEAT-368, WP-JEWEL: head jewellery from the library and scars on the face, on every face: lab.jewels, lab.scars; the
+// query's jewels=ear-drop,nose-stud metal=silver scars=x,y,len,rot,age[,w];… — head-local m and degrees, sim/faceScars.js)
+lab.jewels = (list, metal) => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: normalizeJewellery(list) ?? undefined, ...(metal !== undefined ? { metal: metal || undefined } : {}) }));
+lab.scars = (list) =>
+  lab.figs.forEach((f) => {
+    const face = { ...(f.looks?.face ?? {}) }, S = normalizeFaceScars(list);
+    if (S) face.scars = S;
+    else delete face.scars;
+    f.looks = { ...(f.looks ?? {}), face };
+    f.applyFace();
+  });
+if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
+if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
+const jwS = document.createElement('select');
+jwS.dataset.id = 'faceJewel';
+jwS.title = 'Jewellery from the library (FEAT-368): a model put on every figure at its own place (a ring on the left ring finger, a bracelet on the left wrist), in place of its kind\'s; None: all taken off';
+jwS.add(new Option('💍 Jewellery…', ''));
+jwS.add(new Option('None', '-'));
+for (const [kind, K] of Object.entries(JEWEL_KINDS)) {
+  const g = document.createElement('optgroup');
+  g.label = K.label;
+  for (const id of K.models) g.append(new Option(jewelName(id), id));
+  jwS.append(g);
+}
+jwS.onchange = () => {
+  const id = jwS.value;
+  jwS.value = '';
+  if (!id) return;
+  if (id === '-') return lab.jewels(null);
+  lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, jewelModelOf(id).kind, id) ?? undefined }));
+};
+bar.append(jwS);
+const scL = document.createElement('label');
+scL.textContent = 'Scar ';
+scL.title = 'A scar down the left cheek on every face (its age: fresh red .. pale silver); 0 at the far left: none';
+const scI = Object.assign(document.createElement('input'), { type: 'range', min: -0.05, max: 1, step: 0.05, value: -0.05 });
+scI.dataset.id = 'faceScar';
+scI.oninput = () => lab.scars(+scI.value < 0 ? null : [{ x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: +scI.value }]);
+scL.append(scI);
+bar.append(scL);
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
