@@ -218,7 +218,8 @@ export async function parseModel(files) {
     return root;
   } finally {
     // (object URLs are read when the textures load: freed a while later)
-    if (typeof setTimeout === 'function') setTimeout(done, 30000);
+    // (unref'd in node: nothing waits for it, so a script or a test is not held 30 s at its end)
+    if (typeof setTimeout === 'function') setTimeout(done, 30000)?.unref?.();
   }
 }
 
