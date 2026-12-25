@@ -5,7 +5,7 @@
  * slider's own field on the sculpted head (head.json `sliders`); this keeps those combinations in a rules file of their
  * own, sparse (a mode under `min` left out), so they can be read and tuned by hand, and read by the figure
  * (operator/ictHead.js ictCoeffs through sim/faceIdentity.js) and by the assistant (listLooks, setAgentLooks) alike.
- * A slider the modes explain too little of (its fit under the tool's FIT_MIN) stays the shader's field: `modes` null.
+ * A slider the modes explain too little of (its fit under the tool's FIT_MIN) is moved by the head's shape modes instead (headShape.json sliders): `modes` null.
  *
  *   node tools/authoring/faceIdentity.mjs [--min 0.01]
  *
@@ -29,7 +29,7 @@ export function identityRules(meta, old = null, min = 0.01) {
     sliders[k] = { fit: S.fit, gain: old?.sliders?.[k]?.gain ?? 1, modes };
   }
   return {
-    _: 'The face sliders behind the ICT head\'s identity (FEAT-337, AAA A5; written by tools/authoring/faceIdentity.mjs from the head\'s fit, head.json sliders): per slider (sim/faceSculpt.js FACE_FIELDS) the identity modes it moves, each by its weight at the slider\'s +1 (in the scans\' standard deviations; -1 the opposite), times gain. fit: how much of the slider\'s own field on the sculpted head the modes explain (0..1); modes null: under the tool\'s 0.35, the slider stays the shader\'s field on this head too. limit: no coefficient past this many standard deviations, whatever the preset, his own identity and the sliders add (no caricature). Read by operator/ictHead.js ictCoeffs (sim/faceIdentity.js) and by the assistant (listLooks, setAgentLooks).',
+    _: 'The face sliders behind the ICT head\'s identity (FEAT-337, AAA A5; written by tools/authoring/faceIdentity.mjs from the head\'s fit, head.json sliders): per slider (sim/faceSculpt.js FACE_FIELDS) the identity modes it moves, each by its weight at the slider\'s +1 (in the scans\' standard deviations; -1 the opposite), times gain. fit: how much of the slider\'s own field on the sculpted head the modes explain (0..1); modes null: under the tool\'s 0.35, the head\'s shape modes move it (src/files/rules/headShape.json sliders, FEAT-337 WP-HEADID; the shader\'s field only on the sculpted head). limit: no coefficient past this many standard deviations, whatever the preset, his own identity and the sliders add (no caricature). Read by operator/ictHead.js ictCoeffs (sim/faceIdentity.js) and by the assistant (listLooks, setAgentLooks).',
     modes: meta.identity.K,
     limit: old?.limit ?? 3,
     sliders,

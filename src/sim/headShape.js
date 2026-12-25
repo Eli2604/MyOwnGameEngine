@@ -10,10 +10,13 @@
  *  - the neck's muscles (the sternocleidomastoids standing out) and the Adam's apple;
  *  - asymmetry: an amount (each side's difference drawn from his seed) and the sides' own differences (eyes, brows, the
  *    mouth's corners, the nose, the jaw, the ears);
- *  - the teeth: bleached (-1) .. natural off-white (0, the default) .. stained (+1).
+ *  - the teeth: bleached (-1) .. natural off-white (0, the default) .. stained (+1);
+ *  - (FEAT-337, WP-HEADID) the shape modes of the face sliders the identity does not carry (the rules' sliders: the nose's
+ *    width, bridge and tip, the cheekbones): their pulls by the slider's value (operator/ictHead.js ictShapeValues gives it).
  *
  *   HEAD_SHAPE                   the rules
  *   SHAPE_FIELDS                 key → { group, label, min, max } (FACE_FIELDS' shape)
+ *   SLIDER_SHAPE_KEYS            the face sliders (sim/faceSculpt.js's own) with shape modes here (the rules' sliders)
  *   shapeValues(face, ctx)       → { key: value } the head is built with (his own, his age's sagging, the seed's asymmetry)
  *   shapeKey(face, ctx)          → a short key ('' none)
  *   deformHead(H, spec, vals)    the moves on head-local positions H (spec: which vertices, the eyes, the landmarks) → H
@@ -29,6 +32,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** The sliders (FACE_FIELDS' entries). */
 export const SHAPE_FIELDS = Object.fromEntries(Object.entries(HEAD_SHAPE.fields).map(([k, F]) => [k, { group: F.group, label: F.label, min: F.min, max: F.max }]));
 export const SHAPE_KEYS = Object.keys(SHAPE_FIELDS);
+/** The face sliders of sim/faceSculpt.js given shape modes here in place of the shader's field on the ICT head (FEAT-337). */
+export const SLIDER_SHAPE_KEYS = Object.keys(HEAD_SHAPE.sliders ?? {});
 
 /** A string or number → 32 bits (FNV-1a). */
 function hash(s) {
@@ -136,7 +141,8 @@ function pullAt(Q, x, y, z, d, tmp) {
 export function shapePulls(vals, anchors = {}, R = HEAD_SHAPE) {
   const out = [];
   for (const [k, v] of Object.entries(vals ?? {})) {
-    const F = R.fields[k];
+    // (a region slider's, or a face slider's shape modes: FEAT-337 the rules' sliders)
+    const F = R.fields[k] ?? R.sliders?.[k];
     if (!F || !v) continue;
     const list = v < 0 && F.neg ? F.neg : F.pulls;
     const val = v < 0 && F.neg ? -v : v;

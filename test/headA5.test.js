@@ -31,7 +31,8 @@ test('identity: the rules file is the head\'s fit; each slider moves its modes b
   assert.deepEqual(identityRules(META, FACE_IDENTITY).sliders, FACE_IDENTITY.sliders, 'faceIdentity.json as the tool writes it (node tools/authoring/faceIdentity.mjs)');
   const S = identitySliders();
   assert.deepEqual(S.sort(), ['chin', 'earsOut', 'ears', 'faceWidth', 'forehead', 'jaw', 'noseLength'].sort());
-  for (const k of ['noseWidth', 'noseBridge', 'noseTip', 'cheekbones']) assert.equal(ictCarries(D, k), false, `${k} the shader's field`);
+  // (WP-HEADID: the four the modes explain too little of are the head's shape modes now, headShape.json sliders: test/headId.test.js)
+  for (const k of ['noseWidth', 'noseBridge', 'noseTip', 'cheekbones']) assert.equal(FACE_IDENTITY.sliders[k].modes, null, `${k}: no identity modes`);
   const base = ictCoeffs(D, null), H0 = ictShape(D, base);
   for (const k of S) {
     const M = new Map(sliderModes(k));

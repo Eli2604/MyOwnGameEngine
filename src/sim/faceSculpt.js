@@ -35,6 +35,7 @@
  *   faceUniforms(f, ctx)       → Float32Array(FX_N * 4): the shader's uFX ({ woman, age })
  *   faceKey(f, ctx)            a short key (the hair's shells cached by it)
  *   faceTeeth(f)               his teeth on the painted strip: his teeth set's under his sliders
+ *   (FEAT-337) face.mhEyes, face.mhTeeth: MakeHuman's eyes and teeth in place of the ICT head's own (operator/mhEyesTeeth.js)
  *   pupilScaleOf(f)            (FEAT-355) his pupil's ratio (pupilRatio) over the eye's own; his look limits: turn { yaw, up, down }
  *                              (sim/neckTurn.js normalizeLookMax), both kept by normalizeFace
  */
@@ -215,6 +216,8 @@ export function normalizeFace(f) {
   if (Number.isFinite(f.pupilRatio)) o.pupilRatio = +clamp(f.pupilRatio, EYES.pupilRatio.min, EYES.pupilRatio.max).toFixed(3);
   const tl = normalizeLookMax(f.turn);
   if (tl) o.turn = tl;
+  // (FEAT-337, WP-HEADID: MakeHuman's CC0 eyes and teeth in place of the ICT head's own, painted his: operator/mhEyesTeeth.js)
+  for (const k of ['mhEyes', 'mhTeeth']) if (f[k] === true || f[k] === 1) o[k] = true;
   return Object.keys(o).length ? o : null;
 }
 /** The pupil ratio's rules (eyes.json pupilRatio: base, min, max, step). */
@@ -229,7 +232,7 @@ export function applyFacePreset(f, k) {
   if (P.part) return normalizeFace({ ...(f ?? {}), ...P.face });
   const keep = {};
   // (his colours, and FEAT-355 his pupil's size and his look limits: not the face's shape)
-  for (const c of [...Object.keys(FACE_COLOURS), 'pupilRatio', 'turn']) if (f?.[c] != null) keep[c] = f[c];
+  for (const c of [...Object.keys(FACE_COLOURS), 'pupilRatio', 'turn', 'mhEyes', 'mhTeeth']) if (f?.[c] != null) keep[c] = f[c];
   return normalizeFace({ ...keep, ...P.face });
 }
 

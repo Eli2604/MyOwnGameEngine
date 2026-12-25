@@ -28,6 +28,8 @@
  *   ictCoeffs(D, face, ctx)      → the identity's coefficients for a face (the look + the sliders')
  *   ictShape(D, c)               → the head-local positions for them
  *   ictHeadShape(D, H, face, ctx) the face's region moves on them (FEAT-349: sim/headShape.js, the sliders no mode carries)
+ *   ictShapeValues(face, ctx)    → the values those moves take: the region sliders' and (FEAT-337) the nose's width, bridge,
+ *                                  tip and the cheekbones as shape modes; ictShapeKey(face, ctx) their key
  *   ictWeights(pose, D, out)     → each expression shape's weight for a face pose
  *   ictWeightsFromArkit(bs, D)   → the same from ARKit blendshapes by name (a captured face)
  *   new IctHead(D, { BI, bodyPos }) → .mesh (a SkinnedMesh's geometry and material set by the figure), setFace, pose
@@ -42,7 +44,8 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
 import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
-import { shapeValues, shapeKey, deformHead } from '../sim/headShape.js';
+import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
+import { faceValue } from '../sim/faceSculpt.js';
 import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
 import { toothMoves, movesKey, applyToothMoves } from '../sim/teethVary.js';
 import { teethSet } from '../models/teethSet.js';
@@ -328,8 +331,34 @@ export function ictCoeffs(D, face = null, ctx = {}, out = new Float32Array(D.ide
   if (Array.isArray(face?.ident)) for (let i = 0; i < Math.min(out.length, face.ident.length); i++) if (Number.isFinite(face.ident[i])) out[i] += face.ident[i];
   return clampIdentity(addSliders(out, face, ctx));
 }
-/** Is a slider carried by the identity on this head (else the shader's field moves it, as on the sculpted head)? */
-export const ictCarries = (D, k) => identityCarries(k);
+/**
+ * Is a slider carried by the head's own geometry (the identity's modes, or FEAT-337 its shape modes: headShape.json sliders,
+ * the nose's width, bridge and tip, the cheekbones), so the shader's field for it is left out (rig.js zeroes its slot)? Else
+ * the field moves it, as on the sculpted head.
+ */
+export const ictCarries = (D, k) => identityCarries(k) || SLIDER_SHAPE_KEYS.includes(k);
+
+/**
+ * The values the head's region moves are built with: sim/headShape.js shapeValues' (the region sliders, his age's sagging,
+ * the seed's asymmetry) and (FEAT-337, WP-HEADID) the face sliders with shape modes there (headShape.json sliders), each
+ * its faceValue (in range, a woman's deltas in, as the shader's field had it). → { key: value } (none 0).
+ */
+export function ictShapeValues(face, ctx = {}) {
+  const V = shapeValues(face, ctx);
+  for (const k of SLIDER_SHAPE_KEYS) {
+    const v = +faceValue(face, k, ctx).toFixed(3);
+    if (v) V[k] = v;
+  }
+  return V;
+}
+/** A short key of ictShapeValues ('' none): the rest head's cache. */
+export function ictShapeKey(face, ctx = {}) {
+  const V = ictShapeValues(face, ctx);
+  return Object.keys(V)
+    .sort()
+    .map((k) => k + V[k].toFixed(3))
+    .join(',');
+}
 
 /** The head-local positions for identity coefficients c (the neutral plus each mode by its coefficient). */
 export function ictShape(D, c, out = new Float32Array(D.n * 3)) {
@@ -360,7 +389,7 @@ export function ictShapeSpec(D) {
  * box's) and the landmarks where they are on this head. → H.
  */
 export function ictHeadShape(D, H, face, ctx = {}) {
-  const V = shapeValues(face, ctx);
+  const V = ictShapeValues(face, ctx);
   if (!Object.keys(V).length) return H;
   const S = ictShapeSpec(D), L = D.landmarks ?? ICT_LANDMARKS;
   const eye = S.eyes.map(([s, c]) => {
@@ -826,7 +855,7 @@ function figureDeltas(D) {
 }
 
 /** What the head is built from for a face: its sliders, the woman's, its head preset and whether that is read yet. */
-export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx), shapeKey(face, ctx), movesKey(teethMovesOf(face, ctx))]);
+export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx), ictShapeKey(face, ctx), movesKey(teethMovesOf(face, ctx))]);
 
 /** The ICT head's aG.x (a head, 2.5..3.5; above 3.1 the ICT's: faceRig.js FACE_VERT fIct). */
 export const ICT_AG = 3.25;
@@ -862,7 +891,7 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
   // (FEAT-350: his mascara, the lash cards fuller: sim/faceMakeup.js lashKey)
   // (FEAT-376: his teeth turned, shifted, uneven, missing: sim/teethVary.js, his teeth set's, his seed's and his own)
   const tm = teethMovesOf(face, ctx), tk = movesKey(tm);
-  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx) + ':' + lashKey(face) + ':' + tk;
+  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + ictShapeKey(face, ctx) + ':' + lashKey(face) + ':' + tk;
   let R = RESTS.get(key);
   if (!R) {
     const n = D.n, H = ictShape(D, c);
@@ -1097,7 +1126,8 @@ export class IctHead {
         g.getAttribute(k).needsUpdate = true;
       } else g.setAttribute(k, v);
     }
-    g.setIndex(R.geometry.index);
+    // (FEAT-337: his own parts MakeHuman's stand for left out of his own copy: setHide)
+    g.setIndex(this.hide?.length ? this.hiddenIndex() : R.geometry.index);
     g.boundingSphere = R.geometry.boundingSphere;
     this.weights.fill(0);
     this.mixes = 0;
@@ -1108,6 +1138,24 @@ export class IctHead {
     // (FEAT-351: the neck's correctives made again for the new rest, operator/neckBend.js; rig.js makes them)
     this.neckBend = null;
     return this;
+  }
+  /**
+   * (FEAT-337, WP-HEADID) his own copy without some of the head's own parts ('eyes' its eyeballs, 'teeth'): MakeHuman's drawn
+   * in their place on his looks (operator/mhEyesTeeth.js wearMhEyesTeeth). Only his own copy's index (the rest head and the
+   * near rung's shared copy keep theirs); their vertices stay (the shapes, MakeHuman's anchors). → this.
+   */
+  setHide(hide = []) {
+    const h = [...new Set(hide)].filter((k) => k === 'eyes' || k === 'teeth').sort();
+    if (h.join() === (this.hide ?? []).join()) return this;
+    this.hide = h;
+    if (this.rest) this.geometry.setIndex(h.length ? this.hiddenIndex() : this.rest.geometry.index);
+    return this;
+  }
+  /** The head's index without the hidden parts (one per data and set of parts, shared by the figures hiding them). */
+  hiddenIndex() {
+    const k = this.hide.join(), C = (this.D.hiddenIdx ??= new Map());
+    if (!C.has(k)) C.set(k, new THREE.BufferAttribute(ictHide(this.D, this.hide).idx, 1));
+    return C.get(k);
   }
   /** His face's sliders again (rebuilt only when they changed, or his head preset has been read since). */
   setFace(face, ctx = {}) {
@@ -1120,6 +1168,7 @@ export class IctHead {
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.setIndex(null);
     g.dispose();
+    this.hide = null;
     ictRelease(this.rest);
     this.rest = null;
   }

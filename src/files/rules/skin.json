@@ -59,11 +59,13 @@
     "wetLine": { "at": 0.02, "width": 0.014, "rough": 0.02, "bright": 0.12 }
   },
   "mhEye": {
-    "_": "MakeHuman's eyes (operator/mhEyesTeeth.js): its texture's two irises (uv middles, radius) and the cornea shell's patch (its middle, radius: a shell meant to be clear, drawn opaque it hid the iris; left out, the ball's iris given the cornea's highlight and refraction). The iris's uv radius to the ICT's .425: depth and roughness as eye.",
+    "_": "MakeHuman's eyes (operator/mhEyesTeeth.js): its texture's two irises (uv middles, radius) and the cornea shell's patch (its middle, radius: a shell meant to be clear, drawn opaque it hid the iris; left out, the ball's iris given the cornea's highlight and refraction). The iris's uv radius to the ICT's .425: depth and roughness as eye. irisLum (WP-HEADID): the texture's mean iris brightness (linear luminance over the iris's ring, 0.35..0.9 of its radius, measured from eyes-brown.png), the iris recoloured his (operator/mhEyesTeeth.js mhIrisShader: his iris colour × the texture's brightness over this); irisEdge: where the recolouring fades out (in the iris's radii).",
     "irises": [[0.705, 0.702], [0.29, 0.29]],
     "irisR": 0.112,
     "cornea": [0.935, 0.065],
-    "corneaR": 0.068
+    "corneaR": 0.068,
+    "irisLum": 0.0156,
+    "irisEdge": [0.94, 1.04]
   },
   "spotFade": {
     "_": "FEAT-284 (WP-HANDS3): a pattern of spots or lines thinner than its cells is faded by its spots' own size, not its cells' (operator/shader.js aF): × the cell's frequency. Faded by the cell, a pore, a crease line, a freckle or a goosebump stayed drawn while it was a pixel or two across, sampled at the pixel's middle: a speckle that moved with the view (the user's red speckle on the forearm at 0.6-1.4 m; the pores' and lines' relief bent the normal per pixel, the green and blue lit by it, the red not). lines: the skin's fine criss-cross (a line ~0.3 of its period); pores: the body's and the face's pits; goose: goosebumps. (The freckles' own: makeup.json freckles.spot.)",
