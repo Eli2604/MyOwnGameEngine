@@ -66,12 +66,13 @@
     "corneaR": 0.068
   },
   "sss": {
-    "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches.",
+    "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches; clamp (FEAT-352): the most a skin pixel's linear colour counts for in the blur, a NaN as 0 (one bad pixel was spread into a kernel-sized black box).",
     "width": 1.0,
     "strength": [0.48, 0.41, 0.28],
     "falloff": [1.0, 0.37, 0.3],
     "follow": 0.008,
     "maxPx": 72,
+    "clamp": 256,
     "mask": 0.5
   }
 }

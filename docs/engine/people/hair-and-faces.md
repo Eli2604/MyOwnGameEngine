@@ -583,10 +583,14 @@ since FEAT-248 (2026-12-24).
 - **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
   ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
   difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
-  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`).
+  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`). The beard, and the
+  brows where a level draws brow cards (FEAT-342), are left out of the moved shells (`ictShellDrop`): the ICT head grows
+  them on its own skin ([FEAT-352](#the-users-face-findings-feat-352)).
 - **Lashes** (FEAT-254, FEAT-283): lash cards (`ictLashes`: 64 upper and 16 lower a lid, tapered, two-sided, curling
-  up or down and ahead of the lid), each rooted on the lid's own skin (the skin vertex nearest the eye's middle at the
-  lash's angle, `lash.lift` out from it: at most 0.3 mm off the skin, they stood up to 9 mm off it on the source's
+  up or down and ahead of the lid), each rooted on the lid's margin: the face part's open edge round the eye
+  (`openEdge`), and there the lid's front lip, the skin vertex furthest forward at the lash's angle no further out than
+  the margin plus `lash.band` (FEAT-352: rooted on the skin nearest the eye's middle, half the upper lashes grew from the
+  lid's fold 3 to 7 mm above, a second row), `lash.lift` out from it (they stood up to 9 mm off the skin on the source's
   strips: "floating over the skin") and following that vertex's identity modes and expression deltas, so a blink takes
   them with the lid. The lower ones fewer, shorter and finer (`lash.lowerLen`, `lash.lowerWidth`: they read as
   mascara). The source's strips (a painted band) are no longer drawn (`lash.strip` 0). Their numbers: tuning group
@@ -892,6 +896,41 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
 `src/operator/mhBrowsLashes.js`, `src/sim/faceSculpt.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`.
 **Tests:** test/faceMakeup.test.js.
 
+### The user's face findings (FEAT-352)
+
+The user's browser check of `faces.html?quality=high&head=ict&dist=1` with the head round merged (2026-12-25), each
+cause and its fix:
+
+- **Lashes doubled above the eye.** `ictLashes` rooted each lash on the lid skin nearest the eye's middle in 3D; the
+  lid's fold, set back over the eyeball, is nearer that middle than the margin's front lip, so about half the upper
+  lashes grew from 1 to 4 mm above the margin (up to 11 mm over the eye's middle): a second row over the first. They are
+  now rooted on the margin itself (the face part's open edge round the eye, `openEdge`; the front lip within
+  `lash.band` of it, picked within at least `lash.arc` rad of the lash's angle). Not mascara, not the shape sliders.
+- **Brows shown twice.** On the ICT head three things drew brows: the skin's painted brow line and the brow cards
+  (FEAT-342, both rooted by `browMask` on the ICT head's own skin) and the groom's brow shells grown on the sculpted
+  head and moved onto the ICT skull (`fittedHair`): the radial warp keeps a direction, and the ICT forehead puts the
+  sculpted head's brow line about 6 mm higher, a second pair. The shells now leave out the brows where a level grows
+  brow cards (`hairGroom.js ictShellDrop`, as the beard was): at high and ultra the painted line and the cards, at
+  medium the painted line. It predates this round (FEAT-342); MakeHuman's brows (`brows=mh`) were already one set.
+- **Two flickering black boxes by an eye.** At high and ultra the editor stage draws the frame into a half-float target
+  and blurs the skin's pixels across and then down (render/skinSSS.js, up to `sss.maxPx` 72 px). One skin pixel that is
+  not a number, or beyond a half float (Inf), is spread by the two blurs into a rectangle the kernel's size, black once
+  tone mapped, changing as the pixel does (the eye's glossy, moving inner corner and wet margin are the likely spot). The
+  blur now takes each colour through `sssOk`: NaN as 0, at most `sss.clamp` (256, linear; a highlight past it is white
+  either way). The values the round added are guarded too: `EyeLife.step` keeps its pupil, aim, tiredness and red
+  numbers whatever it is given; `snapSpots` leaves out a spot that is not a number or of no size; `TearSim.pack` a
+  node or drop that is not a number.
+- **Hardly any blushing when embarrassed.** faces.html's button reaches the uniform (`setFaceState('embarrassed')` →
+  `FaceAnim.E[0]` → `uFE.x`, shared by the ICT head's material; over 0.7 within 6 s). The blush itself was weak: green
+  and blue 12 % down at the cheeks' middle. face.json `blush` now `tint` (1.08, 0.66, 0.64) × `amount` 0.8 (about
+  27 % on a light or medium skin) and `dark`: the amount × 0.45 on the darkest skins (their linear luminance up to 0.06)
+  rising to × 1 at 0.4 (`garment.js blushMul`, the shader the same): a dark skin shows it, less (about 12 %).
+
+**Files:** `src/operator/ictHead.js` (`ictLashes`, `openEdge`), `public/examples/rigs/human.rig.json` (`lash.band`),
+`src/operator/hairGroom.js` (`ictShellDrop`), `src/render/skinSSS.js`, `src/files/rules/skin.json` (`sss.clamp`),
+`src/operator/eyeLife.js`, `src/operator/faceMakeup.js`, `src/operator/faceTears.js`, `src/operator/garment.js`
+(`blushMul`), `src/files/rules/face.json` (`blush`). **Tests:** test/faceFix.test.js.
+
 ### The far-face bake
 
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
@@ -1091,7 +1130,7 @@ the painted track (`uFL.z`), at no new cost. The eyes' wetness and red for the e
 
 **Blushing** (face.json `blush`; `FaceAnim` `E[0]`, uniform `uFE.x`). The blood under the skin: the cheeks most, then
 the ears, the nose, a little of the neck and throat (below the jaw, on the body's skin or the head's), a multiply by the
-haemoglobin's tint (a dark skin shows less of it). The skin model (skinA6) has no haemoglobin map, so it is this tint on
+haemoglobin's tint, the amount less on a darker skin (`blush.dark`, FEAT-352: it was too weak to see). The skin model (skinA6) has no haemoglobin map, so it is this tint on
 the skin's colour, beside effort's flush (`uFM.z`). It rises over `rise` s, fades over `fall` s and comes and goes by
 `wave` every `period` s while it lasts.
 
@@ -1140,7 +1179,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | Dual-lobe specular | One GGX lobe | Two on skin: the skin's roughness × 0.78 and × 1.45, mixed 82/18 |
 | Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
 | Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | Also by the ICT head's own expression shapes as mixed (`wrinkleFromShapes`: browInnerUp/OuterUp, mouthSmile/cheekSquint/eyeSquint, noseSneer/mouthUpperUp, browDown; the larger of the two): an emotion's or a viseme's shapes the pose's channels do not carry still crease the skin |
-| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html draws without either, so no SSS there), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
+| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html too, drawn by the editor stage's view), the skin's pixels taken NaN as 0 and at most `sss.clamp` (FEAT-352: one bad pixel was spread into a black box), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
 | The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
 | MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
 
