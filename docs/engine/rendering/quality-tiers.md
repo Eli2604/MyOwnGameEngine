@@ -77,6 +77,9 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
 - **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
   voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
   up): [trim and windows](../world/models.md#trim-and-windows).
+- **`preset.snowLook`** (render/snow.js `setTier`, src/files/rules/snow.json `tiers`; FEAT-362): the lying snow's close
+  layer, `detail` 0 (lowest: the old relief) to 3 (ultra), full within `near` m, faded by `far` m to the macro:
+  [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),

@@ -161,6 +161,15 @@ The layers of paths and paving (paving, cobbles, gravel: horizon.json `pom.layer
 faces up on high (10 steps) and ultra (16), none below (`pom.steps`): the joints sink, the stones stand
 (render/pbr.js `pbrPom`). See [world-surface.md](../rendering/world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs).
 
+### Snow on the terrain up close
+
+A terrain's snow (its `snow` surfaces, snowfields, eternal snow) is drawn as the lying snow is: close up a detail
+layer by the tier (grain, the wind's ripples, sastrugi, lumps and hollows, glints), fading by distance to a calm
+macro variation, blue in the shade, wet and greyer where it melts, grey near paved ground and traffic, thin over
+the ground's rises with the grass showing through, its own smooth edge where its cover ends and over the
+terraces' higher steps (FEAT-362, AAA-16). Its per-tier costs and numbers:
+[snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).
+
 ## The forest floor
 
 Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's Plant brush;
