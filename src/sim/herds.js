@@ -150,7 +150,9 @@ export function herdThink(sim, a, S, dt) {
   }
   if (t) {
     a.seen = { p: t.man.p.slice(), t: now };
-    if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) {
+    // (a man riding one of its own kind, a knight on his horse past the horses: let come near, fled only at riderFleeAt; WP-FIX5)
+    const fleeAt = t.man.mount?.species === a.species && S.riderFleeAt != null ? S.riderFleeAt : S.fleeAt;
+    if (t.d < fleeAt || (a.fear && t.d < S.alertAt)) {
       // a boar come on suddenly at close quarters, or with no way off: it charges
       if (S.chargeAt && t.d < S.chargeAt && now - (a.charged ?? -99) > 20 && ((fresh && !a.fear) || cornered(sim, a, t.man))) return startCharge(sim, a, S, t.man, 'cornered');
       scare(a, t.man.p, now, S.calm);

@@ -95,7 +95,8 @@ feel. It asks the one clock (sim/clock.js `timeOf`) and the one season (sim/inse
   lie up round their den by day. At dusk and through the night the leader starts a howl the pack joins, a beat apart
   (`wildCall` `'howl'`, 100 dB, heard by every creature's ears). They roam the range at a trot in file behind the
   leader and hunt the nearest hoofed beast within 1.6 × 70 m, galloping it down from 30 m; a bite held for 5 s brings it
-  down. Herds flee a hunting wolf (`wildThreat`, in sim/herds.js). Wolves keep away from any man within 28 m.
+  down. Herds flee a hunting wolf (`wildThreat`, in sim/herds.js). Wolves keep away from any man within 28 m. A man riding one of the herd's own kind (a knight on his horse past the horses) is let come near: he is fled only within
+  the species' `riderFleeAt` (horse 4 m, src/models/animal.js), where any other man is fled at `fleeAt`.
 - **Pets** (`petDogStep`; `start: 'pet'`): a pet wanders its yard (`range`), sleeps by its rhythm, comes to you
   wagging, barks at a stranger it senses, and goes for a cat it sees, barking, for up to 10 s (then leaves cats alone
   for 30 s). A cat with an awake dog within 3.5 m stands at bay (`catAtBay`: side-on, arched, `'snarl'`, hissing). A
