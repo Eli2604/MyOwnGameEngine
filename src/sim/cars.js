@@ -514,13 +514,31 @@ function collideWorld(c, prev, dt, ctx) {
   c.z = prev.z;
   c.yaw = prev.yaw;
   const vn = c.vx * nx + c.vz * nz;
+  const v0 = [c.vx, c.vz], wz0 = c.wz;
   if (vn > 0) {
     c.vx -= 1.15 * vn * nx;
     c.vz -= 1.15 * vn * nz;
   }
   c.wz *= 0.4;
   const p = [px / hits, py / hits, pz / hits];
-  hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
+  const r = hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
+  if (goesThrough(c, r, [nx, nz], vn, v0)) c.wz = wz0;
+}
+
+/**
+ * Through a sheet whole (plasterboard, a pane, a board, a shed's sheet metal: FEAT-363, sim/crush.js ramStructure's
+ * out.sheet): on at the speed it had, slower along n (into the wall) by what the wall and its own front took (the
+ * structure's share used, over that share). → whether it goes on.
+ */
+function goesThrough(c, r, n, vn, v0) {
+  if (!r?.sheet?.through || !(vn > 0) || r.broke < r.sheet.cells) return false;
+  const share = vehicleRam(!!c.spec.tracked).track.share;
+  const k = Math.sqrt(Math.max(0, 1 - r.used / share / (0.5 * massOf(c) * vn * vn)));
+  c.vx = v0[0] - (1 - k) * vn * n[0];
+  c.vz = v0[1] - (1 - k) * vn * n[1];
+  const cy = Math.cos(c.yaw ?? 0), sy = Math.sin(c.yaw ?? 0);
+  c.u = c.vx * cy - c.vz * sy;
+  return true;
 }
 
 /**
@@ -536,7 +554,7 @@ function crushAhead(c, ctx) {
   tankCrush(c, ctx);
 }
 
-/** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). */
+/** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). → the ram's answer (or none). */
 function hitSomething(c, ctx, p, v, n, material) {
   if (v < 2) return;
   // (where: for the crash it is part of, sim/occupants.js crashWatch → sim/suvParts.js crashDamage)
@@ -555,12 +573,13 @@ function hitSomething(c, ctx, p, v, n, material) {
   // the face it presses on (its bumper to its bonnet, across its width) by the share of its energy
   // the structure takes, the rest cracked, thrown on ahead of it; what that held up comes down by
   // its load (sim/crush.js ramStructure, sim/collapse.js). The same for every vehicle.
-  if (ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7) rammed(c, ctx, p, n, v, m);
+  const r = ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7 ? rammed(c, ctx, p, n, v, m) : null;
   if (c.damage >= 1 && !c.dead) {
     c.dead = true;
     c.wrecked = true;
     c.why = 'wrecked';
   }
+  return r;
 }
 
 /**
@@ -575,9 +594,9 @@ function rammed(c, ctx, p, n, v, m) {
   const R = vehicleRam(!!S.tracked);
   const E = 0.5 * m * v * v * R.track.share;
   const along = Math.abs(n[0] * Math.cos(c.yaw) - n[2] * Math.sin(c.yaw));
-  const { lo, hi, width } = ramFace(R.contact, S, along > 0.7);
+  const { lo, hi, width, outline } = ramFace(R.contact, S, along > 0.7);
   const q = [p[0] - n[0] * w.h * 0.5, c.y + (lo + hi) / 2, p[2] - n[2] * w.h * 0.5];
-  return landRam(ctx.sim, R.contact, q, n, E, { width, height: hi - lo, speed: v * 0.8, skip: w.carOwners });
+  return landRam(ctx.sim, R.contact, q, n, E, { width, height: hi - lo, speed: v * 0.8, skip: w.carOwners, outline });
 }
 
 /** Two cars' boxes (2D): the normal (a → b) and depth they overlap by, or null. */
@@ -860,6 +879,8 @@ function stepCoreCars(cars, dt, ctx) {
   const people = ctx.people ? peopleNear(PW, ctx.people(), cars, dt) : [];
   const bodies = cars.map((c) => c.core.body);
   for (const P of people) bodies.push(P.B);
+  // (the velocity it had going in: what goes on through a sheet it punched, goesThrough)
+  for (const c of cars) (c._vIn = [c.vx ?? 0, c.vz ?? 0]), (c._wIn = c.wz ?? 0);
   // the world's step (in a simulation's frame: once for every vehicle and the debris, at its end)
   stepVehicles(w, PW, bodies, dt, () => afterCoreCars(cars, dt, ctx, people));
 }
@@ -904,7 +925,14 @@ function afterCoreCars(cars, dt, ctx, people) {
         continue;
       }
       const mat = e.materials.find((m) => m && m !== 'unknown' && m !== 'steel') ?? (e.materials.includes('steel') ? 'steel' : 'concrete');
-      hitSomething(c, ctx, e.point, e.speed, n, mat);
+      const r = hitSomething(c, ctx, e.point, e.speed, n, mat);
+      // (n is from the world into the car: into the wall is -n; the sheet's own pieces coming down round it a moment
+      // after, the wall over the hole: pushed on through, not a wall again)
+      let on = false;
+      if (r?.sheet?.through && c._vIn && goesThrough(c, r, [-n[0], -n[2]], Math.max(e.speed, -(c._vIn[0] * n[0] + c._vIn[1] * n[2])), c._vIn)) (c._through = { until: c.t + (vehicleRam(!!c.spec.tracked).contact.sheetThroughFor ?? 0), mat }), (on = true);
+      else if (!r && c._through && c.t < c._through.until && mat === c._through.mat && c._vIn) (c.vx = c._vIn[0]), (c.vz = c._vIn[1]), (on = true);
+      // (not turned by the blow it went through: its spin as it was)
+      if (on && c.core?.body?.angVel) c.core.body.angVel[1] = c.wz = c._wIn;
     }
   for (const P of people) runOver(P, hitMen.get(P.e), ctx);
   for (const c of awake) {

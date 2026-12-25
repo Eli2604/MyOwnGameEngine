@@ -1,8 +1,9 @@
 import { MATERIALS } from '../sim/materials.js';
 import { F_FALLING, F_BURNING } from '../sim/world.js';
-import { rammable, breakWork } from '../sim/crush.js';
+import { rammable, rammableAt, breakWork } from '../sim/crush.js';
+import { isSheet, sheetWork, failureOf } from '../sim/failure.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
-import { compileRigForces, rigTrack, rigContact, contactAt, motorEnergy, motorSpeed, rigRamEnergy } from '../sim/rigForces.js';
+import { compileRigForces, rigTrack, rigContact, contactAt, contactFace, motorEnergy, motorSpeed, rigRamEnergy } from '../sim/rigForces.js';
 import { rigRam, contactMass } from '../sim/rigForceSinks.js';
 import { impact as hitImpact } from '../sim/impact.js';
 import { fling } from '../sim/flung.js';
@@ -92,7 +93,7 @@ const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * 
 function built(sim, w, i) {
   if (i < 0 || !w.mat[i] || w.flags[i] & F_FALLING) return null;
   const M = MATERIALS[w.mat[i]];
-  if (!rammable(M) || SOFT.has(M.name)) return null;
+  if (!(rammable(M) || rammableAt(w, i)) || SOFT.has(M.name)) return null;
   if (w.owner && sim.isTree?.(w.owner[i])) return null;
   return M;
 }
@@ -115,7 +116,7 @@ export function wallAhead(sim, from, dir, range, lo, hi) {
         if (!built(sim, w, w.voxelAt(from[0] + dir[0] * q, y, from[2] + dir[2] * q))) break;
         thick += step;
       }
-      return { p: [x, y, z], i, s, M, thick, timber: !!M.combustible, work: breakWork(w, i) * Math.max(0.05, 1 - (w.crack[i] ?? 0)) };
+      return { p: [x, y, z], i, s, M, thick, timber: !!M.combustible, sheet: isSheet(w, i), work: breakWork(w, i) * Math.max(0.05, 1 - (w.crack[i] ?? 0)) };
     }
   }
   return null;
@@ -175,12 +176,19 @@ export function planBreach(ai, d, w, T) {
   const wall = wallAhead(sim, d.p, dir, Math.min(dh, 16 * k), feet + 0.5 * k, d.p[1] + 0.4 * k);
   if (!wall || wall.s > dh - 0.5) return null;
   const at = [wall.p[0], wall.p[1], wall.p[2]];
+  const hurt = d.health < d.maxHealth * WALLS.minHealth;
+  // a sheet (a plasterboard partition, a board, a pane, a shed's sheet metal: FEAT-363): what it takes to punch it out
+  // whole round its chest's face (the one rule's sheetWork, less what cracks did), against what a charge puts in
+  if (wall.sheet && !hurt) {
+    const face = contactFace(CHEST, k, w.h);
+    const W = sheetWork(failureOf(wall.M), w.h * Math.min(1, w.dens[wall.i] ?? 1), 2 * (face.width + face.height)) * Math.max(0, 1 - (w.crack[wall.i] ?? 0));
+    if (chargeEnergy(d) * CHARGE.share >= W) return startBreach(d, 'charge', at);
+  }
   if (wall.timber) {
     // timber: its fire (a plank takes more to break out than a stone, and it burns)
     if (d.fuel > 0.4) return startBreach(d, 'burn', at);
     return null;
   }
-  const hurt = d.health < d.maxHealth * WALLS.minHealth;
   // masonry: what a charge would break out of it (voxels), against a hole through it
   const n = chargeEnergy(d) / Math.max(1, wall.work);
   const through = Math.max(2, (wall.thick / w.h) * 2);

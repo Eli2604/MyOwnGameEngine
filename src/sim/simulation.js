@@ -114,6 +114,7 @@ import { stepLines } from './lines.js';
 import { stepSoftBodies } from './softBodies.js';
 import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
+import { sheetAhead, bargeBlocked, bargeSlowK } from './crush.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
@@ -2630,6 +2631,11 @@ export class Simulation {
       // turn it aside (ai/skills.js kendo)
       // cloth hanging in a man's way (sim/clothCut.js): what he does about it, the share of his pace he keeps
       clothAhead: (m, dt, sp) => (w.lines?.length ? clothAhead(this, m, dt, { speed: sp }) : 1),
+      // a thin wall across a man's way (plasterboard, a pane: FEAT-363, sim/crush.js): is one there, his shove at it by the
+      // one failure rule, the share of his pace he keeps just after
+      sheetAhead: (m, dir, reach) => sheetAhead(w, m.p, dir, reach),
+      barge: (m, dir, sp) => bargeBlocked(this, m, dir, sp),
+      bargeSlowK: (m) => (m.bargeSlow ? bargeSlowK(m, w.time) : 1),
       slash: (e, h, move) => {
         const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
         const hp = h?.p;

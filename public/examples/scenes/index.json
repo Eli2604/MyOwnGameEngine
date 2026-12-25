@@ -1959,6 +1959,21 @@
    "bytes": 4262
   },
   {
+   "id": "breakThrough",
+   "title": "Through thin walls: the AI and you shoulder plasterboard, a car through a shop window (FEAT-363 stage 2)",
+   "category": "Other examples",
+   "thumbnail": "breakThrough/thumbnail.svg",
+   "scene": "breakThrough.scene.json",
+   "scenes": [
+    "breakThrough.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Thin walls by the one failure rule (sim/failure.js), stage 2. Back, a guard on a running patrol across a 12.5 mm plasterboard wall shoulders straight through it: a hole his size, its pieces and…",
+   "bytes": 4161
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",

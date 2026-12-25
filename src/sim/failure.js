@@ -5,13 +5,16 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
 /**
  * One failure rule for everything that is pushed, rammed, run into or shot (FEAT-363; the numbers:
  * src/files/rules/failure.json). A material's numbers come from one place: its tensile strength σt (Pa) from
- * sim/materials.js mechanics (a share of its crushing strength: wood half, masonry, concrete, plaster a tenth),
- * brittle or not; a cloth's from sim/lines.js CLOTHS (its line strength N/m, wet or dry, over its thickness).
+ * sim/materials.js mechanics (a share of its crushing strength: wood half, masonry, concrete, plaster, glass a tenth,
+ * metals their whole), and its kind: brittle (plaster, brick, tiles), tough (wood, metal sheets) or glass;
+ * a cloth's from sim/lines.js CLOTHS (its line strength N/m, wet or dry, over its thickness).
  *
  *   Sheets (cloth, sails, skins; a voxel thinner than its cell: plasterboard, a 2 cm plaster partition, a board):
  *     line strength     s = σt · t                          (N/m; a cloth's own strength, wet or dry)
  *     holds?            q = F / rim  against s               (rim: the contact's, m)
- *     punched through   W = σt · ε · rim · t · band          (J: the band of it round the hole breaks up)
+ *     punched through   W = σt · ε · rim · t · band          (J: the band of it round the hole breaks up; ε and band
+ *                                                             its kind's: brittle 0.06 · 0.15 m, tough 0.12 · 0.1 m,
+ *                                                             glass 0.01 · 0.08 m: failure.json kinds)
  *   Thick things (voxels):
  *     broken out        W = σt · ε · h³ · fill               (J: sim/crush.js breakWork, the energy of its volume)
  *   ε (workStrain, 0.06): the energy a cubic metre takes over its tensile strength; band: 0.15 m.
@@ -20,7 +23,8 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   steelEq = R_steel / R_material times as far (sim/ballistics.js BALLISTIC R, J/m: the same numbers
  *   resolveImpact spends the round's energy by): 7 mm of steel for a rifle round is ~8 cm of brick, ~34 cm of pine.
  *
- *   failureOf(m)                 a voxel material's { name, tensile (Pa), workStrain, brittle, sheet (can be one) }
+ *   failureOf(m)                 a voxel material's { name, tensile (Pa), workStrain, brittle, glass, metal, kind,
+ *                                sheetStrain, band } (kind: 'brittle' | 'tough' | 'glass': its sheet's ε and band)
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
  *   lineStrength(f, t)           σt · t (N/m); clothLine(M, wet): a cloth's own (CLOTHS strength × (1 + wetStrength · wet))
  *   sheetAnswer(F, rim, s)       { tears, q, strength, over } (the line load against the line strength)
@@ -35,6 +39,7 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
 export const FAILURE = RULES;
 const WORK = RULES.workStrain;
 const SHARE = RULES.tensileShare;
+const KINDS = RULES.kinds;
 
 const nameOf = (m) => (typeof m === 'number' ? MATERIALS[m]?.name : typeof m === 'string' ? m : m?.name);
 const CACHE = new Map();
@@ -46,8 +51,15 @@ export function failureOf(m) {
   if (f) return f;
   const M = typeof m === 'object' && m ? m : MATERIALS.find((x) => x.name === name);
   const mech = mechanics(name);
-  const tensile = (M?.combustible ? SHARE.combustible : SHARE.other) * mech.strength;
-  f = { name, tensile, workStrain: WORK, brittle: !!(mech.brittle || M?.brittle), glass: !!M && M.shatterTemp !== undefined && M.shatterTemp !== Infinity };
+  const cls = M ? ballisticClass(M) : null;
+  const metal = cls === 'steel' || cls === 'metal';
+  const tensile = (M?.combustible ? SHARE.combustible : metal ? SHARE.metal ?? SHARE.other : SHARE.other) * mech.strength;
+  const glass = !!M && M.shatterTemp !== undefined && M.shatterTemp !== Infinity;
+  const brittle = !!(mech.brittle || M?.brittle);
+  // (its sheet's kind: a pane shatters, plaster and brick crumble, a board, a sheet of metal or plastic bends and tears)
+  const kind = glass ? 'glass' : brittle && !metal ? 'brittle' : 'tough';
+  const K = KINDS[kind] ?? KINDS.brittle;
+  f = { name, tensile, workStrain: WORK, brittle, glass, metal, kind, sheetStrain: K.workStrain, band: K.band };
   CACHE.set(name, f);
   return f;
 }
@@ -74,7 +86,7 @@ export function sheetAnswer(F, rim, strength) {
 }
 
 /** The energy (J) to punch a sheet of thickness t through round a rim (m): the band round the hole breaks up. */
-export const sheetWork = (f, t, rim) => f.tensile * f.workStrain * rim * t * RULES.sheet.band;
+export const sheetWork = (f, t, rim) => f.tensile * (f.sheetStrain ?? f.workStrain) * rim * t * (f.band ?? RULES.sheet.band);
 
 /** The energy (J) to break one voxel out of what it is built into (h its size, fill its share of the cell). */
 export const voxelWork = (f, h, fill = 1) => f.tensile * h ** 3 * fill * f.workStrain;

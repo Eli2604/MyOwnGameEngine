@@ -140,6 +140,9 @@ import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 import { simRandom } from '../sim/rng.js';
+import { FAILURE } from '../sim/failure.js';
+/** m/s from which a man shoulders a thin wall in his way (failure.json body.bargeSpeed); slower he walks as before. */
+const BARGE_SPEED = FAILURE.body.bargeSpeed;
 import { tipPace } from '../sim/darts.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
@@ -1234,6 +1237,8 @@ export class SquadAI {
     }
     // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
     if (m.gravGait !== undefined) sp *= m.gravGait;
+    // (just through a thin wall: the speed it left him, a moment)
+    if (m.bargeSlow) sp *= this.host.bargeSlowK?.(m) ?? 1;
     // (round the others on his way, not into them: sim/bodies.js steerBodies; the man at the end of his path is his goal)
     let ux = Math.sin(m.yaw), uz = Math.cos(m.yaw);
     const bent = this.host.world && !m.inFile && m.path ? steerBodies(this.host.world, m, ux, uz, sp, m.path[m.path.length - 1]) : null;
@@ -1259,6 +1264,18 @@ export class SquadAI {
     }
     // (on a routine move nothing higher than a stair is stepped onto: that would be a climb)
     if (!alert && fy != null && fy - m.p[1] > PLAIN_UP) return;
+    // a thin wall across his way at a run (plasterboard, a pane, a 2 cm partition: FEAT-363, sim/crush.js bargeBlocked):
+    // shouldered by the one failure rule, through it on (a hole his size, slower a moment), else he stops at it and
+    // tries again (the work done counts), his way reported shut when it holds (the squad goes round, ai/blockedWay.js)
+    if (this.host.sheetAhead && sp >= BARGE_SPEED && this.host.sheetAhead(m, [ux, uz], sp * dt + 0.35) >= 0) {
+      const B = this.host.barge(m, [ux, uz], sp);
+      if (!B?.through) {
+        m.moving = false;
+        m.speed = 0;
+        if (B?.sheet) reportBlocked(this, m, [nx + ux * 0.3, m.p[1], nz + uz * 0.3], 'obstacle');
+        return;
+      }
+    }
     m.p = [nx, into?.depth > WADE ? Math.max(fy, into.surface - FLOAT_Y) : fy ?? m.p[1], nz];
     m.moving = sp > 0.05;
     m.speed = sp;

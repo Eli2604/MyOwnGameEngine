@@ -2,8 +2,12 @@
   "kind": "fireSim.failure",
   "version": 1,
   "note": "The one failure rule (sim/failure.js, FEAT-363): what a contact, a body, a ram or a round does to what it meets, by the material and its thickness. Sheets (cloth, sails, skins, and voxels thinner than their cell: plasterboard, a plaster partition, a board) fail when the contact's line load F / rim (N/m) passes their line strength (tensile x thickness), and take the energy of the band of material round the hole; thick things (voxels) take the energy of what is broken out. The materials' strengths are sim/materials.js mechanics (crushing strength, brittle) and the cloths' sim/lines.js CLOTHS: this file holds only how the rule reads them.",
-  "tensileShare": { "combustible": 0.5, "other": 0.1 },
-  "tensileShareNote": "tensile (bending) strength as a share of the material's crushing strength (sim/materials.js mechanics strength): wood half, masonry, concrete, stone, plaster a tenth",
+  "tensileShare": {
+    "combustible": 0.5,
+    "metal": 1,
+    "other": 0.1
+  },
+  "tensileShareNote": "tensile (bending) strength as a share of the material's crushing strength (sim/materials.js mechanics strength): wood half, masonry, concrete, stone, plaster, glass a tenth; metals (sim/ballistics.js classes steel and metal) their whole: a sheet of steel or aluminium tears at its yield",
   "workStrain": 0.06,
   "workStrainNote": "the energy a cubic metre takes to break, over its tensile strength (J/m3 per Pa): calibrated on the SUV's ram through the test track's brick wall at 14 m/s (sim/crush.js RAM_WORK)",
   "sheet": {
@@ -12,8 +16,10 @@
     "maxThickness": 0.06,
     "maxThicknessNote": "m: and no thicker than this (h x dens): a 25 cm brick wall in a 1 m voxel stays a wall broken out by its volume",
     "band": 0.15,
-    "bandNote": "m: the band round a hole's rim that breaks up when a sheet is punched through (its energy: tensile x workStrain x rim x thickness x band)",
-    "piecesNote": "a sheet punched through falls as lumps of its voxels and its dust (sim/crush.js throwOut, sim/groundDust.js)"
+    "bandNote": "m: the band round a hole's rim that breaks up when a sheet is punched through (its energy: tensile x its kind's workStrain x rim x thickness x band); the brittle kind's, the others by their kind (kinds)",
+    "piecesNote": "a sheet punched through falls as lumps of its voxels and its dust (sim/crush.js throwOut, sim/groundDust.js)",
+    "piecesAhead": [2, 2.5],
+    "piecesAheadNote": "x the speed of what went through it: a punched sheet's pieces pushed on ahead of it (a car's front, a man's shoulder), not left in its way to fall back into the hole"
   },
   "cloth": {
     "fibreDensity": 1400,
@@ -28,10 +34,33 @@
     "share": 0.8,
     "shareNote": "of his kinetic energy, the share the wall can take (the rest his own body's give: shoulder, arms)",
     "reach": 0.6,
-    "reachNote": "m ahead of his chest a wall is met"
+    "reachNote": "m ahead of his chest a wall is met",
+    "bargeSpeed": 2,
+    "bargeSpeedNote": "m/s: a man running (the AI's run, the player's sprint) shoulders a thin wall in his way by the rule; slower he stops at it (a walker never tries)",
+    "bargeEvery": 0.6,
+    "bargeEveryNote": "s between two tries at the same wall (the work done counts the next time: a cracked wall gives at the second shove)",
+    "slowFor": 0.5,
+    "slowForNote": "s he keeps the speed the wall left him before he is back to his pace"
   },
   "bullets": {
     "steelClass": "steel",
     "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/ballistics.js BALLISTIC R, J/m) against it"
+  },
+  "kinds": {
+    "note": "how a sheet of each kind takes a punch (sim/failure.js failureOf kind; sheetWork = tensile x workStrain x rim x thickness x band): brittle (plaster, brick, tiles, stone) crumbles in a narrow band, the calibrated numbers; tough (wood, metal sheets, plastic) bends, splinters or stretches a little further before it opens; glass (a pane) shatters at a touch of its strength",
+    "brittle": {
+      "workStrain": 0.06,
+      "band": 0.15
+    },
+    "tough": {
+      "workStrain": 0.12,
+      "band": 0.1,
+      "note": "a board splinters and bends before it breaks, sheet metal stretches and tears: 1 mm of steel round a car's front (rim 6.6 m) takes ~20 kJ, a car at 14 m/s brings 59 kJ"
+    },
+    "glass": {
+      "workStrain": 0.01,
+      "band": 0.08,
+      "note": "a 4 mm pane round a man (rim 4.4 m) takes ~70 J: walked into, it holds (an 80 kg man at 1.4 m/s brings 63 J); run into, it bursts"
+    }
   }
 }
