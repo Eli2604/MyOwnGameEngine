@@ -88,6 +88,10 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
 - `rigTearAt(world, contact, F, pos, { k, reach })`: the same on whatever sheet of `world.lines` is at `pos` (a
   hanging cloth, laundry, a curtain, a balloon's or a water bed's skin: a net with a point within the contact's
   radius and `reach`, 0.15 m). → the threads parted.
+- `rigPress(sim, contact, k, q, dir, F, o)`: the same rule on a sheet of what is built (plasterboard, a 2 cm plaster
+  partition, a board: a voxel thinner than its cell): F over the contact's face rim against its line strength
+  σt · t; over it, the face's patch punched out with its pieces and dust (sim/crush.js `pressSheet`). A curtain and a
+  plaster sheet of the same line strength fail under the same push ([the one failure rule](destruction.md#one-failure-rule-sheets-and-voxels-simfailurejs)).
 
 ## On it now
 

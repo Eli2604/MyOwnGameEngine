@@ -368,7 +368,9 @@ lock (its seeker's), and its `game`'s keys, damage → amount, fragDamage → fr
 `munition('file#rig/id')` or `munition(rig, id)` (normalized; throws when it is not there), `munitionsOf(rig)`,
 `allMunitions()` (every rig file's, by `'file#rig/id'`), `checkMunition(m)`; what the data gives: `dragArea`,
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
-c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`. Kept live (FEAT-243): `liveMunitions(ref)` and
+c 343; water: rho 1000, c 1500), `penetrationAt(m, range)` (mm of armour steel), `penetrationIn(m, material, range)`
+(mm of any material by its steel equivalent, sim/failure.js; none given, from its energy) and `goesThrough(m, material,
+t, range)` (FEAT-363). Kept live (FEAT-243): `liveMunitions(ref)` and
 `liveFlight('file#rig/id')` are the same objects for as long as the page is open, set again in place by
 `remunition(ref, table)` when the munitions are edited; `setMunitionValue(table, id, path, value)` a new table with one
 value changed ('v0', 'motor.burn', 'game.he'; '' takes it out).

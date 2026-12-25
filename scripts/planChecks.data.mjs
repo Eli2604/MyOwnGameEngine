@@ -1856,6 +1856,14 @@ export const CHECKS = {
       steps: ['Look at the white shirt on his chest and sleeves: no zigzag or chevron bands; its folds and creases soft, its weave fine or plain.', 'Zoom in and out slowly: the weave comes and goes without shimmering.', 'Look at the shirt\'s front: no glossy streaks running over it.'],
       answer: 'Is the shirt free of moiré and of glossy streaks, at every distance?', state: 'waiting' },
   ],
+  'FEAT-363': [
+    { wp: 'WP-BREAK1', title: 'A runner through a plasterboard wall, a walker stopped by a plaster one', link: '/?scenario=breakWalls',
+      steps: ['Left: after 2 s the runner charges the 12.5 mm plasterboard wall at a run and goes straight through it: a hole about his size, the pieces and white dust falling, and he runs on a little slower; he walks back round and comes again through his hole.', 'Beside him a man walks into the 2 cm plaster partition and is stopped by it (it cracks, nothing comes out); he turns back and tries again every few seconds.', 'Walk up to them (walk mode) and look at the hole from both sides.'],
+      answer: 'Does the runner break through as a man would through plasterboard, and is the walker stopped?', state: 'waiting' },
+    { wp: 'WP-BREAK1', title: 'A rifle on a brick wall and on a plaster wall', link: '/?scenario=breakWalls',
+      steps: ['Right: the rifle on its rest fires at the 23 cm brick wall: each round leaves a chipped pit with brick dust, never a hole through (look behind it: nothing comes out).', 'It also fires at the 2 cm plaster partition in front of the sandbags: a small hole the size of the round, dust out of the back, and the round stopped in the sandbags behind.', 'Take your own rifle and shoot both walls.'],
+      answer: 'Does brick stop the rounds with chipped pits, and does plaster let them through with a small hole?', state: 'waiting' },
+  ],
   'FEAT-361': [
     { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
       steps: ['Open the page and wait for "ICT head" in the line at the foot: the pirate in a white shirt, a brown waistcoat, loose brown trousers, a red sash round his waist knotted at his left hip, sea boots and a cocked hat.', 'Change the end of the address to &outfit=seaman (a shirt, maybe striped, light breeches with a waistband, a kerchief at his throat, shoes), &outfit=gentleman (a long blue coat, a checked waistcoat, dark breeches, a tricorne) and &outfit=period (a shirt, a dark waistcoat, breeches, a felt hat).', 'Add &yaw=180 to each to see the back.'],

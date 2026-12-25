@@ -1,0 +1,183 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "breakWalls",
+ "name": "Walls that break by their material and thickness: plasterboard run through, brick shot (FEAT-363)",
+ "description": "A yard of walls (sim/failure.js, the one failure rule). Left, a runner charges a 12.5 mm plasterboard wall at 5 m/s and goes straight through it: a hole about his size, its pieces and dust falling, and he runs on a little slower. Beside it a man walks into a 2 cm plaster partition at 1.4 m/s and is stopped (it only cracks; walking into it again and again it gives in the end). Right, a rifle on a rest fires at a 23 cm brick wall (a chipped pit a round, never through) and at a 2 cm plaster partition (a hole the size of the round, through, dust out of the back). Walk in and try them yourself with your rifle.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Walls that break by their material and thickness: plasterboard run through, brick shot (FEAT-363)",
+  "description": "A yard of walls (sim/failure.js, the one failure rule). Left, a runner charges a 12.5 mm plasterboard wall at 5 m/s and goes straight through it: a hole about his size, its pieces and dust falling, and he runs on a little slower. Beside it a man walks into a 2 cm plaster partition at 1.4 m/s and is stopped (it only cracks; walking into it again and again it gives in the end). Right, a rifle on a rest fires at a 23 cm brick wall (a chipped pit a round, never through) and at a 2 cm plaster partition (a hole the size of the round, through, dust out of the back). Walk in and try them yourself with your rifle.",
+  "world": {
+   "size": [
+    18,
+    4,
+    12
+   ],
+   "h": 0.1,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.5,
+   "windSpeed": 1,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 15.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    4,
+    3,
+    -2.5
+   ],
+   "target": [
+    10,
+    1,
+    5
+   ],
+   "edge": "grass"
+  },
+  "walkStart": {
+   "p": [
+    1.5,
+    null,
+    10
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "wall",
+    "params": {
+     "length": 3,
+     "height": 2.4,
+     "thickness": 0.0125,
+     "material": "plaster"
+    },
+    "x": 8,
+    "z": 2.5,
+    "rotation": 90
+   },
+   {
+    "type": "wallRunner",
+    "params": {
+     "move": "barge",
+     "level": "veteran",
+     "heading": 90,
+     "speed": 5,
+     "every": 6,
+     "delay": 2,
+     "lane": 1.6,
+     "laneSide": "left"
+    },
+    "x": 2,
+    "z": 2.5
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 3,
+     "height": 2.4,
+     "thickness": 0.02,
+     "material": "plaster"
+    },
+    "x": 8,
+    "z": 6.5,
+    "rotation": 90
+   },
+   {
+    "type": "wallRunner",
+    "params": {
+     "move": "barge",
+     "level": "regular",
+     "heading": 90,
+     "speed": 1.4,
+     "every": 6,
+     "delay": 1,
+     "lane": 1.6,
+     "laneSide": "right"
+    },
+    "x": 5,
+    "z": 6.5
+   },
+   {
+    "type": "gunRest",
+    "params": {
+     "every": 0.9,
+     "weapon": "rifle",
+     "spread": 0.002,
+     "aims": "15.5,1.1,8.5; 15.5,1.4,8.9; 12,1.1,10.5; 12,1.5,10.2"
+    },
+    "x": 2,
+    "z": 9.5
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 3,
+     "height": 2.2,
+     "thickness": 0.23,
+     "material": "brick"
+    },
+    "x": 15.5,
+    "z": 8.7,
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 2,
+     "height": 2.2,
+     "thickness": 0.02,
+     "material": "plaster"
+    },
+    "x": 12,
+    "z": 10.4,
+    "rotation": 90
+   },
+   {
+    "type": "rangeTarget",
+    "params": {
+     "material": "quarrySand",
+     "width": 1.6,
+     "height": 0.9,
+     "thickness": 0.35
+    },
+    "x": 13.6,
+    "z": 10.4,
+    "rotation": 90
+   }
+  ]
+ }
+}

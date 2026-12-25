@@ -33,6 +33,10 @@
  *   checkMunition(m)          what is wrong ([] when nothing)
  *   dragArea(m), dragCd(m, mach), dragDecel(m, v, rho, c)   its drag (m/s² against its way)
  *   penetrationAt(m, range)   mm of armour at a range (its table, else its one figure)
+ *   penetrationIn(m, material, range)   mm of any material (FEAT-363): its armour's by the material's steel equivalent
+ *                             (sim/failure.js: plaster and brick ~11x, pine ~48x); none given, its energy's (½ m v0²
+ *                             over armour steel's resistance, sim/ballistics.js BALLISTIC R)
+ *   goesThrough(m, material, t, range)  does it go through t m of it → { through, reach (m), left }
  *   flightSpec(m)             the flat spec the flights read (sim/tankGun.js, sim/ordnance.js, ai/heliArms.js): one
  *                             reader for every munition flown by a lumped drag
  *   liveMunitions(ref)        munitionsOf, kept: the same objects set again when the rig's munitions are edited
@@ -44,6 +48,8 @@
  * Pure: no three.js, no DOM.
  */
 import { rigRef, rigFile, RIG_FILE_NAMES } from './rigFiles.js';
+import { steelEquivalent, perforates } from '../sim/failure.js';
+import { BALLISTIC } from '../sim/ballistics.js';
 
 export const MUNITION_KINDS = ['round', 'shell', 'rocket', 'missile', 'torpedo', 'bomb', 'arrow', 'thrown'];
 export const WARHEADS = ['ball', 'ap', 'apfsds', 'he', 'heat', 'frag', 'none'];
@@ -222,6 +228,18 @@ export function penetrationAt(m, range = 0) {
   for (let k = 1; k < T.length; k++) if (range <= T[k][0]) return T[k - 1][1] + ((T[k][1] - T[k - 1][1]) * (range - T[k - 1][0])) / (T[k][0] - T[k - 1][0]);
   return T[T.length - 1][1];
 }
+
+/** mm of armour steel a munition goes through at a range: its own figure, else its energy's (FEAT-363). */
+function steelMm(m, range) {
+  const mm = penetrationAt(m, range);
+  if (mm > 0) return mm;
+  const E = m.energy ?? 0.5 * (m.mass ?? 0) * (m.v0 ?? 0) ** 2;
+  return (E / BALLISTIC.steel.R) * 1000;
+}
+/** mm of a material (a voxel material's name, or a ballistic class) a munition goes through at a range. */
+export const penetrationIn = (m, material, range = 0) => steelMm(m, range) * steelEquivalent(material);
+/** Does a munition go through t m of a material at a range? → { through, reach (m), left (its energy's share at the back) } */
+export const goesThrough = (m, material, t, range = 0) => perforates(steelMm(m, range), material, t);
 
 /* ---------------------------------------------------------------- the flights */
 const RENAME = { damage: 'amount', fragDamage: 'fragAmount', proximity: 'fuse' };
