@@ -121,6 +121,7 @@ import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatom
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
+import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd } from './jointLimits.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -5118,6 +5119,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
+    markNails(hands); // (FEAT-378: the nails marked for their polish)
     return [body, null, face, hands];
   });
   return cache[key];
@@ -5158,6 +5160,7 @@ function sculptedBareHands(d) {
   for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
   d.figured = geometryOf(d, null, 'hands');
   d.figured.userData.digitsRigid = true;
+  markNails(d.figured); // (FEAT-378: the nails marked for their polish)
   return d.figured;
 }
 /**

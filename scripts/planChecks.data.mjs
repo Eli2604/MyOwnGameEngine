@@ -2216,4 +2216,15 @@ export const CHECKS = {
       steps: ['Open the Rig (🦴) on the default soldier: he stands there within about a second, with no "Sculpting torso & kit / legs / head & helmet / carbine" bars (a box of Body, Legs, Head, Hands shows only if it takes longer than 0.3 s).', 'His helmet, armour and carbine are on him as before (they come a moment after his body if at all visibly).', 'Pick an agent without a helmet or a weapon (a civilian): he shows at once and nothing of the soldier\'s kit is drawn on him; give him armour or a rifle in Gear & loadout: it appears on him.', 'For comparison: `/?mode=rig&sculptLive=1` sculpts everything as before (several seconds of bars).'],
       answer: 'Does the Rig show the man at once, with his kit as before?', state: 'waiting' },
   ],
+  'FEAT-378': [
+    { wp: 'WP-HANDSCULPT', title: 'Long, thin fingers and long pointed nails, polished', link: '/faces.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9',
+      steps: ['His hands held open in the guard: orbit down to them (drag; the wheel nearer).', 'Every finger longer and thinner than without the link\'s finger numbers (compare `&hands=open` alone); the knuckles where they were, the webs between the fingers smooth, nothing torn.', 'Each nail runs about 8 mm past the fingertip to a point, red and glossy; the free edge follows the finger as it moves.', '`faceLab.hands(\'fist\')` in the console: the fist closes, no fingertip pushed through the palm, the long nails along the fingers.'],
+      answer: 'Do the fingers look longer and thinner, and the nails long, pointed and red, with the fist still closing cleanly?', state: 'waiting' },
+    { wp: 'WP-HANDSCULPT', title: 'Lean against plump hands: bones and veins', link: '/faces.html?quality=high&dist=0.6&hands=relaxed&handFat=0.05',
+      steps: ['A lean hand: the knuckles stand out as bones, the tendons run from the wrist to them on the back of the hand, the veins show bluish.', 'The same with `&handFat=0.95`: fuller fingers and back, the knuckles as dimples, hardly a vein.', 'The same lean link with `&gpu=webgpu`: the same bones, tendons and veins.'],
+      answer: 'Does the lean hand show its bones, tendons and veins and the plump one hide them?', state: 'waiting' },
+    { wp: 'WP-HANDSCULPT', title: 'The Rig\'s Hands section', link: '/?mode=rig',
+      steps: ['The Agent tab, Body pane: under the skeleton the Hands section.', 'Finger: Ring, Hand: Left, Length up: only his left ring finger grows; Hand: Both: both ring fingers.', 'Nails: length up, shape square; Polish: On “The finger above”, a colour: only that nail is painted; “All nails” another colour: the rest take it.', 'Fat: down to lean: the back of his hand shows its bones and veins; ↺ Body\'s fat, ↺ As sculpted.', 'Save the agent and open it again: his hands as set.'],
+      answer: 'Do the Hands controls change his fingers, nails and polish where you pick, and stay saved?', state: 'waiting' },
+  ],
 };

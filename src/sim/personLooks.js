@@ -15,6 +15,7 @@ import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
 import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
+import { crowdHands } from './handShape.js';
 import { sexBody } from './bodyDesign.js';
 import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
@@ -126,6 +127,9 @@ export function personOf(seed, rules = RULES, o = {}) {
   const body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
   // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
   drawTeeth(rng(variant * 2246822519 + 131071), age, face, rules.teeth);
+  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)
+  const hands = crowdHands(rng(variant * 668265263 + 524287), sex);
+  if (hands) looks.hands = hands;
   return { variant, sex, body, looks, life };
 }
 

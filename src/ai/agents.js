@@ -6,6 +6,7 @@ import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
 import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
+import { normalizeHands } from '../sim/handShape.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
@@ -183,6 +184,12 @@ export function normalizeAgent(a = {}) {
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
+    // (his hands sculpted, FEAT-378 sim/handShape.js: fingers, nails, polish, fat; only what differs from the sculpt's)
+    if (o.looks.hands !== undefined) {
+      const hd = normalizeHands(o.looks.hands);
+      if (hd) o.looks.hands = hd;
+      else delete o.looks.hands;
+    }
   }
   // (an animal's kit: its cloth and bags, ai/agentKit.js; kept compact)
   if (o.kind !== 'human' && o.kit?.gear !== undefined) {

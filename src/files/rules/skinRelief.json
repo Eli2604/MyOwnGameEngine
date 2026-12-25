@@ -6,6 +6,12 @@
     "hips": { "fat": [0.21, 0.08], "muscle": -0.1, "waste": 0.25, "def": 0.15, "age": 0.1, "base": 0 },
     "veins": { "fat": [0.24, 0.08], "lean": 0.6, "muscle": 0.45, "waste": 0, "def": 0.3, "age": 0.25, "effort": 0.5, "heat": 0.35, "base": 0 }
   },
+  "hands": {
+    "_": "The back of the hand (FEAT-378 WP-HANDSCULPT; render/skinRelief.js reliefOf): the hand has its own fat (looks.hands.fat, 0 lean .. 1 plump; else from the body fat), so its relief is weighed apart: each a base plus weights on the leanness (1 - fat), the muscle (0..1), age, warmth (0..1: heat, sweat) and effort (0..1), clamped to its range; drawn by operator/handShader.js (WebGL) and render/tslHand.js (WebGPU), which add warmth and effort live with the same weights. bones below 0: dimples over the knuckles (plump).",
+    "veins": { "base": -0.1, "lean": 0.85, "muscle": 0.35, "age": 0.35, "warm": 0.35, "effort": 0.45, "range": [0, 1.2] },
+    "tendons": { "base": -0.05, "lean": 0.95, "muscle": 0.2, "age": 0.25, "warm": 0, "effort": 0.3, "range": [0, 1.2] },
+    "bones": { "base": -0.55, "lean": 1.35, "muscle": 0, "age": 0.2, "warm": 0, "effort": 0, "range": [-0.6, 1.2] }
+  },
   "fatHide": 0.65,
   "side": [-0.05, -0.028],
   "tint": [0.76, 0.83, 1.04],

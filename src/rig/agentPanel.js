@@ -5,6 +5,7 @@ import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountBodySection } from './bodyPanel.js';
+import { mountHandsSection } from './handsPanel.js';
 import { mk } from '../ui/dom.js';
 import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechFor, setPlayerVoice } from '../audio/voice.js';
 import { voiceSay, playVocal } from '../audio/radio.js';
@@ -446,6 +447,16 @@ export function mountAgentPanel(el, o) {
       set: (B) => ((A.body = B), o.setBody?.(B), touch()),
       // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
       sculpt: o.openSculpt ? () => o.openSculpt() : null,
+    });
+    // (FEAT-378: his hands sculpted, rig/handsPanel.js: kept in his looks)
+    mountHandsSection(to, {
+      get: () => A.looks?.hands ?? null,
+      set: (h) => {
+        A.looks = { ...A.looks, hands: h ?? undefined };
+        if (!h) delete A.looks.hands;
+        show();
+        touch();
+      },
     });
   }
   function drawSkills(to) {

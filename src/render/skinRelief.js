@@ -23,6 +23,8 @@
  *   RELIEF_FEATURES           the body's lines (the rules' `features`)
  *   reliefGLSL(F, name)       → GLSL source of `vec2 name(vec3 p, float rg, vec4 k)` and its helper (once: RELIEF_GLSL_SEG)
  *   reliefAt(F, p, rg, k)     → [height, veins] in JS
+ *   reliefOf({ fat, muscle, age, warm, effort }) → { veins, tendons, bones } the back of the hand (FEAT-378: its own fat;
+ *                             the rules' `hands`; drawn by operator/handShader.js and render/tslHand.js; bones < 0 dimples)
  */
 import RULES from '../files/rules/skinRelief.json' with { type: 'json' };
 
@@ -142,3 +144,26 @@ export const BODY_RELIEF_GLSL = RELIEF_GLSL_SEG + reliefGLSL(RELIEF_FEATURES, 'b
 /** The veins' tint under the skin at full height (× the skin's colour), and that height (m). */
 export const RELIEF_TINT = RULES.tint;
 export const RELIEF_VEIN_H = RULES.veinH;
+
+/* ---------------------------------------------------------------- the hands (FEAT-378 WP-HANDSCULPT) */
+
+/** The hands' groups (the rules' `hands`; the uniform uHd's x, y, z). */
+export const HAND_RELIEF_KEYS = ['veins', 'tendons', 'bones'];
+const num = (x, d) => (Number.isFinite(x) ? x : d);
+/**
+ * How much shows through the back of the hand (each in its rules' range): fat the hand's own (0 lean .. 1 plump; its
+ * leanness weighed), muscle, age, warmth and effort 0..1. bones below 0: dimples over the knuckles.
+ */
+export function reliefOf(o = {}, rules = RULES) {
+  const H = rules.hands;
+  const fat = clamp(num(o.fat, 0.4), 0, 1);
+  const x = { lean: 1 - fat, muscle: clamp(num(o.muscle, 0), 0, 1), age: clamp(num(o.age, 0), 0, 1), warm: clamp(num(o.warm, 0), 0, 1), effort: clamp(num(o.effort, 0), 0, 1) };
+  const out = {};
+  for (const k of HAND_RELIEF_KEYS) {
+    const R = H[k];
+    let v = R.base;
+    for (const w of ['lean', 'muscle', 'age', 'warm', 'effort']) v += (R[w] ?? 0) * x[w];
+    out[k] = +clamp(v, R.range[0], R.range[1]).toFixed(3);
+  }
+  return out;
+}

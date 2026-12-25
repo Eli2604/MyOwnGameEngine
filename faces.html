@@ -24,6 +24,10 @@
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
+              (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
+              past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
+              faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
     &body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1   (FEAT-379) her or his body (proportions, fat
               and muscle as the sex carries them: sim/bodyDesign.js sexBody), its fatness and muscle; gym: bare-chested in
               shorts (a woman in a vest), so the build and the bones and veins through the skin show (render/skinRelief.js);
@@ -177,6 +181,16 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
+lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
+if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some((k) => qs.has(k))) {
+  lab.handLooks({
+    fingers: { all: { len: num('fingerLen', 1), thick: num('fingerThick', 1) } },
+    nails: { len: num('nails', 0) / 1000, shape: qs.get('nailShape') ?? undefined },
+    ...(qs.get('polish') ? { polish: { colour: qs.get('polish'), gloss: num('gloss', 0.85) } } : {}),
+    ...(qs.has('handFat') ? { fat: num('handFat', 0.4) } : {}),
+  });
+}
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
 /** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
 lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
