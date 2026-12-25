@@ -98,16 +98,22 @@ export class EyeLife {
    */
   step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false } = {}) {
     const P = EYES.pupil, A = EYES.aim;
-    if (lux != null) this.lux = lux;
-    const d = focus ?? P.idleFocus;
+    // (FEAT-352: what is not a number kept out: a NaN here stays in the pupil and the aim for good, and the shader's eye with it)
+    const ok = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (ok(lux)) this.lux = Math.max(0, lux);
+    if (!(dt > 0)) dt = 0;
+    const d = ok(focus) && focus > 0 ? focus : P.idleFocus;
     const want = Math.max(P.min, pupilMm(this.lux ?? 300, P) - nearPupil(d, P));
     this.mm = pupilStep(this.mm, want, dt, P);
     this.verg += (vergence(d, A) - this.verg) * Math.min(1, dt * A.ease);
-    this.tired += (clamp(tired, 0, 1) - this.tired) * Math.min(1, dt * EYES.tired.ease);
+    this.tired += (clamp(ok(tired) ? tired : 0, 0, 1) - this.tired) * Math.min(1, dt * EYES.tired.ease);
+    if (!ok(this.mm)) this.mm = P.base;
+    if (!ok(this.verg)) this.verg = 0;
     eyeAim(this.verg, lazy, A, this.aim);
+    for (let k = 0; k < 4; k++) if (!ok(this.aim[k])) this.aim[k] = 0;
     this.P[0] = this.mm;
     this.P[1] = this.tired;
-    this.P[2] = clamp(cryRed, 0, 1);
+    this.P[2] = clamp(ok(cryRed) ? cryRed : 0, 0, 1);
     this.P[3] = probe ? 1 : 0;
     return this;
   }

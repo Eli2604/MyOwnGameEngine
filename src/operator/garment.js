@@ -107,6 +107,18 @@ const h01 = (n) => {
  * build = (girth -1 lean .. 1 stout, belly 0..1, age 0 young .. 1 old: grey, lined, a full beard 1: L.hair 'beard' or
  * L.beard true: painted under its shell, rig.js beardGeometry), from L.build / L.age when given.
  */
+/**
+ * (FEAT-352) Blushing as skinSurf paints it, for the tests: the skin's colour t (linear rgb, its own: uSkin), the region's
+ * weight w (0..1: the cheeks' middle 1) and the blush e (uFE.x 0..1). → the colour × this (linear rgb).
+ */
+export function blushMul(t, w = 1, e = 1, B = FACE_RULES.blush) {
+  const lum = 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+  const k = B.dark ? B.dark.k + (1 - B.dark.k) * ss(B.dark.lum[0], B.dark.lum[1], lum) : 1;
+  const a = Math.max(0, Math.min(1, B.amount * k * e * Math.min(w, 1)));
+  return B.tint.map((c) => 1 + (c - 1) * a);
+}
+/** (FEAT-352) A looks' skin (light, medium, tan, dark) as the shader's linear colour (uSkin). */
+export const skinLin = (name) => (SKIN[name] ?? SKIN.medium).map(lin1);
 export function faceOf(seed = 1, L = {}) {
   const s = Number.isFinite(seed) ? seed : [...String(seed)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
   const r = (k) => h01(s * 13.37 + k * 7.11);
@@ -255,8 +267,10 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
    ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
   sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
  // (FEAT-347) blushing's neck and throat: below the jaw, front and sides (face.json blush.neck), body or head skin alike
+ // (FEAT-352: the darker the skin, the less of it: face.json blush.dark, blushDarkK)
+ float bdk=uFE.x>0.?mix(${f(BL.dark.k)},1.,smoothstep(${f(BL.dark.lum[0])},${f(BL.dark.lum[1])},dot(t,vec3(.2126,.7152,.0722)))):0.;
  if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
-  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*uFE.x*nk);}
+  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}
  if(!face)return;
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks
@@ -270,7 +284,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // haemoglobin's tint, so a dark skin shows less of it (face.json blush)
  if(uFE.x>0.){float bl=${f(BL.cheeks.w)}*e2(vec2(ax-${f(BL.cheeks.c[0])},h.y-(${f(BL.cheeks.c[1])}))/vec2(${f(BL.cheeks.r[0])},${f(BL.cheeks.r[1])}))*step(.03,h.z)
    +${f(BL.nose)}*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+${f(BL.ears)}*smoothstep(.066,.08,ax);
-  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount)}*uFE.x*min(bl,1.));}${MK_BLUSH}
+  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount)}*bdk*uFE.x*min(bl,1.));}${MK_BLUSH}
  float by=browY(ax);
  float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax))*(1.+.5*uFX[7].w);
  float brow=step(.011+.004*uFX[8].y,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);

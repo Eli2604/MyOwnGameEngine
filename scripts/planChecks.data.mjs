@@ -1664,4 +1664,18 @@ export const CHECKS = {
       steps: ['Walk to the ball in the mud yard and press E at it: it rolls off the way you look and slows to a stop on the mud, leaving its trail, as before.', 'Shift+E: it flies lofted, lands and bounces a little (lower than before on mud: its bounce is now rubber on mud), then rolls on.', 'Kick it at a wall or at the crate: it comes back off it; walk into it: it is dribbled on ahead of you.'],
       answer: 'Does the ball roll, bounce and come off walls and the crate naturally, as it did?', state: 'waiting' },
   ],
+  'FEAT-352': [
+    { wp: 'WP-FACEFIX', title: 'One row of lashes on each lid, the lower ones below the eye', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Open the page and wait for "ICT head" in the line at the foot; zoom in on an eye (the wheel) and turn him a little (Turn).', 'The upper lashes grow in one row from the upper lid\'s edge, curling up; none from the fold above it.', 'The lower lashes, fewer and finer, grow from the lower lid\'s edge, curling down.'],
+      answer: 'Is there one row of lashes on each lid (none doubled above the eye)?', state: 'waiting' },
+    { wp: 'WP-FACEFIX', title: 'One pair of eyebrows', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Look at his brows close: one brow each side, the hairs over the painted line under them, no second band above.', 'Try &quality=medium too: the painted brows only, one pair.'],
+      answer: 'Are his eyebrows drawn once?', state: 'waiting' },
+    { wp: 'WP-FACEFIX', title: 'No black boxes by the eyes', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Watch his eyes for half a minute (he blinks and looks about); press tired, crying and embarrassed; turn him with Turn so the light catches the inner corners.', 'Try &quality=ultra too.'],
+      answer: 'Are there no black boxes (flickering or not) round his eyes?', state: 'waiting' },
+    { wp: 'WP-FACEFIX', title: 'Blushing when embarrassed', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Press embarrassed and wait 3-5 s: his cheeks, nose tip, ears and a little of his neck redden, then come and go slightly.', 'Press calm: it fades over several seconds.', 'Add &n=4 (four skins, light to dark): the dark skin shows it too, less.'],
+      answer: 'Is the blush clearly seen on the light skin, still natural, and less but visible on the dark one?', state: 'waiting' },
+  ],
 };

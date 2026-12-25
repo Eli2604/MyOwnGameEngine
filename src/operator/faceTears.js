@@ -313,13 +313,15 @@ export class TearSim {
     for (const t of this.tracks)
       t.nodes.forEach((N, j) => {
         if (i > T.nodes) return;
+        // (FEAT-352: a node not a number left out: the shader's trail and its colour NaN with it)
+        if (!Number.isFinite(N.x + N.y + N.z + N.w)) return;
         out.set([N.x, N.y, N.z, (j === 0 || N.brk ? -1 : 1) * Math.max(0.001, N.w)], i * 4);
         i++;
       });
     const nN = i - 1;
     let b = 0;
     const bead = (x, y, z, vol) => {
-      if (b >= T.beads || vol <= 0.02) return;
+      if (b >= T.beads || !(vol > 0.02) || !Number.isFinite(x + y + z + vol)) return;
       out.set([x, y, z, T.bead.r * Math.cbrt(vol)], (1 + T.nodes + b) * 4);
       b++;
     };

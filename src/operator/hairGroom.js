@@ -437,6 +437,16 @@ function clumpOnIct(R, D, G, style, key, seed, bones) {
   if (g) (R.hairOwn ??= []).push(g);
   return g;
 }
+/**
+ * (FEAT-352) The face regions his shells leave out on the ICT head, which grows them itself: the beard (fitBeard) where he
+ * has one, the brows (fitBrows: brow cards over its painted brows) where he has them and some level draws brow cards
+ * (hairCards.json levels' brows). One pair of brows, not the sculpted head's moved over the ICT head's own. → ['beard', 'brows'] or fewer.
+ */
+export function ictShellDrop(G, levels = CARD_RULES.levels) {
+  const has = (r) => (G?.regions?.[r]?.len ?? 0) > 0 && (G?.regions?.[r]?.dens ?? 0) > 0;
+  const browCards = Object.values(levels ?? {}).some((l) => (l.brows ?? 0) > 0);
+  return [...(has('beard') ? ['beard'] : []), ...(has('brows') && browCards ? ['brows'] : [])];
+}
 /** The brow cards' arrays on an ICT rest head for a groom (the most any level draws; shared by every figure wearing both). */
 function browsOnIct(R, D, G) {
   const M = (R.hairBrowCards ??= new Map());
@@ -773,22 +783,26 @@ export class HairRig {
       else if (!R || !face) m.geometry = src;
       // (the strands grown on the ICT head's own scalp, FEAT-289: not moved from the sculpted head's)
       else if (m === this.cards && strandStyle(this.style) && D) m.geometry = strandsOnIct(R, D, this.G, this.style, this.cardKey, this.cardSeed(), this.boneIdx()) ?? src;
-      // (his scalp and brows moved onto it; the beard grown on its own skin below, so not the sculpted head's)
-      else if (m === this.shells?.[0] && D && this.G.regions.beard.len > 0 && this.G.regions.beard.dens > 0) m.geometry = fittedHair(this.withoutBeard(face, src), face, R);
-      else m.geometry = fittedHair(src, face, R);
+      // (his scalp moved onto it; the beard grown on its own skin below, so not the sculpted head's; FEAT-352: nor his brows
+      // where the ICT head grows its own brow cards over its painted brows (fitBrows): the sculpted head's brows moved
+      // onto this skull sat ~6 mm above those, a second pair over the first, the user's "eyebrows shown twice")
+      else if (m === this.shells?.[0] && D) {
+        const drop = ictShellDrop(this.G);
+        m.geometry = fittedHair(drop.length ? this.withoutRegions(face, src, drop) : src, face, R);
+      } else m.geometry = fittedHair(src, face, R);
     }
     this.fitBeard(R, D, drawn);
     this.fitBrows(R, D, drawn);
     this.lodNow = null;
   }
-  /** (fitIct's) his face's shells without the beard (the ICT head grows its own): cached as the shells are; an empty one where only a beard grows. */
-  withoutBeard(face, src) {
+  /** (fitIct's) his face's shells without the regions the ICT head grows itself (ictShellDrop: the beard, the brows): cached as the shells are; an empty one where only those grow. */
+  withoutRegions(face, src, drop) {
     const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
-    const key = 'shells|' + this.G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|nobeard';
+    const key = 'shells|' + this.G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|no' + drop.join('+');
     return (
       cached(face, key, () => {
         const reg = faceRegions(face, X);
-        return shellGeometry(face, this.G, reg && ((i, h) => ((r) => (r?.[0] === 'beard' ? null : r))(reg(i, h))), this.style, X) ?? emptyShells();
+        return shellGeometry(face, this.G, reg && ((i, h) => ((r) => (r && drop.includes(r[0]) ? null : r))(reg(i, h))), this.style, X) ?? emptyShells();
       }) ?? src
     );
   }
