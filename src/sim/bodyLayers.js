@@ -1,3 +1,4 @@
+import { AGE_MAX } from './ageYears.js';
 /**
  * A man's body from the inside out, its second layer (the sculpting tool's phase 2, PLAN3 CM):
  * the muscle over his bones, the fat over his muscle and the skin over all of it. Kept in his body
@@ -107,7 +108,9 @@ export function normalizeLayers(L) {
     .filter((s) => Array.isArray(s) && s.length >= 7 && s.every(Number.isFinite))
     .slice(0, MAX_SCARS)
     .map((s) => [...s.slice(0, 6).map((x) => Math.round(x * 10000) / 10000), r3(clamp(s[6], 0.002, 0.03))]);
-  const skin = { veins: opt(L.skin?.veins), tendons: opt(L.skin?.tendons), age: opt(L.skin?.age), scars };
+  // (FEAT-360: the skin's age past 85 years, ageYears.json: above 1 on the adult line; a child's skin is none, a young man's)
+  const age = L.skin?.age == null || !Number.isFinite(L.skin.age) ? null : r3(clamp(L.skin.age, 0, AGE_MAX));
+  const skin = { veins: opt(L.skin?.veins), tendons: opt(L.skin?.tendons), age, scars };
   const out = { muscle, fat, skin };
   return isAverageLayers(out) ? null : out;
 }

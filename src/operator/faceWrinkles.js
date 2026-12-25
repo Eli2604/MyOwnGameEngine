@@ -33,7 +33,9 @@ export const WRINKLE_EYE = [0.031, 0.017, 0.071];
 const BR = WRINKLES.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
 /** The age the wrinkles read (0..1): his looks' age past 0.35 (uBuild.z), the sculpt's own (uFX[8].w), the static amount (uFE.y). */
 export function wrinkleAge(age = 0, sculpt = 0, ageWrinkles = 0) {
-  return Math.min(1, Math.max(0, ss(0.35, 1, age) + sculpt + ageWrinkles));
+  // (FEAT-360: past 85 years, his age over 1, the lines go on deepening: wrinkles.age over, to max)
+  const adult = Math.min(1, Math.max(0, ss(0.35, 1, age) + sculpt + ageWrinkles));
+  return Math.min(Math.max(1, WRINKLES.age.max ?? 1), adult + (WRINKLES.age.over ?? 0) * Math.max(0, age - 1));
 }
 
 /** Each mask at a head-local point at rest (the fine line pattern's anti-alias fade left out: the shader's aF). */

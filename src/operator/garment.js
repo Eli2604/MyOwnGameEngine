@@ -27,7 +27,9 @@ import { SC } from './sculpt.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
-import { WRINKLE_GLSL } from './faceWrinkles.js';
+import { WRINKLE_GLSL, WRINKLES } from './faceWrinkles.js';
+// (FEAT-360: the age the wrinkles read goes on past 85 years: face.json wrinkles.age over, max)
+const FACE_AGE = WRINKLES.age;
 import { teethShadeGlsl } from '../sim/headShape.js';
 import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
 import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
@@ -335,7 +337,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // the wrinkles (FEAT-287, FEAT-290; operator/faceWrinkles.js): the forehead's lines, the crow's feet, the folds from the nose
  // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
  // faint at rest by his age (and the static age-wrinkle amount, uFE.y: faceWrinkles.js wrinkleAge), deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
- float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.);
+ float ag=min(clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.)+${(FACE_AGE.over ?? 0).toFixed(3)}*max(uBuild.z-1.,0.),${Math.max(1, FACE_AGE.max ?? 1).toFixed(3)});
  ${WRINKLE_GLSL}
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
  // from the inner corner down beside the nose over the cheek (darker, glossy); a scarred blind eye: a pale, raised

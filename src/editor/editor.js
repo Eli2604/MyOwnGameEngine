@@ -77,7 +77,7 @@ import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
 import { CoatBrush } from './coatBrush.js';
-import { FOCUS_RULES, focusView, liveBounds, boxMiddle } from './focusFrame.js';
+import { FOCUS_RULES, focusView, liveBounds, boxMiddle, peopleOf } from './focusFrame.js';
 // (a creature or a person by its species and name in the list, the kind filter; its gaits played here: FEAT-294)
 import { objectNames, objectKind, OBJECT_KINDS } from './objectNames.js';
 import { gaitsOf, startPreview, creaturesOf } from './creatureGaits.js';
@@ -2105,6 +2105,9 @@ export class Editor {
         { label: '✎ Rename…', title: 'Its name in the outliner (empty: its kind again)', action: () => this.renameObject(i) },
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
         { label: '⌖ Focus', title: 'The view turned to it, all of it in the view', action: () => this.focusObject() },
+        // (FEAT-360: an agent's face framed as the Rig's face test frames it (🎥 Up front); ↩ the camera back)
+        { label: '🙂 Face', disabled: !peopleOf(this.ctx.sim?.world, i, e.end).length, title: 'The camera up front to his face, framed as the Rig\'s face test frames it (↩ Back from the face: the camera where it was)', action: () => this.focusFace() },
+        ...(this.faceWas ? [{ label: '↩ Back from the face', title: 'The camera where it was before 🙂 Face', action: () => this.faceBack() }] : []),
         '-',
         // (the coating brushes, FEAT-309/FEAT-326: brushed on part of it, only where the brush passes; a library object's own coatings (every copy) in 📦 Objects)
         { label: '🌿 Ivy brush on it…', title: 'A brush on it here: drag over the part to coat (the ring is the brush’s footprint); ivy only where brushed, climbable where it covers a wall area big enough. Kept with this copy in the scene (a code-built object too).', action: () => this.coatInObjects('ivy') },
@@ -2168,6 +2171,49 @@ export class Editor {
     V.murkCap = f.murk;
     // (what moves of it: its live bounds, followed; a thing of voxels only stays where it is)
     this.focusOn = { sel: this.sel, end: e.end, mid: boxMiddle(liveBounds(w, this.sel, e.end)) };
+    return true;
+  }
+  /**
+   * 🙂 Face (FEAT-360, WP-FACELAB; the user: "the quick lab should happen via editor camera focus"): the selected agent's face
+   * framed as the Rig's face test frames it (rig/faceTest.js faceFrame, faceTest.json frame: the face's middle on his head,
+   * operator/rig.js headPoint, the brow to the chin three quarters of the view's height), from his front; the camera where it
+   * was kept for ↩ Back (faceBack). His figure must be drawn (the view's people, render/enemies.js's pool); a man too far to
+   * be drawn yet: framed whole (⌖ Focus) instead (🙂 Face again once he is near). → 'face' | 'whole' | false.
+   */
+  async focusFace() {
+    const V = this.ctx.view, w = this.ctx.sim?.world, e = this.cur();
+    if (this.sel < 0 || !V?.controls || !w || !e) return false;
+    const P = peopleOf(w, this.sel, e.end)[0];
+    if (!P) return false;
+    const f = V.enemies?.pool?.of?.(P);
+    if (!f?.bones?.head || f.group?.visible === false) {
+      this.focusObject();
+      return 'whole';
+    }
+    const { faceFrame, FACE_TEST } = await import('../rig/faceTest.js');
+    const cam = V.camera;
+    f.group.updateMatrixWorld(true);
+    const M = FACE_TEST.frame.middle;
+    const mid = typeof f.headPoint === 'function' && M ? f.headPoint(M[0], M[1], M[2]) : f.bones.head.getWorldPosition(new THREE.Vector3());
+    const lift = typeof f.headPoint === 'function' && M ? 0 : FACE_TEST.frame.lift;
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(f.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const F = faceFrame(mid.toArray(), front.toArray(), { fov: cam.fov ?? 50, aspect: cam.aspect ?? 1, lift, pitch: FACE_TEST.frame.pitch });
+    if (!this.faceWas) this.faceWas = { p: cam.position.clone(), t: V.controls.target.clone() };
+    this.focusOn = null;
+    V.controls.target.fromArray(F.target);
+    cam.position.fromArray(F.position);
+    if (cam.near > F.dist * 0.2) (cam.near = Math.max(0.01, F.dist * 0.2)), cam.updateProjectionMatrix?.();
+    V.controls.update?.();
+    return 'face';
+  }
+  /** ↩ Back from the face (FEAT-360): the camera where it was before 🙂 Face. */
+  faceBack() {
+    const V = this.ctx.view, W = this.faceWas;
+    if (!W || !V?.controls) return false;
+    V.camera.position.copy(W.p);
+    V.controls.target.copy(W.t);
+    V.controls.update?.();
+    this.faceWas = null;
     return true;
   }
   /**
