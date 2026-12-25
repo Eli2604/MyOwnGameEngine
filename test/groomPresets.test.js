@@ -30,8 +30,8 @@ test('FEAT-275: every preset of the old grooms file is a coat of its creature’
   assert.equal(BEFORE.format, 'fireSim.groomPresets');
   const old = Object.values(BEFORE.presets);
   assert.equal(old.length, 41);
-  // (and FEAT-334's ten: the dogs' five breeds, the apes' and the monkeys' five species)
-  assert.equal(Object.keys(BUILTIN).length, 41 + 10, 'every coat of the entries read');
+  // (and FEAT-334's ten: the dogs' five breeds, the apes' and the monkeys' five species; WP-GOAT's four: the goat's breeds)
+  assert.equal(Object.keys(BUILTIN).length, 41 + 10 + 4, 'every coat of the entries read');
   for (const p of old) {
     const P = speciesPreset(p.species, p.coat, memory());
     assert.ok(P, `${p.species}/${p.coat}`);

@@ -40,7 +40,7 @@ export function creatureLike(pick) {
   if (t === 'dog') return BREEDS[k] ? 'deer' : null;
   const S = t === 'sp' ? SPECIES[k] : null;
   if (!S) return null;
-  if (S.kind === 'ungulate') return { horse: 'horse', deer: 'deer', cattle: 'cattle', elephant: 'cattle', sheep: 'sheep', boar: 'sheep' }[S.body] ?? 'horse';
+  if (S.kind === 'ungulate') return { horse: 'horse', deer: 'deer', cattle: 'cattle', elephant: 'cattle', sheep: 'sheep', goat: 'sheep', boar: 'sheep' }[S.body] ?? 'horse';
   if (S.kind === 'feline' || S.kind === 'fox' || S.kind === 'rabbit' || S.kind === 'squirrel') return 'deer';
   return null;
 }

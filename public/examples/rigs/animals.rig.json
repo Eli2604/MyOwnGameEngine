@@ -532,11 +532,24 @@
               0.5,
               -1.6,
               0.2
+            ],
+            "goat": [
+              1.8,
+              0.2,
+              -1.5,
+              0.15
             ]
           },
           "unit": "rad",
           "note": "How far down each lowers its neck to graze: [the neck, its upper half, the head, the chest pitched down] (the nose to the ground)"
-        }
+        },
+        "browse": {"value":[-0.2,-0.15,-0.45,-0.03],"unit":"rad","note":"WP-GOAT: how a browser (a goat) reaches up into a shrub or a low branch on its four feet: [the neck, its upper half, the head, the chest] turned from its stance (negative: up; sim/herds.js its act browse)"},
+        "browseUp": {"value":[0.75,0.1,-0.55,0],"unit":"rad","note":"WP-GOAT: the same up on its hind legs (its body pitched up already: the neck forward over its fore feet, the head up into the branch)"},
+        "browseRear":{"value":1.05,"unit":"rad","min":0,"max":1.5,"step":0.01,"note":"WP-GOAT: how far up on its hind legs a goat rears to browse (its body's pitch, rad): its fore feet off the ground, on the trunk or in the air"},
+        "browseLift":{"value":0.13,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body rises as it rears to browse (× its shoulder height; with browseBack its hind feet kept where they stood)"},
+        "browseBack":{"value":0.28,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body moves back as it rears to browse (× its shoulder height)"},
+        "browseFore": {"value":[-0.35,-0.3,1.3,0.4],"unit":"rad","note":"WP-GOAT: its fore legs as it rears to browse: [the shoulder, the elbow, the knee, the fetlock] (folded)"},
+        "browseHind": {"value":[0.95,0.45,-0.7],"unit":"rad","note":"WP-GOAT: its hind legs as it rears to browse: [the hip, the stifle, the hock] (under it, a little bent)"}
       }
     },
     "dog": {

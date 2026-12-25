@@ -15,7 +15,7 @@ import { gaitNums, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGa
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
- * red fox, the war elephant; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
+ * red fox, the war elephant; WP-GOAT the goat, its figure made by scripts/creatureFigures/makeGoat.mjs; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
  * body of parts. Their bodies are files (FEAT-200, PLAN3 GY): each species' figure.glb beside its 📦
  * library object (public/library/objects/creatures/animals/<species>/: objects/figureFile.js), read here and
  * drawn as it is; no code builds them.
@@ -47,17 +47,18 @@ import { gaitNums, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGa
  *    Its acts: grazing (head down, chewing, a step at a time), rooting (a boar's snout working the
  *    ground), looking up and alert (head high, ears forward, a deer's tail up), lying with its legs
  *    folded under (chewing the cud), a horse dozing on three legs, a stag's bellow, a boar's charge
- *    (head low) and its tusks, a fox stalking low, its mousing jump, sitting, curled up, eating.
+ *    (head low) and its tusks, a fox stalking low, its mousing jump, sitting, curled up, eating; a goat browsing a
+ *    shrub or a low branch, its head up in it, now and then up on its hind legs (browse; a.rear).
  */
 const TAU = Math.PI * 2;
 const LEGS = ['LF', 'RF', 'LH', 'RH'];
 
 /* ─────────────────────────────── the figures, from their files ─────────────────────────────── */
 
-/** The 📦 library object whose figure.glb a species' body is. */
-export const beastObjectId = (sp) => libraryId(sp);
+/** The 📦 library object whose figure.glb a species' body is (its species' own `object` where it names one: the goat's, src/files/rules/goat.json). */
+export const beastObjectId = (sp) => libraryId(SPECIES[sp]?.object ?? sp);
 /** The species drawn so (the hoofed and the fox). */
-export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'];
+export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'goat', 'boar', 'fox', 'elephant'];
 
 const FIGURES = new Map(); // species → its figure read | a Promise of it | Error (asked again after RETRY_MS)
 const RETRY_MS = 5000;
@@ -590,7 +591,7 @@ export function poseBeast(F, a, t, dt) {
   else if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
   const ph = TAU * F.phase;
   const seed = a.seed ?? 0;
-  const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar';
+  const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar' || sp === 'goat';
   // the tail: hanging, swishing (a horse, a cow: the flies), up in flight (a deer's white flag, a boar's)
   const swish = Math.sin(t * 1.3 + seed * 9);
   b.tail0.rotation.z = (sp === 'horse' || sp === 'cattle' ? 0.25 : 0.08) * swish;
@@ -671,6 +672,28 @@ export function poseBeast(F, a, t, dt) {
       b.jaw.rotation.x = 0.12 * Math.max(0, Math.sin(t * 8.5));
       b.earL.rotation.z += 0.25;
       b.earR.rotation.z -= 0.25;
+      break;
+    }
+    case 'browse': {
+      // (WP-GOAT) a browser's head up in a shrub or a low branch, chewing; up on its hind legs to reach (a.rear: the sim's,
+      // sim/herds.js): its body pitched up about its hind feet, its fore legs folded, its neck and head forward over them
+      // (the rig file's hoofed browse, browseUp, browseRear, browseLift, browseBack, browseFore, browseHind)
+      const up = a.rear && !moving;
+      const [bn, bn2, bh, bc] = (up ? HT.browseUp : HT.browse) ?? [0, 0, 0, 0];
+      b.neck.rotation.x += bn;
+      b.neck2.rotation.x += bn2;
+      b.head.rotation.x += bh + 0.08 * Math.sin(t * 1.7 + seed * 3);
+      b.chest.rotation.x += bc;
+      b.head.rotation.y = 0.12 * Math.sin(t * 0.9 + seed * 5);
+      b.jaw.rotation.x = 0.1 * Math.max(0, Math.sin(t * 7.5));
+      if (up) {
+        b.body.rotation.x = -(HT.browseRear ?? 0);
+        b.body.position.y += (HT.browseLift ?? 0) * s;
+        b.body.position.z -= (HT.browseBack ?? 0) * s;
+        const [f0, f1, f2, f3] = HT.browseFore ?? [0, 0, 0, 0], [h0, h1, h2] = HT.browseHind ?? [0, 0, 0];
+        for (const id of ['LF', 'RF']) (b[id + 0].rotation.x = f0), (b[id + 1].rotation.x = f1), (b[id + 2].rotation.x = f2), (b[id + 3].rotation.x = f3);
+        for (const id of ['LH', 'RH']) (b[id + 0].rotation.x = h0), (b[id + 1].rotation.x = h1), (b[id + 2].rotation.x = h2);
+      }
       break;
     }
     case 'look':
