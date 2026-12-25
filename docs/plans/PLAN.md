@@ -2101,6 +2101,9 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **132 · WP-WINGWASH · wing beats in the air; air over water** ([FEAT-364](#feat-364); P0 · M): flyers' wing beats pushing the air (sand, dust, snow, leaves lifted), the air blowing over water raising ripples, cat's paws and spray. **Started 2026-12-25.**
 - **133 · WP-JEWEL · head jewellery as a library, and face scars** ([FEAT-368](#feat-368); P0 · M): earrings, studs and piercings as worn library objects with many models a kind, chosen in the face lab, faces.html and by agents; scars on the face placed, sized and aged. **Started 2026-12-25.**
 - **134 · WP-LIGHTPAINT · light painting in the Rig** ([FEAT-365](#feat-365); P1 · M): an effect fixed to a bone or a held prop and a lasting light trail, keyed, with a light-painting preset and a long exposure for a still. **Started 2026-12-25.**
+- **135 · WP-EDGEDECAL · edge decals** ([FEAT-366](#feat-366); P1 · M): decal strips along a mesh's edges and seams (bevels, chips, dents, grime, wear), placed by the brush or by a rule on sharp edges. **Started 2026-12-25.**
+- **136 · WP-MODKIT1 · a modular kit with vertex paint, stage 1** ([FEAT-367](#feat-367); P1 · L): modular pieces sharing tiling and trim textures, each placed piece made different by vertex-painted moss, dirt, damp, soot and damage, painted with the brush or set by rules. **Started 2026-12-25.**
+- **137 · WP-SSR · screen-space reflections** ([AAA-14](#aaa-14); P2 · M): reflections of the scene on wet streets, floors, metal and glass from the depth and colour buffers, with the probes as the fallback, on high and ultra with temporal AA. **Started 2026-12-25.**
 
 ## How a round runs
 
