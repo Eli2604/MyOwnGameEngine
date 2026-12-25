@@ -112,6 +112,9 @@ texts in src/files/rules/rigLayout.json `text`):
   opening and epicanthic fold, a brow ridge, hooked nose, pointed and double chin, the ears' angle and height, sagging,
   **🦒 Neck** (muscles, Adam's apple), **⚖ Asymmetry** (an amount by seed, each side's own), the teeth bleached ..
   natural .. stained; presets Witch, Ogre and East Asian eyes.
+  Its **Head turn** (FEAT-351, [the head turned on the neck](../people/hair-and-faces.md#the-head-turned-on-the-neck-feat-351)):
+  yaw, pitch and roll sliders within the neck's limits and **↺ Straight**, the neck's muscles, folds and Adam's apple
+  answering close up; a preview, not saved.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
