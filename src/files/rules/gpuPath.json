@@ -75,6 +75,8 @@
   "postLeft": [
     { "what": "GTAO (ambient occlusion)", "reason": "three's GTAO node needs the scene's normals as a second output (MRT) of every material; with the materials still being ported, stage 2" },
     { "what": "the overlay's own pass (flames, sparks, spray drawn before the bloom)", "reason": "on this path the overlay is drawn inside the scene's pass (its particles by their port); the spray's sheets are ShaderMaterials without one" },
+    { "what": "the volumetric fog's shadow map (no light shafts, no carve) and its froxel grid (AAA-24, WP-FOG)", "reason": "the sun's shadow map is a WebGL depth texture; this path marches each pixel in the node post (render/tslFog.js); the grid wants a compute pass" },
+    { "what": "GTAO's diffuse darkening (its specular occlusion is on, AAA-24)", "reason": "three's GTAONode runs on high and ultra for the specular occlusion only; the frame × the AO all over waits for the look to be compared with WebGL's" },
     { "what": "the media pass (fog banks, dust, the air grid's smoke)", "reason": "a GLSL march (render/media.js)" },
     { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap is ported; the neighbour test reads four taps of the scene pass, kept for stage 2" },
     { "what": "SMAA", "reason": "FXAA's node is used for both 'smaa' and 'fxaa' on this path" },

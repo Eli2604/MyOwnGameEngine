@@ -2069,4 +2069,18 @@ export const CHECKS = {
       steps: ['With 🎨 Vertex paint open on one wall: pick 🌿 Moss and drag over its middle; let go: moss appears there with a broken, natural edge, on that copy only.', 'Ctrl-drag (or ⌫ Erase) takes it away; ≈ Soften evens an edge; ▣ Fill and □ Clear cover or clear the channel; swap ⚫ Soot for 🔨 Damage in the list.', 'Undo takes a stroke back; save the scene, open it again: the paint is still there.'],
       answer: 'Does the brush paint, erase, soften and fill one copy, kept after saving?', state: 'waiting' },
   ],
+  'AAA-24': [
+    { wp: 'WP-FOG', title: 'A misty dawn in the forest: shafts through the trees', link: '/?scene=riverPatrol&quality=high',
+      steps: ['The great forest at dawn (RIVER_DAWN: a little fog, damp air): stand among the trees and look toward the low sun.', 'A soft mist lies low over the ground and thins with height; where the sun comes between the trunks and the crowns its light shows as shafts in the mist, the mist in the trees\' shadow darker.', 'Look away from the sun: the mist is even and dim. Far off the land fades as before (no edge where the near mist ends). Graphics › Volumetric fog off: the shafts and the low mist gone, the far fog the same.'],
+      answer: 'Do the shafts show through the trees, the mist lie low, and the far view look as before?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'A fire-lit hall: smoke and glow over the fire', link: '/?scenario=feast&quality=high&time=20:30',
+      steps: ['The feast hall at night with its fireplace burning.', 'Over the fire a faint smoke column, lit orange from below; the air round the fire and the lamps glows a little.', 'At medium the same, coarser; at low none (as before).'],
+      answer: 'Is there a soft lit haze over the fire and round the lamps, not a grey wall?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'Specular occlusion: creases and eaves do not shine', link: '/?scenario=portCity&quality=high',
+      steps: ['A street after rain (Weather › Rain on, then off): look at a wet metal or glossy surface in a corner, under an eave or a balcony, and at a crease in a car\'s body.', 'The reflection there is dark where the AO is (the sky not mirrored deep in the corner); the open surface reflects as before.', 'At medium (no AO) as before.'],
+      answer: 'Do corners and the underside of eaves stop shining, the open surfaces as before?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'On WebGPU: the fog marched each pixel', link: '/?scene=riverPatrol&quality=high&gpu=webgpu',
+      steps: ['The same dawn on the WebGPU renderer.', 'The low mist and its glow toward the sun are there (no shafts yet on this path: no shadow map); no flicker once the camera stops.'],
+      answer: 'Is the mist there on WebGPU, steady, with no hard banding?', state: 'waiting' },
+  ],
 };

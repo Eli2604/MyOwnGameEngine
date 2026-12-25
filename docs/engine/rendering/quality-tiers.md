@@ -67,6 +67,12 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   screen-space reflections, on high and ultra only and only with the TAA on (`res` 0.5 a side, `steps` 32 / 48, `refine`
   4 / 5, `maxDist` 40 / 60 m, `maxRough` 0.6 / 0.7); off below (the probe and the sky). A change of tier compiles
   nothing: [reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14).
+- **`preset.vfog`** (render/froxelFog.js, its pass in render/post.js; render/tslFog.js on WebGPU;
+  src/files/rules/volumetricFog.json `tiers`; AAA-24, WP-FOG): the volumetric fog's froxel grid (`rows` down, `slices`,
+  `far` m, `lights`, `history`; `steps` of the WebGPU march): off at low and lowest, medium 45 rows × 32 slices to 64 m,
+  high 72 × 48 to 96 m, ultra 90 × 64 to 128 m; Graphics › Volumetric fog turns it off. **`preset.specOcc`** (0..1,
+  render/specularOcclusion.js): the specular occlusion's strength, on where the AO is (high, ultra):
+  [lighting-and-frame.md](lighting-and-frame.md#volumetric-fog).
 - **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
   FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their
   `splits` m and `tile` texels, `farEvery` (the sun's own map, the far cascade, every 2nd / 3rd frame then), `pcss` on

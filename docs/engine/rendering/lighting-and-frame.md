@@ -18,9 +18,11 @@ come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the 
   (`shadowEvery`; at once when its fit moves by a tenth). On high and ultra it is the far cascade: near cascades round
   the camera (texel-snapped, blended into it), PCSS on the nearest, contact shadows and the cards' shadow pools:
   [shadows.md](shadows.md) (AAA A12).
-- **Post-processing**, in order: GTAO (from the scene's own depth, normals reconstructed: no second scene draw), the
+- **Post-processing**, in order: GTAO (from the scene's own depth, normals reconstructed: no second scene draw; on high
+  and ultra with [specular occlusion](#specular-occlusion)), the
   overlay's flames and spray (before the bloom, so fire glows), on high and ultra the screen-space reflections
-  ([reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14), AAA-14), the media pass (fog banks, ground dust, sand haze,
+  ([reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14), AAA-14), from medium up the
+  [volumetric fog](#volumetric-fog) (AAA-24), the media pass (fog banks, ground dust, sand haze,
   volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
   over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), tone mapping (ACES
   filmic by default: [the tone curve](#the-tone-curve)), a
@@ -61,6 +63,63 @@ screen is one of three.js r187's three, named in `src/files/rules/tone.json`:
 - **Judged on the bench**: `node scripts/lookBench.mjs --label tone --tone all` shoots the fire, the face, the dusk
   sky, the pasture and the snow once per curve ([look-bench.md](look-bench.md#the-tone-curves-compared)); the lead
   keeps ACES or changes the rules' default.
+
+## Volumetric fog
+
+AAA-24 (WP-FOG). Numbers: `src/files/rules/volumetricFog.json`; the tier's in `render/quality.js` `TIER_SECTIONS.vfog`;
+code: `render/froxelFog.js` (WebGL), `render/tslFog.js` (WebGPU); tests: `test/froxelFog.test.js`.
+
+- **What it is**: a froxel volume, the view's frustum cut into cells (rows down the screen, rows × the aspect across,
+  `slices` along the depth to `far`), kept as one 2D atlas (the slices tiled). Three small draws a frame, none of the
+  scene, between the screen-space reflections and the media pass:
+  - **inject** (a cell a texel): the cell's centre in the world, jittered along its slice each frame; the weather's
+    local medium there (`weatherMedium`: fog, mist from the humidity past `mistFrom`, rain, dust, falling snow, each
+    with its density and its height scale over the ground under the eye; a haze floor everywhere; the fire's smoke in
+    a column over it), broken up by a drifting noise; lit by the sun through its shadow map with Henyey-Greenstein's
+    phase (`phaseG`: the shafts through the trees and the windows brightest toward the sun), the sky (even) and the
+    nearest lamps (the light rig's point and spot lights, the fire: intensity / d², their cones; the tier's
+    `lights` at most, no lamp shadows). Blended with the last frame's cell at the same place in the world
+    (reprojected: the jitter averaged; thrown away at a cut)
+  - **integrate** (a cell a texel): the cells in front summed front to back, energy-conserving
+    (S += T × L × (1 − e^(−σ dz)) / σ, T ×= e^(−σ dz))
+  - **apply** (full resolution): the scene's depth → its slice → colour × T + S (two slices lerped, bilinear in
+    each); the sky takes the whole volume
+- **The slices**: exponential in (z + `offset`) from `near` to `far`: thin near the eye, long far off; the offset
+  keeps the first ones from being needlessly thin.
+- **The far look unchanged**: the material fog (FogExp2) and the [aerial perspective](../weather/sky-and-clouds.md#the-aerial-perspective)
+  stay as they were; the volume adds the local medium near the eye and thins it to nothing from `fadeFrom` × far to
+  far, so there is no edge where it ends. **The carve**: the material fog's light is partly the sun's (`carve` ×
+  the sun's share of the light); in the sun's shadow the volume takes that share away (−fog colour × share ×
+  (1 − shadow) × dF/dz): the fog under a canopy or in a room is darker, the shafts stay bright, the open land as
+  before.
+- **Tiers**: off at low and lowest; medium 80×45×32 cells to 64 m, 2 lamps; high 128×72×48 to 96 m, 4 lamps; ultra
+  160×90×64 to 128 m, 8 lamps. **Graphics › Volumetric fog** (`graphics.volumetricFog`) turns it off on every tier.
+- **Indoors** (a dark place) none of the weather's medium: the haze floor and the fire's smoke, lit by the fire and
+  the lamps (a fire-lit hall).
+- **The WebGPU path** (`render/nodePost.js`): a march a pixel instead of the grid (the tier's `steps`, jittered,
+  resolved by TRAA), the same medium, phase, lamps and smoke, summed the same way; no shadow map there yet (no
+  shafts, no carve).
+- **Left**: the bench shots; the costs measured (estimates: medium ~0.4 ms, high ~0.8 ms, ultra ~1.5 ms at 1080p);
+  the GLSL compiled on a GPU; the lamps' shadows in the fog; the ground under the eye only (a valley seen from a hill
+  has the hill's level); the WebGPU path's shadows and froxels (compute).
+
+## Specular occlusion
+
+AAA-24 (WP-FOG). `render/specularOcclusion.js`; strength per tier: `volumetricFog.json` `specOcc.tiers` (high and
+ultra, where the AO is).
+
+- **Lagarde's formula** (Moving Frostbite to PBR): so = saturate((N·V + ao)^exp2(−16 roughness − 1) − 1 + ao): the
+  AO itself for the roughest, a little less than the AO for a smooth surface seen head-on, more at grazing.
+- **GTAO's blend** (three's GTAOPass's last draw, which multiplies the frame) made specular-aware: the diffuse share
+  by the AO as before, the specular share (a metal all of it; a dielectric its Fresnel, less the rougher) by so. The
+  roughness and metalness from the scene's material output (render/velocity.js, drawn with the TAA while the SSR or
+  this is on), the normal from the depth; without the material output the AO alone, as before.
+- **The screen-space reflections** (render/ssr.js): the found reflection × so: a crease, the underside of an eave
+  does not mirror what the ray met.
+- **Baked AO**: three's own (`aomap_fragment`, `computeSpecularOcclusion`: the same formula) on every material with
+  an aoMap; **the large scale**: the irradiance probes' visibility toward the reflection ([probe-gi.md](probe-gi.md)).
+- **The WebGPU path**: three's GTAONode (half resolution) where the tier has it, the frame × so on its specular share
+  (the SSR's reflection with it); its diffuse AO still left (gpuPath.json `postLeft`).
 
 ## A fire's light in a big place
 
