@@ -233,6 +233,18 @@ offers a reload.
   figure's material on geometries without `aG` read as nought as WebGL reads a missing attribute, hidden on the sailor.
   Every attribute the shown meshes' materials read is on their geometries, through the packing guard as well
   (test/webgpuVertexBuffers.test.js).
+- *The skin's normal* (WP-GPUSKIN): on the WebGPU path `normalView` is the material's own normal: three's `normalView`
+  reads `material.normalNode` outside its own NORMAL sub-build. The figure's port sets the normal (render/tslMaterials.js
+  `apply`: the pores' relief from render/tslLook.js `skinPores`, a property `tsl_normal` worked out in the colour's
+  function) and worked it out from `normalView`, so it read itself: three wrote `normalView = tsl_normal` at its first
+  read, at the top of the fragment before `tsl_normal` was set. The whole light had a zero normal (`normalize(0)` = NaN
+  in `normalWorld`: the hemisphere, the probes, the caustics; the ICT face's own `Nv`, render/tslFace.js, NaN too), and
+  faces.html drew the face, the ears and the hands black, their silhouettes right, with no GPU error. A port that sets
+  the material's normal works it out from the surface's own, `surfaceNormalView()` (tslLook.js: the geometry's skinned
+  normal turned to the side seen), never from `normalView` or `normalWorld` before its normal is set. The uniforms and
+  textures were not it: every uniform the skin's fragment reads is finite once its nodes are updated and every texture
+  bound is a real one with data (test/webgpuSkin.test.js, on the stage's sailor: body, hands on the digit bones, the ICT
+  head). The WebGL path is unchanged.
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a

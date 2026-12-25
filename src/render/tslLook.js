@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {
   Fn, float, int, vec2, vec3, vec4, uniform, uniformArray, reference, materialReference, texture, texture3D, attribute, varying, property, If, Discard,
-  positionLocal, positionWorld, positionView, positionViewDirection, normalLocal, normalView, normalWorld, materialColor, vertexColor, screenCoordinate,
+  positionLocal, positionWorld, positionView, positionViewDirection, normalLocal, normalView, normalViewGeometry, normalWorld, materialColor, vertexColor, screenCoordinate,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, log2, asin, select, step, dFdx, dFdy, fwidth, length, cross,
-  inverseSqrt, refract, luminance, diffuseColor,
+  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
@@ -71,6 +71,15 @@ export function sharedArray(arr, type) {
   if (!byType) SHARED_ARRAYS.set(arr, (byType = {}));
   return (byType[type] ??= uniformArray(arr, type));
 }
+
+/**
+ * The surface's own normal in view space (the geometry's, skinned, turned to the side seen), for a port that works out the
+ * material's normal (normalNode) from it (WP-GPUSKIN). Not normalView: on the WebGPU path normalView IS the material's
+ * normalNode, so a normal node reading it reads itself; three writes normalView = tsl_normal at its first read, at the top
+ * of the colour's function before tsl_normal is set: a zero normal for the whole light, normalize(0) = NaN in normalWorld
+ * (the hemisphere, the probes, the caustics) and the figure's skin drawn black (test/webgpuSkin.test.js).
+ */
+export const surfaceNormalView = () => normalize(negateOnBackSide(normalViewGeometry));
 
 /** A texture node that follows a uniform whose texture is swapped (the decals' maps, the probes' atlas). */
 export function liveTexture(holder, uvNode, make = texture) {
@@ -636,7 +645,7 @@ export function skinPores(s, mask) {
   // (and the relief the head's look adds: render/tslFace.js faceSurface's h, m)
   const ht = s.h ? po.mul(-L.depth).add(s.h) : po.mul(-L.depth);
   // the relief: the height's slope on the screen (Mikkelsen's surface gradient, in metres)
-  const P = positionView, N = s.normal ?? normalize(normalView);
+  const P = positionView, N = s.normal ?? surfaceNormalView();
   const sX = dFdx(P), sY = dFdy(P);
   const R1 = cross(sY, N), R2 = cross(N, sX);
   const det = dot(sX, R1);
