@@ -280,6 +280,9 @@ first time; frames as axes, points as icons, boxes and spaces as wire boxes, par
 objects' models, read when first asked). A click picks one and marks its row (the row's ◎ picks it on the stage); the
 Rig's gizmo moves (✥) or turns (⟳) it, written back in its frame; Delete removes it. Every change is one undo step
 (↶ ↷), kept with the item, drawn again at once and saved into the rig file with 💾.
+A **seat** point is drawn as a see-through seated person in its `pose` (`sit`, `drive`, `ride`, `crew`: a select on
+its row; FEAT-381, rig/rigLayoutEdit.js `seatSegments`, the sizes and angles in src/files/rules/rigLayout.json `seat`),
+so where someone sits, which way and how much room there is show at once.
 `?mode=rig&wb=layout&wbItem=vehicles/rail/train-car` opens it on the train.
 
 ### The assistant's layout tools

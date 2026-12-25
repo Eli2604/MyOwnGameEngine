@@ -904,6 +904,22 @@ export const CHECKS = {
       steps: ['With the Lift clip saved in the Rig (kept in this browser), a scene with people.', 'In the console: `const w = fire.sim.world, m = w.enemies[0]; (await import(\'/src/story/objectActions.js\')).spawnObject(w, { spawnObject: \'props/containers/crate\', at: [m.p[0] + 2, m.p[2]] })` (a crate beside him), then `(await import(\'/src/rig/benchPlayWorld.js\')).startObjectPlay(w, m, { object: \'props/containers/crate\' })`.', 'He steps to the crate, bends and lifts it in his hands, carries it as the clip goes, puts it down; it stays there (solid) afterwards.'],
       answer: 'Does the man pick up, carry and put down the crate in the world?', state: 'waiting' },
   ],
+  'FEAT-381': [
+    { wp: 'WP-RIGPANES', title: 'Animations, events and hit zones in the left pane', link: '/?mode=rig',
+      steps: ['The soldier: the left pane (under On the stage): **▾ 🎬 Animations**, **▸ ⚡ Events**, **▾ 🎯 Hit zones**; the right pane has no Animations, Events, Hit zones, Test physics, Environment or View tabs.', '**＋ New animation**: his clip form beside him (blank, a duplicate, record, 🎥 a video, a BVH); make a blank one: it is in the Animations list. **🎬 Open clips…**: the clip cards.', 'Right-click a hit zone in the list (and one on him on the stage): 💥 Hit it, ➡ Push, 💦 Splat, 🫠 Go limp, ✎ Edit it, ✕ Remove; 💥 Hit it: he is hit there.'],
+      answer: 'Are the animations, events and hit zones on the left, and does the right-click work?', state: 'waiting' },
+    { wp: 'WP-RIGPANES', title: 'Import/Export, Physics, Environment and View', link: '/?mode=rig',
+      steps: ['The second row: **📁 Import/Export**, **⚛ Physics**, **🌍 Environment**; each opens its section in the right pane. The dragon: 📁 Import/Export: 📂 Load, 💾 Save, Export…, Import…; the 🦴 Rig ▾ picker has no rig file section.', 'The top bar\'s **View**: Rig: what is drawn of it (Object, Skeleton, Zones, IK handles…, Follow) and Rig: LOD preview; switching Skeleton there draws it; no View button in the right pane.', 'At laptop (1366×768) and desktop (1920×1080) sizes nothing overlaps.'],
+      answer: 'Are the file, physics, environment and view where the other editors keep them?', state: 'waiting' },
+    { wp: 'WP-RIGPANES', title: 'Skeleton & IK simpler; a Layout seat', link: '/?mode=rig&wb=layout&wbItem=vehicles/rail/train-car',
+      steps: ['The tank: Skeleton & IK: ↺ Reset, a bone select with turns/slides, axis, from/to in °; IK checkboxes per limb; ▸ All bones, ▸ Attach points, ▸ Level of detail folded.', 'The train car\'s Layout: the header says what Layout does; ＋ Point › seat: a see-through seated person at it; its pose select (sitting, driving, riding, crew) changes the figure; move and turn it with the gizmo.'],
+      answer: 'Is Skeleton & IK easier, and does a seat show as a seat?', state: 'waiting' },
+  ],
+  'FEAT-383': [
+    { wp: 'WP-RIGPANES', title: 'From a head preset to sculpting the head', link: '/?mode=rig&sculpt=head&head=anatomy/heads/female',
+      steps: ['The Rig opens in sculpt mode on the 🙂 Head tab, framed on her head, wearing the female head.', 'Its folds: Face (preset, shape sliders, lips, teeth, 🎬 test and ✎ emotions, jewellery, scars), 🧵 Hair strands (drag one), 🫨 Skin as cloth (stiffness, 🫨 Shake).', 'Change the jaw; type a name, **💾 As new**: "Saved as anatomy/heads/<name>"; 📦 Objects › Heads and the face\'s preset list have it; reload: still there.'],
+      answer: 'Does the way in work, and is the head saved as a preset?', state: 'waiting' },
+  ],
 
   // ---- coats, weapons, boats, kits (WP-GROOMS, WP-ARMS, WP-HULLS, WP-KITS)
   'FEAT-275': [
