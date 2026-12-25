@@ -22,6 +22,10 @@
 // The intro's kraken re-recorded 2026-12-25 (WP-SEEDFIX, ENG-139) after a frigate's first lookout took its phase from
 // her seed and her place (ai/commanders/battle.js lookPhase), drawing on no stream: the kraken's draws after it no
 // longer moved by one, its dragging under and the wreck beat 0.8 s earlier, the ships and the other marks the same.
+// The office's upstairs re-recorded 2026-12-25 (WP-FIX10, ENG-139) after the partitions became plasterboard stud walls
+// (WP-BREAK3, 2107d963) and got timber studs (WP-BREAK4, 3019b4a7): the corridor guard's rounds go through them, each
+// exit hole a decal drawing its seed from the sim's stream, so the boards' creak rolls after 157 s came out otherwise
+// (19 creaks, some at other times, one by roomN); every other mark and every sample (cast, camera) the same.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
