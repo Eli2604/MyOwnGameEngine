@@ -222,3 +222,56 @@ test('an untucked shirt over trousers: its tail skinned as the trousers under it
   }
   assert.ok(n > 20 && same >= n * 0.85, `the tail's bones the trousers': ${same} of ${n}`);
 });
+
+// the coordinator's shot (faces.html?quality=high&head=ict&dist=1.4&hands=open&pitch=-20): a strong moiré on the
+// sailor's white shirt, zigzag and chevron bands over the chest and sleeves, and glossy streaks on its front
+test('the shirt\'s fabric faded by its pixel: the strain wrinkles at their own spacing, the scan by its finest detail, the highlight widened', async () => {
+  const { clothStrain } = await import('../src/sim/clothDrape.js');
+  const GARMENTS = JSON.parse(readFileSync(new URL('../src/files/rules/garments.json', import.meta.url), 'utf8'));
+  const WR = GARMENTS.wrinkle;
+  // the cause, on a real shirt's strain: one wave along the squeeze's way d, its phase 2π q·d / L, packs its ridges
+  // where d turns (∇(q·d) = d + q·∇d, q a panel's metre): many times tighter than L, past the fade's fw / L
+  const D = drapeGarment(templateGarment('shirt'));
+  const S = clothStrain(D, WR), uv = D.uv, I = D.idx, L = WR.waveSoft;
+  const th = (v) => 0.5 * Math.atan2(S[v * 3 + 2], S[v * 3 + 1] + 1e-6);
+  let tight = 0, n = 0;
+  for (let t = 0; t + 2 < I.length; t += 3) {
+    const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+    if (Math.min(S[a * 3], S[b * 3], S[c * 3]) < 0.05) continue;
+    const ph = (v) => (2 * Math.PI * (uv[v * 2] * Math.cos(th(a)) + uv[v * 2 + 1] * Math.sin(th(a)))) / L;
+    // (the phase at each corner by its own way against the first corner's: the turn's share of the gradient)
+    const phv = (v) => (2 * Math.PI * (uv[v * 2] * Math.cos(th(v)) + uv[v * 2 + 1] * Math.sin(th(v)))) / L;
+    const e = Math.max(Math.hypot(uv[b * 2] - uv[a * 2], uv[b * 2 + 1] - uv[a * 2 + 1]), Math.hypot(uv[c * 2] - uv[a * 2], uv[c * 2 + 1] - uv[a * 2 + 1]));
+    if (!(e > 1e-4)) continue;
+    const g = Math.max(Math.abs(phv(b) - phv(a) - (ph(b) - ph(a))), Math.abs(phv(c) - phv(a) - (ph(c) - ph(a)))) / e;
+    n++;
+    if (g > (4 * 2 * Math.PI) / L) tight++;
+  }
+  assert.ok(n > 50 && tight > n * 0.05, `the old wave's ridges over 4× tighter than their spacing: ${tight} of ${n}`);
+  // the fix in the shader: four waves of fixed ways (each exactly L apart), the scan's relief by the footprint, the
+  // specular anti-aliasing on the bent normal, all faded by the pixel
+  const m = CF.clothMaterial({ t: 'shirt', mat: 'cotton', col: '#e8e4da', col2: '#ffffff', print: 'plain' });
+  const lib = m.isMeshPhysicalMaterial ? THREE.ShaderLib.physical : THREE.ShaderLib.standard;
+  const sh = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
+  m.onBeforeCompile(sh, null);
+  const fs = sh.fragmentShader;
+  assert.ok(!/float ph=TP\*dot\(q,d\)\/L\+uWr\.z/.test(fs) && !fs.includes('atan(vStr.z,vStr.y'), 'no wave along a turning way');
+  assert.ok(fs.includes('for(int i=0;i<4;i++)') && fs.includes('float ph=TP*dot(q,d)/L+wn'), 'four fixed ways');
+  assert.ok(fs.includes('aw=(1.-smoothstep(.3,.7,fw/L))*det'), 'the wrinkles faded by fw / L');
+  assert.ok(fs.includes('float sca=(1.-smoothstep(.3,.7,fw/uScF))*det') && fs.includes('fabG=sca*uScan.w') && fs.includes('fabR=.06*sca*'), 'the scan\'s relief faded by its footprint');
+  assert.ok(fs.indexOf('roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+kv))') > fs.indexOf('normal=normalize(abs(fdt)*normal-sgv)'), 'the specular AA after the bent normal');
+  assert.ok(fs.includes('(clN(q*120.)-.5)*(1.-smoothstep(.3,.7,fabFw*120.))'), 'the fine mottle faded');
+  const U = m.userData.cloth;
+  assert.equal(U.uScF.value, GARMENTS.scans.fine);
+  assert.ok(GARMENTS.scans.fine > 0.0005 && GARMENTS.scans.fine < 0.005 && GARMENTS.scans.aniso >= 4);
+  assert.deepEqual([U.uSAA.value.x, U.uSAA.value.y], [GARMENTS.specAA.variance, GARMENTS.specAA.max]);
+  assert.ok(m.customProgramCacheKey().startsWith('cloth-v6'));
+  // (the four waves' weights: the squeeze's way in its double angle, all on the nearest way, summing to 1)
+  const wts = (a) => {
+    const e = [Math.cos(2 * a), Math.sin(2 * a)];
+    const w = [e[0], e[1], -e[0], -e[1]].map((x) => Math.max(0, x) ** 2);
+    const s = w.reduce((p, q) => p + q, 0);
+    return w.map((x) => x / s);
+  };
+  for (const [a, i] of [[0, 0], [Math.PI / 4, 1], [Math.PI / 2, 2], [(3 * Math.PI) / 4, 3]]) assert.ok(Math.abs(wts(a)[i] - 1) < 1e-9, `way ${i}`);
+});
