@@ -2,7 +2,7 @@
  "format": "fireSim.tracking",
  "version": 1,
  "note": "FEAT-338: the tracking core (sim/tracking.js): how any agent reads and follows the path another agent left. Each sign source has its own reach, fade and limits; a reader's skill for it (0..1: a dog's tracking, a man's Tracking discipline, a beast's nose) scales its reach (reachK: at skill 0, × at skill 1) and how faint a sign it still reads (faint: at skill 0, at skill 1). The scent numbers are the dogs' as they were (sim/dogs.js before FEAT-338): the dogs keep them.",
- "sources": ["scent", "tracks", "trail", "blood", "brush"],
+ "sources": ["scent", "tracks", "trail", "blood", "brush", "bent", "leaves", "splash"],
  "scent": {
   "_": "w.scent: a crumb every `every` m of a person's way, gone after `life` s on plain ground; `ground` fades it faster (fade ×) and hides part of it (mask); rain at its heaviest washes it `rain` × faster; smoke at the nose hides `smoke` of it. The air: downwind of a man `down` + `downReach` × (cos to the wind) × (wind / `downWind`, at most 1) m, upwind `up` + `upK` × cos; no wind under `calm` m/s; gusts swing the plume (`gust`). `nose`: how far from the reader a crumb is smelt (m).",
   "every": 0.6,
@@ -22,7 +22,12 @@
   "air": { "down": 10, "downReach": 45, "downWind": 3, "up": 8, "upK": 4, "calm": 0.3 },
   "reachK": [0.5, 1],
   "faint": [0.25, 0],
-  "skillDefault": 0.5
+  "skillDefault": 0.5,
+  "wind": {
+   "_": "A strong wind dries and scatters a trail on the ground: over `from` m/s each m/s more ages every crumb `k` s a second (as the rain does: w.scentWash). Under it, nothing (the dogs' as before).",
+   "from": 7,
+   "k": 1.5
+  }
  },
  "tracks": {
   "_": "Footprints, paw and hoof prints (w.groundMarks.prints, sim/groundMarks.js: kept in soft ground, mud, sand and snow; none on rock, tarmac or ice). A print reads by its depth (full at `fullDepth` m) or the grass it laid flat (`crush`); older than `maxAge` s it is not read. `reach`: how far from the reader the next print is looked for (m).",
@@ -58,6 +63,44 @@
   "reachK": [0.6, 1],
   "faint": [0.5, 0.1]
  },
+ "bent": {
+  "_": "Grass bent the way someone went through it, where it stands tall (at least `tall` voxels of blades under his feet; w.groundSigns kind bent, sim/groundSigns.js): a sign every `every` m, springing back over `life` s; rain beats it down `rain` × faster. Drawn by the trodden grass the same steps lay (render/grassFur.js uTrail). `reach` m.",
+  "tall": 2,
+  "every": 0.8,
+  "life": 900,
+  "rain": 3,
+  "reach": 2.6,
+  "reachK": [0.6, 1],
+  "faint": [0.55, 0.12]
+ },
+ "leaves": {
+  "_": "Leaves on the ground kicked over and aside (w.groundSigns kind leaves): where at least `pile` leaves lie in his feet's column (sim/foliage.js litter), a sign every `every` m; the leaves within `kick` m of his foot pushed `push` m along his way and turned (drawn by render/litter.js as they lie). Read for `life` s; rain settles them `rain` × faster, a wind over `wind` m/s scatters them as fast again.",
+  "pile": 1,
+  "every": 0.8,
+  "kick": 0.3,
+  "push": 0.12,
+  "kickMax": 6,
+  "life": 1200,
+  "rain": 2,
+  "wind": 6,
+  "reach": 2.2,
+  "reachK": [0.6, 1],
+  "faint": [0.6, 0.15]
+ },
+ "splash": {
+  "_": "Mud thrown up by a hurrying step (w.groundSigns kind splash, and a mud-coloured splat on the ground: w.decals kind mud, drawn by render/blood.js): where the mud at his feet is at least `mud` (sim/mud.js) and he goes at least `speed` m/s, one every `every` m, `side` m to the side of his step, `r` m across, `tone` its colour. Read for `life` s; rain washes it `rain` × faster.",
+  "mud": 0.35,
+  "speed": 1.6,
+  "every": 0.75,
+  "side": 0.25,
+  "r": 0.07,
+  "tone": [0.24, 0.17, 0.1],
+  "life": 2400,
+  "rain": 6,
+  "reach": 2.4,
+  "reachK": [0.6, 1],
+  "faint": [0.5, 0.1]
+ },
  "cast": {
   "_": "Casting for a lost trail (the dog's castAhead, now anyone's with the cast node): the angles off the way it was going, tried in turn on each ring out; the first ring r0 m out, the next `step` m wider, `rings` of them; only by a dry way (wade: the deepest water crossed, m).",
   "arcs": [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4, 3.141592653589793],
@@ -72,12 +115,86 @@
   "discipline": 0.6,
   "humanNose": 0.3
  },
- "nodes": { "scent": "scentTrace", "tracks": "trackTrace", "trail": "trailTrace", "blood": "bloodTrace", "brush": "brushTrace", "cast": "castLost" },
+ "nodes": {
+  "scent": "scentTrace",
+  "tracks": "trackTrace",
+  "trail": "trailTrace",
+  "blood": "bloodTrace",
+  "brush": "brushTrace",
+  "cast": "castLost",
+  "bent": "trailTrace",
+  "leaves": "brushTrace",
+  "splash": "trackTrace"
+ },
  "kinds": {
   "_": "What each kind reads without a tree (0..1 a source; cast: casts round for a lost trail). A man without a skill tree: what he read before there was a Tracking discipline (the trodden grass). A dog: its tracking skill for scent (the dog's own); a beast: its species' nose (models/animal.js nose) for scent; a creature (a dragon, an ape): its own numbers. An agent's own `tracking` ({ scent, tracks, ... }) is over these.",
-  "human": { "trail": 1, "tracks": 0, "scent": 0, "blood": 0, "brush": 0, "cast": 0 },
-  "dog": { "scent": "tracking", "tracks": 0, "trail": 0, "blood": 0, "brush": 0, "cast": 1 },
-  "animal": { "scent": "nose", "tracks": 0, "trail": 0, "blood": 0, "brush": 0, "cast": 0 },
-  "creature": { "scent": 0.4, "tracks": 0.3, "trail": 0.3, "blood": 0.5, "brush": 0, "cast": 0 }
+  "human": {
+   "trail": 1,
+   "tracks": 0,
+   "scent": 0,
+   "blood": 0,
+   "brush": 0,
+   "cast": 0,
+   "bent": 0,
+   "leaves": 0,
+   "splash": 0
+  },
+  "dog": {
+   "scent": "tracking",
+   "tracks": 0,
+   "trail": 0,
+   "blood": 0,
+   "brush": 0,
+   "cast": 1,
+   "bent": 0,
+   "leaves": 0,
+   "splash": 0
+  },
+  "animal": {
+   "scent": "nose",
+   "tracks": 0,
+   "trail": 0,
+   "blood": 0,
+   "brush": 0,
+   "cast": 0,
+   "bent": 0,
+   "leaves": 0,
+   "splash": 0
+  },
+  "creature": {
+   "scent": 0.4,
+   "tracks": 0.3,
+   "trail": 0.3,
+   "blood": 0.5,
+   "brush": 0,
+   "cast": 0,
+   "bent": 0.3,
+   "leaves": 0.2,
+   "splash": 0.3
+  }
+ },
+ "groundSigns": {
+  "_": "The last `keep` of the bent grass, disturbed leaves and mud splashes (w.groundSigns) are kept.",
+  "keep": 900
+ },
+ "order": {
+  "_": "A lone agent's own tracking order (ai/tracker.js orderTrack): he walks (or runs: × `run`) on the signs at `walk` m/s, taking the next step when within `arrive` m of the last; lost (casting round, if he can) more than `giveUp` s, he gives up; within `found` m of the one he was after (or a sign's maker), he has found him. `from`: he first goes to where he was set on the signs.",
+  "walk": 1.1,
+  "run": 2.3,
+  "arrive": 0.5,
+  "giveUp": 30,
+  "found": 4,
+  "think": 0.25
+ },
+ "beasts": {
+  "_": "A big cat on the hunt (sim/animals.js huntThink) knows where its prey is only while it senses him (its eyes, its nose in the air, its ears within `hear` m × its species' hearing) or for `memory` s after; then it goes to where it last had him and follows his scent on the ground (the dogs' crumbs) at × `trot` of its trot, nose down. It picks up the trail of anyone within `pick` m of it whose scent lies under its nose. Lost more than `giveUp` s (washed out by rain, scattered by the wind, too old, into water), it gives up on him for `spare` s.",
+  "memory": 3,
+  "hear": 8,
+  "trot": 0.4,
+  "arrive": 0.5,
+  "giveUp": 15,
+  "spare": 120,
+  "pick": 90,
+  "think": 0.2
  }
 }

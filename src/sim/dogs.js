@@ -8,7 +8,7 @@ import { BREEDS } from '../models/dog.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
 import {
-  SCENT_GROUND, SCENT_RAIN, SCENT_SMOKE, GUST, groundKind, scentStrength, smokeAt, scentAir, layScent, scentPeople as people,
+  SCENT_GROUND, SCENT_RAIN, SCENT_SMOKE, GUST, groundKind, scentStrength, smokeAt, scentTick, scentPeople as people,
   windOf, smellRange as noseRange, scentAhead as noseAhead, castAhead as castOnRings, dryWay as dryWayFor, CAST,
 } from './tracking.js';
 
@@ -79,8 +79,7 @@ const noseSkill = (d) => d.skills?.tracking ?? 0.5;
 export function stepDogs(sim, dt) {
   const w = sim.world;
   if (!w.dogs?.length) return;
-  layScent(sim, dt);
-  scentAir(sim, dt);
+  scentTick(sim, dt); // (once a step: the beasts on the hunt ask for it too, sim/animals.js)
   for (const d of w.dogs) {
     if (d.dead) continue;
     // (afloat in a gravity zone: sim/zoneBodies.js has it; in a time zone its own step, held in stasis: sim/timeZones.js)

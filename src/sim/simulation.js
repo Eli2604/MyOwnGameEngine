@@ -44,6 +44,7 @@ import { stepKrakens } from './kraken.js';
 import { stepSubs } from '../vehicles/sub/world.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
+import { laySigns, stepGroundSigns } from './groundSigns.js';
 import { stepSand } from './sand.js';
 import { footfall, stampMark, stepMarks } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
@@ -634,6 +635,7 @@ export class Simulation {
     stepMoss(this, dt); // the mosses on the trees growing over wet days and drying in dry ones (sim/mossLife.js; AAA-12)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
+    stepGroundSigns(this, dt); // the rain and wind on bent grass, kicked leaves, mud splashes (sim/groundSigns.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)
     if (w.sea) stepSeaState(this, dt); // the tide on the sea, its floor's field for the waves near the shore (sim/seaState.js)
     if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
@@ -834,6 +836,8 @@ export class Simulation {
         e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, slide: sliding ? 1 : 0, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
       } else if (e.mud && wd.depth > 0.1) e.mud = stepIn(w, { mud: e.mud, wading: wd.depth }, e.p, 0, 0, dt);
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight });
+      // (the small signs of his way for a tracker: bent grass, kicked leaves, mud splashes, sim/groundSigns.js)
+      if (d > 1e-3) laySigns(w, (e.signSt ??= {}), e.p, Math.atan2(dx, dz), d, d / dt, e);
       if (sliding) {
         // sliding: a wide drag trail pressed by his weight, smeared, grass flattened, mud thrown
         stampMark(w, { kind: 'slide', by: 'person', x: e.p[0], y: e.p[1], z: e.p[2], yaw: Math.atan2(dx, dz), dist: d, dt, weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
