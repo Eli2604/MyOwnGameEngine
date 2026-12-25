@@ -37,6 +37,7 @@ import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WID
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { RIG_OVERLAYS, loadOverlays, saveOverlays } from './viewToggles.js';
 import { mountVfxPanel } from './vfxPanel.js';
+import { stepRigVfx } from './vfxStage.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
@@ -5508,6 +5509,8 @@ export function mountRig(root, opts = {}) {
     // (FEAT-347: tears falling off his chin, operator/faceTears.js: the drops of the stage's own)
     for (const e of soldiers) if (e.fig.tearOut?.length) drainTears(e.fig, (tearDrips ??= new BodyDrips(scene)), scene, 0);
     tearDrips?.update(frozen ? 0 : dt, 800);
+    // (FEAT-365: the VFX fixed to his bones or a held prop, their light trails, at the transport's time: rig/vfxStage.js)
+    stepRigVfx(scene, people() ? selected?.fig ?? null : null, frozen ? 0 : dt, TR.e ? TR.clock.t : null, { storage: opts.storage, hidden: benchShot });
     viewFit(dt);
     controls.update();
     renderer.render(scene, camera);

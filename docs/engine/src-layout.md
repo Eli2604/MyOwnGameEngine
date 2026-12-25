@@ -233,8 +233,8 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 - inspectThings, inspectVehicles → editor/inspect/ (UI text); dogs/apes etc. renderers already in render/.
 
 ### rig/ (75)
-- **runtime (E, stays rig/)**: rigFiles (→ files/), rigItems (→ files/), rigTuning, rigLayout, rigEvents, rigRoutines, rigParts, rigSkeleton, skinWeights, rigDetail, attachPoints, pieceAnim, pieceLights, vfx, doors (D with sim/doors, city/cityRig), munitions (→ weapons/), objects, vehicleInteractions, beastClips, creatureHitZones, partsRig, layout.js (layout rule) .
-- **editor UI (E → editor/rig/)**: stage.js (5416), every *Panel.js, rigBench, rigForcesBench, rigWorkbench, benchOverlays, overlays, animGhost, layoutGizmos, rigLayoutEdit, boneHandles, weightPaint, soleView, multiFrame, motionViz, clipHistory, clipTransport, ragdollView, standIn, creatureStandIns, flyerEnv, heli/heliStage, dragon/dragonStage, phoenix/phoenixStage, rigWind, faceMocapRun, videoMocap(Run).
+- **runtime (E, stays rig/)**: rigFiles (→ files/), rigItems (→ files/), rigTuning, rigLayout, rigEvents, rigRoutines, rigParts, rigSkeleton, skinWeights, rigDetail, attachPoints, pieceAnim, pieceLights, vfx, vfxTrail (FEAT-365), doors (D with sim/doors, city/cityRig), munitions (→ weapons/), objects, vehicleInteractions, beastClips, creatureHitZones, partsRig, layout.js (layout rule) .
+- **editor UI (E → editor/rig/)**: stage.js (5416), every *Panel.js, vfxStage (FEAT-365), rigBench, rigForcesBench, rigWorkbench, benchOverlays, overlays, animGhost, layoutGizmos, rigLayoutEdit, boneHandles, weightPaint, soleView, multiFrame, motionViz, clipHistory, clipTransport, ragdollView, standIn, creatureStandIns, flyerEnv, heli/heliStage, dragon/dragonStage, phoenix/phoenixStage, rigWind, faceMocapRun, videoMocap(Run).
 - **C (meshes in code)**: suvMesh, tankMesh, rocketTruckMesh, motorcycleMesh, bikeKit, vehicleMeshes, vehicles.js → vehicle object files (code-to-files WP-L), drawing glue → render/vehicles/.
 
 ### objects/ (76)
