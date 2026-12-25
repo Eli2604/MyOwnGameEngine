@@ -1,0 +1,856 @@
+{
+ "id": "kit/tools/quiver",
+ "name": "Quiver",
+ "tags": [
+  "gear",
+  "quiver",
+  "archery",
+  "tool"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 39700
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 23088
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 10948
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Quiver",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#4a2e1a",
+    "draw": {
+     "color": "#4a2e1a",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rim",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Belt loop",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#4a2e1a",
+    "draw": {
+     "color": "#4a2e1a",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Arrows",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#b08a5a",
+    "draw": {
+     "color": "#b08a5a",
+     "rough": 0.7
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fletching",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#e6e0d2",
+    "draw": {
+     "color": "#e6e0d2",
+     "rough": 0.9
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.9,
+ "shape": {
+  "min": [
+   -0.04899999871850014,
+   -0.550000011920929,
+   -0.0560000017285347
+  ],
+  "max": [
+   0.04899999871850014,
+   0.14000001549720764,
+   0.04825558140873909
+  ],
+  "size": [
+   0.09799999743700027,
+   0.6900000274181366,
+   0.10425558313727379
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.05,
+   -0.5549999982118607,
+   -0.0638722101598978
+  ],
+  "n": [
+   5,
+   35,
+   6
+  ],
+  "cells": "ZQADAwIAAwMCAAMDAgADAwIAAQMBAQEDAwABAQQAAQEDAAECAQEBAiUAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwEBAGkBCwADBQIAAwUCAAMFAgADBQIAAwUBABYBAQQEAQEEBAEBBAQBAQQDAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEBgEBAAMEAgADBAIAAwQCAAMEAgADBAIAAwQCAAMEAQAVAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAIBAwQCAQMEAgEDBAYBAQADBAIAAwQCAAMEAgADBAIAAwQCAAMEAgADBAEAKgEBBAQBAQQEAQEEBAEBBAQBAQQEAQEEBAEBBAQBAQQEAQEEBAEBBAQBAQQEAQEEBAEBBAQBAQQEAQEEBAEBBAQBAQQEAQEEBAEBBAcBAQADBAIAAwQCAAMEAgADBAIAAwQCAAMEAgADBAMAAQEEAAEBBAABAQQAAQEEAAEBBAABAQQAAQEEAAEBAwADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQEAAQIDAQECIwA=",
+  "count": 714,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0.55
+   ],
+   [
+    0.22245,
+    -0.02562,
+    0.97461,
+    0.04918
+   ],
+   [
+    0,
+    1,
+    0,
+    0.14
+   ],
+   [
+    0.91438,
+    -0.02508,
+    -0.40409,
+    0.04913
+   ],
+   [
+    -0.91438,
+    -0.02508,
+    -0.40409,
+    0.04913
+   ],
+   [
+    -0.90059,
+    -0.02894,
+    -0.4337,
+    0.051
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.056
+   ],
+   [
+    0.88127,
+    0,
+    -0.47262,
+    0.0485
+   ],
+   [
+    0,
+    0.14678,
+    -0.98917,
+    0.04732
+   ],
+   [
+    -0.88127,
+    0,
+    -0.47262,
+    0.0485
+   ],
+   [
+    -0.98455,
+    -0.02277,
+    -0.1736,
+    0.04847
+   ],
+   [
+    -0.99967,
+    -0.02574,
+    0,
+    0.04924
+   ],
+   [
+    -0.98455,
+    -0.02277,
+    0.1736,
+    0.04847
+   ],
+   [
+    -0.97662,
+    0.12865,
+    0.17221,
+    0.04657
+   ],
+   [
+    -0.97662,
+    0.12865,
+    -0.17221,
+    0.04657
+   ],
+   [
+    -0.99044,
+    0.13795,
+    0,
+    0.04715
+   ],
+   [
+    -0.34193,
+    -0.02302,
+    0.93944,
+    0.04847
+   ],
+   [
+    -0.22245,
+    -0.02562,
+    0.97461,
+    0.04918
+   ],
+   [
+    0,
+    -0.02269,
+    0.99974,
+    0.04847
+   ],
+   [
+    0,
+    0.1394,
+    0.99024,
+    0.04639
+   ],
+   [
+    0.98455,
+    -0.02277,
+    -0.1736,
+    0.04847
+   ],
+   [
+    0.96983,
+    0.17373,
+    -0.17101,
+    0.04578
+   ],
+   [
+    0.98455,
+    -0.02277,
+    0.1736,
+    0.04847
+   ],
+   [
+    0.99967,
+    -0.02574,
+    0,
+    0.04924
+   ],
+   [
+    -0.62237,
+    -0.05982,
+    -0.78043,
+    0.06794
+   ],
+   [
+    0.62237,
+    -0.05982,
+    -0.78043,
+    0.06794
+   ],
+   [
+    0.90059,
+    -0.02894,
+    -0.4337,
+    0.051
+   ],
+   [
+    0.49291,
+    0.16784,
+    -0.85374,
+    0.0509
+   ],
+   [
+    0,
+    0.53055,
+    -0.84765,
+    0.09317
+   ],
+   [
+    0.86561,
+    0.03099,
+    -0.49976,
+    0.04792
+   ],
+   [
+    0.75818,
+    0.13602,
+    -0.6377,
+    0.04718
+   ],
+   [
+    0.85757,
+    0.1394,
+    -0.49512,
+    0.04639
+   ],
+   [
+    0,
+    0.48159,
+    0.87639,
+    0.08763
+   ],
+   [
+    0.47161,
+    0.33219,
+    -0.81685,
+    0.07101
+   ],
+   [
+    -0.6233,
+    -0.02472,
+    0.78159,
+    0.04869
+   ],
+   [
+    -0.6426,
+    -0.02401,
+    0.76582,
+    0.04848
+   ],
+   [
+    -0.86579,
+    -0.02343,
+    0.49986,
+    0.04848
+   ],
+   [
+    -0.90068,
+    -0.02529,
+    0.43375,
+    0.04899
+   ],
+   [
+    -0.85757,
+    0.1394,
+    0.49512,
+    0.04639
+   ],
+   [
+    -0.63745,
+    0.12865,
+    0.75968,
+    0.04657
+   ],
+   [
+    -0.85757,
+    0.1394,
+    -0.49512,
+    0.04639
+   ],
+   [
+    -0.7478,
+    0.50436,
+    -0.43175,
+    0.09022
+   ],
+   [
+    -0.47161,
+    0.33219,
+    -0.81685,
+    0.07101
+   ],
+   [
+    -0.49291,
+    0.16784,
+    -0.85374,
+    0.0509
+   ],
+   [
+    0.34193,
+    -0.02302,
+    0.93944,
+    0.04847
+   ],
+   [
+    0.33918,
+    0.12865,
+    0.93188,
+    0.04657
+   ],
+   [
+    0.90068,
+    -0.02529,
+    0.43375,
+    0.04899
+   ],
+   [
+    0.86579,
+    -0.02343,
+    0.49986,
+    0.04848
+   ],
+   [
+    0.6426,
+    -0.02401,
+    0.76582,
+    0.04848
+   ],
+   [
+    0.6233,
+    -0.02472,
+    0.78159,
+    0.04869
+   ],
+   [
+    -0.2221,
+    -0.06176,
+    -0.97307,
+    0.069
+   ],
+   [
+    0,
+    -0.04932,
+    -0.99878,
+    0.06308
+   ],
+   [
+    0.2221,
+    -0.06176,
+    -0.97307,
+    0.069
+   ],
+   [
+    0.80278,
+    0.53619,
+    -0.26084,
+    0.0916
+   ],
+   [
+    0.88932,
+    0.45728,
+    0,
+    0.07719
+   ],
+   [
+    -0.46366,
+    0.37426,
+    0.80309,
+    0.07601
+   ],
+   [
+    -0.49522,
+    0.13795,
+    0.85775,
+    0.04715
+   ],
+   [
+    -0.33918,
+    0.12865,
+    0.93188,
+    0.04657
+   ],
+   [
+    -0.75617,
+    0.48745,
+    0.43658,
+    0.08829
+   ],
+   [
+    -0.52887,
+    0.43638,
+    0.72792,
+    0.08369
+   ],
+   [
+    -0.75818,
+    0.13602,
+    -0.6377,
+    0.04718
+   ],
+   [
+    -0.86561,
+    0.03099,
+    -0.49976,
+    0.04792
+   ],
+   [
+    0.46366,
+    0.37426,
+    0.80309,
+    0.07601
+   ],
+   [
+    0.49522,
+    0.13795,
+    0.85775,
+    0.04715
+   ],
+   [
+    0.63745,
+    0.12865,
+    0.75968,
+    0.04657
+   ],
+   [
+    0.85757,
+    0.1394,
+    0.49512,
+    0.04639
+   ],
+   [
+    0.96983,
+    0.17373,
+    0.17101,
+    0.04578
+   ],
+   [
+    0.97914,
+    0.2032,
+    0,
+    0.04595
+   ],
+   [
+    0.52887,
+    0.43638,
+    0.72792,
+    0.08369
+   ],
+   [
+    -0.82444,
+    0.49853,
+    -0.26788,
+    0.09074
+   ],
+   [
+    -0.93799,
+    0.34666,
+    0,
+    0.07274
+   ]
+  ],
+  "tris": 584
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Quiver",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rim",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Belt loop",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Arrows",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fletching",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 234,
+    "vertices": 374,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 84,
+    "vertices": 132,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-quiver",
+   "name": "Quiver",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rim",
+   "name": "Rim",
+   "regions": [
+    1
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-belt-loop",
+   "name": "Belt loop",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-arrows",
+   "name": "Arrows",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fletching",
+   "name": "Fletching",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "An archer’s hip quiver (WP-ARMS2, FEAT-216: made by script from numbers): its mouth at the origin, the tube down −y (0.55 m of leather, wider at the mouth), a brass Rim round the mouth, a Belt loop at its back (−z), six Arrows standing 0.14 m out of it, their Fletching. Worn at the archer’s right hip, tipped back (operator/bowRig.js wearQuiver: the bow’s rig file’s carry.quiver), where the string hand takes an arrow.",
+ "savedAt": "2026-12-25T13:47:14.040Z"
+}

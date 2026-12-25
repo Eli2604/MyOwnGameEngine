@@ -31,7 +31,8 @@
  *    root moves along the move's path (whoever plays them carries the figure along rootAt), so
  *    the body stays on the obstacle whatever its height.
  *  - Primaries (setPrimary): the rifle, a pump shotgun, a pistol, the gunner's machine gun, each
- *    held its own way (WEAPON_STYLE, from ai/weapons.js HANDLING): grips (the shotgun's pump, worked
+ *    held its own way (WEAPON_STYLE, from its rig file's hold: firearms.rig.json, GUN_HOLD; ai/weapons.js HANDLING
+ *    says it in words): grips (the shotgun's pump, worked
  *    after every round; the pistol cupped), carry, aim (the pistol square to the target at arm's
  *    length, the flame gun from the hip), reloads; a set of clips baked for each (weaponClips) and
  *    swapped in as the weapon in his hands changes. allows(act): what that weapon lets him do.
@@ -71,8 +72,8 @@ import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToFigure } from '../sim/bikeDynamics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
-import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
-import { makeBow, bowStep } from './bowRig.js';
+import { BOW, CARRY as BOW_CARRY, bowTimes, bowPhase, bowGrip, anchor as bowAnchor, TAKE_GRAB } from '../ai/archery.js';
+import { makeBow, bowStep, wearQuiver } from './bowRig.js';
 import { crossbowStep } from './crossbowRig.js';
 import { XBOW, SPAN, spanTimes, xbowPhase } from '../ai/crossbow.js';
 import { braceFrame, leverAt } from './crossbowSpan.js';
@@ -2833,23 +2834,37 @@ const PACK_K = (() => {
   ];
 })();
 /* ---------- acts (sim/acts.js): the charge, the pack back on, sitting, bound hands, a spear, a cutter, a bow ---------- */
-/* the bow's hand points (figure space, the wrists; ai/archery.js has the bow's): on his back over the left shoulder, held low before him */
-const BOW_BACK_HAND = [0.17, 1.56, -0.1];
-const BOW_LOW_HAND = [0.2, 1.02, 0.24];
-const QUIVER_HAND = [-0.24, 1.0, -0.06];
+/* the bow's hand points (figure space, the wrists): its rig file's (bows.rig.json carry.*, ai/archery.js CARRY; WP-ARMS2): on
+   his back over the left shoulder (backHand), held low before him (lowHand), the string hand at the quiver (quiverHand) */
+const BOW_BACK_HAND = BOW_CARRY.backHand;
+const BOW_LOW_HAND = BOW_CARRY.lowHand;
+const QUIVER_HAND = BOW_CARRY.quiverHand;
 /** The bow's grip set before his chest for the nock (figure space, on the aim's line below it): then out to ai/archery.js bowGrip as he draws. */
-const BOW_SET = [-0.04, 1.45, 0.47];
-/** The wrist from a hand's grip point (figure space) with the forearm along the aim: the bow hand's, the string hand's. */
-// (the wrist from the hand's hold 10.2 cm since WP-HANDS3 gave the palm a man's length (it was 7.3): the bow hand's scaled, the
-// string hand's as his hand is turned at full draw, the nock 5 mm from the anchor)
-export const BOW_WRIST = { L: [-0.0319, 0.0319, -0.0915], R: [-0.0221, -0.084, -0.0536] };
+const BOW_SET = BOW_CARRY.set;
+/**
+ * The wrist from a hand's grip point (figure space) with the forearm along the aim: the bow hand's, the string hand's (the
+ * file's draw.wristL, wristR: the wrist from the hand's hold 10.2 cm since WP-HANDS3 gave the palm a man's length; the
+ * string hand's as his hand is turned at full draw).
+ */
+export const BOW_WRIST = {
+  get L() {
+    return BOW.wristL;
+  },
+  get R() {
+    return BOW.wristR;
+  },
+};
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-/** The bow on his back (the chest bone's frame): flat across it, the grip between the shoulder blades, the upper tip over his left shoulder. */
-const BOW_BACK = (() => {
-  const y = new THREE.Vector3(0.55, 0.83, 0).normalize(), x = new THREE.Vector3(0.83, -0.55, 0).normalize();
-  return { p: new THREE.Vector3(0.02, 1.24, -0.19).sub(REST.chest), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))) };
-})();
+/**
+ * The bow on his back (the chest bone's frame): flat across it, the grip between the shoulder blades, the upper tip over his
+ * left shoulder (the file's carry.back: where the grip is, figure space; carry.backUp: the limbs' way).
+ */
+export function bowBack() {
+  const y = new THREE.Vector3(...BOW_CARRY.backUp).normalize(), x = y.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
+  return { p: new THREE.Vector3(...BOW_CARRY.back).sub(REST.chest), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))) };
+}
+const BOW_BACK = bowBack();
 /** The bow taken off his back (t s into bowTake): the left hand over his shoulder, closing on it, bringing it round low before him. */
 export function bowTakePose(t) {
   const p = handsFree(stance(pose0()));
@@ -2861,6 +2876,10 @@ export function bowTakePose(t) {
   HANDS_FRONT(p, L, FREE_R.slice());
   p.lPole = [1, 0.4 * look, -0.2];
   return p;
+}
+/** The bow put back on his back (t s into bowStow): the take played backwards, the left hand over his shoulder, letting go of it there (WP-ARMS2). */
+export function bowStowPose(t) {
+  return bowTakePose(Math.max(0, bowTimes().stow - t));
 }
 /** The shot at t s into bowDraw (ai/archery.js bowPhase): the bow hand on the aim, the string hand from the quiver to the string and back to the anchor. */
 export function bowDrawPose(t) {
@@ -2874,17 +2893,18 @@ export function bowDrawPose(t) {
   let R;
   if (S.fetch < 1) R = mix3(FREE_R, QUIVER_HAND, S.fetch);
   else if (S.fetch < 2) R = mix3(QUIVER_HAND, add3(nockSet, BOW_WRIST.R), S.fetch - 1);
-  else if (!S.loosed) R = add3(mix3(nockSet, ANCHOR, S.draw), BOW_WRIST.R);
+  else if (!S.loosed) R = add3(mix3(nockSet, bowAnchor(), S.draw), BOW_WRIST.R);
   else {
     // (the loose: the hand on back past the jaw, then down to his side as the bow comes down)
     const f = sm01(S.since / Math.max(0.03, BOW.loose * 2));
-    R = mix3(FREE_R, add3(add3(ANCHOR, BOW_WRIST.R), [-0.03 * f, 0.01 * f, -0.07 * f]), S.raise);
+    R = mix3(FREE_R, add3(add3(bowAnchor(), BOW_WRIST.R), [-0.03 * f, 0.01 * f, -0.07 * f]), S.raise);
   }
-  // side-on to the target (the hips and legs turned, his left shoulder to it), the head turned back along the aim
-  p.hips = [0, -1.1 * S.turn, 0];
-  p.chest = [0, -0.1 * S.turn, 0];
-  p.neck = [0, 0.55 * S.turn, 0];
-  p.head = [0.06 * S.raise, 0.65 * S.turn, 0];
+  // side-on to the target (the hips and legs turned, his left shoulder to it), the head turned back along the aim (the
+  // file's draw.turnHips, turnChest, turnNeck, turnHead: his face on the aim, the anchor under his jaw; nod: the chin down)
+  p.hips = [0, BOW.turnHips * S.turn, 0];
+  p.chest = [0, BOW.turnChest * S.turn, 0];
+  p.neck = [0, BOW.turnNeck * S.turn, 0];
+  p.head = [BOW.nod * S.raise, BOW.turnHead * S.turn, 0];
   HANDS_FRONT(p, L, R);
   p.lPole = [1, -0.15, 0.1];
   p.rPole = mix3([-1, -0.7, 0.1], [-0.2, 0.05, -1], S.raise);
@@ -3586,6 +3606,8 @@ const ACT_CLIPS = {
   // the bow lowered. The hands by their targets (figure space, the wrists), the bow arm's elbow out, the draw elbow back.
   bowTake: [bowTimes().take, (t) => bowTakePose(t)],
   bowDraw: [bowTimes().shot, (t) => bowDrawPose(t)],
+  // (and put back on his back when he is done with it: bowStow, the take backwards; operator/bowRig.js plays it, WP-ARMS2)
+  bowStow: [bowTimes().stow, (t) => bowStowPose(t)],
   // a ninja's blowpipe (FEAT-239, ai/blowpipe.js): off his back into both hands (blowTake: only when not in his hands),
   // then the shot (blowShot): up to the lips, level on the aim, a breath in, the puff (the dart off the muzzle), lowered
   blowTake: [pipeTimes().take, (t) => blowTakePose(t)],
@@ -3752,7 +3774,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', xbowSpanStirrup: 'Crossbow: spanned in the stirrup, a bolt laid', xbowSpanLever: 'Crossbow: spanned with a goat\'s-foot lever, a bolt laid', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', bowStow: 'Bow: back onto his back', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', xbowSpanStirrup: 'Crossbow: spanned in the stirrup, a bolt laid', xbowSpanLever: 'Crossbow: spanned with a goat\'s-foot lever, a bolt laid', haulRope: 'Haul a windlass' };
 
 /** The idle clip's numbers (human.rig.json tuning, group idle: period s, chest, spine, headPitch, headYaw rad, hips m). */
 export const IDLE = tuned('human#human', { period: 4.2, chest: 0.018, spine: 0.006, headPitch: 0.01, headYaw: 0.015, hips: 0.004 }, { group: 'idle' });
@@ -4145,7 +4167,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4257,32 +4279,39 @@ function knifeAs(name, base) {
  *  - oneHand: clips where only the right hand holds it (the pistol on the move);
  *  - muzzle: where the muzzle is along the barrel (m, rifle-local x: the flash).
  * The rifle and the carbine are the clips as they are (null).
+ *
+ * Each from its rig file (FEAT-271, WP-ARMS2: "nothing hard-coded"): public/examples/rigs/firearms.rig.json, each firearm's
+ * tuning group 'hold' (GUN_HOLD: grip and fore, the hands' points on it, rifle-local; muzzle, flash, lamp; carryOff,
+ * carryRot; aOff, aPitch, square, lean, wide; oneHand: the clips' names; oneHandAim), the flame gun's its rig flameGun
+ * there. lGo / rGo are those points less the rifle's own (the clips are made on the rifle's grips: P.fgp, P.pg).
  */
-export const WEAPON_STYLE = {
-  rifle: null,
-  carbine: null,
-  shotgun: {
-    lGo: [0.015, 0.008, 0], carry: { wOff: [0, -0.02, 0], wRot: [0.14, 0, 0] }, lean: 0.07, wide: 0.04, muzzle: 0.97,
-  },
-  mg: {
-    lGo: [-0.07, 0.075, 0.012], carry: { wOff: [0.03, -0.1, 0.04], wRot: [0.1, 0, 0.04] }, lean: 0.1, wide: 0.07, muzzle: 1.1,
-  },
-  // the marksman rifle: the left hand further out under the long handguard, carried a little lower
-  // (the weight out front), leaning into it a touch
-  marksman: {
-    lGo: [0.04, 0.02, 0], carry: { wOff: [0, -0.02, 0], wRot: [0.08, 0, 0] }, lean: 0.03, muzzle: 1.25,
-  },
-  pistol: {
-    lGo: [-0.255, -0.05, -0.012],
-    carry: { wOff: [0.1, 0.08, 0.03], wRot: [0.4, -0.9, 0] },
-    aOff: [0.15, 0.0, 0.18], square: 0.75, muzzle: 0.43,
-    oneHand: { run: 1, walk: 1, stairsUp: 1, stairsDown: 1, jump: 1, slide: 1 },
-    // peeking round a corner with the pistol: one-handed, the left hand flat on the wall's edge
-    oneHandAim: { leanLeft: [0.34, 1.42, 0.3], leanRight: [-0.1, 1.38, 0.34], sliceLeft: [0.3, 1.3, 0.25], sliceRight: [-0.05, 1.3, 0.3] },
-  },
-  torch: {
-    carry: { wOff: [0.01, -0.08, 0.04], wRot: [0.2, 0, 0] }, aOff: [0.06, -0.22, 0.0], aPitch: 0.14, square: 0.3, muzzle: 1.0,
-  },
+/** Which rig each firearm kind's hold is in (the flame gun: 'torch' as ai/weapons.js names it). */
+const GUN_RIGS = { rifle: 'firearms#rifle', carbine: 'firearms#carbine', shotgun: 'firearms#shotgun', mg: 'firearms#mg', marksman: 'firearms#marksman', pistol: 'firearms#pistol', torch: 'firearms#flameGun' };
+/** Each firearm's hold, its rig file's (live: the Rig's edit plays in gunPoints; the clips are baked from it once). */
+export const GUN_HOLD = Object.fromEntries(Object.entries(GUN_RIGS).map(([k, ref]) => [k, tuned(ref, { grip: P.pg.c.slice(), fore: P.fgp.c.slice(), muzzle: 1.03 }, { group: 'hold' })]));
+/** A hold as the clips' style (null: held as the rifle's clips are). */
+export function holdStyle(H) {
+  const S = {};
+  const off = (a, b) => {
+    const d = a.map((v, i) => v - b[i]);
+    return d.some((v) => Math.abs(v) > 1e-9) ? d : null;
+  };
+  const l = off(H.fore, P.fgp.c), r = off(H.grip, P.pg.c);
+  if (l) S.lGo = l;
+  if (r) S.rGo = r;
+  if (H.carryOff || H.carryRot) S.carry = { wOff: (H.carryOff ?? [0, 0, 0]).slice(), wRot: (H.carryRot ?? [0, 0, 0]).slice() };
+  for (const k of ['aOff', 'aPitch', 'square', 'lean', 'wide']) if (H[k] != null) S[k] = H[k];
+  if (H.oneHand?.length) S.oneHand = Object.fromEntries(H.oneHand.map((n) => [n, 1]));
+  if (H.oneHandAim) S.oneHandAim = H.oneHandAim;
+  if (!Object.keys(S).length) return null;
+  S.muzzle = H.muzzle;
+  return S;
+}
+export const WEAPON_STYLE = Object.fromEntries(Object.keys(GUN_RIGS).map((k) => [k, holdStyle(GUN_HOLD[k])]));
+/** Where along a firearm (rifle-local x) its muzzle, its flash and its weapon light are: its hold's. */
+export const gunAlong = (kind, what = 'muzzle') => {
+  const H = GUN_HOLD[kind] ?? GUN_HOLD.rifle;
+  return what === 'muzzle' ? H.muzzle : what === 'flash' ? H.flash ?? H.muzzle : H.lamp ?? H.muzzle - 0.27;
 };
 const addA = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
 /** A clip pose fn held the way weapon S says. */
@@ -5469,19 +5498,13 @@ function gunKit() {
  * Where the hands go on each weapon (rifle-local: x along the barrel, y up, from the weapon bone):
  * grip (the right hand on the pistol grip), fore (the left hand: the rifle's foregrip, the
  * carbine's vertical grip, under the marksman rifle's long handguard, the shotgun's pump, the top of
- * the MG's handguard, the pistol cupped under the right hand) and the muzzle: the rifle's grips
- * moved by the weapon's style (WEAPON_STYLE lGo / rGo), so the clips put the hands there.
+ * the MG's handguard, the pistol cupped under the right hand) and the muzzle: its rig file's hold
+ * (GUN_HOLD; the clips put the hands there: WEAPON_STYLE lGo / rGo).
  */
 export function gunPoints(kind) {
-  const S = WEAPON_STYLE[kind] ?? {};
-  const l = S.lGo ?? [0, 0, 0], r = S.rGo ?? [0, 0, 0];
-  return {
-    grip: P.pg.c.map((v, i) => v + r[i]),
-    fore: P.fgp.c.map((v, i) => v + l[i]),
-    muzzle: kind === 'carbine' ? CARBINE_MUZZLE : S.muzzle ?? 1.03,
-  };
+  const H = GUN_HOLD[kind] ?? GUN_HOLD.rifle;
+  return { grip: H.grip.slice(), fore: H.fore.slice(), muzzle: H.muzzle };
 }
-const CARBINE_MUZZLE = 0.84;
 /** The knife with its sheath and the flash-bang, the other primaries (shotgun, pistol, the MG's extras), and where they sit (plain three.js: tests use it headless). */
 export function weaponKit() {
   return Object.assign(knifeKit(), flashKit(), gunKit());
@@ -6955,6 +6978,11 @@ export class OperatorFigure {
       this.sword.parent?.remove(this.sword);
       this.sword = null;
     }
+    // (the bow's quiver goes with it: operator/bowRig.js wearQuiver)
+    if (this.quiver && kind !== 'bow') {
+      this.quiver.parent?.remove(this.quiver);
+      this.quiver = null;
+    }
     if (!kind) return this;
     // the Agent tab's hand weapons (operator/kitGear.js weaponModel: a dagger, a sabre, axes, a halberd, a mace...; a pike in
     // the fist of one who is not a phalangite, whose sarissa is his outfit's)
@@ -6998,6 +7026,8 @@ export class OperatorFigure {
       bow.quaternion.copy(BOW_BACK.q);
       this.bones.chest.add(bow);
       this.sword = bow;
+      // (its arrows in a quiver at his right hip, where the string hand takes them: the library's kit/tools/quiver, WP-ARMS2)
+      wearQuiver(this, REST.hips);
       return this;
     }
     if (kind === 'spear') {
@@ -7739,7 +7769,7 @@ export class OperatorFigure {
     const hasRifle = this.armed && (this.weapon === 'secondary' || (this.weapon === 'primary' && !this.parts.rifle.userData.pivot));
     const firing = this.autoFlash && (this.shown === 'shoot' || this.shown === 'crouchShoot' || this.shown === 'kneelShoot' || this.shown === 'proneShoot' || this.shown === 'sitShoot') && a;
     const pk = this.weapon === 'secondary' ? (this.sidearm === 'pistol' ? 'pistol' : 'carbine') : this.primaryKind;
-    this.flash.position.copy(rl2w(pk === 'carbine' ? 0.82 : WEAPON_STYLE[pk]?.muzzle ?? 1.03, pk === 'pistol' ? 0.012 : 0.045, 0));
+    this.flash.position.copy(rl2w(gunAlong(pk, 'flash'), pk === 'pistol' ? 0.012 : 0.045, 0));
     if (this.primaryKind === 'shotgun') this.updatePump();
     if (this.loadout === 'torch') this.updateFlame(dt);
     this.updateDrone(dt);
@@ -8895,7 +8925,7 @@ export class OperatorFigure {
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */
   lampX() {
     const pk = this.weapon === 'secondary' ? (this.sidearm === 'pistol' ? 'pistol' : 'carbine') : this.primaryKind;
-    return pk === 'carbine' ? 0.6 : (WEAPON_STYLE[pk]?.muzzle ?? 1.03) - 0.27;
+    return gunAlong(pk, 'lamp');
   }
   /**
    * The hand torch (ai/flashlight.js): out (in the left hand) and on; grip with a pistol: 'harries'

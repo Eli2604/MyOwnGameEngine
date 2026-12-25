@@ -216,8 +216,8 @@
    "preset": true,
    "thumbnail": "agents/veteran.svg",
    "file": "agents/veteran.agent.json",
-   "summary": "Veteran: built from scratch (his own body, head and clothes by patterns), his gear what the veteran kit carried (WP-KITS).",
-   "bytes": 3527
+   "summary": "Veteran: built from scratch (his own body, head and clothes by patterns), his gear what the veteran kit carried (WP-KITS). His left arm weak (not paralysed: the crutch is in his left hand, the…",
+   "bytes": 3654
   },
   {
    "id": "carnival-reveller",

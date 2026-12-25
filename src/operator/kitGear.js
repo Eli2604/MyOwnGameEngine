@@ -1357,7 +1357,10 @@ export function wearKitGear(fig, kit) {
   const X = limbEffects(G);
   if (X.crutch) {
     const side = G.limbs?.legL ? 'R' : 'L';
-    const freeSide = G.limbs?.['arm' + side] === 'paralysed' ? (side === 'L' ? 'R' : 'L') : side;
+    let freeSide = G.limbs?.['arm' + side] === 'paralysed' ? (side === 'L' ? 'R' : 'L') : side;
+    // (not in the hand his weapon is in when the other can take it: the crutch in one hand, the weapon in the other;
+    // WP-ARMS2, FEAT-271: the veteran's crutch and pistol were both in his right)
+    if (freeSide === 'R' && prim !== 'none' && G.limbs?.armL !== 'paralysed') freeSide = 'L';
     // (its 📦 object, kit/tools/crutch, held at its handle; set upright under his hand by kitPose)
     const cr = kitFileModel(GEAR_OBJECTS.crutch, null, { merge: true });
     fig.bones['hand' + freeSide]?.add(cr);

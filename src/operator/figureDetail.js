@@ -42,6 +42,7 @@ import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 import { tuned } from '../rig/rigTuning.js';
+import { heldGripRadius, gunGrip } from './heldItems.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -386,12 +387,21 @@ export function heldObject(fig, s) {
   }
   return null;
 }
-/** The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip; 'mesh:…': closed on the held object's mesh). */
+/**
+ * The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip; 'mesh:…': closed on the
+ * held object's mesh; 'grip:<r>': wrapped round what it holds, by its rig file's grip: a weapon, the bow, a tool, the
+ * crutch, the shield's grip, another firearm's grips; WP-ARMS2, operator/heldItems.js heldGripRadius, gunGrip).
+ */
 export function handPoseOf(fig, s) {
   const own = fig.handPose?.[s];
   if (own) return own;
   if (fig.ikHand?.[s]) return fig.ikHand[s];
-  if (onGrip(fig, s)) return 'grip:bind';
+  if (onGrip(fig, s)) {
+    const r = gunGrip(fig.styleKind ?? fig.primaryKind, s);
+    return r ? `grip:${r}` : 'grip:bind';
+  }
+  const kit = heldGripRadius(fig, s);
+  if (kit) return `grip:${kit}`;
   const held = heldObject(fig, s);
   if (held) {
     const m = fig.dd ? meshGripPose(fig, fig.dd, s, held) : null;

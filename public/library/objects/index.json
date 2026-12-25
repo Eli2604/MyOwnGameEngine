@@ -7543,6 +7543,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/tools/quiver",
+   "name": "Quiver",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:47:14.040Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "creatures/animals/rabbit",
    "name": "Rabbit",
    "rev": 2,
