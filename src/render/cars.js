@@ -109,10 +109,14 @@ export function steeringWheelFrame(seat) {
 const PLAIN_DOOR_OPEN = 1.15;
 export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;
 /**
- * Is c drawn from its 📦 file standing too, its voxels hidden under it (FEAT-304)? The plain car (its shaped body)
- * and the luxury SUV (rig/suvMesh.js; before, a parked SUV that never moved was its voxels' boxes: rainyYard's).
+ * Is c drawn from its 📦 file standing too, its voxels hidden under it (FEAT-304)? Every vehicle of the world: the plain
+ * car (its shaped body), the luxury SUV (rig/suvMesh.js), the tank (rig/tankMesh.js), the rocket truck
+ * (rig/rocketTruckMesh.js), the motorcycle and the bicycle (rig/motorcycleMesh.js). Before, one that never moved was
+ * its voxels' boxes until the world stepped (sim/cars.js stepCars takes their voxels up as their bodies): in a held
+ * world (the editor's stage modes, view.paused) rainyYard's SUV, armourRange's tank and rocket truck, motocross's
+ * parked bike.
  */
-export const drawnStanding = (c) => isShaped(c) || (!!c && c.spec?.dyn === 'multibody');
+export const drawnStanding = (c) => isShaped(c) || (!!c && (c.spec?.dyn === 'multibody' || c.spec?.dyn === 'tracked' || !!c.rl || !!c.bk));
 /** The 📦 object a car of the world is drawn from. */
 export const carFileOf = (c) => (isShaped(c) ? shapedObjectOf(c) : c.bk ? BIKE_OBJECTS[c.bk.kind] ?? BIKE_OBJECTS.motorcycle : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT);
 
@@ -320,10 +324,12 @@ export class CarRenderer {
       // a plain car: its shaped body drawn over its voxels, moving or not (unless it burns, or most of it is gone)
       const shaped = this.shapes && isShaped(c);
       // (a car driven in from the area beside has no voxels here: drawn as itself, sim/areas.js carryCar)
-      // the SUV never moved: drawn from its file over its hidden voxels as a shaped body is, once its file is read (FEAT-304)
-      const suvStanding = this.shapes && !shaped && !c.body && drawnStanding(c) && objectFileReady(SUV_OBJECT);
-      if (this.shapes && !shaped && !c.body && drawnStanding(c) && !suvStanding) wantObjectFile(SUV_OBJECT).catch((e) => console.warn('vehicle file', SUV_OBJECT, e?.message ?? e));
-      if (shaped || suvStanding ? !this.showShaped(w, c) : !(c.body?.hidden || c.carried)) continue;
+      // a vehicle that never moved (the SUV, a tank, a rocket truck, a bike): drawn from its file over its hidden voxels
+      // as a shaped body is, once its file is read (FEAT-304)
+      const standFile = this.shapes && !shaped && !c.body && !c.carried && drawnStanding(c) ? carFileOf(c) : null;
+      const fileStanding = !!standFile && objectFileReady(standFile);
+      if (standFile && !fileStanding) wantObjectFile(standFile).catch((e) => console.warn('vehicle file', standFile, e?.message ?? e));
+      if (shaped || fileStanding ? !this.showShaped(w, c) : !(c.body?.hidden || c.carried)) continue;
       live.add(c);
       let m = this.items.get(c);
       if (m && !!m.shaped !== shaped) {
@@ -347,7 +353,8 @@ export class CarRenderer {
         m.tick = -1;
       }
       // (a tank, a rocket truck, the SUV or a plain car drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      const fileOf = c.bk ? BIKE_OBJECTS[c.bk.kind] ?? BIKE_OBJECTS.motorcycle : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
+      // (a plain car not shaped, this.shapes off: its boxes from car, rig/vehicleMeshes.js buildCarMesh)
+      const fileOf = isShaped(c) ? CAR_OBJECT : carFileOf(c);
       if (!m && fileOf && !objectFileReady(fileOf)) {
         wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);
@@ -366,7 +373,7 @@ export class CarRenderer {
         m.tick = -1;
       }
       // (its voxels hidden under it standing: shown again when it goes, drop)
-      if (suvStanding && !m.snap) m.snap = this.snaps.get(c);
+      if (fileStanding && !m.snap) m.snap = this.snaps.get(c);
       // its mirrors (render/carMirrors.js: placed by its body, their glass the view's reflecting surfaces), as sim/carMirrors.js has them
       if (m.mirrors === undefined) m.mirrors = buildMirrors(c, m.body, { reflections: this.reflections ?? null, paint: m.paintMat ?? null });
       poseMirrors(m.mirrors, c);
@@ -491,7 +498,7 @@ export class CarRenderer {
           m.lamps.visible = headLit || tailLit || (IL?.visible) || (IR?.visible) || (FF?.visible) || (FR?.visible);
         } else m.lamps.visible = lampsLit;
       }
-      // (the SUV standing, no moving body yet: its voxels' char weighed by showShaped, FEAT-304)
+      // (a vehicle standing, no moving body yet: its voxels' char weighed by showShaped, FEAT-304)
       if (m.shaped || !c.body) m.group.visible = true;
       else if (k !== m.tick) {
         m.tick = k;

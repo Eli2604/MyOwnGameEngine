@@ -1052,6 +1052,9 @@ export const CHECKS = {
     { wp: 'WP-RUNGS', title: 'The rainy yard\'s SUV', link: '/?scenario=rainyYard',
       steps: ['The parked SUV the library\'s luxury SUV (smooth body, beads running on the glass); drive off and park: still it.'],
       answer: 'Any other scene with a car of boxes?', state: 'waiting' },
+    { wp: 'WP-CARS3', title: 'The armour range\'s tanks and rocket truck, motocross\'s bikes', link: '/?scenario=armourRange',
+      steps: ['The armour range: both tanks and the rocket truck the library\'s (smooth hull, tracks, the pod), not boxes, also with the world held (🎬 the editor\'s 📦 Objects or 🚗 Vehicles: the view paused).', 'The tank firing from where it stands, the other on its lap, the truck firing its pod: as before.', '?scenario=motocross: the yellow bike parked by the track the library\'s motorcycle, held or running; the two riders on their laps as before.'],
+      answer: 'Is any tank, rocket truck or bike still drawn as boxes, held or running?', state: 'waiting' },
   ],
   'FEAT-303': [
     { wp: 'WP-RUNGS', title: 'Whole buildings in the Open dialog', link: '/?mode=edit',
