@@ -101,7 +101,8 @@ Grass under feet (yours, a guard's, a soldier's) is trodden down (`sim/trails.js
 the way he walked, paler (undersides up), deeper the more passes, the heavier he is and the taller the
 grass; it rises again over hours. Close up the grass is a fur of fine blades (`render/grassFur.js`:
 hundreds a square metre, each a few millimetres wide, dark at the root, lit at the tip, combed by the
-wind's gusts, parting round people pushing through); further off coarser tufts and the turf. The trail
+wind's gusts, parting round people pushing through, and round the birds on the ground: `birdNests`, WP-FEATHERS2);
+further off coarser tufts and the turf. The trail
 shows in both.
 
 The agents read it. A guard (or a team not yet alerted) who comes on a fresh trail (under 20 minutes)

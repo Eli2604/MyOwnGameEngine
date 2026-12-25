@@ -7,6 +7,8 @@ import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { alwaysDrawn } from './culling.js';
 import { prevTime } from './velocity.js';
+import { SPECIES } from '../models/animal.js';
+import { FEATHER_GRASS } from '../sim/featherCoat.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -19,7 +21,9 @@ import { prevTime } from './velocity.js';
  * over the ground's columns: where there is grass and its top (uGround: the turf's top, the blades'
  * length: taller in a tall patch), its colour (uGrassCol: the voxel's tint, dried, burnt), the trail
  * trodden into it (uTrail, sim/trails.js: the blades laid over the way walked, paler), and bends it
- * in the wind (gusts rolling across) and round the people pushing through (uPush, sim/undergrowth.js).
+ * in the wind (gusts rolling across) and round the people pushing through (uPush, sim/undergrowth.js), and parted
+ * and laid down round the birds on the ground (uBirds, birdNests: WP-FEATHERS2, a robin no longer hidden in grass
+ * taller than it is).
  */
 
 const PATCH = 2;
@@ -30,6 +34,27 @@ export const FUR_RINGS = [
   { density: 320, width: 0.0045, radius: 7 },
   { density: 70, width: 0.009, radius: 15 },
 ];
+
+/**
+ * The birds on the ground the close grass parts round (WP-FEATHERS2; rules coats.json feathers.grass): the nearest count
+ * of them to the eye within near m, at most maxLength m long (models/animal.js SPECIES length × its size), on the
+ * ground (not in the air, not perched, not hidden). → [[x, z, r (reach × its length), press], ...] nearest first.
+ */
+export function birdNests(animals, cam, G = FEATHER_GRASS) {
+  if (!cam || !animals?.length) return [];
+  const out = [];
+  for (const a of animals) {
+    const S = SPECIES[a?.species];
+    if (S?.kind !== 'bird' || a.air || a.mode === 'air' || a.perch || a.hidden || a.dead || !a.p) continue;
+    const len = (S.length ?? 0.3) * (a.size ?? 1);
+    if (len > G.maxLength) continue;
+    const d = Math.hypot(a.p[0] - cam[0], a.p[2] - cam[2]);
+    if (d > G.near) continue;
+    out.push({ d, v: [a.p[0], a.p[2], G.reach * len, G.press] });
+  }
+  out.sort((x, y) => x.d - y.d);
+  return out.slice(0, G.count).map((e) => e.v);
+}
 
 function rnd(seed) {
   let s = seed >>> 0;
@@ -92,6 +117,7 @@ uniform vec2 uWindDir, uGridN;
 uniform vec3 uCam;
 uniform vec4 uPush[4];
 uniform float uPushR[4];
+uniform vec4 uBirds[${FEATHER_GRASS.count}];
 ${SHAKE_GLSL}
 uniform vec4 uSeason;
 varying vec3 vFur;
@@ -141,6 +167,14 @@ for (int k = 0; k < 4; k++) {
   vec2 pd = wxz - P.xz;
   float pl = length(pd) + 1e-4;
   bend += pd / pl * P.w * 3.0 * (1.0 - smoothstep(0.15, uPushR[k], pl));
+}
+// (the birds on the ground: the blades round each parted and laid down, out from it: birdNests)
+for (int k = 0; k < ${FEATHER_GRASS.count}; k++) {
+  vec4 Bd = uBirds[k];
+  if (Bd.z <= 0.0) continue;
+  vec2 bd = wxz - Bd.xy;
+  float bdl = length(bd) + 1e-4;
+  bend += bd / bdl * Bd.w * 3.0 * (1.0 - smoothstep(${FEATHER_GRASS.inner.toFixed(3)} * Bd.z, Bd.z, bdl));
 }
 // (and the shake field's: a rotor's wash, a jet's wake, a blast flattening it out; the ground's tremble: render/shakeFx.js)
 {
@@ -197,6 +231,7 @@ export class GrassFur {
       uGround: { value: null }, uGrassCol: { value: null }, uTrail: { value: null },
       uCell: { value: 0.25 }, uGridN: { value: new THREE.Vector2(1, 1) }, uCam: { value: new THREE.Vector3() },
       uSeason: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uBirds: { value: Array.from({ length: FEATHER_GRASS.count }, () => new THREE.Vector4()) },
     };
   }
 
@@ -284,7 +319,7 @@ export class GrassFur {
           .replace('#include <begin_vertex>', VERT);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFur;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
       });
-      mat.customProgramCacheKey = () => 'grass-fur-v3';
+      mat.customProgramCacheKey = () => 'grass-fur-v4';
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);
       mesh.count = 0;
@@ -351,6 +386,9 @@ export class GrassFur {
     const w = this.world;
     if (!w || !this.meshes.length || !cam || !this.ground) return;
     this.U.uCam.value.set(cam[0], cam[1], cam[2]);
+    // the birds on the ground: the grass parted round them (birdNests)
+    const nests = birdNests(w.animals, cam);
+    this.U.uBirds.value.forEach((v, k) => (nests[k] ? v.set(...nests[k]) : v.set(0, 0, 0, 0)));
     // the grass changed (burnt, torn up by wheels): the columns again (at most every 2 s)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (w.geomVersion !== this.geomSeen && now - (this.scanT ?? 0) > 2000) {

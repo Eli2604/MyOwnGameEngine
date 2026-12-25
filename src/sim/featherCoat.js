@@ -17,6 +17,10 @@
  *   occlusionTable(F, occ)              by tract and side: [{ k, row, bone, occ }] (render/feathers.js maps its cards)
  *   occlusionAt(table, card)            a card's darkening from the table (its tract, side, bone, row, nearest k; a
  *                                       body feather's by its row, rowK)
+ *   featherAmbient(key, table)          a card's ambient by its depth in the stack (+ the wing's fold cover), 0..max
+ *   rootCover(key)                      how much of a card from its root lies under the one in front (0..1)
+ *   contactShade(s, a, cover)           the contact shade at its root (the shader's, in numbers)
+ *   featherJitter(key, seed, i)         each feather its own lift, yaw, length and shade within its key's ranges
  *
  * The bird's frame and its sizes (dims): L its length, half its half-span (to the wing tip), as render/animals.js
  * builds it: the body an egg rx × ry × rz (0.11, 0.105, 0.27 of L), the arm 0.42 and the hand 0.58 of the half-span.
@@ -254,6 +258,61 @@ export function occlusionAt(table, { tract, side = 0, bone = null, row = 0, k = 
     if (d < bd) (bd = d), (best = e);
   }
   return best.occ;
+}
+
+/* ───────────────────────── the cards' own (WP-FEATHERS2, AAA-11) ───────────────────────── */
+
+/** The ambient, the contact shade, the jitter, the film's sheen and the grass round the small birds (rules coats.json feathers). */
+export const FEATHER_AO = FR.ao;
+export const FEATHER_JITTER = FR.jitter;
+export const FEATHER_IRI = FR.iridescence;
+export const FEATHER_GRASS = FR.grass;
+
+/**
+ * A card's ambient darkening by its depth in the stack (rules coats.json feathers.ao): perDepth for each layer over
+ * its key's (layers: a tract, or tertials, small, under, head, neck; the top's none), the down's its own, at most max.
+ * table: the wing's fold-dependent cover (featherOcclusion's, by occlusionAt) added × tableK.
+ */
+export function featherAmbient(key, table = 0, ao = FR.ao, layers = FR.layers) {
+  if (key === 'down') return Math.min(ao.max, ao.down);
+  const top = Math.max(...Object.values(layers));
+  const d = Math.max(0, top - (layers[key] ?? top));
+  return Math.min(ao.max, ao.perDepth * d + ao.tableK * Math.max(0, table));
+}
+
+/** How much of a card's length from its root lies under the feather in front (rules feathers.ao.contact.cover, 0..1). */
+export const rootCover = (key, ao = FR.ao) => clamp(ao.contact.cover[key] ?? 0);
+
+const smooth = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * The contact shade at a point of a card (the shader's, render/feathers.js FRAG_COLOUR, in numbers): s along it from
+ * its root (0..1), a across its vane (−1..1), cover its rootCover: k under the feather over it, none past the line
+ * where that one's round tip ends (cover × (scallop[0] + scallop[1] × a²), soft either side).
+ */
+export function contactShade(s, a, cover, C = FR.ao.contact) {
+  if (!(cover > 0)) return 0;
+  const line = cover * (C.scallop[0] + C.scallop[1] * a * a);
+  return C.k * (1 - smooth(line - C.soft, line + C.soft * 0.5, s));
+}
+
+/** A hash 0..1 of two numbers (the bird's seed, the card's place). */
+const hash2 = (a, b) => {
+  const s = Math.sin(a * 127.1 + b * 311.7 + 0.37) * 43758.5453;
+  return s - Math.floor(s);
+};
+/**
+ * Each feather its own (rules feathers.jitter): its lift, yaw, length and shade by the bird's seed and its place i,
+ * each within ± its key's range (the lift 0..its range: a feather never sinks into the one under it). → { lift, yaw,
+ * len, shade } (rad, rad, × its length − 1, × its colour − 1).
+ */
+export function featherJitter(key, seed, i, J = FR.jitter) {
+  const R = J.keys[key];
+  if (!R) return { lift: 0, yaw: 0, len: 0, shade: 0 };
+  const u = (k) => hash2(seed * 9.17 + k * 1.31, i + k * 0.173) * 2 - 1;
+  return { lift: R.lift * (0.5 + 0.5 * u(1)), yaw: R.yaw * u(2), len: R.len * u(3), shade: R.shade * u(4) };
 }
 
 /** The mean darkening of each tract: { tract: 0..max }. */

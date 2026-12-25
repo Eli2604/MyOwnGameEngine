@@ -155,11 +155,20 @@ as the fur is (render/furShade.js, render/furGroom.js).
   median and lesser coverts in rows over the arm's leading part, the marginal coverts along the hand, the underwing's
   coverts (face down, their own colour `underC`; tucked away folded), the head's small feathers (none over the eyes or
   the beak's root; a great tit's white cheeks and black cap, a robin's orange face) and the neck's two rings. The panel
-  under them is shaded by feather.
+  under them is shaded by feather. **The neck's rings** (WP-FEATHERS2, `neckFeather`, `neckOf`): the rings' top
+  feathers used to be rooted inside the head's egg and, flared up and back, stood out through the back of the crown;
+  now none is rooted inside the head (its root moved back along its way to just outside the egg, under the crown's rear
+  row, shortened by as much; none where under half is left: an owl's big head has fewer), and each is laid down the
+  neck to the body's shoulder (its way `dir0`, to the body's surface ~0.8 × its length behind the ring), never rising.
 - **Tail**: 12–14 feathers fanned by its spread (`tail.scale.x`: wide as it lands or soars); a swallow's fork and a
   cock's sickles (`B.fork`).
 - **Body**: contour feathers in overlapping rows over the egg of the body (`contour`: 1 / 1 / 0.6 / 0.3 of them by the
   tier) and the down under them, shown where they lift.
+- **Each its own** (WP-FEATHERS2, `jitterCards`; sim/featherCoat.js `featherJitter`; ranges in
+  `src/files/rules/coats.json` `feathers.jitter` by the card's key, `cardKey`: its tract, or tertials, small, under,
+  head, neck, down): each feather's lift (0..its range: up only), yaw, length (its width half as much) and shade (± of
+  its colours) by the bird's seed and its place, so the rows of coverts and of the body no longer line up as planks or
+  shingles; and each vane's normal tilted ± `tilt` rad by its seed (the shader's), so no two catch the light alike.
 - **Motion**: each card hangs on its bone, so the flight feathers spread and fold with the wingbeat (the arm's and
   hand's own scale on the upstroke); folded they turn to lie stacked along the wing as it lies along the back. A card's
   matrix in its bone's frame is kept while the fold, spread, scales and state stay (in 1/40 steps): a frame is one
@@ -186,7 +195,12 @@ as the fur is (render/furShade.js, render/furGroom.js).
   glows against the sky; a flight feather most, the down least; dark melanin-laden feathers far less; the rachis none);
   **structural colour** (`iri`, `hue`: a thin film's colour by the viewing angle; `plumageOf` `iri`, `iriHue`,
   `neckIri`, `neckHue`, `tailIri`): a starling all over with a green neck, a crow's blue, a swallow's steel blue, a
-  pigeon's neck, a cock's sickles; a small bird (< 0.32 m) a faint rim of the sky's light, so it reads against grass.
+  pigeon's neck, a cock's sickles. Where on the bird a film shows and how strong are in `coats.json`
+  `feathers.iridescence` (WP-FEATHERS2): `where` × by the card's key (most on the head, the neck, the back and the
+  coverts, less on the flight feathers, 0.3 under the wing, none on the down); `spec` and `base` the sun's highlight
+  and broad sheen (FQ's 0.22 and 0.05, the highlight a little more), `sky` the film in the sky's and the ambient's light
+  (`irradiance`: at dusk and in the shade, where the sun's alone showed none, the aviary's dusk), `darken` how much the
+  pigment gives way to it (`uFeatherIri`). A small bird (< 0.32 m) a faint rim of the sky's light, so it reads against grass.
 - **Shadows**: on high and ultra (`shadows`) each feather casts its own (`customDepthMaterial`: the same shape, splits
   and clumps; the shells cast none).
 - **Pools**: the card birds packed one after another (no empty slots drawn) in one instanced draw (24 triangles a card,
@@ -207,12 +221,24 @@ sim/groomPresets.js `featherTractsOf`); a bird without them keeps the default la
 by the tracts' counts, tags each card with its tract (`tractOfCard`) and tints it by the tract's colour against the
 default plumage.
 
-- **Layers**: primaries and tail 0, secondaries and breast 1, coverts 2, back 3 (`layers`). A feather is lifted by its
-  layer, and its **occlusion** is how much of it the layers above cover (`samples` along it, `reach`, `k`, at most
-  `max`): the lower layers darker where covered (a folded primary under the tertials and the coverts most).
+- **Layers**: primaries and tail 0, secondaries, breast and the underwing's 1, coverts and tertials 2, the small coverts
+  2.5, back, head and neck 3 (`layers`). A feather is lifted by its layer, and its **cover** is how much of it the
+  layers above cover (`samples` along it, `reach`, `k`, at most `max`): the lower layers darker where covered (a
+  folded primary under the tertials and the coverts most).
 - **The wing's bones**: the flight feathers follow the arm and the hand as they fold (`armFold`, `handFold`), so the
-  occlusion is worked out for the spread and the folded wing once a bird (`cardOcclusion`) and blended by the fold every
-  frame into the card's `aMore.z` (the shader's `c *= 1 - vMore.z`); the shells too.
+  cover is worked out for the spread and the folded wing once a bird (`cardOcclusion`) and blended by the fold every
+  frame into the card's `aMore.z`; the shells too.
+- **The occlusion drawn** (WP-FEATHERS2, AAA-11's "no occlusion between the layers"; `feathers.ao`): FEAT-334 darkened
+  each card evenly by its row's mean cover, which banded the body's rows and left the small coverts and the head bare.
+  Now each card has (1) **an ambient by its depth in the stack** (sim/featherCoat.js `featherAmbient`: `perDepth` for
+  each layer over its key's, the top's none, the down `down`; on the wing and the tail plus `tableK` × the fold's cover
+  above; the body's back blended into its breast round the flank by its up, so no row and no line along the side is
+  darker than another; at most `max`) and (2) **a contact shade at its root** (the shader's, `contactShade` in
+  numbers): the part of each feather under the one in front (`contact.cover` of its length by its key: a body feather's
+  0.55, a covert's 0.45, a primary's 0.3) darkened by `k`, the edge soft (`soft`) and scalloped by the round tips over
+  it (`scallop`: covered further at its edges than its middle). So every feather's root lies in the shade of the one over
+  it and its tip is lit: the plumage reads as layers of overlapping feathers, not cards. Packed in `aMore.z` (the
+  cover × 100 whole, the ambient its fraction: `packOcclusion`).
 
 ### The state
 
@@ -249,10 +275,17 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
   in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one on a stone pillar
   (ai/phoenix.js `f.tame`: no gate, it stays). See [dragon-and-phoenix.md](dragon-and-phoenix.md).
 
+- **The grass round the small birds** (WP-FEATHERS2; `feathers.grass`): a bird on the ground no longer hidden by
+  grass taller than it is: the close grass (render/grassFur.js, `uBirds`) is parted and laid down round the nearest
+  `count` birds of at most `maxLength` m within `near` m of the eye (`birdNests`: not flying, not perched), over
+  `reach` × its length (fully within `inner` of that), by `press`, as a man pushing through parts it. The least
+  invasive of the ways (their foraging and their landing spots as they were; nothing in the sim changed).
+
 **Use:** `?project=aviary` (*The aviary*; its phoenix stands on polished marble, sim/materials.js `marble`,
 render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.featherStats`
 (`{ birds, cards, shells, near, shaded, ms }`).
-**Files:** `render/feathers.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
+**Files:** `render/feathers.js`, `sim/featherCoat.js`, `files/rules/coats.json` (`feathers`), `render/grassFur.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
 (`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `models/phoenixPerch.js`.
 History: [PLAN3 phase FK](../../plans/history/plan3-fa-fn.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
-[PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane)
+[PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane),
+WP-FEATHERS2 ([AAA-11](../../plans/PLAN.md#aaa-11))
