@@ -2541,6 +2541,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **165 · WP-BODYSCULPT2 · bodies sculpted, stage 2** ([FEAT-379](#feat-379); P0 · L): body hair (arms, chest, armpits, legs) by sex, age and a growth setting; wet skin from sweat, rain or a shower, the water running and dripping off and drying. **Started 2026-12-25.**
 - **166 · WP-BREAK4 · destruction, stage 4** ([FEAT-363](#feat-363); P0 · L): a walking man stopped at a one-voxel sheet and routed round it; timber studs in the stud walls; floors, ceilings and roof layers drawn at their thickness; a torn-edge decal; a half-brick wall in a scene to show the spall. **Started 2026-12-25.**
 - **167 · WP-FIX8 · the tests the full suite found failing** ([ENG-139](#eng-139)): overhang (a climber who comes off: "came off" fails since the gym's planner), swords (cuts 0 on some runs) and seaLife (the school scattered on some runs) made deterministic. **Started 2026-12-25.**
+- **168 · WP-SEASTOP · stops on drawn sea routes** ([FEAT-236](#feat-236); P1 · M): the 🚏 Station tool on a drawn sea route (moor point and heading), the planner filling the way between stops where none was drawn, a ferry line's bigger boat on the water, the line's passengers aboard, a late boat's expected time on the boards. **Started 2026-12-25.**
 
 ## How a round runs
 
