@@ -14,6 +14,7 @@ import { LOOKS } from '../ai/agents.js';
 import { ARCHETYPES } from '../ai/archetypes.js';
 import { normalizeGear, KIT_OBJECTS, KIT_GARMENTS, HEADGEAR, FACEGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR, ACCESSORIES } from '../ai/agentKit.js';
 import { RIG_NAV } from './rigWorkbench.js';
+import { yearsOf } from '../sim/ageYears.js';
 
 const lab = (T, k) => T?.[k]?.label ?? k;
 
@@ -49,7 +50,8 @@ export function headOf(A) {
   rows.push({ key: 'face', label: 'Face', value: sculpted ? 'sculpted' : 'his base face' });
   for (const k of RIG_NAV.looks.head) {
     const x = v(k);
-    rows.push({ key: k, label: LOOKS[k]?.label?.replace(/ \(.*\)$/, '') ?? k, value: typeof x === 'number' ? x.toFixed(2) : String(x) });
+    // (FEAT-355: his age in years, sim/ageYears.js)
+    rows.push({ key: k, label: LOOKS[k]?.label?.replace(/ \(.*\)$/, '') ?? k, value: k === 'age' && typeof x === 'number' ? yearsOf(x) + ' years' : typeof x === 'number' ? x.toFixed(2) : String(x) });
   }
   rows.push({ key: 'groom', label: 'Groom', value: L.groom ? (L.groom.cells ? 'brushed' : 'by regions') : 'his style’s' });
   return rows;

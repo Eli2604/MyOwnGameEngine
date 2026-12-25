@@ -3,6 +3,7 @@
 // 📦 Objects, chosen in Gear & loadout; his face, hair, beard, skin and age on the head: 😀 Face, ✂ Groom); every
 // example agent still loads and looks the same in its data.
 import { test } from 'node:test';
+import { yearsOf } from '../src/sim/ageYears.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
@@ -53,7 +54,8 @@ test('FEAT-273: every example agent loads and looks the same in its data (its ol
     assert.deepEqual(outfitFor(ARCHETYPES[A.archetype ?? 'soldier']?.outfit, A.looks), outfitFor(ARCHETYPES[a.archetype ?? 'soldier']?.outfit, a.looks), n);
     // (his head as set, read where it is made)
     const H = Object.fromEntries(headOf(A).map((r) => [r.key, r.value]));
-    for (const k of RIG_NAV.looks.head) assert.equal(H[k], typeof a.looks[k] === 'number' ? a.looks[k].toFixed(2) : String(a.looks[k] ?? LOOKS[k].value), `${n}: ${k}`);
+    // (FEAT-355: his age in years, sim/ageYears.js)
+    for (const k of RIG_NAV.looks.head) assert.equal(H[k], k === 'age' && typeof a.looks[k] === 'number' ? yearsOf(a.looks[k]) + ' years' : typeof a.looks[k] === 'number' ? a.looks[k].toFixed(2) : String(a.looks[k] ?? LOOKS[k].value), `${n}: ${k}`);
     // (his older clothing looks shown, not lost)
     const W = wearsOf(A);
     if ((a.looks.outfitAmount ?? 0) > 0) assert.ok(W.some((w) => w.old === 'outfitAmount'), `${n}: his clothing colour shown`);

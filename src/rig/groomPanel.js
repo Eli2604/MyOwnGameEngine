@@ -289,8 +289,10 @@ export function groomTab(env) {
 }
 
 /** A man's style bases for the Groom tab: his hairstyle, beard and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
-export const humanBases = (looks) => [
-  ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? 'short'],
+// (FEAT-355: fig given: a figure with no looks at all draws no hair (operator/rig.js setLooks(null)), so 'none' is shown, not the
+// 'short' his looks would default to: the face test showed 'short' on a bald soldier)
+export const humanBases = (looks, fig = null) => [
+  ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? (fig && !fig.looks ? 'none' : 'short')],
   ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
   ['hairColour', 'Hair colour', 'colour', () => looks().hairColour ?? '#3a2a1c'],
 ];

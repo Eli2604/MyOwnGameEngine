@@ -558,6 +558,8 @@ export class AssistantApi {
     const { anim, sculpt, ...rest } = a;
     // (his looks' heavy parts in short: the cloth patterns, a face's sculpt)
     const looks = Object.fromEntries(Object.entries(a.looks ?? {}).map(([k, v]) => [k, typeof v === 'object' && JSON.stringify(v).length > 300 ? '(set)' : v]));
+    // (FEAT-355: his age as a person reads it, in years: sim/ageYears.js; setAgentLooks takes years)
+    if (Number.isFinite(looks.age)) looks.age = (await import('../sim/ageYears.js')).yearsOf(looks.age);
     return { ...rest, looks, anim: anim ? Object.keys(anim) : null, sculpt };
   }
   async listMaterials({ id } = {}) {

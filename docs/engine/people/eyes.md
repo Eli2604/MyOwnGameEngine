@@ -22,7 +22,10 @@ the same figure (operator/rig.js `OperatorFigure`), the same program, no new mat
 | **The inner corner** | On the ICT head: the caruncle (pink, moist, 0.16 roughness, a fine grain), the plica's fold by the ball (paler, 0.1) and the wet lid margin all round the eye (0.12), each a soft region measured on the head's mesh (the margins meet at 20.4 mm from the middle, the caruncle in front of them); reddened by tiredness and crying | `innerCorner` |
 
 The sculpt's own **pupil** slider scales the light's diameter (its 0 is 4 mm); the far painted eye (the sculpt's far
-and low heads) takes the same scale.
+and low heads) takes the same scale. A person's own **pupil size** (FEAT-355, `face.pupilRatio`, eyes.json `pupilRatio`: the pupil as a share of the iris at
+the base light, the Face tab's *Pupil: share of the iris* or an agent's looks) scales the drawn pupil by ratio / 0.341 (the
+ICT eye's own; none set: 1), the light and the focus working on it as ever; his **iris** colour (`face.iris`) wins over
+his seed's palette ([the head's settings](hair-and-faces.md#the-heads-settings-by-editor-and-agent-feat-355)).
 
 ## The light at his eyes
 

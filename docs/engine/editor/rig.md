@@ -131,6 +131,17 @@ texts in src/files/rules/rigLayout.json `text`):
   close eye and teeth); the tongue's motions; and links down the tab to the head turn, the presets, skin and age and each
   group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with faces.html's
   `quality`, `dist`, `pitch`, `expr`, `say`, `hair`; and `view`, `amount`, `focus`, `light`, `beard`).
+  The head's settings by editor and agent (FEAT-355, [the head's settings](../people/hair-and-faces.md#the-heads-settings-by-editor-and-agent-feat-355)):
+  **✋ Turn by dragging** (his head dragged on the stage: across turns it, up and down nods it; the Head turn sliders
+  follow) and **↕ Up/down by dragging** (his head dragged up or down: the 🗿 Body tab's **neck length**, the same value its
+  slider writes), in the Head turn block and the face test; **How far he turns his head to look** (sideways, up, down:
+  his own, kept in his face; ✕ the usual 1.0, 0.45, 0.55 rad); the eyes' **Pupil: share of the iris** (✕ his eye's own);
+  every age in **years** (the Face tab's, the Body tab's skin age, the design's, the Looks' read-out; kept 0..1); and
+  **🖌 On his head** in Make-up and marks: mascara, smudge, blush, eyeshadow, lipstick, freckles clicked or painted where
+  they go, a pimple or a wart put where clicked (on his realistic head's surface, as the sculpt brush), ⌫ Erase; the
+  sliders as before. The face test's **🎥 Up front** frames the face (brow to chin about three quarters of the height)
+  and hides the Rig's overlays (boxes, hit areas, bone lines, IK handles, the ring) until ↩ Back; its Hairstyle shows
+  the style he wears (none on a figure with no looks).
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,

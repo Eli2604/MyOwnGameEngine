@@ -1,0 +1,7 @@
+{
+  "_": "A person's age in years (FEAT-355, WP-HEADEDIT; src/sim/ageYears.js). The looks keep age 0..1 (ai/agents.js LOOKS.age: the grey hair from 0.55, the wrinkles, the sagging, the teeth's shade; the body's skin age, sim/bodyLayers.js), and every place a person sees or types it shows years: from at 0 to to at 1, a straight line between (step: the sliders' step, years). An assistant's input of at most inputMax is read as the old 0..1 share (an old script's), a larger one as years.",
+  "from": 18,
+  "to": 85,
+  "step": 1,
+  "inputMax": 1
+}

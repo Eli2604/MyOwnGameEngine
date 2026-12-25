@@ -9,7 +9,11 @@
  *   NECK_TURN                       the rules
  *   clampTurn(t)                    → t within the anatomical limits (the head and neck together)
  *   splitTurn(t)                    → { neck, head }: the share of each bone (headShare), the neck the rest
- *   lookTurn(yaw, pitch)            → [yaw, pitch] of a look the head and neck take (share, within look.max); the eyes the rest
+ *   lookTurn(yaw, pitch, R, M)      → [yaw, pitch] of a look the head and neck take (share, within look.max or his M); the eyes the rest
+ *   normalizeLookMax(t), lookMaxOf(face)  (FEAT-355) a person's own look limits (face.turn { yaw, up, down }), over look.max
+ *   lookSplit(yaw, pitch, M)        → { head, body, eyes }: the body (chest, spine) past the head's reach, the eyes the rest
+ *   LookFollow                      .step(dt, yaw, pitch, M): the eyes at once, the head eased, the body slower
+ *   dragTurn(t0, dx, dy), dragNeck(neck0, dy, range)   the Rig's head dragged: its turn, the Body tab's neck length
  *   turnEuler(t)                    → [x, y, z] Euler angles (order YXZ) of a turn, in the bone's parent frame
  *   turnOf(x, y, z, w)              → the turn [yaw, pitch, roll] of a quaternion (order YXZ, as turnEuler)
  *   neckDrives(t)                   → { yaw, roll (signed, -1..1 of the limit), pitchUp, pitchDown (0..1) }
@@ -35,10 +39,67 @@ export function splitTurn(t, R = NECK_TURN) {
   const head = t.map((v, i) => v * k[i]);
   return { neck: t.map((v, i) => v - head[i]), head };
 }
-/** The head's and neck's share of a look at yaw, pitch (from his un-turned head), within look.max; the eyes take the rest. */
-export function lookTurn(yaw, pitch, R = NECK_TURN) {
+/** The head's and neck's share of a look at yaw, pitch (from his un-turned head), within look.max (or his own, M); the eyes take the rest. */
+export function lookTurn(yaw, pitch, R = NECK_TURN, M = R.look.max) {
   const L = R.look;
-  return [clamp(L.share.yaw * yaw, -L.max.yaw, L.max.yaw), clamp(L.share.pitch * pitch, -L.max.down, L.max.up)];
+  return [clamp(L.share.yaw * yaw, -M.yaw, M.yaw), clamp(L.share.pitch * pitch, -M.down, M.up)];
+}
+
+/* ---------- FEAT-355 (WP-HEADEDIT): a person's own reach, the body turning past it, the head dragged in the Rig ---------- */
+
+/** A person's own look limits as set (face.turn: { yaw, up, down } radians, each within look.person's range, 2 decimals; only what is set). → object or null. */
+export function normalizeLookMax(t, R = NECK_TURN) {
+  if (!t || typeof t !== 'object') return null;
+  const P = R.look.person, o = {};
+  for (const k of ['yaw', 'up', 'down']) if (Number.isFinite(t[k])) o[k] = +clamp(t[k], P[k][0], P[k][1]).toFixed(2);
+  return Object.keys(o).length ? o : null;
+}
+/** His look limits: his face's own (face.turn) over look.max. → { yaw, up, down }. */
+export function lookMaxOf(face, R = NECK_TURN) {
+  const own = normalizeLookMax(face?.turn, R);
+  return { ...R.look.max, ...(own ?? {}) };
+}
+/**
+ * A look at yaw, pitch (from his un-turned body) split: the head and neck their share within his reach (M), the chest and
+ * spine what is past it (look.body: share of the angle beyond max.yaw / share.yaw or max.yaw + body.eyes, the sooner; at most
+ * body.max), the eyes the rest.
+ * → { head: [yaw, pitch], body (yaw), eyes: [yaw, pitch] }.
+ */
+export function lookSplit(yaw, pitch, M = NECK_TURN.look.max, R = NECK_TURN) {
+  const L = R.look, B = L.body;
+  const head = lookTurn(yaw, pitch, R, M);
+  const reach = Math.min(M.yaw / Math.max(1e-3, L.share.yaw), M.yaw + (B.eyes ?? Infinity)), past = Math.max(0, Math.abs(yaw) - reach);
+  const body = Math.sign(yaw) * Math.min(B.max, B.share * past);
+  return { head, body, eyes: [yaw - head[0] - body, pitch - head[1]] };
+}
+/**
+ * The look followed from frame to frame: the eyes at once (they lead), the head eased at look.ease, the body slower
+ * (look.body.ease). step(dt, yaw, pitch, M) → { eyes, head, body } (the eyes what the head and body have not turned yet).
+ */
+export class LookFollow {
+  constructor(R = NECK_TURN) {
+    this.R = R;
+    this.head = [0, 0];
+    this.body = 0;
+  }
+  step(dt, yaw, pitch, M = this.R.look.max) {
+    const L = this.R.look, S = lookSplit(yaw, pitch, M, this.R);
+    const kh = Math.min(1, Math.max(0, dt) * L.ease), kb = Math.min(1, Math.max(0, dt) * L.body.ease);
+    this.head[0] += (S.head[0] - this.head[0]) * kh;
+    this.head[1] += (S.head[1] - this.head[1]) * kh;
+    this.body += (S.body - this.body) * kb;
+    return { head: this.head.slice(), body: this.body, eyes: [yaw - this.head[0] - this.body, pitch - this.head[1]] };
+  }
+}
+/** The Rig's head dragged round (the Face tab, the face test): t0 the turn when it took hold, dx, dy the drag (px, right and down). → the turn (within the limits; the roll kept). */
+export function dragTurn(t0, dx, dy, R = NECK_TURN) {
+  const k = R.drag.radPerPx;
+  return clampTurn([(+t0?.[0] || 0) + dx * k, (+t0?.[1] || 0) - dy * k, +t0?.[2] || 0], R);
+}
+/** The Rig's head dragged up or down by dy metres (world, + up): the Body tab's neck length (a factor, its range [min, max]) from neck0. */
+export function dragNeck(neck0, dy, range = { min: 0.7, max: 1.35 }, R = NECK_TURN) {
+  const n0 = Number.isFinite(neck0) ? neck0 : 1;
+  return +clamp(n0 + dy / R.drag.neckMetres, range.min, range.max).toFixed(3);
 }
 /** A turn's Euler angles (order YXZ: yaw about y, then the nod about x, then the tilt about z). */
 export const turnEuler = (t) => [-t[1], t[0], -t[2]];

@@ -771,3 +771,30 @@ test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout 
   assert.ok(Math.abs(ed.ctx.scene.objects[g.id].z - 26) < 0.2, `the gate followed: ${ed.ctx.scene.objects[g.id].z}`);
   for (const q of ['put a sluice gate on the mill race', 'lay a canal with a lock', 'add a water wheel to the stream', 'open the lock gates']) assert.ok(pickToolGroups(q).includes('terrain'), q);
 });
+
+test('lookAt (FEAT-355): someone in the world looks at a person (followed), an object, a point, the camera; off lets go; age in years', async () => {
+  const { ed, api } = await makeApi();
+  const ann = { name: 'Ann', p: [0, 0, 0] }, bob = { name: 'Bob', p: [3, 0, 4] };
+  ed.ctx.sim = { world: { enemies: [ann, bob] } };
+  let r = await api.call('lookAt', { who: 'ann', at: 'Bob' });
+  assert.ok(!r.error, r.error);
+  assert.equal(ann.lookAtWho, bob);
+  assert.equal(ann.lookAt, null);
+  r = await api.call('lookAt', { who: 'Ann', point: [1, 2, 3] });
+  assert.deepEqual(ann.lookAt, [1, 2, 3]);
+  assert.equal(ann.lookAtWho, null);
+  r = await api.call('lookAt', { who: 'Ann', id: 1 });
+  assert.ok(!r.error, r.error);
+  assert.equal(ann.lookAt[0], 5);
+  assert.equal(ann.lookAt[2], 6);
+  r = await api.call('lookAt', { who: 'Ann', at: 'camera' });
+  assert.equal(ann.lookAtCam, true);
+  r = await api.call('lookAt', { who: 'Ann', off: true });
+  assert.ok(!ann.lookAt && !ann.lookAtWho && !ann.lookAtCam);
+  assert.match((await api.call('lookAt', { who: 'Nobody', at: 'Bob' })).error, /No one called/);
+  assert.match((await api.call('lookAt', { who: 'Ann', at: 'Ann' })).error, /himself/);
+  // (age in years: the stored share from it, an old script's share as before)
+  const { ageInput, ageOf } = await import('../src/sim/ageYears.js');
+  assert.equal(ageInput(45), ageOf(45));
+  assert.match(TOOLS.find((t) => t.name === 'setAgentLooks').description, /age \(years\)/);
+});

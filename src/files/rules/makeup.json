@@ -77,5 +77,20 @@
         "forehead": { "c": [0, 0.055], "r": [0.035, 0.014], "w": 0.5 }
       }
     }
+  },
+  "brush": {
+    "_": "FEAT-355 (WP-HEADEDIT): the make-up and the marks put on by clicking or painting on the head in the Face tab, as the sculpt brush is (sim/faceMakeup.js brushFace; rig/headBrush.js the ray onto the head's surface, its place at rest). A make-up tool clicked inside its region (c, r an ellipse on x, y head-local m; mirror: on |x|) raises its slider by step x the brush's strength (the same value the slider writes), within the slider's range; painting adds a dab every space (m) as it moves. pimple and wart: a mark there (face.marks, with its depth z), its size the tool's; erase: the hand-placed mark nearest within erase (m) taken away. A click outside a make-up's region does nothing.",
+    "step": 0.25,
+    "space": 0.006,
+    "erase": 0.012,
+    "size": 0.5,
+    "regions": {
+      "mascara": { "c": [0.031, 0.017], "r": [0.022, 0.014], "mirror": true },
+      "lidSmudge": { "c": [0.031, 0.017], "r": [0.022, 0.014], "mirror": true },
+      "blush": { "c": [0.044, -0.02], "r": [0.03, 0.026], "mirror": true },
+      "eyeshadow": { "c": [0.032, 0.03], "r": [0.024, 0.017], "mirror": true },
+      "lipstick": { "c": [0, -0.056], "r": [0.032, 0.016] },
+      "freckles": { "c": [0.03, -0.006], "r": [0.05, 0.036], "mirror": true }
+    }
   }
 }

@@ -1,11 +1,12 @@
-import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
+import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, PUPIL_RATIO, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
 import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
 import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
 import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { LOOKS } from '../ai/agents.js';
-import { NECK_TURN } from '../sim/neckTurn.js';
-import { MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS } from '../sim/faceMakeup.js';
+import { NECK_TURN, lookMaxOf } from '../sim/neckTurn.js';
+import { MAKEUP, MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS, BRUSH_TOOLS } from '../sim/faceMakeup.js';
+import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -28,13 +29,19 @@ import { MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS } from '../sim/faceM
  *    🎲 their places drawn again, or a mark placed by hand (its kind, across, up, size) and each placed one ✕ removed.
  *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed; **Head turn** (FEAT-351):
  *    his head's yaw, pitch and roll within the neck's limits (rules/neckTurn.json), the neck's muscles answering, not saved.
+ *  - **FEAT-355** (WP-HEADEDIT): his age in years (sim/ageYears.js); his pupil's size (pupilRatio, ✕ his eye's own); his look
+ *    limits (turn: sideways, up, down: how far his head turns to what he looks at); the head dragged (✋ Turn: the Head turn
+ *    sliders; ↕ Up/down: the Body tab's neck length, env.headDrag); the make-up and marks by a brush clicked on his head
+ *    (env.faceBrush: mascara, blush, eyeshadow, lipstick, freckles, pimple, wart, erase; sim/faceMakeup.js brushFace).
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
  * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).
  *
  * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face), looks() and
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
  *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), headPose([yaw, pitch, roll] | null), brushUI(box),
- *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)) }.
+ *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)),
+ *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size }) }.
+ *   → also setTurn(t) (the head turn's sliders from a drag), paint(face, done) (a brush's dab: shown, saved when done).
  */
 export function faceTab(env) {
   let face = normalizeFace(env.stored?.()) ?? null;
@@ -44,6 +51,9 @@ export function faceTab(env) {
   const turn = [0, 0, 0];
   // (FEAT-350: the next mark placed by hand: its kind, where on his face (head-local m: across, up) and size)
   const markAt = { k: 'wart', x: 0.02, y: -0.03, s: 0.5 };
+  // (FEAT-355: the head dragged ('turn', 'lift') and the brush on his head: its tool, strength, a mark's size; what it last did)
+  const drag = { mode: null };
+  const brush = { tool: null, strength: 1, size: MAKEUP.brush.size, said: '' };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -167,6 +177,40 @@ export function faceTab(env) {
     (face?.marks ?? []).forEach((m, i) => wrap.append(el('div', { className: 'row' }, el('span', { textContent: `${m.k} at ${cm(m.x)}, ${cm(m.y)}` }), btn('✕', () => set({ ...(face ?? {}), marks: face.marks.filter((_, j) => j !== i) }, true, true), 'Removed', false, 'faceMarkDel-' + i))));
     return wrap;
   };
+  // (FEAT-355) his pupil's size: a share of the iris (none: his eye's own)
+  const pupilRow = () => {
+    const own = Number.isFinite(face?.pupilRatio);
+    const r = rangeRow('Pupil: share of the iris' + (own ? '' : ' (his eye\'s own)'), { value: own ? face.pupilRatio : PUPIL_RATIO.base, min: PUPIL_RATIO.min, max: PUPIL_RATIO.max, step: PUPIL_RATIO.step, show: (v) => v.toFixed(2), rowId: 'face-pupilRatio', commit: true, title: 'The pupil\'s size in the light he is in: the light and what he looks at still widen and narrow it' }, (v, done) => set({ ...(face ?? {}), pupilRatio: v }, done, done && !own));
+    return el('div', {}, r, el('div', { className: 'row' }, btn('✕ His eye\'s own', () => set({ ...(face ?? {}), pupilRatio: undefined }, true, true), 'The eye\'s own pupil', false, 'pupilRatioReset')));
+  };
+  // (FEAT-355) the brush on his head: click or paint the make-up where it goes, put a pimple or a wart where clicked, erase one
+  const TOOL_LABEL = { mascara: 'Mascara', lidSmudge: 'Smudge', blush: 'Blush', eyeshadow: 'Eyeshadow', lipstick: 'Lipstick', freckles: 'Freckles', pimple: 'Pimple', wart: 'Wart', erase: '⌫ Erase' };
+  const brushUI = () => {
+    const w = el('div');
+    w.dataset.id = 'faceBrush';
+    const r = el('div', { className: 'row' });
+    for (const t of BRUSH_TOOLS) r.append(btn(TOOL_LABEL[t] ?? t, () => setBrush(brush.tool === t ? null : t), brush.tool === t ? 'Click again: the brush off' : `Click on his head: ${TOOL_LABEL[t] ?? t} there`, brush.tool === t, 'faceBrush-' + t));
+    const said = el('span', { textContent: brush.said, style: 'font-size:12px;opacity:.8' });
+    said.dataset.id = 'faceBrushSaid';
+    w.append(el('div', { className: 'lab', textContent: '🖌 On his head (click or paint)' }), r,
+      rangeRow('Brush strength', { value: brush.strength, min: 0.05, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceBrushStrength' }, (v) => ((brush.strength = v), env.faceBrush?.(brush.tool, brush))),
+      rangeRow('A mark\'s size', { value: brush.size, min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceBrushSize' }, (v) => ((brush.size = v), env.faceBrush?.(brush.tool, brush))),
+      said);
+    return w;
+  };
+  const setBrush = (t) => {
+    brush.tool = t;
+    if (t) setDrag(null, false);
+    env.faceBrush?.(t, brush);
+    draw();
+  };
+  const setDrag = (mode, redraw = true) => {
+    drag.mode = mode;
+    if (mode) (brush.tool = null), env.faceBrush?.(null, brush);
+    env.headDrag?.(mode);
+    if (redraw) draw();
+  };
+  let turnRows = null;
   function draw(b = box) {
     if (!b) return;
     box = b;
@@ -193,7 +237,8 @@ export function faceTab(env) {
       sk.addEventListener('change', () => env.setLook('skin', sk.value));
       const A = LOOKS.age;
       b.append(el('div', { className: 'lab', textContent: 'Skin and age' }), el('label', { className: 'sl ag' }, el('span', { textContent: LOOKS.skin.label }), sk),
-        rangeRow(A.label, { value: L.age ?? A.value, min: A.min, max: A.max, step: A.step, show: (v) => v.toFixed(2), rowId: 'faceAge', commit: true }, (v, done) => done && env.setLook('age', v)));
+        // (FEAT-355: in years, sim/ageYears.js; kept 0..1 in his looks)
+        rangeRow('Age (years)', { value: yearsOf(L.age ?? A.value), min: AGE_YEARS.from, max: AGE_YEARS.to, step: AGE_YEARS.step, show: (v) => Math.round(v) + ' y', rowId: 'faceAge', commit: true }, (v, done) => done && env.setLook('age', +ageOf(v).toFixed(3))));
     }
     // preview
     const pv = el('div', { className: 'row' });
@@ -216,7 +261,16 @@ export function faceTab(env) {
         env.headPose(null);
         rows.forEach((r) => r.set(0));
       }, 'His head straight again', false, 'headTurnReset');
-      b.append(el('div', { className: 'lab', textContent: 'Head turn' }), ...rows, el('div', { className: 'row' }, zero));
+      turnRows = rows;
+      // (FEAT-355: the head dragged on the stage: a turn (these sliders), or up and down (the Body tab's neck length))
+      const dbtn = (label, mode, title) => btn(label, () => setDrag(drag.mode === mode ? null : mode), title, drag.mode === mode, 'headDrag-' + mode);
+      const dr = env.headDrag ? [dbtn('✋ Turn by dragging', 'turn', 'Drag his head on the stage: across turns it, up and down nods it (these sliders follow)'), dbtn('↕ Up/down by dragging', 'lift', 'Drag his head up or down on the stage: his neck longer or shorter (the 🗿 Body tab\'s neck length)')] : [];
+      b.append(el('div', { className: 'lab', textContent: 'Head turn' }), ...rows, el('div', { className: 'row' }, zero, ...dr));
+      // (FEAT-355: his own reach when he looks at something: kept in his face, face.turn; ✕ the usual)
+      const M = lookMaxOf(face), P = NECK_TURN.look.person;
+      const lim = (k, label) => rangeRow(label, { value: M[k], min: P[k][0], max: P[k][1], step: P.step, show: deg, rowId: 'lookMax-' + k, commit: true }, (v, done) => set({ ...(face ?? {}), turn: { ...(face?.turn ?? {}), [k]: v } }, done));
+      b.append(el('div', { className: 'lab', textContent: 'How far he turns his head to look' }), lim('yaw', 'Sideways'), lim('up', 'Up'), lim('down', 'Down'),
+        el('div', { className: 'row' }, btn('✕ The usual', () => set({ ...(face ?? {}), turn: undefined }, true, true), `Sideways ${deg(NECK_TURN.look.max.yaw)}, up ${deg(NECK_TURN.look.max.up)}, down ${deg(NECK_TURN.look.max.down)}`, false, 'lookMaxReset')));
     }
     // the groups
     for (const [g, label] of FACE_GROUPS) {
@@ -224,14 +278,14 @@ export function faceTab(env) {
       d.dataset.id = 'faceGroup-' + g;
       d.addEventListener('toggle', () => (d.open ? open.add(g) : open.delete(g)));
       d.append(el('summary', { className: 'lab', textContent: label }));
-      if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES));
+      if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES), pupilRow());
       if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
       if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
       if (g === 'teeth') d.append(teethPick(), tonguePick());
       if (g === 'makeup') for (const [k, label] of Object.entries(MAKEUP_COLOURS)) d.append(colour(k, label, MAKEUP_COLOUR_DEFAULTS[k]));
       for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
       if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth());
-      if (g === 'makeup') d.append(marksUI());
+      if (g === 'makeup') d.append(brushUI(), marksUI());
       b.append(d);
     }
     b.append(el('div', { className: 'row' }, btn('↺ Base face', () => set(null, true, true), 'Every slider back to his base face', false, 'faceReset')));
@@ -248,8 +302,33 @@ export function faceTab(env) {
     },
     /** A face set from outside (a test, a capture): shown and saved. */
     set: (f) => set(f, true, true),
+    /** (FEAT-355) a brush's dab on his head: shown at once, saved (and the tab drawn again) when done; what it did said. */
+    paint(f, done = true, said = '') {
+      brush.said = said;
+      const o = box?.querySelector?.('[data-id="faceBrushSaid"]');
+      if (o) o.textContent = said;
+      set(f, done, done);
+    },
+    /** (FEAT-355) the head's turn from a drag: the sliders moved and the head held there. */
+    setTurn(t) {
+      for (let i = 0; i < 3; i++) turn[i] = +t?.[i] || 0;
+      turnRows?.forEach((r, i) => r.set(turn[i]));
+      env.headPose?.(turn.some((v) => v) ? turn.slice() : null);
+    },
+    get turn() {
+      return turn.slice();
+    },
+    get brush() {
+      return { ...brush };
+    },
+    get dragMode() {
+      return drag.mode;
+    },
+    /** (FEAT-355) the head dragged on the stage: 'turn', 'lift' or null (the face test's buttons). */
+    setDrag: (m) => setDrag(m || null),
     close() {
       box = null;
+      if (drag.mode || brush.tool) (drag.mode = null), (brush.tool = null), env.headDrag?.(null), env.faceBrush?.(null, brush);
       if (turn.some((v) => v)) (turn.fill(0), env.headPose?.(null));
     },
   };

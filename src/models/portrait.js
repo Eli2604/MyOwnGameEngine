@@ -18,11 +18,14 @@ import { exampleAgent, AGENT_EXAMPLE_IDS } from '../ai/kitAgents.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { DESIGN_KEYS, designBody, randomBody } from '../sim/bodyDesign.js';
 import { THROWS } from '../sim/traceMap.js';
+import FACE_LIFE from '../files/rules/faceLife.json' with { type: 'json' };
 
 export const PORTRAIT_DRESS = ['home', 'winter', 'gym', 'knight', 'magician', 'king', 'soldier'];
 /** A bare chest far off (the figure's outfit colour, linear): by his skin. */
 const SKIN_FAR = { light: [0.62, 0.4, 0.28], medium: [0.45, 0.26, 0.15], tan: [0.36, 0.2, 0.1], dark: [0.15, 0.08, 0.04] };
-export const PORTRAIT_EXPRESSIONS = ['calm', 'joy', 'surprise', 'fear', 'anger', 'pain', 'disgust', 'strain'];
+// (FEAT-355: every expression the face has, read from faceLife.json so the list cannot drift from the face: crying, embarrassed,
+// worried, frown, tired, sad and the rest; the face test's list, rig/faceTest.js FACE_TEST_EXPRESSIONS, is the same)
+export const PORTRAIT_EXPRESSIONS = Object.keys(FACE_LIFE.emotions).filter((k) => !k.startsWith('_'));
 
 export default {
   label: 'Sitter (a face to look at: expressions, lines, freckles, jewellery, tears)',
@@ -30,7 +33,7 @@ export default {
     dress: { value: 'home', options: PORTRAIT_DRESS, label: 'Dressed as' },
     seed: { value: 1, min: 0, max: 99, step: 1, label: 'Who (his looks and clothes)' },
     facing: { value: 180, min: -180, max: 180, step: 5, label: 'Facing (° of the world: 0 towards +z)' },
-    expressions: { value: 'calm,joy,surprise,fear,anger,pain,disgust', label: 'Expressions in turn (calm, joy, surprise, fear, anger, pain, disgust, strain)' },
+    expressions: { value: 'calm,joy,surprise,fear,anger,pain,disgust', label: `Expressions in turn (${PORTRAIT_EXPRESSIONS.join(', ')})` },
     every: { value: 4, min: 1, max: 60, step: 0.5, label: 'Each for (s)' },
     lines: { value: '', label: 'His lines (| between them; laugh!, cough!, cry! for those sounds)' },
     lineEvery: { value: 7, min: 2, max: 60, step: 0.5, label: 'A line every (s)' },

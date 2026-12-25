@@ -27,6 +27,7 @@
 // (an agent's statuses, defined once: story/agentStatus.js: dead, down, asleep, alerted, fled, joined, alive;
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
+import { NECK_TURN } from '../sim/neckTurn.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
@@ -833,16 +834,22 @@ export class FaceAnim {
  * What he attends to, as a world point [x, y, z] his eyes (and, part of the way, his head) turn to (render/enemies.js:
  * PLAN3 ET, the gaze by perception): what he is told to look at (e.lookAt), his aim's target (e.aimAt), the one he talks
  * to (e.talkingTo: his head), where he last saw you while he hunts you (e.lastSeen, alerted), where a noise or a light
- * drew him (e.goal, investigating); else the camera while he speaks (cam), else nothing (his own glances).
+ * drew him (e.goal, investigating); else the camera while he speaks (cam); FEAT-355: one he is told to look at and follow
+ * (e.lookAtWho: a person, his head; a thing, its point; the assistant's lookAt), where he walks to (e.goal, within
+ * neckTurn.json look.walk.within m: its point at look.walk.height); else nothing (his own glances).
  */
 export function attendOf(e, cam = null, speaking = false) {
   if (!e) return null;
   if (e.lookAt) return e.lookAt;
-  const head = (q) => (q?.p ? [q.p[0], q.p[1] + 1.6, q.p[2]] : Array.isArray(q) ? q : null);
+  const head = (q) => (q?.p ? [q.p[0], q.p[1] + (q.eyeH ?? 1.6), q.p[2]] : Array.isArray(q) ? q : null);
+  if (e.lookAtWho && !e.lookAtWho.gone) return head(e.lookAtWho);
+  if (e.lookAtCam) return cam;
   if (e.aimAt) return head(e.aimAt);
   if (e.talkingTo && typeof e.talkingTo === 'object') return head(e.talkingTo) ?? cam;
   if (e.talkingTo || speaking) return cam;
   if (e.alerted && e.lastSeen) return [e.lastSeen[0], e.lastSeen[1] + 1.5, e.lastSeen[2]];
   if (e.state === 'investigate' && e.goal) return [e.goal[0], e.goal[1] + 1.2, e.goal[2]];
+  const W = NECK_TURN.look.walk, g = e.goal;
+  if (Array.isArray(g) && Array.isArray(e.p) && !e.dead && Math.hypot(g[0] - e.p[0], g[2] - e.p[2]) <= W.within) return [g[0], g[1] + W.height, g[2]];
   return null;
 }

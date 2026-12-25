@@ -86,7 +86,7 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
-import { NECK_TURN, clampTurn, splitTurn, lookTurn, turnEuler, turnOf } from '../sim/neckTurn.js';
+import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf } from '../sim/neckTurn.js';
 import { shapeValues } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
@@ -7927,6 +7927,16 @@ export class OperatorFigure {
     this.face.playCapture(frames, o);
     return this;
   }
+  /**
+   * (FEAT-355) a point of his head (head-local m: x his left, y up, z forward, the ICT head's frame, sculpt.js P.H) in the
+   * world as his head is now: the face test frames his face by it.
+   */
+  headPoint(x, y, z, out = new THREE.Vector3()) {
+    const hb = this.bones.head;
+    hb.updateWorldMatrix(true, false);
+    const q = headToFig(x, y, z);
+    return hb.localToWorld(out.set(q[0] - REST.head.x, q[1] - REST.head.y, q[2] - REST.head.z));
+  }
   /** What he looks at: a world point (THREE.Vector3; kept, so it may move) or null. */
   setLookAt(p) {
     this.lookTarget = p ?? null;
@@ -8046,7 +8056,7 @@ export class OperatorFigure {
    */
   turnHead(dt, bend) {
     const T = this.headTurn, LK = NECK_TURN.look;
-    let wy = 0, wp = 0;
+    let wy = 0, wp = 0, wb = 0;
     if (this.lookTarget && this.faceLevel >= LK.level && this.shown !== 'die') {
       const hb = this.bones.head;
       const v = _fv.copy(this.lookTarget).applyMatrix4(_fm.copy(hb.matrixWorld).invert()).sub(_fo);
@@ -8054,15 +8064,25 @@ export class OperatorFigure {
       // (behind him: he does not wring his neck)
       if (z > -0.2 * Math.hypot(x, z)) {
         const yaw = Math.atan2(x, z), pitch = Math.atan2(y, Math.hypot(x, z));
-        this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already)
-        // (the angle from his un-turned head: the turn he has now added back)
-        [wy, wp] = lookTurn(yaw + T[0], pitch + T[1]);
+        this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already; they lead, the head follows)
+        // (the angle from his un-turned body: the head's turn and the body's he has now added back; FEAT-355: within his own
+        // reach, face.turn, and past it the chest and spine turn too, slower: sim/neckTurn.js lookSplit)
+        const S = lookSplit(yaw + T[0] + (this.lookBody ?? 0), pitch + T[1], lookMaxOf(this.faceNow ?? this.looks?.face));
+        [wy, wp] = S.head;
+        wb = S.body;
       } else this.face.lookAt(null);
     }
     const H = this.shown !== 'die' ? this.headPose : null;
     const want = clampTurn(H ? [wy + H[0], wp + H[1], H[2]] : [wy, wp, 0]);
     const k = Math.min(1, dt * LK.ease);
     for (let i = 0; i < 3; i++) T[i] += (want[i] - T[i]) * k;
+    // (FEAT-355: the body turned toward what is past the neck's reach: the spine and chest about his up, eased slower)
+    const LB = LK.body;
+    this.lookBody = (this.lookBody ?? 0) + (wb - (this.lookBody ?? 0)) * Math.min(1, dt * LB.ease);
+    if (Math.abs(this.lookBody) > 1e-3) {
+      bend(this.bones.spine, _fq.setFromAxisAngle(UP, this.lookBody * LB.spine).clone());
+      bend(this.bones.chest, _fq.setFromAxisAngle(UP, this.lookBody * LB.chest).clone());
+    }
     if (Math.abs(T[0]) < 1e-3 && Math.abs(T[1]) < 1e-3 && Math.abs(T[2]) < 1e-3) return;
     // (the neck its share; the head what makes the two together the whole turn: the angles of two turns do not add)
     const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(T).neck), 'YXZ')).clone();

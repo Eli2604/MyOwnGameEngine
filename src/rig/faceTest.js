@@ -39,7 +39,7 @@ const R = FACE_TEST;
 /** Every expression the face has (faceLife.json emotions), in its order: the face test's buttons and faces.html's. */
 export const FACE_TEST_EXPRESSIONS = Object.keys(EXPRESSIONS);
 /** The hair rows offered (the Groom tab's bases: [key, label, options | 'colour', current]). */
-export const FACE_TEST_HAIR = (looks) => humanBases(looks);
+export const FACE_TEST_HAIR = (looks, fig = null) => humanBases(looks, fig);
 /** The speech emotion (audio/speechLines.js EMOTION_VOICES key) an expression speaks with. */
 export const voiceOf = (expr) => (EMOTION_VOICES[R.speech.voices[expr]] ? R.speech.voices[expr] : 'neutral');
 
@@ -68,7 +68,7 @@ const VIEW_LABELS = { front: 'Front', threeQuarter: '¾ left', profile: 'Profile
 
 export function faceTest(env) {
   const { fig, camera, controls, scene } = env;
-  const state = { framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '' };
+  const state = { clean: false, hairChecked: false, framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '' };
   let box = null, fill = null, lightsWas = null, liveWas = null, playT = null, readT = null, rafId = null, frames = 0, fpsAt = 0, fps = 0;
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
@@ -93,13 +93,23 @@ export function faceTest(env) {
     fig.group.updateMatrixWorld(true);
     return fig.bones.head.getWorldPosition(new THREE.Vector3());
   };
+  /** (FEAT-355) the face's middle (frame.middle on his head: operator/rig.js headPoint), else the head bone (+ lift in faceFrame). */
+  const faceMid = () => {
+    const M = R.frame.middle;
+    if (!M || typeof fig.headPoint !== 'function') return { at: headAt(), lift: R.frame.lift };
+    fig.group.updateMatrixWorld(true);
+    return { at: fig.headPoint(M[0], M[1], M[2]), lift: 0 };
+  };
   const front = () => env.facing?.() ?? new THREE.Vector3(0, 0, 1).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
 
   /* ---------- the camera up front, lit; and back ---------- */
   function frame(view = state.view) {
     if (!(view in R.frame.views)) view = 'front';
     if (!state.framed) state.framed = { p: camera.position.clone(), t: controls?.target?.clone?.() ?? null };
-    const F = faceFrame(headAt().toArray(), front().toArray(), { fov: camera.fov ?? 36, aspect: camera.aspect ?? 1, dist: state.dist, yaw: R.frame.views[view], pitch: state.pitch });
+    const m = faceMid();
+    const F = faceFrame(m.at.toArray(), front().toArray(), { fov: camera.fov ?? 36, aspect: camera.aspect ?? 1, dist: state.dist, yaw: R.frame.views[view], pitch: state.pitch, lift: m.lift });
+    // (FEAT-355: the Rig's overlays off while his face is framed: the boxes, hit areas and bone lines were drawn over it)
+    if (!state.clean) (state.clean = true), env.clean?.(true);
     controls?.target?.fromArray?.(F.target);
     camera.position.fromArray(F.position);
     camera.lookAt(new THREE.Vector3().fromArray(F.target));
@@ -117,6 +127,7 @@ export function faceTest(env) {
   }
   function back() {
     if (fill) scene.remove(fill, fill.target), fill.dispose?.(), (fill = null);
+    if (state.clean) (state.clean = false), env.clean?.(false);
     if (state.framed) {
       camera.position.copy(state.framed.p);
       if (state.framed.t) controls?.target?.copy?.(state.framed.t), camera.lookAt(state.framed.t);
@@ -240,6 +251,14 @@ export function faceTest(env) {
       ...Object.keys(R.frame.views).map((v) => btn(VIEW_LABELS[v] ?? v, () => frame(v), `The view ${deg(R.frame.views[v])} round him`, !!state.framed && state.view === v, 'ftView-' + v)),
       btn('↩ Back', back, 'The camera where it was, the fill light off', false, 'ftBack'),
     ));
+    // (FEAT-355: his head dragged on the stage: turned (the Head turn sliders), or up and down (the neck's length))
+    if (env.dragHead) {
+      const dm = env.dragMode?.() ?? null;
+      D.append(row(
+        btn('✋ Turn his head', () => (env.dragHead(dm === 'turn' ? null : 'turn')), 'Drag his head on the stage to turn it (the Head turn sliders follow)', dm === 'turn', 'ftDrag-turn'),
+        btn('↕ Head up/down', () => (env.dragHead(dm === 'lift' ? null : 'lift')), 'Drag his head up or down: his neck longer or shorter (the Body tab\'s neck length)', dm === 'lift', 'ftDrag-lift'),
+      ));
+    }
     // the expressions
     D.append(lab('Expressions'),
       rangeRow('Amount', { value: state.amount, min: R.amount.min, max: R.amount.max, step: R.amount.step, show: (v) => v.toFixed(2), rowId: 'ftAmount' }, (v) => express(state.expr, v)),
@@ -271,7 +290,7 @@ export function faceTest(env) {
       el('label', { className: 'sl ag' }, el('span', { textContent: 'Voice' }), voice), row(el('label', {}, snd, ' heard')));
     // hair
     D.append(lab('Hair'));
-    for (const [k, label, opts, cur] of FACE_TEST_HAIR(() => env.looks?.() ?? {})) {
+    for (const [k, label, opts, cur] of FACE_TEST_HAIR(() => env.looks?.() ?? {}, fig)) {
       if (opts === 'colour') {
         const c = el('input', { type: 'color', value: cur() });
         c.dataset.id = 'ft-' + k;
@@ -285,6 +304,12 @@ export function faceTest(env) {
       s.value = cur();
       s.addEventListener('change', () => setHair(k, s.value));
       D.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
+    }
+    // (FEAT-355: the style shown on him: his looks name one but no hair is drawn (his hair not made yet for these looks): made now)
+    if (!state.hairChecked) {
+      state.hairChecked = true;
+      const L = env.looks?.() ?? {};
+      if (L.hair && L.hair !== 'none' && !fig.hair && fig.looks) env.setLook?.('hair', L.hair);
     }
     // the eyes and the light
     const rd = el('div', { className: 'sumbox' });
