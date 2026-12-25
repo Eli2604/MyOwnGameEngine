@@ -39,12 +39,23 @@
  * keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
  * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
  *
- * mountRigWorkbenchPanel({ host, dock, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow }) → panel API
+ * FEAT-381 (the user's Rig check, carrying FEAT-314 and FEAT-315): the panes as the other editors have them.
+ *   left pane (o.left: the outliner)   🎬 Animations (＋ New animation: a person's opens his clip form, o.newAnimation;
+ *                                      blank, a copy, 🎥 recorded from motion capture, a BVH or FBX file; 🎬 Open clips…,
+ *                                      o.openClips), ⚡ Events and 🎯 Hit zones (a right-click on one, here or on the
+ *                                      figure: zoneMenu: Hit it, Push, Splat, Go limp)
+ *   sub navigation (o.subnav)          📁 Import/Export (the rig file: rig/rigFileMenu.js), ⚛ Physics (Test physics),
+ *                                      🌍 Environment: each opens in the right pane
+ *   right pane (o.dock)                the rest by what rigging is (rigNav): the item, skeleton & IK, wears & looks
+ *   the top bar's View menu            what was the View section (rig/stage.js viewGroups: viewMenu())
+ * Without o.left (a floating panel, the tests) the left pane's sections sit at the panel's foot.
+ *
+ * mountRigWorkbenchPanel({ host, dock, left, subnav, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, sectionApplies, rigNav, rigLayoutOf, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, RIG_NAV, sectionApplies, rigNav, rigLayoutOf, sectionPlace, leftSections, subnavSections, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -56,7 +67,9 @@ import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, forgetRigFile, readR
 import { tuningTable, tuningSections, setTuningValue, retune, tuningOf } from './rigTuning.js';
 import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIELDS } from './munitions.js';
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
-import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS } from './rigLayoutEdit.js';
+import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS, SEAT_POSES } from './rigLayoutEdit.js';
+import { rigFileActions } from './rigFileMenu.js';
+import { openContextMenu } from '../ui/contextMenu.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import {
   FORCE_TESTS, FORCE_TEST_KEYS, startForcePreview, stepForcePreview, parseKeys, keysText, addContact as addForceContact, updateContact as updateForceContact,
@@ -94,6 +107,22 @@ const CSS = `
 .rigWbPanel .wbTabs .wbGroupHead{color:#a9a6a0;font-size:11px;align-self:center;margin-right:2px;white-space:nowrap}
 .rigWbPanel .wbTabs button.wbOwnTab{border-style:dashed}
 .rigWbPanel .wbOwn>.wbOwnBox{min-width:0}
+.rigWbLeft{display:grid;gap:4px;padding:4px 0;font:12px/1.4 system-ui,sans-serif;color:#eceae6}
+.rigWbLeft .wbFold{font:inherit;font-weight:600;text-align:left;background:#1d2228;color:#eceae6;border:1px solid #2a3037;border-radius:4px;padding:3px 6px;cursor:pointer;width:100%}
+.rigWbLeft .wbFold.on{border-color:#ff9a4a}
+.rigWbLeft .wbLeftBody{display:grid;gap:4px;padding-left:4px}
+.rigWbLeft input,.rigWbLeft select,.rigWbLeft button{font:inherit;background:#22272e;color:#eceae6;border:1px solid #343b44;border-radius:3px;padding:2px 5px;max-width:100%}
+.rigWbLeft button{cursor:pointer}
+.rigWbLeft button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a}
+.rigWbLeft .wbRow{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;border:1px solid #2a3037;border-radius:4px}
+.rigWbLeft .wbSmall{color:#a9a6a0;font-size:11px}
+.rigWbLeft .wbOut{color:#ffcc88}
+.rigWbLeft input[type=number]{width:52px}
+.rigWbLeft .wbItem{display:flex;gap:4px;align-items:center;width:100%;text-align:left}
+.rigWbLeft .wbItem.on{outline:1px solid #ff9a4a}
+.rigWbLeft .wbItem .n{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rigSubNav{display:inline-flex;gap:4px;align-items:center;margin:0 6px}
+.rigSubNav button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a}
 `;
 
 /** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
@@ -123,14 +152,28 @@ export function mountRigWorkbenchPanel(o = {}) {
   }
   const button = el('button', { class: 'rigWbBtn', title: 'Rig workbench: the same sections for every rig kind', onclick: () => api.toggle() }, '🧩 Rig workbench');
   if (!docked) (o.host ?? document.body).append(button);
+  // (FEAT-381: the left pane's sections: in the outliner when given, else at the panel's foot)
+  const left = el('div', { id: 'rigWbLeft', class: 'rigWbLeft', 'data-id': 'wbLeft' });
+  const leftOwn = !!o.left;
+  if (leftOwn) o.left.append(left);
+  // (FEAT-381: the sub navigation's sections: Import/Export, Physics, Environment, in the bar under the top bar)
+  const subnav = el('span', { class: 'rigSubNav', 'data-id': 'wbSubNav' });
+  if (o.subnav) o.subnav.append(subnav);
 
   const api = {
     panel,
     button,
+    left,
+    subnav,
     storage,
     docked,
     open: docked,
     section: 'animations',
+    /** FEAT-381: the left pane's folds open (animations, events, hit zones) and the one asked for last. */
+    leftOpen: new Set(['animations', 'hitZones']),
+    leftFocus: null,
+    /** The hit zone picked in the left pane's list (its fields shown under it). */
+    zonePicked: null,
     following: false,
     /** The sections of the item on the stage: the shared ones, then its own (an agent's), FEAT-170. */
     sections() {
@@ -211,8 +254,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.showLayout();
     },
     show(section = null, id = null) {
-      if (section) this.section = section;
       if (id) this.id = id;
+      if (section && sectionPlace(section) === 'left') (this.leftFocus = section), this.leftOpen.add(section);
+      else if (section) this.section = section;
       this.open = true;
       panel.hidden = false;
       button.classList.add('on');
@@ -233,6 +277,16 @@ export function mountRigWorkbenchPanel(o = {}) {
     /** A section opened (quiet: the stage asked for it, not told back). */
     openSection(s, { quiet = false } = {}) {
       if (!this.sections().some((x) => x.id === s)) return;
+      // (FEAT-381: the animations, events and hit zones are the left pane's: that fold opened and in view; the right pane as it was)
+      if (sectionPlace(s) === 'left') {
+        const was = this.leftFocus;
+        this.leftFocus = s;
+        this.leftOpen.add(s);
+        this.render();
+        left.querySelector?.(`[data-left="${s}"]`)?.scrollIntoView?.({ block: 'nearest' });
+        if (!quiet && s !== was) o.onSection?.(s, was);
+        return;
+      }
       const was = this.section;
       this.section = s;
       if (s === 'layout' || was === 'layout') this.showLayout();
@@ -281,7 +335,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const B = el('div', { class: 'wbBox', 'data-id': 'wbNewClipForm', style: 'display:grid;gap:4px;border:1px solid #445;padding:4px;border-radius:4px' });
       const from = el('select', { 'data-id': 'wbNewClipFrom', title: 'What the new clip starts from', onchange: (e) => this.openNewClip(true, { from: e.target.value }) },
         ...[['blank', 'Blank'], ['clip', 'A copy of one of its clips'], ['record', '🎥 Recorded from motion capture'], ['bvh', '🦴 From a BVH or FBX file']].map(([k, l]) => el('option', { value: k, selected: k === S.from, disabled: (k === 'record' || k === 'bvh') && !!mwhy }, l)));
-      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'New clip'), from,
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'New animation'), from,
         el('input', { type: 'text', placeholder: 'its name', value: S.name, style: 'width:100px', 'data-id': 'wbNewClipName', onchange: (e) => (S.name = e.target.value) })));
       if (S.from === 'clip') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'from'),
         el('select', { 'data-id': 'wbNewClipSource', onchange: (e) => (S.source = e.target.value) }, el('option', { value: '' }, '(choose)'), ...D.animations.map((a) => el('option', { value: a.id, selected: a.id === S.source }, a.name)))));
@@ -654,7 +708,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const L = this.layout();
       const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbLayout' });
       const ctxIn = el('input', { type: 'text', value: JSON.stringify(this.layoutContext), title: 'The context its conditions and "$name"s read (its tuning’s values under these): {"cabFront":true,"storeys":2}', style: 'width:180px', 'data-id': 'wbLayoutCtx', onchange: (e) => { try { this.layoutContext = JSON.parse(e.target.value || '{}'); this.showLayout(); this.render(); } catch (er) { this.fail(er.message); } } });
-      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Layout'),
+      B.append(el('div', { class: 'wbRow', title: RIG_NAV.text.layoutNote }, el('strong', {}, 'Layout'),
         el('button', { title: 'Undo the last layout change', 'data-id': 'wbLayoutUndo', onclick: () => this.undoLayout() }, '↶'),
         el('button', { title: 'Redo', onclick: () => this.redoLayout() }, '↷'),
         el('button', { title: 'Save the rig file', onclick: () => this.saveToFile() }, '💾'),
@@ -662,6 +716,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('button', { title: 'Move the picked one (the gizmo)', onclick: () => o.onLayoutMode?.('translate') }, '✥'),
         el('button', { title: 'Turn the picked one', onclick: () => o.onLayoutMode?.('rotate') }, '⟳'),
         el('span', { class: 'wbSmall' }, `${layoutParts(L, this.layoutCtx()).length} placed`)));
+      // (FEAT-381: what it is for, said: the user added a seat and saw only an icon)
+      B.append(el('p', { class: 'wbSmall', 'data-id': 'wbLayoutNote' }, RIG_NAV.text.layoutNote));
       const v3 = (v, on, title) => el('input', { type: 'text', value: (v ?? [0, 0, 0]).join(', '), title, style: 'width:86px', onchange: (e) => on(e.target.value.split(/[,\s]+/).filter(Boolean).map((x) => (x.startsWith('$') ? x : +x))) });
       const pick = (ref) => el('button', { class: this.layoutPicked === ref ? 'on' : '', title: 'Pick it (the gizmo on it)', onclick: () => (o.onLayoutPick?.(ref), this.pickLayout(ref)) }, '◎');
       // (the picked one's row marked: the gizmo's pick and the row's ◎ the same)
@@ -703,12 +759,14 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', { class: 'wbSmall' }, 'at'), v3(at, (v) => setP({ at: v }), 'At (m)'),
           el('span', { class: 'wbSmall' }, 'rot'), v3(rot, (v) => setP({ rot: v.some((x) => x) ? v : null }), 'Turn (°)'),
           el('select', { title: 'Its frame', onchange: (e) => setP({ frame: e.target.value || null }) }, el('option', { value: '' }, '— frame'), ...[...new Set([...frameNames, frame].filter(Boolean))].map((f) => el('option', { value: f, selected: f === frame }, f))),
+          // (FEAT-381: a seat's pose: the person drawn sitting there in it)
+          type === 'seat' ? el('select', { title: `🪑 ${RIG_NAV.text.seatNote}`, 'data-id': 'wbSeatPose', onchange: (e) => setP({ pose: e.target.value }) }, ...Object.entries(SEAT_POSES).map(([k, l]) => el('option', { value: k, selected: k === (data.pose ?? 'sit') }, l))) : '',
           el('input', { type: 'text', value: JSON.stringify(data), title: `Its own fields (${(POINT_TYPES[type]?.fields ?? []).join(', ') || 'any'})`, style: 'width:120px', onchange: (e) => { try { this.setLayoutItem('point', name, { type, at, ...(rot ? { rot } : {}), ...(frame ? { frame } : {}), ...JSON.parse(e.target.value || '{}') }); } catch (er) { this.fail(er.message); } } }),
           el('button', { title: 'Remove it', onclick: () => this.setLayoutItem('point', name, null) }, '✕')));
       }
       const typeSel = el('select', { 'data-id': 'wbNewPointType' }, ...Object.entries(POINT_TYPES).map(([k, t]) => el('option', { value: k }, `${t.icon} ${k}`)));
       const newName = el('input', { type: 'text', placeholder: 'name', style: 'width:80px' });
-      B.append(el('div', { class: 'wbRow' }, typeSel, newName, el('button', { 'data-id': 'wbAddPoint', onclick: () => { const t = typeSel.value; const n = newName.value || `${t}${Object.keys(L.points ?? {}).length + 1}`; this.setLayoutItem('point', n, { type: t, at: [0, 0, 0] }); } }, '＋ Point')));
+      B.append(el('div', { class: 'wbRow' }, typeSel, newName, el('button', { 'data-id': 'wbAddPoint', title: 'A typed point at its middle (move it with the gizmo): 🪑 a seat is drawn as a person sitting there', onclick: () => { const t = typeSel.value; const n = newName.value || `${t}${Object.keys(L.points ?? {}).length + 1}`; this.setLayoutItem('point', n, { type: t, at: [0, 0, 0], ...(t === 'seat' ? { pose: 'sit' } : {}) }); } }, '＋ Point')));
       // frames, boxes, spaces: each as its JSON
       for (const kind of ['frame', 'box', 'space']) {
         const key = LAYOUT_KINDS[kind];
@@ -824,7 +882,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         return B;
       }
       const anim = this.propAnim(), t = this.transport.t;
-      B.append(el('p', { class: 'wbSmall' }, anim ? `Keyed in “${this.curRig().animations.find((a) => a.id === anim)?.name}” at the transport’s time (${(+t).toFixed(2)} s).` : 'Add a clip (＋ New clip) to key them in.'));
+      B.append(el('p', { class: 'wbSmall' }, anim ? `Keyed in “${this.curRig().animations.find((a) => a.id === anim)?.name}” at the transport’s time (${(+t).toFixed(2)} s).` : 'Add a clip (＋ New animation) to key them in.'));
       for (const P of list) {
         const T = anim ? propTrack(this.curRig(), anim, P.id) : { keys: [], events: [] };
         const num = (v, on, title) => el('input', { type: 'number', step: 0.01, value: v, title, style: 'width:54px', onchange: (e) => on(+e.target.value) });
@@ -1040,6 +1098,28 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     removeIK(id) {
       return this.editSkeleton((S) => removeIK(S, id), `IK chain “${id}” removed`);
+    },
+    /** FEAT-381: Skeleton & IK's folds open (attach, bones, lod, hands): none until asked for. */
+    skelOpen: new Set(),
+    skeletonFold(id, on = !this.skelOpen.has(id)) {
+      if (on) this.skelOpen.add(id);
+      else this.skelOpen.delete(id);
+      this.render();
+      return on;
+    },
+    /** FEAT-381: Skeleton & IK's ↺ Reset: the changes made here dropped, its rig file's bones, limits and IK again. */
+    resetSkeleton() {
+      const D = { ...this.curRig() };
+      delete D.skeleton;
+      const FJ = this.fileOf()?.rig?.joints;
+      if (FJ) D.joints = JSON.parse(JSON.stringify(FJ));
+      this.rigs[this.id] = D;
+      this.saveRig();
+      const S = this.skeleton();
+      o.onSkeleton?.(S, this.id);
+      this.status = `Skeleton & IK as its file has it: ${S.bones.length} bones, ${S.ik.length} IK chains.`;
+      this.render();
+      return S;
     },
     /* ---------- the weights brush (FEAT-175: rig/weightPaint.js on the stage, rig/skinWeights.js) ---------- */
     /** The stage's brush when a figure rigged by its own skeleton is on it, else null. */
@@ -1473,9 +1553,11 @@ export function mountRigWorkbenchPanel(o = {}) {
       panel.append(head);
       // (FEAT-273: its sections by what rigging is, grouped, only those its kind's layout shows: src/files/rules/rigLayout.json)
       const nav = rigNav(it.kind, this.sections());
-      const all = nav.flatMap((g) => g.sections);
-      // (an own section of another kind, or one its kind does not show, left open: back to Animations, else the first)
-      if (!all.some((s) => s.id === this.section)) this.section = all.some((s) => s.id === 'animations') ? 'animations' : all[0]?.id;
+      // (FEAT-381: the right pane's tabs; the sub navigation's and the View menu's sections open in it too, without a tab)
+      const extra = [...subnavSections(it.kind).map((s) => s.id), ...RIG_NAV.menu.sections].map((id) => this.sections().find((x) => x.id === id)).filter(Boolean);
+      const all = [...nav.flatMap((g) => g.sections), ...extra];
+      // (an own section of another kind, or one its kind does not show, left open: back to the first of its tabs)
+      if (!all.some((s) => s.id === this.section)) this.section = nav[0]?.sections[0]?.id ?? all[0]?.id;
       const L = rigLayoutOf(it.kind);
       const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
       for (const g of nav) {
@@ -1485,7 +1567,12 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       panel.append(tabs);
       const cur = all.find((s) => s.id === this.section);
-      if (cur.own) {
+      // (a section of the sub navigation open: its name heads the pane, the bar's button lit)
+      const sub = subnavSections(it.kind).find((s) => s.id === this.section);
+      if (sub) panel.append(el('div', { class: 'wbRow', 'data-id': 'wbSubHead' }, el('strong', {}, sub.label), el('span', { class: 'wbSmall' }, sub.note)));
+      if (!cur) {
+        panel.append(el('p', { class: 'wbSmall' }, 'Nothing to show for it here.'));
+      } else if (cur.own) {
         panel.append(this.ownBody(cur, it));
       } else if (!sectionApplies(this.section, it.kind)) {
         panel.append(el('p', { class: 'wbSmall' }, `“${cur.label}” does not apply to a ${it.kind}. The other sections work the same way.`));
@@ -1493,6 +1580,238 @@ export function mountRigWorkbenchPanel(o = {}) {
         panel.append(this.bodyFor(it, D));
       }
       panel.append(el('div', { class: 'wbOut' }, this.status));
+      this.renderSubnav(it);
+      this.renderLeft(it, D);
+    },
+    /**
+     * FEAT-381: ＋ New animation, one for every kind: a person's opens his clip form beside him (o.newAnimation: blank,
+     * a duplicate, a recording of a clip, 🎥 motion capture from a video, a BVH or FBX file; made, it is added to this
+     * list); any other kind's the form here (blank, a copy of one of its clips; recorded or a BVH where its skeleton is a
+     * person's, else why not).
+     */
+    newAnimation() {
+      const r = o.newAnimation?.() ?? null;
+      if (r) {
+        this.status = typeof r === 'string' ? r : '＋ New animation: its form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH or FBX file); once made it is in this list.';
+        this.render();
+        return r;
+      }
+      return this.openNewClip(!this.newClipOpen);
+    },
+    /** FEAT-381: the left pane's 🎬 Animations: one list of its clips, ＋ New animation and 🎬 Open clips… at its head. */
+    animationsBlock(it = this.curItem(), D = this.curRig()) {
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbAnimations' });
+      const OC = o.openClips ?? null;
+      const ocWhy = OC ? OC.why?.() ?? null : 'no clip cards here';
+      B.append(el('div', { class: 'wbRow' },
+        el('button', { type: 'button', 'data-id': 'wbNewClip', class: this.newClipOpen ? 'on' : '', title: 'A new animation: blank, a copy of one of its clips, 🎥 recorded from motion capture (a video of a person), or a BVH or FBX file', onclick: () => this.newAnimation() }, '＋ New animation'),
+        OC && !ocWhy ? el('button', { type: 'button', 'data-id': 'wbOpenClips', title: 'Every clip it can play, as cards in groups beside it: a card plays it, ✏️ edits it', onclick: () => OC.open() }, '🎬 Open clips…') : ''));
+      if (this.newClipOpen) B.append(this.newClipBlock(D));
+      if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No clips in its list yet: ＋ New animation makes one.'));
+      for (const a of D.animations) {
+        const picked = this.animPicked === a.id;
+        B.append(el('div', { class: 'wbRow', 'data-anim': a.id },
+          el('button', { type: 'button', title: 'Play it (the transport below)', onclick: () => this.playAnimation(a.id) }, '▶'),
+          el('button', { type: 'button', class: `wbItem${picked ? ' on' : ''}`, style: 'flex:1 1 90px', title: `${a.name}: its name, target and clip (click)`, onclick: () => ((this.animPicked = picked ? null : a.id), this.render()) }, el('span', { class: 'n' }, a.name)),
+          el('button', { type: 'button', title: 'Remove it from the list', onclick: () => this.removeAnimation(a.id) }, '✕')));
+        if (picked) {
+          const set = (k) => (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, [k]: e.target.value } : x)) }); this.saveRig(); this.render(); };
+          B.append(el('div', { class: 'wbRow', 'data-anim-edit': a.id },
+            el('span', { class: 'wbSmall' }, 'name'), el('input', { type: 'text', value: a.name, style: 'width:110px', onchange: set('name') }),
+            el('span', { class: 'wbSmall' }, 'on'), el('input', { type: 'text', value: a.target, style: 'width:70px', title: 'What it plays on: agent, object, a part', onchange: set('target') }),
+            el('span', { class: 'wbSmall' }, 'clip'), el('input', { type: 'text', value: a.clip, style: 'width:90px', title: 'The clip it plays (its id)', onchange: set('clip') })));
+        }
+      }
+      // (the transport: play, stop, scrub, speed, loop of the animation chosen)
+      const T = this.transport, ta = D.animations.find((x) => x.id === T.anim);
+      if (ta) {
+        B.append(el('div', { class: 'wbRow', 'data-id': 'wbTransport' },
+          el('strong', {}, ta.name),
+          el('button', { type: 'button', onclick: () => (T.playing ? this.stopAnimation() : this.setTransport({ playing: true })) }, T.playing ? '■' : '▶'),
+          el('input', { type: 'range', min: 0, max: ta.length, step: 0.01, value: T.t, style: 'width:90px', title: 'Scrub (s)', oninput: (e) => this.setTransport({ t: +e.target.value, playing: false }) }),
+          el('span', { class: 'wbSmall' }, `${(+T.t).toFixed(2)} / ${ta.length} s`),
+          el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
+          el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
+      }
+      // (its acts, the rig file's: played on the stage)
+      const acts = this.acts();
+      if (acts.length) {
+        const row = el('div', { class: 'wbRow', 'data-id': 'wbActs' }, el('span', { class: 'wbSmall' }, 'Acts'));
+        for (const x of acts) row.append(el('button', { type: 'button', 'data-act': x.id, onclick: () => this.playAct(x.id) }, x.name));
+        B.append(row);
+      }
+      // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's; a person's clip editor)
+      const K = o.keys?.() ?? { why: 'No keys here.' };
+      if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
+      else {
+        const row = el('div', { class: 'wbRow', 'data-id': 'wbKeys' },
+          el('strong', {}, '🦴 Keys & IK'),
+          el('button', { type: 'button', 'data-id': 'wbKeysOpen', title: K.title ?? 'Its bones on a timeline: bake one of its moves into keys or start from it standing, drag its IK ends (feet, head, tail, wings), key, play, save', onclick: () => this.openKeys(null) }, K.label ?? '✎ On the timeline…'));
+        for (const c of K.clips ?? []) row.append(el('button', { type: 'button', 'data-key-clip': c.id, title: `${c.label ?? c.id}: its keys on the timeline`, onclick: () => this.openKeys(c.id) }, `✎ ${c.label ?? c.id}`));
+        if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
+        B.append(row);
+      }
+      // (FEAT-316: other objects on the bench, animated with it: a crate he picks up; WP-BENCHOBJ's block, mounted here)
+      B.append(this.propsBlock());
+      // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
+      B.append(this.footprintsRow(it));
+      return B;
+    },
+    /** FEAT-381: the left pane's ⚡ Events: what starts an animation. */
+    eventsBlock(D = this.curRig()) {
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbEvents' });
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Events'), el('button', { onclick: () => this.addEvent({}) }, '＋ Event')));
+        if (!D.events.length) B.append(el('p', { class: 'wbSmall' }, 'No events yet.'));
+        for (const ev of D.events) {
+          const trig = el('select', { onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { trigger: e.target.value, when: {} }); this.saveRig(); this.render(); } },
+            ...Object.entries(RIG_TRIGGERS).map(([k, l]) => el('option', { value: k, selected: k === ev.trigger }, l)));
+          const anim = el('select', { onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { action: { animation: e.target.value } }); this.saveRig(); this.render(); } },
+            el('option', { value: '' }, '(no animation)'),
+            ...D.animations.map((a) => el('option', { value: a.id, selected: a.id === ev.action.animation }, a.name)));
+          const when = ev.trigger === 'press' ? el('input', { type: 'text', value: ev.when.key ?? 'E', title: 'Key', style: 'width:46px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { when: { key: e.target.value } }); this.saveRig(); this.render(); } })
+            : ev.trigger === 'signal' ? el('input', { type: 'text', value: ev.when.signal ?? '', title: 'Signal', style: 'width:70px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { when: { signal: e.target.value } }); this.saveRig(); this.render(); } })
+            : ev.trigger === 'enterArea' ? el('span', { class: 'wbSmall' }, `area at ${(ev.when.area?.center ?? []).join(',')} size ${(ev.when.area?.size ?? []).join(',')}`) : '';
+          const res = ev.result ?? {};
+          const parseUps = (s) => Object.fromEntries(String(s).split(/[,;]/).map((p) => /^\s*([a-zA-Z_][\w]*)\s*[:=]?\s*([+-]?\d+(?:\.\d+)?)\s*$/.exec(p)).filter(Boolean).map((m) => [m[1], +m[2]]));
+          const hide = el('input', { type: 'checkbox', checked: !!res.hideSelf, title: 'The object disappears when the animation ends', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, hideSelf: e.target.checked } }); this.saveRig(); this.render(); } });
+          const ups = el('input', { type: 'text', value: Object.entries(res.updates ?? {}).map(([k, v]) => `${k}:${v}`).join(', '), placeholder: 'health:25, power:10', title: 'Properties updated on the other object or agent (name:delta)', style: 'width:130px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, updates: parseUps(e.target.value) } }); this.saveRig(); this.render(); } });
+          const tgt = el('input', { type: 'text', value: res.target ?? '', placeholder: 'agent', title: 'The object or agent whose properties change', style: 'width:64px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, target: e.target.value } }); this.saveRig(); this.render(); } });
+          B.append(el('div', { class: 'wbRow' },
+            el('input', { type: 'text', value: ev.name, style: 'flex:1 1 110px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { name: e.target.value }); this.saveRig(); this.render(); } }),
+            trig, when, el('span', { class: 'wbSmall' }, 'plays'), anim,
+            el('label', { class: 'wbSmall' }, hide, ' disappears'), el('span', { class: 'wbSmall' }, 'updates'), ups, el('span', { class: 'wbSmall' }, 'on'), tgt,
+            el('button', { title: 'Try the trigger', onclick: () => this.testEvent(ev.id) }, '▶ Test'),
+            el('button', { title: 'Remove', onclick: () => this.removeEvent(ev.id) }, '✕')));
+        }
+      return B;
+    },
+    /** FEAT-381: the left pane's 🎯 Hit zones: the list (click: its fields; right-click: zoneMenu), ＋ Zone. */
+    zonesBlock(it = this.curItem()) {
+      const zones = listZones(it.entry);
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbZones' });
+      B.append(el('div', { class: 'wbRow' },
+        el('button', { type: 'button', 'data-id': 'wbAddZone', title: 'Add a zone: linked to a part or bone, with its damage and effect', onclick: () => this.addZone({}) }, '＋ Zone'),
+        el('span', { class: 'wbSmall' }, 'right-click one, here or on the figure: Hit it, Push, Splat, Go limp')));
+      if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No zones: press ＋ Zone.'));
+      for (const z of zones) {
+        const pct = z.hpMax > 0 ? Math.round((100 * z.hp) / z.hpMax) : 0;
+        const picked = this.zonePicked === z.id;
+        B.append(el('button', {
+          type: 'button', class: `wbItem${picked ? ' on' : ''}`, 'data-zone-item': z.id,
+          title: `${z.name}: click to edit it; right-click to try it (Hit it, Push, Splat, Go limp)`,
+          onclick: () => this.pickZone(z.id),
+          oncontextmenu: (e) => (e?.preventDefault?.(), this.zoneMenu(z.id, e?.clientX ?? 0, e?.clientY ?? 0)),
+        }, el('span', { class: 'n' }, z.name), el('span', { class: 'wbSmall' }, `×${z.multiplier} · ${Math.round(z.hp)}/${z.hpMax}`),
+        el('span', { style: `display:inline-block;width:34px;height:5px;background:linear-gradient(90deg,${pct > 50 ? '#8fb36a' : pct > 0 ? '#d9a441' : '#d4553b'} ${pct}%,#333 ${pct}%)` })));
+        if (!picked) continue;
+        const v3 = (key, title) => el('span', { class: 'wbField', title }, ...z[key].map((v, i) => el('input', { type: 'number', step: 0.1, value: v, style: 'width:46px', title: `${title} ${'xyz'[i]}`, onchange: (e) => { const q = [...z[key]]; q[i] = +e.target.value; this.updateZone(z.id, { [key]: q }); } })));
+        const eff = el('select', { title: 'What it does when its hit points run out', onchange: (e) => this.updateZone(z.id, { effect: e.target.value }) }, ...['none', 'bleed', 'leak', 'fire', 'break', 'slow', 'kill'].map((k) => el('option', { value: k, selected: k === z.effect }, k)));
+        B.append(el('div', { class: 'wbRow', 'data-zone-edit': z.id },
+          el('input', { type: 'text', value: z.name, style: 'width:100px', title: 'Its name', onchange: (e) => this.updateZone(z.id, { name: e.target.value }) }),
+          el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', step: 0.1, value: z.multiplier, title: 'Damage multiplier', onchange: (e) => this.updateZone(z.id, { multiplier: +e.target.value }) }),
+          el('span', { class: 'wbSmall' }, 'hp'), el('input', { type: 'number', step: 1, value: z.hp, title: 'Hit points', onchange: (e) => this.updateZone(z.id, { hp: +e.target.value }) }),
+          eff, el('span', { class: 'wbSmall' }, 'amount'), el('input', { type: 'number', step: 1, value: z.amount, title: 'Amount', onchange: (e) => this.updateZone(z.id, { amount: +e.target.value }) }),
+          el('input', { type: 'text', value: z.linkedPart ?? '', style: 'width:80px', title: 'Linked part or bone', placeholder: 'part or bone', onchange: (e) => this.updateZone(z.id, { linkedPart: e.target.value }) }),
+          el('span', { class: 'wbSmall' }, 'at'), v3('center', 'centre'), el('span', { class: 'wbSmall' }, 'size'), v3('size', 'size'),
+          el('button', { type: 'button', title: 'Remove this zone', onclick: () => this.removeZone(z.id) }, '✕')));
+      }
+      return B;
+    },
+    /** A hit zone picked in the list (again: let go): its fields shown, lit on the stage (o.onZonePick). */
+    pickZone(ref) {
+      const z = listZones(this.curItem().entry).find((q) => q.id === ref || q.name === ref) ?? null;
+      this.zonePicked = z && this.zonePicked !== z.id ? z.id : null;
+      o.onZonePick?.(this.zonePicked ? z : null);
+      this.render();
+      return this.zonePicked;
+    },
+    /**
+     * FEAT-381: the right-click menu of a hit zone (in the left pane's list or on the figure: x, y the window's point;
+     * at: the canvas point clicked, when on the figure): Test physics' tools at that zone (rigLayout.json zoneMenu: Hit
+     * it, Push, Splat where it takes one, Go limp where it has a ragdoll), then ✎ Edit it and ✕ Remove. → the menu.
+     */
+    zoneMenuItems(ref, at = null) {
+      const z = listZones(this.curItem().entry).find((q) => q.id === ref || q.name === ref);
+      if (!z) return [];
+      const ok = (t) => TEST_TOOL_IDS.includes(t) && (t !== 'splat' || (o.canSplat ? o.canSplat() : true)) && (t !== 'limp' || (o.canLimp ? o.canLimp() : true));
+      return [
+        ...RIG_NAV.zoneMenu.items.filter((i) => ok(i.tool)).map((i) => ({ label: i.label, title: i.note, tool: i.tool, action: () => this.zoneAct(z.id, i.tool, at) })),
+        '-',
+        { label: '✎ Edit it', title: 'Its fields in the left pane', action: () => ((this.zonePicked = z.id), this.leftOpen.add('hitZones'), this.render()) },
+        { label: '✕ Remove', danger: true, action: () => this.removeZone(z.id) },
+      ];
+    },
+    zoneMenu(ref, x = 0, y = 0, at = null) {
+      const z = listZones(this.curItem().entry).find((q) => q.id === ref || q.name === ref);
+      if (!z) return this.fail(`No hit zone “${ref}”.`);
+      return openContextMenu({ x, y, title: `${z.name} · ×${z.multiplier}, ${Math.round(z.hp)}/${z.hpMax} hp`, items: this.zoneMenuItems(z.id, at) });
+    },
+    /** A Test physics tool used at a zone (the right-click menu's): as a click on it with that tool would. at: { x, y } on the canvas. */
+    zoneAct(ref, tool, at = null) {
+      const z = listZones(this.curItem().entry).find((q) => q.id === ref || q.name === ref);
+      if (!z) return this.fail(`No hit zone “${ref}”.`);
+      this.tool = TEST_TOOL_IDS.includes(tool) ? tool : TP.default;
+      this.splatClick = this.tool === 'splat';
+      const scr = at ?? o.zoneScreen?.(z) ?? {};
+      return this.stageAct({ zone: z, point: o.zoneWorld?.(z) ?? null, dir: o.viewDir?.() ?? [0, 0, -1], strength: TP.click, x: scr.x ?? null, y: scr.y ?? null });
+    },
+    /**
+     * FEAT-381: what was the right pane's View button, as the top bar's View menu's groups (rig/stage.js registers them
+     * with its own): what is drawn of the item, Follow, the LOD preview, and the ground under it when its traces are on.
+     */
+    viewMenu() {
+      const it = this.curItem();
+      const no = this.groundWhyNot();
+      const LBL = { object: 'Object', skeleton: 'Skeleton', zones: 'Zones (hit areas)', ik: 'IK handles', physics: 'Physics parts', forces: 'Forces', lod: 'LOD', ground: '👣 Ground traces' };
+      const HINT = { object: 'the item as it is', skeleton: 'its bones', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces as a clip plays', lod: 'each part’s level of detail', ground: 'a bed of soil under it' };
+      const out = [{
+        title: 'Rig: what is drawn of it',
+        items: [
+          ...VIEW_PARTS.filter((k) => !(k === 'ground' && no)).map((k) => ({ key: `wb-${k}`, label: LBL[k], hint: HINT[k], on: !!it.view[k], select: () => this.toggleView(k) })),
+          { key: 'wb-follow', label: 'Follow', hint: 'the camera goes with it', on: this.following, select: () => this.follow(!this.following) },
+        ],
+      }];
+      out.push({ title: 'Rig: LOD preview', items: [['', 'By the camera’s distance'], ...['close', 'near', 'figure', 'crowd'].map((n, k) => [k, `Forced: ${n}`])].map(([v, l]) => ({ key: `wb-lod-${v}`, label: l, on: v === '' ? this.lodForced == null : this.lodForced === v, select: () => this.lodForce(v === '' ? null : v) })) });
+      if (it.view.ground && !no) {
+        const G = it.ground ?? normalizeGround({});
+        const S = GC.soils[G.soil];
+        out.push({ title: 'Rig: the ground under it', items: [
+          ...GROUND_SOILS.map((k) => ({ key: `wb-soil-${k}`, label: GC.soils[k].label, on: k === G.soil, select: () => this.setGround({ soil: k, depth: GC.soils[k].depth, scene: G.scene }) })),
+          ...[...new Set([S.min ?? 0, S.depth, S.max ?? 1])].map((d) => ({ key: `wb-depth-${d}`, label: `Depth ${(d * 100).toFixed(0)} cm`, on: Math.abs(G.depth - d) < 1e-6, select: () => this.setGround({ depth: d, scene: G.scene }) })),
+          { key: 'wb-traces-it', label: 'Traces of: the thing on the stage', on: !G.scene, select: () => this.setGround({ scene: null }) },
+          ...GROUND_SCENES.map((k) => ({ key: `wb-traces-${k}`, label: `Traces of: ${TRACES.examples[k].label ?? k}`, on: k === G.scene, select: () => this.setGround({ scene: k }) })),
+        ] });
+      }
+      return out;
+    },
+    /** FEAT-381: the sub navigation's buttons (Import/Export, Physics, Environment): each opens its section in the right pane. */
+    renderSubnav(it = this.curItem()) {
+      subnav.replaceChildren(...subnavSections(it.kind).map((s) => el('button', { type: 'button', class: `tool${s.id === this.section ? ' on' : ''}`, 'data-subnav': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label)));
+    },
+    /**
+     * FEAT-381: the left pane: 🎬 Animations, ⚡ Events, 🎯 Hit zones (those its kind has), each a fold under what is on
+     * the stage. Drawn in the outliner (o.left), else at the panel's foot.
+     */
+    renderLeft(it = this.curItem(), D = this.curRig()) {
+      left.replaceChildren();
+      if (!leftOwn) panel.append(left);
+      for (const S of leftSections(it.kind)) {
+        const open = this.leftOpen.has(S.id);
+        const box = el('div', { 'data-left': S.id, style: 'display:grid;gap:4px' });
+        box.append(el('button', { type: 'button', class: `wbFold${this.leftFocus === S.id ? ' on' : ''}`, 'data-left-fold': S.id, title: S.note, onclick: () => (open ? this.leftOpen.delete(S.id) : (this.leftOpen.add(S.id), (this.leftFocus = S.id), o.onSection?.(S.id, null)), this.render()) }, `${open ? '▾' : '▸'} ${S.label}`));
+        if (open) {
+          const body = el('div', { class: 'wbLeftBody' });
+          if (S.id === 'animations') body.append(this.animationsBlock(it, D));
+          else if (S.id === 'events') body.append(this.eventsBlock(D));
+          else if (S.id === 'hitZones') body.append(this.zonesBlock(it));
+          // (FEAT-170: the kind's own controls of the section, kept: a person's clips, a vehicle's speed and crew, a hit zone's sliders)
+          const own = o.ownPane?.(S.id, it, { keep: true });
+          if (own) body.append(el('div', { class: 'wbRow wbOwn', title: 'This kind’s own controls for the section' }, own));
+          box.append(body);
+        }
+        left.append(box);
+      }
+      if (!leftOwn && this.status) left.append(el('div', { class: 'wbOut' }, this.status));
     },
     /**
      * Hit it › Forces (FEAT-201): its force clips played against a test object (the arrows and the pressure on
@@ -1562,103 +1881,15 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (sec === 'tuning') B.append(this.tuningBlock());
       if (sec === 'munitions') B.append(this.munitionsBlock());
       if (sec === 'layout') B.append(this.layoutBlock());
-      if (sec === 'animations') {
-        // (FEAT-314: a new clip blank, from one of its clips, or recorded from motion capture: one place)
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Clips'),
-          el('button', { 'data-id': 'wbNewClip', class: this.newClipOpen ? 'on' : '', title: 'A new clip: blank, from one of its clips, or recorded from motion capture', onclick: () => this.openNewClip(!this.newClipOpen) }, '＋ New clip')));
-        if (this.newClipOpen) B.append(this.newClipBlock(D));
-        if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No clips yet.'));
-        for (const a of D.animations) {
-          B.append(el('div', { class: 'wbRow', 'data-anim': a.id },
-            el('button', { title: 'Play it (the transport below)', onclick: () => this.playAnimation(a.id) }, '▶'),
-            el('span', { class: 'wbSmall' }, 'name'), el('input', { type: 'text', value: a.name, onchange: (e) => { const next = { ...a, name: e.target.value }; const D2 = { ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, name: next.name } : x)) }; this.rigs[this.id] = normalizeRigDef(D2); this.saveRig(); this.render(); } }),
-            el('span', { class: 'wbSmall' }, 'target'), el('input', { type: 'text', value: a.target, onchange: (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, target: e.target.value } : x)) }); this.saveRig(); this.render(); } }),
-            el('span', { class: 'wbSmall' }, 'clip'), el('input', { type: 'text', value: a.clip, onchange: (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, clip: e.target.value } : x)) }); this.saveRig(); this.render(); } }),
-            el('button', { title: 'Remove', onclick: () => this.removeAnimation(a.id) }, '✕')));
-        }
-        // (the transport: play, stop, scrub, speed, loop of the animation chosen)
-        const T = this.transport, ta = D.animations.find((x) => x.id === T.anim);
-        if (ta) {
-          B.append(el('div', { class: 'wbRow', 'data-id': 'wbTransport' },
-            el('strong', {}, ta.name),
-            el('button', { onclick: () => (T.playing ? this.stopAnimation() : this.setTransport({ playing: true })) }, T.playing ? '■ Stop' : '▶ Play'),
-            el('input', { type: 'range', min: 0, max: ta.length, step: 0.01, value: T.t, title: 'Scrub (s)', oninput: (e) => this.setTransport({ t: +e.target.value, playing: false }) }),
-            el('span', { class: 'wbSmall' }, `${(+T.t).toFixed(2)} / ${ta.length} s`),
-            el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
-            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
-        }
-        // (FEAT-316: other objects on the bench, animated with it: a crate he picks up)
-        B.append(this.propsBlock());
-        // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
-        B.append(this.footprintsRow(it));
-        // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
-        const K = o.keys?.() ?? { why: 'No keys here.' };
-        if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
-        else {
-          const row = el('div', { class: 'wbRow', 'data-id': 'wbKeys' },
-            el('strong', {}, '🦴 Keys & IK'),
-            el('button', { 'data-id': 'wbKeysOpen', title: K.title ?? 'Its bones on a timeline: bake one of its moves into keys or start from it standing, drag its IK ends (feet, head, tail, wings), key, play, save', onclick: () => this.openKeys(null) }, K.label ?? '✎ On the timeline…'));
-          for (const c of K.clips ?? []) row.append(el('button', { 'data-key-clip': c.id, title: `${c.label ?? c.id}: its keys on the timeline`, onclick: () => this.openKeys(c.id) }, `✎ ${c.label ?? c.id}`));
-          if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
-          B.append(row);
-        }
-        // (its acts, the rig file's: played on the stage)
-        const acts = this.acts();
-        if (acts.length) {
-          const row = el('div', { class: 'wbRow', 'data-id': 'wbActs' }, el('span', { class: 'wbSmall' }, 'Acts'));
-          for (const a of acts) row.append(el('button', { 'data-act': a.id, onclick: () => this.playAct(a.id) }, a.name));
-          B.append(row);
-        }
-        // (the rig file it is in)
+      if (sec === 'io') {
+        // (FEAT-381: the rig file's load, save, export, import and back to the built-in: the sub navigation's Import/Export, as the other editors')
         const F = this.fileOf();
-        // (FEAT-314: loaded, saved, exported and imported in the 🦴 Rig ▾ picker's File section, as the other editors' files)
         B.append(el('div', { class: 'wbRow', 'data-id': 'wbRigFile' },
-          el('span', { class: 'wbSmall' }, 'Rig file'),
-          el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)'),
-          el('span', { class: 'wbSmall' }, 'load, save, export, import: 🦴 Rig ▾ › File')));
-      } else if (sec === 'events') {
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Events'), el('button', { onclick: () => this.addEvent({}) }, '＋ Event')));
-        if (!D.events.length) B.append(el('p', { class: 'wbSmall' }, 'No events yet.'));
-        for (const ev of D.events) {
-          const trig = el('select', { onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { trigger: e.target.value, when: {} }); this.saveRig(); this.render(); } },
-            ...Object.entries(RIG_TRIGGERS).map(([k, l]) => el('option', { value: k, selected: k === ev.trigger }, l)));
-          const anim = el('select', { onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { action: { animation: e.target.value } }); this.saveRig(); this.render(); } },
-            el('option', { value: '' }, '(no animation)'),
-            ...D.animations.map((a) => el('option', { value: a.id, selected: a.id === ev.action.animation }, a.name)));
-          const when = ev.trigger === 'press' ? el('input', { type: 'text', value: ev.when.key ?? 'E', title: 'Key', style: 'width:46px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { when: { key: e.target.value } }); this.saveRig(); this.render(); } })
-            : ev.trigger === 'signal' ? el('input', { type: 'text', value: ev.when.signal ?? '', title: 'Signal', style: 'width:70px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { when: { signal: e.target.value } }); this.saveRig(); this.render(); } })
-            : ev.trigger === 'enterArea' ? el('span', { class: 'wbSmall' }, `area at ${(ev.when.area?.center ?? []).join(',')} size ${(ev.when.area?.size ?? []).join(',')}`) : '';
-          const res = ev.result ?? {};
-          const parseUps = (s) => Object.fromEntries(String(s).split(/[,;]/).map((p) => /^\s*([a-zA-Z_][\w]*)\s*[:=]?\s*([+-]?\d+(?:\.\d+)?)\s*$/.exec(p)).filter(Boolean).map((m) => [m[1], +m[2]]));
-          const hide = el('input', { type: 'checkbox', checked: !!res.hideSelf, title: 'The object disappears when the animation ends', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, hideSelf: e.target.checked } }); this.saveRig(); this.render(); } });
-          const ups = el('input', { type: 'text', value: Object.entries(res.updates ?? {}).map(([k, v]) => `${k}:${v}`).join(', '), placeholder: 'health:25, power:10', title: 'Properties updated on the other object or agent (name:delta)', style: 'width:130px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, updates: parseUps(e.target.value) } }); this.saveRig(); this.render(); } });
-          const tgt = el('input', { type: 'text', value: res.target ?? '', placeholder: 'agent', title: 'The object or agent whose properties change', style: 'width:64px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { result: { ...res, target: e.target.value } }); this.saveRig(); this.render(); } });
-          B.append(el('div', { class: 'wbRow' },
-            el('input', { type: 'text', value: ev.name, style: 'flex:1 1 110px', onchange: (e) => { this.rigs[this.id] = updateRigEvent(D, ev.id, { name: e.target.value }); this.saveRig(); this.render(); } }),
-            trig, when, el('span', { class: 'wbSmall' }, 'plays'), anim,
-            el('label', { class: 'wbSmall' }, hide, ' disappears'), el('span', { class: 'wbSmall' }, 'updates'), ups, el('span', { class: 'wbSmall' }, 'on'), tgt,
-            el('button', { title: 'Try the trigger', onclick: () => this.testEvent(ev.id) }, '▶ Test'),
-            el('button', { title: 'Remove', onclick: () => this.removeEvent(ev.id) }, '✕')));
-        }
-      } else if (sec === 'hitZones') {
-        const zones = listZones(it.entry);
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit zones'),
-          el('button', { title: 'Add a zone', onclick: () => this.addZone({}) }, '＋ Zone'),
-          el('span', { class: 'wbSmall' }, 'each linked to a part or bone, with its damage and effect')));
-        if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No zones: press ＋ Zone.'));
-        for (const z of zones) {
-          const num = (key, title, step = 0.1) => el('input', { type: 'number', step, value: z[key], title, onchange: (e) => this.updateZone(z.id, { [key]: +e.target.value }) });
-          const v3 = (key, title) => el('span', { class: 'wbField', title }, ...z[key].map((v, i) => el('input', { type: 'number', step: 0.1, value: v, style: 'width:46px', title: `${title} ${'xyz'[i]}`, onchange: (e) => { const a = [...z[key]]; a[i] = +e.target.value; this.updateZone(z.id, { [key]: a }); } })));
-          const eff = el('select', { onchange: (e) => this.updateZone(z.id, { effect: e.target.value }) }, ...['none', 'bleed', 'leak', 'fire', 'break', 'slow', 'kill'].map((k) => el('option', { value: k, selected: k === z.effect }, k)));
-          B.append(el('div', { class: 'wbRow' },
-            el('input', { type: 'text', value: z.name, style: 'width:86px', onchange: (e) => this.updateZone(z.id, { name: e.target.value }) }),
-            el('span', { class: 'wbSmall' }, 'at'), v3('center', 'center'), el('span', { class: 'wbSmall' }, 'size'), v3('size', 'size'),
-            el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', step: 0.1, value: z.multiplier, style: 'width:46px', title: 'Damage multiplier', onchange: (e) => this.updateZone(z.id, { multiplier: +e.target.value }) }),
-            el('span', { class: 'wbSmall' }, 'hp'), el('input', { type: 'number', step: 1, value: z.hp, style: 'width:58px', title: 'Hit points', onchange: (e) => this.updateZone(z.id, { hp: +e.target.value }) }),
-            eff, el('span', { class: 'wbSmall' }, 'amount'), el('input', { type: 'number', step: 1, value: z.amount, style: 'width:46px', title: 'Amount', onchange: (e) => this.updateZone(z.id, { amount: +e.target.value }) }),
-            el('input', { type: 'text', value: z.linkedPart ?? '', style: 'width:70px', title: 'Linked part or bone', placeholder: 'part', onchange: (e) => this.updateZone(z.id, { linkedPart: e.target.value }) }),
-            el('button', { title: 'Remove this zone', onclick: () => this.removeZone(z.id) }, '✕')));
-        }
+          el('strong', {}, 'Rig file'),
+          el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)')));
+        const R = rigFileActions(this, o.pickRigFile ? { pick: o.pickRigFile } : {});
+        B.append(el('div', { class: 'wbRow', 'data-id': 'wbIo' }, ...R.items.map((x) => el('button', { type: 'button', 'data-io': x.id, title: x.title, onclick: () => Promise.resolve(x.run()).catch((e) => this.fail(e)) }, x.label))));
+        B.append(el('p', { class: 'wbSmall' }, F ? 'Save keeps it in this browser (played from the next load); Export downloads it; Import puts a .rig.json of your own in its place.' : 'It has no rig file of its own: Import makes one for it (kept in this browser).'));
       } else if (sec === 'view') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'View')));
         const noGround = this.groundWhyNot();
@@ -1757,13 +1988,49 @@ export function mountRigWorkbenchPanel(o = {}) {
         const L = this.last;
         if (L) B.append(el('p', { class: 'wbOut', 'data-id': 'wbReadout' }, `Last: ${L.zone.name} hit by ${FORCES[L.force]?.label ?? L.force} — ${L.damage} damage, ${L.hpBefore} → ${L.hpAfter} hp; ${L.effect === 'none' ? 'it holds' : `${L.effect}${L.amount ? ` (${L.amount})` : ''}${L.killed ? ': it dies' : ''}`}.${L.own ? ` ${L.own}` : ''}`));
       } else if (sec === 'skeleton') {
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK')));
         const rig = o.rigOf?.(this.id);
         // (FEAT-175: its bones and IK chains, made or adapted here: the edited skeleton, else the rig file's joints, else the entry's pivots)
         const S = this.skeleton();
         const names = S.bones.map((b) => b.name);
-        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, `${S.bones.length} bones, ${S.ik.length} IK chains`),
-          el('button', { title: 'Add a bone (under the first one)', onclick: () => this.addBone({ parent: names[0] ?? null }) }, '＋ Bone')));
+        // (FEAT-381: made simpler: the common things first (a bone picked, how far it turns, IK on or off per limb, ↺ Reset),
+        // the rest folded: ▸ Attach points, ▸ All bones (the table), ▸ Level of detail, ▸ Hand poses)
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK'), el('span', { class: 'wbSmall' }, `${S.bones.length} bones, ${S.ik.length} with IK`),
+          el('button', { type: 'button', 'data-id': 'wbSkelReset', title: 'Its bones, limits and IK as its rig file has them (your changes here dropped)', onclick: () => this.resetSkeleton() }, '↺ Reset')));
+        B.append(el('p', { class: 'wbSmall' }, RIG_NAV.text.skeletonNote));
+        if (S.bones.length) {
+          const pb = S.bones.find((x) => x.name === this.bonePicked) ?? S.bones[0];
+          this.bonePicked = pb.name;
+          const turns = pb.type !== 'slide';
+          const show = (v) => (v == null ? '' : turns ? Math.round((v * 1800) / Math.PI) / 10 : v);
+          const keep = (v) => (v === '' ? undefined : turns ? (+v * Math.PI) / 180 : +v);
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbBonePick' },
+            el('span', { class: 'wbSmall' }, 'Bone'),
+            el('select', { 'data-id': 'wbBoneSel', title: 'The bone to set (or click its line on the stage)', onchange: (e) => ((this.bonePicked = e.target.value), this.render()) }, ...S.bones.map((x) => el('option', { value: x.name, selected: x.name === pb.name }, x.label ?? x.name))),
+            el('select', { title: 'It turns about an axis, or slides along it', onchange: (e) => this.updateBone(pb.name, { type: e.target.value }) }, ...[['hinge', 'turns'], ['slide', 'slides']].map(([t, l]) => el('option', { value: t, selected: t === (pb.type ?? 'hinge') }, l))),
+            el('span', { class: 'wbSmall' }, turns ? 'about' : 'along'),
+            el('select', { title: 'Its axis', onchange: (e) => this.updateBone(pb.name, { axis: e.target.value }) }, ...['x', 'y', 'z'].map((t) => el('option', { value: t, selected: t === pb.axis }, t))),
+            el('span', { class: 'wbSmall' }, 'from'), el('input', { type: 'number', step: turns ? 1 : 0.01, value: show(pb.min), 'data-id': 'wbBoneMin', title: turns ? 'How far it turns one way (°); empty: no limit' : 'How far it slides back (m); empty: no limit', onchange: (e) => this.updateBone(pb.name, { min: keep(e.target.value) }) }),
+            el('span', { class: 'wbSmall' }, 'to'), el('input', { type: 'number', step: turns ? 1 : 0.01, value: show(pb.max), 'data-id': 'wbBoneMax', title: turns ? 'How far it turns the other way (°)' : 'How far it slides out (m)', onchange: (e) => this.updateBone(pb.name, { max: keep(e.target.value) }) }),
+            el('span', { class: 'wbSmall' }, turns ? '°' : 'm'),
+            pb.drive ? el('span', { class: 'wbSmall', title: 'What drives it: a value of the simulation (physics, its AI)' }, `driven by ${[].concat(pb.drive).join(' | ')}`) : ''));
+          // (IK on or off per limb: each end of the skeleton (a bone with no child), and any bone an IK chain ends at)
+          const ends = S.bones.filter((x) => !S.bones.some((y) => y.parent === x.name) || S.ik.some((k) => k.end === x.name));
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbIkLimbs' }, el('span', { class: 'wbSmall', title: 'IK on: the limb’s end follows a handle on the stage and the bones above it bend to reach it' }, 'IK'),
+            ...ends.map((x) => {
+              const C = S.ik.find((k) => k.end === x.name);
+              return el('label', { class: 'wbSmall', 'data-ik-limb': x.name }, el('input', { type: 'checkbox', checked: !!C, onchange: (e) => (e.target.checked ? this.setIK({ end: x.name, chain: chainTo(S, x.name) }) : C && this.removeIK(C.id)) }), ` ${x.label ?? x.name}`);
+            })));
+        }
+        const fold = (id, label, n) => {
+          const open = this.skelOpen.has(id);
+          B.append(el('button', { type: 'button', class: `wbTuneHead${open ? ' on' : ''}`, 'data-skel-fold': id, style: 'text-align:left;font-weight:600;background:#1d2228', onclick: () => this.skeletonFold(id) }, `${open ? '▾' : '▸'} ${label}${n != null ? ` · ${n}` : ''}`));
+          return open;
+        };
+        const B0 = B;
+        if (fold('bones', 'All bones (names, parents, pivots), ＋ Bone', S.bones.length)) {
+        const B = el('div', { style: 'display:grid;gap:4px;margin-left:10px', 'data-skel': 'bones' });
+        B0.append(B);
+        B.append(el('div', { class: 'wbRow' }, el('button', { title: 'Add a bone (under the first one)', onclick: () => this.addBone({ parent: names[0] ?? null }) }, '＋ Bone')));
         for (const b of S.bones) {
           B.append(el('div', { class: 'wbRow', 'data-bone': b.name },
             el('input', { type: 'text', value: b.name, title: 'Its name', style: 'width:90px', onchange: (e) => this.updateBone(b.name, { name: e.target.value }) }),
@@ -1779,11 +2046,16 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('button', { title: 'Delete it (its children to its parent)', onclick: () => this.removeBone(b.name) }, '✕')));
         }
         for (const c of S.ik) B.append(el('div', { class: 'wbRow', 'data-ik': c.id }, el('span', {}, `IK ${c.label}`), el('span', { class: 'wbSmall' }, `${c.chain.join(' → ')} → ${c.end}`), el('button', { onclick: () => this.removeIK(c.id) }, '✕')));
+        if (rig?.kind === 'pivots') {
+          for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
+        }
+        }
         // (FEAT-175: its skin's weights painted on the stage: a bone picked, its influence as a heat colour)
         {
           const W = this.weightsApi();
-          B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Weights'), el('span', { class: 'wbSmall' }, W ? 'paint each bone’s influence on its skin: drag over it on the stage (blue none … red all)' : 'a skinned figure of its own skeleton on the stage paints here (a bat: 📦 Objects › Rig it)')));
+          // (only with a skinned figure of its own skeleton on the stage: a bat rigged in 📦 Objects)
           if (W) {
+            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Weights'), el('span', { class: 'wbSmall' }, 'paint each bone’s influence on its skin: drag over it on the stage (blue none … red all)')));
             const O = W.options, names = W.bones();
             B.append(el('div', { class: 'wbRow', 'data-id': 'wbWeights' },
               el('button', { class: W.painting ? 'on' : '', 'data-id': 'wbPaint', title: 'The brush on the stage (the view turns when you drag off the figure)', onclick: () => this.setWeights({ paint: !W.painting }) }, W.painting ? '🖌 Painting' : '🖌 Paint'),
@@ -1800,15 +2072,12 @@ export function mountRigWorkbenchPanel(o = {}) {
               Sm ? el('span', { class: 'wbSmall', 'data-id': 'wbWeightsOut' }, `${Sm.vertices} vertices${Sm.fromFile ? ` (${Math.round(Sm.fromFile * 100)}% from the file)` : ''}: ${Object.entries(Sm.bones).filter(([, n]) => n).map(([b, n]) => `${b} ${n}`).join(', ')}`) : ''));
           }
         }
-        if (rig?.kind === 'pivots') {
-          for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
-        }
         if (!S.bones.length) {
           B.append(el('p', { class: 'wbSmall' }, 'Bones and IK: a parts rig (a car, a tank, a ship, a door) gets one bone per pivot with its IK target, limits and clips (wheel spin and steer, turret traverse, gun elevation, rudder, hinge). Other kinds show their skeleton in View › Skeleton; ＋ Bone makes one here.'));
         }
         const AP = this.attachPoints();
-        if (Object.keys(AP).length) {
-          B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Attach points'), el('span', { class: 'wbSmall' }, 'where worn objects hang: a bone, an offset (m, in its frame), a turn (°); glasses at his eyes, a watch at his wrist')));
+        if (Object.keys(AP).length && fold('attach', 'Attach points (where worn things hang)', Object.keys(AP).length)) {
+          B.append(el('p', { class: 'wbSmall' }, 'each a bone, an offset (m, in its frame) and a turn (°): glasses at his eyes, a watch at his wrist'));
           for (const [k, p] of Object.entries(AP)) {
             B.append(el('div', { class: 'wbRow', 'data-attach': k },
               el('span', { style: 'width:110px', title: k }, p.label || k),
@@ -1822,8 +2091,8 @@ export function mountRigWorkbenchPanel(o = {}) {
           const DD = this.detailDef();
           const items = detailItems(DD);
           for (const b of S.bones) if (!items.some((i) => i.kind === 'bone' && i.id === b.name)) items.push({ kind: 'bone', id: b.name, label: b.label ?? b.name, lod: 'crowd' });
-          if (items.length) {
-            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Level of detail'), el('span', { class: 'wbSmall' }, 'each item’s lod: the furthest rung it is simulated and drawn at (close, near, figure, crowd); the quality can only lower it. View › LOD shows it.')));
+          if (items.length && fold('lod', 'Level of detail', items.length)) {
+            B.append(el('p', { class: 'wbSmall' }, 'each item’s lod: the furthest rung it is simulated and drawn at (close, near, figure, crowd); the quality can only lower it. View › LOD shows it.'));
             const sel = (i, key = 'lod') => el('select', { title: key === 'whole' ? 'Posed as a whole (no joint simulated) out to' : 'Runs out to', 'data-lod': `${i.kind}:${i.id}${key === 'whole' ? ':whole' : ''}`, onchange: (e) => (key === 'whole' ? this.setDetailLod(i.kind, i.id, i.lod, { whole: e.target.value }) : this.setDetailLod(i.kind, i.id, e.target.value)) },
               ...LOD_RUNGS.map((n) => el('option', { value: n, selected: n === (i[key] ?? 'crowd') }, n)));
             const order = { chain: 0, digit: 1, muscle: 2, bone: 3 };
@@ -1840,8 +2109,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         {
           const DD = this.detailDef(), N = DD.digits ? normalizeDetail(DD) : null;
           const opp = N && Object.values(N.digits).some((d) => d.axis2);
-          if (opp && Object.keys(DD.poses ?? {}).length) {
-            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hand poses'), el('span', { class: 'wbSmall' }, `each thumb's opposition in each (across the palm to the fingers) and a swung finger's side swing at its knuckle (the right index in from the trigger): rad, ${OPPOSE_RANGE.join(' … ')}`)));
+          if (opp && Object.keys(DD.poses ?? {}).length && fold('hands', 'Hand poses (thumbs)', Object.keys(DD.poses).length)) {
+            B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, `each thumb's opposition in each (across the palm to the fingers) and a swung finger's side swing at its knuckle (the right index in from the trigger): rad, ${OPPOSE_RANGE.join(' … ')}`)));
             // (one input a digit with a second axis (a thumb; a finger sculpted swung): its own id's value, else its role's)
             const thumbs = Object.entries(N.digits).filter(([, d]) => d.axis2);
             for (const [name, P] of Object.entries(DD.poses)) {

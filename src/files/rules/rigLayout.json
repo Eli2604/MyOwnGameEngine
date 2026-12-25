@@ -1,15 +1,50 @@
 {
   "_": "The Rig's navigation (FEAT-273, rig/rigWorkbench.js rigNav): its sections grouped by what rigging is, in this order; one layout per kind of item showing only what applies; what it wears and looks like shown as references to where they are made.",
   "groups": [
-    { "id": "item", "label": "The item", "note": "What it is: its name and kind, what it does, its rig file's numbers and layout", "sections": ["agent", "skills", "tuning", "layout"] },
-    { "id": "skeleton", "label": "Skeleton & IK", "note": "Its bones, chains, targets and limits; a person's proportions", "sections": ["skeleton", "body"] },
-    { "id": "motion", "label": "Animations & events", "note": "Its clips and what starts them", "sections": ["animations", "events"] },
-    { "id": "damage", "label": "Hit zones & munitions", "note": "Where it can be hit and what it fires", "sections": ["hitZones", "munitions"] },
-    { "id": "test", "label": "Test physics", "note": "Try it on the stage: hit, push, splat, go limp, a force clip; where and how hard chosen on it (FEAT-315)", "sections": ["hit"] },
-    { "id": "physics", "label": "Environment", "note": "Where it is: gravity, buoyancy, wind, drag, the weather", "sections": ["physics"] },
-    { "id": "view", "label": "View", "note": "What is drawn on the stage", "sections": ["view"] },
+    { "id": "item", "label": "The item", "note": "What it is: its name and kind, what it does, its rig file's numbers, what it fires and where things are on it", "sections": ["agent", "skills", "tuning", "munitions", "layout"] },
+    { "id": "skeleton", "label": "Skeleton & IK", "note": "Its bones, their limits and IK; a person's proportions", "sections": ["skeleton", "body"] },
     { "id": "made", "label": "Wears & looks", "note": "What it wears and carries and how it looks: shown here, made in 📦 Objects and on the head (face, groom)", "sections": ["gear", "looks"] }
   ],
+  "left": {
+    "_": "FEAT-381: the sections in the Rig's left pane (the outliner), under what is on the stage, each a fold: its animations (＋ New animation, 🎬 Open clips…), its events and its hit zones (a right-click on one: zoneMenu).",
+    "sections": [
+      { "id": "animations", "label": "🎬 Animations", "note": "Its clips: ＋ New animation (blank, a copy, 🎥 recorded from motion capture, a BVH or FBX file), 🎬 Open clips…, played and scrubbed" },
+      { "id": "events", "label": "⚡ Events", "note": "What starts an animation: start, press, enterArea, signal" },
+      { "id": "hitZones", "label": "🎯 Hit zones", "note": "Where it can be hit, each with its damage and effect; right-click one (here or on the figure): Hit it, Push, Splat, Go limp" }
+    ]
+  },
+  "subnav": {
+    "_": "FEAT-381: the Rig's own sections in the bar under the top bar (the sub navigation), as the other editors keep their Import/Export and Physics there (📦 Objects: Physics, Import/Export); each opens in the right pane.",
+    "sections": [
+      { "id": "io", "label": "📁 Import/Export", "note": "Its rig file: load, save, export, import, back to the built-in" },
+      { "id": "hit", "label": "⚛ Physics", "note": "Test physics: a hit, a push, a splat, going limp, a force clip, tried on the figure (where and how hard chosen on it)" },
+      { "id": "physics", "label": "🌍 Environment", "note": "Where it is: land, sea, air, space; gravity, buoyancy, wind, drag, the weather" }
+    ]
+  },
+  "menu": {
+    "_": "FEAT-381: the sections that are the top bar's View menu (its Rig entries), not a button of the right pane.",
+    "sections": ["view"]
+  },
+  "zoneMenu": {
+    "_": "FEAT-381: a right-click on a hit zone (in the left pane's list or on the figure): Test physics' tools used at that zone (rig/testPhysics.js), as a click there would with that tool.",
+    "items": [
+      { "tool": "hit", "label": "💥 Hit it", "note": "A blow with the weapon chosen under ⚛ Physics, at this zone: its damage and effect" },
+      { "tool": "push", "label": "➡ Push", "note": "A shove at this zone, from the camera's side" },
+      { "tool": "splat", "label": "💦 Splat", "note": "What is chosen under ⚛ Physics thrown at this zone" },
+      { "tool": "limp", "label": "🫠 Go limp", "note": "Its ragdoll falls from the pose it is in" }
+    ]
+  },
+  "seat": {
+    "_": "FEAT-381: a Layout point of type seat drawn as a seated person (rig/rigLayoutEdit.js seatSegments, rig/layoutGizmos.js) so it can be placed: the point is where the hips sit, facing +x of its frame (the Layout's forward: a vehicle's head), z to its right. Lengths in m (an average man), angles in degrees: thigh from level (up +), shin from straight down (forward +), torso lean back from upright, the upper arm forward from hanging, the forearm forward from the upper arm. Its pose is the point's 'pose' (sit when none).",
+    "body": { "hipWidth": 0.34, "thigh": 0.45, "shin": 0.46, "foot": 0.24, "torso": 0.52, "neck": 0.1, "head": 0.12, "shoulderWidth": 0.4, "upperArm": 0.3, "foreArm": 0.27, "limb": 0.055, "trunk": 0.13 },
+    "poses": {
+      "sit": { "label": "Sitting (a chair, a bench)", "thigh": 0, "shin": 0, "lean": 4, "arm": 20, "foreArm": 70 },
+      "drive": { "label": "Driving (hands on the wheel)", "thigh": 8, "shin": 35, "lean": 18, "arm": 60, "foreArm": 25 },
+      "ride": { "label": "Riding (astride)", "thigh": -55, "shin": -15, "lean": 0, "arm": 35, "foreArm": 50, "legsApart": 0.42 },
+      "crew": { "label": "Crew seat (upright, hands in lap)", "thigh": 4, "shin": -8, "lean": 0, "arm": 15, "foreArm": 80 }
+    },
+    "colour": "#7fd3ff"
+  },
   "default": "machine",
   "kinds": {
     "human": "person", "squad": "person",
@@ -60,6 +95,9 @@
     "carriers": ["hands", "handR", "handL", "chest", "hips"]
   },
   "text": {
+    "layoutNote": "Layout: where things are on it, kept in its rig file: named frames, typed points (🪑 a seat, 🚪 a door, a hatch, a ladder, a crew station, a mount…), walk boxes, spaces (rooms, tanks) and parts placed by a table. The game reads them (a ship's stations and hull, a train's parts, a building's doors and windows); each is drawn on the stage and moved with the gizmo. A seat is drawn as a person sitting in its pose, so you can see who fits where.",
+    "seatNote": "a person sitting here in its pose (pose: sit, drive, ride, crew), drawn on the stage; saved in the rig file",
+    "skeletonNote": "Pick a bone to set how far it turns; switch IK on for a limb (its end follows a handle); the full table under ▸ All bones.",
     "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
     "headHead": "Head (face, hair, beard, skin, age: made on the head)",
     "noWears": "Nothing chosen: what he is deployed as wears.",
