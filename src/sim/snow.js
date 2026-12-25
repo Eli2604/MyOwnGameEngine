@@ -1,7 +1,9 @@
+import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
-import { F_HIDDEN } from './world.js';
+import { F_HIDDEN, F_GROUND } from './world.js';
+import { terraceRamp } from './groundRamp.js';
 import { cursor } from './events.js';
 import { stampMark } from './groundMarks.js';
 
@@ -186,7 +188,8 @@ export function groundRamps(w, surf, topV) {
   let hash = 0;
   for (let c = 0; c < n; c++) {
     const i = topV[c];
-    const g = surf[c] >= 0 && i >= 0 && SNOW_GROUND.has(MATERIALS[mat[i]].name);
+    // (and a terrain's paving and asphalt, laid as ground: drawn on its ramps, sim/groundRamp.js)
+    const g = surf[c] >= 0 && i >= 0 && (SNOW_GROUND.has(MATERIALS[mat[i]].name) || (w.flags[i] & F_GROUND) !== 0);
     t[c] = g ? Math.round(surf[c] / h) : -1e6;
     hash = (Math.imul(hash, 31) + t[c]) | 0;
   }
@@ -194,42 +197,14 @@ export function groundRamps(w, surf, topV) {
   if (C && C.hash === hash && C.n === n) return C.r;
   const R = SNOW_RAMP;
   const r = new Float32Array(n).fill(-1);
+  const top = (X, Z) => (X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t[X + nx * Z]);
   for (let cz = 0; cz < nz; cz++)
     for (let cx = 0; cx < nx; cx++) {
       const c = cx + nx * cz;
       const tc = t[c];
       if (tc < -1e5) continue;
-      let sw = 0, sf = 0;
-      for (let ax = 0; ax < 2; ax++) {
-        let up = 0, dn = 0, flat = 0;
-        for (const sg of [-1, 1]) {
-          let d = 1;
-          for (; d <= R; d++) {
-            const X = ax ? cx : cx + sg * d, Z = ax ? cz + sg * d : cz;
-            const u = X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t[X + nx * Z];
-            if (u === tc) continue;
-            if (u === tc + 1 && !up) up = d;
-            else if (u === tc - 1 && !dn) dn = d;
-            else d = -1;
-            break;
-          }
-          if (d > R) flat++;
-          if (d < 0) up = dn = -1;
-        }
-        if (up > 0 && dn > 0 && flat === 0) {
-          sw += 1 / (up + dn - 1);
-          sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
-        } else if (up > 0 && dn === 0 && flat === 1) {
-          const span = up + R;
-          sw += 1 / span;
-          sf += (R + 0.5) / span / span;
-        } else if (dn > 0 && up === 0 && flat === 1) {
-          const span = dn + R;
-          sw += 1 / span;
-          sf += (dn - 0.5) / span / span;
-        }
-      }
-      r[c] = (sw > 0 ? tc + sf / sw - 0.5 : tc) * h;
+      const o = terraceRamp(top, cx, cz, R);
+      r[c] = (o === o ? tc + o : tc) * h;
     }
   w._snowRamps = { hash, n, r };
   return r;
@@ -254,6 +229,8 @@ export class SnowField {
     // water drips off, onto that cell's ground. Per cell: the cell it drips onto, or -1
     this.eave = new Int32Array(n).fill(-1);
     this.drip = new Float32Array(n); // kg/s dripping off it now
+    // how wet it is (0..1): up while it melts, down while it is frozen (src/files/rules/snow.json wet; drawn coarser, greyer, glossier: render/snow.js, FEAT-362)
+    this.wet = new Float32Array(n);
     this.drips = []; // [{ x, y, z, to (height it falls to), rate (kg/s) }] (drawing)
     this.version = 0; // bumps when it has changed (drawing)
     this.geomVersion = 0; // bumps when what it lies on changed
@@ -305,7 +282,8 @@ export class SnowField {
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
-        let y = colTop[c];
+        // (a floor painted with snow under a roof, FEAT-264 (models/surfacePaint.js): the snow lies on it, not on the roof)
+        let y = w.snowFloor && w.snowFloor[c] >= 0 ? w.snowFloor[c] : colTop[c];
         let cover = 1;
         while (y >= 0) {
           const i = w.idx(cx, y, cz);
@@ -595,6 +573,8 @@ export function stepSnow(sim, dt, D) {
   const cap = 1.2 * 1005 * w.ah ** 3; // J/K of an air cell
   const settle = Math.min(1, T / SNOW.settleTime);
   const LF = SNOW.latent;
+  const wetA = S.wet ?? null;
+  const wetUp = SNOW_RULES.wet.up * T, wetDown = SNOW_RULES.wet.down * T;
   let changed = false;
   let dripping = false;
   S.drip.fill(0);
@@ -642,7 +622,10 @@ export function stepSnow(sim, dt, D) {
       rho[j] = m / d;
       changed = true;
     }
-    if (d <= 0) continue;
+    if (d <= 0) {
+      if (wetA) wetA[j] = 0;
+      continue;
+    }
     // heat into it (W/m²): the sun (what its whiteness does not send back; less under a
     // tree), the air over it (or out of it, below freezing), the clear sky it loses heat
     // to, flames' radiation, a hot surface under it
@@ -669,6 +652,7 @@ export function stepSnow(sim, dt, D) {
       const melt = Math.min(m, (q * T) / LF);
       if (melt > 0) {
         m -= melt;
+        if (wetA) wetA[j] = Math.min(1, wetA[j] + wetUp);
         // the air pays for what it melted (no colder than freezing)
         const E = Math.min(melt * LF * Math.min(1, qAir / q) * A, Math.max(0, Ta) * cap * 0.5);
         airQ[a] -= E / dt;
@@ -684,6 +668,11 @@ export function stepSnow(sim, dt, D) {
         } else if (i >= 0) sim.addWater(i, melt * A);
         changed = true;
       }
+    }
+    // (frozen again: it dries, its grain fine again; drawn as it goes)
+    if (wetA && wetA[j] > 0 && !(q > 0.5)) {
+      wetA[j] = Math.max(0, wetA[j] - wetDown);
+      changed = true;
     }
     // it settles: denser, thinner
     let r = rho[j];
@@ -754,7 +743,8 @@ function heaterFlux(S, w) {
 
 /** Make the snow field for a world (outdoors only), with an initial depth (m). */
 export function initSnow(world, depth = 0, { windDir } = {}) {
-  if (world.dark || world.vacuum || world.indoor) return null;
+  // (indoors or underground no snow falls; snow painted on a floor there lies, and melts in the air there: FEAT-264)
+  if ((world.dark || world.vacuum || world.indoor) && !world.snowPainted) return null;
   world.snow = new SnowField(world, depth, windDir);
   // snow a terrain's areas lay down (models/terrain.js: a snowfield, per voxel column, m), on
   // top of what the weather has lying: a few days old, settled a little

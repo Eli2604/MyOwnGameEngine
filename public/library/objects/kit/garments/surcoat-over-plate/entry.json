@@ -12,7 +12,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 60256
+   "size": 35612
   }
  ],
  "main": "object.glb",
@@ -2593,5 +2593,7 @@
   "ease": 1
  },
  "savedAt": "2026-12-23T07:54:58.857Z",
- "category": "Kit (gear, garments, helmets, weapons)"
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
 }

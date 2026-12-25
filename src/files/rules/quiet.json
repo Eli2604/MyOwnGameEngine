@@ -1,0 +1,7 @@
+{
+ "format": "fireSim.quiet",
+ "version": 1,
+ "note": "A place quiet (sim/simulation.js Simulation.quiet: its heat and air step at QUIET_HZ, not 20 a second): nothing burning, no heat released, most of it asleep, nothing sprayed, and no more than `smoke` kg of smoke and `steam` kg of steam in its air. A city's traffic exhaust holds a few grams of steam in its air all the time (the Port city, 90 cars: ~7 g; FEAT-319): no reason to follow its air closely; a fire, a hose on one or a boiling pot gives off far more.",
+ "smoke": 0.0001,
+ "steam": 0.05
+}

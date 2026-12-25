@@ -1,6 +1,6 @@
 import { SPECIES } from '../models/animal.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
-import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES, cuesForEvent, rigForMember, primaryModeOf, layerOf } from './groups.js';
+import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, groupSide, cuesForEvent, rigForMember, primaryModeOf, layerOf } from './groups.js';
 import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
@@ -75,7 +75,7 @@ export function emptyGround(w, h = 0.25) {
 export function previewWorld(g, lib = [], { seed = 1, home = null } = {}) {
   const G = normalizeGroup(g);
   const L = placeMembers(G, lib);
-  const side = SIDES[G.side].side;
+  const side = groupSide(G);
   const w = { time: 0, group: G, members: [], enemies: [], dogs: [], animals: [], apes: [], fish: [], threat: null, goal: [0, 0], goalT: 0, leg: 0, dir: 1, wait: 0, visited: [], alarm: false, rand: rngOf(seed), size: [80, 10, 80] };
   emptyGround(w);
   // (its home: a place in the world, else its own round it; the middle the flock turns back to)

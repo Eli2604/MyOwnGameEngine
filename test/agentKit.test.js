@@ -6,7 +6,7 @@ import {
   HAND_WEAPONS, SHIELD_KINDS, SHIELD_MATS, TOOLS, ARMOUR_LAYERS, HEADGEAR, FACEGEAR, FOOTWEAR, OVER, WANDS, MARK_SPOTS, SPOT_GEO,
   normalizeGear, normalizeMarks, gearItems, gearZones, headPen, limbEffects, applyGear, shieldStrike, dualOk, scarAt, imageOk, MAX_IMAGE,
 } from '../src/ai/agentKit.js';
-import { KIT_PRESETS as KIT_EXAMPLES } from '../src/ai/kitPresets.js';
+import { exampleAgent, KIT_AGENTS } from '../src/ai/kitAgents.js';
 import { PRIMARY, fullKit, kitMass, applyKit, mobility, KIT_FIELDS } from '../src/ai/loadout.js';
 import { normalizeAgent, agentToMan, AGENT_PRESETS, squadFromAgents } from '../src/ai/agents.js';
 import { squadMen } from '../src/models/squad.js';
@@ -138,7 +138,7 @@ test('his limbs: a paralysed leg limps him (slower, slower still without a crutc
 });
 
 test('saved with the agent and in squads and scene files; old files load as they were', () => {
-  const A = normalizeAgent({ name: 'Crusader', kind: 'human', archetype: 'knight', kit: KIT_EXAMPLES.crusader.kit, looks: { marks: [{ at: 'chest', design: 'rose' }] } });
+  const A = normalizeAgent({ name: 'Crusader', kind: 'human', archetype: 'knight', kit: exampleAgent('crusader').kit, looks: { marks: [{ at: 'chest', design: 'rose' }] } });
   assert.equal(A.kit.gear.shield, 'heater');
   assert.equal(A.looks.marks[0].design, 'rose');
   const man = agentToMan(A);
@@ -219,9 +219,9 @@ test('on the figure: worn as chosen, the outfit\'s own covered, the small kit by
   assert.ok(K && K.parts.length > 12, `pieces: ${K?.parts.length}`);
   assert.equal(fig.sword?.userData.kind, 'shortsword');
   assert.ok(K.shield && K.silhouette.includes(K.shield), 'the shield a silhouette');
-  // the knight's helm under the hat: hidden
-  const headParts = fig.outfitParts.knight.filter((m) => m.parent === fig.headFrame);
-  assert.ok(headParts.length && headParts.every((m) => !m.visible), 'his outfit\'s helm hidden under the chosen hat');
+  // the knight's helm under the hat: his kit's hat over his outfit's helm (WP-KITS: the outfit's kit under his own)
+  assert.equal(K.G.head, 'hat', 'his chosen hat, not his outfit\'s helm');
+  assert.deepEqual(K.G.armour, ['gambeson', 'mail', 'breastplate'], 'his own armour in place of the outfit\'s');
   // the small kit by the ladder
   fig.rung = 2;
   kitLadder(fig);
@@ -252,8 +252,7 @@ test('on the figure: worn as chosen, the outfit\'s own covered, the small kit by
   assert.equal(fig.kitGear, K);
   assert.equal(K.parts.length, parts);
   fig.setLoadout(fullKit(undefined, { primary: 'none' }));
-  assert.equal(fig.kitGear, null);
-  assert.ok(headParts.every((m) => m.visible), 'the outfit\'s helm back');
+  assert.equal(fig.kitGear.G.head, 'greatHelm', 'the outfit\'s helm back');
   assert.ok(K.parts.every((m) => !m.parent), 'every piece off him');
   // the left hand: the weapon mirrored into it
   fig.setLoadout(fullKit(undefined, { primary: 'sabre', gear: { hand: 'left' } }));
@@ -340,15 +339,26 @@ test('the Agent tab\'s kit section: each choice put on him at once (none allowed
   assert.ok(el.querySelector('[data-id="kitSummary"]').textContent.includes('kg'), 'the weight and what it does');
 });
 
-test('the kit presets are files (public/examples/kits/, WP-O): each read by its index, its kit a gear that normalizes', async () => {
-  const { readFileSync } = await import('node:fs');
-  const I = JSON.parse(readFileSync(new URL('../public/examples/kits/index.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(KIT_EXAMPLES), I.files, 'in the index’s order');
-  assert.ok(I.files.length >= 16);
-  for (const id of I.files) {
-    const X = KIT_EXAMPLES[id];
-    assert.ok(X.name && X.archetype && X.kit, id);
-    assert.ok(normalizeGear(X.kit.gear ?? {}), id);
+test('the kits are agents (WP-KITS, FEAT-274): each kit that was an agent file built from scratch, an old kit id read as its agent', async () => {
+  const { existsSync } = await import('node:fs');
+  assert.ok(!existsSync(new URL('../public/examples/kits/', import.meta.url)), 'kits gone as a kind');
+  const ids = Object.keys(KIT_AGENTS);
+  assert.equal(ids.length, 16);
+  for (const kid of ids) {
+    const A = exampleAgent(kid);
+    assert.ok(A && A.kind === 'human', `${kid}: an agent (${KIT_AGENTS[kid]})`);
+    assert.ok(AGENT_PRESETS.some((a) => a.name === A.name), `${kid}: one of the Agent tab's presets`);
+    assert.ok(normalizeGear(A.kit.gear ?? {}), kid);
+    // (built from scratch: his own clothes by patterns and body; none of the soldier's headset, scarf or sunglasses)
+    assert.ok(A.looks.cloth?.g?.length >= 2, `${kid}: his own clothes`);
+    assert.ok(A.body, `${kid}: his own body`);
+    assert.equal(A.kit.gear.headset, false, `${kid}: no headset`);
+    assert.equal(A.kit.gear.scarf, false, `${kid}: no scarf`);
+    assert.ok(A.kit.gear.face && A.kit.gear.face !== 'auto', `${kid}: no soldier's sunglasses`);
+    assert.equal(A.kit.radio, 'none', `${kid}: no radio`);
+    assert.equal(A.kit.knife, false, `${kid}: no soldier's knife`);
   }
-  assert.equal(KIT_EXAMPLES.ninja.kit.primary, 'shuriken');
+  assert.equal(exampleAgent('ninja').kit.primary, 'shuriken');
+  assert.equal(exampleAgent('samuraiPair').name, 'Two-sword samurai', 'an old kit id: its agent');
+  assert.equal(exampleAgent('none'), null);
 });

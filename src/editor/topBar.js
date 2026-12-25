@@ -4,7 +4,7 @@
  *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story, and at its
  *                end ↶ Undo and ↷ Redo of the scene's edits (onUndo, onRedo: editor/editor.js; Ctrl+Z,
  *                Ctrl+Shift+Z / Ctrl+Y), ▦ View (the module's panes shown or hidden, Hide all: Tab, Reset
- *                layout: ui/panes.js) and ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
+ *                layout: ui/panes.js; and in every module the renderer's switch, o.viewGroups: editor/gpuMenu.js) and ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
  *                what is selected in it (the scene, the character or vehicle, the group, the object, the
  *                storyline): its name
  *                makes the module active, its selection (▾) opens the module's picker.
@@ -186,8 +186,9 @@ export class TopBar {
     reset.title = 'Every pane of this module shown, as at first';
     reset.addEventListener('click', () => (resetPanes(key), this.drawView()));
     m.append(make('hr'), hideAll, reset);
-    // the module's display options (not panes: how its view is drawn), e.g. 📦 Objects' shaded, wireframe…
-    for (const G of viewOptionsOf(key)) {
+    // the module's display options (not panes: how its view is drawn), e.g. 📦 Objects' shaded, wireframe…; then the
+    // editor's own in every module (o.viewGroups: the renderer's switch, editor/gpuMenu.js, WP-GPUSWITCH)
+    for (const G of [...viewOptionsOf(key), ...(this.o.viewGroups?.() ?? [])]) {
       m.append(make('hr'), make('h4', null, G.title));
       for (const it of G.items ?? []) {
         const b = make('button', `viewOpt${it.on ? ' on' : ''}`);

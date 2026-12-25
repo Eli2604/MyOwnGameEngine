@@ -13,7 +13,8 @@ import { rigRam } from './rigRam.js';
  *
  *   vehicleRam(tracked)            → { track, contact } of the ram
  *   TANK_CRUSH                     { track, contact, push } of the tank's push through what gives
- *   ramFace(C, S, front)           → { lo, hi, width } of a contact on a vehicle of spec S (front: it hit with its front)
+ *   ramFace(C, S, front)           → { lo, hi, width, outline } of a contact on a vehicle of spec S (front: it hit with its
+ *                                  front; outline { width, height, up }: its whole front against a sheet, sheetHiOfH)
  *   landRam(sim, C, q, n, E, o)    the sinks' rigRam (sim/rigRam.js, as the dragon's), the vehicles' own voxels skipped (o.skip)
  */
 const forcesOf = (file, id, has) => {
@@ -36,7 +37,11 @@ export const vehicleRam = (tracked) => (tracked ? TANK_RAM : CAR_RAM);
 export function ramFace(C, S, front) {
   const width = Math.min(front ? S.W : S.L * (C.sideOfL ?? 0.7), C.widthMax ?? 3.5) * (C.widthOf ?? 0.85);
   const hi = C.hiOfH != null ? Math.max(C.hiMin ?? 0, Math.min(S.H * C.hiOfH, C.hi)) : Math.min(S.H, C.hi);
-  return { lo: C.lo ?? 0, hi, width };
+  const lo = C.lo ?? 0;
+  // (against a sheet: its whole front, bumper to roof, its full width: FEAT-363, sim/crush.js ramStructure outline)
+  const top = C.sheetHiOfH != null ? Math.max(hi, S.H * C.sheetHiOfH) : null;
+  const outline = top != null ? { width: Math.min(front ? S.W : S.L * (C.sideOfL ?? 0.7), C.widthMax ?? 3.5), height: top - lo, up: (top - hi) / 2, margin: C.sheetMargin ?? 0 } : null;
+  return { lo, hi, width, outline };
 }
 
 export const landRam = (sim, C, q, n, E, o) => rigRam(sim, C, 1, q, n, E, o);

@@ -1,0 +1,12 @@
+{
+ "studio_small_09": {
+  "file": "studio_small_09_1k.hdr",
+  "src": "ph:studio_small_09",
+  "url": "https://polyhaven.com/a/studio_small_09",
+  "author": "Sergej Majboroda",
+  "license": "CC0 1.0",
+  "size": "1k (1024 x 512), Radiance .hdr",
+  "md5": "d5d7eb9d26d341d6aa4d11c1a54fd97c",
+  "about": "a small studio, large octaboxes casting soft directional light on a white infinity cyc; medium contrast, neutral"
+ }
+}

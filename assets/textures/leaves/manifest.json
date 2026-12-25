@@ -1,0 +1,38 @@
+{
+  "oak": {
+    "file": "oak.png",
+    "src": "acg:LeafSet016",
+    "url": "https://ambientcg.com/view?id=LeafSet016",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      512
+    ],
+    "layout": "clusters"
+  },
+  "willow": {
+    "file": "willow.png",
+    "src": "acg:LeafSet022",
+    "url": "https://ambientcg.com/view?id=LeafSet022",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      1024
+    ],
+    "layout": "strands"
+  },
+  "pine": {
+    "file": "pine.png",
+    "src": "acg:LeafSet019",
+    "url": "https://ambientcg.com/view?id=LeafSet019",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      512
+    ],
+    "layout": "sprays"
+  }
+}

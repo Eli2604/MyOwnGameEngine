@@ -1,10 +1,15 @@
 import * as THREE from 'three';
-import { PANES, SURFACES, WIPER } from '../sim/carWinter.js';
+import { PANES, SURFACES } from '../sim/carWinter.js';
+import { wiperBlades, bladeAngle } from '../sim/carWipers.js';
 import { carToWorld, carRot } from '../sim/carPhysics.js';
 import { frostCrystals } from './frostCrystals.js';
 import { patchShader } from './shaderPatch.js';
 import { ParticleSystem, particlesFor } from './particles.js';
 import { mat } from './materials.js';
+import { DOOR_GLSL, MAX_DOORS, doorSplit, doorUniform } from './carShape.js';
+import { carDoors, doorOpenness } from '../sim/carDoors.js';
+import { carShapeOf } from '../sim/carShape.js';
+import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -43,6 +48,10 @@ function voxelProud(w, c, g) {
  *    on a better GPU) laid along the body's own lines there (a plain car's bonnet slopes down to
  *    its nose), rounded at its edges, its depth a uniform; the rime on the plain car's paint is
  *    the paint's own (render/carShape.js), the SUV's this sheet, thin;
+ *  - the snow in its nooks (FEAT-362, AAA-16 (5); sim/carWinter.js W.nooks): a cushion along the windscreen's foot
+ *    on the cowl (deepest against the glass; the night's and the falling snow it caught, and the snow the wipers
+ *    piled at park on the glass's foot rows: sim/carWipers.js), and one packed in each wheel arch's top, round
+ *    over the tyre (a shaped car's: its axles and arch, sim/carShape.js); nookCushions;
  *  - the exhaust's plume: puffs off the tailpipe at the rate it gives off water, as white and as
  *    lasting as plumeMist says (thick in a frost, nothing on a mild dry day, lingering low in
  *    damp), grey to black with a diesel's soot. Out of the pipe low and backward, braked by the
@@ -51,14 +60,16 @@ function voxelProud(w, c, g) {
  *    lose; the cold air holds them down. At most `plume` of them (the tier's).
  */
 
+// (a sheet on a door's side glass goes with the door as it swings: FEAT-260, render/carShape.js DOOR_GLSL)
 const PANE_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vView;
+  ${DOOR_GLSL}
   void main() {
     vUv = uv;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vN = normalize(mat3(modelMatrix) * normal);
+    vec4 wp = modelMatrix * vec4(carDoorMove(position, false), 1.0);
+    vN = normalize(mat3(modelMatrix) * carDoorMove(normal, true));
     vView = cameraPosition - wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -277,6 +288,51 @@ export function snowCushion(g, seg, lift = 0) {
   return { pos, prof, nu, nv };
 }
 
+/**
+ * The cushions of a car's nooks (car frame; FEAT-362, AAA-16 (5)): the cowl along the windscreen's foot (P.ws: its
+ * foot corners; deepest against the glass) and, on a shaped car, one in each wheel arch's top (an arc round the
+ * axle under the arch, pressed in towards the wheel). → [{ id, pos, prof, dir (null: up) }]
+ */
+export function nookCushions(c, P, seg) {
+  const R = SNOW_RULES.car;
+  const out = [];
+  const ws = P.ws;
+  const f0 = ws.quad ? ws.quad[0] : ws.o, f1 = ws.quad ? ws.quad[1] : [ws.o[0] + ws.eu[0], ws.o[1] + ws.eu[1], ws.o[2] + ws.eu[2]];
+  const eu = [f1[0] - f0[0], 0, f1[2] - f0[2]];
+  const g = { o: [f0[0] + 0.01, Math.min(f0[1], f1[1]) - 0.01, f0[2]], eu, ev: [R.cowl.width, 0, 0], w: Math.hypot(...eu), h: R.cowl.width };
+  const cw = snowCushion(g, seg, 0);
+  // (a wedge: full against the glass, thin where it runs out over the bonnet)
+  for (let j = 0, k = 0; j <= cw.nv; j++)
+    for (let i = 0; i <= cw.nu; i++, k++) {
+      const u = i / cw.nu, v = j / cw.nv;
+      const r = Math.min(1, (Math.min(u, 1 - u) * g.w) / 0.12);
+      cw.prof[k] = Math.sqrt(r * (2 - r)) * (1 - 0.75 * v * v);
+    }
+  out.push({ id: 'cowl', pos: cw.pos, prof: cw.prof, dir: null, nu: cw.nu, nv: cw.nv });
+  if (c.spec?.dyn === 'multibody') return out;
+  const S = carShapeOf(c);
+  const A = (R.arch.angle * Math.PI) / 180;
+  const nu = Math.max(4, Math.round(seg / 2)), nv = 2;
+  const hw = S.W / 2;
+  let k = 0;
+  for (const ax of S.axles)
+    for (const side of [-1, 1]) {
+      const pos = [], prof = [], dir = [];
+      const r = S.arch - 0.02;
+      for (let j = 0; j <= nv; j++)
+        for (let i = 0; i <= nu; i++) {
+          const t = -A + (2 * A * i) / nu, v = j / nv;
+          const z = side * (hw - 0.02 - (S.ww + 0.04) * v);
+          pos.push(ax + r * Math.sin(t), S.wr + r * Math.cos(t), z);
+          dir.push(-Math.sin(t), -Math.cos(t), 0);
+          // (fullest at the arch's top and mid-tread, to nothing at its ends and edges)
+          prof.push(Math.cos((t / A) * Math.PI * 0.5) * Math.sin(v * Math.PI) ** 0.5);
+        }
+      out.push({ id: `arch${k++}`, arch: k - 1, pos, prof, dir, nu, nv });
+    }
+  return out;
+}
+
 /** The panes' and surfaces' sheets of one car. */
 function buildCar(c, P, q, world) {
   const group = new THREE.Group();
@@ -289,7 +345,10 @@ function buildCar(c, P, q, world) {
     const S = W.panes[id];
     const g = P[id];
     // (a plain car's shaped glass: its voxels hidden under it; else off the voxels standing out)
-    const geo = paneSheet(g, 0.012 + (shaped ? 0 : voxelProud(world, c, g)));
+    let geo = paneSheet(g, 0.012 + (shaped ? 0 : voxelProud(world, c, g)));
+    // (a side window's sheet over a door: each part of it on its door, FEAT-260)
+    const doors = shaped && (id === 'sideL' || id === 'sideR') ? carDoors(c) : null;
+    if (doors) geo = doorSplit(geo, doors, (D, x, y, z) => Math.sign(z) === D.side && x > D.x0 && x < D.x1);
     const data = new Uint8Array(S.nu * S.nv * 4), data2 = new Uint8Array(S.nu * S.nv * 4);
     const tex = new THREE.DataTexture(data, S.nu, S.nv, THREE.RGBAFormat);
     const tex2 = new THREE.DataTexture(data2, S.nu, S.nv, THREE.RGBAFormat);
@@ -303,8 +362,10 @@ function buildCar(c, P, q, world) {
       uniforms: {
         uState: { value: tex }, uState2: { value: tex2 }, uCrys: { value: cry }, uSize: { value: new THREE.Vector2(g.w, g.h) }, uCells: { value: new THREE.Vector2(S.nu, S.nv) },
         uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 }, uTile: { value: 1.1 }, uSun: { value: new THREE.Vector3(0.4, 0.3, 0.2) },
+        uDoor: { value: Array.from({ length: MAX_DOORS }, () => new THREE.Vector4()) },
       },
     });
+    if (doors) mat.userData.doors = (geo.userData.doors ?? []).map((k) => doors[k]);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 3;
     group.add(mesh);
@@ -334,7 +395,48 @@ function buildCar(c, P, q, world) {
     // (the cushion's base, the depth it is raised to now: raised again when it changes by a millimetre)
     surfs[id] = { mesh, mat, base: Float32Array.from(pos), prof: Float32Array.from(prof), d: -1 };
   }
-  return { group, panes, surfs, q, shaped };
+  // its nooks' cushions (FEAT-362): the cowl, the wheel arches
+  const nooks = [];
+  for (const N of nookCushions(c, P, q.carSnowSeg)) {
+    const idx = [];
+    for (let j = 0; j < N.nv; j++)
+      for (let i = 0; i < N.nu; i++) {
+        const a = i + (N.nu + 1) * j, b = a + 1, d = a + N.nu + 1, e = d + 1;
+        idx.push(a, d, b, b, d, e);
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(N.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aProf', new THREE.Float32BufferAttribute(N.prof, 1));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = snowMaterial();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 2;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.visible = false;
+    group.add(mesh);
+    nooks.push({ id: N.id, arch: N.arch, mesh, mat, base: Float32Array.from(N.pos), prof: Float32Array.from(N.prof), dir: N.dir ? Float32Array.from(N.dir) : null, d: -1 });
+  }
+  return { group, panes, surfs, nooks, q, shaped };
+}
+
+/**
+ * A nook's snow as drawn (m): the cowl's (sim/carWinter.js W.nooks.cowl) and pile × the snow the wipers piled on the
+ * windscreen's foot row (sim/carWipers.js: at park), at most cowl.max; an arch's (W.nooks.arch[k]).
+ */
+export function nookDepth(W, id) {
+  const N = W?.nooks;
+  if (!N) return 0;
+  if (id !== 'cowl') return N.arch[Number(String(id).replace('arch', ''))] ?? 0;
+  const C = SNOW_RULES.car.cowl;
+  const P = W.panes?.ws;
+  let foot = 0;
+  if (P) {
+    for (let q = 0; q < P.nu; q++) foot += P.snow[q];
+    foot /= P.nu;
+  }
+  return Math.min(C.max, N.cowl + C.pile * foot);
 }
 
 export class CarWinterRenderer {
@@ -430,24 +532,27 @@ export class CarWinterRenderer {
   }
 
   /**
-   * The wipers (sim/carWinter.js W.wiperA: the blades' angle up from parked flat along the foot of the
-   * windscreen): two arms with their blades on the glass, swept about their pivots; drawn while they
-   * run or are not yet parked (two draws a car, none otherwise).
+   * The SUV of parts' wipers (sim/carWipers.js: its blades from the rig file's suv family, their angle): an arm with
+   * its blade on the glass for each, swept about its pivot, drawn while they run or are not yet parked. (A shaped
+   * body draws its own, parked or not: render/carShape.js.)
    */
   drawWipers(c, W) {
     let m = this.wipers?.get(c);
-    const on = !!W && (W.wipers || W.wiperA > 0.001) && !!W.geo?.ws;
+    const S = c.wipers;
+    const B = c.spec?.dyn === 'multibody' && S ? wiperBlades(c) : [];
+    const on = B.length > 0 && (S.mode !== 'off' || S.f > 0.001 || S.R.f > 0.001);
     if (!on) {
       if (m) m.group.visible = false;
       return;
     }
+    void W;
     if (!m) {
       this.wipers ??= new Map();
       this.wiperGeo ??= new THREE.BoxGeometry(1, 0.018, 0.022);
       this.wiperMat ??= mat('gunmetal', { color: 0x141517, rough: 0.55, metal: 0.4 });
       const group = new THREE.Group();
       group.rotation.order = 'YZX';
-      const arms = WIPER.pivots.map(() => {
+      const arms = B.map(() => {
         const a = new THREE.Mesh(this.wiperGeo, this.wiperMat);
         a.castShadow = false;
         group.add(a);
@@ -460,18 +565,15 @@ export class CarWinterRenderer {
     m.group.visible = true;
     m.group.position.set(c.x, c.y, c.z);
     m.group.rotation.set((c.rollG ?? c.roll ?? 0) + (c.rollS ?? 0), c.yaw, (c.pitchG ?? c.pitch ?? 0) + (c.pitchS ?? 0));
-    const P = W.geo.ws;
-    const u = P.eu.map((v) => v / (P.w || 1)), v = P.ev.map((x) => x / (P.h || 1)), n = P.n;
-    const R = WIPER.reach * P.h;
-    const th = W.wiperA;
-    const d = [u[0] * Math.cos(th) + v[0] * Math.sin(th), u[1] * Math.cos(th) + v[1] * Math.sin(th), u[2] * Math.cos(th) + v[2] * Math.sin(th)];
-    // (its frame: x along the blade, y off the glass, z across it)
-    const X = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(...n).normalize(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
-    const M = new THREE.Matrix4().makeBasis(X, Y, Z);
-    WIPER.pivots.forEach((px, k) => {
+    B.forEach((b, k) => {
+      const th = bladeAngle(c, b);
+      const d = [0, 1, 2].map((i) => b.dir * b.U[i] * Math.cos(th) + b.V[i] * Math.sin(th));
+      // (its frame: x along the blade, y off the glass, z across it)
+      const X = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(...b.N).normalize(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
+      const M = new THREE.Matrix4().makeBasis(X, Y, Z);
+      const R = b.arm + b.len / 2;
       const a = m.arms[k];
-      const base = [P.o[0] + P.eu[0] * px + n[0] * 0.018, P.o[1] + P.eu[1] * px + n[1] * 0.018, P.o[2] + P.eu[2] * px + n[2] * 0.018];
-      a.position.set(base[0] + d[0] * R * 0.5, base[1] + d[1] * R * 0.5, base[2] + d[2] * R * 0.5);
+      a.position.set(b.at[0] + b.N[0] * 0.018 + d[0] * R * 0.5, b.at[1] + b.N[1] * 0.018 + d[1] * R * 0.5, b.at[2] + b.N[2] * 0.018 + d[2] * R * 0.5);
       a.quaternion.setFromRotationMatrix(M);
       a.scale.set(R, 1, 1);
     });
@@ -480,6 +582,7 @@ export class CarWinterRenderer {
   showsWinter(W) {
     if (W.bodyFrost > 0.02) return true;
     for (const id of SURFACES) if (W.surf[id].d > 0.002) return true;
+    if (W.nooks && (nookDepth(W, 'cowl') > 0.002 || W.nooks.arch.some((a) => a > 0.002))) return true;
     for (const id of PANES) {
       const P = W.panes[id];
       for (let i = 0; i < P.clear.length; i += 7) if (P.clear[i] < 0.97) return true;
@@ -503,6 +606,9 @@ export class CarWinterRenderer {
       const U = R.mesh.material.uniforms;
       U.uLight.value = this.light;
       if (sun) U.uSun.value.set(sun[0], sun[1], sun[2]);
+      // (its doors as the sim has them open: the sheet on a door's glass with it)
+      const DS = R.mesh.material.userData.doors;
+      if (DS) DS.forEach((D, k) => doorUniform(D, doorOpenness(c, D.id), U.uDoor.value[k]));
       if (R.seen === S.version) continue;
       R.seen = S.version;
       const d = R.data, d2 = R.data2;
@@ -534,6 +640,30 @@ export class CarWinterRenderer {
         R.mesh.geometry.computeVertexNormals();
         R.mesh.geometry.computeBoundingSphere();
       }
+    }
+    this.drawNooks(m, W);
+  }
+
+  /** The nooks' cushions raised to their snow (FEAT-362): the cowl's caught snow and the wipers' pile at park; the arches'. */
+  drawNooks(m, W) {
+    const N = W.nooks;
+    if (!N || !m.nooks) return;
+    for (const R of m.nooks) {
+      const d = R.id === 'cowl' ? nookDepth(W, 'cowl') : N.arch[R.arch] ?? 0;
+      R.mat.userData.snow.uDepth.value = d;
+      R.mat.userData.snow.uFrost.value = 0;
+      R.mesh.visible = d > 0.002;
+      if (!R.mesh.visible || Math.abs(d - R.d) <= 0.001) continue;
+      R.d = d;
+      const P = R.mesh.geometry.attributes.position;
+      for (let i = 0; i < R.prof.length; i++) {
+        const k = d * R.prof[i];
+        if (R.dir) for (let a = 0; a < 3; a++) P.array[i * 3 + a] = R.base[i * 3 + a] + R.dir[i * 3 + a] * k;
+        else P.array[i * 3 + 1] = R.base[i * 3 + 1] + k + 0.004;
+      }
+      P.needsUpdate = true;
+      R.mesh.geometry.computeVertexNormals();
+      R.mesh.geometry.computeBoundingSphere();
     }
   }
 

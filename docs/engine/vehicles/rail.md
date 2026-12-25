@@ -72,10 +72,10 @@ crossovers), `src/world/transport/rail/route.js`, `src/vehicles/train/dynamics.j
 ## The timetable and the boards (src/world/transport/rail/timetable.js)
 
 - Its departures are a schedule of the one route and service model ([routes, stations and services](../world/transport.md)):
-  `RAIL_SCHEDULES`, written as a line's schedules are (`world/transport/schedule.js`), give `DAY_DEPS`; its slots
+  `RAIL_SCHEDULES`, written as a line's schedules are (`world/transport/routes/schedule.js`), give `DAY_DEPS`; its slots
   (`depAt`, `slotAt`) and a unit's keeping to time at a terminus (`keepToTime`: at its slot, or its least dwell after
   it came in) are that model's. A railway drawn in the Terrain editor with stations and a line runs on the model's own
-  service (`world/transport/service.js`) instead.
+  service (`world/transport/routes/service.js`) instead.
 - Departures from both termini at the same minutes: every 15 minutes 06:00–22:00, every 30 05:00–06:00 and
   22:00–00:30, none 01:00–05:00 (the units stabled at the platforms), by the world's clock (seconds since
   the year's first midnight, as the cities' life counts them). Two units: at each departure the one at the

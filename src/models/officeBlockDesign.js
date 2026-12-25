@@ -4,7 +4,7 @@
  * real thickness: the ground slab (25 cm concrete), the precast concrete outer walls (25 cm, painted inside: a
  * `finish:plaster` part over them) round the main entrance and the lab's door, the upper floor (a 33 cm concrete slab,
  * a timber floor of 22 mm boards on 5 × 15 cm battens a 40 cm: it creaks, sim/boards.js), the roof (a 25 cm slab, its
- * insulation and screed a 25 cm layer at its share), the partitions (15 cm plaster, concrete lintels over their doors),
+ * insulation and screed a 25 cm layer at its share), the partitions (15 cm stud walls, two 12.5 mm plasterboard skins: FEAT-363; concrete lintels over their doors),
  * the lab's steel door (5 cm, a sheet door's share), three ceiling grilles (3 cm), the fume hood's cabinet (2 mm sheet,
  * hidden: render/officeDress.js draws it), the plant room's casing (3 mm) and the roof hatch (its upstand and lid).
  * The windows are the scene's window objects (the office raid's scene file), which cut their openings.
@@ -70,16 +70,20 @@ export function officeBlockDesign() {
   b.box('Lab door', [lx - t / 2 - 0.025, g, lz - 0.5], [lx - t / 2 + 0.025, g + B.doorH, lz + 0.5]);
   // the partitions (15 cm) round their doors, a concrete lintel over each door (plastered)
   for (const [al, at, a0, a1, y0, y1, gaps] of partitionsOf()) {
-    const box = (name, u0, u1, v0, v1) => (al === 'x' ? b.box(name, [u0, v0, at - pt / 2], [u1, v1, at + pt / 2]) : b.box(name, [at - pt / 2, v0, u0], [at + pt / 2, v1, u1]));
+    // (a partition two plasterboard skins over its stud gap, FEAT-363 stage 3: Building studWall)
+    const box = (name, u0, u1, v0, v1, stud = false) => {
+      const f = stud ? b.studWall : b.box;
+      return al === 'x' ? f(name, [u0, v0, at - pt / 2], [u1, v1, at + pt / 2]) : f(name, [at - pt / 2, v0, u0], [at + pt / 2, v1, u1]);
+    };
     const cuts = gaps.map(([m, wd = B.doorW]) => [m - wd / 2, m + wd / 2]).sort((p, q) => p[0] - q[0]);
     let x = a0;
     for (const [p, q] of cuts) {
-      if (p > x) box('Partitions', x, p, y0, y1);
+      if (p > x) box('Partitions', x, p, y0, y1, true);
       box('Lintels', p, q, y0 + B.doorH, y1);
       box('Lintel plaster', p, q, y0 + B.doorH, y1);
       x = q;
     }
-    if (x < a1) box('Partitions', x, a1, y0, y1);
+    if (x < a1) box('Partitions', x, a1, y0, y1, true);
   }
   // the lab: three grilles under its ceiling (3 cm), the fume hood on its north wall (a 2 mm cabinet round its opening)
   for (const [vx, vz] of B.vents) b.box('Vent grilles', [vx - 0.35, c0 - 0.03, vz - 0.35], [vx + 0.35, c0, vz + 0.35]);

@@ -1,3 +1,5 @@
+import { AGE_MAX } from './ageYears.js';
+import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 /**
  * A man's body from the inside out, its second layer (the sculpting tool's phase 2, PLAN3 CM):
  * the muscle over his bones, the fat over his muscle and the skin over all of it. Kept in his body
@@ -28,8 +30,8 @@
 export const MUSCLES = {
   // (thick: at a belly's middle, where its form (surfaceWeights) is 1; a bodybuilder's arm ~2.5 cm thicker all round than the average man's)
   neck: { label: 'Neck', group: 'Head and trunk', thick: 0.016, segs: { neck: 1 }, mass: 0.04 },
-  deltoids: { label: 'Shoulders (deltoids)', group: 'Arms', thick: 0.03, segs: { upperArm: 0.3, chest: 0.15 }, mass: 0.06 },
-  chest: { label: 'Chest (pectorals)', group: 'Head and trunk', thick: 0.032, segs: { chest: 0.45 }, mass: 0.07 },
+  deltoids: { label: 'Shoulders (deltoids)', group: 'Arms', thick: 0.026, segs: { upperArm: 0.3, chest: 0.15 }, mass: 0.06 },
+  chest: { label: 'Chest (pectorals)', group: 'Head and trunk', thick: 0.022, segs: { chest: 0.45 }, mass: 0.07 },
   biceps: { label: 'Biceps', group: 'Arms', thick: 0.028, segs: { upperArm: 0.45 }, mass: 0.04 },
   triceps: { label: 'Triceps', group: 'Arms', thick: 0.026, segs: { upperArm: 0.45 }, mass: 0.05 },
   forearms: { label: 'Forearms', group: 'Arms', thick: 0.018, segs: { foreArm: 1, hand: 0.3 }, mass: 0.05 },
@@ -107,7 +109,12 @@ export function normalizeLayers(L) {
     .filter((s) => Array.isArray(s) && s.length >= 7 && s.every(Number.isFinite))
     .slice(0, MAX_SCARS)
     .map((s) => [...s.slice(0, 6).map((x) => Math.round(x * 10000) / 10000), r3(clamp(s[6], 0.002, 0.03))]);
-  const skin = { veins: opt(L.skin?.veins), tendons: opt(L.skin?.tendons), age: opt(L.skin?.age), scars };
+  // (FEAT-360: the skin's age past 85 years, ageYears.json: above 1 on the adult line; a child's skin is none, a young man's)
+  const age = L.skin?.age == null || !Number.isFinite(L.skin.age) ? null : r3(clamp(L.skin.age, 0, AGE_MAX));
+  const skin = { veins: opt(L.skin?.veins), tendons: opt(L.skin?.tendons), age, scars };
+  // (FEAT-379 stage 2: the body hair's growth, sim/bodyHair.js; kept only when set: none is his sex's own)
+  const hair = opt(L.skin?.hair);
+  if (hair != null) skin.hair = hair;
   const out = { muscle, fat, skin };
   return isAverageLayers(out) ? null : out;
 }
@@ -121,7 +128,7 @@ function isAverageLayers(L) {
   for (const k of MUSCLE_KEYS) if (L.muscle[k].v !== 0 || L.muscle[k].d !== LAYERS_AVG.muscle[k].d) return false;
   if (L.fat.total !== AVG_FAT) return false;
   for (const k of FAT_KEYS) if (L.fat[k] !== 1) return false;
-  return L.skin.veins == null && L.skin.tendons == null && L.skin.age == null && !L.skin.scars.length;
+  return L.skin.veins == null && L.skin.tendons == null && L.skin.age == null && L.skin.hair == null && !L.skin.scars.length;
 }
 /** Layers or the average man's (never null). */
 export const layersOf = (L) => L ?? LAYERS_AVG;
@@ -222,9 +229,12 @@ export function surfaceWeights(p, n, g, F, out) {
     const u = ax / 0.165;
     const yLow = 1.205 + 0.095 * Math.pow(Math.min(u, 1.2), 1.2), yHigh = 1.415 - 0.07 * u * u;
     const v = (y - yLow) / Math.max(0.03, yHigh - yLow);
-    const pv = sm(-0.03, 0.16, v) * (1 - sm(0.7, 1.02, v)) * (0.5 + 0.5 * (1 - Math.max(0, Math.min(1, v))));
+    // (FEAT-379 stage 2: a flatter plate, its lower edge a softer fold: the old dome low on it, sharp below, hung like a breast
+    // on a muscled man)
+    const pv = sm(-0.07, 0.2, v) * (1 - sm(0.72, 1.04, v)) * (0.78 + 0.22 * (1 - Math.max(0, Math.min(1, v))));
     const pu = (0.35 + 0.65 * sm(0, 0.06, ax)) * (1 - 0.75 * sm(0.75, 1.12, u));
-    out[CH.chest] = pv * pu * sm(-0.35, 0.25, n[2]) * (z > -0.03 ? 1 : 0);
+    // (by the facing only to keep it off the back: the nipple's own small normals, read sharply, punched 6 mm pits in the plate)
+    out[CH.chest] = pv * pu * sm(-0.75, -0.15, n[2]) * (z > -0.03 ? 1 : 0);
     // (the serratus under the armpit: three fingers on the side's ribs)
     const ser = win(ax, 0.11, 0.13, 0.155, 0.17) * win(y, 1.13, 1.15, 1.22, 1.25) * sm(0.35, 0.8, Math.abs(n[0])) * sm(-0.1, 0.3, n[2]) * sm(0.3, 0.8, 0.5 + 0.5 * Math.cos(((y - 1.14) / 0.032) * Math.PI * 2 + ax * 30));
     out[CH.chest] = Math.max(out[CH.chest], ser * 0.35);
@@ -239,7 +249,7 @@ export function surfaceWeights(p, n, g, F, out) {
     const f = sm(1.0, 1.3, y);
     const xin = 0.035 + 0.035 * f, xout = 0.125 + 0.05 * f;
     const lv = (ax - xin) / (xout - xin);
-    const lat = sm(-0.05, 0.25, lv) * (1 - sm(0.92, 1.12, lv)) * (0.35 + 0.65 * Math.max(0, Math.min(1, lv))) * sm(0.97, 1.08, y) * (1 - sm(1.28, 1.36, y)) * sm(-0.55, 0.05, -n[2]);
+    const lat = sm(-0.05, 0.25, lv) * (1 - sm(0.92, 1.12, lv)) * (0.35 + 0.65 * Math.max(0, Math.min(1, lv))) * sm(0.97, 1.08, y) * (1 - sm(1.28, 1.36, y)) * sm(-0.55, 0.05, -n[2]) * (1 - sm(-0.01, 0.05, z)); // (not round the front: the armpit's fold faces sideways there)
     const w = y >= 1.42 ? 0.05 + ((1.52 - y) / 0.1) * 0.12 : y >= 1.3 ? 0.17 - ((1.42 - y) / 0.12) * 0.08 : 0.09 * Math.max(0, (y - 1.12) / 0.18);
     const tr = (1 - sm(0.55, 1, ax / Math.max(0.01, w))) * sm(1.12, 1.2, y) * (1 - sm(1.5, 1.56, y)) * Math.max(sm(-0.3, 0.2, -n[2]), y > 1.4 ? sm(0.2, 0.6, n[1]) : 0) * (0.6 + 0.4 * sm(1.38, 1.46, y));
     out[CH.lats] = Math.max(lat, tr);
@@ -324,13 +334,25 @@ function dome(u, v = 0) {
  * falls through a half) drawn in, its middle a little fuller, as far as his fat lets it show.
  */
 export function surfaceOffset(w, V) {
-  let d = 0;
+  // (FEAT-379 stage 2, the lead's shot of stage 1: muscles that overlap (the deltoid's cap over the triceps' heads, the traps
+  // over the lats) no longer add up in full: the fullest one and the rest at a share (src/files/rules/bodySculpt.json surface
+  // overlap): summed, a muscled man's upper arm stood 3.4 cm out in a bulb. Their definitions likewise: the deepest groove and
+  // the highest edge, not one for every channel's edge (stripes of grooves over the chest and the ribs' side)
+  const S = SCULPT.surface;
+  let up = 0, upSum = 0, dn = 0, dnSum = 0, gHi = 0, gLo = 0;
   for (let i = 0; i < V.nm; i++) {
     const s = w[i];
     if (s <= 0) continue;
-    d += s * V.vol[i];
-    if (V.def[i] > 0) d += V.def[i] * (s * s * 0.002 - 4 * s * (1 - s) * 0.0024);
+    const m = s * V.vol[i];
+    if (m > 0) (upSum += m), (up = Math.max(up, m));
+    else (dnSum += m), (dn = Math.min(dn, m));
+    if (V.def[i] > 0) {
+      const g = V.def[i] * (s * s * 0.002 - 4 * s * (1 - s) * 0.0024);
+      gHi = Math.max(gHi, g);
+      gLo = Math.min(gLo, g);
+    }
   }
+  let d = up + S.overlap * (upSum - up) + dn + S.overlap * (dnSum - dn) + (gHi + gLo) * S.definition;
   for (let i = V.nm; i < NCH; i++) if (w[i] > 0) d += w[i] * V.fat[i - V.nm];
   return d;
 }

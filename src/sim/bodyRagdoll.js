@@ -58,11 +58,11 @@ import { flungHit, applyHarm, holdBody, restoreBody, FLUNG } from './flung.js';
  * rest, not dead nor critically hurt, is handed to the same lying record (up after RAG.upAfter s).
  */
 
-/** The operator rig's rest bone positions (operator/rig.js REST, its feet at the origin, facing +z; test/bodyRagdoll.test.js keeps them the same). */
+/** The operator rig's rest bone positions (operator/rig.js REST, its feet at the origin, facing +z; test/bodyRagdoll.test.js keeps them the same; the wrists moved back with WP-HANDS3's longer palm). */
 export const REST = {
   hips: [0, 0.97, 0], spine: [0, 1.1, 0], chest: [0, 1.28, 0], neck: [0, 1.47, 0.005], head: [0, 1.6, 0.01],
-  upperArmR: [-0.215, 1.42, 0.01], foreArmR: [-0.3488, 1.1831, 0.1102], handR: [-0.1235, 1.2022, 0.2577],
-  upperArmL: [0.215, 1.42, 0.02], foreArmL: [0.2717, 1.1591, 0.1333], handL: [0.0991, 1.029, 0.2951],
+  upperArmR: [-0.215, 1.42, 0.01], foreArmR: [-0.3488, 1.1831, 0.1102], handR: [-0.1373, 1.2288, 0.2481],
+  upperArmL: [0.215, 1.42, 0.02], foreArmL: [0.2717, 1.1591, 0.1333], handL: [0.0743, 1.051, 0.2823],
   thighR: [-0.1, 0.95, 0], shinR: [-0.115, 0.52, 0.045], footR: [-0.125, 0.1, 0],
   thighL: [0.1, 0.95, 0], shinL: [0.115, 0.52, 0.045], footL: [0.125, 0.1, 0],
 };

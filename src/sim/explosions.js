@@ -11,6 +11,7 @@ import { gravityAt } from './gravity.js';
 import { timeRateAt, STILL } from './timeZones.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { launchVoxel } from './vessels.js';
+import { shatterVoxel, shattersAt } from './shatter.js';
 import { fellTree } from './trees.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
@@ -213,7 +214,11 @@ export function blastVoxels(sim, center, E, opts = {}) {
     dy = dy / l + 0.2 + (sim.rand() - 0.5) * 0.3;
     dz = dz / l + (sim.rand() - 0.5) * 0.3;
     const l2 = Math.hypot(dx, dy, dz);
-    launchVoxel(w, i, [(dx / l2) * speed, (dy / l2) * speed, (dz / l2) * speed]);
+    const vel = [(dx / l2) * speed, (dy / l2) * speed, (dz / l2) * speed];
+    // at coarse voxels a built thing's block flies as the bits it breaks into, not as one cube
+    // (sim/shatter.js); the crater's ground, a statue's piece land again as what they are
+    if (!ejecta && shattersAt(w, i)) shatterVoxel(sim, i, vel);
+    else launchVoxel(w, i, vel);
   }
   // a tree cut through comes down as one, away from the blast (sim/trees.js)
   for (const [own, row] of severed) fellTree(sim, trees.get(own), row, center);

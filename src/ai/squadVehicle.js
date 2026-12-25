@@ -40,6 +40,7 @@
  */
 import { findVehicles, assignSeats, freeSeats, boardingRun } from './vehicles.js';
 import { stepRun } from '../sim/boarding.js';
+import { doorHand } from '../sim/occupants.js';
 import { srand } from './strategy.js';
 import { aimPoint, spend, weaponKind, canShoot } from './soldier.js';
 import { canShootRiding } from './riding.js';
@@ -537,8 +538,10 @@ function stepJob(sq, B, dt) {
       m.speed = 0;
       if (R.anim) m.anim = R.anim;
       m.animPhase = R.animPhase;
+      if (R.doorOf) doorHand(R.doorOf.car, m, R, R.doorOf.D);
       if (!going) {
         m.animPhase = null;
+        m.doorHand = m.carIK = null;
         J.run = null;
         seat(sq, B, m);
         B.i++;

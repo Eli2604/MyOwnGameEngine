@@ -5,7 +5,7 @@
  * `npm run dev` (Vite) needs esbuild's executable; where a machine's policy does not let it run
  * (spawn EPERM, "access denied"), this serves the same pages: the browser loads the ES modules
  * straight from src/, and an import map (added to each HTML page as it is sent) points the bare
- * imports at node_modules: 'three', 'three/addons/…', 'three/examples/…', 'lil-gui'. The module
+ * imports at node_modules: 'three', 'three/webgpu', 'three/tsl', 'three/addons/…', 'three/examples/…', 'lil-gui'. The module
  * workers (operator/sculpt.worker.js, sim/prebuild.worker.js) import nothing bare, so they need
  * no map. Nothing is built or written, unless asked; a file the browser has is checked (its etag:
  * its size and time) and not sent again while unchanged:
@@ -86,6 +86,9 @@ const TYPES = {
 const IMPORT_MAP = {
   imports: {
     three: '/node_modules/three/build/three.module.js',
+    // (the WebGPU path, render/gpuPath.js: three's WebGPURenderer and TSL; both share three.core.js with three.module.js)
+    'three/webgpu': '/node_modules/three/build/three.webgpu.js',
+    'three/tsl': '/node_modules/three/build/three.tsl.js',
     'three/addons/': '/node_modules/three/examples/jsm/',
     'three/examples/': '/node_modules/three/examples/',
     'lil-gui': '/node_modules/lil-gui/dist/lil-gui.esm.js',
@@ -109,6 +112,16 @@ const server = http.createServer(async (req, res) => {
       if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
       const { devObjectsHandler } = await import('./devObjects.mjs');
       return await devObjectsHandler(ROOT)(req, res);
+    }
+    // (the free asset sources, FEAT-336: the proxy to their allowed hosts, from this machine; the import into the repo, --dev-save)
+    if (url.pathname.startsWith('/asset-proxy/')) {
+      const { assetProxyHandler } = await import('./assetProxy.mjs');
+      return await assetProxyHandler()(req, res);
+    }
+    if (url.pathname === '/__dev/source-import') {
+      if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
+      const { sourceImportHandler } = await import('./sourceImport.mjs');
+      return await sourceImportHandler(ROOT)(req, res);
     }
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';

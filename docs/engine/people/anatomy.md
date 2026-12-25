@@ -160,7 +160,9 @@ History: [PLAN3 phase DQ](../../plans/history/plan3-do-dz.md#phase-dq--the-bodys
 
 `sim/physiology.js`:
 - **Blood** (~5 L): each wound bleeds at what it cut (the common femoral ~3.2 L/min, the femoral ~1.9, an organ its
-  rate, flesh a little). What is not arterial clots in a minute or two; moving keeps it open.
+  rate, flesh a little). What is not arterial clots in a minute or two; moving keeps it open. Its drops fall from
+  where the wound is now (sim/wounds.js `woundPoint`): standing, where it went in; lying (down, dead, crawling,
+  prone, thrown), near the floor under it (`LYING_WOUND` 0.22 m); on a ragdoll, its bone (FEAT-242).
 - **Shock** by the share lost: class II past 15 %, III past 30 %, IV past 40 % (down, unconscious); past half he
   dies. A round through the brain or the heart kills at once.
 - **Pain** from fractures, organs, flesh and blows fades over minutes; pills and morphine ease it. Pain and shock

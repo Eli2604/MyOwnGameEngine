@@ -1,0 +1,13 @@
+{
+  "_": "The grid solvers on the GPU (ENG-15, AAA roadmap A15 stage 3; docs/engine/rendering/gpu-solvers.md). The air model's kernels (sim/gpu/airKernels.js) run on WebGPU compute: on the WebGL path on a device of their own (sim/gpu/gpuAir.js, as ever); on the WebGPU path through three's node compute (TSL) on the renderer's own device (render/tslAir.js), as chosen here.",
+  "air": {
+    "onWebGPU": "tsl",
+    "_onWebGPU": "On the WebGPU path: 'tsl' runs the air on the renderer's device (render/tslAir.js TslAirSolver: three's compute nodes, StorageBufferAttributes, readbacks through getArrayBufferAsync); 'own' keeps the device of its own as on the WebGL path.",
+    "workgroup": 64,
+    "readEvery": {
+      "_": "Every how many air steps each field comes back to the CPU on the WebGPU path (1: every step). What the sim reads every step comes back every step: the gas temperature (the solids' convection, the AI, the senses), smoke and steam (visibility, the totals, breathing), the burning gas, the powder, oxygen, flames and the radiation field (the solids' heating). The smoke's colour is read only by the renderer (render/smoke.js, render/volume.js), the velocities only by what drifts (convection, sparks, the spray); the GPU keeps stepping them in between. The WebGL path's solver reads everything every step.",
+      "airT": 1, "smoke": 1, "smokeR": 2, "smokeG": 2, "smokeB": 2, "steam": 1, "fgas": 1, "supp": 1, "o2": 1, "flame": 1,
+      "vx": 2, "vy": 2, "vz": 2, "radField": 1
+    }
+  }
+}

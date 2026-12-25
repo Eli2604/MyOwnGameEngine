@@ -8,7 +8,7 @@ import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
-import { driveFrigate } from './frigateSail.js';
+import { driveFrigate, hullFollowsBerth } from './frigateSail.js';
 import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
 import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
@@ -1549,6 +1549,8 @@ export class FrigateDrawing {
   update(dt = 0) {
     this.time += dt;
     if (!this.partsFitted && PARTS) this.fitParts();
+    // (her hull follows her voxels only while she is berthed over them: looked at before it is brought up to them)
+    if (this.world?.frigates) hullFollowsBerth(this);
     this.hull.update(dt);
     if (this.world) {
       const S = this.sphere();

@@ -35,8 +35,8 @@
  "design": {
   "from": "layout with parameters"
  },
- "rev": 1,
- "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).",
+ "rev": 3,
+ "notes": "The wheel itself is drawn turning at the simulation's angle (render/waterworks.js, sim/river.js mills) from its numbers here (its wheel block: rims, iron bands, arms, hub, paddles or, overshot, buckets: shrouds and sole board; the axle the layout's; FEAT-324); it has no voxels of its own (the water's push on it is the mill's, sim/river.js and sim/waterForce.js); its piers, axle and (overshot) its flume on trestles are hidden voxels (simulated: the water runs on and round them), drawn as their exact boxes by render/waterworks.js (FEAT-298: at the world's 0.25 m cells a 5 cm flume floor showed as a 25 cm slab of voxels). Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).",
  "params": {
   "kind": {
    "value": "undershot",
@@ -66,6 +66,80 @@
    "max": 8,
    "step": 0.05,
    "label": "Axle over the bed (m; 0: by its kind)"
+  },
+  "flumeLength": {
+   "value": 6,
+   "min": 1,
+   "max": 12,
+   "step": 0.1,
+   "label": "Its flume’s length, head to lip over the wheel (m; overshot: its head at a leat’s end)"
+  }
+ },
+ "wheel": {
+  "note": "FEAT-324: the wheel as it is drawn, turning (models/waterWorks.js wheelShapes, render/waterworks.js), in metres; its radius, width, paddles and paddle depth the placement's. rim: each side's felloe (a flat ring: its radial width inside the paddles' roots, its thickness along the axle); band: the iron hoop round each felloe's inside (its tube radius); arms: per side, their section (along the rim, along the axle); hub: its radius and how far past the rims it reaches; paddle: a board's thickness; overshot: the shrouds (side boards closing the buckets, thickness) and the sole board (thickness) at the paddles' roots; axle: one drawn for a wheel without an axle of its own in its layout (the mill's, buildings/mill: its radius, how far past the rims each end reaches); segments: round the rim near and further off (render/lod.js WHEEL_LOD); looks: the material library's kinds and their options (render/materials.js); water: an overshot wheel's buckets' water.",
+  "rim": {
+   "width": 0.12,
+   "thick": 0.07
+  },
+  "band": {
+   "r": 0.035
+  },
+  "arms": {
+   "count": 8,
+   "section": [
+    0.08,
+    0.07
+   ]
+  },
+  "hub": {
+   "r": 0.2,
+   "past": 0.05
+  },
+  "paddle": {
+   "thick": 0.04
+  },
+  "shroud": {
+   "thick": 0.04
+  },
+  "sole": {
+   "thick": 0.03
+  },
+  "axle": {
+   "r": 0.1,
+   "past": 0.45
+  },
+  "segments": [
+   40,
+   16
+  ],
+  "looks": {
+   "timber": {
+    "kind": "wood",
+    "color": "#5e4129",
+    "wear": 0.2,
+    "dirt": 0.3
+   },
+   "soaked": {
+    "kind": "woodDark",
+    "color": "#3f2b1b",
+    "rough": 0.55,
+    "wet": 0.7
+   },
+   "iron": {
+    "kind": "rust",
+    "color": "#4a3226",
+    "wet": 0.4
+   },
+   "water": {
+    "kind": "glass",
+    "color": [
+     0.2,
+     0.32,
+     0.34
+    ],
+    "opacity": 0.8,
+    "rough": 0.05
+   }
   }
  },
  "layout": {
@@ -93,7 +167,8 @@
     "anchored": true,
     "mirror": [
      "z"
-    ]
+    ],
+    "hidden": true
    },
    {
     "name": "axle",
@@ -121,7 +196,7 @@
     "name": "flume",
     "shape": "box",
     "min": [
-     -6,
+     "=-$flumeLength",
      "=$axle+$radius+0.17",
      "=-$width*0.4-0.05"
     ],
@@ -140,13 +215,14 @@
     "when": {
      "param": "kind",
      "is": "overshot"
-    }
+    },
+    "hidden": true
    },
    {
     "name": "flume side",
     "shape": "box",
     "min": [
-     -6,
+     "=-$flumeLength",
      "=$axle+$radius+0.22",
      "=-$width*0.4-0.05"
     ],
@@ -168,7 +244,8 @@
     "when": {
      "param": "kind",
      "is": "overshot"
-    }
+    },
+    "hidden": true
    },
    {
     "name": "trestle",
@@ -197,11 +274,12 @@
     "repeat": {
      "axis": "x",
      "at": [
-      -5.5,
-      -3.5,
+      "=-$flumeLength+0.5",
+      "=min(-1.6,-$flumeLength/2-0.5)",
       -1.6
      ]
-    }
+    },
+    "hidden": true
    }
   ],
   "points": {

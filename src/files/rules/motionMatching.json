@@ -1,0 +1,42 @@
+{
+  "format": "fireSim.motionMatching",
+  "version": 1,
+  "note": "Motion matching and foot locking (FEAT-340, AAA A10; docs/engine/editor/animation-editor.md#motion-matching-and-foot-locking). The database (src/files/motionDb.json) is built from these takes by scripts/motionDb.mjs (node scripts/motionDb.mjs): each take is our own clips (operator/rig.js CLIPS, no mocap data: decision D9) played along a root path (speed m/s, turn rad/s) keyed over its time; a key's clip blends in from the one before over the interval. Rebuild the database after changing takes, fps, times or contact.",
+  "enabled": true,
+  "kinds": ["human"],
+  "fps": 30,
+  "times": [0.33, 0.67, 1.0],
+  "weights": { "feetPos": 0.75, "feetVel": 1.0, "hipVel": 1.0, "hipHeight": 0.5, "trajPos": 1.0, "trajDir": 1.5 },
+  "searchEvery": 0.1,
+  "sameFrame": 0.2,
+  "halfLife": 0.1,
+  "predict": { "halfLife": 0.25, "accel": 0.3, "turnMax": 3.0 },
+  "tiers": {
+    "ultra": { "match": true, "footLock": true },
+    "high": { "match": true, "footLock": true },
+    "medium": { "match": false, "footLock": true },
+    "low": { "match": false, "footLock": false },
+    "lowest": { "match": false, "footLock": false }
+  },
+  "contact": { "height": 0.08, "speed": 0.6, "speedRel": 0.75, "minRun": 3 },
+  "footLock": { "blendIn": 0.06, "release": 0.12, "reach": 0.985, "maxDrift": 0.35, "clips": ["idle", "walk", "run", "aimWalk", "aim", "crouch", "crouchAim", "knifeReady", "guard", "swordGuard", "pistolHold", "stairsUp", "stairsDown"] },
+  "takes": [
+    { "name": "idle", "loop": true, "keys": [[0, "idle", 0, 0]], "length": 4.2 },
+    { "name": "walk", "loop": true, "keys": [[0, "walk", 1.35, 0]], "cycles": 2 },
+    { "name": "walkSlow", "loop": true, "keys": [[0, "walk", 0.85, 0]], "cycles": 2 },
+    { "name": "walkFast", "loop": true, "keys": [[0, "walk", 1.8, 0]], "cycles": 2 },
+    { "name": "run", "loop": true, "keys": [[0, "run", 3.4, 0]], "cycles": 3 },
+    { "name": "runSlow", "loop": true, "keys": [[0, "run", 2.6, 0]], "cycles": 3 },
+    { "name": "runFast", "loop": true, "keys": [[0, "run", 4.3, 0]], "cycles": 3 },
+    { "name": "walkTurnL", "loop": true, "keys": [[0, "walk", 1.35, 1.2]], "cycles": 2 },
+    { "name": "walkTurnR", "loop": true, "keys": [[0, "walk", 1.35, -1.2]], "cycles": 2 },
+    { "name": "runTurnL", "loop": true, "keys": [[0, "run", 3.4, 0.9]], "cycles": 3 },
+    { "name": "runTurnR", "loop": true, "keys": [[0, "run", 3.4, -0.9]], "cycles": 3 },
+    { "name": "walkStart", "keys": [[0, "idle", 0, 0], [0.3, "idle", 0, 0], [1.0, "walk", 1.35, 0], [2.1, "walk", 1.35, 0]] },
+    { "name": "walkStop", "keys": [[0, "walk", 1.35, 0], [0.6, "walk", 1.35, 0], [1.3, "idle", 0, 0], [2.3, "idle", 0, 0]] },
+    { "name": "runStart", "keys": [[0, "idle", 0, 0], [0.2, "idle", 0, 0], [1.0, "run", 3.4, 0], [1.8, "run", 3.4, 0]] },
+    { "name": "runStop", "keys": [[0, "run", 3.4, 0], [0.4, "run", 3.4, 0], [1.3, "idle", 0, 0], [2.2, "idle", 0, 0]] },
+    { "name": "walkToRun", "keys": [[0, "walk", 1.35, 0], [0.5, "walk", 1.35, 0], [1.1, "run", 3.4, 0], [1.8, "run", 3.4, 0]] },
+    { "name": "runToWalk", "keys": [[0, "run", 3.4, 0], [0.4, "run", 3.4, 0], [1.1, "walk", 1.35, 0], [2.0, "walk", 1.35, 0]] }
+  ]
+}

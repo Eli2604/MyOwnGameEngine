@@ -424,7 +424,7 @@ export class RockClimb {
       return;
     }
     try {
-      this.rag = new RigidWorld({ collider: VoxelGridCollider.fromWorld(w), substeps: 3 });
+      this.rag = new RigidWorld({ collider: VoxelGridCollider.fromWorld(w, { floors: true }), substeps: 3 });
       // (the body off the face, clear of the holds it would catch on)
       this.fig.group.position.set(F.start[0], F.start[1] - 0.97, F.start[2]);
       this.fig.group.updateMatrixWorld(true);
