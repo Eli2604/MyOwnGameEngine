@@ -10,7 +10,7 @@ their skills, training, and how a squad secures a vehicle before boarding. Sibli
 ## Skill tree
 
 ai/skills.js `DISCIPLINES` (`DISCIPLINE_KEYS`), each of nodes (`NODES`; `ACT_NODE` maps an act to its node).
-Eighteen disciplines:
+Nineteen disciplines:
 
 | key | discipline | nodes |
 |---|---|---|
@@ -30,12 +30,29 @@ Eighteen disciplines:
 | vehicles | 🏍 Vehicles | 7 |
 | crew | ⚓ Crew posts | 8 |
 | rescue | ⛑ Search and rescue | 4 |
+| tracking | 🐾 Tracking | 6 |
 | archery | 🏹 Archery | 3 |
 | drill | 🛡 Drill (close order, the formations) | 8 |
 
 The ninja's tree: shuriken, silent step, wall climb, rapid throw and the **blowpipe** (tier 2: a silent dart, its tip a
 sedative; [Combat and weapons › Blowpipe](combat-and-weapons.md#blowpipe)). The AI blows a dart at a man who does not
 know he is there, from 6 m to the pipe's range, before it throws a shuriken; the player presses K.
+
+The **Tracking** discipline (FEAT-338) has one node for each way of reading another's path:
+
+| node | tier | needs | reads |
+|---|---|---|---|
+| Trail trace | 1 | | trodden grass |
+| Track trace | 2 | Trail trace | footprints, paw and hoof prints |
+| Blood trace | 2 | Trail trace | a wounded man's drops |
+| Brush trace | 2 | Trail trace | broken twigs |
+| Casting for a lost trail | 3 | Track trace | casting round where the signs are lost |
+| Scent trace | 4 | Track trace | scent, with a man's weak nose |
+
+His proficiency in the discipline scales how far off and how faint a sign he reads. The horse archer (a hunter of the
+steppe) has all of it by his level. The ninja has trail, track and brush trace, and the soldier's preset has Trail
+trace. A man without a tree reads the trodden grass as before. Dogs and beasts read through their kind's defaults. See
+[senses-and-intel.md](senses-and-intel.md#tracking-following-anothers-path).
 
 - **Nodes**: each unlocks acts (the move and clip names the AI already uses: a roll, a speed vault, a
   flashbang, a rappel, a hip throw...), may need other nodes first (`requires`), and has a tier (1 basic to 4

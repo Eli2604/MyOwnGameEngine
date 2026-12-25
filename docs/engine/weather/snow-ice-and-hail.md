@@ -57,11 +57,64 @@ sim/snow.js `spreadSnow`, `lieOf`; render/snow.js; render/trees.js.
   it to its shaded side, blue; thin at a patch's edge, greyer.
 - **On the land itself** (rock, earth, sand, ice: render/snow.js `SNOW_LAND`) its quads are joined over steps
   of up to four voxels (a wall's edge of more than two is not: no curtain of snow down it), so a steep peak's
-  terraces show no holes along their steps.
+  terraces show no holes along their steps; higher steps of the ground in a second group cut by its slope
+  ([up close](#snow-that-holds-up-close-feat-362)).
 - **The trees carry it** (`TREE_SNOW_VERT`): where snow lies under a tree, the upper faces of its clumps and
   the tops of its boughs are white, the trunk and the crown's underside not; the grass and the ground cover
   under it are not drawn where it is deeper than a few centimetres (a few tips through it where thin).
 - skyValley's west hill: eternal snow above a ragged snow line 6.5 m up, the cold zone's snow over it.
+
+### Snow that holds up close (FEAT-362)
+
+render/snowLook.js, render/snow.js, the car's nooks render/carWinter.js and sim/carWinter.js; every number in
+src/files/rules/snow.json.
+
+- **A close layer by the tier** (`preset.snowLook`: `detail`, `near`, `far`): a height (m) and its normal, each
+  scale faded where it is under a few pixels and all of it from the tier's `near` to its `far` m: the grain
+  (14 mm; coarser where it melts), the wind's ripples (38 cm), sastrugi (ridges cut along the wind, 2.4 m) and
+  soft lumps and hollows (0.9 m; the hollows a little darker), a finer crystal octave on ultra. Past `far` a calm
+  macro variation of its brightness and hue is left (23 m): no distance is a flat white.
+- **Glints**: one crystal facet in ~70 lit (cells of ~17 mm, fixed in the world: no swim), seen from one place and
+  not the next; clamped (`glint.max`) so one never blooms into a firefly the temporal AA smears; on ultra a second,
+  finer facet. (The glints and the glow through it were in the shader since PLAN3 DK but never drawn: their block
+  was looked for in three's unexpanded lights chunk. The chunk is now spelt out, and they are drawn after each sun
+  and directional light.)
+- **Light**: the sky's light on it (all the shade has) tinted blue (`light.shadowTint`): blue shadows; a soft glow
+  through it to its shaded side; its direct light eased × 0.9 as the sun climbs from 35° to 70° (`light.highSun`:
+  the far snow under a noon sun sat on the tone curve's shoulder, AAA-16 (1); snow-far's case).
+- **Albedo**: fresh 0.88 (luminance; `albedo.freshLum` 0.8-0.9, never 1), packed 0.74, wet 0.69, dirty 0.48.
+- **Wet where it melts**: sim/snow.js `S.wet` (0..1) rises while a cell melts and falls while it is frozen; drawn
+  greyer, its grain coarser, glossier, its glints fewer.
+- **Thin cover**: below 1 cm it lies in patches as before; below `cover.thin` (2.5 cm) the ground's rises and the
+  grass's tufts show through in specks, the hollows holding it first.
+- **Grey by traffic and roads**: packed snow (by feet and wheels: sim/groundMarks.js packs the field) and the cells
+  round it (a blur of two cells) greyer, streaked; on and within 2.5 m of paved ground (`marks.paved`: concrete,
+  stone, tiles, brick...) grey. A berm (`marks.rim`, at most 4 cm) where a print or a rut was pressed in, beside it.
+- **Its own edge** (AAA-16 (2)): where its cover ends (water, the sea, a cleared road's edge), the mesh runs half a
+  cell on over the next cells (stood on their neighbours' bed, their depth below 0), so the edge is where the depth
+  crosses 0: smooth across the cells, not their squares. The ground's steps over the joins above (up to
+  `edge.joinVoxels`, 8) are joined in a second group, cut where steeper than 62°: where the drawn ground is a slope
+  the slit along a step is closed, where it is a cliff its edge follows the slope's line.
+- **The car's nooks** (AAA-16 (5)): the cowl at the windscreen's foot catches 1.6 × the snow falling on it (the
+  screen sheds into it) and melts with the bonnet; its cushion (a wedge, deepest against the glass) also shows the
+  snow the wipers pile at park on the screen's foot row (sim/carWipers.js); each wheel arch of a shaped car packs
+  with what its tyres throw up driving through snow (× speed × the snow under it, at most 6 cm) and melts in a thaw;
+  drawn as an arc over the tyre, pressed in towards it. `brushSnow(c, 'cowl' | 'arches')`.
+- **The second texture** (uSnow2, RGBA float a cell: wet, dirt, berm, the edge's depth) is filled with the field's
+  copy (a few times a second at most); the roads' reach and the edge cells when it is laid out again.
+
+| Tier | Close layer | Near / far (m) | Cost (a snow pixel) |
+| --- | --- | --- | --- |
+| ultra | 3: grain, ripples, sastrugi, lumps, a finer octave, two facets' glints | 45 / 260 | ~16 value-noise taps × 3 (the normal's differences) + ~12 |
+| high | 2: grain, ripples, sastrugi, lumps, glints | 30 / 180 | ~13 × 3 + ~12 |
+| medium | 1: grain, ripples | 18 / 110 | ~8 × 3 + ~10 |
+| low | 1 | 10 / 60 | as medium (most of the screen past far: the macro only) |
+| lowest | 0: the old relief, no glints | — | ~5 × 3 + ~8 |
+
+The CPU side: the second texture's fill, O(cells) a copy (two box-blur passes and the berms), and the roads' distance
+and the edge cells once when the field is laid out. The programs: two snow programs (the main group and the steep
+one) per detail level; no other material's key changes. The WebGPU path's snow (render/tslLook.js) does not have
+the close layer yet (left).
 
 ### Snow blown by the wind
 

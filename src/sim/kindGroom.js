@@ -1,0 +1,163 @@
+/**
+ * A kind's groom over its hide (WP-FUR, AAA-10's fur half: "hoofed beasts, the fox, apes and monkeys have no groom of
+ * their own"). The hoofed beasts' and the fox's hide (render/beasts.js) and the apes' and monkeys' sculpts
+ * (render/apes.js, render/monkeys.js) drew their shells from their body file's own hair alone; now each vertex takes
+ * its kind's groom, kept in its creature's 📦 library entry (files/creatureCoats.js):
+ *
+ *   coats.<coat>.groom   the coat's regions (sim/groom.js: length, density, clump, curl, lie, the colours at the root
+ *                        and the tip, a pattern), the same the guard-hair cards read (sim/coatCards.js)
+ *   groomFlow            the way the coat lies by region in the creature's rest frame (+z its nose, +y up), over the
+ *                        defaults in src/files/rules/fur.json flow: a horse's legs down, its body back to the tail
+ *
+ * Pure (no three.js): render/beasts.js and render/apes.js put the arrays on their shells' geometry.
+ *
+ *   hideRegions(src, boneNames, regions, bare)   each vertex's region by the bone that carries it most (null: bare)
+ *   hideGroom(src, names, regions, flows)        → { groom (n × 4: length ×, density, the tip's shade, 0), flow (n × 3:
+ *                                                  the lean along the surface, × the region's lie) }
+ *   flowLean(n, flow, lie)                       the strand's lean at a normal (the flow on the surface, × lie)
+ *   kindFlows(flow)                              the kind's flows over the rules' defaults
+ *   tipShade(region)                             the tip's shade over the root's by luminance (within the rules')
+ *   kindGroomGaps(entry)                         what a kind's entry lacks of a groom of its own ([]: none)
+ */
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import { hexRGB } from './groom.js';
+import { regionOfBone, vertexRegion } from './coatCards.js';
+
+export { FUR_RULES };
+const HIDE = FUR_RULES.hide;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+/** The kind's flows (its entry's groomFlow) over the rules' defaults, each normalized. */
+export function kindFlows(flow = null) {
+  const out = {};
+  for (const [k, v] of Object.entries({ ...FUR_RULES.flow, ...(flow && typeof flow === 'object' ? flow : {}) })) {
+    if (k === 'about' || !Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) continue;
+    const l = Math.hypot(v[0], v[1], v[2]);
+    if (l > 1e-6) out[k] = [v[0] / l, v[1] / l, v[2] / l];
+  }
+  return out;
+}
+
+/** The strand's lean at the normal n (unit): the flow laid on the surface (its part along n taken out), × lie. [0, 0, 0] where the flow is along n. */
+export function flowLean(n, flow, lie = 0.6) {
+  const d = flow[0] * n[0] + flow[1] * n[1] + flow[2] * n[2];
+  const t = [flow[0] - d * n[0], flow[1] - d * n[1], flow[2] - d * n[2]];
+  const l = Math.hypot(t[0], t[1], t[2]);
+  if (l < 1e-6) return [0, 0, 0];
+  const k = clamp(lie, 0, 1) / l;
+  return [t[0] * k, t[1] * k, t[2] * k];
+}
+
+const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] + 1e-4;
+/** The tip's shade over the root's by luminance (a tipped coat's darker tips), within the rules' tipMin..tipMax. */
+export function tipShade(r) {
+  const a = hexRGB(r?.root), b = hexRGB(r?.tip);
+  let k = a && b ? lum(b) / lum(a) : 1;
+  if (r?.pattern === 'tipped') k *= 0.7;
+  return clamp(k, HIDE.tipMin, HIDE.tipMax);
+}
+
+/**
+ * Each vertex's region: src { count, skinIndex, skinWeight (n × 4), normal (n × 3) } (arrays), boneNames (by index),
+ * regions (the groom's), bare(i) (true: none there). The bone carrying it most names it (sim/coatCards.js
+ * regionOfBone), the belly pale, the neck's top a mane (vertexRegion). → [name | null].
+ */
+export function hideRegions(src, boneNames, regions, bare = null) {
+  const byBone = boneNames.map((b) => regionOfBone(b));
+  const out = new Array(src.count);
+  for (let i = 0; i < src.count; i++) {
+    if (bare && bare(i)) {
+      out[i] = null;
+      continue;
+    }
+    let best = 0, bw = -1;
+    for (let s = 0; s < 4; s++) {
+      const w = src.skinWeight[i * 4 + s];
+      if (w > bw) (bw = w), (best = src.skinIndex[i * 4 + s]);
+    }
+    out[i] = vertexRegion(byBone[best] ?? null, src.normal[i * 3 + 1], regions);
+  }
+  return out;
+}
+
+/**
+ * The groom over a hide: src { count, normal (n × 3, the rest frame's), own(i) (the hide's own hair length there),
+ * long(i) (its own long hair: a mane's, a tail's, kept as it is) }, names (hideRegions'), regions (the groom's: each
+ * { len, dens, lie, root, tip, pattern }), flows (kindFlows'). Each region's length over its hide's own (the mean of its
+ * vertices' own lengths): the length the kind's file gives, its variation within the region the hide's; its density;
+ * the tip's shade; the lean of its flow × its lie. A vertex of no region (bare) or of long hair: as the hide has it.
+ * → { groom: Float32Array(n × 4), flow: Float32Array(n × 3), regions: { name: { k, n } } }.
+ */
+export function hideGroom(src, names, regions, flows) {
+  const n = src.count;
+  const sum = {}, cnt = {};
+  for (let i = 0; i < n; i++) {
+    const r = names[i];
+    if (!r || src.long?.(i)) continue;
+    const o = src.own(i);
+    if (!(o > 0)) continue;
+    sum[r] = (sum[r] ?? 0) + o;
+    cnt[r] = (cnt[r] ?? 0) + 1;
+  }
+  const K = {};
+  for (const r of Object.keys(cnt)) {
+    const g = regions?.[r];
+    K[r] = { k: g && g.len > 0 ? clamp(g.len / (sum[r] / cnt[r]), HIDE.lenMin, HIDE.lenMax) : 1, n: cnt[r], tip: tipShade(g), dens: g ? clamp(g.dens ?? 1, 0, 1) : 1 };
+  }
+  const groom = new Float32Array(n * 4);
+  const flow = new Float32Array(n * 3);
+  const nv = [0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const r = names[i];
+    const g = r ? regions?.[r] : null;
+    if (!g || src.long?.(i)) {
+      groom.set([1, 1, 1, 0], i * 4);
+      continue;
+    }
+    const k = K[r] ?? { k: 1, tip: tipShade(g), dens: clamp(g.dens ?? 1, 0, 1) };
+    groom.set([k.k, k.dens, k.tip, 0], i * 4);
+    nv[0] = src.normal[i * 3];
+    nv[1] = src.normal[i * 3 + 1];
+    nv[2] = src.normal[i * 3 + 2];
+    const l = Math.hypot(nv[0], nv[1], nv[2]) || 1;
+    nv[0] /= l;
+    nv[1] /= l;
+    nv[2] /= l;
+    const f = flows[r] ?? flows.trunk;
+    if (f) flow.set(flowLean(nv, f, g.lie ?? 0.6), i * 3);
+  }
+  return { groom, flow, regions: K };
+}
+
+/** The regions a kind's groom must give (its trunk, legs and head at least). */
+export const KIND_GROOM_REGIONS = ['trunk', 'leg', 'head'];
+/**
+ * What a kind's library entry lacks of a groom of its own (the tests: every hoofed beast, the fox, the apes and
+ * monkeys): a coat with a groom whose trunk, legs and head each have a length, a density and colours at the root and
+ * the tip, and its flow (groomFlow) by region. → ['…'] the gaps ([]: a groom of its own).
+ */
+export function kindGroomGaps(E) {
+  const gaps = [];
+  const C = E?.coats;
+  if (!C || typeof C !== 'object' || !Object.keys(C).length) return ['no coats'];
+  for (const [name, c] of Object.entries(C)) {
+    const R = c?.groom?.regions;
+    if (!R) {
+      gaps.push(`${name}: no groom`);
+      continue;
+    }
+    for (const r of KIND_GROOM_REGIONS) {
+      const g = R[r];
+      if (!g) gaps.push(`${name}.${r}: none`);
+      else {
+        if (!(g.len > 0)) gaps.push(`${name}.${r}: no length`);
+        if (!(g.dens > 0)) gaps.push(`${name}.${r}: no density`);
+        if (!hexRGB(g.root) || !hexRGB(g.tip)) gaps.push(`${name}.${r}: no colours`);
+      }
+    }
+  }
+  const F = E.groomFlow;
+  if (!F || typeof F !== 'object') gaps.push('no groomFlow');
+  else for (const r of KIND_GROOM_REGIONS) if (!Array.isArray(F[r]) || F[r].length !== 3) gaps.push(`groomFlow.${r}: none`);
+  return gaps;
+}

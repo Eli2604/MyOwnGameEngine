@@ -258,7 +258,8 @@ test('FQ the layout: the small coverts over the arm, the underwing coverts face 
     const under = cards.filter((c) => c.under);
     assert.ok(under.length >= 12 && under.every((c) => Math.abs(c.roll - Math.PI) < 1e-9 && c.y < 0), `${sp}: underwing coverts`);
     const head = cards.filter((c) => c.bone === 'head'), neck = cards.filter((c) => c.bone === 'neck');
-    assert.ok(head.length >= 15 && neck.length >= 14, `${sp}: head ${head.length} neck ${neck.length}`);
+    // (the neck's: fewer on a big-headed bird, an owl's, none rooted inside the head: WP-FEATHERS2)
+    assert.ok(head.length >= 15 && neck.length >= 10, `${sp}: head ${head.length} neck ${neck.length}`);
     // (none over the eyes)
     const hr = F.B.head * F.L;
     for (const c of head) for (const x of [-1, 1]) assert.ok(Math.hypot(c.x - x * 0.78 * hr, c.y - 0.25 * hr, c.z - 0.45 * hr) >= 0.42 * hr - 1e-9, sp);

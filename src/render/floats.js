@@ -30,7 +30,8 @@ export class FloatRenderer {
     this.clear();
     this.world = world;
     this.version = world.floatsVersion ?? 0;
-    for (const f of world.floats ?? []) this.add(f);
+    // (a float drawn by its own renderer, `drawnBy`: the ferry afloat, render/transit.js; WP-FERRY)
+    for (const f of world.floats ?? []) if (!f.drawnBy) this.add(f);
   }
 
   /** A float drawn (its hull, its painter). */
@@ -68,7 +69,7 @@ export class FloatRenderer {
       this.items.splice(this.items.indexOf(it), 1);
     }
     const had = new Set(this.items.map((it) => it.f));
-    for (const f of w.floats ?? []) if (!had.has(f)) this.add(f);
+    for (const f of w.floats ?? []) if (!had.has(f) && !f.drawnBy) this.add(f);
   }
 
   clear() {

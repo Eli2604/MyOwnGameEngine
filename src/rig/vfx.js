@@ -7,13 +7,19 @@
  *           ('additive' or 'normal')
  *   keys    values over time: [{ t, ease, ...any params }] — the animation pane keys them; at a
  *           time t the effect samples between keys (sampleVfx), and vfxShader builds the
- *           particle shader's source with the sampled values.
+ *           particle shader's source with the sampled values. A key's trail: { on, width, glow,
+           opacity, colour, colour2 } keys the light trail (FEAT-365).
+ *   attach  { bone, prop, offset }: on the Rig's stage fixed to a bone of the figure or a held prop's
+ *           tip (none: only in the pane's preview); rig/vfxTrail.js, drawn by rig/vfxStage.js
+ *   trail   its light trail { on, life, width, glow, opacity, fadePow, colour, colour2, fade, dark }
+ *           (rig/vfxTrail.js); the lightpaint preset starts with one kept until cleared
  *
  * The Rig's VFX pane (rig/vfxPanel.js) previews the shader in a canvas and keys it; the assistant
  * tools listVfx / setVfx / keyVfx edit the same library (saved in the browser with
  * loadVfxLibrary / saveVfxLibrary). Pure: no three.js in this module.
  */
 import { sortKeys } from '../cinema/keyframes.js';
+import { LIGHT_PAINT, normalizeAttach, normalizeTrail, normalizeTrailKey, sampleTrail, lightPaintPreset } from './vfxTrail.js';
 
 export const VFX_STORAGE_KEY = 'ownvfx.v1';
 export const VFX_BLENDS = ['additive', 'normal'];
@@ -46,6 +52,8 @@ export const VFX_PRESETS = {
   dust: { label: '🌫 Dust', params: { rate: 60, life: 3.2, speed: 0.5, gravity: -0.05, spread: 1.3, turbulence: 0.5, size: 0.35, sizeEnd: 1.8, opacity: 0.3, colour: '#d9c8a8', colour2: '#8c7a5b', blend: 'normal' } },
   heal: { label: '💚 Heal', params: { rate: 80, life: 1.1, speed: 1.1, gravity: 2.2, spread: 0.35, turbulence: 0.5, size: 0.12, sizeEnd: 0.2, opacity: 0.9, colour: '#c8ffd8', colour2: '#3dff8a', blend: 'additive' } },
   explosion: { label: '💥 Explosion', params: { rate: 320, life: 1.3, speed: 7.5, gravity: -3.5, spread: 0.9, turbulence: 0.8, size: 0.3, sizeEnd: 1.4, opacity: 0.95, colour: '#fff6c8', colour2: '#ff4a12', blend: 'additive' } },
+  // (FEAT-365: a light to paint with, fixed to his hand, its trail kept as a long exposure: src/files/rules/lightPaint.json)
+  lightpaint: { label: LIGHT_PAINT.preset.label, params: LIGHT_PAINT.preset.params },
   portal: { label: '🌀 Portal', params: { rate: 220, life: 2, speed: 0.9, gravity: 0, spread: 1.1, turbulence: 2.4, size: 0.1, sizeEnd: 0.5, opacity: 0.9, colour: '#6ff2ff', colour2: '#8b5dff', blend: 'additive' } },
 };
 
@@ -84,16 +92,26 @@ export function normalizeVfx(d = {}, k = 0) {
         const v = q[key] ?? (key === 'intensity' ? undefined : undefined);
         if (v !== undefined && v !== null) out[key] = cleanVfxParam(key, v);
       }
+      const tr = normalizeTrailKey(q.trail);
+      if (tr) out.trail = tr;
       return out;
     })
     .filter((q) => Object.keys(q).length > 1);
-  return { id: str(d.id) || vfxId(name, k), name, preset, params, keys };
+  const out = { id: str(d.id) || vfxId(name, k), name, preset, params, keys };
+  // (FEAT-365: fixed to a bone or a held prop's tip, and its light trail: rig/vfxTrail.js)
+  const attach = normalizeAttach(d.attach);
+  if (attach) out.attach = attach;
+  const trail = normalizeTrail(d.trail);
+  if (trail) out.trail = trail;
+  return out;
 }
 
 /** A new effect from a preset. */
 export function createVfx(preset = 'fire', name) {
   const p = VFX_PRESETS[preset] ? preset : 'fire';
-  return normalizeVfx({ name: name ?? VFX_PRESETS[p].label.replace(/^\S+\s*/, ''), preset: p, params: presetParams(p), keys: [] });
+  // (the light-painting preset: on his right hand, its trail kept until cleared, the stage dark)
+  const lp = p === 'lightpaint' ? lightPaintPreset() : null;
+  return normalizeVfx({ name: name ?? VFX_PRESETS[p].label.replace(/^\S+\s*/, ''), preset: p, params: presetParams(p), keys: [], attach: lp?.attach, trail: lp?.trail });
 }
 
 /** Effect value at t: params overlaid with the sampled keys (numeric: ease in/out, colours: mix). */
@@ -149,6 +167,12 @@ export function addVfxKey(def, t, patch = {}) {
   const tt = Math.max(0, Number.isFinite(+t) ? +t : 0);
   const key = { t: tt, ease: patch.ease ?? 'easeInOut', ...sampleVfx(def, tt) };
   for (const k of VFX_PARAM_KEYS) if (patch[k] !== undefined) key[k] = cleanVfxParam(k, patch[k]);
+  // (the trail keyed: what the patch gives of it over its value now; on keyed only when given)
+  if (def.trail || patch.trail) {
+    const now = sampleTrail({ ...def, trail: def.trail ?? patch.trail }, tt);
+    const tr = normalizeTrailKey({ width: now.width, glow: now.glow, opacity: now.opacity, colour: now.colour, colour2: now.colour2, ...(patch.trail ?? {}) });
+    if (tr) key.trail = tr;
+  }
   const out = (def.keys ?? []).filter((q) => Math.abs(q.t - tt) > 0.05);
   out.push(key);
   return sortKeys(out);
@@ -260,6 +284,8 @@ export function ensureVfxLibrary(storage = globalThis.localStorage) {
     for (const [pr, P] of Object.entries(VFX_PRESETS)) {
       const d = createVfx(pr, P.label.replace(/^\S+\s*/, ''));
       d.id = pr;
+      // (the seeded ones are not on the stage until fixed to him in the pane)
+      delete d.attach;
       lib.items[d.id] = d;
     }
     saveVfxLibrary(lib, storage);

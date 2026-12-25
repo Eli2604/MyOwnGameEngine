@@ -7,8 +7,17 @@
  * channel's, a wheel no wider than it and, undershot, its axle at the water level). A path edited (a waypoint dragged,
  * its width changed) moves and fits what is on it; a structure dragged near a path in Edit world snaps to it.
  *
+ * What stands on a path's bank and pours into it (a spout, a tipping trough's frame: BANK_STRUCTURES, WP-W5) is linked
+ * the same way, `onPath: { path, s, lat (m to its left: + its left bank, − its right), turn? (° beyond facing the
+ * path), terrain? }`: placed lat m off the path's line at s, turned to face across it (its x, the way its water
+ * goes, towards the path) and by its turn; not fitted (its size its own), its height the ground's there. A path
+ * moved carries it; dragged within waterPaths.json bank.reach m of a path's edge in Edit world, it is linked where
+ * it was let go (its s, lat and turn kept), farther it lets go.
+ *
  *   PATH_STRUCTURES                     the kinds that go on a path: { type: { label, fit(q, params, near) → params } }
  *                                       (near(ds): the path ds m on from it)
+ *   BANK_STRUCTURES                     what stands on a path's bank: { type: { label } }
+ *   onPathKind(type)                    does this kind go on a path (PATH_STRUCTURES or BANK_STRUCTURES)?
  *   followPaths(objects, h)             every linked structure placed by its path (→ how many); in place
  *   linkToPath(objects, o, h, reach)    o linked to the nearest path within reach of it (its link, or null: unlinked)
  *   pathPlace(T, link, h)               where a link puts a structure: { x, y, z, rotation, q (the path there) } | null
@@ -19,6 +28,7 @@
 import { decodeLayer } from './terrainLayer.js';
 import { pathProfile, profileAt } from './waterPaths.js';
 import { rotationMatrix } from './composite.js';
+import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
@@ -31,6 +41,16 @@ export const PATH_STRUCTURES = {
   canalLock: { label: 'Lock (two gates)', fit: (q, p, near) => { const up = near?.(-(p.length ?? 12) / 2) ?? q; return { width: r3(q.width), wallHeight: r3(Math.max(q.depth + Math.max(0.3, q.bankHeight), up.level - q.bed + Math.max(0.3, up.bankHeight))) }; } },
   culvert: { label: 'Culvert', fit: (q, p) => ({ width: r3(q.width), height: r3(Math.max(p.height ?? 1, q.depth + 0.3)) }) },
 };
+
+/** What stands on a path's bank, pouring into it (linked by its side: lat), not fitted to it. */
+export const BANK_STRUCTURES = {
+  spout: { label: 'Spout' },
+  tipFrame: { label: 'Tipping trough' },
+};
+/** Does a kind go on a path (on it, or on its bank)? */
+export const onPathKind = (type) => !!(PATH_STRUCTURES[type] || BANK_STRUCTURES[type]);
+/** The turn (°) that faces a thing on the bank lat across the path at a path's turn rot: its x towards the path. */
+const facing = (rot, lat) => rot + ((+lat || 0) >= 0 ? 90 : -90);
 
 /** A terrain object's water paths (its layer's rivers, normalized), or []. */
 export function pathsOf(T) {
@@ -94,6 +114,11 @@ function terrainFor(objects, link) {
 function placeOn(o, T, h) {
   const at = T && pathPlace(T, o.onPath, h);
   if (!at) return false;
+  if (BANK_STRUCTURES[o.type]) {
+    // (on its bank: across the path from it, turned to it; standing on the ground there)
+    Object.assign(o, { x: at.x, z: at.z, rotation: r3(facing(at.rotation, o.onPath.lat) + (+o.onPath.turn || 0)) });
+    return true;
+  }
   Object.assign(o, { x: at.x, y: at.y, z: at.z, rotation: at.rotation });
   o.params = { ...(o.params ?? {}), ...PATH_STRUCTURES[o.type].fit(at.q, o.params ?? {}, at.near) };
   return true;
@@ -103,16 +128,18 @@ function placeOn(o, T, h) {
 export function followPaths(objects = [], h = 0.1) {
   let n = 0;
   if (!objects.some((o) => o?.onPath)) return 0;
-  for (const o of objects) if (o?.onPath && PATH_STRUCTURES[o.type] && placeOn(o, terrainFor(objects, o.onPath), h)) n++;
+  for (const o of objects) if (o?.onPath && onPathKind(o.type) && placeOn(o, terrainFor(objects, o.onPath), h)) n++;
   return n;
 }
 
 /**
  * o linked to the path nearest to where it stands (o.x, o.z) within reach (m beyond the path's half width), its s
- * there, then placed by it (followPaths); out of reach of any: its link dropped. → its link, or null.
+ * there, then placed by it (followPaths); out of reach of any: its link dropped. A thing for the bank (BANK_STRUCTURES):
+ * within bank.reach m of the path's edge, its side (lat) and its turn beyond facing the path kept. → its link, or null.
  */
 export function linkToPath(objects, o, h = 0.1, reach = 2) {
-  if (!PATH_STRUCTURES[o?.type]) return null;
+  if (!onPathKind(o?.type)) return null;
+  const bank = !!BANK_STRUCTURES[o.type];
   let best = null;
   objects.forEach((T, ti) => {
     if (T?.type !== 'terrain') return;
@@ -123,8 +150,18 @@ export function linkToPath(objects, o, h = 0.1, reach = 2) {
     for (const r of pathsOf(T)) {
       if (r.points.length < 2) continue;
       const q = profileAt(pathProfile(r, waterOf(T)), lx, lz);
-      if (!q || q.d > q.width / 2 + reach) continue;
-      if (!best || q.d < best.d) best = { d: q.d, link: { path: r.id, s: r3(q.s), terrain: ti } };
+      if (!q || q.d > q.width / 2 + (bank ? RULES.bank.reach : reach)) continue;
+      if (best && q.d >= best.d) continue;
+      const link = { path: r.id, s: r3(q.s), terrain: ti };
+      if (bank) {
+        // (its side and its turn beyond facing the path: the path's turn there in the world's frame, as pathPlace gives it)
+        link.lat = r3(q.lat);
+        const tx = R[0] * q.tx + R[2] * q.tz, tz = R[6] * q.tx + R[8] * q.tz;
+        const rot = (Math.atan2(-tz, tx) * 180) / Math.PI;
+        const turn = r3((((((o.rotation ?? 0) - facing(rot, q.lat)) % 360) + 540) % 360) - 180);
+        if (Math.abs(turn) > 0.01) link.turn = turn;
+      }
+      best = { d: q.d, link };
     }
   });
   if (!best) {

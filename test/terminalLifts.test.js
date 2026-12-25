@@ -32,7 +32,7 @@ test('their speeds and torques are the rig file’s; the boxes 4 to 28 t, under 
 
 test('a box over a hoist’s torque stalls it under the hook: it does not rise, a hoistStalled event', () => {
   const sim = { world: { events: [] } };
-  const T = attachTerminal(sim, JSON.parse(JSON.stringify(SCENARIOS.portCity.zones.harbour.terminal)));
+  const T = attachTerminal(sim, JSON.parse(JSON.stringify(SCENARIOS.portCity.zones.harbour.terminal)), SCENARIOS.portCity.lands);
   // (every box 80 t: more than a crane's 65 t, more than a carrier's 40)
   for (const b of T.boxes) b.kg = 80000;
   let rose = 0;

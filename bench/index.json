@@ -1,0 +1,382 @@
+{
+ "format": "fireSim.lookBench",
+ "version": 1,
+ "runs": [
+  {
+   "dir": "2026-12-24-after-A2-A3-A10",
+   "label": "after-A2-A3-A10",
+   "date": "2026-12-24",
+   "commit": "2c6bffc6",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 10,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-after-A9-A11-A14",
+   "label": "after-A9-A11-A14",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 15,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-baseline-A0",
+   "label": "baseline-A0",
+   "date": "2026-12-24",
+   "commit": "3900548c",
+   "size": [
+    1280,
+    720
+   ],
+   "shots": 60,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-benchfix",
+   "label": "benchfix",
+   "date": "2026-12-24",
+   "commit": "08db920a",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-cityfiles",
+   "label": "cityfiles",
+   "date": "2026-12-24",
+   "commit": "f6d07e2c",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-garments",
+   "label": "garments",
+   "date": "2026-12-24",
+   "commit": "d7b0f110",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-gi",
+   "label": "gi",
+   "date": "2026-12-24",
+   "commit": "18f3dde0",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 12,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-hair",
+   "label": "hair",
+   "date": "2026-12-24",
+   "commit": "a9abb693",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-jiggle",
+   "label": "jiggle",
+   "date": "2026-12-24",
+   "commit": "f58048ce",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-revert-taa-check",
+   "label": "revert-taa-check",
+   "date": "2026-12-24",
+   "commit": "05eca8d4",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-rigclean-check",
+   "label": "rigclean-check",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-rigface-ines",
+   "label": "rigface-ines",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-shadows2",
+   "label": "shadows2",
+   "date": "2026-12-24",
+   "commit": "fbde720b",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 3,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-shorefix",
+   "label": "shorefix",
+   "date": "2026-12-24",
+   "commit": "2f2d3471",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 6,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-skin-check",
+   "label": "skin-check",
+   "date": "2026-12-24",
+   "commit": "09566216",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-sky",
+   "label": "sky",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 17,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-sky2",
+   "label": "sky2",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 4,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-taa2",
+   "label": "taa2",
+   "date": "2026-12-24",
+   "commit": "87072161",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 6,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-taa2c",
+   "label": "taa2c",
+   "date": "2026-12-24",
+   "commit": "2b570d47",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 12,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-wgpu2-gl",
+   "label": "wgpu2-gl",
+   "date": "2026-12-24",
+   "commit": "abc345e2",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-wgpu2-gl2",
+   "label": "wgpu2-gl2",
+   "date": "2026-12-24",
+   "commit": "fac46985",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 0,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-wgpu2-gpu",
+   "label": "wgpu2-gpu",
+   "date": "2026-12-24",
+   "commit": "abc345e2",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgpu",
+   "shots": 1,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-25-eyes2",
+   "label": "eyes2",
+   "date": "2026-12-25",
+   "commit": "25b88d50",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 4,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-25-faceshape",
+   "label": "faceshape",
+   "date": "2026-12-25",
+   "commit": "1c4ceb28",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-25-makeup",
+   "label": "makeup",
+   "date": "2026-12-25",
+   "commit": "cbef65bd",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-25-neckturn",
+   "label": "neckturn",
+   "date": "2026-12-25",
+   "commit": "cad7ed97",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-25-seaboats",
+   "label": "seaboats",
+   "date": "2026-12-25",
+   "commit": "86c2c694",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-25-snow",
+   "label": "snow",
+   "date": "2026-12-25",
+   "commit": "584faea40",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-25-wgpu3",
+   "label": "wgpu3",
+   "date": "2026-12-25",
+   "commit": "3c5a3378",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgpu",
+   "shots": 1,
+   "failed": 0
+  }
+ ]
+}

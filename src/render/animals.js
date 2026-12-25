@@ -11,11 +11,26 @@ import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { groomPresetOf } from '../sim/groomPresets.js';
-import { setFurMood } from './furGroom.js';
+import { setFurMood, groomShellDepth } from './furGroom.js';
+import { furShadow } from './furShadow.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
+import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead } from './coatCards.js';
+import { COAT_RULES } from '../sim/coatCards.js';
 import { CREATURE_WX } from './furShade.js';
+import { kindLookMax } from '../sim/neckTurn.js';
+// (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
+const GLANCE = new Map();
+const birdGlance = (sp) => {
+  if (!GLANCE.has(sp)) {
+    const L = kindLookMax('animals#bird', sp);
+    GLANCE.set(sp, L.yaw * (L.glance ?? 0.44));
+  }
+  return GLANCE.get(sp);
+};
 import { bonesOf, clipOf, clipFor, playClip, footLock } from '../rig/beastClips.js';
+import { groundBeast, groundParted } from '../rig/beastGround.js';
+import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
@@ -75,6 +90,8 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
   if (merged) m.userData.furU = U;
+  // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
+  if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.3, 'animal');
   patchShader(m, 'animals:56', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -164,7 +181,7 @@ float worley(vec3 p) {
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v2' : 'animal-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v3' : 'animal-fur-v1');
   return m;
 }
 
@@ -299,6 +316,8 @@ export function poseAnimal(F, a, t, dt) {
   const K = (F.flapping && !F.noClips ? phased(clipFor(F.clipKey, 'wingbeat')) : null) ?? clipOf(F, a.anim);
   if (K) {
     playClip(F, K, t, null);
+    // (a clip of its own: its feet down by how low they are, not by the built-in gait's: rig/beastClips.js footLock)
+    F.downOn = false;
     // (a snake's spine: its bones' places again down the chain from the keys, layered over its track's wave)
     if (F.boneOrder) {
       bonesFromLocal(F.boneOrder);
@@ -1373,8 +1392,9 @@ function poseBird(F, a, t, dt) {
         break;
       }
       default:
-        // looking round now and then, in quick turns of the head
-        head.rotation.y = 0.7 * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
+        // looking round now and then, in quick turns of the head (FEAT-360: within its kind's look, an owl's far round:
+        // animals.rig.json bird look.yaw × look.glance, its species' own; sim/neckTurn.js kindLookMax)
+        head.rotation.y = birdGlance(a.species) * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
     }
   }
   if (fold)
@@ -1417,6 +1437,8 @@ export class AnimalRenderer {
     this.figs = new Map();
     // the birds' feathers close up by the tier (render/feathers.js; PLAN3 FK)
     this.feathers = new FeatherRenderer(this.group);
+    // the furred ones' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
+    this.coatCards = new CoatCardRung(COAT_RULES.share.animals);
   }
   /** The scene ready once its animals' bodies of parts are in (render/sceneReady.js: a page fetches them). */
   filesReady(world) {
@@ -1429,6 +1451,7 @@ export class AnimalRenderer {
   /** The tier's feathers (render/quality.js TIER_SECTIONS.feathers). */
   setTier(name) {
     this.feathers?.setTier(name);
+    this.coatCards.setTier(name);
   }
   /**
    * eye: the camera (in the world's frame). Far off they are drawn cheaply: built only once they
@@ -1438,6 +1461,7 @@ export class AnimalRenderer {
   update(world, time, dt, eye = null, sim = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
+    const furred = [];
     // (the bodies read from files: every species of the world's asked for at once, render/beasts.js)
     if (A.length !== this.asked) {
       this.asked = A.length;
@@ -1456,12 +1480,17 @@ export class AnimalRenderer {
       }
       const kind = SPECIES[a.species]?.kind ?? 'feline';
       const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
-      if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden || a.dormant) {
+      // (a ridden one: drawn as far as its riders are, they are not left riding the air: FEAT-278; a.drawn tells
+      // render/enemies.js whether it is, so a rider shows and hides with his mount)
+      const ridden = !!a.riders?.some((e) => e && !e.dead);
+      if ((!ridden && d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5) || a.hidden || a.dormant) {
         if (F) F.root.visible = false;
+        a.drawn = false;
         continue;
       }
       if (!F) {
         F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
+        a.drawn = !!F;
         if (!F) continue; // (its body's file still coming)
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
@@ -1484,6 +1513,7 @@ export class AnimalRenderer {
       // view's frustum, as the figures are culled; none in a test without one)
       const out = !F.world && detail.inView && !detail.inView(a.p[0], a.p[1], a.p[2], F.cullR);
       F.root.visible = !out;
+      a.drawn = true;
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);
@@ -1509,12 +1539,21 @@ export class AnimalRenderer {
         const T = LIVE.animalLife ?? MOOD_NEAR;
         F.moodL = { mood: d < T.mood, twitch: d < T.twitch, hackles: d < T.hackles, face: d < T.face };
       }
-      poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
+      // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
+      const pv = a.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
+      poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, pt, pdt);
+      // (a beast's four hooves on the ground under them, its body pitched up a slope: near only, rig/beastGround.js, AAA-23)
+      if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
+      // (a cat's, a rabbit's, a squirrel's paws on it too, its legs within their ranges: rig/beastGround.js groundParted, AAA-23 stage 2)
+      else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
+      // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
+      if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? groomPresetOf(a.species, a.coat))) applyAnimalGroom(F, a);
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
+    this.coatStats = this.coatCards.apply(furred, (F, e) => animalCoatCards(F, e.a));
     // the feathers: cards on the nearest birds, the shading's state on the others near (render/feathers.js)
     if (this.feathers) this.featherStats = this.feathers.update(world, this.figs, eye, dt, time, sim);
     for (const [a, F] of this.figs)
@@ -1540,6 +1579,22 @@ export function applyAnimalGroom(F, a) {
   const g = a.groom ?? groomPresetOf(a.species, a.coat);
   F.groomed = g;
   return applyCreatureGroom(F, 'animal', { species: a.species, coat: a.coat, size: a.size }, g, { SPECIES });
+}
+
+/**
+ * An animal's coat cards made (render/coatCards.js; FEAT-334): by its groom (its own, else its species' coat in its
+ * entry); a hoofed one's over its hide (its pattern's patches with them), the others' over their merged fur. false: not
+ * yet (the coats not read), or none (a bare coat).
+ */
+function animalCoatCards(F, a) {
+  if (!coatsRead()) return false;
+  const coat = a.coat ?? SPECIES[a.species]?.coats?.[0];
+  const regions = creatureRegions('animal', { species: a.species, coat, size: a.size }, a.groom ?? null, { SPECIES });
+  if (F.beast) {
+    const C = COATS[coat] ?? {};
+    return buildBeastCards(F, regions, { own: !!a.groom, pattern: (C.pattern ?? 20) - 20, patch: C.stripe });
+  }
+  return buildMergedCards(F, regions, (a.seed ?? 1) * 7919);
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
@@ -1759,6 +1814,7 @@ export function mergeCreature(F) {
     // (each part a bone: its own place, nothing to undo; the mesh at the creature's root)
     mesh.bind(skeleton, IDENTITY);
     mesh.castShadow = list.some((o) => o.castShadow);
+    if (kind === 'fur' && mesh.castShadow && material.userData.furDepth) furShadow(mesh, material.userData.furDepth());
     mesh.receiveShadow = true;
     mesh.userData.parts = list.length;
     root.add(mesh);

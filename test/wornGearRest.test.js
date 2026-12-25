@@ -148,17 +148,18 @@ test('a spear\'s banner and the crossbow\'s string: the banner its object in the
   const root = new THREE.Group();
   root.add(g);
   const A = drawn(root), G = union(GOLDEN['weapon:crossbow']);
+  // (as the code drew it, but its prod laid across the stock's deck: WP-XBOW, no longer standing 0.3 m over it)
   close(A.min, G.min, 2e-4, 'crossbow min');
-  close(A.max, G.max, 2e-4, 'crossbow max');
-  // (the line's three points: its two runs now thin cords from the prod's ends to the nut)
+  close(A.max, [G.max[0], G.max[1], 0.038], 2e-4, 'crossbow max');
+  // (the line's three points: its two runs now thin cords from the prod's tips to the latch)
   const str = [];
   g.traverse((m) => m.isMesh && m.material.userData?.matSrc?.kind === 'rope' && str.push(m));
   assert.equal(str.length, 1, 'the string drawn');
   const sb = drawn(str[0]);
   const L = GOLDEN['weapon:crossbow']._lines[0];
   assert.equal(L.col, '#e8e2d0');
-  close(sb.min, [-0.29, 0.2, 0], 0.003, 'the string\'s reach');
-  close(sb.max, [0.29, 0.52, 0.03], 0.003, 'the string\'s reach');
+  close(sb.min, [-0.3, 0.2, 0.011], 0.003, 'the string\'s reach');
+  close(sb.max, [0.3, 0.403, 0.031], 0.003, 'the string\'s reach');
   assert.equal(A.tris, G.tris + sb.tris, 'the crossbow\'s triangles and the string\'s');
   assert.deepEqual(sb.mats, ['rope e8e2d0  ']);
   assert.ok(ENTRY('kit/weapons/crossbow').pieces.some((p) => p.name === 'String'));

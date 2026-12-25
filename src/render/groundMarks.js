@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { softPoints } from './softPoints.js';
 import { MARK_CELL, MARK_TILE, MARK_KINDS } from '../sim/groundMarks.js';
+import { terraceRamp } from '../sim/groundRamp.js';
 import { tiersOf } from './quality.js';
 import { cullDynamic } from './culling.js';
 
@@ -349,44 +350,15 @@ const MULTIPLY = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquat
 
 /**
  * The drawn ground's height at column (cx, cz) (m): its top laid on the ramp of its terrace, as
- * render/mesher.js rampTop and sim/snow.js groundRamps do it (from the next column a voxel lower
+ * render/mesher.js rampTop and sim/snow.js groundRamps do it (sim/groundRamp.js terraceRamp: from the next column a voxel lower
  * along x or z to the next a voxel higher); flat ground, a ridge, a cliff its own top. t(cx, cz): the
  * column's top in voxels (or -1e6).
  */
 export function rampAt(t, nx, nz, h, cx, cz, R = 24) {
   const tc = t(cx, cz);
   if (tc < -1e5) return -1;
-  let sw = 0, sf = 0;
-  for (let ax = 0; ax < 2; ax++) {
-    let up = 0, dn = 0, flat = 0;
-    for (const sg of [-1, 1]) {
-      let d = 1;
-      for (; d <= R; d++) {
-        const X = ax ? cx : cx + sg * d, Z = ax ? cz + sg * d : cz;
-        const u = X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t(X, Z);
-        if (u === tc) continue;
-        if (u === tc + 1 && !up) up = d;
-        else if (u === tc - 1 && !dn) dn = d;
-        else d = -1;
-        break;
-      }
-      if (d > R) flat++;
-      if (d < 0) up = dn = -1;
-    }
-    if (up > 0 && dn > 0 && flat === 0) {
-      sw += 1 / (up + dn - 1);
-      sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
-    } else if (up > 0 && dn === 0 && flat === 1) {
-      const span = up + R;
-      sw += 1 / span;
-      sf += (R + 0.5) / span / span;
-    } else if (dn > 0 && up === 0 && flat === 1) {
-      const span = dn + R;
-      sw += 1 / span;
-      sf += (dn - 0.5) / span / span;
-    }
-  }
-  return (sw > 0 ? tc + sf / sw - 0.5 : tc) * h + h;
+  const o = terraceRamp((X, Z) => (X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t(X, Z)), cx, cz, R);
+  return (o === o ? tc + o : tc) * h + h;
 }
 
 const SEG = 16; // a tile's patch: SEG² quads (20 cm) draped on the ground

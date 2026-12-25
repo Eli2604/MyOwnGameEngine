@@ -1,0 +1,30 @@
+{
+  "_": "The football as a soft body (ENG-16, WP-BALL; the user, 2026-12-25: \"shell yes, but also soft body (the ball deforms)\"): its rigid physics stays the hollow shell's (ground-props.rig.json football.core: mass, a thin shell's inertia, rolling); on top of it the shell squashes where it bears: at a bounce, a kick and under a foot, by its inner pressure and its shell's own stiffness, and springs back with a little wobble. Its bounce's lost energy is the squash's (its restitution from the same spring and damper). Code: sim/softBall.js (the numbers, the squash and the ring), sim/groundProps.js (when it is hit, kicked and stood on), render/groundProps.js (the ball's mesh flattened at its patches). Docs: docs/engine/physics/rigid-bodies.md#the-football-as-a-soft-body-wp-ball.",
+  "shell": {
+    "_": "pressure: its gauge pressure (Pa over the air's; a size 5 match ball 0.6 to 1.1 bar: 0.85 bar); stiffness: the shell's own (N/m: its panels' bending and stretch, with no air in it); damping: the shell's and the air's loss as it squashes (N·s/m). The patch bears its pressure × its area (π a², a² = 2·R·d − d²: about 2π·R·p·d, ~59 kN/m at 0.85 bar) and the shell's stiffness × d: ~67 kN/m in all, a contact of ~8 ms, a 2 m drop onto a hard floor squashing it ~1.5 cm and keeping ~2/3 of its energy (FIFA's rebound test from 2 m: 1.20 to 1.65 m).",
+    "pressure": 85000,
+    "stiffness": 8000,
+    "damping": 22
+  },
+  "patch": {
+    "_": "max: the deepest squash (m; a kick at the hardest, the shell's panels buckling past it); bulge: its sides pushed out by its depth (× d, the air's volume about kept); impactMin: a contact closing slower than this (m/s) is resting on it, not a hit (no squash drawn but its weight's); restitutionAt: the closing speed (m/s) its own restitution is taken at (the core's one bounce number: physics/world.js mixes it with the ground's, √(e·e)).",
+    "max": 0.045,
+    "bulge": 0.35,
+    "impactMin": 0.4,
+    "restitutionAt": 5
+  },
+  "ring": {
+    "_": "After a hit the shell leaves its contact still squashed a little (the damper's share of the force: sim/softBall.js impactSquash's residual) and rings back to round: hz its ring drawn (a real ball's shell rings at ~100 Hz and more, far faster than a frame: drawn at hz so the wobble is seen), zeta its damping (of critical). hold: the squash's peak held this long (s) so a contact of a few ms is seen at least for a frame or two; least: the ring starts at least this share of the peak (the residual alone is ~1/6 of it: too little to see).",
+    "hz": 9,
+    "zeta": 0.14,
+    "hold": 0.035,
+    "least": 0.25
+  },
+  "foot": {
+    "_": "A man (or you) standing still with the ball at his feet rests a foot on it (the sole on its top): load the foot's (N; a resting foot, ~1/5 of a man's weight), reach how near his feet it is (m, from his middle), still how slow he stands (m/s), ease how fast the load comes and goes (s). The foot's patch on its top and the ground's under it each bear the load (the ground's its weight too).",
+    "load": 150,
+    "reach": 0.4,
+    "still": 0.3,
+    "ease": 0.12
+  }
+}

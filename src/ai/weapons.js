@@ -6,7 +6,8 @@
  * tab shows them and greys out what a weapon does not allow).
  *
  * Each profile (HANDLING[kind]) says:
- *  - grip: where the hands go on it (the rig's grip offsets: operator/rig.js WEAPON_STYLE).
+ *  - grip: where the hands go on it (its rig file's hold: public/examples/rigs/firearms.rig.json hold.grip, hold.fore;
+ *    operator/rig.js GUN_HOLD, WEAPON_STYLE).
  *    The rifle and the machine gun: the right hand on the pistol grip, the left on the foregrip
  *    (the gunner's further back, over the top of the handguard, for the weight); the carbine:
  *    the left hand on the magazine well; the pump shotgun: the left hand on the pump (worked back

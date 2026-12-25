@@ -7,7 +7,7 @@
  "category": "The world",
  "start": {
   "scene": "kraken.scene.json",
-  "as": "environment"
+  "as": "movie"
  },
  "scenes": [
   "kraken.scene.json"
