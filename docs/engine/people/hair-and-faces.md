@@ -1444,6 +1444,65 @@ query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `br
 `src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `faces.html`.
 **Tests:** test/mouth.test.js, test/teethSet.test.js.
 
+### Emotions edited: new emotions, the face's points dragged (FEAT-375)
+
+The user: "emotions, allow adding new emotions and move the different face locations" and "… emotions via view as
+overlay so these can be tweaked". There is one table of emotions: faceLife.json's `emotions` (each a `pose` of the
+face's channels, its `life` and its ICT `shapes`). New and tweaked ones are merged into it at load from
+**`src/files/rules/faceEmotions.json`** (its `emotions`, in the same format, with an optional `voice`: the speech
+emotion the face test speaks it with, faceTest.json `speech.voices`). The ones this browser keeps (localStorage, the
+file's `kept` key) are merged after them, until they are exported into the file. A new name is a new emotion. A
+built-in name is that emotion tweaked: the pose given is used whole, and its life and shapes are kept unless given.
+**↺ Revert** puts it back as faceLife.json has it. Every reader takes them by name, as it takes the built-in ones:
+
+- a person's or a crowd's expression (`e.expression`, faceAnim.js `expressionOf`, `setFaceState(name)`);
+- the face's shapes (operator/faceShapes.js);
+- the face test's and faces.html's buttons (`FACE_TEST_EXPRESSIONS`, kept live);
+- the portrait;
+- the assistant.
+
+The logic is in **sim/faceEmotions.js** (pure). operator/faceAnim.js listens (`onEmotionChange`) and keeps
+`EXPRESSIONS` and `FACE_LIFE` in step. A pose changes in place, so a face that shows the emotion follows each edit at
+once. If an emotion is taken away while a face shows it, that face eases to calm.
+
+**The handles** (the file's `handles`): the face's control points, head-local metres in the ICT head's frame. They are
+the inner and outer brow, the upper lid, the cheek, the mouth's corner (one of each on both sides; on those, x means
+out from the middle), the upper lip, the chin and the jaw's side. For each one the file says what a drag along x and y
+moves, as `[name, units per metre]`:
+
+- **Pose** (yellow handles) moves a channel of the emotion being edited: a brow up (`browIn`, `browOut`), the lid down
+  (`lid`), the cheek up (`squint`), a corner up (`corner`) and out (`wide`), the upper lip (`lipUp`), the chin down
+  (`jaw`).
+- **Move points** (blue handles) moves that part of the face at rest instead, through the face's own sliders
+  (sim/faceSculpt.js): `browHeight`, `browGap`, `eyeHeight`, `eyeSpacing`, `cheekbones`, `corners`, `mouthWidth`,
+  `upperLip`, `chin` and jaw width. These are kept in the face's `looks.face`: with the agent in the Rig, with the figures
+  in faces.html.
+
+The expressions are symmetric (the face's channels have no sides), so dragging a handle on either side moves both. Each
+handle is drawn where its part has moved to. A drag on the screen is turned into the head's frame at the handle
+(`screenToHead`, from what 1 cm along the head's x and y covers on the screen), so the face can be dragged from any
+angle.
+
+**The overlay** (ui/faceOverlay.js) draws points, and lines through points, over a 3D view as SVG every frame,
+and hands back a drag in pixels. It knows nothing of faces, so a hair guide's polyline can use it too.
+
+**The editor** (rig/emotionEditor.js) is in two places: faces.html's **✎ Emotions** (`&emote=1&emotion=<name>&emoteMode=rest`,
+`faceLab.emotions`) and the Rig's 😀 Face tab, in the 🎬 Face test under its Expressions (with the stage's canvas). It
+has:
+
+- a list to pick the emotion to edit (it is shown on the face);
+- **＋ New** by name, made from the one shown (its pose, life, shapes and voice) and shown at once;
+- **✥ Handles**, **Pose** and **Move points**;
+- a slider for each channel, for the fine numbers;
+- **↺ Revert**;
+- **⇩ Export**, which hands over faceEmotions.json with the browser's emotions in it, to put in `src/files/rules/`. The
+  game ships with that file, so every person, crowd and assistant then has the emotions by name.
+
+**The assistant** (editor/assistantEmotions.js, the `emotions` group): `listEmotions` lists every emotion with its pose
+and the channels' ranges (one emotion by name in full). `defineEmotion` makes a new emotion from another one with
+channels set, or tweaks a built-in one (`remove`: the new one goes, or the built-in one comes back). Both work
+immediately and keep their changes in this browser.
+
 ### The user's face findings (FEAT-352)
 
 The user's browser check of `faces.html?quality=high&head=ict&dist=1` with the head round merged (2026-12-25), each

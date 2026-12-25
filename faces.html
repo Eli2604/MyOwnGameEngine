@@ -49,6 +49,9 @@
               click back to the start (FEAT-254)
   &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
+  &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
+              dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
+              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions)
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -86,6 +89,8 @@ import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
 import { loadTeethSet } from './src/models/teethSet.js';
 import { mountStrandPanel } from './src/rig/strandEditTab.js';
+import { emotionEditor } from './src/rig/emotionEditor.js';
+import { FACE_FIELDS } from './src/sim/faceSculpt.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -327,13 +332,18 @@ if (qs.has('jaw') || qs.has('tongue')) {
   lab.pose({ jaw: num('jaw', 0.6), tUp, tOut });
 }
 const bar = document.getElementById('bar');
-// (the expressions and the lines: the editor's face test's own, rig/faceTest.js, FEAT-354)
-for (const e of FACE_TEST_EXPRESSIONS) {
-  const b = document.createElement('button');
-  b.textContent = e;
-  b.onclick = () => lab.set(e);
-  bar.append(b);
-}
+// (the expressions and the lines: the editor's face test's own, rig/faceTest.js, FEAT-354; FEAT-375: the list live, new emotions too)
+const exprBox = document.createElement('span');
+exprBox.style.cssText = 'display:contents';
+const exprButtons = () =>
+  exprBox.replaceChildren(...FACE_TEST_EXPRESSIONS.map((e) => {
+    const b = document.createElement('button');
+    b.textContent = e;
+    b.onclick = () => lab.set(e);
+    return b;
+  }));
+exprButtons();
+bar.append(exprBox);
 const inp = document.createElement('input');
 inp.value = FACE_TEST.speech.lines[0];
 inp.size = 50;
@@ -456,6 +466,30 @@ bar.append(scL);
 // (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
 // &hair=long|bob|curly|ponytail|longWoman for a style with strands)
 lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
+// (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
+// edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
+// &emoteMode=rest, &emotion=<name> the one edited)
+const emoBox = Object.assign(document.createElement('div'), { id: 'emo' });
+emoBox.style.cssText = 'position:fixed;left:8px;top:96px;width:300px;max-height:70vh;overflow:auto;background:#1f2226ee;border:1px solid #444;border-radius:4px;padding:6px;display:none';
+document.body.append(emoBox);
+const emo = (lab.emotions = emotionEditor({
+  figs: () => lab.figs, camera, canvas: renderer.domElement, fields: FACE_FIELDS,
+  express: (e) => lab.set(e), current: () => fig.face.expr,
+  face: () => fig.looks?.face ?? {}, setFace: (F) => lab.figs.forEach((f) => faceOf(f, F)),
+  changed: () => exprButtons(),
+}));
+emoBox.append(emo.panel());
+const emoB = document.createElement('button');
+emoB.textContent = '✎ Emotions';
+emoB.title = 'Make a new emotion or tweak one: the face\'s points (brows, lids, cheeks, mouth corners, jaw) drawn on the face to drag';
+emoB.dataset.id = 'faceEmotions';
+emoB.onclick = () => (emoBox.style.display = emoBox.style.display === 'none' ? '' : 'none', emo.show(emoBox.style.display !== 'none'));
+bar.append(emoB);
+if (qs.get('emote') === '1') {
+  if (qs.get('emotion')) emo.select(qs.get('emotion'));
+  if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
+  emoB.onclick();
+}
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';

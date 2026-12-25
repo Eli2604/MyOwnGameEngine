@@ -795,7 +795,7 @@ export function openSculpt(env) {
     draw();
   };
   // (FEAT-355: the head dragged from the test too (the Face tab's own switch), the Rig's overlays hidden while framed (env.clean), his hair as it is)
-  const faceTestT = faceTest({ fig, camera, controls, scene, facing, looks: looksOf, setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }), dragHead: (m) => faceT.setDrag(m), dragMode: () => faceT.dragMode, clean: env.cleanView ?? null });
+  const faceTestT = faceTest({ fig, camera, controls, scene, canvas, facing, looks: looksOf, setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }), dragHead: (m) => faceT.setDrag(m), dragMode: () => faceT.dragMode, clean: env.cleanView ?? null });
   const faceT = faceTab({
     stored: () => looksOf().face ?? null,
     save: (f) => setLooks({ ...looksOf(), face: f ?? undefined }),
