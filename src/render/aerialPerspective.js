@@ -20,7 +20,7 @@ import { SKY_RULES } from './atmosphere.js';
  *   setAerial(o)                           each frame: render/sky.js SkyRenderer.aerial
  *
  * A ShaderMaterial of its own uniforms with three's fog chunks and no apParams reads 0: the old fog. Lowest and low: 0.
- * The WebGPU path (TSL) does not have it yet.
+ * The WebGPU path (TSL): render/tslAerial.js, the same sums from these arrays in the scene's fog slot (WP-WGPU4).
  */
 const [NA, NR] = SKY_RULES.aerial.bins;
 const ROWS = SKY_RULES.aerial.rowsDeg;
