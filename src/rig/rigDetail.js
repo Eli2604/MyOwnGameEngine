@@ -13,10 +13,12 @@
  *                      kind ('finger' | 'thumb' | 'toe': what a pose's curl falls back to), side,
  *                      joints: [{ name, at: [x, y, z] (m, the rig's bind frame), r (m: its thickness) }], tip,
  *                      axis: [x, y, z] (the curl's: a positive turn bends it to the palm, the sole), bind: [rad a joint:
- *                      how bent it is as modelled], min, max (rad: its range a joint), lod } }
+ *                      how bent it is as modelled], min, max (rad: its range a joint), axis2 (a thumb's: the root's
+ *                      second axis, opposition: the metacarpal swung across the palm), lod } }
  *   chains:  { <id>: { label, digits: [ids], lod, whole (the furthest rung its pose is kept as a whole: no joint simulated,
  *                      the hand drawn posed; the human's near rung; none: nothing past its lod) } }
- *   poses:   { <name>: { label, curl: { <digit id> | <role> | <kind> | '*': [rad a joint, root first] }, grip: true
+ *   poses:   { <name>: { label, curl: { <digit id> | <role> | <kind> | '*': [rad a joint, root first] }, oppose: { <digit
+ *                      id> | <role> | <kind>: rad about the digit's axis2 (the thumb across the palm to the fingers) }, grip: true
  *                      (bent round what the hand holds: its rig file's grip radius), radius (m, the grip's default) } }
  *   muscles: { <id>: { label, joint (the bone whose turn it works: the elbow's is the forearm's), chain: [bones beyond
  *                      it, whose weight it holds], maxTorque (N·m: all it gives), bulge (m: how far it swells at its
@@ -95,6 +97,8 @@ export function normalizeDigit(id, d = {}) {
   return {
     label: String(d.label ?? id).slice(0, 60), parent: clean(d.parent) || null, role, kind, side: d.side === 'L' || d.side === 'R' ? d.side : null,
     joints, tip: vec(d.tip, joints.at(-1)?.at ?? [0, 0, 0]), axis: vec(d.axis, [1, 0, 0]),
+    // (a thumb's second axis at its root: opposition, its metacarpal swung across the palm; FEAT-284 WP-HANDS2)
+    ...(Array.isArray(d.axis2) ? { axis2: vec(d.axis2) } : {}),
     bind: arr(d.bind, 0), min: arr(d.min, kind === 'toe' ? -0.9 : -0.35), max: arr(d.max, kind === 'toe' ? 0.6 : 1.9),
     lod: LOD_RUNGS[rungIndex(d.lod, RUNG.CLOSE)],
   };
@@ -116,7 +120,9 @@ export function normalizeDetail(rig = {}) {
   for (const [id, p] of Object.entries(rig?.poses ?? {})) {
     const curl = {};
     for (const [k, v] of Object.entries(p?.curl ?? {})) curl[k] = (Array.isArray(v) ? v : [v]).map((x) => num(x));
-    poses[clean(id)] = { label: String(p?.label ?? id).slice(0, 60), curl, ...(p?.grip ? { grip: true, radius: Math.max(0.003, num(p.radius, 0.016)) } : {}) };
+    const oppose = {};
+    for (const [k, v] of Object.entries(p?.oppose ?? {})) oppose[k] = num(v);
+    poses[clean(id)] = { label: String(p?.label ?? id).slice(0, 60), curl, ...(Object.keys(oppose).length ? { oppose } : {}), ...(p?.grip ? { grip: true, radius: Math.max(0.003, num(p.radius, 0.016)) } : {}) };
   }
   const muscles = {};
   for (const [id, m] of Object.entries(rig?.muscles ?? {})) {
@@ -248,6 +254,16 @@ export function poseCurl(rig, pose, digitId, o = {}) {
     if (d.kind === 'thumb') c = c.map((x) => x * 0.6);
   } else c = P?.curl?.[digitId] ?? P?.curl?.[d.role] ?? P?.curl?.[d.kind] ?? P?.curl?.['*'] ?? d.bind;
   return fitCurl(c, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+}
+/** A digit's opposition across the palm in a pose (rad about its axis2 at its root: its own id's, its role's, its kind's), 0 without an axis2. */
+export const OPPOSE_RANGE = [-0.6, 1.2];
+export function poseOppose(rig, pose, digitId) {
+  const D = rig?.__norm ?? normalizeDetail(rig);
+  const d = D.digits?.[digitId];
+  if (!d?.axis2) return 0;
+  const O = D.poses?.[pose]?.oppose;
+  const v = O?.[digitId] ?? O?.[d.role] ?? O?.[d.kind] ?? 0;
+  return Math.max(OPPOSE_RANGE[0], Math.min(OPPOSE_RANGE[1], v));
 }
 /** A digit's bones' lengths (m: joint to joint, the last to its tip). */
 export function digitLens(d) {
