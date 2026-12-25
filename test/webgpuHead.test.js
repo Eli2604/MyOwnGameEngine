@@ -153,6 +153,8 @@ test('the sky: the LUT, the Milky Way and the eclipse compiled on the dome from 
 test('the rules: the head and the newer sky listed as ported, what is left with its reasons', () => {
   const ported = JSON.stringify(GPU_RULES.ported), left = JSON.stringify(GPU_RULES.notPorted);
   for (const s of ['tears', 'blushing', 'the iris', 'mascara', 'the teeth\'s shade', 'the sky-view LUT', 'the Milky Way', 'eclipse']) assert.ok(ported.includes(s), `ported: ${s}`);
-  for (const s of ['the scene mirrored on the cornea', 'the lids\' shade on the ball', 'the aerial perspective', 'the volume clouds']) assert.ok(left.includes(s), `left: ${s}`);
+  for (const s of ['the scene mirrored on the cornea', 'the lids\' shade on the ball', 'the volume clouds']) assert.ok(left.includes(s), `left: ${s}`);
+  // (the aerial perspective: ported by WP-WGPU4, a shared layer: test/webgpuAerial.test.js)
+  assert.ok(JSON.stringify(GPU_RULES.shared).includes('the aerial perspective'), 'the aerial perspective shared on WebGPU');
   assert.ok(!left.includes('the Milky Way, the eclipse'), 'the Milky Way and the eclipse no longer left');
 });

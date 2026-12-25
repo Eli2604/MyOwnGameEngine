@@ -181,15 +181,25 @@ added per channel (gpuPath.json `look.skin`), and a card's own direct light repl
 figure's stand-in gets the bare skin's pores (one average of the face's regions, gpuPath.json `look.pores`) as a
 relief by the screen derivatives. TAA was already three's TRAANode with the velocity in stage 1.
 
+**The aerial perspective** (WP-WGPU4; render/tslAerial.js `aerialFogNode`; gpuPath.json `shared`): the far land fading
+to the sky's colour that way, the blue lost first ([FEAT-345](../weather/sky-and-clouds.md#the-aerial-perspective)), as a
+node in the scene's fog slot (`scene.fogNode`, set by render/view.js `initNodePath`), so every node material that takes
+fog gets it as every material with three's fog chunks does on WebGL: the terrain, the buildings, the trees, the figures,
+three's conversions and this path's ports (not the dome, the particles or the moon, as on WebGL). It is AERIAL_FRAGMENT's
+sums from the same arrays (render/aerialPerspective.js `AERIAL`: the strength and the fog's share, the sun's horizontal
+direction, the extinction per channel, the sky's NA × NR table, filled by render/sky.js `aerial` on both paths now), read
+once a render with the scene's exp² or range fog; no fog, no aerial perspective. The view's haze stands down for it on the
+same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
+
 **Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
 patches (the fur shells, feathers, scales, grooms, the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
 the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
 macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
 skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
-wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in); the aerial perspective
-(FEAT-345: an addition to three's GLSL fog chunks) and the night sky's stars, meteors and aurora; the head's parts listed
-below; the particles' soft depth fade; the editor's stage stays on WebGL2 on both paths.
+wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
+render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
+only); the head's parts listed below; the particles' soft depth fade; the editor's stage stays on WebGL2 on both paths.
 
 ### The head and the sky on WebGPU
 
@@ -210,7 +220,8 @@ programs' keys, test/webgpuPath.test.js).
 | make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
 | the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside | `faceSurface` (id 22, 21) | the tongue |
 | the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the scars, the sculpted heads' painted eyes |
-| the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the aerial perspective on the materials, the volume clouds, the rain shafts, the stars |
+| the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the volume clouds, the rain shafts, the stars |
+| the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
 
 The relief (wrinkles, tears' beads, pimples and warts) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
 mouth's light through the lips as the material's emission. The head's fragment is about twice the body's (WGSL, the noise

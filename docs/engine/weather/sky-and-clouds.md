@@ -177,10 +177,11 @@ probes' in the lights chunks), no patch of its own, no program key changed:
 - then the weather's fog as before over it, its colour turned to the sky's that way by `1 − 1.5 × fog` (a foggy day
   stays grey).
 
-On the tiers with it (medium and up, the WebGL path, an outdoor sky with a clock) it stands in for the quality's haze
+On the tiers with it (medium and up, an outdoor sky with a clock) it stands in for the quality's haze
 (render/view.js `hazeOf`: `preset.fog` not applied). With `apParams.x` 0 (low, lowest, indoors, underground, under the
-sea, in space, the WebGPU path, a ShaderMaterial that does not carry the uniforms) the fog chunk does exactly what
-three's did.
+sea, in space, a ShaderMaterial that does not carry the uniforms) the fog chunk does exactly what three's did. On the
+WebGPU path the same sums from the same arrays are a node in the scene's fog slot (render/tslAerial.js, WP-WGPU4:
+[the WebGPU path](../rendering/renderer-core.md#the-webgpu-path)).
 
 ### By tier
 
@@ -282,8 +283,8 @@ Files: `src/render/nightLight.js`, `src/render/lightBeams.js`, `src/sim/lights.j
 
 ## Limits
 
-- The physical sky (FEAT-345): the WebGPU path keeps the keyed sky and the old fog (its TSL sky and materials do not have
-  the LUT or the aerial perspective yet); no aerial-perspective froxels (the table by direction stands in: no light
+- The physical sky (FEAT-345): the WebGPU path has the LUT (WP-HEADGPU) and the aerial perspective (WP-WGPU4), not the
+  volume clouds yet; no aerial-perspective froxels (the table by direction stands in: no light
   shafts, the shadowed air not darker); the LUTs on the CPU (a GPU bake would let the sky-view follow the sun every frame);
   the clouds not in the aerial perspective; the multi-scattering bake (~24 ms) is a hitch when the weather's fog
   changes; the eye's height fixed (200 m), not the camera's.

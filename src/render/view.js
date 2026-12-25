@@ -1451,10 +1451,10 @@ export class View {
 
   /**
    * The quality's haze (preset.fog, per m) outdoors, or none where the physical sky's aerial perspective stands in for it
-   * (its tiers, the WebGL path, a sky with a clock: render/aerialPerspective.js, FEAT-345).
+   * (its tiers, a sky with a clock: render/aerialPerspective.js, FEAT-345; on WebGPU render/tslAerial.js).
    */
   hazeOf(P, weather = this.weatherNow) {
-    const ap = P?.skyLut?.aerial > 0 && !this.webgpu && weather && weather.sky !== false && Number.isFinite(weather.time);
+    const ap = P?.skyLut?.aerial > 0 && weather && weather.sky !== false && Number.isFinite(weather.time);
     return ap ? 0 : (P?.fog ?? 0);
   }
 
@@ -2434,7 +2434,7 @@ export class View {
     // (the stars behind the haze and the fog round the eye: render/sky.js)
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
     // (the aerial perspective: the far land fading to the sky that way, every material's fog: render/sky.js aerial, FEAT-345)
-    this.skyR.aerial(!this.webgpu && !this.dark && !!this.skyState && !(this.spaceT > 0.02), this.weatherNow?.fog ?? 0);
+    this.skyR.aerial(!this.dark && !!this.skyState && !(this.spaceT > 0.02), this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
     {
       // (the lights' schedule: night, hour of the day, season and whether the sun is up)
@@ -2649,6 +2649,9 @@ export class View {
       // (the voxel surface may show any layer)
       wantAll: () => N.PBR_NAMES.forEach((n) => ctx.want(n)),
     });
+    // the aerial perspective in the fog's slot of every node material (render/tslAerial.js: the same uniforms and table
+    // as WebGL's fog chunks, render/aerialPerspective.js)
+    if (N.aerialFogNode) this.scene.fogNode = N.aerialFogNode(() => this.scene.fog);
     return baker;
   }
 

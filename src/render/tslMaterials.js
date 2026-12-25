@@ -16,6 +16,8 @@ import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites
 import { faceSurface, neckBlush } from './tslFace.js';
 
 export { setProbeGrid, lookFrame };
+// (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
+export { aerialFogNode } from './tslAerial.js';
 
 /**
  * The core materials as TSL node materials (FEAT-332, AAA roadmap A15 stage 1; docs/engine/rendering/renderer-core.md
