@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 393 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 396 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -1840,59 +1840,72 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Then `?bench=teaser-land&tier=high&gpu=webgpu` (and the same without): the distant ridges blue-grey against the sky, the same on both.
    - On low or lowest (Esc › Graphics › Quality) both paths keep the old plain haze; on a foggy day the fog stays grey over the far land on both.
    - **Answer:** Do the far hills fade into the sky's blue haze on WebGPU as on WebGL? What differs (stronger, weaker, wrong colour, banding)?
-383. <a id="check-feat-361-1"></a>**Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate)
+383. <a id="check-feat-360-7"></a>**The village's houses and props drawn whole again** · [FEAT-360](#feat-360) · WP-FIX5 — [http://localhost:5174/?scenario=village](http://localhost:5174/?scenario=village)
+   - Walk the village square: the shingle, thatch, tile and timber houses, the harbour office and the spell hall have their walls, roofs, doors and windows where they belong (no roof triangles in a wall, no holes).
+   - Look at the props: the barrels, carts, crates, stall, well, forge, hives, lanterns, fences and woodpiles are whole.
+   - At the docks: the brow, cart, hawser, sheers, spar, stage and the dock launch are whole.
+   - **Answer:** Are the village's houses, its props and the docks' pieces drawn whole, nothing scrambled?
+384. <a id="check-feat-360-8"></a>**The teaser pond's bench shot, out of the beech** · [FEAT-360](#feat-360) · WP-FIX5 — [http://localhost:5174/?bench=teaser-pond&tier=high](http://localhost:5174/?bench=teaser-pond&tier=high)
+   - The camera stands on the pond's east bank, 1.1 m nearer than before, looking west across the water into the low sun.
+   - No leaves or branches of the beech fill the front of the picture; the house and the team are mirrored in the water.
+   - **Answer:** Is the pond seen clear across, with no crown in front of the camera?
+385. <a id="check-feat-360-9"></a>**The pasture's horses stay as the knight rides by** · [FEAT-360](#feat-360) · WP-FIX5 — [http://localhost:5174/?bench=pasture&tier=high](http://localhost:5174/?bench=pasture&tier=high)
+   - Let the pasture run a minute: the mounted knight rides past the horse herd near x 70, z 74.
+   - The horses look up but graze on; they shy away only if he rides within a few metres of one. Any other man on foot still puts them off at their usual distance.
+   - **Answer:** Do the horses let the rider pass without bolting?
+386. <a id="check-feat-361-1"></a>**Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate)
    - Open the page and wait for "ICT head" in the line at the foot: the pirate in a white shirt, a brown waistcoat, loose brown trousers, a red sash round his waist knotted at his left hip, sea boots and a cocked hat.
    - Change the end of the address to &outfit=seaman (a shirt, maybe striped, light breeches with a waistband, a kerchief at his throat, shoes), &outfit=gentleman (a long blue coat, a checked waistcoat, dark breeches, a tricorne) and &outfit=period (a shirt, a dark waistcoat, breeches, a felt hat).
    - Add &yaw=180 to each to see the back.
    - **Answer:** Does each of the four look like its own outfit, none of them the sailor's look of before?
-384. <a id="check-feat-361-2"></a>**The kerchief knotted at the throat, not flickering** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=seaman](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=seaman)
+387. <a id="check-feat-361-2"></a>**The kerchief knotted at the throat, not flickering** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=seaman](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=seaman)
    - Look at the kerchief: round his neck over the shirt's collar, knotted at the front of his throat, two short ends (about a hand long), not a long tie down his front.
    - Turn him with Turn and zoom in (the wheel): the kerchief and the collar never flicker or show through each other.
    - Also &outfit=seaman&yaw=180: the back of the neck.
    - **Answer:** Does the kerchief sit over the collar, knotted at the throat with short ends, with no flicker?
-385. <a id="check-feat-361-3"></a>**Nothing through his legs; the shirt into the waistband** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate)
+388. <a id="check-feat-361-3"></a>**Nothing through his legs; the shirt into the waistband** · [FEAT-361](#feat-361) · WP-KITFIX — [http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate](http://localhost:5174/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate)
    - Look at his right hip and thigh: no black bar (the soldier's torch) beside or through his leg.
    - Look at the pirate's sash, then at &outfit=seaman and &outfit=period: where the shirt goes into the trousers or breeches a waistband lies over it, the shirt a little bloused above it, no hard jagged edge.
    - Add &yaw=180: the shirt stays inside the trousers at the back.
    - **Answer:** Is there nothing through his legs, and does the shirt go cleanly into a waistband, front and back?
-386. <a id="check-feat-362-1"></a>**Far snow under a noon sun: not a flat white** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?bench=snow-far&tier=high](http://localhost:5174/?bench=snow-far&tier=high)
+389. <a id="check-feat-362-1"></a>**Far snow under a noon sun: not a flat white** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?bench=snow-far&tier=high](http://localhost:5174/?bench=snow-far&tier=high)
    - The bench's snow-far shot (skyValley at 13:00, clear) at tier=high, then ultra and low.
    - The far snow on the west hill: shaded by its relief and a calm, large variation in brightness (no flat clipped white); its shade a little blue.
    - Its border with the grass: smooth and ragged, not in steps of squares; no slits along the hill's terraces.
    - **Answer:** Is the far snow varied and not clipped, and is its border with the grass smooth?
-387. <a id="check-feat-362-2"></a>**The winter yard close to the ground** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?scenario=winterMorning&quality=high](http://localhost:5174/?scenario=winterMorning&quality=high)
+390. <a id="check-feat-362-2"></a>**The winter yard close to the ground** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?scenario=winterMorning&quality=high](http://localhost:5174/?scenario=winterMorning&quality=high)
    - Walk out and look down at the snow at your feet (crouch if you can), then a few metres off and across the yard.
    - At your feet: a fine grain, soft lumps and hollows, the wind's ripples, single crystals glinting as you move (they stay put, they do not crawl or flicker); farther off the grain fades smoothly, never to a uniform white.
    - The trodden paths and the cars' tracks: greyer, a little berm beside a print or a rut; the snow by the paved yard and the road greyer; where it is thin the grass and the ground show through in specks. Set quality=ultra: finer crystals; quality=lowest: the old plain look.
    - **Answer:** Does the snow hold up at your feet and fade naturally with distance, with the trodden and paved parts greyer?
-388. <a id="check-feat-362-3"></a>**A car in snow: its cowl and wheel arches** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?scenario=winterMorning&quality=high](http://localhost:5174/?scenario=winterMorning&quality=high)
+391. <a id="check-feat-362-3"></a>**A car in snow: its cowl and wheel arches** · [FEAT-362](#feat-362) · WP-SNOW — [http://localhost:5174/?scenario=winterMorning&quality=high](http://localhost:5174/?scenario=winterMorning&quality=high)
    - Look at the snowed-in cars: a cushion of snow along the foot of each windscreen, deepest against the glass.
    - Watch the driver scrape the blue car and get in: when the wipers sweep, the snow they push to the foot shows in that cushion.
    - Drive a car through the yard's snow for half a minute, stop and look at its wheel arches: snow packed in their tops over the tyres.
    - **Answer:** Do the windscreen's foot and the wheel arches hold snow as they would?
-389. <a id="check-feat-332-10"></a>**Graphics › Renderer: Auto, WebGPU, WebGL2** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/?scenario=pasture](http://localhost:5174/?scenario=pasture)
+392. <a id="check-feat-332-10"></a>**Graphics › Renderer: Auto, WebGPU, WebGL2** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/?scenario=pasture](http://localhost:5174/?scenario=pasture)
    - In Edge or Chrome (WebGPU on): Esc › Graphics › Renderer offers Auto, WebGPU and WebGL2; under it a line says what the page draws with now (`WebGL2 · <your GPU>` at first).
    - Choose Auto and reload: on a desktop graphics card F3 and the menu's line say `WebGPU · <your GPU>`; on a weak or software one they say WebGL2 and `Auto kept WebGL2: …` with the reason.
    - Choose WebGL2 and reload: WebGL2 again, the picture as before this change. Then open `/?scenario=pasture&gpu=webgl` with Auto chosen: WebGL2, the menu's line says it was set by the link.
    - **Answer:** Does each choice take after a reload, and does Auto pick WebGPU on your card (or say why not)?
-390. <a id="check-feat-332-11"></a>**The editor's renderer switch: the world's view and the stage** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+393. <a id="check-feat-332-11"></a>**The editor's renderer switch: the world's view and the stage** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - Top bar › ▦ View: at its foot two groups, "Renderer · The world's view …" and "Renderer · The editor's stage …", each titled with the path drawing now and a ● on WebGL2.
    - Pick WebGPU under the editor's stage: "↻ Reload to apply" appears; click it. The page opens again in the Rig; ▦ View says the stage is now `WebGPU · <your GPU>`.
    - The Rig's figure drawn on WebGPU: lit by the studio, in its colours, no white, black or missing parts; the Objects module's pictures appear. Known left out there: the skin's SSS pass (the skin a little flatter close up), the blueprint view drawn plain.
    - Do the same for the world's view in ✎ Edit world (F3 says WebGPU). Set both back to WebGL2 and reload: as before this change.
    - *Note:* Opened to play (no `?mode=`), the world's view keeps the game's Graphics › Renderer; ▦ View says so. `?stagegpu=webgpu` forces the stage for one visit.
    - **Answer:** Does the editor switch each to WebGPU after the reload, say so, and draw without broken parts? What differs most from WebGL2?
-391. <a id="check-feat-332-12"></a>**faces.html on WebGPU** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/faces.html?quality=high&head=ict&dist=1](http://localhost:5174/faces.html?quality=high&head=ict&dist=1)
+394. <a id="check-feat-332-12"></a>**faces.html on WebGPU** · [FEAT-332](#feat-332) · WP-GPUSWITCH — [http://localhost:5174/faces.html?quality=high&head=ict&dist=1](http://localhost:5174/faces.html?quality=high&head=ict&dist=1)
    - In the bottom right corner: "Now: WebGL2 · <your GPU>" and a WebGL2 / WebGPU choice. Choose WebGPU, click "↻ Reload to apply": it now says `WebGPU · <your GPU>`.
    - The head on WebGPU: the skin, the eyes (iris, pupil, the tear film's gloss), the teeth and the hair drawn, no white or black slabs; compare with WebGL2 in a second tab (`&stagegpu=webgl`).
    - *Note:* The lead's bench first: `node scripts/lookBench.mjs --label gpuswitch-webgl --gpu --group rig` (unchanged), then faces.html and the Rig with `&stagegpu=webgpu` by hand: rig-face and coats on the stage's WebGPU path.
    - **Answer:** Does faces.html switch to WebGPU and draw the head without broken parts? What differs most?
-392. <a id="check-eng-16-2"></a>**The football squashes and springs back** · [ENG-16](#eng-16) · WP-BALL — [http://localhost:5174/?scenario=tracesYard](http://localhost:5174/?scenario=tracesYard)
+395. <a id="check-eng-16-2"></a>**The football squashes and springs back** · [ENG-16](#eng-16) · WP-BALL — [http://localhost:5174/?scenario=tracesYard](http://localhost:5174/?scenario=tracesYard)
    - Walk to the ball in the yard and stand still right by it: in a moment your foot rests on it, its top flattened a little (a couple of mm: look close) and it sits a hair lower on the ground. Walk off: it is round again.
    - Shift+E at it: at the kick it is flattened on the side you kicked it from for a frame or two, then wobbles back to round as it flies (flattened, a little stretched, round, in about a quarter of a second).
    - Watch its landing and each bounce: flattened on its underside as it hits (more at the first, harder bounce), then the same little wobble. Kick it at a wall: flattened on the side that hit it.
    - **Answer:** Does the ball visibly squash at kicks, bounces and under your foot, and spring back with a small, natural wobble (not too much, not too little)?
-393. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+396. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The archer at x 34, z 29.5.
    - The full draw to the anchor under the jaw.
    - **Answer:** Does he draw fully to the anchor?
