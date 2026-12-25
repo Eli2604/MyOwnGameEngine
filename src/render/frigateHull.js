@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts, clean, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, merge, mat4, tint } from './villageKit.js';
 import { halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../vehicles/ship/frigateLayout.js';
+import SKIN from '../files/rules/frigateSkin.json' with { type: 'json' };
 
 /**
  * The frigate's hull modelled (src/vehicles/ship/frigateLayout.js; drawn over its voxels by
@@ -9,7 +10,9 @@ import { halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THIC
  *
  *  - the shell: strakes of planking lofted on the layout's half-breadths (girth strakes under the
  *    waterline, level ones above it, so the gunports' sills and heads are strake seams), butted
- *    every ~6 m, each plank a part; copper sheathing below the waterline, the black wales and
+ *    every ~6 m, each plank a part; from the keel up to the main wale one smooth skin lofted on
+ *    her frames instead (lowerHull: no stepped edge where a trough bares her bottom; its seams in
+ *    its normals; src/files/rules/frigateSkin.json); copper sheathing below the waterline, the black wales and
  *    upper works, the ochre band along the gun deck's ports; its inboard face red ochre, the ports
  *    lined, the rail capped;
  *  - the stern: a rounded transom over the counter, the gallery of the great cabin (windows,
@@ -183,18 +186,186 @@ function strakeY(x, k, bottom) {
 }
 const NSTRAKES = BOTTOM_STRAKES + LEVELS.length; // boundaries 0..NSTRAKES: strakes 0..NSTRAKES-1
 
+/** The strake boundary the lower hull's skin runs up to (src/files/rules/frigateSkin.json top: one of the levels). */
+export const SKIN_TOP = (() => {
+  const j = LEVELS.indexOf(SKIN.top);
+  if (j < 0) throw new Error(`frigateSkin.json top ${SKIN.top}: not a strake seam (${LEVELS.join(', ')})`);
+  return BOTTOM_STRAKES + j;
+})();
+
+/** The lower hull's frames: from the transom to the stem at its top, every SKIN.stations.step m, closer within endLength m of either end (where she rounds in). */
+function skinStations() {
+  const T = SKIN.stations;
+  const a = sternX(SKIN.top) - 0.01;
+  const b = stemX(SKIN.top) + 0.01;
+  const xs = [a];
+  for (let x = a; x < b - 1e-6; ) {
+    x = Math.min(b, x + (x - a < T.endLength || b - x < T.endLength ? T.ends : T.step));
+    xs.push(+x.toFixed(4));
+  }
+  return xs;
+}
+
+/** The stations (by default the shell's) and the strake boundaries' heights at each (Y[i][k], k 0..NSTRAKES). */
+function strakeGrid(L, xs = stations(L)) {
+  const bottoms = xs.map(bottomAt);
+  const Y = xs.map((x, i) => Array.from({ length: NSTRAKES + 1 }, (_, k) => strakeY(x, k, bottoms[i])));
+  return { xs, Y };
+}
+
+/**
+ * The lower hull on side s (AAA-13 (1)): one surface lofted on her frames from the keel up to the strake
+ * boundary SKIN_TOP, every vertex on the hull's face (no set-in plank edges: no step where a trough bares
+ * her), its normals smooth across it but leaned at each seam as a plank's rounded edge (the planking lines
+ * as shading, not geometry; src/files/rules/frigateSkin.json). { xs, rows: [station][column] [x, y, z],
+ * normals: likewise, cols: per column { k: the strake, seam: -1 | 0 | 1 }, bounds: the column of each strake
+ * boundary k (0..SKIN_TOP) }.
+ */
+export function lowerHullGrid(L, s = 1, grid = strakeGrid(L, skinStations())) {
+  const { xs, Y } = grid;
+  const S = SKIN.seam;
+  const n = Math.max(1, SKIN.rows);
+  // a station's column heights (the same pattern at every station: a grid)
+  const colsAt = (i) => {
+    const out = [];
+    for (let k = 0; k < SKIN_TOP; k++) {
+      const y0 = Y[i][k];
+      const y1 = Y[i][k + 1];
+      const d = Math.min(S.half, Math.max(0, y1 - y0) * S.share);
+      if (k === 0) out.push({ y: y0, k, seam: 0, bound: 0 });
+      else out.push({ y: y0 + d / 3, k, seam: -1 }, { y: y0 + d, k, seam: 0 });
+      for (let r = 1; r < n; r++) out.push({ y: y0 + ((y1 - y0) * r) / n, k, seam: 0 });
+      if (k === SKIN_TOP - 1) out.push({ y: y1, k, seam: 0, bound: k + 1 });
+      else out.push({ y: y1 - d, k, seam: 0 }, { y: y1 - d / 3, k, seam: 1, bound: k + 1 });
+    }
+    return out;
+  };
+  const meta = colsAt(Math.floor(xs.length / 2));
+  const bounds = [];
+  meta.forEach((c, j) => {
+    if (c.bound != null) bounds[c.bound] = j;
+  });
+  const rows = xs.map((x, i) => colsAt(i).map((c) => hullPoint(x, c.y, s)));
+  // smooth normals over the whole side (one indexed grid), then each seam's rows leaned
+  const nr = rows.length;
+  const nc = meta.length;
+  const P = new Float32Array(nr * nc * 3);
+  for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) P.set(rows[i][j], (i * nc + j) * 3);
+  const idx = [];
+  for (let i = 0; i < nr - 1; i++)
+    for (let j = 0; j < nc - 1; j++) {
+      const a = i * nc + j, b = (i + 1) * nc + j, c = (i + 1) * nc + j + 1, d = i * nc + j + 1;
+      if (s < 0) idx.push(a, c, b, a, d, c);
+      else idx.push(a, b, c, a, c, d);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const N = g.attributes.normal.array;
+  const normals = [];
+  const t = V();
+  const nv = V();
+  for (let i = 0; i < nr; i++) {
+    const row = [];
+    for (let j = 0; j < nc; j++) {
+      const o = (i * nc + j) * 3;
+      nv.set(N[o], N[o + 1], N[o + 2]);
+      // (where her strakes run into the stem or the sternpost, a point with no area round it: out from her side)
+      if (nv.lengthSq() < 0.25) nv.set(0, 0, s);
+      const lean = meta[j].seam;
+      if (lean && j > 0 && j < nc - 1) {
+        const p = rows[i][j + 1], q = rows[i][j - 1];
+        t.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        if (t.lengthSq() > 1e-10) nv.addScaledVector(t.normalize(), lean * S.tilt);
+      }
+      nv.normalize();
+      row.push([nv.x, nv.y, nv.z]);
+    }
+    normals.push(row);
+  }
+  g.dispose();
+  return { xs, rows, normals, cols: meta, bounds };
+}
+
+/** The strake's paint (its middle's height amidships, as the shell's strakes have it). */
+function strakePaint(Y, k) {
+  const m = Y[Math.floor(Y.length / 2)];
+  return PAINT_KEY[paintAt((m[k] + m[k + 1]) / 2)];
+}
+
+/** The lower hull's skin as parts: panels of the grid (sharing their edges' vertices and normals), by paint. */
+function lowerHull(B, L, grid) {
+  const R = B.R;
+  const { Y } = grid;
+  const P = SKIN.panel;
+  // the bands across: every P.strakes strakes, and where the paint changes
+  const cuts = [0];
+  for (let k = 1; k < SKIN_TOP; k++) if (k % P.strakes === 0 || strakePaint(Y, k) !== strakePaint(Y, k - 1)) cuts.push(k);
+  cuts.push(SKIN_TOP);
+  for (const s of SIDES) {
+    const G = lowerHullGrid(L, s, grid);
+    const { xs, rows, normals, bounds } = G;
+    for (let b = 0; b < cuts.length - 1; b++) {
+      const c0 = bounds[cuts[b]];
+      const c1 = bounds[cuts[b + 1]];
+      const mat = strakePaint(Y, cuts[b]);
+      // the panels along: every P.length m, staggered band to band
+      const off = ((b * 1.3) % P.length) - P.length / 2;
+      const ends = [0];
+      for (let i = 1; i < xs.length - 1; i++) if (Math.floor((xs[i] - off) / P.length) !== Math.floor((xs[i - 1] - off) / P.length)) ends.push(i);
+      ends.push(xs.length - 1);
+      for (let e = 0; e < ends.length - 1; e++) {
+        const i0 = ends[e];
+        const i1 = ends[e + 1];
+        const nc = c1 - c0 + 1;
+        const pos = [];
+        const nor = [];
+        for (let i = i0; i <= i1; i++)
+          for (let j = c0; j <= c1; j++) {
+            pos.push(...rows[i][j]);
+            nor.push(...normals[i][j]);
+          }
+        const idx = [];
+        const at = (i, j) => rows[i0 + i][c0 + j];
+        for (let i = 0; i < i1 - i0; i++)
+          for (let j = 0; j < nc - 1; j++) {
+            // (no quad where the strakes have run out: none of area)
+            const a = at(i, j), bq = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+            const area = triArea(a, bq, c) + triArea(a, c, d);
+            if (area < 1e-7) continue;
+            const A = i * nc + j, Bq = (i + 1) * nc + j, C = (i + 1) * nc + j + 1, D = i * nc + j + 1;
+            if (s < 0) idx.push(A, C, Bq, A, D, C);
+            else idx.push(A, Bq, C, A, C, D);
+          }
+        if (!idx.length) continue;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setIndex(idx);
+        B.piece(mat, clean(g), { tint: tint(R, SKIN.tint[0], SKIN.tint[1]), name: 'lower hull' });
+      }
+    }
+  }
+}
+const triArea = (a, b, c) => {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  return 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+};
+
 // ------------------------------------------------------------------ the shell
 
 function shell(B, L) {
   const R = B.R;
-  const xs = stations(L);
-  const bottoms = xs.map(bottomAt);
-  // the boundaries' heights per station
-  const Y = xs.map((x, i) => Array.from({ length: NSTRAKES + 1 }, (_, k) => strakeY(x, k, bottoms[i])));
+  const grid = strakeGrid(L);
+  const { xs, Y } = grid;
+  // under the main wale: one smooth skin (lowerHull); over it the planks, a part each
+  lowerHull(B, L, strakeGrid(L, skinStations()));
   for (const s of SIDES) {
     const ports = portsOn(L, s);
     const cut = (x0, x1, y0, y1) => ports.some((p) => (x0 + x1) / 2 > p.x0 && (x0 + x1) / 2 < p.x1 && (y0 + y1) / 2 > p.y0 && (y0 + y1) / 2 < p.y1);
-    for (let k = 0; k < NSTRAKES; k++) {
+    for (let k = SKIN_TOP; k < NSTRAKES; k++) {
       // the butts: every ~6.2 m, staggered strake to strake
       const off = ((k * 2.3) % 6.2) - 3.1;
       const butts = [0];

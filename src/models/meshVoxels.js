@@ -231,15 +231,67 @@ function claimGrid(T, lo, hi, parts, h, g0) {
   return { who, dens, i0, n, g0 };
 }
 
-export function meshParts(mesh, parts, h) {
-  const { T, lo, hi, pb } = triangles(mesh, parts);
+/**
+ * Grids of claims kept between builds (FEAT-220): a building rebuilt (its place built again, its inside entered again,
+ * the same file at the same voxel size and grid) reads its voxels' claims kept, not worked out again. Its triangles
+ * by `key` (the mesh's and the parts' it is of), its grids by key and the grid's phase; at most `max` cells kept in
+ * all, the oldest let go first. → { tri(key, make), grid(key, make) }.
+ */
+export function voxelMemo(max) {
+  const tris = new Map(), grids = new Map();
+  let cells = 0;
+  return {
+    get cells() {
+      return cells;
+    },
+    tri(key, make) {
+      let t = tris.get(key);
+      if (!t) tris.set(key, (t = make()));
+      return t;
+    },
+    grid(key, make) {
+      let G = grids.get(key);
+      if (G) {
+        // (used again: the newest)
+        grids.delete(key);
+        grids.set(key, G);
+        return G;
+      }
+      G = make();
+      const n = G.who.length;
+      if (n > max) return G;
+      for (const [k, old] of grids) {
+        if (cells + n <= max) break;
+        grids.delete(k);
+        cells -= old.who.length;
+      }
+      grids.set(key, G);
+      cells += n;
+      return G;
+    },
+  };
+}
+
+/** A part's key for the grid (what the claims are of: its regions, its material, a covering or not). */
+const partsKey = (parts) => parts.map((P) => `${P.material}:${P.cover ? 1 : 0}:${(P.regions ?? []).join(',')}`).join(';');
+
+/**
+ * memo (optional): { memo (voxelMemo's), key (the mesh's: its file and what laid its pieces in) }: its triangles and
+ * grids kept there, the same claims as made anew.
+ */
+export function meshParts(mesh, parts, h, memo = null) {
+  const mk = memo ? `${memo.key}|${h}|${partsKey(parts)}` : null;
+  const { T, lo, hi, pb } = mk ? memo.memo.tri(mk, () => triangles(mesh, parts)) : triangles(mesh, parts);
   if (!T.n) return { prims: [], bounds: [[0, 0, 0], [0, 0, 0]], claim: () => null };
   // (the grid laid through the first voxel asked)
   let G = null;
   const claim = (x, y, z) => {
     if (!G) {
       const P = [x, y, z];
-      G = claimGrid(T, lo, hi, parts, h, P.map((v, a) => v - Math.floor((v - lo[a]) / h) * h));
+      const g0 = P.map((v, a) => v - Math.floor((v - lo[a]) / h) * h);
+      const make = () => claimGrid(T, lo, hi, parts, h, g0);
+      // (its phase exactly: a grid a hair off claims a face on a voxel's middle otherwise)
+      G = mk ? memo.memo.grid(`${mk}|${g0.join(',')}`, make) : make();
     }
     const i = Math.round((x - G.g0[0]) / h) - G.i0[0], j = Math.round((y - G.g0[1]) / h) - G.i0[1], k = Math.round((z - G.g0[2]) / h) - G.i0[2];
     if (i < 0 || j < 0 || k < 0 || i >= G.n[0] || j >= G.n[1] || k >= G.n[2]) return null;

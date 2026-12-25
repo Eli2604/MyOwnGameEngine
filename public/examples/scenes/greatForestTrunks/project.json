@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "greatForestTrunks",
+ "title": "Fantasy world – Great forest (among the trunks)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "greatForestTrunks.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "greatForestTrunks.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "greatForest",
+ "uses": [
+  "fantasy"
+ ]
+}

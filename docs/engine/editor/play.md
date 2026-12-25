@@ -44,7 +44,13 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
   switches to the *Set fire start* tool: click the spot (Shift+click adds more) and the scene restarts with the fire
   there. You can return to the scenario's own start, or start without any fire (the tool then switches to the lighter).
 - **Walk-in start**: a green marker with an arrow shows where *Walk through as a firefighter* puts you and which way you
-  face. *Set the walk-in start*: click a spot, and you will face the way the camera looks.
+  face. *Set the walk-in start*: click a spot, and you will face the way the camera looks. Any floor takes it (FEAT-263, `sim/walkStart.js`): the
+  ground, a deck, a floor indoors, a mesh drawn only; a wall clicked puts it at its foot, a ceiling seen from under it on the
+  floor under it, and in a place underground or indoors the roof clicked from above (the catacombs' rock) on the floor
+  under it (or the nearest covered floor within 4 m). It is kept in the place you are in (a world of places: its zone),
+  saved with the scene and taken when the place is built again (`sim/createSimulation.js` prepareScene). The same tool is
+  in the Terrain mode (**📍 Walk-in start**), where the cut-away shows the floors of a place underground. The numbers
+  (head room 1.7 m, the step out from a wall, the reach) are in `src/files/rules/surfaceBrushes.json`.
 - **Tools** (click on a model; dragging still orbits the camera):
   - *Inspect*: material, core and surface temperature, fuel left, moisture, state (also of what is drawn over hidden
     voxels: scans, trees, grass; a garment on a washing line as a whole);
@@ -140,11 +146,15 @@ In Play the editor's panel is not shown while walking: the game has its own menu
 a gamepad's Start, or the ☰ button. It pauses the walk (the game is held while it is open) and has these tabs:
 
 - **Play**: start / resume, walk in, save, load, the scene, leave the walk, quit to the scene list, and the editor's
-  panel for all the scene's settings.
+  panel for all the scene's settings. The scene lists put the open project's own scenes first (FEAT-9: [a project's
+  scenes in the scene lists](projects-and-files.md#a-projects-scenes-in-the-scene-lists)).
 - **Saves**: ten slots (Quick save, Autosave, Slot 1–8: `ui/saveStore.js` `SLOTS`), each with its scene, place, time
   played, size and when; save here, load, delete.
 - **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail (the LOD bias), the
-  grass's fine blades (0: off), field of view, view distance.
+  grass's fine blades (0: off), field of view, view distance; **Renderer**: Auto (WebGPU where the graphics card is
+  good for it, else WebGL2), WebGPU (WebGL2 where the browser has none) or WebGL2, taken at the next load, with the
+  path drawing now under it (src/files/rules/gpuSwitch.json; [the switch](../rendering/renderer-core.md#the-webgpu-path);
+  `?gpu=` in the link overrides it for one visit).
 - **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
 - **Controls**: look sensitivity, invert, the gamepad's look speed, analogue driving (on / off) and the sticks' dead
   zone, **View** (first person: your arms and weapon; third person: your whole figure over the shoulder; the same

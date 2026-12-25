@@ -6,7 +6,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { KRAKEN, spawnKraken, stepKrakens } from '../src/sim/kraken.js';
 import { swellAt } from '../src/sim/swells.js';
 import { damageOf } from '../src/vehicles/ship/damage.js';
-import { snatchedOf } from '../src/vehicles/core/deckRagdoll.js';
+import { snatchedOf } from '../src/vehicles/core/aboard.js';
 import { KrakenRenderer } from '../src/render/kraken.js';
 import { floorAt } from '../src/vehicles/ship/frigateWorld.js';
 

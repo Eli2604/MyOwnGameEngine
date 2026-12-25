@@ -112,11 +112,14 @@ test('faces: joy, surprise and disgust by the face\'s muscles; the nostrils, the
   assert.ok(calm.L[0] < 0.05, 'not at rest');
   assert.ok(anger.M[2] > calm.M[2] + 0.3, 'anger flushes the face');
   for (const e of ['joy', 'surprise', 'disgust']) assert.ok(EXPRESSIONS[e]);
-  // the ears twitch now and then
+  // the ears still at rest (FEAT-254: human.rig.json face.ear 0), a small twitch on a surprise (face.earSurprise)
   const F = new FaceAnim({ seed: 9, eyes: true });
   let ear = 0;
   for (let i = 0; i < 60 * 30; i++) (F.update(1 / 60, 2), (ear = Math.max(ear, F.L[1])));
-  assert.ok(ear > 0.3, 'an ear twitched within half a minute');
+  assert.equal(ear, 0, 'no ear twitch at rest');
+  F.setState('surprise');
+  for (let i = 0; i < 60 * 2; i++) (F.update(1 / 60, 2), (ear = Math.max(ear, F.L[1])));
+  assert.ok(ear > 0.1, 'a twitch on a surprise');
   // tears and red eyes come over seconds; a blind eye and freckles at once (and at any level)
   const T = new FaceAnim({ seed: 2, eyes: true }).setLife({ tears: 1, red: 0.8, blindL: 2, freckles: 0.6 });
   assert.deepEqual([T.M[0], T.M[1], T.M[3]], [2, 0, 0.6]);

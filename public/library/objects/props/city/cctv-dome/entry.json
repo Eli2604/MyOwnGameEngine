@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 15172
+   "size": 9088
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 7616
+   "size": 5316
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5380
+   "size": 4192
   }
  ],
  "main": "object.glb",
@@ -974,7 +974,7 @@
    {
     "file": "lod1.glb",
     "triangles": 154,
-    "vertices": 90,
+    "vertices": 141,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -987,7 +987,7 @@
    {
     "file": "lod2.glb",
     "triangles": 46,
-    "vertices": 32,
+    "vertices": 102,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1022,5 +1022,7 @@
    "tags": []
   }
  ],
- "notes": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js)."
+ "notes": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 8
 }

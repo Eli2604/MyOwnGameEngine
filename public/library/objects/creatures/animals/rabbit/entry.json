@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 85332
+   "size": 43204
   },
   {
    "name": "figure.glb",
@@ -23,12 +23,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 46880
+   "size": 25824
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 17824
+   "size": 10468
   }
  ],
  "main": "object.glb",
@@ -1690,7 +1690,7 @@
    {
     "file": "lod1.glb",
     "triangles": 550,
-    "vertices": 564,
+    "vertices": 1132,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1703,7 +1703,7 @@
    {
     "file": "lod2.glb",
     "triangles": 162,
-    "vertices": 222,
+    "vertices": 422,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1796,5 +1796,88 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.391Z",
- "notes": "The rabbit the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; its coat its look (models/animal.js COATS)."
+ "notes": "The rabbit the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; its coat its look (models/animal.js COATS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "rabbit",
+ "coats": {
+  "agouti": {
+   "label": "Rabbit — agouti",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a6145",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a6145",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a6145",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a6145",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#e0d9cc",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#7a6145",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#e0d9cc",
+      "tip": "#4d3d2b",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

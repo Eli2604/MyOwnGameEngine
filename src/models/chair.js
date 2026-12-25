@@ -1,15 +1,13 @@
 import { hexToRgb } from './util.js';
+import { CHAIR_KINDS } from '../files/furniturePieces.js';
 
 /**
  * A chair (PLAN2 G, K): a wooden kitchen chair, a steel office chair, a padded armchair. It faces
  * -z (its back at +z). Someone can sit on it (sim/acts.js: a man takes his pack off first; you:
  * E at it): its seat is world.seats.
  */
-export const CHAIR_KINDS = {
-  wooden: { label: 'Wooden chair', seatH: 0.45, back: 0.9, frame: 'wood', seat: 'wood', color: [0.45, 0.31, 0.18] },
-  office: { label: 'Office chair (steel, padded)', seatH: 0.48, back: 1.0, frame: 'steel', seat: 'foam', color: [0.12, 0.12, 0.14] },
-  armchair: { label: 'Armchair (upholstered)', seatH: 0.42, back: 0.95, frame: 'wood', seat: 'foam', color: [0.42, 0.28, 0.24], arms: true },
-};
+// (its kinds' numbers: the furniture pieces' file, public/library/tables/furniture-pieces.json, files/furniturePieces.js)
+export { CHAIR_KINDS };
 
 export default {
   label: 'Chair',

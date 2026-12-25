@@ -44,7 +44,7 @@ export async function mediaFile(src, { name = 'file', mime = null, what = 'file'
 
 const nameOf = (a, fallback) => String(a.name ?? a.fileName ?? fallback).replace(/\.[^.]+$/, '');
 /** An object of the library by name or id (else the one open in 📦 Objects): → { P (its panel), id }. */
-async function libraryObject(api, object) {
+export async function libraryObject(api, object) {
   const st = await objectsStage(api, false);
   const P = st.panel;
   let id = P.doc?.().entry?.id;

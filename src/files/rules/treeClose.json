@@ -1,0 +1,33 @@
+{
+  "_": "A tree close up (AAA-12; docs/engine/world/terrain-and-vegetation.md 'Trees close up (AAA-12)'). pom: the bark's parallax occlusion on the nearest trees (render/barkLook.js): reach m by tier (fading in over its outer fadeShare), steps a pixel by tier (0: none), depth m of each bark look's relief, cavity: how dark the bottom of a furrow is. growths: what goes with the tree (sim/treeDetail.js growthLife): charGone, the char at which a growth on that part of the bark is gone; darken, how much a bracket blackens by then. ivyLimbs: the climber out along the limbs: minR m (no thinner limb), share of the limbs it takes (× its cover), reach (× its cover) of a limb's length, step m, spread rad round the limb's top. ground: the litter, the roots and the mushrooms on the ground's slope (sim/treeDetail.js groundAt): scanUp m above the foot a column is read from, scanDown m below it, rootSink m a root's end goes into the ground, litterLift m a leaf lies over it, normalSpan m either way the slope is read over for its lie. moss: its life over the days (sim/mossLife.js): water rises towards wetness (rain mm/h over rainFull, or the air's humidity over humidStart) in wetHours and dries in dryHours; cover grows by growPerDay while water is over growWet and shrinks by shrinkPerDay while under dryWet, between min and max; start: a world's first cover and water.",
+  "pom": {
+    "reach": { "ultra": 9, "high": 7, "medium": 5, "low": 3, "lowest": 0 },
+    "steps": { "ultra": 16, "high": 12, "medium": 8, "low": 6, "lowest": 0 },
+    "fadeShare": 0.3,
+    "cavity": 0.55,
+    "depth": { "furrowed": 0.028, "smooth": 0.0025, "peeling": 0.005, "plated": 0.022, "scaly": 0.009, "flaking": 0.005, "ridged": 0.014, "fibrous": 0.007 }
+  },
+  "scans": {
+    "_": "each bark look's scanned CC0 set (assets/textures/<layer>/, its tile from the manifest; scripts/fetch-textures.mjs): its albedo, normal and height over the look within reach m by tier (fading in over pom.fadeShare), by mix; the height drives the parallax where there is one",
+    "reach": { "ultra": 26, "high": 18, "medium": 12, "low": 6, "lowest": 0 },
+    "layer": { "furrowed": "barkOak", "smooth": "barkBeech", "peeling": "barkBirch", "plated": "barkPine", "scaly": "barkPine", "flaking": "barkPlane", "ridged": "barkMaple" },
+    "mix": { "furrowed": 0.9, "smooth": 0.8, "peeling": 0.55, "plated": 0.85, "scaly": 0.6, "flaking": 0.75, "ridged": 0.85 },
+    "tile": { "scaly": 0.5 }
+  },
+  "growths": { "charGone": 0.45, "darken": 0.85 },
+  "ivyLimbs": { "minR": 0.045, "share": 0.8, "reach": 0.75, "step": 0.09, "spread": 1.1, "maxLimbs": 6 },
+  "ground": { "scanUp": 2.5, "scanDown": 4, "rootSink": 0.12, "litterLift": 0.012, "normalSpan": 1 },
+  "moss": {
+    "rainFull": 2,
+    "humidStart": 0.7,
+    "wetHours": 3,
+    "dryHours": 30,
+    "growWet": 0.5,
+    "dryWet": 0.15,
+    "growPerDay": 0.04,
+    "shrinkPerDay": 0.015,
+    "min": 0.25,
+    "max": 1.6,
+    "start": { "cover": 1, "water": 0.5 }
+  }
+}

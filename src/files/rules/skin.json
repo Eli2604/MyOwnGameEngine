@@ -1,0 +1,84 @@
+{
+  "_": "Skin and eyes (FEAT-341, AAA A6; operator/skinA6.js, render/skinSSS.js). Procedural only (the AAA plan's D4: no scan; the separable SSS written from the paper, Jimenez et al. 2015). The tiers' switches are render/quality.js figureLadder skinShade, eyeShade, sss; these are the numbers.",
+  "profile": {
+    "_": "The skin's diffusion profile, a sum of Gaussians (d'Eon and Luebke 2007, skin): each its variance (mm^2) and its weight in red, green, blue. Used by the pre-integrated table and, with the falloff below, by the screen-space kernel.",
+    "gaussians": [
+      { "v": 0.0064, "rgb": [0.233, 0.455, 0.649] },
+      { "v": 0.0484, "rgb": [0.1, 0.336, 0.344] },
+      { "v": 0.187, "rgb": [0.118, 0.198, 0.0] },
+      { "v": 0.567, "rgb": [0.113, 0.007, 0.007] },
+      { "v": 1.99, "rgb": [0.358, 0.004, 0.0] },
+      { "v": 7.41, "rgb": [0.078, 0.0, 0.0] }
+    ]
+  },
+  "preIntegrated": {
+    "_": "Pre-integrated diffuse (Penner 2011): a table of the light a lit sphere of radius 1/curvature scatters back, by N.L (u, -1..1 over the width) and curvature (v, 0..cMax 1/m over the height), red, green and blue. Each vertex's curvature baked from the mesh (aCurv, 1/m: the ICT head's); a mesh without it takes fallback. The red reads the normal before the pores' relief, green and blue the one after.",
+    "width": 64,
+    "height": 32,
+    "cMax": 200,
+    "fallback": 14,
+    "steps": 160
+  },
+  "specular": {
+    "_": "Two specular lobes on skin (the skin's own roughness times each lobe's scale), mixed by mix: the sharp one the oily sheen, the broad one the skin's fine relief beyond the pores.",
+    "lobe0": 0.78,
+    "lobe1": 1.45,
+    "mix": 0.18
+  },
+  "pores": {
+    "_": "Pores by region at the close rung (skinShade 3): each region an ellipse on the face (head-local m: x to his left, y up; z the least depth forward to be on the face), its fine and coarse pores' share and their depth (m). Pits from a 3D cell pattern (fine and coarse cells a metre), faded where finer than the pixel.",
+    "fine": 1700,
+    "coarse": 950,
+    "size": 0.34,
+    "rough": 0.14,
+    "dark": 0.06,
+    "regions": {
+      "forehead": { "c": [0.0, 0.072], "r": [0.055, 0.026], "z": 0.05, "fine": 0.9, "coarse": 0.35, "depth": 0.00007 },
+      "cheeks": { "c": [0.042, -0.02], "r": [0.026, 0.026], "z": 0.035, "fine": 0.7, "coarse": 0.75, "depth": 0.0001 },
+      "nose": { "c": [0.0, -0.012], "r": [0.015, 0.032], "z": 0.07, "fine": 0.4, "coarse": 1.0, "depth": 0.00012 },
+      "chin": { "c": [0.0, -0.088], "r": [0.022, 0.017], "z": 0.05, "fine": 0.8, "coarse": 0.55, "depth": 0.00008 }
+    }
+  },
+  "wrinkleShapes": {
+    "_": "The wrinkles' weights from the ICT head's own expression shapes (faceLife.json's emotions and visemes move shapes the pose's channels do not show): browUp (the forehead), smile (the crow's feet, with squint), lipUp (the nasolabial folds), browDown (the frown); each the largest of its shapes times its factor (a name without _L/_R: both sides' largest). The shader takes the larger of these and the pose's own.",
+    "browUp": { "browInnerUp": 0.9, "browOuterUp": 0.7 },
+    "smile": { "mouthSmile": 0.9, "cheekSquint": 0.8, "eyeSquint": 0.6 },
+    "lipUp": { "mouthUpperUp": 0.7, "noseSneer": 0.9 },
+    "browDown": { "browDown": 1.0 }
+  },
+  "eye": {
+    "_": "The eye (eyeShade 1: the cornea's sharp highlight, the limbal ring by the view's angle; 2: the iris seen through the cornea, refracted (a parallax by the view's angle, by depth: the iris's depth under the cornea, most at its middle, none at its edge), the lids' occlusion on the ball's reflections, a wet line along the lower lid). iris: the iris's edge in the eye's uv (faceRig.js, ictHead.js: .425). ior: the cornea's.",
+    "iris": 0.425,
+    "ior": 1.376,
+    "depth": 0.0022,
+    "corneaRough": 0.03,
+    "scleraRough": 0.11,
+    "limbal": 0.35,
+    "limbalWidth": 0.05,
+    "specOcclusion": 0.85,
+    "wetLine": { "at": 0.02, "width": 0.014, "rough": 0.02, "bright": 0.12 }
+  },
+  "mhEye": {
+    "_": "MakeHuman's eyes (operator/mhEyesTeeth.js): its texture's two irises (uv middles, radius) and the cornea shell's patch (its middle, radius: a shell meant to be clear, drawn opaque it hid the iris; left out, the ball's iris given the cornea's highlight and refraction). The iris's uv radius to the ICT's .425: depth and roughness as eye.",
+    "irises": [[0.705, 0.702], [0.29, 0.29]],
+    "irisR": 0.112,
+    "cornea": [0.935, 0.065],
+    "corneaR": 0.068
+  },
+  "spotFade": {
+    "_": "FEAT-284 (WP-HANDS3): a pattern of spots or lines thinner than its cells is faded by its spots' own size, not its cells' (operator/shader.js aF): × the cell's frequency. Faded by the cell, a pore, a crease line, a freckle or a goosebump stayed drawn while it was a pixel or two across, sampled at the pixel's middle: a speckle that moved with the view (the user's red speckle on the forearm at 0.6-1.4 m; the pores' and lines' relief bent the normal per pixel, the green and blue lit by it, the red not). lines: the skin's fine criss-cross (a line ~0.3 of its period); pores: the body's and the face's pits; goose: goosebumps. (The freckles' own: makeup.json freckles.spot.)",
+    "lines": 3,
+    "pores": 2.5,
+    "goose": 2
+  },
+  "sss": {
+    "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches; clamp (FEAT-352): the most a skin pixel's linear colour counts for in the blur, a NaN as 0 (one bad pixel was spread into a kernel-sized black box).",
+    "width": 1.0,
+    "strength": [0.48, 0.41, 0.28],
+    "falloff": [1.0, 0.37, 0.3],
+    "follow": 0.008,
+    "maxPx": 72,
+    "clamp": 256,
+    "mask": 0.5
+  }
+}

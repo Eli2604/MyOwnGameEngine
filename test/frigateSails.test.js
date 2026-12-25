@@ -4,6 +4,7 @@ import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { frigateSpray } from '../src/vehicles/ship/frigateWorld.js';
 import { waveSpectrum } from '../src/sim/buoyancy.js';
 import { linePointsNow, sagLine } from '../src/vehicles/ship/rigging.js';
+import { sailNetTier } from '../src/vehicles/ship/sails.js';
 
 const D = Math.PI / 180;
 /** The weather's windDir (degrees, where it blows to) for the wind from `twa` degrees off her bow (+ from starboard), her heading 0. */
@@ -42,13 +43,14 @@ test('a sail bellies out to leeward in the wind, and the force on it goes with t
   const width = Math.hypot(top.anchors.a[0] - top.anchors.b[0], top.anchors.a[2] - top.anchors.b[2]);
   assert.ok(top.belly < 0.25 * width, `not a balloon (${((top.belly / width) * 100).toFixed(0)} % of its width)`);
   // its middle out to leeward of the line between its yardarms
-  const P = top.cloth.P;
-  const mid = (4 * 8 + 4) * 3;
-  const head = (0 * 8 + 4) * 3;
+  const P = top.cloth.P, G = top.cloth.n, h = G >> 1;
+  const mid = (h * G + h) * 3;
+  const head = (0 * G + h) * 3;
   assert.ok(P[mid + 2] > P[head + 2] + 0.5, `its middle ${(P[mid + 2] - P[head + 2]).toFixed(2)} m to port of its head`);
   // a jib with the wind abeam: its clew blown out to leeward, the sheet holding it
   const jib = s.sails.jib;
-  const cl = jib.cloth.P.slice(63 * 3, 63 * 3 + 3);
+  const jc = jib.cloth.n ** 2 - 1;
+  const cl = jib.cloth.P.slice(jc * 3, jc * 3 + 3);
   assert.ok(cl[2] > 0.6, `the jib's clew ${cl[2].toFixed(2)} m to port`);
   assert.ok(jib.F[2] > 3000 && jib.luff < 0.3, `the jib full (luffing ${(jib.luff * 100).toFixed(0)} %)`);
 });
@@ -62,7 +64,8 @@ test('head to wind the fore-and-aft sails shake (luff) and the square sails are 
     if (k > 30 * 5) {
       luff += s.sails.jib.luff;
       n++;
-      z.push(s.sails.jib.cloth.P[(4 * 8 + 4) * 3 + 2]);
+      const G = s.sails.jib.cloth.n, h = G >> 1;
+      z.push(s.sails.jib.cloth.P[(h * G + h) * 3 + 2]);
     }
   }
   assert.ok(luff / n > 0.25, `the jib luffs (${((luff / n) * 100).toFixed(0)} % of it shaking)`);
@@ -290,7 +293,7 @@ test('her sails are nets of the one line solver; the force on her is the same wh
   }
   // the fleet's budget: the points left go to the sails in turn, the rest sway
   const s = new Frigate({ sails: 'set' });
-  const budget = { points: 64 * 5 };
+  const budget = { points: sailNetTier().grid ** 2 * 5 };
   s.step(1 / 30, { wind: { speed: 10, dir: windDirFor(90) }, cloth: 'sim', clothBudget: budget });
   const lods = Object.values(s.sails).map((q) => q.lod);
   assert.equal(lods.filter((l) => l === 'sim').length, 5, 'five sails stepped');
@@ -304,8 +307,9 @@ test('a round holes a sail; a blade slits it; a torn sail drives less', async ()
   s.braceAll(-0.5, 10);
   for (let k = 0; k < 30 * 10; k++) s.step(1 / 30, env);
   const top = s.sails.mainTopsail, net = top.net;
-  const at = (i, j) => [0, 1, 2].map((q) => net.x[(j * 8 + i) * 3 + q]);
-  const mid = at(3, 3).map((v, q) => (v + at(4, 4)[q]) / 2);
+  const G = net.cols, h = G >> 1;
+  const at = (i, j) => [0, 1, 2].map((q) => net.x[(j * G + i) * 3 + q]);
+  const mid = at(h - 1, h - 1).map((v, q) => (v + at(h, h)[q]) / 2);
   const F0 = Math.hypot(top.F[0], top.F[2]);
   // a ball along her length through the middle of the main topsail
   const hit = shotThroughSails(s.sails, [mid[0] - 1.5, mid[1], mid[2] + 0.2], [mid[0] + 1.5, mid[1], mid[2] + 0.2], 0.08);
@@ -363,7 +367,8 @@ test('furled a sail has no net, reefed a smaller one; a sheet gone, it flogs; sh
   s.setFraction('mainTopsail', 0.5, 1);
   for (let k = 0; k < 30 * 5; k++) s.step(1 / 30, env);
   assert.ok(t.net && t.area < 0.8 * full && t.area > 0.3 * full, `clewed half up: ${t.area.toFixed(0)} of ${full.toFixed(0)} m²`);
-  const foot = t.net.x[(7 * 8 + 3) * 3 + 1], head = t.net.x[3 * 3 + 1];
+  const G = t.net.cols, h = (G >> 1) - 1;
+  const foot = t.net.x[((G - 1) * G + h) * 3 + 1], head = t.net.x[h * 3 + 1];
   assert.ok(head - foot < 0.75 * 11.4, `its foot hauled up (${(head - foot).toFixed(1)} m of cloth down)`);
   s.furl('mainTopsail', 1);
   for (let k = 0; k < 30 * 3; k++) s.step(1 / 30, env);
@@ -374,7 +379,7 @@ test('furled a sail has no net, reefed a smaller one; a sheet gone, it flogs; sh
   assert.ok(t.net && t.belly !== 0, 'loosed again: a new net');
   // the jib's sheet gone: its clew flies
   const j = s.sails.jib;
-  const clew = () => j.net.x.slice(63 * 3, 63 * 3 + 3);
+  const clew = () => j.net.x.slice((j.net.n - 1) * 3, j.net.n * 3);
   const held = clew();
   j.flogging = true;
   let far = 0;
@@ -393,6 +398,6 @@ test('furled a sail has no net, reefed a smaller one; a sheet gone, it flogs; sh
     c.body.wx = 0;
     c.step(1 / 30, { wind: { speed: 0, dir: 0 }, near: true });
   }
-  const z = sp.net.x[63 * 3 + 2];
+  const z = sp.net.x[(sp.net.n - 1) * 3 + 2];
   assert.ok(Math.abs(z) > 0.3, `heeled 20°, the jib's clew hangs ${z.toFixed(2)} m to her low side of its stay, in her frame`);
 });

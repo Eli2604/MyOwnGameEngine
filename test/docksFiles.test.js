@@ -9,6 +9,7 @@ import { partsFromDrawing } from '../src/render/villageKit.js';
 import { buildDockPiece, layBrow, shapesOf } from '../src/render/docks.js';
 import { frigatePoints } from '../src/vehicles/ship/frigateLayout.js';
 import { DOCK_PIECES } from '../src/models/docksDesign.js';
+import { triangleMismatch, soup } from './sameTriangles.mjs';
 
 test('the quay file: its bollards, the hawsers’ ends and the brow’s foot for the quay’s level and the berth', () => {
   for (const [lv, shipX] of [[1.25, 24], [2, 30.5]]) {
@@ -36,11 +37,11 @@ test('the spar, the cart and the sheers drawn from their files as buildDockPiece
       assert.equal(b.name, a.name);
       assert.equal(b.follow, a.follow);
       for (let i = 0; i < 3; i++) assert.ok(Math.abs(a.tint[i] - b.tint[i]) < 1e-4);
-      const A = a.geos.flatMap((g) => [...g.attributes.position.array]), B = b.geos.flatMap((g) => [...g.attributes.position.array]);
+      // (the same triangles within the model pipeline's step, in its vertex-cache order: FEAT-330)
+      const A = a.geos.flatMap(soup), B = b.geos.flatMap(soup);
       assert.equal(B.length, A.length, `${kind}: ${a.name || a.mat}'s triangles`);
-      let e = 0;
-      for (let i = 0; i < A.length; i++) e = Math.max(e, Math.abs(A[i] - B[i]));
-      assert.ok(e < 1e-5, `${kind}: ${a.name || a.mat} where it was (${e})`);
+      const e = triangleMismatch(A, B, 1e-3);
+      assert.ok(!e, `${kind}: ${a.name || a.mat} where it was (${e})`);
     });
   }
 });
@@ -73,12 +74,11 @@ test('the brow laid from its file’s shapes to its length, the stage, a hawser 
       assert.equal(b.name, a.name);
       assert.equal(b.follow, a.follow);
       for (let i = 0; i < 3; i++) assert.ok(Math.abs(a.tint[i] - b.tint[i]) < 1e-4);
-      const P = (g) => [...(g.index ? g.toNonIndexed() : g).attributes.position.array];
-      const pa = a.geos.flatMap(P), pb = b.geos.flatMap(P);
+      // (the same triangles within the model pipeline's step, in its vertex-cache order: FEAT-330)
+      const pa = a.geos.flatMap(soup), pb = b.geos.flatMap(soup);
       assert.equal(pb.length, pa.length, `${label}: ${a.name || a.mat}'s triangles`);
-      let e = 0;
-      for (let i = 0; i < pa.length; i++) e = Math.max(e, Math.abs(pa[i] - pb[i]));
-      assert.ok(e < 1e-5, `${label}: ${a.name || a.mat} where it was (${e})`);
+      const e = triangleMismatch(pa, pb, 1e-3);
+      assert.ok(!e, `${label}: ${a.name || a.mat} where it was (${e})`);
     });
   };
   const S = shapesOf(partsFromDrawing(buildingDrawing(BROW_FILE)));

@@ -27,9 +27,19 @@
  * `startWall` / `stepWall`: carried along its path (`wallRoot`: forward, up, sideways, the turn);
  * a move that fails (decided at the start: `failAt`) ends where the foot slips or the hands miss:
  * the caller lets him fall from there as a body (sim/flung.js).
+ *
+ * FEAT-27 (the numbers: src/files/rules/wallMoves.json). A wall need not be straight: `wallFace`
+ * samples its face along the run (a gentle curve or an angle), the run's root keeps BODY off it and
+ * his heading turns with it (`wallRoot`). `wallContacts(kind, u, g)`: where his hands and feet are on
+ * the wall (its surface, the edge of a ledge) and how much each holds at u, by the clips' contact
+ * phases: operator/rig.js fitWall solves the limbs onto them. `pickWallFlip`: the flip as an evade.
+ * The moves as links of the squads' route grid: ai/wallLinks.js.
  */
 import { mono, surface, clear, STEP, LIMITS, ability } from './parkour.js';
 import { knows } from './skills.js';
+import RULES from '../files/rules/wallMoves.json' with { type: 'json' };
+
+export const WALL_RULES = RULES;
 
 const G = 9.81;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -117,16 +127,56 @@ export function sideWall(solid, p, dir, s, reach = WALL.wallRun.reach) {
   }
   return null;
 }
-/** How far along dir (up to max m) the wall d m to side s goes on, with room to run beside it. */
-export function wallLength(solid, p, dir, s, d, max = 7) {
-  const [nx, nz] = perp(dir, s);
-  let t = 0;
-  for (; t <= max; t += 0.2) {
+/**
+ * The wall d m to side s of p, followed along dir (up to max m) while it goes on with room to run
+ * beside it: { len (m), face: [[t, d], ...] (its distance at each step along the run), bent (it is
+ * not straight) }. A face that comes nearer or goes further (a curve, an angle) is followed by up to
+ * RULES.curve.bend m a step, no further from his line than RULES.curve.reach m.
+ */
+export function wallFace(solid, p, dir, s, d, max = 7) {
+  const [nx, nz] = perp(dir, s), C = RULES.curve;
+  const at = (x, z, e) => solid(x + nx * (e + 0.1), p[1] + 1.0, z + nz * (e + 0.1)) && solid(x + nx * (e + 0.1), p[1] + 1.7, z + nz * (e + 0.1)) && !solid(x + nx * Math.max(0, e - 0.25), p[1] + 1.0, z + nz * Math.max(0, e - 0.25));
+  const face = [];
+  let t = 0, e = d, bent = false;
+  for (; t <= max; t += C.step) {
     const x = p[0] + dir[0] * t, z = p[2] + dir[1] * t;
-    if (!solid(x + nx * (d + 0.1), p[1] + 1.0, z + nz * (d + 0.1)) || !solid(x + nx * (d + 0.1), p[1] + 1.7, z + nz * (d + 0.1))) break;
-    if (solid(x + nx * Math.max(0, d - 0.25), p[1] + 1.0, z + nz * Math.max(0, d - 0.25))) break;
+    const s1 = (c) => solid(x + nx * c, p[1] + 1.0, z + nz * c);
+    // (the face where it was; gone further off: found again within a bend; come nearer: as far in as it came, within a bend)
+    let q = e;
+    if (!s1(e)) {
+      q = null;
+      for (let c = e + S; c <= e + C.bend + 1e-6; c += S)
+        if (s1(c)) {
+          q = c;
+          break;
+        }
+    } else if (s1(e - S)) {
+      let c = e - S;
+      while (c - S >= e - C.bend - 1e-6 && s1(c - S)) c -= S;
+      q = s1(c - S) ? null : c;
+    }
+    if (q == null || q > C.reach || q < 0.15 || !at(x, z, q)) break;
+    if (q !== e) bent = true;
+    e = q;
+    face.push([t, e]);
   }
-  return t;
+  return { len: t, face, bent };
+}
+/** How far along dir (up to max m) the wall d m to side s goes on, with room to run beside it (wallFace's length). */
+export function wallLength(solid, p, dir, s, d, max = 7) {
+  return wallFace(solid, p, dir, s, d, max).len;
+}
+/** The face's distance and its slope (m per m along the run) at f m along it, from wallFace's samples. */
+export function faceAt(S, f) {
+  if (!S?.length) return [0, 0];
+  if (S.length === 1) return [S[0][1], 0];
+  let i = 0;
+  while (i < S.length && S[i][0] < f) i++;
+  if (i === 0) return [S[0][1], 0];
+  if (i === S.length) return [S[S.length - 1][1], 0];
+  const [t0, d0] = S[i - 1], [t1, d1] = S[i];
+  const k = (d1 - d0) / (t1 - t0 || 1e-9);
+  return [d0 + (f - t0) * k, k];
 }
 /**
  * The floor ahead of p along dir, out to range m: a gap (the floor gone more than 0.6 m down, back
@@ -210,7 +260,8 @@ export function planWall(solid, m, p, dir, speed, env = {}, o = {}) {
       const mu = muAt(p[0] + nx * (W.d + 0.1) + dir[0] * 1.0, p[1] + 1.0, p[2] + nz * (W.d + 0.1) + dir[1] * 1.0);
       const P = planWallRun(speed, mu, k);
       const pre = gap ? Math.max(0.15, gap.from - 0.25) : R.pre;
-      const avail = wallLength(solid, p, dir, s, W.d) - pre;
+      const F = wallFace(solid, p, dir, s, W.d);
+      const avail = F.len - pre;
       const need = gap ? gap.to + 0.35 - pre : Math.min(P.len, avail - 0.3);
       if (need < 0.8 || need > avail + 0.4) continue;
       if (!gap && blockedAhead(solid, p, dir, pre + need + R.post + 0.3)) continue; // (something in his way)
@@ -218,7 +269,10 @@ export function planWall(solid, m, p, dir, speed, env = {}, o = {}) {
       const odds = clamp(0.97 * Math.min(1, k) * sm((margin - 0.8) / 0.3) * Math.pow(clamp(mu / 0.5, 0, 1), 1.5), 0.01, 0.97);
       const len = Math.min(need, Math.max(0.4, P.len));
       const D = pre + need + R.post;
-      return { kind: 'wallRun', geo: { pre, len: need, post: R.post, d: W.d, side: s, rise: Math.min(P.rise, 0.9) * Math.min(1, margin), drop: gap ? gap.h : 0, reach: len, deep: gap?.deep ?? 0 }, dur: D / (speed * 0.95), odds, mu, plan: P, why: margin < 1 ? 'the wall gives him too few steps' : mu < 0.5 ? 'the wall is too slick' : '' };
+      const geo = { pre, len: need, post: R.post, d: W.d, side: s, rise: Math.min(P.rise, 0.9) * Math.min(1, margin), drop: gap ? gap.h : 0, reach: len, deep: gap?.deep ?? 0 };
+      // (a wall that is not straight: its face along the run, which the root follows)
+      if (F.bent) geo.bend = F.face.filter((q) => q[0] <= D + RULES.curve.step);
+      return { kind: 'wallRun', geo, dur: D / (speed * 0.95), odds, mu, plan: P, why: margin < 1 ? 'the wall gives him too few steps' : mu < 0.5 ? 'the wall is too slick' : '' };
     }
   }
   // the cat leap: a gap, its far side a wall's edge above his floor
@@ -285,7 +339,93 @@ export const wallKeys = keys;
  */
 export function wallRoot(kind, u, g) {
   const K = keys(kind, g);
-  return { f: mono(K2(K, 1), u), up: mono(K2(K, 2), u), side: mono(K2(K, 3), u) * (g.side ?? 1), yaw: kind === 'wallFlip' ? Math.PI * sm((u - 0.5) / 0.34) : 0 };
+  const f = mono(K2(K, 1), u), up = mono(K2(K, 2), u);
+  if (kind === 'wallRun' && g.bend) {
+    // a wall that is not straight: BODY off its face where he is, turned with it (how much he is on it: the keys' own in-and-out)
+    const on = clamp(mono(K2(keys(kind, { ...g, d: BODY + 1 }), 3), u), 0, 1);
+    const [d, k] = faceAt(g.bend, f), s = g.side ?? 1;
+    return { f, up, side: on * Math.max(0, d - BODY) * s, yaw: s * Math.atan(k) * on };
+  }
+  return { f, up, side: mono(K2(K, 3), u) * (g.side ?? 1), yaw: kind === 'wallFlip' ? Math.PI * sm((u - 0.5) / 0.34) : 0 };
+}
+
+/* ---------------- hands and feet on the wall ---------------- */
+const CT = RULES.contacts;
+/** The weight of a contact at u through phases [in, held from, held to, out]. */
+const phaseW = (u, [a, b, c, d]) => (u <= a || u >= d ? 0 : u < b ? sm((u - a) / (b - a)) : u <= c ? 1 : 1 - sm((u - c) / (d - c)));
+/**
+ * Where his hands and feet are on the wall at u (0..1) through the move over g, and how much each
+ * holds: [{ end ('footL' | 'footR' | 'handL' | 'handR'), w (0..1), at: [f, up, side] (a point of the
+ * surface: the wall's face, a ledge's edge; in the move's frame, as wallRoot: m forward, up, to his
+ * left), n: [f, up, side] (the surface's normal there, out of it) }]. Each foot planted stays where
+ * it was set down while it is on the wall. The wall run's steps are `stepLen` apart over the time he
+ * is on it, the first with the foot by the wall; the other moves' phases as operator/rig.js times
+ * its clips (RULES.contacts).
+ */
+export function wallContacts(kind, u, g) {
+  const out = [];
+  const L = (s) => (s > 0 ? 'L' : 'R');
+  if (kind === 'wallRun') {
+    const s = g.side ?? 1, D = g.pre + g.len + g.post, a = g.pre / D, b = (g.pre + g.len) / D;
+    const face = (f) => (g.bend ? faceAt(g.bend, f)[0] : g.d) - S / 2; // (the face: between the probe's last free step and the solid one)
+    const n = Math.max(2, Math.round(g.len / CT.stepLen));
+    const at = (q, up, ahead) => {
+      const r = wallRoot(kind, q, g), f = r.f + ahead;
+      return [f, r.up + up, face(f) * s];
+    };
+    for (let i = 0; i < n; i++) {
+      // (set down at the step's middle, held for its stance: where it was set down, the root as it was then)
+      const um = a + ((b - a) * (i + 0.5)) / n, h = ((b - a) / n) * CT.stance * 0.5, e = h * 0.4;
+      const w = phaseW(u, [um - h, um - h + e, um + h - e, um + h]);
+      if (w <= 0) continue;
+      out.push({ end: 'foot' + (i % 2 ? L(-s) : L(s)), w, at: at(um, CT.footUp, CT.footAhead), n: [0, 0, -s] });
+    }
+    const hw = CT.handW * phaseW(u, [a * 0.6, a, b, b + (1 - b) * 0.3]);
+    if (hw > 0) out.push({ end: 'hand' + L(s), w: hw, at: at(u, CT.handUp, 0.2), n: [0, 0, -s] });
+    return out;
+  }
+  const P = CT[kind];
+  if (kind === 'wallFlip') {
+    const f = g.pre - S / 2;
+    out.push({ end: 'footR', w: phaseW(u, P.footR), at: [f, CT.flipUp[0], -CT.footApart], n: [-1, 0, 0] });
+    out.push({ end: 'footL', w: phaseW(u, P.footL), at: [f, CT.flipUp[1], CT.footApart], n: [-1, 0, 0] });
+    return out.filter((c) => c.w > 0);
+  }
+  // the ledge: its face e m ahead, its edge h m up (the tic-tac's, the cat leap's)
+  // (the tic-tac's height is wallAhead's first free step over the top: the top is within one under it)
+  const e = (kind === 'ticTac' ? g.pre : g.pre + g.gap) - S / 2, h = kind === 'ticTac' ? g.h - S / 2 : g.h;
+  if (kind === 'ticTac') {
+    // the push off the wall beside him (the foot by it; the root's own path puts him BODY off it)
+    const s = g.side ?? 1, r = wallRoot(kind, 0.3, g);
+    out.push({ end: 'foot' + L(s), w: phaseW(u, P.side), at: [r.f + 0.1, r.up + CT.footUp, (g.d - S / 2) * s], n: [0, 0, -s] });
+  }
+  const hw = phaseW(u, P.hands), fw = phaseW(u, P.feet);
+  for (const s of [1, -1]) {
+    out.push({ end: 'hand' + L(s), w: hw, at: [e + CT.edgeIn, h, CT.handApart * s], n: [0, 1, 0] });
+    out.push({ end: 'foot' + L(s), w: fw, at: [e, h - CT.hangFeet, CT.footApart * s], n: [-1, 0, 0] });
+  }
+  return out.filter((c) => c.w > 0);
+}
+/** A contact (wallContacts') in the world for a move started at from along dir: [x, y, z], off its surface by off m along its normal. */
+export function contactPoint(c, from, dir, off = 0) {
+  const [px, pz] = perp(dir, 1), f = c.at[0] + c.n[0] * off, up = c.at[1] + c.n[1] * off, sd = c.at[2] + c.n[2] * off;
+  return [from[0] + dir[0] * f + px * sd, from[1] + up, from[2] + dir[1] * f + pz * sd];
+}
+
+/**
+ * The wall flip as an evade (FEAT-27): m running at a wall (his speed, his heading) with danger t
+ * ({ p }: ahead of him, the way out back the way he came) and the flip learnt (his own tree: a man
+ * with none keeps to his rolls). → planWall's plan (its odds RULES.flip.minOdds or better) and dir, or null.
+ */
+export function pickWallFlip(m, t, solid, env = {}) {
+  if (!m?.skills || !solid || !t?.p || (m.rollCd ?? 0) > (env.now ?? 0)) return null;
+  const sp = m.speed ?? 0;
+  if (sp < WALL.wallFlip.minSpeed || !knows(m, 'wallFlip')) return null;
+  const dir = [Math.sin(m.yaw ?? 0), Math.cos(m.yaw ?? 0)];
+  const ex = m.p[0] - t.p[0], ez = m.p[2] - t.p[2], el = Math.hypot(ex, ez);
+  if (el < 1e-3 || (ex * dir[0] + ez * dir[1]) / el > -RULES.flip.back) return null;
+  const P = planWall(solid, m, m.p, dir, sp, env, { want: 'wallFlip' });
+  return P && P.odds >= RULES.flip.minOdds ? { P, dir } : null;
 }
 /** Where a move that fails ends (u): the foot slips on the wall, the hands miss the edge. */
 function failU(kind, g, rand) {

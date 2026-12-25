@@ -1,6 +1,7 @@
 import { stepProjectile, sphereCd } from '../../sim/projectiles.js';
 import { resolveImpact } from '../../sim/ballistics.js';
 import { tuned } from '../../rig/rigTuning.js';
+import { liveMunitions } from '../../rig/munitions.js';
 /**
  * The frigate's guns (src/vehicles/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
@@ -32,6 +33,13 @@ import { tuned } from '../../rig/rigTuning.js';
 
 // its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'gun.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
 export const GUN = tuned('frigate#frigate', {}, { group: 'gun' });
+/**
+ * The round shot: her rig's munitions (FEAT-243: ball18, the gun deck's 18-pounders'; ball8, the upper deck's): its mass,
+ * calibre (the bore less its windage), v0 at the muzzle and the powder's charge; each gun's layout names its own.
+ */
+export const SHOT = liveMunitions('frigate#frigate');
+/** A gun's ball (its layout's munition; else its deck's). */
+export const shotOf = (G) => SHOT[G.munition] ?? SHOT[G.deck === 'gun' ? 'ball18' : 'ball8'];
 const GRAV = 9.81;
 const RHO_AIR = 1.2;
 const SOUND = 340;
@@ -192,10 +200,11 @@ export function stepGun(g, dt) {
     g.firing.t += dt;
     if (g.firing.t >= GUN.ignition) {
       const deck = G.deck === 'gun' ? 'gun' : 'upper';
-      const v0 = GUN.muzzleV[deck];
-      const charge = GUN.charge[deck];
+      const B = shotOf(G);
+      const v0 = B.v0;
+      const charge = B.charge;
       const m = muzzleOf(g);
-      const J = G.shot * v0 + charge * GUN.gasV;
+      const J = B.mass * v0 + charge * GUN.gasV;
       const mass = G.weight + GUN.carriage[deck];
       g.v = J / mass;
       g.firing = null;
@@ -205,7 +214,7 @@ export function stepGun(g, dt) {
       g.runTarget = null;
       g.maxRecoil = 0;
       g.events.push({ kind: 'muzzle', p: m.p, dir: m.dir });
-      out = { shot: { p: m.p, dir: m.dir, v0, mass: G.shot, calibre: G.calibre * 0.965 }, impulse: J };
+      out = { shot: { p: m.p, dir: m.dir, v0, mass: B.mass, calibre: B.calibre }, impulse: J };
     }
   }
   // the recoil: rolling back on its trucks, the breeching taking it up at its length

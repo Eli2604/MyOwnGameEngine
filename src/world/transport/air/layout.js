@@ -1,6 +1,6 @@
 /**
  * An airport's layout (FEAT-238 RT5; no three.js, no DOM): its runways, taxiways, apron and gates (stands). An airport
- * is a stop of kind 'airport' on an air route (world/transport/routes.js); its optional `layout` (kept in the stop,
+ * is a stop of kind 'airport' on an air route (world/transport/routes/routes.js); its optional `layout` (kept in the stop,
  * saved with the terrain) gives the parameters it is laid out by, or a layout of its own (`custom`):
  *
  *   layout: { length, width,          the runway (m)
@@ -16,7 +16,10 @@
  *                                      taxi: { nodes: { id: [u, v] }, edges: [[a, b], …] },
  *                                      gates: [{ id, at: [u, v], node }]   (node: where its pushback ends),
  *                                      ends: { runwayId: { start: node, end: node } }   (its holding points),
- *                                      exits: { runwayId: [node, …] } }
+ *                                      exits: { runwayId: [node, …] },
+ *                                      apron?, terminal?: [[u, v], …] (their footprints; else beside the gates) }
+ *             object                 a placed 📦 airport's library id (models/transitRoutes.js placedAirportRoutes:
+ *                                    its buildings are that object's, the terminal not drawn as a box)
  *   The parameters' defaults are src/files/rules/airports.json `layout`.
  *
  *   normalizeAirportLayout(L)        the layout kept clean (a stop's `layout`)
@@ -27,7 +30,7 @@
  *          terminal: [[x, z] × 4] }
  */
 import RULES from '../../../files/rules/airports.json' with { type: 'json' };
-import { stopPlace } from '../routes.js';
+import { stopPlace } from '../routes/routes.js';
 
 const D = RULES.layout;
 const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
@@ -52,7 +55,10 @@ function normalizeCustom(c) {
     if (e && nodes[e.start] && nodes[e.end]) ends[r.id] = { start: String(e.start), end: String(e.end) };
     exits[r.id] = (Array.isArray(c.exits?.[r.id]) ? c.exits[r.id] : []).filter((n) => nodes[n]).map(String);
   }
-  return { runways, taxi: { nodes, edges }, gates, ends, exits };
+  // (its apron and terminal's footprints, to draw: polygons of [u, v] (WP-AIR2: a placed airport's own))
+  const poly = (P) => (Array.isArray(P) && P.length >= 3 && P.every(isPt) ? P.map(pt) : null);
+  const apron = poly(c.apron), terminal = poly(c.terminal);
+  return { runways, taxi: { nodes, edges }, gates, ends, exits, ...(apron ? { apron } : {}), ...(terminal ? { terminal } : {}) };
 }
 
 /** A stop's layout kept clean. */
@@ -73,11 +79,14 @@ export function normalizeAirportLayout(L = {}) {
   out.taxiway = clampN(out.taxiway, out.pushback + 10, out.offset - out.width / 2 - 10);
   const custom = normalizeCustom(L.custom);
   if (custom) out.custom = custom;
+  // (a placed 📦 airport's library id: its buildings are its object's, not drawn as a box: models/transitRoutes.js)
+  if (typeof L.object === 'string' && L.object) out.object = L.object.slice(0, 160);
   return out;
 }
 
-/** The layout made from its parameters in the airport's frame (u along, v left): runway, taxiway, apron, gates. */
-function laidOut(L, gates) {
+/** The layout made from its parameters in the airport's frame (u along, v left): runway, taxiway, apron, gates (exported: an
+ * airport converted into objects keeps it as its own, world/gen/airport/airportConvert.js). */
+export function laidOut(L, gates) {
   const half = L.length / 2;
   const nodes = {}, edges = [];
   const R = { id: 'R1', start: [-half, -L.offset], end: [half, -L.offset], width: L.width };
@@ -133,7 +142,7 @@ export function airportLayout(stop, route) {
   // the apron and the terminal beside it (to draw)
   const us = C.gates.map((g) => g.at[0]);
   const u0 = Math.min(...us) - L.gateSpacing * 0.6, u1 = Math.max(...us) + L.gateSpacing * 0.6;
-  const apron = [W([u0, 12]), W([u1, 12]), W([u1, -L.pushback - 20]), W([u0, -L.pushback - 20])];
-  const terminal = [W([u0, 18]), W([u1, 18]), W([u1, 48]), W([u0, 48])];
+  const apron = C.apron ? C.apron.map(W) : [W([u0, 12]), W([u1, 12]), W([u1, -L.pushback - 20]), W([u0, -L.pushback - 20])];
+  const terminal = C.terminal ? C.terminal.map(W) : [W([u0, 18]), W([u1, 18]), W([u1, 48]), W([u0, 48])];
   return { id: stop.id, name: stop.name, elev: L.elev, heading: h, place: [P.x, P.z], runways, taxi: { nodes, edges: C.taxi.edges }, gates, apron, terminal, layout: L };
 }
