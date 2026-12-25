@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 131072
+   "size": 131088
   },
   {
    "name": "lod1.glb",

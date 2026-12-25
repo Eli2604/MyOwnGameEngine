@@ -18,7 +18,7 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `teaser-hall` | the movie's Cam 3, the hall (28 mm) | 27.6, 1.6, 36.2 → 25.4, 2.6, 31.4; 46.4° | 17:12 |
 | `teaser-feet` | the team's feet on the ground close up (teaser-p05's shadow edges; FEAT-346, A12: the near cascades, PCSS, the contact shadows) | 31, 2.3, 46.4 → 26, 1.9, 45; 30° (along the team's line where the scene's group stands; see [below](#the-teaser-feet-shot)) | 17:12 |
 | `house-windows` | the farmhouse's front windows close up (FEAT-345, A13) | 31.5, 2, 42 → 26, 2, 33.4; 30° | 17:12 |
-| `teaser-pond` | the pond at dusk from its east bank, looking into the low sun (AAA-6, A11's small water) | 48.5, 2.9, 39 → 41, 1.4, 41.5; 40° | 17:12 |
+| `teaser-pond` | the pond at dusk from its east bank, looking into the low sun (AAA-6, A11's small water) | 47.5, 2.9, 38.4 → 41, 1.4, 41.5; 40° | 17:12 |
 | `rig-face` | Ines's face in the Rig, bare-headed (04-groom-01-face; A6, A7) | the Rig's `face` framing, turned 25°; 36° | — |
 | `rig-hands` | Jonas's right hand, bare (no gloves in his clothes) | the Rig's `hands` framing; 36° | — |
 | `rig-garment` | Ines's red jacket over her t-shirt, chest up, bare-headed (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import {
-  quantizeSnorm, dequantizeSnorm, quantizeUnorm, dequantizeUnorm, optimizeVertexCache, acmr, optimizeGlb, verifyOptimized, isOptimizedGlb, glbStats,
+  quantizeSnorm, dequantizeSnorm, quantizeUnorm, dequantizeUnorm, optimizeVertexCache, acmr, optimizeGlb, verifyOptimized, isOptimizedGlb, glbStats, keptOrderGlb, drawnInRuns,
 } from '../src/objects/meshOpt.js';
 import { readGlbMesh, readGlb } from '../src/objects/glbRead.js';
 import { writeGlb } from '../src/objects/glb.js';
@@ -114,6 +114,20 @@ test('quantisation round-trips within its tolerance (the functions, and a file t
   assert.equal(optimizeGlb(r.bytes, R).skipped, 'optimised already');
   const sheet = grid(4, { y: (x) => (x > 0 ? 0.001 : 0) });
   assert.equal(optimizeGlb(writeGlb(sheet, { name: 'sheet' }), R).quant.POSITION, 'float');
+});
+
+test('a file whose drawing takes its triangles in runs keeps their order (keepOrder; the village house, the docks: WP-FIX5)', () => {
+  const bytes = writeGlb(grid(16), { name: 'grid', crease: 40 });
+  const r = optimizeGlb(bytes, R, { keepOrder: true });
+  assert.ok(!r.skipped && keptOrderGlb(r.bytes) && !keptOrderGlb(optimizeGlb(bytes, R).bytes));
+  assert.deepEqual(verifyOptimized(bytes, r.bytes, r.map, R, { keepOrder: true }), []);
+  // (each region's k-th triangle the original's k-th, mapped)
+  const A = readGlbMesh(bytes), B = readGlbMesh(r.bytes);
+  A.regions.forEach((g, k) => assert.deepEqual([...B.regions[k].index], Array.from(g.index, (v) => r.map[v])));
+  // (the library's: the village house's file marked, so --check passes only with its runs in order)
+  const E = JSON.parse(fs.readFileSync(new URL('../public/library/objects/buildings/village/square-tiles/entry.json', import.meta.url), 'utf8'));
+  assert.ok(drawnInRuns(E));
+  assert.ok(keptOrderGlb(fs.readFileSync(new URL('../public/library/objects/buildings/village/square-tiles/object.glb', import.meta.url))));
 });
 
 test('the simplifier (objects/decimate.js, the rungs\' recipe) hits its target and keeps its borders and uv seam', () => {

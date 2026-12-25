@@ -53,7 +53,8 @@ test('the office raid: the squad seated in the van as men in a car are, out by t
   });
   for (const id of ['b1', 'b2', 'b3', 'b4']) {
     assert.ok(seen[id].inCar, `${id} seated in the van (inCar: drawn in his seat)`);
-    assert.ok(seen[id].alight.has('open') && seen[id].alight.has('out'), `${id} got out by his door (${[...seen[id].alight]})`);
+    // (out step by step since FEAT-328: the door opened, then his step out of it; 'out' was the one phase before)
+    assert.ok(seen[id].alight.has('open') && seen[id].alight.has('step'), `${id} got out by his door (${[...seen[id].alight]})`);
     assert.ok(seen[id].walked, `${id} walked on once out`);
     assert.ok(R.I.saw(`out:${id}`), `out:${id}`);
   }

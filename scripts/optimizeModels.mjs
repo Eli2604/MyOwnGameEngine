@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { optimizeGlb, glbEligible, isOptimizedGlb, glbStats, verifyOptimized } from '../src/objects/meshOpt.js';
+import { optimizeGlb, glbEligible, isOptimizedGlb, glbStats, verifyOptimized, drawnInRuns, keptOrderGlb } from '../src/objects/meshOpt.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = path.join(ROOT, 'public', 'library', 'objects');
@@ -94,6 +94,8 @@ export function checkLibrary({ only = null, R = RULES, lib = LIB } = {}) {
     for (const n of glbsOf(O)) {
       const b = new Uint8Array(fs.readFileSync(path.join(O.dir, n)));
       if (!glbEligible(b) && !isOptimizedGlb(b)) bad.push(`${O.id}/${n}: not optimised (node scripts/optimizeModels.mjs --only ${O.id})`);
+      // (a drawing that takes its main file's triangles in runs: they must be in their order)
+      else if (isOptimizedGlb(b) && n === mainOf(O) && drawnInRuns(O.entry) && !keptOrderGlb(b)) bad.push(`${O.id}/${n}: its triangles reordered under its drawing's runs (restore it from before FEAT-330, then node scripts/optimizeModels.mjs --only ${O.id})`);
     }
     if (wantsRungs(O, R)) bad.push(`${O.id}: ${wantsRungs(O, R)} triangles and no detail ladder (node scripts/optimizeModels.mjs --only ${O.id})`);
   }
@@ -131,9 +133,11 @@ export async function optimizeLibrary({ dry = false, rungs = true, only = null, 
     for (const n of glbsOf(O).concat([...changed.keys()].filter((k) => !glbsOf(O).includes(k)))) {
       const fresh = changed.has(n);
       const b = changed.get(n) ?? new Uint8Array(fs.readFileSync(path.join(O.dir, n)));
-      const r = optimizeGlb(b, R);
+      // (its main file's triangles kept in their order where its drawing takes them in runs: WP-FIX5)
+      const keepOrder = n === mainOf(O) && drawnInRuns(E);
+      const r = optimizeGlb(b, R, { keepOrder });
       // (read back as it was, or kept as it was)
-      const wrong = r.skipped ? [] : verifyOptimized(b, r.bytes, r.map, R);
+      const wrong = r.skipped ? [] : verifyOptimized(b, r.bytes, r.map, R, { keepOrder });
       if (wrong.length) (log(`${O.id}/${n}: kept as it was: ${wrong.join('; ')}`), (r.skipped = 'read back differently'));
       total.files++;
       if (r.skipped) {
