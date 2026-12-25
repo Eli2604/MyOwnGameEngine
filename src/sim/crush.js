@@ -145,6 +145,7 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
         out.broke += sheet.cells.length;
       } else broke.push(...sheet.cells);
       out.sheet.through = true;
+      tornRound(w, sheet);
     } else {
       for (const i of sheet.cells) w.crack[i] = (w.crack[i] ?? 0) + left / sheet.work;
       out.cracked += sheet.cells.length;
@@ -178,6 +179,21 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
   out.used = E - left;
   landBroken(sim, out, broke, p, f, s, Math.max(width, ow), Math.max(height, oh), speed, out.sheet?.through && !sheet.f.glass ? sheet.set : null);
   return out;
+}
+
+/**
+ * The cells of a sheet left round the hole punched in it (its own, beside one punched out): w.torn, what the renderer
+ * draws as a torn edge (render/thinVoxels.js). Nothing of the rule reads it.
+ */
+function tornRound(w, sheet) {
+  const N = w.mat.length, { nx, ny } = w;
+  const T = (w.torn ??= new Uint8Array(N));
+  const m0 = w.mat[sheet.cells[0]];
+  for (const i of sheet.cells)
+    for (const d of [1, -1, nx, -nx, nx * ny, -nx * ny]) {
+      const j = i + d;
+      if (j >= 0 && j < N && w.mat[j] === m0 && !sheet.set.has(j) && isSheet(w, j)) T[j] = 1;
+    }
 }
 
 /** The voxels of what is built in a contact's face (width across n, height, up to depth into it), nearest first. */

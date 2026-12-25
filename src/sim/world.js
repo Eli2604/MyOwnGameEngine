@@ -323,6 +323,7 @@ export class World {
     this.pickupTag[i] = 0;
     this.doorTag[i] = 0;
     if (this.finish) this.finish[i] = 0;
+    if (this.torn) this.torn[i] = 0; // (a sheet's torn edge round a hole, sim/crush.js: drawn by render/thinVoxels.js)
     this.listDirty = true;
     this.structureDirty = true;
     this.geomVersion++;

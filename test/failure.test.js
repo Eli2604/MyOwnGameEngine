@@ -371,3 +371,56 @@ test('a car through plasterboard goes on: the hole’s pieces and its foot do no
     assert.ok(c.x > 40, `at ${h} m: on through the plasterboard (x ${c.x.toFixed(1)}; the wall at 30)`);
   }
 });
+
+test('a thin wall is drawn at its thickness, its torn edge round a hole (render/thinVoxels.js); a block filled at a share is a cube', async () => {
+  const { thinCell } = await import('../src/render/thinVoxels.js');
+  const sim = yard(0.0125);
+  const w = sim.world;
+  const cells = [];
+  for (let k = 0; k < w.solidCount; k++) if (MATERIALS[w.mat[w.solids[k]]].name === 'plaster') cells.push(w.solids[k]);
+  const T = cells.map((i) => thinCell(w, i, { s: [1, 1, 1], o: [0, 0, 0] }));
+  assert.ok(T.every((t) => t && t.axis === 0 && Math.abs(t.s[0] - 0.125) < 0.01), 'every cell a 12.5 mm slab across x');
+  assert.ok(T.every((t) => !t.torn), 'none torn yet');
+  // a man through it: the cells round his hole torn, drawn short of it on its side
+  const r = bargeThrough(sim, { p: [4.6, 0.1, 4], mass: 80 }, [1, 0, 0], 5);
+  assert.ok(r.through, 'through');
+  const torn = [];
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    const t = MATERIALS[w.mat[i]]?.name === 'plaster' && thinCell(w, i);
+    if (t?.torn) torn.push(t);
+  }
+  assert.ok(torn.length > 10 && torn.every((t) => t.s[1] < 1 || t.s[2] < 1), `${torn.length} cells torn round the hole, ragged`);
+  // a kitchen unit's block (wood at 0.3 of its mass) is no sheet to draw thin; the furnished house's skins lie on their faces
+  const H = createSimulation({ noFire: true, world: { size: [14, 8, 12], h: 0.1, ground: 'soil' }, objects: [{ type: 'furnishedHouse', params: { furnished: false }, x: 7, z: 6, y: 'auto' }] });
+  const hw = H.world;
+  let units = 0, unitsThin = 0, skins = 0, skinsOut = 0;
+  for (let k = 0; k < hw.solidCount; k++) {
+    const i = hw.solids[k];
+    const name = MATERIALS[hw.mat[i]].name;
+    const t = thinCell(hw, i);
+    // (the units downstairs: the floor boards upstairs are 3 cm, a sheet)
+    if (name === 'wood' && Math.abs(hw.dens[i] - 0.3) < 0.01 && hw.coords(i)[1] * hw.h < 1.5) (units++, t && unitsThin++);
+    if (name === 'plaster' && t && t.axis !== 1) (skins++, t.o[t.axis] !== 0 && skinsOut++);
+  }
+  assert.ok(units > 50 && unitsThin / units < 0.1, `the kitchen units cubes (${unitsThin} of ${units} thin)`);
+  assert.ok(skins > 1000 && skinsOut / skins > 0.3, `the partitions' skins drawn thin, many on their outer faces (${skinsOut} of ${skins})`);
+});
+
+test('a round’s hole at its calibre; stopped most of the way through brick, a cone chipped off the far side (spall)', () => {
+  const holeOf = (t, weapon) => {
+    const sim = yard(t, 'brick');
+    const w = sim.world;
+    const hit = raySolid(w, [3, 1.2, 4.03], [1, 0, 0], 4);
+    const n0 = w.events.length;
+    bulletHole(sim, hit, 'hole', { dir: [1, 0, 0], weapon });
+    return { decals: w.decals, spall: w.events.slice(n0).filter((e) => e.type === 'spall') };
+  };
+  const rifle = holeOf(0.23, 'rifle'), pistol = holeOf(0.23, 'pistol');
+  assert.ok(Math.abs(rifle.decals[0].r / pistol.decals[0].r - 0.00556 / 0.009) < 0.15, `by calibre (${rifle.decals[0].r.toFixed(3)} and ${pistol.decals[0].r.toFixed(3)} m)`);
+  assert.equal(rifle.spall.length, 0, '23 cm of brick: a pit, no spall');
+  const half = holeOf(0.115, 'rifle');
+  assert.equal(half.spall.length, 1, 'half a brick: spalled');
+  const chip = half.decals.find((d) => d.kind === 'chip' && d.p[0] > 5);
+  assert.ok(chip && chip.r > rifle.decals[0].r, `the cone's scar on the far side, wider than the hole (${chip?.r.toFixed(3)} m)`);
+});

@@ -6,7 +6,7 @@ body flung, and the one collision rule that decides what breaks and what is mark
 
 Main files: `sim/failure.js`, `sim/reaction.js`, `ai/recoil.js`, `sim/fragments.js`, `sim/collapse.js`,
 `sim/collapseMarks.js`, `sim/tankCrush.js`, `render/glassLight.js`, `sim/glassHurt.js`, `sim/flung.js`,
-`sim/thrown.js`, `sim/bodyRagdoll.js`, `sim/contact.js`.
+`sim/thrown.js`, `sim/bodyRagdoll.js`, `sim/contact.js`, `render/thinVoxels.js`.
 
 ## One failure rule: sheets and voxels (sim/failure.js)
 
@@ -79,8 +79,37 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
 - **Buildings**: a building file's parts are voxelized at their real thickness, each voxel filled by its share
   (models/meshVoxels.js): at 10 cm a generated house's 6 mm panes, 4 cm door leaves, 2.2 cm floor boards, 3.5 cm tiles
   and its frames are sheets already (test: a 7 × 5 m house, every pane and nearly all its boards and tiles), the
-  furnished house's 1.2 cm plaster ceiling too. Still voxels: the furnished house's and the office's 15 cm plaster
-  partitions, the city's 20 cm inner walls (stage 3: stud partitions, two 12.5 mm skins).
+  furnished house's 1.2 cm plaster ceiling too. The furnished house's and the office's 15 cm partitions and the city's
+  20 cm inner walls are **stud walls** (stage 3; models/buildingDesign.js `studWall`, failure.json `studWall.skin`): two
+  12.5 mm plasterboard skins on the wall's two faces over an empty stud gap, each skin a plate round the doors; voxelized,
+  every skin cell is a sheet (at 10 cm a skin a cell, 12.5 mm; at 25 cm both skins of a 15 cm wall share one, 25 mm).
+  A man runs through them at a run, a car drives through, a rifle round goes through both skins; a party wall stays
+  solid brick or concrete. Rebaked with the repo's tools: `node tools/authoring/makeBuildingFiles.mjs
+  buildings/furnished-house buildings/office-block` (then `scripts/optimizeModels.mjs --only` the two) and
+  `node tools/authoring/makeCity.mjs buildings` (the city's sets and their storeys' insides).
+- **A car on through plasterboard** (stage 3): the hole's own pieces stopped it a metre in. A blow that punched a sheet
+  (sim/cars.js `hitSomething`) marks the pieces it knocked out (the hole's and the crash's) to pass through the vehicles'
+  own voxels for `sheet.piecesPassFor` 0.5 s (sim/vessels.js `stepDebris`: they were landing on its bonnet as voxels, a
+  wall a metre on); a broken sheet's piece lying about (F_BROKEN and thin: a flake of plasterboard, a splinter, a shard)
+  is driven over (sim/cars.js `hard`, physics/vehicleCore.js's collider); the sheet's foot (its row on the ground, left by
+  every ram) is punched with it under a rammer's whole front (sim/crush.js `faceCells` foot: on a 25 cm grid that row was a
+  kerb half a metre high); the voxel-probe path (`collideWorld`) keeps the core's `sheetThroughFor` too. A car at 10 m/s
+  through 12.5 mm plasterboard drives on at 10 and 25 cm (test/failure.test.js); a 2 cm board round its front (37 kJ)
+  still stops it.
+- **Drawn at its thickness** (stage 3; render/thinVoxels.js `thinCell`, render/voxels.js): an upright sheet is drawn as a
+  slab of its thickness across its plane (its plane: the axis with the fewest cells of its own sheet within two cells),
+  against what it is laid on, away from its twin (a stud wall's two skins on their outer faces), else in the middle; a
+  thick voxel beside one shows its face round it. Floors, ceilings, a roof's layer and flakes lying stay cubes (their tops
+  where they are walked on); a block filled at a share of its mass (a kitchen unit's 0.3) has its own kind round it
+  every way and stays a cube. Round a hole punched in a sheet (sim/crush.js `tornRound`: `w.torn`, read by nothing of
+  the rule) each cell on the hole's side is drawn short of it by a ragged share (0.35–0.9): the torn edge. No more
+  instances than before (their matrices only), the same for WebGL and WebGPU.
+- **A round's hole at its calibre, spall** (stage 3; sim/wounds.js `holeRadius`, `spallRadius`; failure.json
+  `bullets.hole`, `bullets.spall`): the hole decal is its calibre's (rig/munitions.js `calibre`) times the surface's share
+  (masonry 4.5 × its half: a 5.56 mm round's 13 mm as before, a 9 mm pistol's 20 mm, a 12.7 mm round's 29 mm; the exit
+  wider). A round stopped in brick, concrete or stone more than `share` 0.6 of the way through it, open behind, chips a
+  cone off the far side: a chip decal of the rest of the thickness × `coneTan` 1.2 (at least three calibres, at most
+  15 cm), its dust, the event `spall`. The rifle (~10 cm into brick) spalls a half-brick wall (11.5 cm), not a 23 cm one.
 
 The scene `?scenario=breakWalls` shows it: a runner through plasterboard, a walker stopped by a plaster partition, a
 rifle on a rest through plaster and into brick.

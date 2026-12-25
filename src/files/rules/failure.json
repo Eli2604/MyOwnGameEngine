@@ -50,7 +50,20 @@
   },
   "bullets": {
     "steelClass": "steel",
-    "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/ballistics.js BALLISTIC R, J/m) against it"
+    "steelClassNote": "penetration (rig/munitions.js penetration.mm) is given in mm of this class (armour steel); another material's by its resistance (sim/ballistics.js BALLISTIC R, J/m) against it",
+    "hole": {
+      "entryOfCalibre": { "stone": 4.5, "wood": 3, "metal": 3.5, "soft": 3 },
+      "exitOfCalibre": { "stone": 7, "wood": 6, "metal": 3.5, "soft": 4 },
+      "note": "a round's hole decal (sim/wounds.js bulletHole): its radius this many times half its calibre (rig/munitions.js calibre) by the surface (sim/wounds.js surfaceClass): masonry a pit with its chipped ring, wood splintered round it, a dent in metal, the ragged exit wider; a 5.56 mm round's 13 mm in brick as before, a 12.7 mm round's 29 mm"
+    },
+    "spall": {
+      "share": 0.6,
+      "coneTan": 1.2,
+      "minOfCalibre": 3,
+      "max": 0.15,
+      "dust": 0.4,
+      "note": "a round stopped in masonry (brick, concrete, stone: sim/wounds.js bulletHole) that got this share of the way through it chips a cone off its far side (spall): its radius the rest of the thickness x coneTan (a cone of ~50 degrees), at least minOfCalibre x half its calibre, at most max m; dust kg of the back face's dust per m of its radius (sim/groundDust.js). A 5.56 mm round (~10 cm into brick) spalls a half-brick wall (11.5 cm), not a 23 cm one"
+    }
   },
   "kinds": {
     "note": "how a sheet of each kind takes a punch (sim/failure.js failureOf kind; sheetWork = tensile x workStrain x rim x thickness x band): brittle (plaster, brick, tiles, stone) crumbles in a narrow band, the calibrated numbers; tough (wood, metal sheets, plastic) bends, splinters or stretches a little further before it opens; glass (a pane) shatters at a touch of its strength",
