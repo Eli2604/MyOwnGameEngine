@@ -15,6 +15,8 @@ import { tuned } from '../rig/rigTuning.js';
 import { CoatCardRung, buildMergedCards, creatureRegions, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import { groundParted } from '../rig/beastGround.js';
+import { groundProbeOf, GROUND_IK_RULES } from '../operator/groundIK.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
 const LEG = FUR_RULES.dogLeg;
@@ -395,6 +397,8 @@ export class DogRenderer {
       poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, pt, pdt);
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
       const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
+      // (its paws on the ground under them, near the eye: a slope, a step; rig/beastGround.js groundParted, AAA-23 stage 2)
+      groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, !!eye && dist < GROUND_IK_RULES.parted.near);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);

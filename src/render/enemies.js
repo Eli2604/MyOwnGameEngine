@@ -47,6 +47,7 @@ import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 import { dressGate, undressed } from '../operator/dressing.js';
 import { groundProbeOf } from '../operator/groundIK.js';
+import { liveTouch } from '../sim/handContacts.js';
 import { mat, matUnique } from './materials.js';
 
 /**
@@ -1016,6 +1017,8 @@ export class EnemyRenderer {
     f.wallFit = e.wallMove ?? null;
     // the ground under his feet (a slope, a step, a kerb: operator/groundIK.js, AAA-23; near only, by his level of detail)
     f.groundProbe = groundProbeOf(world);
+    // what his hands are on (a bar top, a door he pushes open: sim/handContacts.js; his hands reach it: operator/handReach.js)
+    f.handTouch = liveTouch(e, world.time ?? time);
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)

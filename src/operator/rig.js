@@ -82,6 +82,7 @@ import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB, HOLD, lowGrips, backHand } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { groundFit } from './groundIK.js';
+import { handReach } from './handReach.js';
 import { FigureMotion } from './motionMatch.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
@@ -7995,6 +7996,8 @@ export class OperatorFigure {
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
     if (this.ikHand) this.ikHand = null;
     if (this.ikPose) this.applyIKPose();
+    // (his hands on what they touch: a bar top, a door, a rail: the contact his action sets, operator/handReach.js, AAA-23)
+    handReach(this, dt);
     // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
     // hand, a dead arm hanging, a stiff leg, the crutch
     if (this.kitGear || this.sword) kitPose(this);
