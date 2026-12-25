@@ -36,7 +36,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { MK_FRECKLES_BODY } from './faceMakeup.js';
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AFTER } from './handShader.js';
-import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H } from '../render/skinRelief.js';
+import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../render/skinRelief.js';
 import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf } from '../render/bodySkin.js';
 
 const GF = SKIN_RULES.spotFade.goose;
@@ -85,6 +85,8 @@ export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { 
 export const SKIN_FRAG_DECL = 'uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL;
 
 const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
+// (WP-BODYFIX: the relief's, veins' and tendons' heights in the bump × src/files/rules/skinRelief.json bump)
+const RB = RELIEF_BUMP.toFixed(3), VEIN_SH = (0.0014 * RELIEF_BUMP).toFixed(6), TEND_SH = (0.0004 * RELIEF_BUMP).toFixed(6);
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
 // (a vein's rise at a distance d (m) from its line, w its half-width: a rounded ridge)
@@ -126,7 +128,8 @@ void skinDetail(vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);
  // (FEAT-379) the bones and veins through the skin: the clavicles, sternum, shoulder blades, the lower ribs, the hip bones,
  // the body's veins (render/skinRelief.js), as much as his fat, muscle, age, effort and heat let them show (uSkR)
- if(uSkR.x+uSkR.y+uSkR.z+uSkR.w>0.){vec2 rl=bodyRelief(p,rg,uSkR);sh+=rl.x;sc=mix(sc,sc*${RELIEF_V3},clamp(rl.y/${RELIEF_VH},0.,1.)*.5);}
+ if(uSkR.x+uSkR.y+uSkR.z+uSkR.w>0.){vec2 rl=bodyRelief(p,rg,uSkR);rl.x*=${RB};sh+=rl.x;shM+=rl.x;sc=mix(sc,sc*${RELIEF_V3},clamp(rl.y/${RELIEF_VH},0.,1.)*.5);}
+ // (their heights in shM too: the red's normal sees them, operator/shader.js; WP-BODYFIX: no red streak beside each)
  // veins: raised along their paths (armVeins, handVeins, the external jugular), bluish under the skin
  // (FEAT-202: under strain they rise more, uVn: the right arm, the left, the neck, the hands; operator/figureDetail.js)
  float vS=rg>.5&&rg<1.5?(p.x<0.?uVn.x:uVn.y):rg>3.5&&rg<4.5?uVn.w:uVn.z,vK=max(uSkL.x,vS);
@@ -139,7 +142,7 @@ void skinDetail(vec3 p){
    float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);
    v=vRise(dAng(th,1.2+.45*k+.05*sin(h.y*90.))*R,.0032)*smoothstep(-.065,-.085,h.y)*(1.-smoothstep(-.19,-.21,h.y))*.85;}}
   v*=vK;
-  if(v>0.){sh+=.0014*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}
+  if(v>0.){sh+=${VEIN_SH}*v;shM+=${VEIN_SH}*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}
  }
  // tendons: the backs of the hands to the knuckles, the wrist's front, the neck's cords
  if(uSkL.y>0.){
@@ -147,7 +150,7 @@ void skinDetail(vec3 p){
   if(rg>3.5&&rg<4.5)te=uHd.w>.5?0.:pow(abs(sin(p.x*260.+p.z*120.)),10.)*.7;
   else if(rg>.5&&rg<1.5)te=smoothstep(1.8,1.95,t)*(1.-smoothstep(1.98,2.05,t))*pow(abs(sin((p.x+p.z)*300.)),8.);
   te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;
-  sh+=.0004*te*uSkL.y;sc*=1.+.05*te*uSkL.y;
+  sh+=${TEND_SH}*te*uSkL.y;shM+=${TEND_SH}*te*uSkL.y;sc*=1.+.05*te*uSkL.y;
  }
  // age: blotches, a fine crepe, a drier skin
  if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.45);

@@ -24,5 +24,12 @@
   },
   "muscle": { "v": [-0.7, 0, 1], "d": [0.1, 0.35, 0.9] },
   "surface": { "overlap": 0.35, "definition": 1 },
+  "shape": {
+    "_": "(FEAT-379 WP-BODYFIX, the lead's shot after stage 2) the muscles' forms where they read wrong (sim/bodyLayers.js surfaceWeights). pec: the pectoral plate's lower edge (y at the sternum, its rise to the armpit at u = 1: u its distance out over 0.165 m, how far it dips below that line at its middle, under the nipple), its upper edge (y at the sternum, its fall out), its fade up from the lower edge (v from, to: v 0 the lower edge, 1 the upper) and into the upper (from, to), its lower edge's groove × groove (the definition's): a flat plate even over its height, its lower edge low and soft (no round mass low on it, no shelf). leanChest: the chest's fat taken off (a man leaner than the average) by its dome's share × flat (at most 1), × k: evenly over the plate and less of it, not a crater under it and the plate a round mass above (the dome is a breast's, peaked; the pectoral fills what the fat leaves). deltoid: the arm's cap at the shoulder from the facing out where it starts to where it is full (o: −1 the armpit, 1 straight out; the cap moves out as it narrows down the arm): kept off the armpit's front and back folds, which a raised arm folds into each other; arm: its share on the arm (the cap round the arm's top, a raised arm's seen end on: a ball at full, the lead's shot's balloon). crease: the inside of the elbow (t from, full, full, to along the arm; c the bend's side from, to): the muscles there (the biceps' tendon, the brachialis, the forearm's flexors) at (1 − k) of their volume, so a bent elbow does not fold the upper arm into the forearm.",
+    "pec": { "low": [1.205, 0.125, 0.08], "high": [1.415, 0.07], "fadeLow": [-0.12, 0.3], "fadeHigh": [0.85, 1.1], "groove": 0.35 },
+    "leanChest": { "flat": 2.5, "k": 0.55 },
+    "deltoid": { "armpit": [-0.1, 0.4], "arm": 0.7 },
+    "crease": { "t": [0.7, 0.85, 1.1, 1.3], "c": [-0.2, 0.4], "k": 0.9 }
+  },
   "person": { "fatness": [0.25, 0.75], "muscle": [0.3, 0.7] }
 }

@@ -83,7 +83,9 @@ export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null }) {
   const n = vn(q).mul(0.65).add(vn(q.mul(2.1).add(7.3)).mul(0.35));
   const st = smoothstep(float(0.55).sub(d.mul(0.3)), float(0.8).sub(d.mul(0.2)), n);
   const on = step01(d.sub(0.004));
-  const k = clamp(d.mul(L.cover).mul(mix(float(L.far), st, a)).mul(wt.mul(0.35).add(1)), 0, 1).mul(on);
+  // (WP-BODYFIX: far the tint in patches, as bodySkin.js)
+  const fp = vn(p.mul(L.patch.freq)).mul(2 * L.patch.amount).add(1 - L.patch.amount);
+  const k = clamp(d.mul(L.cover).mul(mix(fp.mul(L.far), st, a)).mul(wt.mul(0.35).add(1)), 0, 1).mul(on);
   const hc = select(hair.w.greaterThan(0), hair.xyz, c3(L.fallback.map((x) => x ** 2.2))).mul(L.dark).mul(float(1).sub(wt.mul(0.35)));
   return {
     color: mix(s.color, hc, k),
