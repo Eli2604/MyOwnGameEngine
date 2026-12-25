@@ -142,6 +142,21 @@ export function sculptLinkOf(entry) {
     url: `?${q.toString()}`,
   };
 }
+/**
+ * The 🗿 way to the head sculptor from the Head section when no head preset is selected (FEAT-383, the user: "and how
+ * do we get from objects -> head to actual head detail sculpting?!"): this section rigs an imported head piece to speak;
+ * a person's head is sculpted in the 🦴 Rig's 🙂 Head tab. section: the section shown; entry: the selected one.
+ * → { label, title, url } or null.
+ */
+export function headSculptWay(section, entry) {
+  if (section !== 'head' || sculptLinkOf(entry)) return null;
+  const q = new URLSearchParams({ mode: 'rig', sculpt: 'head', head: 'anatomy/heads/male' });
+  return {
+    label: '🗿 Sculpt a person’s head in detail',
+    title: 'Opens the 🦴 Rig in sculpt mode on the 🙂 Head tab: the head’s shape, lips, teeth, emotions, hair strands and skin, saved as a head preset (📦 Objects › anatomy › Heads). This Head section rigs an imported head piece to speak (morphs, jaw, lids).',
+    url: `?${q.toString()}`,
+  };
+}
 function field(label, input) {
   const r = mk('label', 'gf');
   r.append(mk('span', null, label), input);
@@ -3101,6 +3116,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (sculpt) {
       panel.append(btn(sculpt.label, () => (o.openSculpt ?? ((u) => globalThis.location?.assign?.(u)))(sculpt.url, sculpt), sculpt.title, 'big', 'objSculptPreset'));
     }
+    const way = headSculptWay(active, D.entry);
+    if (way) panel.append(btn(way.label, () => (o.openSculpt ?? ((u) => globalThis.location?.assign?.(u)))(way.url, way), way.title, 'big', 'objSculptHeadWay'));
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }

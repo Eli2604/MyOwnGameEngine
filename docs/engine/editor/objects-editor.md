@@ -471,6 +471,10 @@ the button at the top of every section's panel; it opens the Rig in sculpt mode 
 hand preset gets 🗿 Sculpt this body / hand (`?mode=rig&sculpt=body|hands&preset=<id>`) once `anatomy/bodies/` or
 `anatomy/hands/` exist (none yet).
 
+From the **Head** section with no head preset selected, **🗿 Sculpt a person’s head in detail** opens the same
+Rig sculpt mode on the 🙂 Head tab (wearing `anatomy/heads/male`): the Head section itself rigs an imported head
+piece to speak (morphs, jaw, lids), while a person's head is sculpted in the Rig (`headSculptWay` in objects/panel.js).
+
 ### LOD (levels of detail)
 
 `objects/lod.js`, `objects/lodMake.js`: an object keeps simpler mesh files (`lod1.glb`, `lod2.glb`, …) with
