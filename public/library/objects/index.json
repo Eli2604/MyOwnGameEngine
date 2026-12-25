@@ -9021,6 +9021,20 @@
    "files": []
   },
   {
+   "id": "anatomy/teeth/crowded",
+   "name": "Teeth: crowded (turned, overlapping, a high canine)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/missing-front",
+   "name": "Teeth: missing front tooth",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "buildings/temple",
    "name": "Temple (the fantasy isle’s)",
    "rev": 11,

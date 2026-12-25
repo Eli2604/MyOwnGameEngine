@@ -2,7 +2,7 @@
  * Every figure a different person (FEAT-291): a seed picks one of the rules' people (src/files/rules/personLooks.json:
  * `variants` of them, so figures share their heads' builds in a crowd) and that person's sex, head preset, face sliders,
  * ICT identity modes, hair style and colour, beard, skin, age, freckles, piercings and tattoos, by the rules' chances; make-up,
- * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup).
+ * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup); crooked, uneven and missing teeth and braces (FEAT-376, sim/teethVary.js drawTeeth).
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
  *   personOf(seed, rules)        → { variant, sex, body ({ preset: 'woman' } or null), looks, life: { freckles } }
@@ -12,6 +12,7 @@
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
+import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
 
 export const PERSON_RULES = RULES;
@@ -117,6 +118,8 @@ export function personOf(seed, rules = RULES, o = {}) {
   if (life.freckles) looks.freckles = life.freckles;
   // (FEAT-350: make-up and marks by sex and age, the freckles' density and size where he has them; a stream of its own)
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
+  // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
+  drawTeeth(rng(variant * 2654435761 + 65537), age, face, rules.teeth);
   return { variant, sex, body: woman ? { preset: 'woman' } : null, looks, life };
 }
 

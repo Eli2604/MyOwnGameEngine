@@ -71,6 +71,9 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
+import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
+import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
+import { loadTeethSet } from './src/models/teethSet.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -341,6 +344,53 @@ lab.scars = (list) =>
   });
 if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
 if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
+// (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
+// out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
+// indoors=<h> after it, lick=1; the stretch by the pose: &expr=smile, &jaw=0.5)
+const faceOf = (f, o) => {
+  const face = { ...(f.looks?.face ?? {}) };
+  for (const [k, v] of Object.entries(o)) if (v == null) delete face[k];
+  else face[k] = v;
+  f.looks = { ...(f.looks ?? {}), face };
+  f.applyFace();
+};
+lab.lips = (o = {}) => lab.figs.forEach((f) => faceOf(f, { lipLines: o.lines, lipChapped: o.chapped, lipBalm: o.balm, lipAuto: o.auto === false ? false : undefined }));
+lab.cold = (hours, env = {}) =>
+  lab.figs.map((f, i) => {
+    const st = wetSt[i], L = (st.lips ??= createLips()), E = { T: env.T ?? -8, RH: env.RH ?? 0.3, wind: [env.wind ?? 8, 0], indoor: !!env.indoor };
+    for (let t = 0; t < hours * 3600; t += 30) lipWeatherStep(L, E, 30);
+    applyBodyWeather(f, st, true);
+    return +L.chap.toFixed(3);
+  });
+lab.lick = () => lab.figs.forEach((f) => f.tongueMotion('lick'));
+if (qs.has('lipLines') || qs.has('chapped') || qs.has('balm')) lab.lips({ lines: qs.has('lipLines') ? num('lipLines', 0) : undefined, chapped: qs.has('chapped') ? num('chapped', 0) : undefined, balm: qs.has('balm') ? num('balm', 0) : undefined });
+if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('coldRH', 0.3), wind: num('coldWind', 8) });
+if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
+if (qs.get('lick') === '1') lab.lick();
+// (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
+// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } } }); the query's teethPreset, braces,
+// crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…)
+lab.teethLook = async (o = {}) => {
+  for (const f of lab.figs) {
+    let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
+    if (o.braces !== undefined) face.braces = o.braces || undefined;
+    if (o.crooked !== undefined) face.teethCrooked = o.crooked;
+    if (o.uneven !== undefined) face.teethUneven = o.uneven;
+    if (o.each) face.teethEach = { ...(face.teethEach ?? {}), ...o.each };
+    if (face.teeth) await loadTeethSet(face.teeth).catch(() => {});
+    f.looks = { ...(f.looks ?? {}), face };
+    f.applyFace();
+  }
+};
+if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth')) {
+  const each = {};
+  for (const s of (qs.get('tooth') ?? '').split(';').filter(Boolean)) {
+    const [i, v] = s.split(':');
+    const n = (v ?? '').split(',').map(Number);
+    each[+i] = Object.fromEntries(EACH_KEYS.map((k, j) => [k, n[j] || 0]));
+  }
+  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined });
+}
 const jwS = document.createElement('select');
 jwS.dataset.id = 'faceJewel';
 jwS.title = 'Jewellery from the library (FEAT-368): a model put on every figure at its own place (a ring on the left ring finger, a bracelet on the left wrist), in place of its kind\'s; None: all taken off';

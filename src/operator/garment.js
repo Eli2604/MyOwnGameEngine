@@ -32,7 +32,7 @@ import { WRINKLE_GLSL, WRINKLES } from './faceWrinkles.js';
 const FACE_AGE = WRINKLES.age;
 import { teethShadeGlsl } from '../sim/headShape.js';
 import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
-import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
+import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 
@@ -324,7 +324,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
- sc*=1.-.65*ml;sr=mix(sr,.3,lip);${MK_LIPS}
+ sc*=1.-.65*ml;sr=mix(sr,.3,lip);${MK_LIPS}${MK_LIP_TEX}
  // (AAA-1) the lips' detail at a close-up: their colour deeper towards the line between them and paler at the border, the
  // upper's white roll (the skin's pale ridge along its border), the lower's middle wetter (its highlight)
  {float lr=length(lq);sc*=mix(1.,mix(.8,1.,smoothstep(.0,.65,abs(lq.y))),lip);

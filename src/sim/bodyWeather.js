@@ -7,6 +7,7 @@ import { airAt } from './airAt.js';
 import { simRandom } from './rng.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
+import { createLips, lipWeatherStep } from './lipCracks.js';
 
 /**
  * The weather on the body, fur and cloth (the sculpting tool's phase 5): per figure, per region of
@@ -139,6 +140,8 @@ export function createBodyWeather(phase = simRandom()) {
     frost: 0,
     heat: 0,
     chill: 0,
+    // (FEAT-373: his lips chapped by the cold, dry, windy air over time, healing indoors; moist when licked: sim/lipCracks.js)
+    lips: createLips(),
     lean: [0, 0],
     wind: [0, 0, 0],
     drip: 0,
@@ -261,6 +264,8 @@ export function stepBodyWeather(st, env, act, dt) {
   // his chill (PLAN3 ET, the goosebumps: render through operator/rig.js): the air as it feels (the wind's chill, wet skin
   // colder), less his warmth; eased over half a minute (a gust of cold, a wet arm at once more)
   st.chill = chillStep(st.chill ?? 0, T, Math.hypot(wind[0], wind[1]), wetSkin(m), st.heat, dt);
+  // (FEAT-373) his lips: chapped out of doors in the cold, dry, windy air, healing indoors (sim/lipCracks.js)
+  lipWeatherStep((st.lips ??= createLips()), env, dt);
   const sweatMake = Math.max(0, st.heat - 0.42) * BW.sweatK * (T < 5 ? 0.5 : 1);
   // snow: settles when it is cold; melts in warmth, sun and his body's heat (skin faster); shaken off running
   const melt = Math.max(0, T - 0.5) * BW.meltK * (1 + (env.sun ?? 0) / 350) + (rain > 0 ? rain * 0.004 * open : 0);
@@ -573,7 +578,7 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
     const a = Math.min(1, (v - 4) / 10) * (1 - d / 4) * 0.6;
     if (!splash || a > splash.amount) splash = { amount: a, dir: d > 0.1 ? [(cx - p[0]) / d, (cz - p[2]) / d] : null, low: true, mud: mudAt(w, cx, cz) };
   }
-  return { T, RH, sun, rain, snow, wind, gust: Math.min(1, Math.hypot(wind[0], wind[1]) / 14) * 0.6, open, water, puddle, snowDepth, ground, splash };
+  return { indoor: !!o.indoor, T, RH, sun, rain, snow, wind, gust: Math.min(1, Math.hypot(wind[0], wind[1]) / 14) * 0.6, open, water, puddle, snowDepth, ground, splash };
 }
 
 /* ---------- creatures: one value each ---------- */
