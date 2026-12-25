@@ -1813,4 +1813,18 @@ export const CHECKS = {
       steps: ['🎥 Up front: the face fills the view, no rings, gizmos, bones or zones over it; ↩ Back brings them back.', 'The hairstyle list shows what he has (none when bald).', 'Look at the neck\'s lower edge in the frame: is it jagged? (a shot helps: the cause is not settled).'],
       answer: 'Is the face framed close and clean, the hair listed as drawn, and is the neck edge still jagged?', state: 'waiting' },
   ],
+  'FEAT-357': [
+    { wp: 'WP-BEARD', title: 'A full beard close up', link: '/faces.html?quality=high&head=ict&dist=1&hair=beard',
+      steps: ['Look at the beard close: locks of hair with their own shades and darker roots, single hairs over them, a broken highlight, not a smooth shell.', 'Its line on the cheeks and under the jaw: does it thin out over a centimetre or so, without a hard outline?', 'On the chin the hair lies down; at the jaw\'s sides it goes down and outward.', 'Try ultra and medium (?quality=ultra, medium): ultra fuller, medium fewer locks; low (?quality=low) opaque locks.'],
+      answer: 'Does the full beard read as hair (locks, single hairs, a soft line), and lie the right way?', state: 'waiting' },
+    { wp: 'WP-BEARD', title: 'The beard moves with the mouth', link: '/?mode=rig&faceTest=1&quality=high&head=ict&dist=1&beard=full',
+      steps: ['In 🎬 Face test say a line: the beard round the mouth and on the chin moves with the jaw and the lips; no hairs floating off or sinking into the skin.', 'Play laughing, crying and surprised: the moustache stays on the upper lip, the chin\'s hair turns with the jaw.'],
+      answer: 'Do the beard\'s hairs stay on the skin and move with the jaw and lips?', state: 'waiting' },
+    { wp: 'WP-BEARD', title: 'Every beard: stubble, short, full, a moustache', link: '/?mode=rig&faceTest=1&quality=high&head=ict&dist=1',
+      steps: ['Set Beard to stubble, short, full and moustache in turn.', 'Stubble: short hairs close to the skin, close up on high; short: a close-cropped beard; moustache: only on the upper lip, hanging a little over it, its ends a little lower at the corners.'],
+      answer: 'Does each beard look as it should?', state: 'waiting' },
+    { wp: 'WP-BEARD', title: 'A wet beard', link: '/?mode=rig&faceTest=1&quality=high&head=ict&dist=1&beard=full',
+      steps: ['Make it rain on him (or the weather wet): the beard and the hair darken and turn glossier.', 'Is the highlight on the wet beard modest, not a white glare?'],
+      answer: 'Is the wet beard glossy without glaring?', state: 'waiting' },
+  ],
 };

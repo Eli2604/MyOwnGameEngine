@@ -145,3 +145,46 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     Object.assign(LIVE, was);
   }
 });
+
+test('a beard on the ICT head (FEAT-357): cards and strands at the tier\'s level over its shells, following the head as drawn; none off it', async () => {
+  const { OperatorFigure } = await import('../src/operator/rig.js');
+  const { LIVE, QUALITY_PRESETS } = await import('../src/render/quality.js');
+  const { CARD_RULES } = await import('../src/operator/hairCards.js');
+  const was = { hair: LIVE.hair, hairNear: LIVE.hairNear, figureLadder: LIVE.figureLadder };
+  const tier = (t) => Object.assign(LIVE, { hair: QUALITY_PRESETS[t].hair, hairNear: QUALITY_PRESETS[t].hairNear, figureLadder: QUALITY_PRESETS[t].figureLadder });
+  tier('ultra');
+  try {
+    const S = await sailor();
+    faceView.on = false;
+    const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+    f.setLooks({ skin: 'tan', hair: 'short', beard: 'full', hairColour: '#3b2a1a' });
+    f.hair.force = 0.5;
+    for (let i = 0; i < 3; i++) f.update(1 / 60);
+    assert.ok(f.ictOn, 'the ICT head');
+    const C = f.hair.beardCards, BL = CARD_RULES.beard.levels;
+    assert.ok(C?.mesh?.visible, 'the beard\'s cards drawn');
+    assert.equal(f.hair.stats().beard, BL[4].cards + BL[4].strands, 'ultra: its cards and strands');
+    assert.ok(f.hair.beardIct?.visible, 'its shells under them (density)');
+    assert.equal(C.mesh.material, f.hair.clumpMat, 'the head hair\'s card material');
+    // the head as drawn moves (the jaw, the lips): the cards follow it
+    const P = C.drawn.getAttribute('position'), B = C.B, c = 5, a = B.tri[c * 3];
+    const before = C.mesh.geometry.getAttribute('position').array.slice(c * B.userData.perV * 3, c * B.userData.perV * 3 + 3);
+    for (const v of [B.tri[c * 3], B.tri[c * 3 + 1], B.tri[c * 3 + 2]]) P.array[v * 3 + 1] -= 0.01;
+    P.needsUpdate = true;
+    f.update(1 / 60);
+    const after = C.mesh.geometry.getAttribute('position').array.slice(c * B.userData.perV * 3, c * B.userData.perV * 3 + 3);
+    assert.ok(Math.abs(after[1] - before[1] + 0.01) < 1e-4, `its root went down with the skin (${(after[1] - before[1]).toFixed(4)})`);
+    assert.ok(a < P.count);
+    tier('medium');
+    f.hair.lodNow = null;
+    f.update(1 / 60);
+    assert.equal(f.hair.stats().beard, BL[2].cards, 'medium: fewer cards, no strands');
+    tier('ultra');
+    await f.setHeadModel('sculpted');
+    f.update(1 / 60);
+    assert.ok(!f.hair.beardCards?.mesh?.visible, 'no beard cards off the ICT head');
+    f.dispose();
+  } finally {
+    Object.assign(LIVE, was);
+  }
+});

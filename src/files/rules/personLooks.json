@@ -23,7 +23,7 @@
     "man": { "short": 6, "none": 1.2, "ponytail": 0.6, "long": 0.5, "curly": 0.4 },
     "woman": { "longWoman": 3, "ponytail": 2.5, "bob": 1.5, "curly": 1.2, "long": 0.8, "short": 0.6 }
   },
-  "beard": { "clean": 5, "stubble": 3, "full": 2 },
+  "beard": { "clean": 5, "stubble": 3, "short": 1.5, "full": 2, "moustache": 1 },
   "colours": { "#1c1712": 3, "#3b2a1a": 4, "#6a4a2a": 3, "#8a6a3a": 1.5, "#b08850": 1, "#7a3a1e": 0.8, "#2a2a2a": 1 },
   "skins": { "light": 3, "medium": 3, "tan": 2, "dark": 2 },
   "age": [0.15, 0.85],

@@ -1,6 +1,6 @@
 import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { groomAt } from '../sim/groom.js';
-import { toHead, fromHead, fromHeadDir, SHELL_MAX } from './hairBuild.js';
+import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild.js';
 import { lcg } from '../sim/rng.js';
 
 /**
@@ -18,7 +18,8 @@ import { lcg } from '../sim/rng.js';
  *   skullField(H, keep)                    → { at(h) } the head's radius by direction (head-local)
  *   strandArrays(src, G, style, o)         → the cards' arrays (as hairBuild.js cardArrays: attrs, index, userData)
  *   bodyCapsules(ragdoll)                  → the capsules the hair rests on (figure space, the bind)
- *   ictBeardMask(h)                        → 0..1 where the beard grows on the ICT head (head-local m)
+ *   ictBeardMask(h, B, jawLine, zone)      → 0..1 where the beard grows on the ICT head (head-local m; its line soft over edge.band, a style's zone)
+ *   beardEdge(m)                           → [density, length] shares out to the beard's line (FEAT-357)
  *   ictBeardArrays(H, P, N, I, n, G)       → the beard's per-vertex fields over the ICT head's own vertices, its index
  */
 export const HAIR_RULES = RULES;
@@ -394,16 +395,28 @@ export function lipDistance(h, B = RULES.beard) {
   const e = Math.hypot(h[0] / L.x, (h[1] - L.y) / ry);
   return (e - 1) * Math.min(L.x, ry) - L.clear;
 }
-/** Where the beard grows on the ICT head (head-local m, at rest): below its top line, out of the lips, in front of the ears, down under the jaw to the neck. 0..1. */
-export function ictBeardMask(h, B = RULES.beard, jawLine = null) {
-  const ax = Math.abs(h[0]), s = B.soft;
+/**
+ * Where the beard grows on the ICT head (head-local m, at rest): below its top line, out of the lips, in front of the ears,
+ * down under the jaw to the neck. 0..1. FEAT-357: its line on the cheeks and under the jaw falls off over edge.band (0.6 of
+ * it inside the line: a soft natural edge, not a shell's outline); zone: a style's (beardZone: the moustache's).
+ */
+export function ictBeardMask(h, B = RULES.beard, jawLine = null, zone = null) {
+  const ax = Math.abs(h[0]), s = B.soft, e = B.edge?.band ?? s * 2;
   if (h[2] < B.neck.z) return 0;
-  const top = 1 - sstep(-s, s, h[1] - tableAt(B.top, ax));
+  // (under the nose the moustache's top line stays crisp; the band is the cheeks' and the neck's)
+  const et = s + (e - s) * sstep(B.edge?.from?.[0] ?? 0.03, B.edge?.from?.[1] ?? 0.045, ax);
+  const top = 1 - sstep(-et * 0.6, et * 0.4, h[1] - tableAt(B.top, ax));
   const lips = sstep(0, s, lipDistance(h, B));
   const ears = 1 - sstep(B.ears.x - s, B.ears.x, ax) * (1 - sstep(B.ears.z, B.ears.z + s, h[2]));
   const jaw = jawLine ? jawLine(h[2]) : -0.09;
-  const neck = sstep(jaw - B.neck.under - s, jaw - B.neck.under + s, h[1]);
-  return top * lips * ears * neck;
+  const neck = sstep(jaw - B.neck.under - e * 0.4, jaw - B.neck.under + e * 0.6, h[1]);
+  const z = zone ? beardZone(h, zone, B) : 1;
+  return top * lips * ears * neck * z;
+}
+/** (FEAT-357) The beard's edge at a mask value m: [its density's share, its length's]: thinning and shortening out to the line (hairStyles.json beard.edge). */
+export function beardEdge(m, E = RULES.beard.edge) {
+  const k = Math.max(0, Math.min(1, m));
+  return [Math.pow(k, E.pow), E.lenMin + (1 - E.lenMin) * k];
 }
 /**
  * The beard over the ICT head's own vertices (FEAT-289): per vertex (all n: its geometry shares the head's live positions,
@@ -420,14 +433,16 @@ export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {
   let any = 0;
   for (let i = 0; i < skinEnd; i++) {
     const h = [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
-    const m = ictBeardMask(h, RULES.beard, jawLine);
+    const m = ictBeardMask(h, RULES.beard, jawLine, R.zone);
     if (m < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     if (f.len < 0.0008 || f.dens < 0.02) continue;
     // (by the lips: no longer than most of its way to them, so none lies over them; right at them none)
-    const room = Math.max(0, lipDistance(h) + RULES.beard.lips.clear);
-    const len = Math.min(f.len, SHELL_MAX, room * 0.7);
+    // (FEAT-357: its own distance to them, the edge no longer shortening it there)
+    const room = Math.max(0, lipDistance(h));
+    const [ed, el] = beardEdge(m);
+    const len = Math.min(f.len * el, SHELL_MAX, room * 0.7);
     if (len < 0.0005) continue;
     w[i] = m;
     any++;
@@ -443,7 +458,7 @@ export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {
     }
     const lie = Math.min(0.94, f.lie);
     const dir = norm(nr.map((x, k) => x * (1 - lie) + t[k] * lie));
-    A.set([len * Math.min(1, m * 1.4), f.dens * Math.min(1, 0.4 + m), f.clump, f.curl], i * 4);
+    A.set([len, f.dens * ed, f.clump, f.curl], i * 4);
     D.set([dir[0], dir[1], dir[2], f.pat], i * 4);
     const root = f.root ?? [0.23, 0.16, 0.11], tip = f.tip ?? root;
     for (let c = 0; c < 3; c++) (C0[i * 3 + c] = Math.round(root[c] * 255)), (C1[i * 3 + c] = Math.round(tip[c] * 255));

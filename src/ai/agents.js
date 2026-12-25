@@ -40,8 +40,8 @@ export const LOOKS = {
   // (long, longWoman, bob, curly, ponytail hang as strands: src/files/rules/hairStyles.json, FEAT-289)
   hair: { value: 'short', options: ['none', 'short', 'long', 'longWoman', 'bob', 'curly', 'ponytail', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
-  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry)
-  beard: { value: 'stubble', options: ['clean', 'stubble', 'full'], label: 'Beard' },
+  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry; FEAT-357: short, a moustache: hairStyles.json beard.styles)
+  beard: { value: 'stubble', options: ['clean', 'stubble', 'short', 'full', 'moustache'], label: 'Beard' },
   age: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Age (0 young, 1 old: grey, lined)' },
   tattoos: { value: false, label: 'Tattoos (the forearms)' },
   chains: { value: false, label: 'Chains (across the chest)' },
