@@ -6,7 +6,7 @@
  *   - a storey's facade (its outer walls round its windows and its doors out, 30 cm): one piece for every storey that
  *     has the same openings (the upper floors of a block are one), placed in that storey's frame;
  *   - the floor slab over a storey (20 cm concrete): whole, or round the stair core when its inside is built;
- *   - a storey's inside (its masonry and plasterboard walls, 20 cm, round their doors; the wall between the flights):
+ *   - a storey's inside (its masonry and plasterboard walls, 20 cm, round their doors: a partition two 12.5 mm skins over its studs, FEAT-363; the wall between the flights):
  *     one piece for every storey of the same plan; a storey's stair (two flights and the half landing) and the rail
  *     round the well at the top, each one piece;
  *   - the roof (a flat roof's parapet, its felt and the plant on it; a terraced house's boards, tiles and gable ends);
@@ -348,7 +348,9 @@ export function cityBuildingDesign(p = {}, id = null) {
       for (const w of walls.values()) {
         const [lo, hi] = w.box;
         const mine = holes.filter(([a, c]) => a.every((v, i) => v < hi[i]) && c.every((v, i) => v > lo[i]));
-        b.hollow(w.party ? 'Party walls' : 'Partitions', lo, hi, mine);
+        // (a partition two plasterboard skins over its studs, FEAT-363 stage 3; a party wall solid)
+        if (w.party) b.hollow('Party walls', lo, hi, mine);
+        else b.studWall('Partitions', lo, hi, mine);
       }
       const [a, c] = boxAB(FLIGHT, 0, FLIGHT + 0.2, run, 0, wtop);
       b.box('Core walls', a, c);

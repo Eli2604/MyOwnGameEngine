@@ -9,6 +9,9 @@ import { addUnderwater, topUnderCanopy } from './waterSurface.js';
 import { AB } from '../sim/activity.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import { thinCell, sheetAt } from './thinVoxels.js';
+
+const TC = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false };
 
 /**
  * Renders the surface voxels of the world as one InstancedMesh. Geometry is
@@ -94,6 +97,8 @@ export class VoxelRenderer {
     this.waterKey = this.waterKeyOf(w);
     const solids = w.solids;
     const n = w.solidCount;
+    // (a sheet, a voxel thinner than its cell, drawn at its thickness: render/thinVoxels.js, FEAT-363 stage 3)
+    const thin = w.dens ? (j) => sheetAt(w, j) && !!thinCell(w, j, TC) : null;
     this.ensureCapacity(n);
     const vis = this.visible;
     let c = 0;
@@ -113,6 +118,8 @@ export class VoxelRenderer {
         if (mat[i] === water && y >= top[c]) continue; // the water's surface is drawn instead
         exposed = edge || open(i - 1, c - 1, y) || open(i + 1, c + 1, y) || open(i + nx, c, y + 1) || (y > 0 && open(i - nx, c, y - 1)) || open(i - nxy, c - nx, y) || open(i + nxy, c + nx, y);
       } else exposed = edge || !mat[i - 1] || !mat[i + 1] || !mat[i + nx] || (y > 0 && !mat[i - nx]) || !mat[i - nxy] || !mat[i + nxy];
+      // (beside a sheet drawn at its thickness, render/thinVoxels.js: its face shows round it)
+      if (!exposed && thin) exposed = thin(i - 1) || thin(i + 1) || thin(i + nx) || (y > 0 && thin(i - nx)) || thin(i - nxy) || thin(i + nxy);
       if (!exposed) continue;
       vis[c++] = i;
     }
@@ -130,8 +137,14 @@ export class VoxelRenderer {
       const r = (i - x) / nx;
       const y = r % ny;
       const z = (r - y) / ny;
-      m.makeScale(h, h, h);
-      m.setPosition((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h);
+      const T = thin && thinCell(w, i, TC);
+      if (T) {
+        m.makeScale(h * T.s[0], h * T.s[1], h * T.s[2]);
+        m.setPosition((x + 0.5 + T.o[0]) * h, (y + 0.5 + T.o[1]) * h, (z + 0.5 + T.o[2]) * h);
+      } else {
+        m.makeScale(h, h, h);
+        m.setPosition((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h);
+      }
       m.toArray(arr, k * 16);
       pat[k] = PATTERN_OF_MAT[mat[i]];
     }

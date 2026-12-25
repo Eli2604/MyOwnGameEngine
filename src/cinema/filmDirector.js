@@ -567,8 +567,9 @@ export class FilmDirector {
         if (miss) dir = [dir[0] + Math.cos(yaw) * (0.6 + Math.random() * 0.5) * (k % 2 ? 1 : -1), dir[1] + 0.3 + Math.random() * 0.5, dir[2] - Math.sin(yaw) * (0.6 + Math.random() * 0.5) * (k % 2 ? 1 : -1)];
         dir = [dir[0] + r(), dir[1] + r(), dir[2] + r()];
         e.flashUntil = w.time + 0.06;
-        // (the film's rounds: none into a man of his own side, nor into the man he misses)
-        shoot(this.sim(), muzzle, dir, { shooter: e, weapon: kind, ignore: (o) => o === e || sideOf(o) === side || (miss && o === tgt) || !!o.filmSpare });
+        // (the film's rounds: none into a man of his own side, nor into the man he misses nor the men beside him: a
+        // burst thrown a metre wide of one man of a line found the next, FEAT-363's rounds through plaster changing the luck)
+        shoot(this.sim(), muzzle, dir, { shooter: e, weapon: kind, ignore: (o) => o === e || sideOf(o) === side || (miss && (o === tgt || (tgt && sideOf(o) === sideOf(tgt)))) || !!o.filmSpare });
         this.shots = (this.shots ?? 0) + 1;
       });
     this.mark(`fire:${side}`, { again: true, who: id, at: typeof at === 'string' ? at : 'point', rounds });

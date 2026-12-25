@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 68068
+   "size": 69700
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 39376
+   "size": 40120
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 8552
+   "size": 8508
   }
  ],
  "main": "object.glb",
@@ -507,14 +507,14 @@
     5.1
    ]
   ],
-  "tris": 2472
+  "tris": 2496
  },
  "category": "Buildings",
  "design": {
   "from": "example"
  },
- "rev": 15,
- "savedAt": "2026-12-18T14:19:04.981Z",
+ "rev": 21,
+ "savedAt": "2026-12-25T20:21:44.466Z",
  "kind": "building",
  "layout": {
   "points": {
@@ -1601,8 +1601,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 1196,
-    "vertices": 1659,
+    "triangles": 1204,
+    "vertices": 1717,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1614,8 +1614,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 290,
-    "vertices": 342,
+    "triangles": 296,
+    "vertices": 335,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -2009,7 +2009,5 @@
    },
    "tags": []
   }
- ],
- "thumbFile": "thumb.webp",
- "thumbRev": 15
+ ]
 }

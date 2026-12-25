@@ -13,6 +13,7 @@ import { F_BROKEN } from './world.js';
 import { rampedAt, terraceRamp, GROUND_RAMP } from './groundRamp.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
+import { FAILURE, isSheet } from './failure.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
 import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
 import { DASH } from '../models/car.js';
@@ -282,6 +283,9 @@ export function carNear(w, p, r = 2.2) {
 function hard(w, i) {
   const m = w.mat[i];
   if (!m || SOFT_M[m]) return false;
+  // (a broken sheet's piece lying about, a flake of plasterboard, a splinter of board, a shard: driven over, not a
+  // wall: a punched plasterboard's pieces landed ahead stopped the car through it, FEAT-363)
+  if (w.flags[i] & F_BROKEN && isSheet(w, i)) return false;
   return !w.carOwners?.has(w.owner[i]);
 }
 
@@ -521,8 +525,12 @@ function collideWorld(c, prev, dt, ctx) {
   }
   c.wz *= 0.4;
   const p = [px / hits, py / hits, pz / hits];
-  const r = hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
-  if (goesThrough(c, r, [nx, nz], vn, v0)) c.wz = wz0;
+  const mat = what === 'edge' ? 'concrete' : what;
+  const r = hitSomething(c, ctx, p, vnMax, [nx, 0, nz], mat);
+  // (through a sheet: on, and for a moment not stopped by the same material round the hole, its edge and its pieces
+  // coming down: the core's contacts do the same, afterCoreCars)
+  if (goesThrough(c, r, [nx, nz], vn, v0)) (c.wz = wz0), (c._through = { until: c.t + (vehicleRam(!!c.spec.tracked).contact.sheetThroughFor ?? 0), mat });
+  else if (!r && c._through && c.t < c._through.until && mat === c._through.mat) (c.vx = v0[0]), (c.vz = v0[1]), (c.wz = wz0);
 }
 
 /**
@@ -554,6 +562,8 @@ function crushAhead(c, ctx) {
   tankCrush(c, ctx);
 }
 
+const PASS_FOR = FAILURE.sheet.piecesPassFor ?? 0;
+
 /** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). → the ram's answer (or none). */
 function hitSomething(c, ctx, p, v, n, material) {
   if (v < 2) return;
@@ -568,12 +578,17 @@ function hitSomething(c, ctx, p, v, n, material) {
   // the SUV: the part there dents, springs open or comes off (sim/suvParts.js)
   if (c.spec.dyn === 'multibody') suvImpact(c, p, m * v * 1.15, [-n[0], -n[1], -n[2]]);
   if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
+  const d0 = ctx.world?.debris?.length ?? 0;
   if (ctx.sim) impact(ctx.sim, { pos: p, mass: m, velocity: n.map((x) => x * v), materials: ['steel', material ?? 'concrete'], kind: 'vehicle', name: c.label, radius: 0.4, size: 1.5, from: [c.x, c.y + 1, c.z] });
   // what it drives into gives (a garden wall, a parapet, a crate stack, a fence): broken out over
   // the face it presses on (its bumper to its bonnet, across its width) by the share of its energy
   // the structure takes, the rest cracked, thrown on ahead of it; what that held up comes down by
   // its load (sim/crush.js ramStructure, sim/collapse.js). The same for every vehicle.
   const r = ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7 ? rammed(c, ctx, p, n, v, m) : null;
+  // (through a sheet: the pieces this blow knocked out, the hole's and the crash's, pass through the vehicles' own
+  // voxels a moment, sim/vessels.js stepDebris: landing on its bonnet as it came on through, they were a wall of their
+  // own a metre on that stopped it, FEAT-363)
+  if (r?.sheet?.through) for (let k = d0; k < (ctx.world?.debris?.length ?? 0); k++) ctx.world.debris[k].passFor = PASS_FOR;
   if (c.damage >= 1 && !c.dead) {
     c.dead = true;
     c.wrecked = true;
