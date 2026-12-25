@@ -1,0 +1,24 @@
+{
+  "_": "FEAT-312 (WP-SPLASH): a ship's boats and men leaving her as she goes down (src/ai/commanders/naval.js stepAbandon; sim/shipWreck.js). No boat pops into the water: it is hoisted out of her booms over hoist s before it is in the water (lifted lift m, swung out over her side to out m from her centreline, lowered to the sea), or, the sea reaching her booms first (within tornFree m of them), torn free and floats off where it was. Afloat it is a floating body (sim/buoyancy.js: its hull from its length, beam and depth, a rowing boat's transom, wood; each man in it man kg at his place), heaving, rolling and pitching on the waves at its hull's points. Its frame's origin drawn at its waterline: draft m over its keel. The men over the side jump from her deck (jump s, out m from her side) into the water at its waves' height.",
+  "hoist": 12,
+  "lift": 1.6,
+  "out": 8.5,
+  "tornFree": 0.3,
+  "boat": { "transom": 0.7, "material": "wood", "man": 80, "draft": 0.3 },
+  "jump": { "t": 1.1, "out": 7 },
+  "swimmer": {
+    "_": "A live man in the water: his feet this far under the waves' surface (m), swimming and treading water.",
+    "swim": 0.5,
+    "tread": 1.45
+  },
+  "drowned": {
+    "_": "A dead man in the water floats face down (the air in his chest and his clothes): a body kg heavy, its volume m3 (kg / volume: under the sea's 1025 kg/m3, so a share of him stays out), thick m (his back to his front), long m; heaving on the waves by his buoyancy (Archimedes on his depth in the waves there, the water's drag damp /s), his pitch and roll the waves' slope under him (follow /s). drawn: his figure's middle this far over his body's (m).",
+    "kg": 78,
+    "volume": 0.082,
+    "thick": 0.26,
+    "long": 1.75,
+    "damp": 4,
+    "follow": 3,
+    "drawn": 0
+  }
+}

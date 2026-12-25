@@ -29,14 +29,16 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
-import { PATH_STRUCTURES, linkToPath, followPaths } from '../models/pathStructures.js';
+import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
 import { cloneScene, pageScenes } from './sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
+import { rigFileActions } from '../rig/rigFileMenu.js';
 import { TopBar, moduleOf } from './topBar.js';
+import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
@@ -46,6 +48,7 @@ import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } f
 import { TerrainEditing } from './terrainPanel.js';
 import { TerrainMode } from './terrainMode.js';
 import { sceneAreaList } from '../ai/placeAreas.js';
+import { toWorldAreas } from '../ai/placeConvert.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
@@ -56,15 +59,17 @@ import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.j
 import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
-import { lookedId } from '../objects/objectLooks.js';
+import { stampAirportStation } from '../models/transitRoutes.js';
+import { lookedId, coatPlacement } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
+import { fileParamsFolder } from './fileParamsPanel.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
-import { disposeEditorStage } from '../render/stage.js';
+import { disposeEditorStage, stageGpu } from '../render/stage.js';
 import { el } from '../ui/dom.js';
 import { registerPane, paneKey } from '../ui/panes.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -72,6 +77,14 @@ import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
+import { CoatBrush } from './coatBrush.js';
+import { VertexPaintBrush } from './vertexPaintBrush.js';
+import { kitSnapOf, snapRecord } from '../objects/vertexPaint.js';
+import { FOCUS_RULES, focusView, liveBounds, boxMiddle, peopleOf } from './focusFrame.js';
+// (a creature or a person by its species and name in the list, the kind filter; its gaits played here: FEAT-294)
+import { objectNames, objectKind, OBJECT_KINDS } from './objectNames.js';
+import { gaitsOf, startPreview, creaturesOf } from './creatureGaits.js';
+import { clipsFor } from '../rig/beastClips.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -118,6 +131,9 @@ export const GROUPS = [
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
   ['Trees', Object.keys(TREE_OBJECTS)],
   ['Water & air', ['waterVortex', 'windHose', 'windJet', 'mill']],
+  // the water works (models/waterWorks.js; FEAT-325): what pours, jets, feeds and holds water, each with its flow, speed
+  // and times; the water paths they take it from are the terrain's (Terrain › Polyline › 〰 River)
+  ['Water', ['spout', 'hoseJet', 'flume', 'sluice', 'waterWheel', 'tipFrame', 'weir', 'canalLock', 'culvert']],
   ['Camp & power', ['droneCamp', 'solarPark', 'windTurbine', 'campPatrol', 'campIsland']],
   ['Military base', ['hqBuilding', 'barracks', 'helipad', 'guardPost', 'blastWall', 'road', 'commandPost']],
   ['Places', ['carrier', 'island', 'fantasyLand', 'castle', 'castleCourt', 'greatHall', 'temple', 'signpost', 'landingStage', 'seaColossus', 'causeway', 'waystone', 'catacombs', 'cryptChapel', 'carrierDeck', 'carrierBelow', 'jet', 'spaceship']],
@@ -134,14 +150,15 @@ export const GROUPS = [
 ];
 
 /** The outliner's branches (PLAN3 FY), in order: [name, icon]; an object's: outlinerCategory(ob). */
-export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
+export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Animals', '🐾'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
 const LIGHT_TYPES = new Set(['light', 'floodLight', 'torch', 'candle', 'candelabra', 'lightMast', 'burner']);
 const GROUND_TYPES = new Set(['terrain', 'beach', 'volcano', 'portLand', 'island', 'fantasyLand']);
 /** The outliner's branch of a scene object: its ground, people, groups, lights, cameras, places, or its kind's palette heading. */
 export function outlinerCategory(ob) {
   if (isPlace(ob) || ob.type === 'place') return 'Places & rooms';
   if (ob.type === 'agentGroup' || ob.type === 'group') return 'Groups';
-  if (CHARACTERS[ob.type] || ob.type === 'campPatrol') return 'People';
+  if (CHARACTERS[ob.type] || ob.type === 'campPatrol' || ob.type === 'cavalry' || ob.type === 'actor') return 'People';
+  if (ob.type === 'animal' || ob.type === 'dog') return 'Animals';
   if (LIGHT_TYPES.has(ob.type)) return 'Lights';
   if (ob.type === 'camera') return 'Cameras & film';
   if (GROUND_TYPES.has(ob.type)) return 'World & ground';
@@ -270,6 +287,10 @@ export class Editor {
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
     this.terrainMode = new TerrainMode(this);
+    // the coating brush on a placed object (🌿 Ivy, 🪨 Boulders only where brushed: editor/coatBrush.js, FEAT-326)
+    this.coatBrush = new CoatBrush(this);
+    // the vertex paint brush on a placed copy (moss, dirt, damp, soot on its own vertices: editor/vertexPaintBrush.js, FEAT-367)
+    this.vpaintBrush = new VertexPaintBrush(this);
     // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; PLAN3 FN)
     this.annotations = new AnnotationsUi(this);
     // picking in the view (a click without a drag, so orbiting still works)
@@ -333,6 +354,13 @@ export class Editor {
       onHelp: () => this.onHelp?.(), // (main.js: the help over the page, on this mode's topic)
       onUndo: () => this.doUndo(),
       onRedo: () => this.doRedo(),
+      // the renderer's switch for the world's view and the editor's stage (WP-GPUSWITCH: taken at the next load)
+      viewGroups: () =>
+        gpuViewGroups({
+          active: { world: this.ctx.view?.gpu ?? null, stage: stageGpu() },
+          mode: this.mode,
+          reload: (mode) => globalThis.location?.assign?.(reloadUrl(globalThis.location.href, mode)),
+        }),
     }));
     T.setUndo?.(this.undo.length > 0, this.redo.length > 0);
     const bar = (this.bar = T.el);
@@ -496,6 +524,7 @@ export class Editor {
   async setMode(m, what) {
     const C = this.ctx;
     if (m === this.mode && m !== 'rig') return;
+    this.stopGait(false);
     const prev = this.mode;
     if (STAGE_MODES.includes(prev)) this.stages[prev]?.hide();
     // (the Scene module comes back to the mode it was in: editor/topBar.js)
@@ -593,13 +622,18 @@ export class Editor {
             const { mountStory } = await import('../story/storyPage.js');
             // (the scenes of their own in the examples' index: public/examples/scenes/, PLAN3 HE)
             const own = await pageScenes().scenes();
+            const ed = this;
             return mountStory(box, {
               // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
               toolbar: this.topBar.tools('story'),
               storyId: this.storyId,
               files: this.libraryFiles,
               onStory: (S) => this.setStory(S, true),
-              scenes: own.filter((e) => !e.page).map((e) => [e.id, e.title]),
+              // (the open project's own scenes first, `@<id>`, as they are when the field is drawn: editor/fileMenu.js sceneChoices, FEAT-9)
+              get scenes() {
+                const list = own.filter((e) => !e.page).map((e) => [e.id, e.title]);
+                return ed.files ? ed.files.sceneChoices(list) : list;
+              },
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
               play: async (S, at = null) => {
                 const R = this.ctx.story;
@@ -758,6 +792,14 @@ export class Editor {
     // (its file actions; the agents, creatures and rig objects: File › Open…; the agent shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('agent', m, item);
     void lib;
+    // (FEAT-314: the rig file of what is on the stage, loaded, saved, exported, imported here as the other editors' files)
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.fileOf) {
+      const R = rigFileActions(P);
+      const box = el('div', { class: 'libFile', 'data-kind': 'rigFile' }, el('h4', {}, R.title));
+      for (const a of R.items) box.append(item(a.label, () => Promise.resolve(a.run()).catch((e) => console.warn('rig file', e)), '', a.title));
+      m.append(box);
+    }
     const t = RIG_PLACE[this.rigKind];
     if (t && MODELS[t]) {
       m.append(el('h4', {}, 'Into the scene'));
@@ -772,6 +814,51 @@ export class Editor {
     this.setRigKind('human', true);
     this.showRigSelection();
     return this.setMode('rig', { kind: 'human', agent: name });
+  }
+
+  /**
+   * The look bench's Rig close-up (ui/lookBench.js, AAA A0): an example agent (a { figure }: its id in
+   * public/examples/agents/) on the Rig's stage, framed as the assistant's showAgent frames it ({ view, shot, turn,
+   * distance }). The agent is its file's, with the shot's own kit and looks over it (render/lookBench.js benchAgent),
+   * put in the library as "<title> (look bench)" (written again each time: a user's own agent of the title untouched).
+   *
+   * The Rig's agent panel keeps its own copy of the library, read when it was mounted: it is read again before the
+   * agent is picked, else its select finds no such agent and the figure keeps the agent it had, his kit and looks
+   * (the close-ups of Lena and Ines shot as the first preset, a soldier in his helmet, sunglasses and headset). Picked
+   * always (a page of the same run opens on the last shot's agent of that name: his old kit on the figure).
+   */
+  async benchFigure(a) {
+    const { AGENT_EXAMPLE_FILES, normalizeAgent, putAgent } = await import('../ai/agents.js');
+    const { benchAgent } = await import('../render/lookBench.js');
+    const E = AGENT_EXAMPLE_FILES.find((e) => e.id === a.figure || e.title === a.figure);
+    if (!E) throw new Error(`no example agent "${a.figure}"`);
+    const A0 = (E.file?.agents ?? []).find((q) => q?.name === E.title);
+    if (!A0) throw new Error(`the agent file of "${a.figure}" has no ${E.title}`);
+    const A = normalizeAgent(benchAgent(A0, { kit: a.kit, looks: a.looks, name: `${E.title} (look bench)` }));
+    // (put in once the Rig is up, its agent panel read again at once: its autosave of the agent shown at the page's start,
+    // a moment later, wrote its old copy of the library over the bench's agent, rig-hands' "No agent")
+    const st = await this.stage('rig');
+    await st.ready;
+    const put = () => {
+      const lib = ensureLibrary();
+      putAgent(lib, A);
+      if (!saveLibrary(lib)) throw new Error(`the agent library could not be saved (the browser's storage full or off): ${A.name}`);
+      st.agents?.reload?.();
+    };
+    put();
+    await this.selectAgent(A.name);
+    // (still there? else put again and picked again: the figure shown and the library's one the same agent)
+    if (!ensureLibrary().some((q) => q.name === A.name)) {
+      put();
+      await this.selectAgent(A.name);
+    }
+    const { AssistantApi } = await import('./assistantApi.js');
+    this.assistantApi ??= new AssistantApi(this);
+    const r = await this.assistantApi.showAgent({ name: A.name, view: a.view, detail: a.detail ?? 'high', shot: a.shot, turn: a.turn, ...(a.distance ? { distance: a.distance } : {}) });
+    // (a wrong figure is no picture: the bench says so rather than shooting another agent)
+    const on = this.stages.rig?.selected?.name;
+    if (on !== A.name) throw new Error(`the Rig shows ${on ?? 'nobody'}, not ${A.name}`);
+    return r;
   }
 
   /** The agent the Rig is on now (its definition from the library), or null. */
@@ -993,7 +1080,7 @@ export class Editor {
         this.showObjectSelection(E);
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
-      place: (E, look) => this.placeObject(E, look),
+      place: (E, look, coat) => this.placeObject(E, look, coat),
       openRig: async (motion) => {
         if (!motion?.entry) return;
         if (motion.kind === 'human') await this.setMode('rig', { kind: 'human' });
@@ -1037,7 +1124,9 @@ export class Editor {
         if (this.mode !== 'objects') await this.setMode('objects');
         const st = await this.stage('objects');
         if (['import', 'cloud', 'photo'].includes(from)) {
-          st.section('io');
+          // (Import is a dialog of its own, FEAT-256)
+          if (st.panel.openImport) st.panel.openImport();
+          else st.section('io');
           st.panel.say(from === 'photo' ? 'Pick a photo (⤒ Photo…), then what to make of it.' : from === 'cloud' ? 'Pick the point cloud (⤒ Point cloud…).' : 'Pick its files (⤒ 3D files…).');
           return;
         }
@@ -1073,7 +1162,7 @@ export class Editor {
   }
   /** An object into the scene where the view looks (an imported object of its library id), selected in Edit world. */
   /** An object of the library placed where the view looks; look: one of its looks (objects/objectLooks.js: its id '<id>#<look>', PLAN3 HL). */
-  async placeObject(E, look = null) {
+  async placeObject(E, look = null, coat = null) {
     const C = this.ctx;
     const t = C.view.controls?.target;
     const q = t ? C.view.root.worldToLocal(t.clone()) : null;
@@ -1081,13 +1170,17 @@ export class Editor {
     const L = getEntry(E.id) ?? E;
     // (rigged: an animal with it as its body, objects/rigFit.js; else, or in another look, an imported object: its id '<id>#<look>')
     const rig = lookedId(L, look) === L.id ? rigAnimalParams(L) : null;
-    const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (a creature in one of its coats: the animal of its species in it, FEAT-275; its body this object when rigged)
+    const inCoat = coat ? coatPlacement(L, coat) : null;
+    const node = inCoat ? { type: 'animal', params: { ...defaultParams('animal'), ...(rig ?? {}), ...inCoat }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
+    stampAirportStation(node, C.scene.objects);
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
     this.selectNode(node);
     this.rebuild();
-    this.setHint(`Placed: ${E.name}${look ? ` (${look})` : ''} (📦 Objects).`);
+    this.setHint(`Placed: ${E.name}${look || coat ? ` (${look ?? coat})` : ''} (📦 Objects).`);
   }
 
   worldMode() {
@@ -1101,6 +1194,8 @@ export class Editor {
     this.select(-1);
     this.undo.length = this.redo.length = 0;
     this.syncUndo?.();
+    // (an old scene's in-frame homes and patrol areas: places in the world from the start, FEAT-232)
+    if (desc?.objects) toWorldAreas(desc);
     C.load(desc);
     if (this.mode === 'edit' || this.mode === 'terrain') C.state.running = false;
     // (opened from the code, this browser's store, a story's next scene: no file of its own; File › Open sets its own)
@@ -1233,6 +1328,8 @@ export class Editor {
     // a world of its own: a click goes there, to its objects. Each branch folds (Alt: all under it).
     const list = el('div', { class: 'list tree' });
     const index = new Map(entries.map((e, i) => [e.node, i]));
+    // (an animal, a dog, a person by its species and its own name, its icon: "🐎 Horse 2", not "Animal"; FEAT-294)
+    const names = (this.objectNamesNow = objectNames(entries.map((e) => e.node)));
     const nodeOf = (ob) => {
       if (isPlace(ob)) {
         const n = ob.objects?.length ?? 0;
@@ -1253,6 +1350,8 @@ export class Editor {
       const kids = kidsOf(ob).length;
       const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : ob.type === 'agentGroup' ? ob.params?.name ?? 'group' : kids ? `${kids} in it` : '';
       const name = ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type;
+      const cn = names[i];
+      if (cn) return { id: `o:${i}`, icon: String(i + 1), label: `${cn.icon} ${cn.label}`, tag: cn.tag, title: `${i + 1}. ${cn.label}${cn.species && cn.own ? ` (${cn.species})` : ''}`, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), onContext: (ev) => this.objectMenu(ev, i), children: (ob.children ?? []).map(nodeOf) };
       return { id: `o:${i}`, icon: String(i + 1), label: ob.label || name, tag, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), onContext: (ev) => this.objectMenu(ev, i), children: (ob.children ?? []).map(nodeOf) };
     };
     // (three or more of one kind in a branch: a branch of their own, Window ×12)
@@ -1261,8 +1360,13 @@ export class Editor {
       for (const k of kids) by.set(k.label, [...(by.get(k.label) ?? []), k]);
       return [...by].flatMap(([label, L]) => (L.length >= 3 ? [{ id: `type:${c}:${label}`, label: `${label} ×${L.length}`, count: false, folded: L.length > 8, children: L }] : L));
     };
+    // (the kind filter: only the animals, the people, the vehicles…; an object kept with what is in it, and one with a
+    // kept one in it)
+    const kind = this.kindFilter ?? 'all';
+    const kept = (ob) => isPlace(ob) || objectKind(ob, outlinerCategory(ob)) === kind || (ob.children ?? []).some(kept);
     const cats = new Map();
     for (const ob of S.objects) {
+      if (kind !== 'all' && !kept(ob)) continue;
       const c = outlinerCategory(ob);
       if (!cats.has(c)) cats.set(c, []);
       cats.get(c).push(nodeOf(ob));
@@ -1275,7 +1379,15 @@ export class Editor {
     nodes.unshift({ id: 'world', icon: '🌍', label: 'World', labelCls: this.sel < 0 ? 'on' : '', title: 'The world itself: its size, ground, weather, sky (the properties)', onClick: () => this.select(-1) });
     const tree = (this.outlinerTree = mountTree(list, nodes, { key: `outliner:${S.name ?? 'scene'}`, selected: this.sel >= 0 ? `o:${this.sel}` : 'world' }));
     o.firstChild?.append?.(treeTools(tree));
+    o.append(
+      el(
+        'select',
+        { class: 'kindFilter', title: 'Only the objects of one kind in the list (animals, people, vehicles…)', onchange: (ev) => ((this.kindFilter = ev.target.value), this.refresh()) },
+        ...OBJECT_KINDS.map(([k, label]) => el('option', { value: k, ...(k === kind ? { selected: true } : {}) }, label)),
+      ),
+    );
     if (!S.objects.length) list.append(el('p', { class: 'muted' }, 'No objects yet.'));
+    else if (kind !== 'all' && !cats.size) list.append(el('p', { class: 'muted' }, 'None of this kind here.'));
     o.append(list);
     o.append(
       el(
@@ -1340,7 +1452,8 @@ export class Editor {
     // (in another object: where it is in that one's frame)
     const pp = this.parentPose(e);
     const parentNode = e.parent >= 0 ? this.entries()[e.parent].node : null;
-    gui.title(`${this.sel + 1}. ${M?.label ?? ob.type}${parentNode ? ` (in ${e.parent + 1}. ${MODELS[parentNode.type]?.label?.replace(/ \(.*\)$/, '') ?? parentNode.type})` : ''}`);
+    const cn = this.objectNamesNow?.[this.sel] ?? objectNames([ob])[0];
+    gui.title(`${this.sel + 1}. ${cn ? `${cn.icon} ${cn.label}` : M?.label ?? ob.type}${parentNode ? ` (in ${e.parent + 1}. ${MODELS[parentNode.type]?.label?.replace(/ \(.*\)$/, '') ?? parentNode.type})` : ''}`);
     const ws = S.world;
     const lim = Math.max(...ws.size);
     if (pp) {
@@ -1375,6 +1488,8 @@ export class Editor {
     if (!CHARACTERS[ob.type] && !M?.inert) gui.add(ob, 'ignite').name('Burning at start').onFinishChange(change);
     // (a film camera: its parameters in folders, its keyframes: editor/cinemaPanel.js)
     if (M?.paramGroups && ob.type === 'camera') return void this.cinema.folder(gui, ob);
+    // (an animal's or a dog's gaits and clips, played here in place: FEAT-294, editor/creatureGaits.js)
+    if (ob.type === 'animal' || ob.type === 'dog') this.gaitsFolder(gui, ob);
     const fp = gui.addFolder('Parameters');
     ob.params ??= {};
     // (a param's `group`: a folder of its own in Parameters, the first open, the others closed)
@@ -1437,8 +1552,12 @@ export class Editor {
       const copy = !E ? entryFor(ob.params) : null;
       const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : copy ? `${copy.name}: not in this browser’s library (the scene’s copy of its shape stands in)` : `Missing: "${ob.params.name || ob.params.id}" is not in this browser’s library` };
       gui.add(info, 's').name('Model').disable();
+      // (its file's parameters: pose, place, shape, FEAT-227)
+      if (E) fileParamsFolder(gui, ob, E, change);
       if (E) gui.add({ edit: () => this.editModel(E.id) }, 'edit').name('✎ Edit the model (object editor)');
       if (E) gui.add({ open: () => this.selectObject(E.id) }, 'open').name('📦 Open in Objects (sculpt, materials, export)');
+      // (this copy's own vertex paint, FEAT-367: editor/vertexPaintBrush.js)
+      gui.add({ vp: () => this.vpaintBrush.start() }, 'vp').name(ob.vpaint ? '🎨 Vertex paint (painted: this copy)…' : '🎨 Vertex paint (moss, dirt, damp, soot)…');
       gui.add({ lib: () => this.openLibrary() }, 'lib').name('📦 Model library');
     }
     if (ob.type === 'terrain') {
@@ -1615,7 +1734,7 @@ export class Editor {
       }
       if (M.children) o.children = M.children(o.params);
       // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, models/pathStructures.js)
-      const onPath = PATH_STRUCTURES[type] && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
+      const onPath = onPathKind(type) && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
       uniquifyPlaces(o, placeKeys(C.scene));
       this.snapshot();
       // inside the selected object: in its frame
@@ -1658,6 +1777,8 @@ export class Editor {
   }
 
   select(i, fromUser = false) {
+    // (a gait previewed on another object: stopped, FEAT-294)
+    if (this.preview && i !== this.sel) this.stopGait(false);
     this.terrain.selectObject(i, this.sel);
     this.patrol.selectObject(i, this.sel);
     this.sel = i;
@@ -1694,6 +1815,7 @@ export class Editor {
         b.expandByPoint(new THREE.Vector3(c[0], c[1], c[2]));
         n++;
       }
+    this.box.voxels = n;
     if (!n) b.setFromCenterAndSize(new THREE.Vector3(rec.x, (w.origins?.[this.sel]?.[1] ?? (typeof rec.y === 'number' ? rec.y : 0)) + 0.9, rec.z), new THREE.Vector3(1.2, 1.8, 1.2));
     else b.expandByScalar(w.h / 2);
     // at the model's origin, where the voxelizer put it (on what it sits on, or at its height),
@@ -1706,6 +1828,10 @@ export class Editor {
     // the arrows move in the world; the rings turn the object in its own frame (green: turn,
     // red and blue: tilt), so a turned object tilts about its own axes
     this.gizmo.setSpace(this.gizmo.mode === 'rotate' ? 'local' : 'world');
+    // (a modular kit piece on its grid, FEAT-367: objects/vertexPaint.js kitSnapOf)
+    const snap = o.type === 'imported' && e.parent < 0 ? kitSnapOf(getEntry(o.params?.id)) : null;
+    this.gizmo.setTranslationSnap(snap ? snap.step : null);
+    this.gizmo.setRotationSnap(snap ? THREE.MathUtils.degToRad(snap.turn) : null);
     this.gizmo.showX = this.gizmo.showY = this.gizmo.showZ = true;
   }
 
@@ -1733,12 +1859,15 @@ export class Editor {
       fields = { x: l.x, z: l.z, y: o.y === 'auto' && !climbed ? 'auto' : l.y, rotation: l.rotation, tiltX: l.tiltX, tiltZ: l.tiltZ };
       if (o.y === undefined && !climbed && Math.abs(l.y) < 1e-3) fields.y = undefined;
     }
+    // (a modular kit piece on its grid: x and z to its step, its turn by quarters, FEAT-367)
+    const snap = !pp && o.type === 'imported' ? kitSnapOf(getEntry(o.params?.id)) : null;
+    if (snap) fields = snapRecord(fields, snap);
     if (Object.entries(fields).every(([k, v]) => (k === 'rotation' ? o[k] ?? 0 : o[k]) === v)) return;
     this.snapshot();
     applyRecord(o, fields);
     // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
-    // FEAT-235 W2, models/pathStructures.js)
-    if (!pp && PATH_STRUCTURES[o.type] && C.scene.objects.includes(o)) {
+    // FEAT-235 W2, models/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
+    if (!pp && onPathKind(o.type) && C.scene.objects.includes(o)) {
       const was = o.onPath?.path;
       const link = linkToPath(C.scene.objects, o, w.h);
       if (link || was) this.setHint(link ? `On the water path “${link.path}”, ${link.s} m along it.` : 'Off the water path: it stands where you put it.');
@@ -1839,9 +1968,13 @@ export class Editor {
   }
   rebuild() {
     const C = this.ctx;
+    this.stopGait(false);
     // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
     // worker builds: their gizmo, their saved place; FEAT-235 W2)
     if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
+    // (a group's home round it and a patrol area drawn in its frame made places in the world, so saved: FEAT-232,
+    // ai/placeConvert.js; not the patrol area being drawn now, editor/patrolPanel.js: made one when it is done)
+    if (C.scene?.objects) toWorldAreas(C.scene, { skip: (node) => this.patrol?.drawingArea?.(node) });
     C.restart();
     C.state.running = this.mode === 'play';
     this.select(this.sel);
@@ -1923,6 +2056,59 @@ export class Editor {
     this.rebuild();
   }
   /**
+   * A placed animal's or dog's gaits and clips (FEAT-294): walk, trot, canter, gallop, its idle and its acts, as its
+   * body's rig lists them (editor/creatureGaits.js gaitsOf), each played on its creatures in place at the speed set;
+   * ■ Stop gives them back their pose. A preview: the world does not run, the scene is not changed (no undo step).
+   */
+  gaitsFolder(gui, ob) {
+    const C = this.ctx, i = this.sel;
+    let saved = null;
+    try {
+      saved = clipsFor(ob.type === 'dog' ? 'dog:' + (ob.params?.breed ?? 'shepherd') : ob.params?.body ? 'entry:' + ob.params.body : 'species:' + (ob.params?.species ?? 'cat'));
+    } catch {
+      saved = null;
+    }
+    const G = gaitsOf(ob, saved);
+    if (!G.items.length) return;
+    const f = remember(gui.addFolder('▶ Gaits & moves'), 'gaits:' + ob.type, true);
+    const P = this.preview?.owner === i ? this.preview.P : null;
+    const n = creaturesOf(C.sim?.world, i).length;
+    const st = { speed: this.previewRate ?? 1 };
+    f.add(st, 'speed', 0.1, 3, 0.05)
+      .name('Speed (× its own)')
+      .onChange((v) => {
+        this.previewRate = v;
+        this.preview?.P.setRate(v);
+      });
+    for (const it of G.items) f.add({ go: () => this.playGait(it) }, 'go').name(`${P?.item.id === it.id ? '▶▶ ' : '▶ '}${it.label}${it.gait ? ` · ${Math.round(it.speed * 10) / 10} m/s` : ''}`);
+    f.add({ stop: () => this.stopGait() }, 'stop').name(P ? `■ Stop ${P.item.label.toLowerCase()} (back to its pose)` : '■ Stop').disable(!P);
+    if (!n) f.add({ none: 'none in the world yet' }, 'none').name('Plays on').disable();
+  }
+  /** Its gait or clip played on the selected object's creatures, in place (no undo step, nothing saved). */
+  playGait(item) {
+    const w = this.ctx.sim?.world;
+    this.stopGait(false);
+    const P = startPreview(w, this.sel, item, this.previewRate ?? 1);
+    this.preview = { owner: this.sel, P };
+    this.setHint?.(P.count ? `${item.label}: played in place (${P.count} of them); ■ Stop gives them back their pose. Nothing in the scene is changed.` : 'None of them in the world to play it on (built yet?).');
+    this.redrawProps();
+    return P;
+  }
+  /** The preview stopped: each creature back to what it had (its pose). */
+  stopGait(redraw = true) {
+    if (!this.preview) return false;
+    this.preview.P.stop();
+    this.preview = null;
+    if (redraw) this.redrawProps();
+    return true;
+  }
+  /** The properties drawn again (the playing one marked), their folders as they were. */
+  redrawProps() {
+    if (this.mode !== 'edit' || !this.props) return;
+    this.buildProps();
+    rememberFolders(this.propsGui, 'props:' + (this.cur()?.node?.type ?? 'world'));
+  }
+  /**
    * An object's menu in the outliner (right-click its row; PLAN3 GA, ui/contextMenu.js): rename, duplicate,
    * focus the view on it, into the one above or out (its group in the tree), delete.
    */
@@ -1935,11 +2121,21 @@ export class Editor {
     return openContextMenu({
       x: ev.clientX,
       y: ev.clientY,
-      title: ob.label || MODELS[ob.type]?.label?.replace(/ \(.*\)$/, '') || ob.type,
+      title: (this.objectNamesNow?.[i] ?? objectNames([ob])[0])?.label ?? (ob.label || MODELS[ob.type]?.label?.replace(/ \(.*\)$/, '') || ob.type),
       items: [
         { label: '✎ Rename…', title: 'Its name in the outliner (empty: its kind again)', action: () => this.renameObject(i) },
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
-        { label: '⌖ Focus', title: 'The view turned to it, close', action: () => this.focusObject() },
+        { label: '⌖ Focus', title: 'The view turned to it, all of it in the view', action: () => this.focusObject() },
+        // (FEAT-360: an agent's face framed as the Rig's face test frames it (🎥 Up front); ↩ the camera back)
+        { label: '🙂 Face', disabled: !peopleOf(this.ctx.sim?.world, i, e.end).length, title: 'The camera up front to his face, framed as the Rig\'s face test frames it (↩ Back from the face: the camera where it was)', action: () => this.focusFace() },
+        ...(this.faceWas ? [{ label: '↩ Back from the face', title: 'The camera where it was before 🙂 Face', action: () => this.faceBack() }] : []),
+        '-',
+        // (the coating brushes, FEAT-309/FEAT-326: brushed on part of it, only where the brush passes; a library object's own coatings (every copy) in 📦 Objects)
+        { label: '🌿 Ivy brush on it…', title: 'A brush on it here: drag over the part to coat (the ring is the brush’s footprint); ivy only where brushed, climbable where it covers a wall area big enough. Kept with this copy in the scene (a code-built object too).', action: () => this.coatInObjects('ivy') },
+        { label: '🪨 Boulders brush on it…', title: 'A brush on it here: drag where boulders lie against it or on it; only where brushed. Kept with this copy in the scene.', action: () => this.coatInObjects('boulders') },
+        // (vertex paint on this copy, FEAT-367: editor/vertexPaintBrush.js)
+        ...(ob.type === 'imported' ? [{ label: '🎨 Vertex paint…', title: 'Moss, dirt, damp and soot painted on this copy’s own vertices (the brush, or ✦ by rules); the library object stays as it is', action: () => (this.sel !== i && this.select(i, true), this.vpaintBrush.start()) }] : []),
+        ...(ob.type === 'imported' && getEntry(ob.params?.id) ? [{ label: '📦 Coat it in Objects (every copy)…', title: 'Opens it in 📦 Objects › Materials › Coatings: the coating painted there is saved with the object, so every copy has it', action: () => this.coatInObjects('ivy', { objects: true }) }] : []),
         '-',
         { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },
         { label: '⇤ Out', disabled: e.parent < 0, title: 'Take it out of the object it is in', action: () => this.moveOut() },
@@ -1962,20 +2158,126 @@ export class Editor {
     this.files?.changed?.();
     return true;
   }
-  /** The view turned to the selected object, close to it (its box). */
+  /**
+   * The view turned to the selected object, all of it in the view (FEAT-266, FEAT-310): its bounds now as drawn (a
+   * ship's frame where she sails, a kraken's body and arms, a creature where it went: editor/focusFrame.js), the
+   * camera outside them at the distance that fits their sphere into the field of view, looking at the middle; all
+   * of it under the sea (a kraken lurking): the camera under the sea too, the water's murk thinned to see it
+   * (view.murkCap). Then followed as it moves (followFocus), till another object is picked or the view leaves Edit.
+   */
   focusObject() {
-    const V = this.ctx.view;
-    if (this.sel < 0 || !V?.controls) return false;
+    const V = this.ctx.view, w = this.ctx.sim?.world, e = this.cur();
+    if (this.sel < 0 || !V?.controls || !w || !e) return false;
     this.placeGizmo();
-    const b = this.box.box;
-    if (b.isEmpty()) return false;
-    const c = b.getCenter(new THREE.Vector3());
-    const r = Math.max(2, b.getSize(new THREE.Vector3()).length());
-    const at = this.box.parent ? this.box.parent.localToWorld(c.clone()) : c;
-    const d = V.camera.position.clone().sub(V.controls.target);
-    V.controls.target.copy(at);
-    V.camera.position.copy(at).add(d.setLength(r * 1.6));
+    const vb = this.box.box;
+    const vox = this.box.voxels > 0 && !vb.isEmpty() ? { min: vb.min.toArray(), max: vb.max.toArray() } : null;
+    let B = liveBounds(w, this.sel, e.end, vox);
+    if (!B && !vb.isEmpty()) B = { min: vb.min.toArray(), max: vb.max.toArray() };
+    if (!B) return false;
+    // (framed in the box's frame, the world's: the sea's level is in it; then into the view's, a place's set in the world of places)
+    const P = this.box.parent;
+    P?.updateMatrixWorld();
+    const toView = (p) => (P ? new THREE.Vector3(...p).applyMatrix4(P.matrixWorld).toArray() : p);
+    const fromView = (p) => (P ? P.worldToLocal(new THREE.Vector3(...p)).toArray() : p);
+    const cam = V.camera;
+    const c0 = fromView(cam.position.toArray()), t0 = fromView(V.controls.target.toArray());
+    const d = [c0[0] - t0[0], c0[1] - t0[1], c0[2] - t0[2]];
+    const f = focusView(B, d, cam.fov ?? 50, cam.aspect ?? 1, { sea: w.sea?.level ?? null });
+    V.controls.target.set(...toView(f.target));
+    cam.position.set(...toView(f.position));
+    // (far enough to see it all, and room to zoom out from there)
+    const far = f.distance + f.radius * 2;
+    if (cam.far < far) cam.far = far;
+    if (V.controls.maxDistance < f.distance * FOCUS_RULES.farTimes) V.controls.maxDistance = f.distance * FOCUS_RULES.farTimes;
+    cam.updateProjectionMatrix?.();
     V.controls.update?.();
+    V.murkCap = f.murk;
+    // (what moves of it: its live bounds, followed; a thing of voxels only stays where it is)
+    this.focusOn = { sel: this.sel, end: e.end, mid: boxMiddle(liveBounds(w, this.sel, e.end)) };
+    return true;
+  }
+  /**
+   * 🙂 Face (FEAT-360, WP-FACELAB; the user: "the quick lab should happen via editor camera focus"): the selected agent's face
+   * framed as the Rig's face test frames it (rig/faceTest.js faceFrame, faceTest.json frame: the face's middle on his head,
+   * operator/rig.js headPoint, the brow to the chin three quarters of the view's height), from his front; the camera where it
+   * was kept for ↩ Back (faceBack). His figure must be drawn (the view's people, render/enemies.js's pool); a man too far to
+   * be drawn yet: framed whole (⌖ Focus) instead (🙂 Face again once he is near). → 'face' | 'whole' | false.
+   */
+  async focusFace() {
+    const V = this.ctx.view, w = this.ctx.sim?.world, e = this.cur();
+    if (this.sel < 0 || !V?.controls || !w || !e) return false;
+    const P = peopleOf(w, this.sel, e.end)[0];
+    if (!P) return false;
+    const f = V.enemies?.pool?.of?.(P);
+    if (!f?.bones?.head || f.group?.visible === false) {
+      this.focusObject();
+      return 'whole';
+    }
+    const { faceFrame, FACE_TEST } = await import('../rig/faceTest.js');
+    const cam = V.camera;
+    f.group.updateMatrixWorld(true);
+    const M = FACE_TEST.frame.middle;
+    const mid = typeof f.headPoint === 'function' && M ? f.headPoint(M[0], M[1], M[2]) : f.bones.head.getWorldPosition(new THREE.Vector3());
+    const lift = typeof f.headPoint === 'function' && M ? 0 : FACE_TEST.frame.lift;
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(f.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const F = faceFrame(mid.toArray(), front.toArray(), { fov: cam.fov ?? 50, aspect: cam.aspect ?? 1, lift, pitch: FACE_TEST.frame.pitch });
+    if (!this.faceWas) this.faceWas = { p: cam.position.clone(), t: V.controls.target.clone() };
+    this.focusOn = null;
+    V.controls.target.fromArray(F.target);
+    cam.position.fromArray(F.position);
+    if (cam.near > F.dist * 0.2) (cam.near = Math.max(0.01, F.dist * 0.2)), cam.updateProjectionMatrix?.();
+    V.controls.update?.();
+    return 'face';
+  }
+  /** ↩ Back from the face (FEAT-360): the camera where it was before 🙂 Face. */
+  faceBack() {
+    const V = this.ctx.view, W = this.faceWas;
+    if (!W || !V?.controls) return false;
+    V.camera.position.copy(W.p);
+    V.controls.target.copy(W.t);
+    V.controls.update?.();
+    this.faceWas = null;
+    return true;
+  }
+  /**
+   * Each frame (main.js, `on`: Edit world, not walking nor in a movie): the object focused followed as it moves (a
+   * ship as she sails, a creature as it swims): the orbit's target and the camera carried by its middle's step, so
+   * the angle and distance you take with the mouse are kept. → whether it follows (main.js then leaves its "follow
+   * the battle" off). Another object picked, or the view out of Edit: let go, the water's murk as it was.
+   */
+  followFocus(dt, on = true) {
+    const F = this.focusOn, V = this.ctx.view, w = this.ctx.sim?.world;
+    if (!F) return false;
+    const e = this.cur();
+    if (!on || !w || !V?.controls || this.sel !== F.sel || e?.end !== F.end) {
+      this.focusOn = null;
+      if (V) V.murkCap = null;
+      return false;
+    }
+    const m = F.mid ? boxMiddle(liveBounds(w, F.sel, F.end)) : null;
+    if (!m) return false;
+    const P = this.box.parent;
+    const s = [m[0] - F.mid[0], m[1] - F.mid[1], m[2] - F.mid[2]];
+    F.mid = m;
+    // (a step of the view's frame: the place's turn and scale, if it has them)
+    const v = P ? new THREE.Vector3(...s).transformDirection(P.matrixWorld).multiplyScalar(Math.hypot(...s)) : new THREE.Vector3(...s);
+    V.controls.target.add(v);
+    V.camera.position.add(v);
+    V.controls.update?.();
+    return true;
+  }
+  /**
+   * The object's menu's 🌿 Ivy / 🪨 Boulders (FEAT-309, FEAT-326): the coating brush on it here, in Edit world
+   * (editor/coatBrush.js: only where brushed, kept with the scene's copy of it, a code-built object too); with
+   * { objects: true } a library object opened in 📦 Objects with that coating's brush (its entry's coatings: every copy).
+   */
+  async coatInObjects(kind, { objects = false } = {}) {
+    const node = this.node();
+    const id = node?.type === 'imported' ? node.params?.id : null;
+    if (!objects || !id || !getEntry(id)) return this.coatBrush.start(kind);
+    await this.selectObject(id);
+    const st = await this.stage('objects');
+    st?.panel?.startCoating?.(kind);
     return true;
   }
   /** Take the selected object out of the one it is in (to after it, in the one that one is in). */

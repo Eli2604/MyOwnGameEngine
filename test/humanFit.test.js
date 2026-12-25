@@ -10,7 +10,7 @@ import { normalizeEntry } from '../src/models/modelLibrary.js';
 import { rigTargetForEntry, rigListLabel } from '../src/rig/objects.js';
 import { subjectBox, normalizePhotoPose, wholeBody } from '../src/objects/photoPose.js';
 import { personPose, opOf, boneFrameMatrix } from '../src/render/fittedPerson.js';
-import { readGlb } from '../src/objects/glb.js';
+import { readGlbMesh } from '../src/objects/glbRead.js';
 
 /** Points on a capsule's surface from a to b, radius r (rings of 16, every 1.5 cm), plus its caps. */
 function capsule(out, a, b, r) {
@@ -293,15 +293,8 @@ test("the operator's clips on it: each limb points where his points, its bones t
 
 test('a real person-shaped mesh of the library (the pirate) fitted from its shape', () => {
   const url = new URL('../public/library/objects/creatures/humans/pirate/object.glb', import.meta.url);
-  const { json, bin } = readGlb(fs.readFileSync(url));
-  const out = [];
-  for (const m of json.meshes)
-    for (const p of m.primitives) {
-      const a = json.accessors[p.attributes.POSITION], bv = json.bufferViews[a.bufferView];
-      const o = bin.byteOffset + (bv.byteOffset ?? 0) + (a.byteOffset ?? 0);
-      out.push(...new Float32Array(bin.buffer.slice(o, o + a.count * 12)));
-    }
-  const pos = Float32Array.from(out);
+  // (its points as the library reads them: the model pipeline's file quantised, FEAT-330)
+  const pos = readGlbMesh(fs.readFileSync(url)).pos;
   const rig = fitHuman(pos, { height: 1.8 });
   const B = rig.bones;
   assert.equal(rig.forward, '+z');

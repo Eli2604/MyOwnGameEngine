@@ -1,0 +1,224 @@
+{
+ "id": "buildings/modular/stone-trim",
+ "name": "Stone trim (modular)",
+ "tags": [
+  "modular",
+  "trim",
+  "stone",
+  "kit",
+  "building"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5076
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Trim",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "look": {
+    "name": "Ashlar stone",
+    "kind": "stone",
+    "color": "#a49c8e",
+    "rough": 0.86,
+    "metal": 0,
+    "pattern": "stoneAshlar",
+    "scale": 1,
+    "category": "stone"
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 436,
+ "shape": {
+  "min": [
+   -1,
+   0,
+   -0.23000000417232513
+  ],
+  "max": [
+   1,
+   0.2199999988079071,
+   0.23000000417232513
+  ],
+  "size": [
+   2,
+   0.21999999836087228,
+   0.46000000834465027
+  ],
+  "cell": 0.06,
+  "origin": [
+   -1.02,
+   -0.010000000596046443,
+   -0.24
+  ],
+  "n": [
+   34,
+   4,
+   8
+  ],
+  "cells": "wAgB",
+  "count": 1088,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.23
+   ],
+   [
+    0,
+    1,
+    0,
+    0.22
+   ],
+   [
+    -1,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.89443,
+    -0.44721,
+    0.06708
+   ],
+   [
+    0,
+    -0.89443,
+    0.44721,
+    0.06708
+   ],
+   [
+    0,
+    0,
+    1,
+    0.23
+   ]
+  ],
+  "tris": 208
+ },
+ "category": "Buildings: modular kit",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-25T13:39:32.072Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Trim",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-trim",
+   "name": "Trim",
+   "shape": "box",
+   "center": [
+    0,
+    0.11,
+    0
+   ],
+   "size": [
+    2,
+    0.22,
+    0.46
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "break",
+   "linkedPart": "Trim"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-trim",
+   "name": "Trim",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

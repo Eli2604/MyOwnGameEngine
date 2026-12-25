@@ -28,6 +28,8 @@ splat bundle) fit best in one of two ways:
 | [Lua scripting](#lua-scripting) | MIT (Fengari, Wasmoon, Lua, Luau) | Yes (Fengari in JS, Wasmoon Lua 5.4 WASM) | A small sandboxed scripting language for game rules, as an alternative or addition to FEAT-152's JS API | Build FEAT-152's API first; bind Lua after if wanted |
 | [Gaussian Splat Lite](#gaussian-splat-lite) | Apache-2.0 | Yes (three.js, WebGPU/WebGL2) | Photoreal captured backgrounds and static set pieces, streamed with LOD | Lazy-loaded renderer module and a new `splat` prop |
 | [Kimodo](#kimodo) | Code Apache-2.0; weights NVIDIA terms | No (separate GPU/CPU tool) | Text- and constraint-driven humanoid/robot motion for clips | Already planned in [local-3d-generation.md](local-3d-generation.md) |
+| [AI Motion Studio](#ai-motion-studio-checked-2026-12-25) | MIT toolkit (GitHub: NOASSERTION); its 38 tools each their own | No (shell scripts for coding agents + Python/CUDA tools) | Not a motion tool: an agent workflow for videos. Its catalogue holds three tools worth taking: Manifold (booleans in the browser), whisper.cpp (lip-sync timing), FFmpeg (MP4 export) | Take those three as separate items; do not install the toolkit |
+| [RayEngine](rendering/rayengine-reference.md) | Apache-2.0 | No (C++, DX12/Vulkan/Metal, hardware ray tracing) | Path-traced reference pictures of the look bench's shots, to calibrate GI, shadows and sky | Check it runs on the user's GPU, then a local CLI helper (FEAT-331) |
 
 ---
 
@@ -739,3 +741,49 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
   confirm its licence file ships with the WASM. It writes a packed atlas, while our `box` and
   `planar` deliberately use metres for tiling, so it does not replace all kinds. Verify the
   `.wasm` is included in the Vite build (`npm run build`) and in `dist/`.
+
+## AI Motion Studio (checked 2026-12-25)
+
+**What it is.** [gmidave/ai-motion-studio](https://github.com/gmidave/ai-motion-studio) (created 2026-12-17, about 580 stars a week later) is not a motion-capture or character-animation tool, despite its name. It is a control layer for coding agents (Claude Code, Codex, Cursor) that make **videos**: motion graphics, explainers, 3D renders, captions and voice-overs. It holds:
+- routing rules (`AGENTS.md`, `CLAUDE.md`) that tell the agent which tool to use for which shot;
+- six agent skills;
+- a shell installer with profiles (`core`, `motion`, `3d`, `ai-3d`, `ai-video`, `editing`, `audio`);
+- starter templates (HyperFrames, Remotion, Three.js, Manim, Motion Canvas, Tone.js, CadQuery);
+- a few pipeline scripts;
+- a Blender MCP config;
+- a catalogue of 38 open-source tools with their licences (`docs/TOOLS.md`).
+
+It vendors none of those tools; it installs them from their own sources.
+
+**Licence.** The README says the toolkit's own files are MIT. GitHub's API reports `NOASSERTION`, so check the LICENSE file before copying anything. The 38 tools keep their own licences, and several of them restrict use:
+- non-commercial: the Inria Gaussian Splatting code, AudioCraft's weights, LYGIA (Prosperity);
+- Hunyuan3D-2's licence excludes the EU, UK and South Korea;
+- Remotion is free only for teams of up to 3;
+- ComfyUI, MeshLab and the Blender MCP add-on are GPL-3.0.
+
+**Does it fit the engine?** Not as a whole. It is an agent workflow for producing videos outside an engine, from shell scripts and Python/CUDA tools. Our engine is a browser application with its own films, recorder and assistant ([films.md](editor/films.md), [assistant.md](editor/assistant.md)). On this machine (a Radeon 780M, no NVIDIA GPU) its `ai-3d` and `ai-video` profiles (TRELLIS, Wan2.2, gsplat, ComfyUI video) do not run. TRELLIS.2 already runs here as our own tool server ([local-3d-generation.md](local-3d-generation.md)).
+
+**What is worth taking from its catalogue, one tool at a time.** Each would be added the same way as TRELLIS.2: a local tool server or CLI helper, or a vendored module with its licence.
+
+| Tool | Licence | What it would bring here | How |
+|---|---|---|---|
+| [Manifold](https://github.com/elalish/manifold) | Apache-2.0 (WASM build on npm: `manifold-3d`) | Guaranteed-manifold booleans in the browser: holes cut by bullets and break-throughs in walls (FEAT-363), doors and windows cut in walls, CSG in the Objects editor | A lazily loaded vendored module (D2), with the `.wasm` served locally and checked in `npm run build` |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | MIT | Word- and phoneme-level timestamps from recorded or generated voice lines, so the visemes match the real audio. Today `objects/headFace.js` `visemesOf` and `lipTrack` time the mouth from the text, and `speechDuration` estimates the length. It would also give the films' subtitles | A local CLI helper (CPU or Vulkan) that writes a timing file next to the audio; the lip track reads it when present |
+| [FFmpeg](https://github.com/FFmpeg/FFmpeg) | LGPL-2.1+ (GPL builds optional) | The films' WebM recordings (`cinema/recorder.js`, `cinema/webmWriter.js`) turned into MP4 with the sound muxed in, for sharing | A local CLI helper, called as an external program and never bundled |
+| [Kokoro](https://github.com/hexgrad/kokoro) and other local TTS | See [Voicebox](#voicebox) | Voices for speech lines | Already covered under Voicebox. The toolkit's Chatterbox is retired (Aug 2026), and Fish Speech has revenue caps |
+| [SuperSplat](https://github.com/playcanvas/supersplat) and [gsplat](https://github.com/nerfstudio-project/gsplat) | MIT, Apache-2.0 | Editing and training Gaussian splats | Covered under [Gaussian Splat Lite](#gaussian-splat-lite). gsplat needs CUDA |
+| [Blender MCP](https://github.com/ahujasid/blender-mcp) | GPL-3.0 (≥ v2.4) | An agent modelling in Blender | Asset authoring only; listed above |
+| [model-viewer](https://github.com/google/model-viewer) | Apache-2.0 | Nothing new: the library's previews already use our own three.js stage | None |
+
+Not useful here:
+- **LivePortrait** animates 2D portrait pictures, not our 3D heads.
+- **Remotion, HyperFrames, Manim and Motion Canvas** make videos from code outside the engine.
+- **Hunyuan3D-2** is excluded in the EU by its licence.
+- **The Inria Gaussian Splatting code** is non-commercial.
+
+**Recommendation.** Do not install or vendor AI Motion Studio itself. Take three of its tools as separate items:
+1. **Manifold** for cutting holes and booleans. This is the most valuable one: FEAT-363's holes in walls need it, and it runs in the browser.
+2. **whisper.cpp** to time lip-sync and subtitles from the real audio.
+3. **FFmpeg** to export films as MP4.
+
+Each goes through its own plan item and licence check.

@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "cityAvenue",
+ "title": "Port city – City (down the avenue)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "cityAvenue.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "cityAvenue.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "city",
+ "uses": [
+  "portCity"
+ ]
+}

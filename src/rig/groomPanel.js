@@ -3,6 +3,8 @@ import { openOverlay } from '../ui/overlay.js';
 import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
 import { setFurWind, FUR_WIND } from '../render/furShade.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
+import { dryFur, WET_TEST } from '../sim/headWet.js';
+import { strandEditTab } from './strandEditTab.js';
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -15,14 +17,16 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
  *  - **Regions** (a man: scalp, brows, beard, body hair; a creature: its parts): length, density,
  *    clump, curl, lie, the colour at the root and at the tip, a pattern and its colour.
  *  - **Preview**: wet and snow (phase 5's values, on his head's mask or the creature's fur), wind.
+ *  - **🧵 Strands** (FEAT-374, a man's: env.fig given): his guide strands as an overlay on his head, picked and tweaked
+ *    (rig/strandEditTab.js): their points moved, lengthened, thickness and cross-section; kept in the groom's `guides`.
  * Every dab drawn at once (the creature's coat at each dab; a man's hair at most every 120 ms while
  * the stroke goes on, whole at its end); the groom saved as each stroke or slider ends (env.save).
  *
  * groomTab(env) → { draw(container), down(ray) → bool, move(ray), up(), undo(), redo(), close(),
  *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
  *   mirror(hit), ctx() (looks, { breed, size } or { species, coat }), stored() (the groom saved),
- *   save(groom), live(regions, doc), setBase(key, value), bases (the style base's choices),
- *   weather(wet, snow), scene, camera, models }.
+ *   save(groom), live(regions, doc, guides), setBase(key, value), bases (the style base's choices),
+ *   weather(wet, snow), scene, camera, models, fig (a man's figure: the 🧵 Strands block) }.
  */
 export function groomTab(env) {
   const kind = env.kind ?? 'human';
@@ -31,8 +35,12 @@ export function groomTab(env) {
   const h = st0?.h ?? env.h ?? (kind === 'human' ? HUMAN_CELL : 0.012);
   const doc = st0?.cells ? GroomDoc.decode(st0.cells, h) : new GroomDoc(h);
   let regions = JSON.parse(JSON.stringify(st0?.regions ?? {}));
-  const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null };
-  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h }, kind);
+  // (FEAT-374: the guide strands edited by hand, rig/strandEditTab.js; kept with the groom)
+  let guides = st0?.guides ?? null;
+  const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null, dries: true, drySpeed: WET_TEST.speed.start };
+  // (FEAT-360: an animal's wet fur dries over time, sim/headWet.js dryFur; a man's head: the 😀 Face tab's face test)
+  let dryT = null;
+  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined }, kind);
   // the brush's ring (turned to the camera) where it is on him
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 21;
@@ -52,7 +60,7 @@ export function groomTab(env) {
     const go = () => {
       liveRaf = 0;
       liveT = performance.now();
-      env.live?.(regions, doc);
+      env.live?.(regions, doc, guides);
       readOut();
     };
     if (now || kind !== 'human') return go();
@@ -69,6 +77,8 @@ export function groomTab(env) {
   };
   let stroke = null;
   const dab = (hit) => doc.dab(state.brush, hit, env.mirror);
+  // (FEAT-374: the strands' overlay, a man's; a pick on a guide is the strands', not a brush stroke)
+  const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true)) }) : null;
   const api = {
     doc,
     state,
@@ -77,7 +87,9 @@ export function groomTab(env) {
     },
     stored,
     /** The pointer down on him: a stroke begins (false: not on him). */
+    strands,
     down(R) {
+      if (strands?.on && strands.down(R)) return true;
       const hit = env.pick?.(R);
       showRing(hit);
       if (!hit) return false;
@@ -89,6 +101,7 @@ export function groomTab(env) {
       return true;
     },
     move(R) {
+      if (strands?.overlay?.drag) return strands.move(R);
       const hit = env.pick?.(R);
       showRing(hit);
       if (!stroke || !hit) return;
@@ -101,6 +114,7 @@ export function groomTab(env) {
       live();
     },
     up() {
+      if (strands?.up()) return true;
       if (!stroke) return false;
       stroke = null;
       const ch = doc.end();
@@ -134,15 +148,27 @@ export function groomTab(env) {
       state.snow = snow;
       env.weather?.(wet, snow);
     },
+    /** (FEAT-360) dt s of real time: an animal's fur dried by drySpeed × as long. → its wet. */
+    dry(dt) {
+      if (kind === 'human' || !state.dries || !(state.wet > 0)) return state.wet;
+      state.wet = dryFur(state.wet, dt * state.drySpeed);
+      env.weather?.(state.wet, state.snow);
+      const i = box?.querySelector?.('[data-id="groomWet"]');
+      if (i) (i.value = state.wet), i.parentNode?.set?.(state.wet);
+      return state.wet;
+    },
     setWind(v) {
       state.wind = v;
       setFurWind(v, v * 0.25, v > 0 ? 0.6 : 0);
     },
     draw: (c) => ((box = c), draw()),
     close() {
+      clearInterval(dryT);
+      dryT = null;
       clearTimeout(saveT);
       clearTimeout(liveRaf);
       if (stroke) api.up();
+      strands?.close();
       env.save?.(stored());
       env.scene?.remove(ring);
       ring.geometry.dispose();
@@ -164,8 +190,15 @@ export function groomTab(env) {
     },
     keepPreset() {
       try {
-        env.presets.keep(stored() ?? env.presets.groom?.());
+        const g = env.presets.keep(stored() ?? env.presets.groom?.());
         presetSaid = 'Kept: every animal of this species and coat without a groom of its own is drawn with it.';
+        // (and written into the creature's 📦 entry, its coat: the dev server's object save, FEAT-275)
+        const w = env.presets.saveToEntry?.(g);
+        if (w)
+          w.then(
+            (r) => ((presetSaid += r ? ` Saved into ${r}.` : ' (No creature entry to save it into: kept in this browser.)'), draw()),
+            (e) => ((presetSaid += ` Not saved into its creature’s entry: ${e?.message ?? e} (kept in this browser).`), draw()),
+          );
       } catch (e) {
         presetSaid = `Not kept: ${e.message}`;
       }
@@ -202,6 +235,14 @@ export function groomTab(env) {
     if (env.bases?.length) {
       box.append(head(kind === 'human' ? 'Style (his looks)' : kind === 'dog' ? 'Breed (its coat)' : 'Coat'));
       for (const [key, label, opts, value] of env.bases) {
+        // (a colour: his hair's, FEAT-273: made on the head here)
+        if (opts === 'colour') {
+          const c = el('input', { type: 'color', value: value() });
+          c.dataset.id = 'base-' + key;
+          c.addEventListener('change', () => (env.setBase?.(key, c.value), live(true), draw()));
+          box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), c));
+          continue;
+        }
         const s = el('select');
         s.dataset.id = 'base-' + key;
         for (const o of opts) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o, false, (Array.isArray(o) ? o[0] : o) === value()));
@@ -240,6 +281,14 @@ export function groomTab(env) {
     col.addEventListener('input', () => (state.brush.colour = col.value));
     box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Falloff' }), fall), el('label', { className: 'sl ag' }, el('span', { textContent: 'Symmetry' }), sym), el('label', { className: 'sl ag' }, el('span', { textContent: 'Paint colour' }), col));
     box.append(el('div', { className: 'row' }, btn('↶ Undo', api.undo, 'Ctrl+Z', false, 'groomUndo'), btn('↷ Redo', api.redo, 'Ctrl+Y', false, 'groomRedo'), btn('⇄ Invert mask', () => (doc.invertMask(), draw()), 'What is held is free, what is free held'), btn('✕ Clear mask', () => (doc.clearMask(), draw()), 'No mask')));
+    // (FEAT-374) the strands: his guides as an overlay, picked and tweaked
+    if (strands) {
+      box.append(head('Strands (guides)'));
+      const sb = el('div');
+      sb.dataset.id = 'groomStrands';
+      strands.draw(sb);
+      box.append(sb);
+    }
     // the regions
     const G = resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {});
     box.append(head('Region'));
@@ -266,6 +315,18 @@ export function groomTab(env) {
     // the weather and the wind (previewed)
     box.append(head('Weather and wind (preview)'));
     box.append(slider('Wet', state.wet, 0, 1, 0.05, (v) => api.setWeather(v, state.snow), undefined, 'groomWet'));
+    // (FEAT-360: an animal's wet fur drying over time, at a speed: the face test's own wet rules, faceTest.json wet)
+    if (kind !== 'human') {
+      const dries = el('input', { type: 'checkbox', checked: state.dries, title: 'Its fur drying over time (in mild air), at the speed beside' });
+      dries.dataset.id = 'groomDries';
+      dries.addEventListener('change', () => (state.dries = !!dries.checked));
+      box.append(el('div', { className: 'row' }, el('label', {}, dries, ' dries'), btn('🚿 Soaked', () => (api.setWeather(1, state.snow), draw()), 'Its fur soaked: darker, clumped, glossy (the gloss capped)')));
+      box.append(slider('Drying ×', state.drySpeed, WET_TEST.speed.min, WET_TEST.speed.max, WET_TEST.speed.step, (v) => (state.drySpeed = v), (v) => '× ' + Math.round(v), 'groomDrySpeed'));
+      if (!dryT && typeof setInterval === 'function') {
+        dryT = setInterval(() => api.dry(0.25), 250);
+        dryT.unref?.();
+      }
+    }
     box.append(slider('Snow', state.snow, 0, 1, 0.05, (v) => api.setWeather(state.wet, v), undefined, 'groomSnow'));
     box.append(slider('Wind (m/s)', state.wind, 0, 20, 0.5, (v) => api.setWind(v), (v) => v.toFixed(1), 'groomWind'));
   }
@@ -273,10 +334,13 @@ export function groomTab(env) {
   return api;
 }
 
-/** A man's style bases for the Groom tab: his hairstyle and beard (ai/agents.js LOOKS). */
-export const humanBases = (looks) => [
-  ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? 'short'],
+/** A man's style bases for the Groom tab: his hairstyle, beard and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
+// (FEAT-355: fig given: a figure with no looks at all draws no hair (operator/rig.js setLooks(null)), so 'none' is shown, not the
+// 'short' his looks would default to: the face test showed 'short' on a bald soldier)
+export const humanBases = (looks, fig = null) => [
+  ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? (fig && !fig.looks ? 'none' : 'short')],
   ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
+  ['hairColour', 'Hair colour', 'colour', () => looks().hairColour ?? '#3a2a1c'],
 ];
 
 /**
@@ -367,6 +431,28 @@ export function creatureTitle(A, { BREEDS = {}, SPECIES = {} } = {}) {
   const own = A.name && A.name !== 'Soldier' ? A.name : null;
   return own ? `${own} (${kind})` : kind;
 }
+/**
+ * A species' coat written into its creature's 📦 entry (FEAT-275): the entry in this browser's library given the
+ * coat's groom, then saved to the project as an object save is (objects/projectLibrary.js saveToProject: the dev
+ * server's POST /__dev/objects, scripts/devObjects.mjs). → the entry's id, or null (no creature entry has the
+ * species' coats). store: this browser's 📦 library (editor/modelStore.js: the Rig's stage gives it); save: the
+ * object save (tests).
+ */
+export async function saveCoatToEntry(species, coat, groom, { store = null, save = null } = {}) {
+  const P = await import('../sim/groomPresets.js');
+  await P.loadSpeciesPresets();
+  const id = P.coatEntryId(species);
+  if (!id) return null;
+  const S = store;
+  if (!S) throw new Error('no 📦 library to save it in');
+  const E = await S.get(id);
+  if (!E) throw new Error(`${id} is not in this browser’s 📦 library`);
+  const { entryWithCoat } = await import('../files/creatureCoats.js');
+  await S.save(entryWithCoat(E, species, coat, groom));
+  await (save ?? (await import('../objects/projectLibrary.js')).saveToProject)(S, id);
+  P.setProjectPreset(species, coat, groom);
+  return id;
+}
 export async function openCreatureGroom(env) {
   const A = env.A;
   const dogs = await import('../render/dogs.js');
@@ -375,6 +461,8 @@ export async function openCreatureGroom(env) {
   const { BREEDS } = await import('../models/dog.js');
   const { SPECIES, COATS } = await import('../models/animal.js');
   const presets = await import('../sim/groomPresets.js');
+  // (the species' coats, read from the creatures' 📦 entries: FEAT-275)
+  await presets.loadSpeciesPresets().catch((e) => console.warn('groom: the creatures’ coats not read', e));
   const isDog = A.kind === 'dog';
   const sp = A.animal?.species;
   const coatOf = () => (A.animal.coat && A.animal.coat !== 'auto' ? A.animal.coat : SPECIES[sp].coats[0]);
@@ -438,6 +526,7 @@ export async function openCreatureGroom(env) {
         keep: (g) => presets.keepGroomPreset(sp, coatOf(), g),
         forget: () => presets.forgetGroomPreset(sp, coatOf()),
         kept: () => !!presets.groomPresetOf(sp, coatOf()),
+        saveToEntry: (g) => env.saveCoat?.(sp, coatOf(), g),
       },
     }),
     bases: isDog ? [['breed', 'Breed', Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), () => A.dog.breed]] : [['coat', 'Coat', SPECIES[sp].coats.filter((k) => COATS[k]), () => coatOf()]],

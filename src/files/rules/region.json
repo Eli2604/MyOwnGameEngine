@@ -1,0 +1,66 @@
+{
+ "format": "fireSim.region",
+ "version": 1,
+ "note": "The region scene (FEAT-272, WP-REGION; tools/authoring/makeRegion.mjs writes public/examples/scenes/region from this, run once: nothing is generated when it opens). A world of places along a coast, three clusters `pitch` m apart (x eastwards, z southwards, the sea to the south): in each an airport place (its row `rows.airport`, z from .. to) with a procedural airport converted into objects (src/world/gen/airport/airportConvert.js: the stop `airport.at` m into the place, its layout `airport.layout`, its gates), a city place under it (a city of the generator baked into the scene: src/world/gen/city/cityBake.js; `cities`), the country between the cities (`rows.city`) and the coast below (`rows.coast`: the land `coast.land` m deep, then the sea; a port on the quay of the coastal cities). The links are routes with their stations: the airway one air route over the three airports (each its stop), the railways and roads between the cities and to the airports and ports (`links`: from an anchor to an anchor, by an elbow, cut where it crosses from one place into the next, each piece a route of that place's terrain), the sea route along the coast with a port at each coastal city; the lines on them (`lines`: their stations by anchor, vehicle, pattern, every N minutes from first to last, passengers an hour). The anchors: `<city>:rail` its station (track A), `<city>:bus` a bus stop on the avenue nearest its middle, `<city>:trackEnd` its track's end at its edge, `<city>:street:<edge>` the point of its streets nearest the middle of an edge, `<city>:airport` its airport, `<city>:airportBus`, `<city>:airportRail` the stops at the terminal, `<city>:airportRoad:<east|west>`, `<city>:airportRailEnd:<east|west>` the ends of its landside road and rail link, `<city>:port` its port; `{ \"nearest\": \"<city>:streets\" | \"<city>:track\" }` as a link's end: the nearest point of the city's streets or track to the link's other end.",
+ "pitch": 1100,
+ "rows": { "airport": [-400, 0], "city": [0, 300], "coast": [300, 600] },
+ "voxel": { "airport": 1, "city": 1, "country": 1, "coast": 2 },
+ "height": { "airport": 4, "country": 4, "coast": 12 },
+ "ground": { "base": 1, "surface": "grass", "moisture": 0.3 },
+ "cities": [
+  { "key": "portCity", "name": "Port City", "seed": 7, "size": 300, "rail": "e", "station": "Port City Central", "insides": "city-", "residents": 300, "cars": 90, "coastal": true },
+  { "key": "eastgate", "name": "Eastgate", "seed": 31, "size": 300, "rail": "w", "station": "Eastgate", "centre": [122.5, 100], "insides": "eastgate-", "residents": 220, "cars": 60, "coastal": false },
+  { "key": "saltmere", "name": "Saltmere", "seed": 101, "size": 300, "rail": "w", "station": "Saltmere", "insides": "saltmere-", "residents": 160, "cars": 45, "coastal": true }
+ ],
+ "buses": { "every": 30, "first": "06:00", "last": "23:00" },
+ "airport": {
+  "at": [550, 260],
+  "gates": 4,
+  "dwell": 1200,
+  "layout": { "length": 1000, "width": 45, "offset": 120, "taxiway": 70, "apron": 45, "gateSpacing": 60, "pushback": 40, "exits": 2, "heading": 3.141592653589793, "elev": 2 },
+  "airway": { "name": "Coast airway", "altitude": 600, "beyond": 4000 },
+  "note": "the airport stop `at` [x, z] in its place's frame; its runway along the coast, heading west (its landside, the terminal, road and rail link, to the left: south, towards its city); the airway one straight air route through the three, `beyond` m past the first and last, at `altitude` m"
+ },
+ "coast": {
+  "land": 70,
+  "sea": { "level": -1.4, "depth": -8, "slope": 3 },
+  "base": 8,
+  "origin": -8,
+  "route": { "name": "Coast sea lane", "offset": 18, "beyond": 300 },
+  "port": { "berths": 2, "dwell": 300 },
+  "note": "a coast place: its terrain's base `base` m over its floor's first voxel (its origin `origin` m: the land level with the cities', a voxel and the ground's base over 0), the sea from `land` m south of its north edge, its bed `sea.depth` m down, the open sea at `sea.level` under the land (waves, tides); the sea lane `route.offset` m off the quay; a port a stop on it off its city's middle (`berths`, `dwell` s), a road down to the quay from its city's streets (a link)"
+ },
+ "links": [
+  { "id": "rail-portcity-eastgate", "name": "Coast Line (Port City – Eastgate)", "kind": "railway", "from": "portCity:trackEnd", "to": "eastgate:trackEnd" },
+  { "id": "rail-saltmere-eastgate", "name": "Saltmere Line (Saltmere – Eastgate Airport)", "kind": "railway", "from": "saltmere:trackEnd", "to": "eastgate:airportRailEnd:east", "elbow": "x" },
+  { "id": "rail-portcity-airport", "name": "Port City Airport spur", "kind": "railway", "from": "portCity:airportRailEnd:east", "to": "portCity:trackEnd", "elbow": "z" },
+  { "id": "rail-eastgate-airport", "name": "Eastgate Airport spur", "kind": "railway", "from": "eastgate:airportRailEnd:west", "to": "eastgate:trackEnd", "elbow": "z" },
+  { "id": "rail-saltmere-airport", "name": "Saltmere Airport spur", "kind": "railway", "from": "saltmere:airportRailEnd:west", "to": "saltmere:trackEnd", "elbow": "z" },
+  { "id": "road-portcity-eastgate", "name": "Coast Road (Port City – Eastgate)", "kind": "road", "from": "portCity:street:east", "to": "eastgate:street:west", "elbow": "x" },
+  { "id": "road-eastgate-saltmere", "name": "Coast Road (Eastgate – Saltmere)", "kind": "road", "from": "eastgate:street:east", "to": "saltmere:street:west", "elbow": "x" },
+  { "id": "road-portcity-airport", "name": "Port City Airport road", "kind": "road", "from": "portCity:airportRoad:east", "to": { "nearest": "portCity:streets" }, "elbow": "z" },
+  { "id": "road-eastgate-airport", "name": "Eastgate Airport road", "kind": "road", "from": "eastgate:airportRoad:west", "to": { "nearest": "eastgate:streets" }, "elbow": "z" },
+  { "id": "road-saltmere-airport", "name": "Saltmere Airport road", "kind": "road", "from": "saltmere:airportRoad:east", "to": { "nearest": "saltmere:streets" }, "elbow": "z" },
+  { "id": "road-portcity-port", "name": "Port City harbour road", "kind": "road", "from": "portCity:street:south", "to": "portCity:quay", "elbow": "z" },
+  { "id": "road-saltmere-port", "name": "Saltmere harbour road", "kind": "road", "from": "saltmere:street:south", "to": "saltmere:quay", "elbow": "z" }
+ ],
+ "road": { "width": 9, "lanes": 2, "surface": "asphalt", "shoulder": 1, "limit": 80, "traffic": { "on": false } },
+ "rail": { "width": 4, "shoulder": 1, "surface": "gravel", "lanes": 2 },
+ "chamfer": 12,
+ "lines": [
+  { "id": "line-ra-100", "name": "RA 100", "mode": "air", "vehicle": "plane", "stops": ["portCity:airport", "saltmere:airport"], "pattern": "there-and-back", "every": 60, "first": "07:00", "last": "20:00", "demand": 40 },
+  { "id": "line-ra-200", "name": "RA 200", "mode": "air", "vehicle": "plane", "stops": ["portCity:airport", "eastgate:airport"], "pattern": "there-and-back", "every": 60, "first": "07:30", "last": "19:30", "demand": 30 },
+  { "id": "line-ra-7", "name": "RA 7", "mode": "air", "vehicle": "helicopter", "stops": ["eastgate:airport", "saltmere:airport"], "pattern": "there-and-back", "every": 120, "first": "08:15", "last": "18:15", "demand": 8 },
+  { "id": "line-r1", "name": "R1 Coast Line", "mode": "rail", "vehicle": "train", "stops": ["portCity:rail", "eastgate:rail"], "pattern": "there-and-back", "every": 30, "first": "06:00", "last": "23:00", "demand": 120 },
+  { "id": "line-r2", "name": "R2 Saltmere Line", "mode": "rail", "vehicle": "train", "stops": ["saltmere:rail", "eastgate:airportRail", "eastgate:rail"], "pattern": "there-and-back", "every": 30, "first": "06:10", "last": "23:10", "demand": 80 },
+  { "id": "line-r3", "name": "R3 Port City Airport Express", "mode": "rail", "vehicle": "train", "stops": ["portCity:rail", "portCity:airportRail"], "pattern": "there-and-back", "every": 15, "first": "05:30", "last": "23:30", "demand": 90 },
+  { "id": "line-r4", "name": "R4 Saltmere Airport", "mode": "rail", "vehicle": "train", "stops": ["saltmere:rail", "saltmere:airportRail"], "pattern": "there-and-back", "every": 30, "first": "05:40", "last": "23:40", "demand": 40 },
+  { "id": "line-x1", "name": "X1 Port City – Airport", "mode": "road", "vehicle": "bus", "stops": ["portCity:bus", "portCity:airportBus"], "pattern": "there-and-back", "every": 20, "first": "05:30", "last": "23:30", "demand": 40 },
+  { "id": "line-x2", "name": "X2 Port City – Eastgate", "mode": "road", "vehicle": "coach", "stops": ["portCity:bus", "eastgate:bus"], "pattern": "there-and-back", "every": 60, "first": "06:00", "last": "22:00", "demand": 20 },
+  { "id": "line-x3", "name": "X3 Eastgate – Saltmere", "mode": "road", "vehicle": "coach", "stops": ["eastgate:bus", "saltmere:bus"], "pattern": "there-and-back", "every": 60, "first": "06:30", "last": "22:30", "demand": 15 },
+  { "id": "line-x4", "name": "X4 Eastgate – Airport", "mode": "road", "vehicle": "bus", "stops": ["eastgate:bus", "eastgate:airportBus"], "pattern": "there-and-back", "every": 30, "first": "05:45", "last": "23:15", "demand": 25 },
+  { "id": "line-x5", "name": "X5 Saltmere – Airport", "mode": "road", "vehicle": "bus", "stops": ["saltmere:bus", "saltmere:airportBus"], "pattern": "there-and-back", "every": 30, "first": "05:50", "last": "23:20", "demand": 20 },
+  { "id": "line-f1", "name": "F1 Coast Ferry", "mode": "sea", "vehicle": "ferry", "stops": ["portCity:port", "saltmere:port"], "pattern": "there-and-back", "every": 90, "first": "07:00", "last": "20:30", "demand": 30 }
+ ],
+ "start": { "zone": "portCityAirport", "day": 170, "time": 7.75, "camera": [820, 90, 520], "target": [550, 2, 230] }
+}

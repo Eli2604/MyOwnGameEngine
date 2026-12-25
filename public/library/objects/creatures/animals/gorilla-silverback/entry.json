@@ -16,7 +16,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 1388640
+   "size": 740132
   },
   {
    "name": "figure.glb",
@@ -26,12 +26,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 648288
+   "size": 354932
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 242228
+   "size": 133276
   }
  ],
  "main": "object.glb",
@@ -4325,7 +4325,7 @@
    {
     "file": "lod1.glb",
     "triangles": 13899,
-    "vertices": 7142,
+    "vertices": 13147,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -4338,7 +4338,7 @@
    {
     "file": "lod2.glb",
     "triangles": 4141,
-    "vertices": 2065,
+    "vertices": 5281,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -4618,5 +4618,116 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.479Z"
+ "savedAt": "2026-12-17T07:09:53.479Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "gorilla",
+ "coats": {
+  "gorilla": {
+   "label": "Gorilla — western lowland",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.026,
+      "dens": 1,
+      "clump": 0.2,
+      "curl": 0.05,
+      "lie": 0.6,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "saddle",
+      "patCol": "#8e8c88"
+     },
+     "leg": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.35,
+      "curl": 0.08,
+      "lie": 0.55,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.019,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0.05,
+      "lie": 0.65,
+      "root": "#1d1b1b",
+      "tip": "#3a2a22",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#1b1a1c",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#1b1a1c",
+      "tip": "#1b1a1c",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0.05,
+      "lie": 0.5,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.015,
+      "dens": 0.4,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1b1a1c",
+      "tip": "#2a2826",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -1,
+   -0.2
+  ],
+  "leg": [
+   0,
+   -1,
+   0
+  ],
+  "head": [
+   0,
+   0.4,
+   -1
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -1,
+   0
+  ]
+ }
 }

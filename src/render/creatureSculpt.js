@@ -334,7 +334,8 @@ export function creatureSlot(row, i) {
   const j = i % 6;
   return (i < 6 ? 8 + j : 7 - j) + (row ? 16 : 0);
 }
-const GOLD_TOOTH = '#d4a640', BASE_SHADE = '#e6e0cc';
+// (BASE_SHADE: a human-adult set's, models/teethSet.js: the natural off-white since FEAT-349, no tint)
+const GOLD_TOOTH = '#d4a640', BASE_SHADE = '#dbd1b8';
 const lin3 = (hex) => [16, 8, 0].map((b) => Math.pow(((parseInt(hex.slice(1), 16) >> b) & 255) / 255, 2.2));
 /** A tooth's colour as a tint of the creature's ivory (linear; 1: a human-adult's shade). */
 function toothTint(hex) {

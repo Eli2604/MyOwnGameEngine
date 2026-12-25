@@ -43,7 +43,9 @@ test('a key over a table: resolveKey and openKey as scenarios.js had them', () =
 });
 
 test('the named weathers are a data file (src/files/rules/weathers.json), as the code made them', () => {
-  assert.deepEqual(Object.keys(WEATHERS), ['LAKESIDE_AUTUMN', 'LAKESIDE_WINTER', 'LAKESIDE_RAIN', 'CAMP_NIGHT', 'RIVER_DAWN']);
+  assert.deepEqual(Object.keys(WEATHERS), ['LAKESIDE_AUTUMN', 'LAKESIDE_WINTER', 'LAKESIDE_RAIN', 'CAMP_NIGHT', 'RIVER_DAWN', 'CITY_NIGHT']);
+  // (the city at night: the clock alone, the city's own weather kept: the link ?scenario=city&time=23:00 as a variant, FEAT-9)
+  assert.deepEqual(WEATHERS.CITY_NIGHT, { time: 23 });
   assert.deepEqual(WEATHERS.CAMP_NIGHT, { ...defaultWeather(), ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
 });
 

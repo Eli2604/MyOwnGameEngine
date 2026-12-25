@@ -1,0 +1,8 @@
+{
+  "_": "The texture units a lit material may take (src/render/textureUnits.js, FEAT-280). three.js gives every sampler of a program its own unit, the vertex shader's too, and every lit program has the shadow maps of every light that casts one (the sun's, the light rig's point and spot lights'). On a GPU with 16 (the Radeon 780M) the sea's material went one over: 'Trying to use 17 texture units'. The light rig's shadow slots are fitted to the GPU at the start: the heaviest material's own units and the sun's map kept, what is left shared out to the rig's shadows (point lights' cube maps given up first, then the spots').",
+  "heaviestOwn": 11,
+  "heaviestIs": "the sea (render/ocean.js): its depth, floor, ice, shore, wake, blood, mirror, scene behind and its depth (9), the environment map and three's dfgLUT (2)",
+  "directionalShadows": 1,
+  "dropFirst": ["pointShadows", "spotShadows"],
+  "unitsAssumed": 16
+}
