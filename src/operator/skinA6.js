@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from '../render/quality.js';
 import { shapeIndex } from './faceShapes.js';
+import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH } from './eyeShade.js';
 
 export const SKIN_RULES = SKIN;
 
@@ -173,9 +174,10 @@ const PRE_UNIFORM = { value: null };
 /** The A6 uniforms of one material: uA6 and the table shared, uWrk its own (the ICT head's: rig.js ictMeshOn binds his own). */
 export function a6Uniforms() {
   PRE_UNIFORM.value ??= preIntTexture();
-  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uWrk: { value: new Float32Array(4) } };
+  // (FEAT-348: the eyes' own, operator/eyeShade.js: uEyA, uEyP the figure's, uEyeEnv shared)
+  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uWrk: { value: new Float32Array(4) }, ...eyeUniforms() };
 }
-export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uWrk'];
+export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uWrk', ...EYE_UNIFORM_NAMES];
 
 /* ---------- GLSL ---------- */
 
@@ -188,11 +190,11 @@ const RG = PO.regions;
 const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
 
 /** (vertex) the baked curvature (aCurv, 1/m; 0 on a mesh without it). */
-export const A6_VERT_DECL = 'attribute float aCurv;varying float vCurv;';
+export const A6_VERT_DECL = 'attribute float aCurv;varying float vCurv;' + EYE_VERT_DECL;
 export const A6_VERT = 'vCurv=aCurv;';
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
-export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying float vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;';
+export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying float vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
 
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
@@ -242,7 +244,7 @@ void a6EyeAfter(float er){
  float lr=(er-${f(E.iris)})/${f(E.limbalWidth)},ring=exp(-lr*lr);
  sc*=1.-${f(E.limbal)}*ring*(.55+.45*(1.-nv));
  sr=mix(${f(E.scleraRough)},${f(E.corneaRough)},1.-smoothstep(${f(E.iris)},${f(E.iris * 1.15)},er));}
-`;
+${EYE_FRAG_FN}`;
 
 /** (the light: in place of the GJ wrap's line in shader.js SKIN_LIGHT) the pre-integrated diffuse at skinShade ≥ 1. */
 const WRAP_LINE = 'sIrr=mix(irradiance,clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.)*directLight.color,sSSS);';
@@ -292,7 +294,10 @@ export function splice(s, list, what = 'chunk') {
 }
 /** The operator's chunks with A6's spliced in: { fn: GARMENT_FRAG_FN, frag: the surface's garment part, light: SKIN_LIGHT }. */
 export function patchOperatorA6({ fn, frag, light }) {
-  return { fn: splice(fn, A6_SPLICES.fn, 'garment functions'), frag: splice(frag, A6_SPLICES.frag, 'garment surface'), light: splice(light, A6_SPLICES.light, 'skin light') };
+  // (then the eyes' own, FEAT-348: operator/eyeShade.js)
+  fn = splice(splice(fn, A6_SPLICES.fn, 'garment functions'), EYE_SPLICES.fn, 'garment functions (eyes)');
+  frag = splice(splice(frag, A6_SPLICES.frag, 'garment surface'), EYE_SPLICES.frag, 'garment surface (eyes)');
+  return { fn, frag, light: splice(light, A6_SPLICES.light, 'skin light') };
 }
 
 /* ---------- MakeHuman's eyes (operator/mhEyesTeeth.js) ---------- */
@@ -312,7 +317,7 @@ export function mhEyeShader(sh) {
       [
         '#include <common>',
         `#include <common>
-uniform vec4 uA6;
+uniform vec4 uA6;${EYE_MH.decl}
 // (A6) which of the texture's irises (uv middle), the uv about it in the head's own eyes' units (the iris's edge at ${f(E.iris)})
 vec2 a6Mid(vec2 uv){vec2 a=${v2(ME.irises[0])},b=${v2(ME.irises[1])};return dot(uv-a,uv-a)<dot(uv-b,uv-b)?a:b;}`,
       ],
@@ -324,9 +329,11 @@ vec2 a6Uv=vMapUv;float a6Er=9.;vec3 a6Nv=normalize(vNormal);
  if(uA6.y>1.5&&a6Er<1.12){vec3 Pv=-vViewPosition,V=normalize(vViewPosition);vec3 dp1=dFdx(Pv),dp2=dFdy(Pv);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);
   vec3 dp2p=cross(dp2,a6Nv),dp1p=cross(a6Nv,dp1);float det=dot(dp1,dp2p);
   if(abs(det)>1e-20){vec3 Tu=dp2p*du1.x+dp1p*du2.x,Tv=dp2p*du1.y+dp1p*du2.y;vec3 R=refract(-V,a6Nv,${f(1 / E.ior)});
-   vec3 off=R*(${f(E.depth)}*max(0.,1.-a6Er*a6Er)/max(-dot(R,a6Nv),.25));a6Uv+=clamp(vec2(dot(Tu,off),dot(Tv,off))/det,-.05,.05)*(1.-smoothstep(1.,1.12,a6Er));}}}
+   vec3 off=R*(${f(E.depth)}*max(0.,1.-a6Er*a6Er)/max(-dot(R,a6Nv),.25));a6Uv+=clamp(vec2(dot(Tu,off),dot(Tv,off))/det,-.05,.05)*(1.-smoothstep(1.,1.12,a6Er));}}
+ ${EYE_MH.uv}}
 vec4 sampledDiffuseColor=texture2D(map,a6Uv);
 diffuseColor*=sampledDiffuseColor;
+${EYE_MH.red}
 if(uA6.y>.5){float nv=clamp(dot(a6Nv,normalize(vViewPosition)),0.,1.);float lr=(a6Er-1.)/${f(E.limbalWidth / E.iris)};diffuseColor.rgb*=1.-${f(E.limbal)}*exp(-lr*lr)*(.55+.45*(1.-nv));}`,
       ],
       ['#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nif(uA6.y>.5)roughnessFactor=mix(${f(E.scleraRough)},${f(E.corneaRough)},1.-smoothstep(1.,1.15,a6Er));`],

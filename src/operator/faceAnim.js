@@ -26,6 +26,7 @@ import { statusOf } from '../story/agentStatus.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
+import { tiredOf } from './eyeLife.js';
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
@@ -229,6 +230,8 @@ export function lifeOf(e, time = 0) {
     freckles: Math.max(0, Math.min(1, L.freckles ?? 0)),
     goose: afraid ? 0.8 : 0,
     bruises: bruisesOf(e, time),
+    // (FEAT-348: his eyes' tiredness, operator/eyeLife.js tiredOf: his fatigue or his stamina's lack; rig.js setLife)
+    tired: tiredOf(e),
   };
 }
 

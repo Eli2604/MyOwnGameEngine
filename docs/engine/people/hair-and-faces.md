@@ -996,6 +996,9 @@ ears' and nostrils' transmission; the stand-in shown while the program compiles 
 wrinkles' weights), `src/operator/rig.js` (`ictMeshOn`: the head's `uWrk`), `src/operator/mhEyesTeeth.js`,
 `src/render/view.js` (`installSkinSSS`), `src/render/stage.js` (`draw`: `stageSkinSSS`), `src/render/quality.js` (`figureLadder`).
 
+**The eyes' own life** (FEAT-348: the pupil by the light and the focus, vergence, a lazy eye, tiredness, the iris by
+seed, the cornea's scene reflection, the inner corner): [eyes.md](eyes.md).
+
 ### Jewellery and the sitter
 
 - **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR, a bracelet, nose, brow and lip

@@ -1,0 +1,73 @@
+{
+  "_": "The eyes' life (FEAT-348, WP-EYES2; operator/eyeLife.js the logic, operator/eyeAim.js on a figure, operator/skinA6.js and garment.js the shading). Every number of the pupil, the aim (vergence, a lazy eye), tiredness, the cornea's reflections, the inner corner and the iris's colours by seed. docs/engine/people/eyes.md.",
+  "pupil": {
+    "_": "The pupil's diameter (mm) by the light reaching the eye: Moon and Spencer (1944), D = a - b tanh(c log10 L), L the luminance the eye adapts to (cd/m², the illuminance at the eye × reflect / pi: the scene round him as a grey card), within min..max. near: the near response (the pupil narrows as the eyes focus near): mm less at close (m) or nearer, none at far (m) or further. Constriction faster than dilation: the time constants (s) toward the target. base: the diameter the sculpt's pupil slider is drawn at (its 0); the shader scales the pupil by mm / base. idleFocus: where the eyes focus (m) with nothing to look at.",
+    "a": 4.9,
+    "b": 3.0,
+    "c": 0.4,
+    "reflect": 0.18,
+    "min": 2.0,
+    "max": 8.0,
+    "base": 4.0,
+    "constrict": 0.3,
+    "dilate": 2.5,
+    "near": { "mm": 1.2, "close": 0.25, "far": 2.0 },
+    "idleFocus": 6.0
+  },
+  "mhPupil": 0.36,
+  "light": {
+    "_": "The illuminance at the eye (lux) from the scene's lights as the engine sets them (not physical units): lux per unit of a directional light's intensity on the face (by the angle to its front, a little from behind: wrap), of the hemisphere's (the sky half by how much he faces up) and an ambient light's, of the sky's image-based light (environmentIntensity), and per unit of a point or spot light's intensity at 1 m (by 1/d², within its distance). exposureK: the view's exposure counted in (render/view.js exposureAt; the engine's lights are not physical units, so a scene the view draws brighter counts as brighter): lux × exposure^exposureK. scanEvery: frames between looking again for the scene's lights (its top two levels and the light rig's pool). dark: the least illuminance (starlight).",
+    "sun": 40000,
+    "wrap": 0.25,
+    "hemi": 9000,
+    "ambient": 9000,
+    "env": 3000,
+    "point": 60,
+    "exposureK": 0.5,
+    "scanEvery": 30,
+    "dark": 0.002
+  },
+  "aim": {
+    "_": "Where the eyes aim. vergence: each eye turned in toward what he looks at, atan(ipd / 2 / d) (ipd: the distance between the pupils, m), at most max (rad). lazy: a lazy eye (strabismus): the sculpt's lazyX (-1 in .. 1 out) and lazyY (-1 down .. 1 up) times these (rad), on his left eye when lazyLeft ≥ 0.5, else his right; kept through every gaze (added after it). ease: how fast (1/s) the vergence follows the distance.",
+    "ipd": 0.063,
+    "max": 0.25,
+    "ease": 6,
+    "lazy": { "x": 0.3, "y": 0.18 }
+  },
+  "tired": {
+    "_": "Tiredness 0..1: his life's (setLife({ tired }); agents: operator/eyeLife.js tiredOf, an explicit fatigue, else what their stamina lacks × staminaK, exhausted 1) or the 'tired' face state's share × face (faceLife.json emotions), the larger; eased (ease, 1/s). On the eye: the white reddened toward its edge (white: × whiteTint), the bloodshot veins drawn (veins: × the sculpt's bloodshot pattern, veinWidth its lines' width); on the face: the lid margins and the inner corner reddened (rim: × rimTint). Crying's redness is its own input (setLife({ cryRed }), 0..1: the whites, the margins and the inner corner reddened, no veins): WP-FACEEMO's.",
+    "white": 0.55,
+    "veins": 0.9,
+    "veinWidth": 0.07,
+    "rim": 0.7,
+    "staminaK": 0.6,
+    "face": 0.85,
+    "whiteTint": [1.25, 0.62, 0.58],
+    "rimTint": [1.15, 0.68, 0.66],
+    "ease": 0.4
+  },
+  "reflect": {
+    "_": "The cornea mirrors the scene. tearFilm: its roughness over the cornea and the sclera's (wet: lower than skin.json eye's). probe: on the tiers listed, the scene round the camera (render/reflections.js's one cube probe, drawn while a face is close) in place of the sky's map on the cornea: strength, F0 (the tear film's Fresnel at normal incidence), the sclera's share.",
+    "tearFilm": { "cornea": 0.02, "sclera": 0.08 },
+    "probe": { "tiers": ["high", "ultra"], "strength": 1.0, "f0": 0.025, "sclera": 0.35 }
+  },
+  "innerCorner": {
+    "_": "The inner corner between the eyeball and the nose on the ICT head (head-local m, measured on its mesh: the lid margins meet at x .0204, the caruncle in front of them): the caruncle and the plica (an ellipsoid: middle, half-axes), pinkish, moist, a little glossy; the wet lid margin (a ring round the eye's middle at radius r ± width, in front of z), its roughness. colour sRGB.",
+    "caruncle": { "c": [0.0188, 0.0151, 0.0885], "r": [0.0026, 0.0032, 0.0036], "color": "#c98078", "rough": 0.16, "mix": 0.85 },
+    "plica": { "c": [0.0203, 0.0152, 0.0872], "r": [0.0012, 0.0036, 0.0026], "color": "#d79a92", "rough": 0.1, "mix": 0.6 },
+    "margin": { "eye": [0.0307, 0.0171, 0.0766], "r": 0.0156, "width": 0.0011, "z": 0.08, "color": "#c9877f", "rough": 0.12, "mix": 0.35 }
+  },
+  "iris": {
+    "_": "The iris by seed (garment.js faceOf: face2.w, 0..1, a dark skin's below .25): the palette's bins by their weights in order (brown first: a seed below a bin's end takes it), each a little lighter or darker within it. The editor's swatches: sim/faceSculpt.js IRISES.",
+    "seed": [
+      { "name": "dark", "w": 0.14, "color": "#2e1d10" },
+      { "name": "brown", "w": 0.4, "color": "#5a3a1e" },
+      { "name": "amber", "w": 0.04, "color": "#a06a22" },
+      { "name": "hazel", "w": 0.12, "color": "#7a6a36" },
+      { "name": "green", "w": 0.08, "color": "#4f7a4a" },
+      { "name": "grey", "w": 0.06, "color": "#8a96a0" },
+      { "name": "blue", "w": 0.16, "color": "#5a86b4" }
+    ],
+    "vary": 0.18
+  }
+}

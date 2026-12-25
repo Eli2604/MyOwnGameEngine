@@ -1,0 +1,114 @@
+/**
+ * The eyes' life (FEAT-348, WP-EYES2): the pupil by the light and the focus, the eyes' aim (each turned in toward what he
+ * looks at, a lazy eye's own offset kept through every gaze), tiredness, the iris's colour by seed. Pure logic (no
+ * three.js); its numbers: src/files/rules/eyes.json. On a figure: operator/eyeAim.js (the light at his eyes, the uniforms);
+ * in the shader: operator/skinA6.js (uEyA the aim, uEyP the pupil, tiredness and crying's red) and garment.js eyeSurf.
+ * docs/engine/people/eyes.md.
+ *
+ *   pupilMm(lux, P)                 → the pupil's diameter (mm) the light asks for (Moon and Spencer)
+ *   nearPupil(d, P)                 → how much (mm) a focus at d m narrows it (the near response)
+ *   pupilStep(cur, target, dt, P)   → the diameter after dt s (constriction faster than dilation)
+ *   vergence(d, A)                  → each eye's turn in (rad) toward a point d m away
+ *   eyeAim(verg, lazy, A, out)      → [his left eye's yaw, pitch, his right's yaw, pitch] over the shared gaze (rad, + to his left, up)
+ *   lazyOf(face)                    → { left, x, y } the sculpt's lazy eye (sim/faceSculpt.js lazyX, lazyY, lazyLeft)
+ *   tiredOf(e)                      → an agent's tiredness 0..1 (an explicit fatigue, else his stamina's lack)
+ *   irisOfSeed(w)                   → the seed's iris (sRGB hex, its bin's name): garment.js irisC's seed branch the same
+ *   new EyeLife()                   .step(dt, { lux, focus, tired, cryRed, lazy }) → this; .aim, .P (the uniforms' values)
+ */
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
+
+export const EYE_RULES = EYES;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+/** The pupil's diameter (mm) for an illuminance at the eye (lux): Moon and Spencer (1944) on its luminance, within min..max. */
+export function pupilMm(lux, P = EYES.pupil) {
+  const L = (Math.max(lux, 1e-6) * P.reflect) / Math.PI;
+  return clamp(P.a - P.b * Math.tanh(P.c * Math.log10(L)), P.min, P.max);
+}
+/** The near response: mm off the pupil for a focus d m away (all of near.mm at near.close or nearer, none at near.far). */
+export function nearPupil(d, P = EYES.pupil) {
+  const N = P.near;
+  return N.mm * clamp((N.far - d) / (N.far - N.close), 0, 1);
+}
+/** The pupil after dt s on its way to target: constriction (narrower) by its own, shorter time constant. */
+export function pupilStep(cur, target, dt, P = EYES.pupil) {
+  const tau = target < cur ? P.constrict : P.dilate;
+  return cur + (target - cur) * (1 - Math.exp(-dt / Math.max(1e-4, tau)));
+}
+/** Each eye's turn in (rad) toward a point d m in front: atan(ipd / 2 / d), at most A.max. */
+export function vergence(d, A = EYES.aim) {
+  return Math.min(A.max, Math.atan(A.ipd / 2 / Math.max(0.01, d)));
+}
+/**
+ * Each eye's aim over the shared gaze: turned in by verg (his left eye to his right: - yaw; his right to his left: +),
+ * the lazy eye's offset on its side (x + out, y + up; out on his left is + yaw, on his right - yaw). → out [yawL, pitchL, yawR, pitchR].
+ */
+export function eyeAim(verg, lazy, A = EYES.aim, out = [0, 0, 0, 0]) {
+  out[0] = -verg;
+  out[1] = 0;
+  out[2] = verg;
+  out[3] = 0;
+  if (lazy && (lazy.x || lazy.y)) {
+    const k = lazy.left ? 0 : 2;
+    out[k] += (lazy.left ? 1 : -1) * lazy.x * A.lazy.x;
+    out[k + 1] += lazy.y * A.lazy.y;
+  }
+  return out;
+}
+/** The sculpt's lazy eye (looks.face: lazyX -1 in .. 1 out, lazyY -1 down .. 1 up, lazyLeft ≥ 0.5 his left eye), or null. */
+export function lazyOf(f) {
+  const x = Number.isFinite(f?.lazyX) ? f.lazyX : 0, y = Number.isFinite(f?.lazyY) ? f.lazyY : 0;
+  return x || y ? { left: (f?.lazyLeft ?? 0) >= 0.5, x: clamp(x, -1, 1), y: clamp(y, -1, 1) } : null;
+}
+/** An agent's tiredness 0..1: his own (fatigue, tiredEyes), else what his stamina lacks × staminaK; asleep or exhausted: 1. */
+export function tiredOf(e, T = EYES.tired) {
+  if (!e) return 0;
+  const own = e.fatigue ?? e.tiredEyes;
+  if (Number.isFinite(own)) return clamp(own, 0, 1);
+  if (e.exhausted) return 1;
+  return Number.isFinite(e.stamina) ? clamp((1 - e.stamina) * T.staminaK, 0, 1) : 0;
+}
+/** The seed's iris (w 0..1: garment.js faceOf face2.w): the palette's bin it falls in. → { name, color } (sRGB hex). */
+export function irisOfSeed(w, I = EYES.iris) {
+  let acc = 0;
+  for (const b of I.seed) {
+    acc += b.w;
+    if (w < acc) return b;
+  }
+  return I.seed.at(-1);
+}
+
+/**
+ * One face's eyes from frame to frame: the pupil (mm), the vergence eased, tiredness eased. Its values are the uniforms'
+ * (operator/eyeAim.js binds them): aim (uEyA: each eye's yaw and pitch over the gaze), P (uEyP: pupil mm, tired, crying's
+ * red, the cornea's probe reflection on).
+ */
+export class EyeLife {
+  constructor() {
+    this.mm = EYES.pupil.base;
+    this.verg = 0;
+    this.tired = 0;
+    this.aim = [0, 0, 0, 0];
+    this.P = [EYES.pupil.base, 0, 0, 0];
+    this.lux = null;
+  }
+  /**
+   * dt s on: lux at his eyes (null: kept), focus (m: what he looks at; null: idleFocus), tired and cryRed 0..1 (where they
+   * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on).
+   */
+  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false } = {}) {
+    const P = EYES.pupil, A = EYES.aim;
+    if (lux != null) this.lux = lux;
+    const d = focus ?? P.idleFocus;
+    const want = Math.max(P.min, pupilMm(this.lux ?? 300, P) - nearPupil(d, P));
+    this.mm = pupilStep(this.mm, want, dt, P);
+    this.verg += (vergence(d, A) - this.verg) * Math.min(1, dt * A.ease);
+    this.tired += (clamp(tired, 0, 1) - this.tired) * Math.min(1, dt * EYES.tired.ease);
+    eyeAim(this.verg, lazy, A, this.aim);
+    this.P[0] = this.mm;
+    this.P[1] = this.tired;
+    this.P[2] = clamp(cryRed, 0, 1);
+    this.P[3] = probe ? 1 : 0;
+    return this;
+  }
+}

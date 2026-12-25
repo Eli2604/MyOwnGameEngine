@@ -7,7 +7,8 @@
  * shader program and no mesh of its own.
  *
  *  - **Eyes**: the iris's colour (its pattern, the limbal ring and the pupil drawn by the shader), the
- *    pupil's size, the sclera's tint (yellowed, bloodshot), the eyes' size, spacing, height and tilt,
+ *    pupil's size (over the light's: operator/eyeLife.js), the sclera's tint (yellowed, bloodshot), a lazy eye (lazyX, lazyY,
+ *    lazyLeft: one eye's aim off), the eyes' size, spacing, height and tilt,
  *    their shape (the upper lid's arc, the lower lid's, a hood over the lid, a monolid), the lashes'
  *    length, curl and density.
  *  - **Mouth**: its width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
@@ -41,6 +42,10 @@ export const FACE_FIELDS = {
   sclera: F('eyes', 'Sclera: yellowed', 0, 1),
   scleraRed: F('eyes', 'Sclera: bloodshot', 0, 1),
   limbal: F('eyes', 'Limbal ring'),
+  // (FEAT-348: a lazy eye, strabismus: one eye's aim off the other's, kept through every gaze; operator/eyeLife.js lazyOf, eyes.json aim.lazy)
+  lazyX: F('eyes', 'Lazy eye: in .. out'),
+  lazyY: F('eyes', 'Lazy eye: down .. up'),
+  lazyLeft: F('eyes', 'Lazy eye: his right (0) .. his left (1)', 0, 1),
   eyeSize: F('eyes', 'Eye size'),
   eyeSpacing: F('eyes', 'Eye spacing'),
   eyeHeight: F('eyes', 'Eye height'),

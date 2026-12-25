@@ -27,6 +27,7 @@ import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
 import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
+import { EYE_VIEW, eyeProbeWanted, bindEyeProbe } from '../operator/eyeAim.js';
 import { VolumeRenderer } from './volume.js';
 import { ParticleSystem, setSharedParticles } from './particles.js';
 import { setFlameGain } from './flameLook.js';
@@ -1360,6 +1361,7 @@ export class View {
     // (the faces' level of detail: the camera in the scene's metres, the tier's distances, the lens)
     const cw = cam.matrixWorld.elements;
     setFaceView(cw[12], cw[13], cw[14], this.preset ?? presetOf(this.quality.level), fov);
+    EYE_VIEW.exposure = this.renderer.toneMappingExposure; // (the eyes' pupils by it too: operator/eyeAim.js, FEAT-348)
     lod.begin(this.cameraLocal(), projection(h, fov), (x, y, z, r) => F.intersectsSphere(S.set(S.center.set(x, y, z), r)));
   }
 
@@ -2538,7 +2540,13 @@ export class View {
     // (neither on the WebGPU path: the mirror reads the GL framebuffer, the probes are WebGL cube targets)
     if (!this.webgpu) this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
-    if (!this.webgpu) this.reflections.frame(this, dt);
+    // (and, while a close face's tier asks for it, the probe for the eyes' corneas: operator/eyeAim.js, FEAT-348)
+    if (!this.webgpu) {
+      this.reflections.eyesWant = eyeProbeWanted();
+      bindEyeProbe(null); // (not read by the eyes while the probe is drawn into: no feedback loop)
+      this.reflections.frame(this, dt);
+      bindEyeProbe(this.reflections.eyesWant && this.reflections.probe?.filled >= 6 ? this.reflections.probe.rt.texture : null);
+    }
     // the weather zones' fog banks: a volume in the post-processing, else the points
     this.groundDustR.viaMedia = this.sandR.haze.viaMedia = !!this.preset.post;
     if (this.world?.weatherZones?.length) {

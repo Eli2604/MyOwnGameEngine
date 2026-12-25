@@ -95,6 +95,7 @@ import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+import { stepEyes } from './eyeAim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
@@ -7845,6 +7846,8 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
+    stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
     if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
@@ -7931,6 +7934,9 @@ export class OperatorFigure {
   setLife(s = {}) {
     this.face.setLife(s);
     this.fearGoose = s.goose ?? 0;
+    // (FEAT-348: his eyes' tiredness and crying's red, operator/eyeAim.js; any left out kept)
+    if (s.tired != null) this.eyeTired = s.tired;
+    if (s.cryRed != null) this.eyeCryRed = s.cryRed;
     if (s.bruises) this.bruises = s.bruises;
     return this;
   }

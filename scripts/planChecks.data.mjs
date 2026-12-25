@@ -1549,4 +1549,15 @@ export const CHECKS = {
       steps: ['Open the scene, set the speed to ×40 and note when each frigate beats to quarters and when the first broadside goes (the events list).'],
       answer: 'Do both ships sight each other and fight, the first pass doing damage to a hull?', state: 'waiting' },
   ],
+  'FEAT-348': [
+    { wp: 'WP-EYES2', title: 'The pupils by the light and the focus; the eyes converging', link: '/?mode=rig&quality=high',
+      steps: ['Open the Rig with a bare-headed figure and zoom in on his eyes (the close rung).', 'In the sun (Scene › time of day noon) the pupils are small (about 2 mm, a fifth of the iris); set the time to night: over a few seconds they widen (to about 7 mm), and back to noon they narrow faster (within half a second).', 'Give him a look-at target close to his face (a hand\'s breadth to 30 cm): both eyes turn in toward it and the pupils narrow a little; far away, the eyes parallel.'],
+      answer: 'Do the pupils follow the light (small in the sun, wide at night, narrowing faster than widening) and the near focus, with the eyes turning in on a near point?', state: 'waiting' },
+    { wp: 'WP-EYES2', title: 'A lazy eye and the iris colour', link: '/?mode=rig&quality=high',
+      steps: ['Sculpt › 😀 Face › 👁 Eyes: set "Lazy eye: in .. out" to 1 (his right eye turns out); "his right (0) .. his left (1)" to 1 (now his left); "down .. up" to -1 (down too).', 'Give him a look-at target and move it: both eyes follow it, the lazy one keeping its offset.', 'Pick the iris swatches (brown, hazel, green, blue, grey): the iris takes each; ✕ for his own: his seed\'s.', 'Open a crowd (the Port city) and look at a few faces close: brown most often, some blue, hazel, green and grey.'],
+      answer: 'Does the lazy eye keep its offset through his gaze, and do the irises show the swatches and a mix of colours on agents?', state: 'waiting' },
+    { wp: 'WP-EYES2', title: 'Tired eyes, the inner corner, the cornea mirroring the scene', link: '/?bench=rig-face&tier=ultra',
+      steps: ['On the bench\'s close face (ultra): the inner corner between the eye and the nose is pinkish and wet, a little glossy, the lid margins wet; the cornea shows a sharp highlight of the key light.', 'In the Rig set his face state to "tired": over a few seconds the whites redden toward their edges, veins show on them, the lid rims redden; the lids hang a little.', 'In the world on High or Ultra, walk close to a person (a face filling a third of the screen) in a street: his eyes mirror the street and the sky behind you, not a studio; on Medium the sky only.'],
+      answer: 'Do the tired eyes, the inner corner and the cornea\'s reflection of the scene look right?', state: 'waiting' },
+  ],
 };
