@@ -2351,4 +2351,13 @@ export const CHECKS = {
       steps: ['📦 Objects with the female head preset selected (the picker: anatomy › heads › female).', 'At the top of the panel, whatever section: 🗿 Sculpt this head; its tooltip says the Rig opens in sculpt mode on it.', 'Click it: the page goes to ?mode=rig&sculpt=head&head=anatomy/heads/female (the Rig\'s Head tab is WP-RIGPANES\').', 'A plain object (the wall): no such button.'],
       answer: 'Does a head preset show 🗿 Sculpt this head and take you to the Rig on that head?', state: 'waiting' },
   ],
+  'FEAT-331': [
+    { wp: 'WP-RAYREF', title: 'Does RayEngine run on this PC (step 1), then one reference beside the bench', link: '/tools/lookBench.html?tier=high&group=outdoor',
+      steps: ['The exact steps: docs/engine/rendering/rayengine-reference.md, "1. Does it run here?". In short: update the AMD driver; get RayEngine outside the repo (its release zip, or `git clone` and `cmake -B build`, `cmake --build build --config Release`); run its `--help` and check `--headless`, `--mode reference`, `--frames`, `--camera`, `--output` and how it takes a scene, the fov and the size.',
+              'Render its own sample once, timed: `Measure-Command { & <exe> <sample> --headless --mode reference --frames 64 --output test.png }`; look at test.png.',
+              'If it runs: `$env:RAYENGINE = \'<path to the exe>\'`, fix rayRef.json\'s `rayengine.args` if its --help differs, then after a bench run `node scripts/rayRef.mjs --shot pasture --tier high --gpu`.',
+              'Open this page: the pasture\'s row has a third column, the reference, with its ratios and grid.'],
+      answer: 'Does RayEngine run here (the error if not), how many seconds for 64 frames of its sample, which version, and does the pasture\'s reference show beside the bench\'s picture?', state: 'waiting',
+      note: 'Without a supported GPU and driver (hardware ray tracing, Shader Model 6.10) it will not run: then FEAT-331\'s step 1 stays parked. Never commit the path.' },
+  ],
 };
