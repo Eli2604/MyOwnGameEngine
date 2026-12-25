@@ -240,6 +240,7 @@ const NL_ACTIONS = {
   tool8: 'Blote handen',
   tool9: 'Lasersnijder',
   tool0: 'Speer (nog eens: kapmes)',
+  toolSidearm: 'Zijwapen (een pistool, een compacte karabijn)',
   mask: 'Masker af / op',
   thermal: 'Warmtebeeldcamera',
   lamp: 'Helmlamp',

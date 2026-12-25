@@ -23,9 +23,9 @@ import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 /** The render files: id → [triangles, a hash of each piece's triangles (to the millimetre), its pivots]: as the old code made them. */
 const RENDER_FILES = {
   'props/signs/bus-stop': [36, '616c85339d17'],
-  'props/city/lamp-post': [416, '1691c56c6df8'],
+  'props/city/lamp-post': [416, '2d030c4c4445'], // (hash after the model pipeline's quantising, FEAT-330: points within 0.5 mm, some across a mm's rounding)
   'props/city/litter-bin': [290, 'b7723c2a766d'],
-  'props/city/bench': [204, '32fe4ee78065'],
+  'props/city/bench': [204, '0ed67faf407a'], // (the same)
   'props/city/bollard': [226, '3686318f1486'],
   'props/city/ac-unit': [216, '7eb331cc397b'],
   'props/city/vent-stack': [136, 'ac963787aadd'],
