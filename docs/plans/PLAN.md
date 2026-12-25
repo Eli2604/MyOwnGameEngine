@@ -2411,6 +2411,8 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **157 · WP-FIX7 · the tests the night's merges broke** ([ENG-139](#eng-139)): faceAnim (the head turned 0.95 rad), unbundled (src/files/figureSculpt.js, WP-RIGFAST). **Started 2026-12-25.**
 - **158 · WP-MOUTH · lips with cracks, teeth that differ** ([FEAT-373](#feat-373), [FEAT-376](#feat-376); P0 · M): the lips' texture and cracks opening as they stretch, chapped in the cold; teeth turned, shifted, uneven, missing, and dental braces. **Started 2026-12-25.**
 - **159 · WP-KITFIX3 · the knob at the pirate's hip, the dark fingertips** ([FEAT-361](#feat-361); P0 · S): the lead's shots after WP-KITFIX2: a dark round knob still at his right hip from behind (not the knife), and dark fingertips on one hand from the front. **Started 2026-12-25.**
+- **160 · WP-HANDSCULPT · hands sculpted** ([FEAT-378](#feat-378); P0 · M): each finger's length and thickness, the nails' length and colour, the hand's fat showing more or less of its bones, tendons and veins. **Started 2026-12-25.**
+- **161 · WP-BODYSCULPT · bodies sculpted, stage 1** ([FEAT-379](#feat-379); P0 · L): a female and a male body preset; fat and muscle shaping the build, the bones and veins showing more or less through the skin (body hair and wet skin in stage 2). **Started 2026-12-25.**
 
 ## How a round runs
 
