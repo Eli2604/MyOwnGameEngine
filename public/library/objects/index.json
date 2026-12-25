@@ -11569,7 +11569,9 @@
    "rev": 2,
    "savedAt": "2026-12-25T13:54:42.857Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -11579,7 +11581,9 @@
    "rev": 2,
    "savedAt": "2026-12-25T13:54:42.911Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -11599,7 +11603,9 @@
    "rev": 2,
    "savedAt": "2026-12-25T13:54:42.964Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ],
    "thumb": "thumb.webp"
   },
