@@ -224,6 +224,42 @@ inland sheet:
   at a spring tide's high water): not drawn, the sea's surface is (render/ocean.js finds the bed under it). A
   ship's own sea (its hull's box) keeps what floods in it; the sheet is made again as the tide moves by 5 cm.
 
+### The pond (AAA-6)
+
+A pond is the inland sheet's still water in a hollow of the ground: its columns off every water path
+(render/waterSurface.js `onWaterPath`: not in a river's, a stream's or a race's channel). Over it the sheet does
+four things more than over a river (numbers: src/files/rules/horizon.json `pond`):
+
+- **Its outline is the ground's.** The sheet is carried on under its bank for `bankReach` (1.25 m): the bank's
+  columns of earth, grass, sand or mud (sim/groundRamp.js `RAMPED_M`, or laid as ground) whose ground stands at the
+  water's level or a voxel over it, ring by ring (`pondBank`), counted as its water for the outline. The ground's
+  smooth surface (render/mesher.js: its height field blurred over the columns) hides it where it rises over the
+  water, so the shore is where the two meet. Ended at its own columns, the sheet's outline was the voxels' coverage
+  (a digitised ellipse cut at its corners: an octagon at a glancing look), and the dip of the smoothed bank under its
+  edge showed as a dark band, the sheet over it as a lifted slab.
+- **It sits at its level.** The terrain's water level rounds up to a whole voxel, and the bank's ledge of columns as
+  high stood flush with it (the shore drawn where the two met within millimetres, along the voxels' rows). Where the
+  water's voxels are not drawn (Water reflections *sky* or *planar*; render/view.js sets `seeThrough`), the pond's
+  sheet lies `sink` (0.4) of a voxel under its top voxel's top; its depth less by as much.
+- **Under a tree's crown.** A crown reaching over the water (`canopy`: leaves, needles, twigs) is not its surface:
+  `topUnderCanopy` looks under it, for the sheet and for render/voxels.js `waterTops` (the water there was drawn as
+  voxels, an opaque slab with a dark side: the teaser-pond's near-left wedge).
+- **Its murk.** Its water has a turbidity of at least `murk` (0.3: silt and plankton), per vertex (`aIWM`, 0 on every
+  other water): the bed is seen in the shallows and goes into the water's own brown-green over the depth, which runs
+  smoothly from 0 at the shore. The brown blotches across it were the bed's mud (the *waterEdge* layer,
+  render/pbrBake.js) with its pools of standing water cut at one level of its noise: hard patches of mirror
+  reflecting the sky between patches of lit mud, seen through the water. Their edges are soft now, and the murk
+  hides them past the shallows.
+
+Round its shore a terrain area can go over into what lies round it in patches (`feather`, m: models/terrain.js
+`featherIn`, horizon.json `areaFeather`): the rescue team's pond has a wet mud margin running out into the grass over
+its outer 1.2 m, a bay to the north-west, a little roughness in its bed and bank, and stones and sedge on three banks
+(areas with surface *keep* and their stones and grass tufts). Tests: [test/pond.test.js](../../../test/pond.test.js)
+(the outline: no straight side over 1.6 m, ≥ 50 sides within 3 cm, no turn over 40° in ~1 m; the sheet at or under
+its bank on every ray from the middle; its depth smooth from the shore; the sea's material and uniforms as they were,
+no pond's murk on a river). Left: the WebGPU path (render/tslMaterials.js) does not have the pond's murk (`aIWM`) nor
+its sink yet.
+
 The water's value noise is hashed without `sin` (render/ocean.js `oHash`, oceanShore.js `swHash`,
 waterOptics.js `wHash`, puddleWaves.js, waveSpray.js): sin of a large argument loses its digits on the GPU and
 draws the foam in squares far from the origin.
