@@ -389,6 +389,12 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   geometries centred on their middle); the plain car's bumpers and headlights too (car.rig.json `debris`, at
   the car's size). Its pieces are as finely divided as the loft was, so its dents (render/suvParts.js) work
   as on the builder's mesh. Its profile (`BODY`: the seats and the ragdoll's car fit by it) stays in code.
+- **Standing too** (FEAT-304, render/cars.js `drawnStanding`, `carFileOf`): every vehicle of a scene is drawn from
+  its file before it ever moved, its voxels hidden under it (F_HIDDEN, its owner's cells, shown again once it burns,
+  most of it is gone or its mesh goes): the plain car (its shaped body), the SUV, the tank, the rocket truck, the
+  motorcycle and the bicycle. The world takes their voxels up as their bodies on its first step (sim/cars.js
+  `stepCars`), so before, a held world (the editor's stage modes, `view.paused`) drew armourRange's tank and rocket
+  truck and motocross's parked bike as their voxels' boxes; stepped, the same mesh is drawn on its moving body.
 - **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own
   map (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image);
   the shared reader gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the
