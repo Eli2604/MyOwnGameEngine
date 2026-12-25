@@ -46,7 +46,9 @@ world.explosion(center, { energy: 2e5, radius: 4 });
   spheres against each solid cell near them with the normal components that point into a solid neighbour
   dropped (a flat voxel floor has no seams to catch on); polyhedra / voxel sets by their corners in solid
   cells (out through the cell's nearest open face) and the grid's exposed corners inside them; speculative
-  contacts within a margin that grows with the speed; a heightfield `ground(x, z)` can stand in. Liquid
+  contacts within a margin that grows with the speed; a heightfield `ground(x, z)` can stand in (or add to it:
+  `fromWorld(w, { floors: true })`, the ragdolls' worlds, take the walk bodies marked `ground` as one, a climbing gym's
+  mats and floors thinner than a voxel; null off them, FEAT-267). Liquid
   voxels are not solid.
 - **Solver**: sequential impulses with warm starting (contacts matched to the last substep's by position),
   Coulomb friction on two tangents (μ = √(μa·μb) from `physics/materials.js`, which derives friction and

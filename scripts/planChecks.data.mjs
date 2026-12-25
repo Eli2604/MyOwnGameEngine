@@ -805,6 +805,9 @@ export const CHECKS = {
       answer: 'Anyone in the wall or through the floor?', state: 'failed', date: '2026-12-24',
       said: '"the wall in the corner makes agents climb on it half through the wall"; climbing shoes instead of the soldier\'s; "the head gets stitched weird on some agents"',
       followUp: ['FEAT-306', 'FEAT-307'] },
+    { wp: 'WP-CLIMB2', title: 'Climbers within their hips; a fall lies on the mats', link: '/?scenario=climbGym',
+      steps: ['Watch a few routes on the slab and the vertical up close, a rockover and a heel hook among them: no thigh folded up past the chest or turned in past a frog; a foot a little short of its hold mid-move is the hip holding it back.', 'Someone pumped falls onto the thick mats: he lies on their top, not sunk into them; the same on the rubber and the pavement.'],
+      answer: 'Any hip still bent past a person\'s, or a body in the mats?', state: 'waiting', date: '2026-12-25' },
   ],
   'FEAT-306': [
     { wp: 'WP-GYM2', title: 'The climbing gym, next', link: '/?scenario=climbGym',

@@ -15,6 +15,9 @@
  *                                   the bend about the joint's own axis (no sideways bend, no turn of the shin about
  *                                   itself), within its range; the hip's or the shoulder's twist kept within its own by
  *                                   swinging the knee round the line to the target (the hip turned the other way)
+ *                                   (no turn of the knee keeps it: the thigh turned back within it, clampBall, the foot
+ *                                   short of T; the turn that leaves it nearest, WP-CLIMB2)
+ *   clampBall(pq, cq, ball)         a child's turn (world) brought within a ball joint's swing and twist: { q, over }
  *   limitEnd(B, s, kind)            the foot (or the hand) turned back within the ankle's (the wrist's) range
  *   jointReport(B)                  every joint's angle against its range: { name: { value, over } } (degrees)
  *
@@ -147,22 +150,39 @@ export function hingeIK(B, s, kind, T, pole, o = {}) {
     if (n.lengthSq() < 1e-8) n = u.clone().cross(kd).negate();
     n.normalize();
     const phi = Math.atan2(u.clone().cross(l).dot(n), u.dot(l));
-    const th = Math.max(H.lower, Math.min(H.upper, phi - phi0));
-    const qU = frameTurn(dirU, ax, u, n);
-    let tw = 0;
-    if (Bl) {
-      const j = jointAngle(rootQ, qU, Bl.axis);
-      tw = Math.max(0, Math.abs(j.twist) - Bl.twist) + Math.max(0, j.swing - Bl.cone);
+    let th = Math.max(H.lower, Math.min(H.upper, phi - phi0));
+    // (the hip's (the shoulder's) range: a thigh turned past it is turned back within it, the least way (FEAT-267,
+    // WP-CLIMB2: in every frame, the foot short of its hold for it), and the knee bent to bring the foot nearest T)
+    const B0 = Bl ? clampBall(rootQ, frameTurn(dirU, ax, u, n), Bl) : { q: frameTurn(dirU, ax, u, n), over: 0 };
+    const qU = B0.q;
+    let Kc = K;
+    if (B0.over > 0) {
+      Kc = S.clone().addScaledVector(dirU.clone().applyQuaternion(qU), A);
+      const wv = T.clone().sub(Kc).applyQuaternion(qU.clone().invert());
+      const pL = dirL.clone().addScaledVector(ax, -dirL.dot(ax)), wP = wv.addScaledVector(ax, -wv.dot(ax));
+      if (wP.lengthSq() > 1e-10) th = Math.max(H.lower, Math.min(H.upper, Math.atan2(pL.clone().cross(wP).dot(ax), pL.dot(wP))));
     }
+    // (where the end comes: how far short of T, past what the limb's length leaves anyway)
+    const Ee = Kc.clone().addScaledVector(dirL.clone().applyAxisAngle(ax, th).applyQuaternion(qU), Bb);
+    const miss = Ee.distanceTo(T);
     // (a wall: the knee or the elbow kept its limb's thickness out of it)
-    const inWall = o.wall ? Math.max(0, (o.wall.r ?? L.wallClear) - K.clone().sub(o.wall.p).dot(o.wall.n)) : 0;
-    return { qU, th, tw, cost: tw + 10 * inWall };
+    const inWall = o.wall ? Math.max(0, (o.wall.r ?? L.wallClear) - Kc.clone().sub(o.wall.p).dot(o.wall.n)) : 0;
+    // (and the end, held short of T by the hip, no deeper behind the face than T is: a heel hook's foot not in the wall)
+    const endIn = o.wall && B0.over > 0 ? Math.max(0, Math.min(0, T.clone().sub(o.wall.p).dot(o.wall.n)) - Ee.clone().sub(o.wall.p).dot(o.wall.n)) : 0;
+    return { psi, qU, th, tw: B0.over, inWall: inWall + endIn, cost: miss + 10 * (inWall + endIn) };
   };
   let best = place(0);
-  if (best.cost > 0 && o.turn !== false) {
+  if ((best.tw > 0 || best.inWall > 0) && o.turn !== false) {
+    const step = Math.PI / SWING_TRIES;
     for (let k = 1; k <= SWING_TRIES; k++)
       for (const sg of [1, -1]) {
-        const r = place((sg * k * Math.PI) / SWING_TRIES);
+        const r = place(sg * k * step);
+        if (r.cost < best.cost - 1e-6) best = r;
+      }
+    // (then finer about the best: halving the step)
+    for (let h = step / 2; h > step / 16; h /= 2)
+      for (const sg of [1, -1]) {
+        const r = place(best.psi + sg * h);
         if (r.cost < best.cost - 1e-6) best = r;
       }
   }
@@ -170,6 +190,31 @@ export function hingeIK(B, s, kind, T, pole, o = {}) {
   lo.quaternion.setFromAxisAngle(ax, best.th);
   lo.updateMatrixWorld(true);
   return { reach: wp(end).distanceTo(T), bend: phi0 + best.th, twist: best.tw };
+}
+
+/**
+ * A child's turn (world quaternion cq) brought within a ball joint's range of its parent's (pq): its twist about the
+ * joint's axis and its swing off it clamped (Bl: { axis, cone, twist }). → { q (world), over (rad it was past) }.
+ */
+export function clampBall(pq, cq, Bl) {
+  const d = pq.clone().invert().multiply(cq);
+  if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+  const ax = Bl.axis;
+  const p = ax.x * d.x + ax.y * d.y + ax.z * d.z;
+  const n = Math.hypot(p, d.w);
+  const tw = n < 1e-9 ? new THREE.Quaternion() : new THREE.Quaternion(ax.x * p / n, ax.y * p / n, ax.z * p / n, d.w / n);
+  let twist = 2 * Math.atan2(p / (n || 1), tw.w);
+  if (twist > Math.PI) twist -= 2 * Math.PI;
+  const sw = d.clone().multiply(tw.clone().invert());
+  const swing = 2 * Math.acos(Math.min(1, Math.abs(sw.w)));
+  const t2 = Math.max(-Bl.twist, Math.min(Bl.twist, twist)), s2 = Math.min(swing, Bl.cone);
+  const over = Math.abs(twist - t2) + (swing - s2);
+  if (over < 1e-9) return { q: cq, over: 0 };
+  const swAxis = new THREE.Vector3(sw.x, sw.y, sw.z);
+  const q = new THREE.Quaternion();
+  if (swAxis.lengthSq() > 1e-12 && s2 > 0) q.setFromAxisAngle(swAxis.normalize().multiplyScalar(Math.sign(sw.w) || 1), s2);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(ax, t2));
+  return { q: pq.clone().multiply(q), over };
 }
 
 /**

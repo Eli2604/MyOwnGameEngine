@@ -273,9 +273,33 @@ Numbers (test/climbGymBodies.test.js, every route of the gym climbed by an elite
 before, a knee 180° turned and 179° bent sideways, an ankle 180°, an elbow 141° past its range, a forearm 10 cm in the
 wall, people dropped off the slab 0.24 m inside it; after, knees at most 137.5° and none sideways, ankles, wrists,
 elbows and shoulders within range, no bone more than 2 cm in the wall (a hand on its hold) or below the floor, no one
-standing in a wall, every landing clear of it. **Left:** the hips: ~6 % of the frames, mostly while a foot moves,
-have a hip turned past its range (worst 66° past); a ragdoll's fall onto the mats lies ~5 cm in them (the 0.3 m voxels:
-the mats' top at 0.6, not 0.65).
+standing in a wall, every landing clear of it.
+
+**The hips in every frame, the ragdoll on the mats** (WP-CLIMB2, 2026-12-25):
+
+- **The hips.** `hingeIK` swung the knee round the line from the hip to the foot to keep the hip's swing and twist in
+  range, but where no turn of the knee could (a foot above or level with the hip with the knee well bent: a rockover's
+  foot up before his hips rise, a heel hook beside the hip, a high step) it kept the least-bad turn, past the range. Now
+  each try's thigh is turned back within the hip's range (`clampBall`: its twist about the joint's axis and its swing
+  off it clamped, the least turn back) and the knee bent to bring the foot nearest its point; the turn chosen is the
+  one that leaves the foot nearest, the knee out of the wall and the foot no deeper behind the face than its point, found on a coarse round of turns and refined by halving.
+  The shoulders are held the same way. The cost: the foot drawn short of its point in those frames (the joints'
+  limits win over the hold).
+- **On the mats.** A ragdoll (render/enemies.js, player/climb.js) collided with the world's 0.3 m voxels only: the
+  0.35 m mat's top was a voxel's 0.3, the system board's 2 cm mat, the rubber and the street's 12 cm pavement not there
+  at all. The gym's walk body (its mats and floors, models/climbGym.js) is marked `ground` (its boxes stand on the
+  floor) and physics/voxelCollider.js `fromWorld(w, { floors: true })` takes such bodies' tops as its heightfield
+  (sim/walkBodies.js `groundBodyTop`; off a box's edge its slope as flat as where it is).
+
+Numbers (the same climbs, test/climbGymBodies.test.js; a ragdoll dropped on each floor, test/climbGymLimits.test.js):
+before, a hip past its range in 132 of 4142 frames (3.2 %; 66 frames, 1.6 %, over 5°), its swing 33° and its twist
+8.5° past at worst (the earlier measure, ~6 % and 66°, was before WP-GYM3's planner); the ragdoll 5 cm into the 0.35 m
+mat, 2 cm into the board's, 3 cm into the rubber, 12 cm into the pavement. After: no hip past its range in any frame
+(0 %, 0.0°), the ragdoll on every one of them (0.0 cm). The foot drawn more than 5 mm further from its point than
+before in 79 limb-frames of 8284 (~1 %; median 6 cm; mostly in a rockover's middle, worst 26 cm on a heel hook);
+no bone over 2.5 cm in the wall still.
+**Left:** those stances themselves (the planner's `joint.footCone`, `joint.hookCone` ask more of a bent leg than its
+hip gives; ai/climbAI.js `jointRoom` could ease his hips by the drawn knee); the browser check.
 
 ### Sources
 
