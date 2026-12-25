@@ -11300,7 +11300,8 @@
    "savedAt": "2026-12-25T13:39:32.050Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/modular/stone-floor",
@@ -11309,7 +11310,8 @@
    "savedAt": "2026-12-25T13:39:32.131Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/modular/stone-trim",
@@ -11318,7 +11320,8 @@
    "savedAt": "2026-12-25T13:39:32.072Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/modular/stone-wall",
@@ -11327,7 +11330,8 @@
    "savedAt": "2026-12-25T13:39:32.000Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/modular/stone-window",
@@ -11336,7 +11340,8 @@
    "savedAt": "2026-12-25T13:39:32.114Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-stud-ball",
@@ -11345,7 +11350,8 @@
    "savedAt": "2026-12-25T13:54:42.586Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-stud-gem",
@@ -11354,7 +11360,8 @@
    "savedAt": "2026-12-25T13:54:42.608Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-stud-pearl",
@@ -11363,7 +11370,8 @@
    "savedAt": "2026-12-25T13:54:42.624Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-hoop-small",
@@ -11372,7 +11380,8 @@
    "savedAt": "2026-12-25T13:54:42.633Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-hoop-large",
@@ -11381,7 +11390,8 @@
    "savedAt": "2026-12-25T13:54:42.645Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-drop",
@@ -11390,7 +11400,8 @@
    "savedAt": "2026-12-25T13:54:42.655Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-dangle",
@@ -11399,7 +11410,8 @@
    "savedAt": "2026-12-25T13:54:42.667Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ear-cuff",
@@ -11408,7 +11420,8 @@
    "savedAt": "2026-12-25T13:54:42.674Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/nose-stud",
@@ -11417,7 +11430,8 @@
    "savedAt": "2026-12-25T13:54:42.683Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/nose-hoop",
@@ -11426,7 +11440,8 @@
    "savedAt": "2026-12-25T13:54:42.690Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/septum-ring",
@@ -11435,7 +11450,8 @@
    "savedAt": "2026-12-25T13:54:42.699Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/brow-barbell",
@@ -11444,7 +11460,8 @@
    "savedAt": "2026-12-25T13:54:42.706Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/brow-ring",
@@ -11453,7 +11470,8 @@
    "savedAt": "2026-12-25T13:54:42.711Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/lip-hoop",
@@ -11462,7 +11480,8 @@
    "savedAt": "2026-12-25T13:54:42.717Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/lip-stud",
@@ -11471,7 +11490,8 @@
    "savedAt": "2026-12-25T13:54:42.722Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/helix-ring",
@@ -11480,7 +11500,8 @@
    "savedAt": "2026-12-25T13:54:42.727Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/industrial-bar",
@@ -11489,7 +11510,8 @@
    "savedAt": "2026-12-25T13:54:42.734Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring-band",
@@ -11498,7 +11520,8 @@
    "savedAt": "2026-12-25T13:54:42.743Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring-signet",
@@ -11507,7 +11530,8 @@
    "savedAt": "2026-12-25T13:54:42.753Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring-stone",
@@ -11516,7 +11540,8 @@
    "savedAt": "2026-12-25T13:54:42.766Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring-stack",
@@ -11525,7 +11550,8 @@
    "savedAt": "2026-12-25T13:54:42.778Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring-thumb",
@@ -11534,7 +11560,8 @@
    "savedAt": "2026-12-25T13:54:42.790Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-chain",
@@ -11543,7 +11570,8 @@
    "savedAt": "2026-12-25T13:54:42.857Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-pendant",
@@ -11552,7 +11580,8 @@
    "savedAt": "2026-12-25T13:54:42.911Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-choker",
@@ -11561,7 +11590,8 @@
    "savedAt": "2026-12-25T13:54:42.920Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-beads",
@@ -11570,7 +11600,8 @@
    "savedAt": "2026-12-25T13:54:42.964Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-torc",
@@ -11579,7 +11610,8 @@
    "savedAt": "2026-12-25T13:54:42.982Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/wrist-chain",
@@ -11588,7 +11620,8 @@
    "savedAt": "2026-12-25T13:54:43.032Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/wrist-bangle",
@@ -11597,7 +11630,8 @@
    "savedAt": "2026-12-25T13:54:43.043Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/wrist-bangles",
@@ -11606,7 +11640,8 @@
    "savedAt": "2026-12-25T13:54:43.066Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/wrist-cuff",
@@ -11615,7 +11650,8 @@
    "savedAt": "2026-12-25T13:54:43.076Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/wrist-beads",
@@ -11624,7 +11660,8 @@
    "savedAt": "2026-12-25T13:54:43.093Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/arm-band",
@@ -11633,7 +11670,8 @@
    "savedAt": "2026-12-25T13:54:43.100Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/arm-coil",
@@ -11642,7 +11680,8 @@
    "savedAt": "2026-12-25T13:54:43.118Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }

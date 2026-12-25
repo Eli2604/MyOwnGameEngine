@@ -738,5 +738,7 @@
   ],
   "metal": "silver"
  },
- "savedAt": "2026-12-25T13:54:42.920Z"
+ "savedAt": "2026-12-25T13:54:42.920Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }
