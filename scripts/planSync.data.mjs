@@ -993,4 +993,5 @@ export const ROUND = [
   '**156 · WP-HULL · the frigate\'s lower hull in a trough** ([AAA-13](#aaa-13)): the lowest strakes\' stepped edge seen in a trough (boxes per strake, render/frigateHull.js): a skinned lower hull. **Started 2026-12-25.**',
   '**157 · WP-FIX7 · the tests the night\'s merges broke** ([ENG-139](#eng-139)): faceAnim (the head turned 0.95 rad), unbundled (src/files/figureSculpt.js, WP-RIGFAST). **Started 2026-12-25.**',
   '**158 · WP-MOUTH · lips with cracks, teeth that differ** ([FEAT-373](#feat-373), [FEAT-376](#feat-376); P1 · M): the lips\' texture and cracks opening as they stretch, chapped in the cold; teeth turned, shifted, uneven, missing, and dental braces. **Started 2026-12-25.**',
+  '**159 · WP-KITFIX3 · the knob at the pirate\'s hip, the dark fingertips** ([FEAT-361](#feat-361); P0 · S): the lead\'s shots after WP-KITFIX2: a dark round knob still at his right hip from behind (not the knife), and dark fingertips on one hand from the front. **Started 2026-12-25.**',
 ];
