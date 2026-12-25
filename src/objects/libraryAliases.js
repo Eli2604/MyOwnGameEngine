@@ -360,6 +360,7 @@ export const LIBRARY_FOLDERS = {
  "buildings/city": "City buildings",
  "buildings/city/parts": "Pieces",
  "buildings/airport": "Airport",
+ "buildings/modular": "Modular kit",
  "furniture": "Furniture",
  "anatomy": "Anatomy",
  "anatomy/heads": "Heads",
