@@ -113,6 +113,11 @@ over the surface: hard edges look worn and bevelled and modular pieces' joints a
 Limits: in the world, a part's strips are its own mesh's edges (a glb's region is its own primitive: the edges where two
 regions meet have no strip); seams are found between box-like pieces cheaply (each edge against the other's
 triangles), not across a whole scene's objects; the trim's seams are one mesh for the world, faded by distance, not cut.
+## Vertex paint over a material
+
+A placed copy's vertex paint (FEAT-367) is a second patch, `vpaint`, on that copy's own material (render/vertexPaintShader.js):
+four layers from the material layers' presets blended by the mesh's `aPaint` weights over whatever the material draws.
+See [the modular kit and vertex paint](../world/modular-kit.md#vertex-paint).
 
 ## What is not in the library
 

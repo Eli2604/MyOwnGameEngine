@@ -14,6 +14,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush } from './tslFace.js';
+import { vertexPaintSurface } from './tslVertexPaint.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -45,7 +46,8 @@ export { aerialFogNode } from './tslAerial.js';
 export const TSL_PORTS = Object.fromEntries(RULES.ported.filter((p) => p.patch).map((p) => [p.patch, p.via]));
 const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [p.tag, p.via]));
 // (a material with several ported patches: the most specific first; the library's 'mat' and the PBR set's combine)
-const ORDER = ['tsl:hair', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat'];
+// ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
+const ORDER = ['tsl:hair', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -614,6 +616,8 @@ export function nodeMaterialFor(m, env = {}) {
   }
   if (P.via === 'tsl:cloth') s = clothSurface(s);
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
+  // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
+  if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
   // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
   return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true });
 }

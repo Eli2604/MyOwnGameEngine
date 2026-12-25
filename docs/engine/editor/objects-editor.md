@@ -337,6 +337,10 @@ under it a strip (or takes it away, Ctrl swaps them), over what the rule chose; 
 Kept, undone and saved as the other layers (the part's `layers`, the `.glb`'s extras); in the world the strips are
 drawn close up only, by the quality.
 
+Material layers are the library object's own (every copy). A **placed copy** gets its own moss, dirt, damp and soot
+painted on its vertices in Edit world (🎨 Vertex paint, the same layers' presets): [the modular kit and vertex
+paint](../world/modular-kit.md#vertex-paint).
+
 #### Coatings
 
 **Coatings** (FEAT-309, FEAT-326; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
