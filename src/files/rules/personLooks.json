@@ -1,5 +1,5 @@
 {
-  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance. shape (FEAT-349): the head's region sliders (src/files/rules/headShape.json; drawn from a stream of their own, after the rest, so the rest stays as it was) each evenly in its range (a man's or a woman's where given; clamped to the slider's own range, so a range below 0 for a 0..1 slider gives none to some), and the teeth's shade: base + age × his age + sd × a normal draw, within range.",
+  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance. shape (FEAT-349): the head's region sliders (src/files/rules/headShape.json; drawn from a stream of their own, after the rest, so the rest stays as it was) each evenly in its range (a man's or a woman's where given; clamped to the slider's own range, so a range below 0 for a 0..1 slider gives none to some), and the teeth's shade: base + age × his age + sd × a normal draw, within range. makeup (FEAT-350, sim/faceMakeup.js drawMakeup; a stream of its own, after the rest): each make-up slider by its chance for his sex, within its range; the colours by weight (where that make-up is on); pimples by chance × (1 - fall × his age), warts by chance + rise × his age, each an amount (how many, of the kind's max: src/files/rules/makeup.json), a size (and the warts' tint); the freckles' density and size where he has freckles.",
   "variants": 48,
   "sexes": { "woman": 0.5 },
   "heads": {
@@ -32,6 +32,18 @@
     "man": { "browRidge": [-0.3, 0.7], "neckMuscles": [0, 0.8], "adamsApple": [0.2, 0.9] },
     "woman": { "browRidge": [-0.7, 0.1], "neckMuscles": [0, 0.3], "adamsApple": [0, 0.12] },
     "teeth": { "base": -0.15, "age": 0.75, "sd": 0.18, "range": [-0.7, 0.9] }
+  },
+  "makeup": {
+    "woman": { "mascara": { "chance": 0.55, "range": [0.3, 0.9] }, "blush": { "chance": 0.35, "range": [0.2, 0.6] }, "eyeshadow": { "chance": 0.3, "range": [0.2, 0.7] }, "lipstick": { "chance": 0.4, "range": [0.3, 0.9] }, "lipGloss": { "chance": 0.5, "range": [0.2, 0.9] }, "lidSmudge": { "chance": 0.08, "range": [0.1, 0.4] } },
+    "man": { "mascara": { "chance": 0.03, "range": [0.2, 0.6] }, "lidSmudge": { "chance": 0.02, "range": [0.2, 0.5] } },
+    "colours": {
+      "lipstickColor": { "#a3233a": 3, "#c0485a": 2, "#7a1e2c": 1, "#c27a6e": 2, "#8c3a52": 1 },
+      "blushColor": { "#d4686e": 3, "#e08a7a": 2, "#b85a6a": 1 },
+      "shadowColor": { "#6e5a80": 2, "#8a6a4e": 3, "#4e5a6e": 1, "#a08a7a": 2 }
+    },
+    "pimples": { "chance": 0.4, "fall": 0.9, "amount": [0.08, 0.5], "size": [0.1, 0.7] },
+    "warts": { "chance": 0.02, "rise": 0.06, "amount": [0.17, 0.4], "size": [0.2, 0.7], "tint": [0, 0.7] },
+    "freckles": { "density": [-0.5, 0.6], "size": [-0.5, 0.5] }
   },
   "marks": {
     "freckles": { "chance": 0.25, "amount": [0.35, 0.9] },

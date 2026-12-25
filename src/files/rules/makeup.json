@@ -1,0 +1,81 @@
+{
+  "_": "Make-up and marks on the face (FEAT-350, WP-MAKEUP; sim/faceMakeup.js, operator/faceMakeup.js): layers on the skin set per head in the Rig's Face tab (group makeup), saved in looks.face, drawn by seed for agents (src/files/rules/personLooks.json makeup). Head-local metres (x his left, y up from the eyes' line, z forward), colours sRGB. fields: the sliders (FACE_FIELDS' shape: label, min, max; 0 none, or as before for the freckles' density and size). colours: the colour keys and their defaults. mascara: the lashes darker (colour, how far: darken) and fuller: the ICT head's lash cards wider (widen x the slider) and longer (lengthen) at rest (operator/ictHead.js ictRest), the sculpted head's close lash cards' strands wider (cardWiden) and its painted lashes' band wider (painted), MakeHuman's lashes tinted (mh.tint) with a lower alpha test (mh.alphaTest at full); smudge: a soft dark line along the lids' rims (at: its distance from the eye's middle, width, upper and lower: each lid's share, dark: how dark at full). blush: the make-up's (not the emotional blush, face.json blush) colour on the cheeks' apples (c, r an ellipse on |x|, y; z: in front of), opacity at full. eyeshadow: on the upper lid from just over the eye's line (y0..y1 over the eye's middle) round the eye (x its middle |x|, r its half-width), up to the brow (gap under it), opacity. lipstick: over the lips (the lips' own mask), opacity, the upper lip's shade (a little darker), rough: matte (gloss 0) .. glossy (1). freckles: face: their zone (the cheeks and over the nose: an ellipse on |x|, the shoulders' the skin shader's own), freq the face's and body's base frequency (1/m: the size slider halves (+1) or doubles (-1) a freckle), threshold: the base cut and how far the density slider moves it (+1 more, -1 fewer), colour (a multiply), far: the mean tint where they do not resolve. spots: the pimples and warts (operator/faceMakeup.js: up to max each, slot by slot after the header), each placed by seed in the regions (c, r an ellipse in x, y; mirror: on both sides; w: its share) or by hand (face.marks), snapped to the head's skin at rest (the front-most skin vertex within snap). pimples: radius (m) from size[0] at the slider's 0 to size[1] at 1 (each ± jitter), height (x the radius), the red halo (halo x the radius, tint a multiply, red its strength), the shiny top (rough), a whitehead on some (head: the share, colour). warts: radius, height (x the radius), rough (the bumpy top: freq 1/m, amount), colour from the skin's (tint 0) to brown (tint 1, colour a multiply), roughness.",
+  "fields": {
+    "mascara": { "label": "Mascara (darker, fuller lashes)", "min": 0, "max": 1 },
+    "lidSmudge": { "label": "Mascara smudge on the lids' rims", "min": 0, "max": 1 },
+    "blush": { "label": "Blush (make-up, on the cheeks)", "min": 0, "max": 1 },
+    "eyeshadow": { "label": "Eyeshadow", "min": 0, "max": 1 },
+    "lipstick": { "label": "Lipstick", "min": 0, "max": 1 },
+    "lipGloss": { "label": "Lipstick: matte .. glossy", "min": 0, "max": 1 },
+    "freckles": { "label": "Freckles (over his own)", "min": 0, "max": 1 },
+    "freckleDensity": { "label": "Freckles: fewer .. more", "min": -1, "max": 1 },
+    "freckleSize": { "label": "Freckles: small .. large", "min": -1, "max": 1 },
+    "pimples": { "label": "Pimples (how many)", "min": 0, "max": 1 },
+    "pimpleSize": { "label": "Pimples: small .. large", "min": 0, "max": 1 },
+    "warts": { "label": "Warts (how many)", "min": 0, "max": 1 },
+    "wartSize": { "label": "Warts: small .. large", "min": 0, "max": 1 },
+    "wartTint": { "label": "Warts: skin-coloured .. brown", "min": 0, "max": 1 }
+  },
+  "colours": {
+    "blushColor": { "label": "Blush colour", "def": "#d4686e" },
+    "shadowColor": { "label": "Eyeshadow colour", "def": "#6e5a80" },
+    "lipstickColor": { "label": "Lipstick colour", "def": "#a3233a" }
+  },
+  "mascara": {
+    "colour": [0.03, 0.025, 0.025],
+    "darken": 0.85,
+    "rough": 0.38,
+    "widen": 1.3,
+    "lengthen": 0.15,
+    "cardWiden": 0.6,
+    "painted": 0.6,
+    "mh": { "tint": 0.6, "alphaTest": 0.12 },
+    "smudge": { "at": 0.0116, "width": 0.0024, "upper": 1, "lower": 0.6, "dark": 0.55 }
+  },
+  "blush": { "c": [0.044, -0.02], "r": [0.02, 0.015], "z": 0.03, "opacity": 0.42 },
+  "eyeshadow": { "x": 0.032, "r": 0.016, "y0": 0.002, "y1": 0.016, "gap": 0.003, "z": 0.05, "opacity": 0.6 },
+  "lipstick": { "opacity": 0.85, "upper": 0.88, "rough": [0.42, 0.1] },
+  "freckles": {
+    "face": { "c": [0.03, -0.006], "r": [0.034, 0.024], "z": 0.04 },
+    "freq": 420,
+    "bodyFreq": 380,
+    "threshold": [0.62, 0.1],
+    "colour": [0.7, 0.52, 0.4],
+    "far": 0.22
+  },
+  "spots": {
+    "snap": 0.004,
+    "pimples": {
+      "max": 12,
+      "size": [0.0011, 0.003],
+      "jitter": 0.3,
+      "height": 0.22,
+      "halo": 1.9,
+      "tint": [1.18, 0.66, 0.62],
+      "red": 0.75,
+      "rough": 0.22,
+      "head": { "share": 0.35, "colour": [0.93, 0.86, 0.6] },
+      "regions": {
+        "forehead": { "c": [0, 0.058], "r": [0.04, 0.014], "w": 1 },
+        "chin": { "c": [0, -0.088], "r": [0.016, 0.012], "w": 0.8 },
+        "cheeks": { "c": [0.045, -0.03], "r": [0.014, 0.018], "w": 1.2, "mirror": true },
+        "nose": { "c": [0, -0.004], "r": [0.007, 0.016], "w": 0.3 }
+      }
+    },
+    "warts": {
+      "max": 6,
+      "size": [0.0014, 0.0045],
+      "jitter": 0.35,
+      "height": 0.35,
+      "rough": { "freq": 2600, "amount": 0.45 },
+      "colour": [0.66, 0.5, 0.38],
+      "roughness": 0.72,
+      "regions": {
+        "chin": { "c": [0, -0.085], "r": [0.02, 0.014], "w": 1 },
+        "nose": { "c": [0, 0.0], "r": [0.008, 0.02], "w": 1 },
+        "cheeks": { "c": [0.042, -0.025], "r": [0.016, 0.02], "w": 1, "mirror": true },
+        "forehead": { "c": [0, 0.055], "r": [0.035, 0.014], "w": 0.5 }
+      }
+    }
+  }
+}

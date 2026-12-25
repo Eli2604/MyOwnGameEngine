@@ -113,7 +113,10 @@ texts in src/files/rules/rigLayout.json `text`):
   The Face tab's groups (FEAT-349, [heads that differ](../people/hair-and-faces.md#heads-that-differ-feat-349)): the eyes'
   opening and epicanthic fold, a brow ridge, hooked nose, pointed and double chin, the ears' angle and height, sagging,
   **🦒 Neck** (muscles, Adam's apple), **⚖ Asymmetry** (an amount by seed, each side's own), the teeth bleached ..
-  natural .. stained; presets Witch, Ogre and East Asian eyes.
+  natural .. stained; presets Witch, Ogre and East Asian eyes. **💄 Make-up and marks** (FEAT-350,
+  [make-up and marks](../people/hair-and-faces.md#make-up-and-marks-feat-350)): mascara and its smudge, blush, eyeshadow,
+  lipstick and gloss with their colours; freckles (amount, density, size); pimples and warts (how many, size, the warts'
+  tint), 🎲 their places drawn again, or one placed by hand (kind, across, up, size) and each ✕ removed.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,

@@ -43,6 +43,7 @@ import { faceShapeWeights } from './faceShapes.js';
 import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, shapeKey, deformHead } from '../sim/headShape.js';
+import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -827,11 +828,15 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
   }
   const vr = irregularOf(ctx);
   // (FEAT-349: his face's region moves, sim/headShape.js, in the key: their values, his age's sagging and his seed's asymmetry)
-  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx);
+  // (FEAT-350: his mascara, the lash cards fuller: sim/faceMakeup.js lashKey)
+  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx) + ':' + lashKey(face);
   let R = RESTS.get(key);
   if (!R) {
     const n = D.n, H = ictShape(D, c);
     ictHeadShape(D, H, face, ctx);
+    // (FEAT-350: mascara: the lash cards wider and a little longer, src/files/rules/makeup.json mascara)
+    const mk = mascaraOf(face), lc = mk > 0 ? D.parts.find((p) => p.name === 'lashCards') : null;
+    if (lc) lashThicken(H, lc.s, lc.c, LASH.segs, MAKEUP.mascara.widen * mk, MAKEUP.mascara.lengthen * mk);
     if (vr) ictIrregular(D, H, vr);
     const P = headToFigure(H, n);
     // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)

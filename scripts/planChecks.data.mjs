@@ -1558,6 +1558,17 @@ export const CHECKS = {
       steps: ['Quality High; stand on her deck in the storm until a topsail splits.', 'Watch the tear run across it to its leeches: it runs in shorter steps (~1.5 m), and a dark slit grows ahead of the opening before each step opens.'],
       answer: 'Does the tear run on smoothly, with the dark slit growing ahead of it?', state: 'waiting' },
   ],
+  'FEAT-350': [
+    { wp: 'WP-MAKEUP', title: 'Make-up on the head: mascara, blush, eyeshadow, lipstick', link: '/?mode=rig&quality=high',
+      steps: ['Open the Rig, the sculpt mode\'s 😀 Face tab; ⌖ Face to frame him close; open 💄 Make-up and marks.', 'Drag Mascara: the lashes darker and fuller; Mascara smudge: a soft dark line on the lids\' rims.', 'Drag Blush (and its colour), Eyeshadow (and its colour), Lipstick (its colour) and Lipstick: matte .. glossy.', 'Press embarrassed in Preview: the emotional blush comes and goes over the make-up\'s.'],
+      answer: 'Does each read as make-up (natural at small amounts), the blush apart from the emotional one?', state: 'waiting' },
+    { wp: 'WP-MAKEUP', title: 'Freckles, pimples and warts', link: '/?mode=rig&quality=high',
+      steps: ['In 💄 Make-up and marks drag Freckles, then Freckles: fewer .. more and small .. large (the shoulders too, the 🗿 Body tab\'s bare body).', 'Drag Pimples and Pimples: small .. large: red raised bumps with a shiny top on the forehead, chin, cheeks; 🎲 New places moves them.', 'Drag Warts, Warts: small .. large and skin-coloured .. brown: rough raised mounds. Place a mark by hand: a wart at across 2 cm, up -3 cm; ✕ removes it.', 'Step back until the face is no longer close: the bumps go, the colours stay.'],
+      answer: 'Do the freckles, pimples and warts look like skin marks (raised close up, nothing further out)?', state: 'waiting' },
+    { wp: 'WP-MAKEUP', title: 'The witch\'s warts; agents made up by seed', link: '/faces.html?quality=high',
+      steps: ['In the Rig\'s Face tab pick Start from… Witch, then Ogre: warts on the chin, nose or cheeks.', 'In a crowd (faces.html figures): some women with mascara, lipstick or blush, some young faces with pimples, now and then an older one with a wart.'],
+      answer: 'Do the presets\' warts suit them, and the crowd\'s make-up and marks look natural and varied?', state: 'waiting' },
+  ],
   'FEAT-349': [
     { wp: 'WP-FACESHAPE', title: 'Heads that differ: the new sliders on the head', link: '/?mode=rig',
       steps: ['Open the Rig, the sculpt mode\'s 😀 Face tab; ⌖ Face to frame him close.', 'In 👁 Eyes drag Eye width, Eye height (the opening) and the Epicanthic fold: the eye\'s opening wider, taller, the inner corner covered by a fold; no eyeball pokes through a lid.', 'In 👃 the rest: Brow ridge, Nose hooked, Chin pointed, Double chin, Ears angle and height, Sagging: each moves its part a few millimetres, smoothly, no crease or crack.', 'In 🦒 Neck: the neck\'s muscles stand out from behind the ear to the breastbone; the Adam\'s apple shows.', 'In ⚖ Asymmetry: the amount makes his face a little crooked; each side\'s slider moves one side up and the other down.'],
