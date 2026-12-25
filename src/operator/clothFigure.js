@@ -19,6 +19,7 @@ import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
+import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -221,6 +222,70 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
   CLOTH_STATS.fitMs += performance.now() - t0;
   return F;
 }
+/**
+ * The body his garments are fitted to with his ICT head's neck in it (FEAT-353): the collar was fitted to the bare
+ * body's own neck, and the ICT head's covers it, up to 1.5 cm wider (operator/ictHead.js fitNeckToBody): its skin came
+ * through the collar all round (the user's browser check, 2026-12-25: "around the neck there are issues"). The neck's
+ * skin from just under the body's top (NECK_FOOT.full less NECK_ADD.below) to NECK_ADD.above over its cover, its
+ * triangles appended to the body's (positions, normals, skin, aG, aId: as the head's rest has them), so the collar is
+ * pushed out of it and skinned as it is; the body's own neck inside it left out (the nearest to the collar, it held it
+ * in). One a body mesh and rest head (kept while both are).
+ */
+const NECK_ADD = { below: 0.03, above: 0.03 };
+const WITH_NECK = new WeakMap();
+export function bodyWithNeck(geo, R) {
+  const D = ictHeadReady(), rg = R?.geometry;
+  if (!D || !rg || !geo?.index) return geo;
+  let M = WITH_NECK.get(geo);
+  if (!M) WITH_NECK.set(geo, (M = new WeakMap()));
+  let out = M.get(rg);
+  if (out) return out;
+  const se = skinEndOf(D), HP = rg.getAttribute('position').array, y0 = NECK_FOOT.full - NECK_ADD.below, y1 = NECK_FOOT.top + ICT_HEAD.coverUp + NECK_ADD.above;
+  const map = new Int32Array(se).fill(-1), list = [];
+  for (let i = 0; i < se; i++) if (HP[i * 3 + 1] >= y0 && HP[i * 3 + 1] <= y1) (map[i] = list.length), list.push(i);
+  const HI = rg.index.array, tris = [];
+  for (let t = 0; t < HI.length; t += 3) {
+    const a = HI[t], b = HI[t + 1], c = HI[t + 2];
+    if (a < se && b < se && c < se && map[a] >= 0 && map[b] >= 0 && map[c] >= 0) tris.push(map[a], map[b], map[c]);
+  }
+  if (!tris.length) return geo;
+  const n0 = geo.attributes.position.count, n1 = list.length;
+  // (the body's vertices inside the head's neck: over its top, within the neck's outline there)
+  const prof = bodyProfile(HP.subarray(0, se * 3), { y0: NECK_FOOT.top, y1 }), BP = geo.attributes.position.array;
+  const inNeck = new Uint8Array(n0);
+  for (let i = 0; i < n0; i++) {
+    const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2];
+    if (y <= NECK_FOOT.top || y >= y1) continue;
+    const r = prof.near(y, x, z);
+    if (r > 0 && Math.hypot(x, z) < r + ICT_HEAD.cover) inNeck[i] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  // (each attribute: the body's, then the neck's; a normal as floats either way)
+  const join = (k, size, Type, from = (A, i, q) => A.getComponent(i, q)) => {
+    const A = geo.getAttribute(k), H = rg.getAttribute(k);
+    if (!A || !H) return;
+    const o = new Type((n0 + n1) * size);
+    for (let i = 0; i < n0; i++) for (let q = 0; q < size; q++) o[i * size + q] = from(A, i, q);
+    for (let j = 0; j < n1; j++) for (let q = 0; q < size; q++) o[(n0 + j) * size + q] = from(H, list[j], q);
+    g.setAttribute(k, new THREE.BufferAttribute(o, size));
+  };
+  join('position', 3, Float32Array);
+  join('normal', 3, Float32Array, (A, i, q) => (A.normalized ? A.getComponent(i, q) : A.array[i * 3 + q]));
+  join('skinIndex', 4, Uint16Array, (A, i, q) => A.array[i * 4 + q]);
+  join('skinWeight', 4, Float32Array, (A, i, q) => A.getComponent(i, q));
+  join('aG', 2, Float32Array, (A, i, q) => A.array[i * 2 + q]);
+  join('aId', 1, Float32Array, (A, i) => A.array[i]);
+  const BI0 = geo.index.array, keep = [];
+  for (let t = 0; t < BI0.length; t += 3) if (!(inNeck[BI0[t]] && inNeck[BI0[t + 1]] && inNeck[BI0[t + 2]])) keep.push(BI0[t], BI0[t + 1], BI0[t + 2]);
+  const idx = new Uint32Array(keep.length + tris.length);
+  idx.set(keep);
+  for (let t = 0; t < tris.length; t++) idx[keep.length + t] = tris[t] + n0;
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.userData.neckOf = geo;
+  M.set(rg, (out = g));
+  return out;
+}
+
 /**
  * The soft skin under each fitted drape (FEAT-24; operator/jiggleShader.js clothSoftAttrs): the lumps and the press of
  * the body mesh it was fitted to, by the body's own weights at its nearest point (the mesh's aG and aId: none on a
@@ -843,8 +908,11 @@ export class ClothRig {
   fit() {
     const fig = this.fig;
     if (!this.V || !this.items.length || !this.bare || !fig.detail || !ANAT) return;
-    const geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
+    let geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
     if (!geo?.index) return;
+    // (close up his meshes are skinned to his digits' bones as well (operator/figureDetail.js): the same positions, the
+    // bare body's; fitted to that, else never again once he came near, nor with his ICT head's neck: FEAT-353)
+    if (geo !== ANAT[0] && geo.attributes.position === ANAT[0].attributes.position) geo = ANAT[0];
     let stamp = '';
     const live = fig.fleshLive && [...fig.fleshLive.values()].includes(geo);
     if (live) {
@@ -856,11 +924,15 @@ export class ClothRig {
       if (stamp !== this.liveStamp) (this.liveStamp = stamp), (this.liveAt = now);
       if (now - this.liveAt < 300) return;
     } else if (!(geo === ANAT[0] || geo.userData?.fleshOf === ANAT[0])) return;
-    if (geo === this.fitOn && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
+    // (his ICT head's neck in the body he is fitted to, when it shows: FEAT-353)
+    const R = fig.ictOn ? fig.ictHead?.rest ?? fig.ictNear ?? null : null;
+    const fitGeo = R ? bodyWithNeck(geo, R) : geo;
+    if (geo === this.fitOn && fitGeo === this.fitGeo && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
     this.fitOn = geo;
+    this.fitGeo = fitGeo;
     this.fitStamp = stamp;
     if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
-    const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    const F = fittedFor(this.V, fitGeo, fig.skel, this.maps, stamp);
     let refit = false;
     for (const it of this.items) {
       const D = F.D[it.i];

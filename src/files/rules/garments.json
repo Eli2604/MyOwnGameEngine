@@ -8,6 +8,16 @@
     "armGap": 12,
     "sheer": 0.15
   },
+  "over": {
+    "_": "A cloth over a cloth (FEAT-353; sim/clothDrape.js fitDrapes, OVER): where a garment lies off his skin over a garment under it (a shirt's tail over the trousers' seat and thighs, a waistcoat over the shirt), it is skinned as that garment is at its nearest vertex (of the same kind of part: the trunk, the neck and the legs together; each arm its own): its k nearest vertices blended by nearness, fully within near (m) of the nearest, eased to none at reach (m). Skinned by where it was (the trunk), the shirt's tail stayed with his hips while the trousers went with his thighs, and came through it up to 4.7 cm as he stood.",
+    "near": 0.008,
+    "reach": 0.035,
+    "k": 4
+  },
+  "tuck": {
+    "_": "A garment tucked into what he wears on his legs (FEAT-353; a garment's tuck, sim/clothPattern.js layered, sim/clothDrape.js tuckedPanels): put on before them, its torso panels cut off below (m) under their waist, inside them. The 1780s outfits' shirts (period, gentleman, seaman, pirate: kit/outfits/*/entry.json wear).",
+    "below": 0.15
+  },
   "scans": {
     "_": "Each fabric's scanned CC0 set (assets/textures/<set>/: albedo.jpg, nh.jpg; the manifest's tile and mean) drawn in the pattern's metres in place of the procedural weave, at the tiers where the material library's detail is on (ultra, high, medium; low and lowest neither): set by fabric (operator/clothFigure.js FABRICS' keys and the sheer cloths'); albedo: how much of the scan's light and dark (its brightness over its mean; the garment keeps its own colour); relief: × the scan's normal's slope; scale: × the scan's real size (a tile in metres). The procedural fabric stands in where a set is missing (node, ?scans=0, the set still loading).",
     "albedo": 0.85,

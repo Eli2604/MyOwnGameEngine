@@ -17,7 +17,7 @@
  * A garment: { t (its template), n, mat (CLOTH_MATERIALS), col, col2 ('#rrggbb': the cloth and
  * its print's second colour), print (PRINTS), ease (the fit: × 1 + ease across, −0.1 tight ..
  * 0.5 loose), thick (mm), layer (0 next to the skin: trousers 0, a shirt 1 over them, a jacket 2, a coat 3), panels,
- * seams } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
+ * seams, tuck (1: tucked into what he wears on his legs: put on before it, its tail cut short inside it; FEAT-353) } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
  * panels).
  * The clothes of a man: { v: 1, g: [garments] } in his looks (`looks.cloth`, ai/agents.js).
  *
@@ -334,6 +334,8 @@ export function normalizeGarment(g) {
     o.h = mm(num(g.h, 0.01, 0.5, T.h ?? 0.2));
     return o;
   }
+  // (tucked into his trousers or breeches: FEAT-353, layered and sim/clothDrape.js drapeCloth)
+  if (g.tuck) o.tuck = 1;
   const panels = (Array.isArray(g.panels) ? g.panels : templateParts(t).panels).map(normalizePanel).filter(Boolean).slice(0, 24);
   if (!panels.length) return null;
   o.panels = panels;
@@ -365,7 +367,7 @@ export function encodeCloth(c) {
       const T = CLOTH_TEMPLATES[g.t];
       const o = { t: g.t };
       const d = templateGarment(g.t);
-      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
+      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'tuck']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
       if (!T.shell) {
         const tp = normalizeGarment({ t: g.t }).panels;
         if (!same(g.panels, tp)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
@@ -404,14 +406,25 @@ export const clothBytes = (c) => (c ? JSON.stringify(encodeCloth(c) ?? null).len
 /** A garment's key: everything its drape depends on (not its colour or print). */
 export function garmentKey(g) {
   if (!g) return '';
-  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0]);
+  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0, g.tuck ?? 0]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 }
 export const clothKey = (c) => (c?.g ?? []).map(garmentKey).join('.');
-/** The garments in the order they are put on (by layer, then as listed). */
-export const layered = (c) => (c?.g ?? []).map((g, i) => [g, i]).sort((a, b) => a[0].layer - b[0].layer || a[1] - b[1]).map(([g]) => g);
+/** Whether a garment goes on his legs (trousers, breeches: a panel on a leg). */
+export const onLegs = (g) => !!g?.panels?.some((p) => p.part === 'legL' || p.part === 'legR');
+/**
+ * The garments in the order they are put on (by layer, then as listed); a tucked one (FEAT-353: a shirt in the
+ * breeches) before what goes on his legs, whatever its layer.
+ */
+export const layered = (c) => {
+  const gs = c?.g ?? [];
+  const legs = gs.filter((g) => !g.tuck && onLegs(g)).map((g) => g.layer);
+  const under = legs.length ? Math.min(...legs) - 0.5 : null;
+  const L = (g) => (g.tuck && under != null ? Math.min(g.layer, under) : g.layer);
+  return gs.map((g, i) => [g, i]).sort((a, b) => L(a[0]) - L(b[0]) || a[1] - b[1]).map(([g]) => g);
+};
 
 /* ---------- the outline's geometry ---------- */
 /** An edge's quadratic curve: from its start to the next point, its control the middle pushed out by b × length to the left. */

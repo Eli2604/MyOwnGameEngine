@@ -69,7 +69,8 @@
     "slot": "body",
     "t": "shirt",
     "object": "kit/garments/shirt",
-    "col": "$cloth"
+    "col": "$cloth",
+    "tuck": true
    },
    {
     "slot": "waistcoat",

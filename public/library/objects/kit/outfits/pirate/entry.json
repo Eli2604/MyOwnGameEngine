@@ -88,7 +88,8 @@
     "object": "kit/garments/shirt",
     "col": "$cloth",
     "ease": 0.12,
-    "if": "!stripe"
+    "if": "!stripe",
+    "tuck": true
    },
    {
     "slot": "body",
@@ -98,7 +99,8 @@
     "col2": "$stripe",
     "print": "stripes",
     "ease": 0.12,
-    "if": "stripe"
+    "if": "stripe",
+    "tuck": true
    },
    {
     "slot": "legs",
