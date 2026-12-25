@@ -6,7 +6,7 @@
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
  *   personOf(seed, rules)        → { variant, sex, body (FEAT-379: the female or the male body, sim/bodyDesign.js sexBody, its
- *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges), looks, life: { freckles } }
+ *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges; the body hair's growth in bodyHair.json's), looks, life: { freckles } }
  *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (looks.person
  *                                true: his own choices win, each one fixed where he sets it)
  */
@@ -17,6 +17,7 @@ import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
 import { crowdHands } from './handShape.js';
 import { sexBody } from './bodyDesign.js';
+import { setBodyHair, personGrowth } from './bodyHair.js';
 import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 export const PERSON_RULES = RULES;
@@ -124,7 +125,9 @@ export function personOf(seed, rules = RULES, o = {}) {
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
   // (FEAT-379: her or his body, the fatness and muscle drawn in a stream of their own: the rest as before)
   const RB = rng(variant * 2654435761 + 65537), PB = SCULPT.person;
-  const body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
+  let body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
+  // (FEAT-379 stage 2: the body hair's growth by chance in src/files/rules/bodyHair.json person's range for the sex; its own stream)
+  body = setBodyHair(body, personGrowth(rng(variant * 2246822519 + 3266489917), woman ? 'female' : 'male'));
   // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
   drawTeeth(rng(variant * 2246822519 + 131071), age, face, rules.teeth);
   // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)

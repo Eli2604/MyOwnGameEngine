@@ -55,6 +55,10 @@
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions)
+  &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
+              body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
+              and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
+              faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -87,6 +91,7 @@ import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } f
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
 import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
+import { BodyWetLab } from './src/render/bodyWetLab.js';
 import { dressedAs } from './src/ai/archetypes.js';
 import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
@@ -325,6 +330,11 @@ const dryWet = (dt) => {
   lab.figs.forEach((f, i) => ((wetNow.v = dryHead(wetSt[i], dt * WET_TEST.speed.start)), applyBodyWeather(f, wetSt[i])));
 };
 if (qs.has('wet')) lab.wet(num('wet', 0.9));
+// (FEAT-379 stage 2: body hair and wet skin, render/bodyWetLab.js on the same weathers)
+const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
+lab.bodyWet = (o) => bodyWet.set(o);
+lab.bodyHair = (v) => bodyWet.hair(v);
+bodyWet.fromQuery(qs);
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
@@ -509,6 +519,7 @@ function tick() {
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
+  bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
   headCloth.update(dt);
   frame();

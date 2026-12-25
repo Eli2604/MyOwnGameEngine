@@ -332,12 +332,84 @@ own). The relief is detail on the skin: a height for the bump and a tint for the
 
 The WGSL is built by test/webgpuSkin.test.js.
 
-**Left (stage 2):**
-- body hair by region (arms, chest, armpits, legs, back: density, length, colour);
-- the skin wet from sweat (effort, heat) or rain and a shower, drops running down and dripping off;
-- the effort and heat taken from his work and the weather in the game (now set by `reliefOn`);
-- the arms' veins on WebGPU (the relief's lines are; the arms' own GLSL veins are not yet ported);
-- the browser checks.
+**Stage 1's look fixed** (the lead's shot, faces.html?body=male&dress=gym&fatness=0.1&muscle=0.9: grey-green balloon upper
+arms with a ragged seam at the forearms, pecs hanging like breasts, stripes over the ribs). The causes:
+- **The outfit's painted clothes on the bare body.** faces.html's man wears the period outfit, painted on the old
+  clothed meshes (operator/garment.js, uniform `uGOn`). Dressed for the gym, his garments by patterns put him on the
+  bare body (operator/clothFigure.js `bareOn`), but `uGOn` stayed on: the garment shader paints a skin vertex of the
+  arms and legs (never the trunk) as the outfit's sleeves and breeches. Now `paintedOn(fig, false)` turns it off on
+  the bare body and `bareOff` puts it back; `setGarment` keeps it off while he is bare.
+- **Overlapping muscles summed in full.** sim/bodyLayers.js `surfaceOffset` added every muscle's share: the deltoid's
+  cap over the triceps put a muscled man's upper arm 3.4 cm out, the traps over the lats 3.6 cm. Now the fullest
+  muscle there moves the skin in full and the others at `surface.overlap` (src/files/rules/bodySculpt.json, 0.35).
+  The definition is the deepest groove and the highest edge there, not a groove for every muscle's edge.
+  The deltoid's volume at 1 is 2.6 cm (was 3).
+- **The pecs.** Their dome sat low on the plate with a sharp lower edge, and the plate stood 3.2 cm out at volume 1.
+  Now it is a flatter plate (2.2 cm), its lower edge a softer fold. The lats stay off the front (the armpit's fold
+  faces sideways there).
+- **The ribs' lines** are lower (×0.6), and a muscled man's muscle covers them more (ribs muscle −0.6).
+
+## Body hair and wet skin (FEAT-379 stage 2)
+
+The user asked for "body arms, breast, oksel (armpit), .. hairgrowth" and "wet body due to sweat, or rain/water shower which
+drips off". Both are detail on the skin's shader: no geometry, no material of their own. render/bodySkin.js has the GLSL
+(the operator's program, operator/skinShader.js), render/tslBody.js the same in TSL (render/tslMaterials.js
+`figureSurface`). Both read src/files/rules/bodyHair.json and bodyWet.json.
+
+### Body hair
+
+- **How much** (sim/bodyHair.js `bodyHairAmounts({ sex, years, growth })`): a density 0..1 for the arms, the chest
+  (with the line down the belly), the armpits, the legs and the back. It is the sex's full density × the growth
+  setting × the share grown by age (none before puberty), the chest and back later in life (`late`).
+- **The growth** (0 none or shaved, 1 full) is kept with the body, in its layers' skin (`layers.skin.hair`), so the
+  Rig saves it in the agent's file. With none set, the sex's own (`growth`: a man's 0.75, a woman's 0.15).
+  `setBodyHair(B, g)`, `growthOf(B)`. A crowd's people draw it by chance in `person`'s range for their sex
+  (sim/personLooks.js, a stream of its own).
+- **Drawn** (`bodyHair`, uniforms `uBH` = arms, chest, armpits, legs and `uBH2` = back, growth; set by
+  operator/sculptLayers.js `applySkin`): a density by region in the bind pose (the forearms most, fading at the wrist;
+  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back).
+  Near, strands: a noise stretched along the hair's lie (down the limb, down the trunk) in the head hair's colour,
+  a little darker. Far, the tint they leave (faded where finer than the pixel). Rougher, with a fuzzy sheen. Wet
+  (its region's wet or sweat) the strands clump into fewer, darker, glossier locks. None under the briefs or on the face
+  (the beard is the groom's). The groom's body shells (the sculpt mode, operator/hairGroom.js) stay for close up.
+
+### Wet skin
+
+Built on the body weather (sim/bodyWeather.js: per region wet and sweat, rain from above and the wind's side, drying by
+the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWeather`:
+- **A shower** (`env.shower`, mm/h as the rain, no sky needed): water from above on what faces up most, a little on the
+  sides from the spray (`showerOn`).
+- **The water running down** (`runoff`): what a region holds over `hold` runs on by the rules' `flow` (the head to the
+  neck and the chin, the chest to the belly and the thighs, the upper arm to the forearm and the elbow, the hand to the
+  fingertips), the sweat over `sweat.run` too (nothing runs off below the water he stands in). Where it leaves him it drips: `st.dripAt` (drops a second at the chin,
+  each elbow, each hand's fingertips) raises `st.drip`, and render/bodyWeatherFx.js `dripsFrom` drops them from his
+  bones there (the fingertips a hand's length past the wrist).
+- **Drying** is the body weather's own, so it dries over time as before.
+- **The look** (`wetSkin`, from skinShader.js `wxSurf` on the skin; the same in TSL): darker and glossier (`look.base`),
+  the sweat in beads once over `look.bead.from` (cells of jittered drops, each a glossy dome), the rain's beads on skin
+  wet under the hold, and the water over the hold in rivulets (thin stripes down the trunk and legs, along the limb on
+  the arms). The body hair clumps.
+- **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
+  `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into skinPores' relief, the normal bent from
+  `surfaceNormalView()`.
+- **Effort and heat from the game**: render/bodyWeatherFx.js puts each man's exertion and body heat on his relief
+  (`reliefOn`) in steps of skinRelief.json `liveStep`, so his veins fill as he works in the heat.
+
+**Use:**
+- The Rig's Body section: **Body hair** (0..1) under Fatness and Muscle.
+- faces.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
+  (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
+  `&dress=gym` the body shows.
+
+**Tests:** test/bodySculpt2.test.js: the amounts by sex, age and growth; the growth saved with the body, the Rig's
+slider and faces.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
+elbows and fingertips, and drying; the runoff's flow; sweat in beads; the drops from the sites' bones; the GLSL and the
+uniforms; the figure's uniforms from his body; the WGSL within the uniform buffers' limit. The lead's shot: the gym's bare
+man's arms his skin (the painted outfit off), nothing covering them; a muscled man's arm, pecs and traps within a
+bodybuilder's, no shelf; the woman and the fat man.
+
+**Left:** the arms' own veins on WebGPU (skinShader.js's GLSL veins are not ported); short hair cards for the body hair
+close up (the groom's shells are the sculpt mode's only); the browser checks.
 
 ## Fat and muscle that jiggle
 
