@@ -804,6 +804,14 @@ since FEAT-248 (2026-12-24).
     `head.coverUp` (`head.cover` outside its skin, the body's skin only, material id 1: a shirt's or a shemagh's collar is
     left over the neck; not where it is `head.coverMax` wider: the trapezius, which meets the neck at the sides, 1.52 m),
     and that neck is skinned up the neck and under the skull as the face's neck is (tuning group `anatNeck`).
+  - Left (WP-GYM3, tried and not taken): at the sides the bare body's trapezius rises to the neck (1.48 m at 19 cm from
+    its axis, 1.52 m at 9 cm), so the head's neck goes into it there up to 1.52-1.53 m where in front and behind it meets
+    the body's top (1.475 m). Covering the trapezius with the head's neck (`head.coverMax` 0.11-0.14 at the sides) closes
+    that seam on every body (no body skin above the neck at the sides), but the neck then lies over the trapezius as a
+    skirt 2 mm out of it (2.1-2.7 cm past the body's rim over its top: the stand FEAT-285 took away) and the seam held
+    worse when he turns (a woman's 0.64 → 1.04 cm, past the 1 cm bound). Lowering the trapezius by the neck instead is
+    the sculpt's (operator/sculpt.js, a rebake, the clothed figures' fit): left for a pass of its own with the lead's
+    shots.
   - Over the body's top the neck stands out past the rim by at most `head.neckSlope` of its height there (an older man's
     neck flared 2.7 cm past it 2 cm up; now 0.45 cm), only below the jaw line (the chin's underside, 3-5 cm over the top
     in front, had been pulled in with it).
