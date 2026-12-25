@@ -147,7 +147,7 @@ export const CHECKS = {
       steps: ['In the bottom right corner: "Now: WebGL2 · <your GPU>" and a WebGL2 / WebGPU choice. Choose WebGPU, click "↻ Reload to apply": it now says `WebGPU · <your GPU>`.',
         'The head on WebGPU: the skin, the eyes (iris, pupil, the tear film\'s gloss), the teeth and the hair drawn, no white or black slabs; compare with WebGL2 in a second tab (`&stagegpu=webgl`).'],
       answer: 'Does faces.html switch to WebGPU and draw the head without broken parts? What differs most?', state: 'waiting',
-      note: 'The lead\'s bench first: `node scripts/lookBench.mjs --label gpuswitch-webgl --gpu --group rig` (unchanged), then faces.html and the Rig with `&stagegpu=webgpu` by hand: rig-face and coats on the stage\'s WebGPU path. If a part is drawn plain white or the view is black, the console\'s `stageGpu().errors` names it (WP-GPUSWITCH3: `skipped <material>: N uniform buffers in its fragment stage`, or the GPU\'s validation error).' },
+      note: 'The lead\'s bench first: `node scripts/lookBench.mjs --label gpuswitch-webgl --gpu --group rig` (unchanged), then faces.html and the Rig with `&stagegpu=webgpu` by hand: rig-face and coats on the stage\'s WebGPU path. If a part is drawn plain white or the view is black, the console\'s `stageGpu().errors` names it (WP-GPUSWITCH3: `skipped <material>: N uniform buffers in its fragment stage`; WP-GPUSWITCH4: `<material> on <object>: N vertex buffers (the device allows 8), not drawn`; or the GPU\'s validation error). Since WP-GPUSWITCH4 the ICT head and the hair cards draw from packed vertex buffers: the console should show no `Vertex buffer count (9)` and no `writeBuffer` error.' },
   ],
   'ENG-15': [
     { wp: 'WP-WGPU3', title: 'The air on the renderer\'s device (WebGPU path)', link: '/?scenario=campIsland&gpu=webgpu', also: ['FEAT-332'],
@@ -237,6 +237,9 @@ export const CHECKS = {
     { wp: null, title: 'The bow\'s full draw', link: '/?scenario=petYard',
       steps: ['The archer at x 34, z 29.5.', 'The full draw to the anchor under the jaw.'],
       answer: 'Does he draw fully to the anchor?', state: 'waiting' },
+    { wp: 'WP-ARMS2', title: 'The archer: drawn to the jaw, the bow in his fist, stowed, a quiver', link: '/?scenario=petYard',
+      steps: ['The archer at x 34, z 29.5: at full draw his string hand is under the right of his jaw, his face looking along the arrow at the target, his hips turned side-on.', 'His left fist closed round the bow\'s handle, the bow upright, its back to the target.', 'A leather quiver with arrows at his right hip; on the nock his right hand reaches into it.', 'When he stops shooting and stands, he lifts the bow over his left shoulder onto his back (a clip, not a glide); on his back it is clear of his body.'],
+      answer: 'Is the draw at his jaw, the bow in his closed fist, the quiver at his hip, and the bow put back on his back by hand?', state: 'waiting' },
   ],
   'FEAT-217': [
     { wp: null, title: 'Trees: none floating, none capped', link: '/?project=pasture',
@@ -897,6 +900,12 @@ export const CHECKS = {
     { wp: 'WP-ARMS', title: 'Staffs, spears and guns held right', link: '/?scenario=armoury',
       steps: ['The wizard\'s staff upright at his side, pitched forward walking; the polearms upright standing, pitched marching, both hands fighting.', 'The riflemen: the stock at the shoulder, the left hand under the fore-end; the pistol cupped in both hands.', 'Expect still: the veteran\'s crutch and pistol in one hand; fingers not wrapped to each grip.'],
       answer: 'Are they held as people hold them?', state: 'waiting' },
+    { wp: 'WP-ARMS2', title: 'Fingers round each grip; the veteran\'s crutch and pistol', link: '/?scenario=armoury',
+      steps: ['Go close to the hands: each closes round what it holds by its thickness: a dagger\'s or sabre\'s grip tight, a goedendag\'s or a crutch\'s handle wider; the pistol, shotgun and machine gun hands wrapped round their grips; no finger through the grip.', 'The shields\' hands closed on their straps.', 'The veteran: the crutch in his left hand, the pistol in his right.'],
+      answer: 'Are the fingers wrapped round each grip, and the veteran\'s crutch and pistol in two hands?', state: 'waiting' },
+    { wp: 'WP-ARMS2', title: 'A blow stops at the shield', link: '/?scenario=battleFormations',
+      steps: ['Where the shield lines meet, watch a sword, axe or mace swung at a man with a shield: it stops at the shield\'s face (not through it, not turned off to the side), with the shield\'s sound.', 'Up close the blade rests on the face, the striker\'s arm held back at the shoulder or elbow.'],
+      answer: 'Do the blows stop at the shields they meet?', state: 'waiting' },
   ],
   'FEAT-276': [
     { wp: 'WP-HULLS', title: 'The small boats\' hulls', link: '/?mode=objects',

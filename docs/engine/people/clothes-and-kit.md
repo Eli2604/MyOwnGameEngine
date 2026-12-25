@@ -521,14 +521,33 @@ holds it ([FEAT-271](../../plans/PLAN.md#feat-271), WP-ARMS):
   fore-end aiming was bent 1.4–2.0 rad by its clip: `easeWrists` moves the elbow round to where the forearm runs as the
   hand points. test/heldGrips.test.js: hands within 1.5 cm of their grip points through the clips, the wrists within
   their limits, the stock 11.4 cm from the shoulder's joint aiming.
+- **The fingers wrapped to each grip** ([WP-ARMS2](../../plans/PLAN.md#feat-271)): each held thing's rig has a top-level
+  `grip: { radius, fore? }` (m: a dagger 0.012, a sabre 0.014, a mace 0.016, a goedendag 0.02, a kite shield's strap
+  0.012, a pistol 0.015, the crutch 0.014 …); `gripOf(kind)` finds it by the rig's id or its 📦 object, `heldGripRadius`
+  for what each hand holds now (the left hand on a gun its `fore`: `gunGrip`), and operator/figureDetail.js
+  `handPoseOf` gives the hand `grip:<radius>`: rig/rigDetail.js curls each finger round that radius within its joints'
+  limits. The firearms' grip points, carry and aim are the firearms rig file's `hold.*` too
+  ([Combat › how each weapon is held](combat-and-weapons.md#how-each-weapon-is-held)).
+- **A swing meeting another man's shield stops at it** (`stopAtShields`, `SHIELD_STOP`, in fight mode): a blade, axe or
+  mace point that goes into the face of a shield borne by another man within `reach` (3 m) is turned back about the
+  striker's shoulder, else elbow, else wrist, until it rests on the face (`squeeze`: 2 cm at most into it). The hit is
+  registered once per stroke (`keep` s): on the bearer (`fig.shieldHits`, a load on his left hand against the face,
+  the striker's hand the reaction: `fig.loads`, read by figureDetail's `forcesNow`), and through the sim's combat path
+  as an `impact` event (audio/blades.js `bladeHit`, target 'shield', kind 'block') and a `shieldBlock` event. His own
+  shield still turns his weapon aside (above). The duel's worst point into the shield: 85.6 cm before, ≤ 2.5 cm after
+  (test/arms2.test.js).
+- **The veteran's crutch and pistol in two hands**: a crutch goes in the left hand when he holds a primary in the right and
+  his left arm is not dead (operator/kitGear.js); the veteran's left arm is weak, not paralysed (his agent file). The
+  crutch is a tools rig (`tools#crutch`, its grip 0.014).
 
 **API:** operator/heldItems.js `clearHeld`, `easeWrists`, `gripShafts`, `gripSpec`, `gripMode`, `shaftGrip`,
 `heldPoints`, `shieldShape`, `shieldDepth`, `bodyCapsules`, `wristSwing`, `clampWrist`, `WRISTS`,
-`HELD_CLEAR`, `SHIELD_SIDE`. **Tests:** test/heldClear.test.js, test/heldGrips.test.js.
+`HELD_CLEAR`, `SHIELD_SIDE`, `gripOf`, `gunGrip`, `heldGripRadius`, `stopAtShields`, `SHIELD_STOP`.
+**Tests:** test/heldClear.test.js, test/heldGrips.test.js, test/arms2.test.js.
 
-**Limits:** the firearms' grip points are still operator/rig.js's (`WEAPON_STYLE`, `gunPoints`), not a rig file's;
-the fingers are the hand's closed pose, not wrapped to each grip's size; a swing that meets the shield is turned aside
-(it does not stop at it); a one-armed man (the veteran) holds his crutch and his pistol in the same hand.
+**Limits:** a striker's blow on a shield stops at its face, but the bearer's arm does not give with it (the load is drawn,
+not a pose); the rifle and carbine keep their sculpted grip, not wrapped by radius; `heldPoints` samples a 5 mm grid
+(the clearing costs about twice the 1 cm grid's).
 
 ## Worn objects at attach points
 

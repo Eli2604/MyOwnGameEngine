@@ -27,15 +27,31 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **Take** (`bowTake`): the left hand goes over his shoulder, closes on the bow and brings it round
   low in front of him. Only when the bow is not in his hand already: it stays there
   `draw.stowAfter` s after a shot, then goes back on his back.
+- **Stow** (`bowStow`, [WP-ARMS2](../../plans/PLAN.md#feat-216)): the take played backwards: the bow
+  lifted from low in front of him over his left shoulder and let go onto his back (`carry.back`,
+  `carry.backUp`: `operator/rig.js` `bowBack()`). `operator/bowRig.js` `bowStep` plays it when the
+  hold time runs out, he is standing (not moving) and in no other one-off clip; on the move the bow
+  still glides onto his back.
 - **The shot** (`bowDraw`): **nock** (the right hand to the quiver at his hip, the arrow onto the
   string; he turns side-on, his left shoulder to the target, his head turned back along the aim,
   the bow set upright before his chest), **draw** (the string hand back to the anchor under the
-  right of his jaw while the bow arm pushes the bow out on the aim), **hold**, **loose** (the arrow
+  right of his jaw while the bow arm pushes the bow out on the aim; his hips turned `draw.turnHips`
+  (−1.1 rad), chest `turnChest`, neck `turnNeck` and head `turnHead` back so his face looks along the
+  aim, `nod` down onto the string), **hold**, **loose** (the arrow
   away, the string snapping back and quivering out, the hand following through past the jaw),
   **recover** (the bow lowered, the hand down).
-- **The hands** are IK targets in the clip (figure space; `ai/archery.js` `ANCHOR` and `bowGrip`),
-  not keyed bones. The bow is held at the left fist's grip through the take and the shot, on the
-  aim while it is raised.
+- **The hands** are IK targets in the clip (figure space; `ai/archery.js` `anchor()` (`draw.anchor`) and
+  `bowGrip`), not keyed bones; the wrists turned `draw.wristL`, `draw.wristR`. At full draw the string
+  hand is under his jaw (`draw.jaw`: a point in his head's frame, under the jaw line; test/arms2.test.js:
+  within 2 cm, 0.5 cm as tuned) and his face looks along the aim. The bow is held at the left fist's
+  grip through the take and the shot: on the aim the **hand** is turned so the bow stands upright, its
+  back to the target (the wrist kept within its limits, `clampWrist`), the handle in the fist (< 1 mm)
+  along the fist's axis; the fingers close round it (the bow's grip, 0.017 m: the left hand
+  `grip:0.017`, below).
+- **The quiver** (`kit/tools/quiver`, a library object made by `scripts/bakeWornGear.mjs quiver`: a
+  leather tube, a brass rim, a belt loop, six arrows' shafts and fletching) hangs at his right hip
+  (`carry.quiver`, `carry.quiverUp`), worn whenever a bow is his weapon (`bowRig.js` `wearQuiver`).
+  The nock's fetch reaches into it (`carry.quiverHand`).
 - **The string** follows the draw hand: its nock is the right hand's grip point (where the fingers
   hook it) from the arrow on the string to the loose, to the millimetre. **The limbs** are one
   bent tube whose curve deepens with how far the string is drawn past the brace (`draw.bend` at the
@@ -48,15 +64,17 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **Parameters, in the bow's rig file** (`public/examples/rigs/bows.rig.json`, the bow's
   `draw.*` tuning; live, the Rig's edit plays): `length` (draw length, m), `brace` (brace height),
   `bend` (each tip's travel at full draw), the times `take`, `nock`, `draw`, `hold`, `loose`,
-  `recover`, `stowAfter`, and the arrow's `arrow` length. The clips' lengths are read when they are
-  baked; the act reads them at each shot.
+  `recover`, `stowAfter`, and the arrow's `arrow` length; the pose: `anchor`, `jaw`, `turnHips`,
+  `turnChest`, `turnNeck`, `turnHead`, `nod`, `wristL`, `wristR`; the carry (`carry.*`): `back`,
+  `backUp`, `backHand`, `lowHand`, `quiverHand`, `set`, `quiver`, `quiverUp`. The clips' lengths are
+  read when they are baked; the act reads them at each shot.
 
 **Use:** the pet yard's archer (an *Actor* with *Act* bow and *In his hands* bow): he takes the bow
 off his back, nocks, draws and looses at the range target every 7 s. The formations' volley line
 draws with the same `bowDraw` clip.
-**Limits:** the bow goes back on his back without a clip (it glides there over a quarter second);
-no quiver is drawn; the left fist does not close round the grip by its fingers (the hand's grip,
-[FEAT-202](../../plans/PLAN.md#feat-202)); the aim is level (the arrow's arc is the act's).
+**Limits:** on the move the bow goes onto his back without a clip (it glides there); the string hand
+is a fist, not two fingers hooked on the string; the quiver has no picture in the library yet
+(`node scripts/objectThumbs.mjs --only kit/tools/quiver`); the aim is level (the arrow's arc is the act's).
 **Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/drawnString.js`, `src/operator/rig.js` (`bowTakePose`,
 `bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
 
@@ -185,7 +203,7 @@ the AI does not blow darts at the player (a dart that reaches him does its work)
 ## How each weapon is held
 
 The weapon in a man's hands changes his animations and his moves (`ai/weapons.js` `HANDLING`, one
-profile per weapon; `operator/rig.js` `WEAPON_STYLE` holds them on the figure). Primaries: the
+profile per weapon; the grips, carry and aim in the firearms' rig file, below). Primaries: the
 **rifle**, a **pump shotgun** (12 gauge, 7 shells), a **pistol** (9 mm), the gunner's **machine
 gun** and the **flame gun** (its tanks on his back); the carbine is everyone's secondary.
 
@@ -198,6 +216,17 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
 | Flame gun | trigger grip and the wand's grip | hip carry / from the hip, the nozzle raised | no roll or dive (a crouched side step), no crawling or going prone, no climbing or mantling, side or step-over vaults ×1.4 only, drops up to 1.6 m, no slide; sprint ×0.72 |
 | Unarmed | fists (boxing guard) | — | everything allowed, a little quicker (the most agile profile) |
 
+- **The holds in the rig file** ([WP-ARMS2](../../plans/PLAN.md#feat-271)): each firearm's `hold.*` tuning in
+  `public/examples/rigs/firearms.rig.json` (the flame gun's in its rig `flameGun`): `grip` and `fore` (the
+  hands' points on the gun), `muzzle` (and the carbine's `flash`, `lamp` along it), `carryOff`, `carryRot`,
+  `aOff`, `aPitch`, `square`, `lean`, `wide`, `oneHand`, `oneHandAim`. `operator/rig.js` reads them
+  (`GUN_HOLD`, `holdStyle`, `WEAPON_STYLE`, `gunPoints`, `gunAlong`): nothing hard-coded; a retune plays.
+- **Fingers wrapped to each grip**: every held thing's rig has a top-level `grip: { radius, fore? }` (the
+  firearms, blades, axes, polearms, maces, shields, the bow and crossbow, the pickaxe, torch and the crutch).
+  `operator/figureDetail.js` `handPoseOf` gives the hand `grip:<radius>` (`heldItems.js` `heldGripRadius`,
+  `gunGrip`: the left hand on a gun the `fore`), and `rig/rigDetail.js` curls each finger to that
+  radius within its joint's limits (a dagger's 12 mm closes further than a goedendag's 20 mm). The rifle and
+  carbine keep their sculpted grip (`grip:bind`).
 - **Clips per weapon**, baked once each and shared: every armed clip held that weapon's way (grip
   offsets along the weapon, carry, aim, stance), its own reload (the shotgun's shells one at a time
   from the belt, the pistol's magazine), and the firing clips from its recoil (`ai/recoil.js`: the
@@ -217,7 +246,8 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
 **Use:** models: the squad's *Riflemen carry* and the guards' *Weapon* (rifle, shotgun, pistol,
 mixed, unarmed). Rig: the Gear tab's *Primary* select shows each weapon's poses (Animate tab), lists
 its grip, carry, aim and what it rules out, and greys out the acts it does not allow.
-**Files:** `src/ai/weapons.js` (HANDLING), `src/operator/rig.js` (WEAPON_STYLE, clips),
+**Files:** `src/ai/weapons.js` (HANDLING), `src/operator/rig.js` (GUN_HOLD, holdStyle, WEAPON_STYLE, clips),
+`public/examples/rigs/firearms.rig.json` (`hold.*`, `grip`), `src/operator/heldItems.js` (gripOf, heldGripRadius),
 `src/ai/recoil.js`, `src/ai/evade.js`, `src/ai/parkour.js` (ability).
 
 ## Weapons as things: magazines, cases, reloads, attachments

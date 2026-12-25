@@ -16,13 +16,15 @@
  *    radio's antenna, the rope coil and its strap, the bedroll, the manpack and its whip) its pieces;
  *  - the rest of what kitGear and the looks drew in code (WP-F198): the balaclava, the carnival and ritual masks, the
  *    riding boots, climbing shoes and sandals, the scabbard, the crutch, a spear's banner, the crossbow's string (added
- *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here.
+ *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here;
+ *  - made here from numbers (WP-ARMS2, FEAT-216): the archer's quiver (kit/tools/quiver: a leather tube, its rim, six
+ *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver).
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
  *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate;
  *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
- *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet,
+ *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet, quiver,
  *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
  *                                             across the stock's deck and its string to the prod's tips, WP-XBOW)
  *
@@ -187,7 +189,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -296,6 +298,34 @@ if (REST_KEYS.some(want)) {
           ['Cuff', [at(new THREE.TorusGeometry(0.035, 0.008, 5, 12, Math.PI * 1.3), mat('plastic', { color: '#333' }), [0, 0.2, 0])]],
           ['Cuff arm', [at(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), al, [0, 0.1, 0])]],
           ['Tip', [at(new THREE.CylinderGeometry(0.018, 0.016, 0.04, 8), mat('rubber'), [0, -1.0, 0])]],
+        ];
+      },
+    },
+    quiver: {
+      id: 'kit/tools/quiver', name: 'Quiver', kg: 0.9, tags: ['gear', 'quiver', 'archery', 'tool'], levels: true,
+      notes: 'An archer’s hip quiver (WP-ARMS2, FEAT-216: made by script from numbers): its mouth at the origin, the tube down −y (0.55 m of leather, wider at the mouth), a brass Rim round the mouth, a Belt loop at its back (−z), six Arrows standing 0.14 m out of it, their Fletching. Worn at the archer’s right hip, tipped back (operator/bowRig.js wearQuiver: the bow’s rig file’s carry.quiver), where the string hand takes an arrow.',
+      pieces: () => {
+        const L = 0.55, out = 0.14;
+        const lea = mat('leather', { color: '#4a2e1a', rough: 0.6 });
+        const ash = mat('wood', { color: '#b08a5a', rough: 0.7 });
+        const feather = mat('fabric', { color: '#e6e0d2', rough: 0.9 });
+        // (the arrows: on a ring inside the mouth, a little splayed; each its shaft and three vanes at its nock)
+        const arrows = [], vanes = [];
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2, r = k ? 0.022 : 0;
+          const x = Math.cos(a) * r, z = Math.sin(a) * r;
+          arrows.push(at(new THREE.CylinderGeometry(0.004, 0.004, L * 0.85 + out, 5), ash, [x, (out - L * 0.85) / 2, z]));
+          for (let v = 0; v < 3; v++) {
+            const b = a + (v / 3) * Math.PI * 2;
+            vanes.push(at(new THREE.BoxGeometry(0.001, 0.07, 0.012), feather, [x + Math.cos(b) * 0.007, out - 0.045, z + Math.sin(b) * 0.007], { rot: [0, -b, 0] }));
+          }
+        }
+        return [
+          ['Quiver', [at(C(0.045, 0.036, L, 14, false), lea, [0, -L / 2, 0])]],
+          ['Rim', [at(new THREE.TorusGeometry(0.045, 0.004, 5, 18), brass, [0, -0.01, 0], { rot: [Math.PI / 2, 0, 0] })]],
+          ['Belt loop', [at(new THREE.BoxGeometry(0.05, 0.09, 0.012), lea, [0, -0.1, -0.05])]],
+          ['Arrows', arrows],
+          ['Fletching', vanes],
         ];
       },
     },

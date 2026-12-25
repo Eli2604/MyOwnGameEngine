@@ -1,5 +1,6 @@
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { autoVerdict } from './gpuChoice.js';
+import { guardVertexBuffers, guardSharedBindings } from './gpuVertexBuffers.js';
 
 /**
  * The renderer's path (FEAT-332, AAA roadmap A15 stage 1; docs/engine/rendering/renderer-core.md "The WebGPU path").
@@ -21,6 +22,8 @@ import { autoVerdict } from './gpuChoice.js';
  *   guardUniformLimit(renderer, onSkip)        -> the guard ({ skipped }): a material over the device's uniform buffers a stage
  *                                                 is not drawn as built (one invalid pipeline drops a whole WebGPU pass) but
  *                                                 as three's plain node material, named in skipped and to onSkip(msg)
+ * (and openRenderer's two more on the WebGPU renderer, render/gpuVertexBuffers.js: a draw over the device's vertex buffers
+ * drawn from a packed copy of its attributes; three's shared uniform groups uncounted only by what counted them)
 
  *
  * The WebGPU modules are loaded only when that path is asked for (a dynamic import): the WebGL path loads nothing new.
@@ -114,6 +117,10 @@ export async function openRenderer(canvas, params = {}, o = {}) {
     return gl('WebGPURenderer chose its WebGL2 backend', fresh());
   }
   guardUniformLimit(r);
+  // (a draw over the device's vertex buffers drawn from a packed copy; three's shared uniform groups counted right:
+  // render/gpuVertexBuffers.js, WP-GPUSWITCH4)
+  guardVertexBuffers(r);
+  guardSharedBindings(r);
   await o.onWebGPU?.(r, W);
   return { renderer: r, path: 'webgpu', want, from, reason: '', W, auto };
 }

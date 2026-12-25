@@ -9,6 +9,7 @@
       "object": "kit/weapons/bow",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.017, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the bow’s leather grip, in the left fist"},
       "tuning": {
         "group": {
           "value": "Bows",
@@ -109,6 +110,104 @@
           "max": 1,
           "step": 0.01,
           "note": "The arrow’s length, nock to point (drawn on the string)"
+        },
+        "draw.anchor": {
+          "value": [-0.018,1.495,0.066],
+          "unit": "m",
+          "note": "The anchor: the nock at full draw, the string hand’s fingers under his jaw (figure space: +x his left, y up, +z ahead on the aim); the arrow leaves from it (sim/acts.js shootBow). Set where draw.jaw is at full draw (test/archery.test.js measures the draw hand within 2 cm of it)"
+        },
+        "draw.jaw": {
+          "value": [-0.012,-0.105,0.06],
+          "unit": "m",
+          "note": "The point under his jaw the string hand anchors at, in his head’s frame (x his left, y up, z ahead: under the jaw line, operator/ictHead.js jawLine, just right of the chin’s middle): what the draw is checked against"
+        },
+        "draw.turnHips": {
+          "value": -1.1,
+          "unit": "rad",
+          "min": -1.6,
+          "max": 0,
+          "step": 0.05,
+          "note": "Side-on to the target at the draw: the hips and legs turned (his left shoulder to it)"
+        },
+        "draw.turnChest": {
+          "value": -0.1,
+          "unit": "rad",
+          "min": -0.6,
+          "max": 0.6,
+          "step": 0.05,
+          "note": "The chest turned on with the hips at the draw"
+        },
+        "draw.turnNeck": {
+          "value": 0.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "note": "The neck turned back towards the target at the draw (with turnHead: his face on the aim; his head’s frame is turned 0.42 rad to his left of the body’s already)"
+        },
+        "draw.turnHead": {
+          "value": 0.43,
+          "unit": "rad",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "note": "The head turned back towards the target at the draw"
+        },
+        "draw.nod": {
+          "value": 0.06,
+          "unit": "rad",
+          "min": -0.3,
+          "max": 0.4,
+          "step": 0.01,
+          "note": "The chin down onto the string as the bow comes up"
+        },
+        "draw.wristL": {
+          "value": [0.034,0.012,-0.0954],
+          "unit": "m",
+          "note": "The bow hand’s wrist from the bow’s grip at the draw (figure space): as the hand is turned for the bow to stand upright in its fist, its back to the target"
+        },
+        "draw.wristR": {
+          "value": [-0.0265,-0.068,-0.0694],
+          "unit": "m",
+          "note": "The string hand’s wrist from the nock (its fingers’ hook on the string) at full draw (figure space)"
+        },
+        "carry.back": {
+          "value": [0.02,1.24,-0.21],
+          "unit": "m",
+          "note": "The bow on his back: its grip between his shoulder blades (figure space), on the chest’s bone"
+        },
+        "carry.backUp": {
+          "value": [0.55,0.83,0],
+          "note": "Its limbs’ way on his back (figure space): the upper tip over his left shoulder, flat across it"
+        },
+        "carry.backHand": {
+          "value": [0.17,1.56,-0.1],
+          "unit": "m",
+          "note": "The left wrist over his shoulder where it takes the bow off his back (bowTake) and lets go of it there (bowStow)"
+        },
+        "carry.lowHand": {
+          "value": [0.2,1.02,0.24],
+          "unit": "m",
+          "note": "The left wrist with the bow held low before him (after the take, before the nock)"
+        },
+        "carry.quiverHand": {
+          "value": [-0.24,1,-0.06],
+          "unit": "m",
+          "note": "The string hand’s wrist at the quiver, taking an arrow"
+        },
+        "carry.set": {
+          "value": [-0.04,1.45,0.47],
+          "unit": "m",
+          "note": "The bow’s grip set before his chest for the nock, then pushed out to the aim as he draws"
+        },
+        "carry.quiver": {
+          "value": [-0.275,0.83,-0.03],
+          "unit": "m",
+          "note": "The quiver’s mouth at his right hip (figure space; on the hips’ bone): the 📦 kit/tools/quiver, where the string hand takes an arrow"
+        },
+        "carry.quiverUp": {
+          "value": [0.1,1,0.25],
+          "note": "The quiver’s way up (figure space): its mouth tipped back and in, the nocks by his hand"
         }
       },
       "munitions": {
@@ -128,6 +227,7 @@
       "object": "kit/weapons/crossbow",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.02, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the crossbow’s stock"},
       "tuning": {
         "group": {
           "value": "Bows",

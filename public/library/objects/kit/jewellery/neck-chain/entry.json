@@ -13,7 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 320936
+   "size": 161508
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 101120
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 36504
   }
  ],
  "main": "object.glb",
@@ -3810,5 +3820,41 @@
   ],
   "metal": "gold"
  },
- "savedAt": "2026-12-25T13:54:42.857Z"
+ "savedAt": "2026-12-25T13:54:42.857Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 2662,
+    "vertices": 5211,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 792,
+    "vertices": 1501,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ }
 }

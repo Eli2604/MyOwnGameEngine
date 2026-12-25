@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 25624
+   "size": 13852
   }
  ],
  "main": "object.glb",
@@ -834,5 +834,7 @@
   ],
   "metal": "silver"
  },
- "savedAt": "2026-12-25T13:54:42.790Z"
+ "savedAt": "2026-12-25T13:54:42.790Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }
