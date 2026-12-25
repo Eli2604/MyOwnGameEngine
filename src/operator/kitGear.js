@@ -4,6 +4,7 @@ import { mat, matUnique } from '../render/materials.js';
 import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
+import { SC } from './sculpt.js';
 import {
   normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS,
 } from '../ai/agentKit.js';
@@ -1374,6 +1375,10 @@ export function wearKitGear(fig, kit) {
     if (freeSide === 'R' && prim !== 'none' && G.limbs?.armL !== 'paralysed') freeSide = 'L';
     // (its 📦 object, kit/tools/crutch, held at its handle; set upright under his hand by kitPose)
     const cr = kitFileModel(GEAR_OBJECTS.crutch, null, { merge: true });
+    // (its handle where the wrist's pivot was before WP-HANDS3 moved it back for a man's palm (sculpt.js WRc, WLc): in his palm
+    // as the attach points and carry sockets were kept, not 3 cm towards his wrist)
+    const W0 = freeSide === 'R' ? [SC.P.WRc, SC.P.WR] : [SC.P.WLc, SC.P.WL];
+    cr.position.set(W0[0][0] - W0[1][0], W0[0][1] - W0[1][1], W0[0][2] - W0[1][2]);
     fig.bones['hand' + freeSide]?.add(cr);
     K.parts.push(cr);
     K.crutch = { obj: cr, side: freeSide };

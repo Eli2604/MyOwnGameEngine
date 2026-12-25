@@ -443,7 +443,8 @@ operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per de
 - A blade sheathed by choice rides in its scabbard until he fights (the sword clips): kit/weapons/scabbard, made for a
   longsword, its sheath stretched to the blade's length and its chape moved to the end (a katana's and a wakizashi's
   black); a dead arm hangs, a weak one sags, a paralysed leg is held stiff at the knee, the crutch (kit/tools/crutch)
-  upright under his hand (`kitPose`, over the clip and undone before the next: `kitUnpose`). `GEAR_OBJECTS` names the
+  upright under his hand, its handle in his palm (where the wrist pivot was before WP-HANDS3: sculpt.js `WRc`, `WLc`)
+  (`kitPose`, over the clip and undone before the next: `kitUnpose`). `GEAR_OBJECTS` names the
   scabbard, the crutch and the banner.
 - What the kit has of its own hides his outfit's (`kitCover`: the knight's helm under a hat, the legionary's scutum when
   he carries another shield, the magician's staff); his hair goes under a helmet, a hood or a balaclava (`kitHair`).
