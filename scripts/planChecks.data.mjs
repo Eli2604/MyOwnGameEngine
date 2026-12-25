@@ -1981,4 +1981,9 @@ export const CHECKS = {
       steps: ['Let the pasture run a minute: the mounted knight rides past the horse herd near x 70, z 74.', 'The horses look up but graze on; they shy away only if he rides within a few metres of one. Any other man on foot still puts them off at their usual distance.'],
       answer: 'Do the horses let the rider pass without bolting?', state: 'waiting' },
   ],
+  'FEAT-365': [
+    { wp: 'WP-LIGHTPAINT', title: 'A light trail traced by his right hand', link: '/?mode=rig&quality=high',
+      steps: ['Open ✨ VFX in the Rig\'s outliner; pick any effect and press 🖌 Light painting (or ＋ New from the 🖌 Light painting preset).', 'Fixed to: Bone: handR (at his fingertip). The stage goes dark.', 'Play a clip on the transport (a walk, a wave): a glowing cyan ribbon follows his right hand and stays, tracing its whole path; a small white glow sits at his fingertip.', 'Set Lifetime to 2 s and Fade to age: the ribbon now fades out behind the hand. 🧹 Clear trails empties it; untick Light trail: it goes, the stage lights again.'],
+      answer: 'Does a glowing ribbon trace the hand\'s path as he plays a clip, kept like a long exposure and cleared by the button?', state: 'waiting' },
+  ],
 };

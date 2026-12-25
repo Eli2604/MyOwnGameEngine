@@ -74,7 +74,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | lights | the scene's lights: add, change, key over time | `addLight`, `editLight`, `keyLight` |
 | world | weather, time of day, play and pause, who is in the world, a car's wipers | `getWeather`, `setWeather`, `setTime`, `play`, `pause`, `setMode`, `setPanes`, `listPeople`, `lookAt`, `setWipers` ([the wipers](../vehicles/cars.md#the-wipers-feat-356)) |
 | terrain | paint the terrain, rivers, water paths and their gates, weirs, wheels and locks, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `layWaterPath`, `putOnPath`, `operateWater`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
-| vfx | the Rig's VFX particle effects | `listVfx`, `setVfx`, `keyVfx` |
+| vfx | the Rig's VFX particle effects; fixed to a bone or a held prop with a light trail ([light painting](rig.md#vfx-particle-effects-and-light-painting)) | `listVfx`, `setVfx`, `keyVfx` |
 | speech | text lines with text-to-speech by emotion | `listSpeechLines`, `getSpeechLine`, `listEmotionVoices`, `addSpeechLine`, `updateSpeechLine`, `removeSpeechLine`, `speakLine` |
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |

@@ -598,6 +598,39 @@ inverse binds, animations), a few clips at a time with the page drawn between: a
 keys. Not in the file: his body's fit to his own proportions (sim/body.js: the clips are the average man's) and what
 the world lays over them (aim, IK to a ledge).
 
+## VFX: particle effects and light painting
+
+The **✨ VFX** button in the outliner opens the VFX pane (src/rig/vfxPanel.js): particle effect shaders made from presets
+(fire, smoke, sparks, magic, rain, snow, dust, heal, explosion, 🖌 light painting, portal; src/rig/vfx.js), previewed live in
+a small canvas, their settings, and an animation pane that keys them over time. The library is kept in this browser
+(localStorage `ownvfx.v1`); the assistant's `listVfx`, `setVfx` and `keyVfx` edit the same library.
+
+**On the stage** (FEAT-365): an effect **fixed to** a bone of the figure (a hand, the head, a foot, the gun: *Bone: handR*;
+☝ Fingertip puts it at his fingers' tips) or a **held prop's tip** (a torch, a sparkler, a light stick: their tips in the
+hand's frame) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). It is drawn on the Rig's
+stage on the selected figure (src/rig/vfxStage.js) and follows his animation: the transport's preview, its play, and a
+film or a still taken of the stage (the recorder and the pictures read the stage's canvas). Its keys are sampled at the
+transport's time.
+
+Its **light trail** (src/rig/vfxTrail.js): a ribbon facing the camera through where the attachment went, kept as a long
+exposure would. Its settings: painting on or off (keyed off: the pen lifted, a new stroke when it is on again), lifetime
+(s; 0: kept until cleared), width, glow (its colour times this into the HDR, so the bloom picks it up), opacity, the fade's
+curve, its colour (at the head, recorded with each point: a keyed colour change paints on in the new colour) and its colour
+at the end of its life (kept until cleared: at its oldest point), fade *age* (fading as it ages) or *none* (as bright till
+it goes), and **Dark stage** (the stage's lights, environment and background dimmed while it paints, as they were after).
+It is drawn additively with its own small shader, no other material; its points are decimated by distance and angle (a
+point on a straight every few cm, at a turn sooner), at most a few thousand (the oldest dropped); a jump (a cut, the clip
+back at its start) starts a new stroke. ＋ Add key keys the trail too (on, width, glow, opacity, colours).
+
+**🖌 Light painting** sets the effect up at once: on his right fingertip, a soft white glow, a cyan trail kept until
+cleared with no fade, glow 4, the stage dark. Play a clip: the trail draws the hand's path; pause and take the picture
+(or record a film while it paints). **🧹 Clear trails** starts again. Its numbers (the props' tips, the fingertips, the
+trail's ranges and the preset's values, the decimation, how dark the stage goes): src/files/rules/lightPaint.json.
+
+The assistant: `setVfx` with `attach` ({ bone | prop, offset }; false: off the stage), `trail` ({ … }; true: the
+defaults; false: none) or `lightPaint: true`; `keyVfx` with `trail` ({ on, width, glow, opacity, colour, colour2 }).
+Limits: on the Rig's stage only (not yet on a figure in Play or in a film's world scene); one figure (the selected one).
+
 ## Panes, overlays, dialogs
 
 - The clip transport and the Force box under the view are panes (ui/panes.js: ⠿ to move them to an edge or float,
