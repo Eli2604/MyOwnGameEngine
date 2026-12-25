@@ -5,6 +5,7 @@ import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { installVelocity, velocityFrame } from './velocity.js';
+import { applyShaderChecks } from './shaderChecks.js';
 import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
 import { seaEyeStep } from './seaEye.js';
@@ -315,6 +316,8 @@ export class View {
     this.archSpec = null; // the island group round the zone (set by main.js), and the zone's place in it
     this.zoneOrigin = null;
     this.renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true });
+    // (three's shader error check by the rules: on under the dev server, off in a built page; render/shaderChecks.js, WP-RIGLOAD)
+    applyShaderChecks(this.renderer);
     // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
     this.webgpu = isWebGPU(this.renderer);
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', auto: opts.gpu?.auto ?? null, owner: opts.gpu?.owner ?? 'play', label: '' };

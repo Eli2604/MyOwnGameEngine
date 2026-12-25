@@ -5,6 +5,7 @@ import { SkyRenderer, skyColors, sunColor } from './sky.js';
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
 import { installAsyncCompile } from './asyncCompile.js';
+import { applyShaderChecks } from './shaderChecks.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
@@ -89,6 +90,8 @@ class EditorStage {
       r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     }
     this.webgpu = isWebGPU(r);
+    // (three's shader error check by the rules: on under the dev server, off in a built page; render/shaderChecks.js, WP-RIGLOAD)
+    this.shaderChecks = applyShaderChecks(r);
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opened?.want ?? 'webgl', from: opened?.from ?? 'default', reason: opened?.reason ?? '', auto: opened?.auto ?? null, surface: opened?.surface ?? 'stage', label: rendererLabel(r) };
     // (WebGPU: one invalid draw drops the whole pass, a black view: its errors counted, the first ones kept, S.gpu.errors)
     if (this.webgpu) watchGpuErrors(r, this.gpu);

@@ -60,6 +60,8 @@ import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
 import { editorStage } from '../render/stage.js';
+import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
+import { programVariants } from '../render/programVariants.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { DRAG_OFF } from '../operator/rig.js';
 import { rootAt, MOVES as PK_MOVES } from '../ai/parkour.js';
@@ -806,6 +808,15 @@ export function mountRig(root, opts = {}) {
   const renderer = sv.renderer;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
+  // (WP-RIGLOAD, FEAT-372: its programs compiled in the background, the driver's threads, KHR_parallel_shader_compile: a
+  // stand-in drawn till each is in (the figure his own, operator/shader.js makeOperatorLite), the page never waiting on one;
+  // the lead's timing of the open had it frozen 148 of 150 s in three's first query of each new program. ?rigAsync=0: as three does)
+  const rigAsync = SHADER_RULES.rig.asyncCompile !== false && qs.get('rigAsync') !== '0';
+  const compileStats = rigAsync ? editorStage().compileAsync?.(scene) ?? null : null;
+  /** Nothing compiling for the stage's scene (a bench shot's, a script's wait): every program it has drawn in, nothing new for ms. */
+  const compileIdle = (ms = 500) => !compileStats?.on || (compileStats.pending === 0 && !!editorStage().ac?.idle(ms));
+  // (the programs its scene asks for now, by render/programVariants.js's key: the lead's list of what the Rig compiles)
+  globalThis.__rigPrograms = () => [...programVariants(scene)].map(([k, e]) => ({ key: k, type: e.type, name: e.name, n: e.objects.length, physical: e.physical }));
   let flashPool = null;
   {
     const c = document.createElement('canvas');
@@ -1071,7 +1082,7 @@ export function mountRig(root, opts = {}) {
     }
     makeFigure() {
       const old = this.fig;
-      const f = (this.fig = new OperatorFigure(A, { loadout: this.loadout }));
+      const f = (this.fig = new OperatorFigure(A, { loadout: this.loadout, rigidSkin: SHADER_RULES.rig.rigidSkin !== false }));
       f.group.userData.enemy = this;
       f.zones.forEach((m) => (m.userData.enemy = this));
       f.onRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)));
@@ -4802,7 +4813,7 @@ export function mountRig(root, opts = {}) {
    * at the chosen speed (0: paused), drips off him, a readout, reset (with the hits': FEAT-273). Also the assistant's splat.
    */
   const SPLAT = { speed: 1, drips: null };
-  const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && m.visible !== false && m.parent);
+  const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && !m.isRigidSkin && m.visible !== false && m.parent);
   // (FEAT-243: a creature stand-in's coat: a dog, an animal, an ape or a monkey: rig/creatureSplat.js)
   const CSPLAT = new CreatureSplat();
   const creatureFig = () => (standIn && ['dog', 'animal', 'creature'].includes(standIn.kind) && standIn.figure?.root ? standIn.figure : null);
@@ -5602,7 +5613,7 @@ export function mountRig(root, opts = {}) {
       fpsN.textContent = n;
       fpsN.className = n >= 50 ? 'g' : n >= 30 ? 'y' : 'r';
       fpsD.textContent = (1000 / fps).toFixed(1) + ' ms frame · ' + (acc / frames).toFixed(1) + ' ms cpu';
-      fpsT.textContent = (renderer.info.render.triangles / 1e6).toFixed(2) + 'M tris · ' + renderer.info.render.calls + ' calls';
+      fpsT.textContent = (renderer.info.render.triangles / 1e6).toFixed(2) + 'M tris · ' + renderer.info.render.calls + ' calls' + (compileStats?.pending ? ' · ' + compileStats.pending + ' compiling' : '');
       hist.push(fps);
       if (hist.length > 40) hist.shift();
       fpsG.clearRect(0, 0, 150, 28);
@@ -5719,6 +5730,12 @@ export function mountRig(root, opts = {}) {
     get kind() {
       return kind;
     },
+    /** Its programs compiling in the background (render/asyncCompile.js stats: on, pending, compiled, slowest), null when off (?rigAsync=0). */
+    get compiling() {
+      return compileStats;
+    },
+    /** Every program its scene has drawn is in and nothing new for ms (true when the background compile is off). */
+    compileIdle,
     /** Its view (the assistant's screenshot, camera and recording: editor/assistantStudio.js): renderer, camera, controls, scene. */
     renderer,
     camera,

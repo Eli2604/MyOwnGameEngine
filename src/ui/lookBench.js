@@ -125,6 +125,8 @@ export async function runBench(B, ctx) {
       const f = fig();
       out.figure.head = f ? { model: f.headModelNow?.() ?? null, detail: f.detail, ictOn: !!f.ictOn, read: !!ictHeadReady(), load: { ...ICT_LOAD }, rung: f.rung ?? null, faceLevel: f.faceLevel ?? null, faceView: { ...faceView } } : null;
       if (f && wantsIct() && !f.ictOn) throw new Error(`${B.figure}'s ICT head not shown in ${S.timeoutSec} s: ${JSON.stringify(out.figure.head)}`);
+      // (every program of the Rig's scene in: compiled in the background, its stand-ins drawn meanwhile, rig/stage.js; WP-RIGLOAD)
+      if (st.compileIdle && !(await until(() => st.compileIdle(500), S.timeoutSec))) throw new Error(`the Rig's programs not compiled in ${S.timeoutSec} s: ${JSON.stringify(st.compiling?.slowest ?? null)}`);
       // (the docks hidden: the picture not shifted over to the room between them, the figure in its middle)
       camera.clearViewOffset();
       camera.updateProjectionMatrix();

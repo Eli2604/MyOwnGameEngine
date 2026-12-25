@@ -48,6 +48,41 @@ in too. To time it: open `index.html?mode=rig` with the browser's network panel 
 figure's first frame: the default soldier is up in about a second (11 MB read in tens of ms; the rest is assembly: skin weights
 and the clips, 0.5–1 s), where it was 5–8 s of sculpting in workers before that; `&sculptLive=1` shows the old way for comparison.
 
+### Opening without the shader wait
+
+The Rig's stage compiles its shader programs **in the background** (WP-RIGLOAD, [FEAT-372](../../plans/PLAN.md#feat-372)). The
+lead's timing of `?mode=rig` on D3D11 (ANGLE, a Radeon 780M) had the page frozen 148 of 150 s in three's first query of each
+new program (`getProgramInfoLog`, its shader error check, which waits till the driver has compiled and linked it); the worst
+was the figure's own program (operator/shader.js, ~217 k characters, ~82 s), and it was compiled **twice**: skinned for his
+body, and unskinned for what hangs on a bone (his rifle, magazine, carbine, helmet and pack). Now:
+
+- **The scene compiled off the page's thread.** rig/stage.js hands its scene to the editor stage's background compile
+  (render/stage.js `compileAsync`, [render/asyncCompile.js](../rendering/renderer-core.md)): a mesh whose program is not in yet
+  is not drawn with it; a plain stand-in of its colour is drawn instead (the figure his own lit stand-in, operator/shader.js
+  `makeOperatorLite`), and the program compiles on the driver's threads (KHR_parallel_shader_compile) while the frames go on.
+  Panels, the orbit and the picker work from the first frame; the figure turns from his stand-in to himself when his program
+  is in. The frame counter shows `· N compiling` meanwhile. `stage.compiling` (the stats: pending, compiled, the slowest by
+  material) and `stage.compileIdle(ms)`; the look bench's Rig shots wait for it (ui/lookBench.js). `&rigAsync=0`: as three
+  does, each program when first drawn, the page waiting (to compare).
+- **One figure program, not two.** The Rig's figures draw their rigid parts as rigid skinned meshes (operator/rigidSkin.js,
+  `OperatorFigure(A, { rigidSkin: true })`): each part's skeleton is the mesh itself, so every vertex stays where it is in
+  its own frame wherever the part hangs or is thrown, and the parts share the body's skinned program (and his stand-in's,
+  and the shadow pass's skinned depth program). Their weight on bone 1 is negative (2, -1: the same matrix twice), the mark
+  the figure's vertex stage reads so his clothes' cover never cuts them. The world's figures are unchanged (their culling
+  treats skinned meshes as the body).
+- **The shader error check by the rules** (src/files/rules/shaderCompile.json `checkShaderErrors`, render/shaderChecks.js):
+  on under the dev server and in the tests, off in a built page; `&shaderChecks=0` or `1` for one visit. Off alone does
+  not end the wait (three then reads the program's uniforms there, which wait the same): the background compile does.
+- **Counted without a GPU.** render/programVariants.js keys each mesh's program as three would (material kind, its own key
+  and patches, skinned, morphs, vertex colours, side, the physical lobes it has on); test/rigPrograms.test.js keeps the
+  default soldier at the Rig's open under the rules' ceilings (`rig.maxFigurePrograms`, `rig.maxFigurePhysical`: one).
+  In a page, `__rigPrograms()` lists what the stage's scene asks for now.
+
+The physical lobes three compiles in only when above 0 (sheen, clearcoat, iridescence, transmission): the figure has sheen
+(his cloth's rim) and nothing else; render/materials.js makes a physical material only for car paint and the cloths with
+sheen. What is left on the page's thread at the open: the studio's environment map (the sky dome and three's PMREM programs,
+~0.3 s) and the skin SSS pass's small programs.
+
 ## Agents
 
 Named agents (ai/agents.js) are of a kind (`KINDS`): human, dog, animal, vehicle (and rigged objects and creatures on
