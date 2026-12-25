@@ -13,6 +13,7 @@ piece is in its PLAN3 phase, linked from the file.
   range's tree lines, the water fixes.
 - [lighting-and-frame.md](lighting-and-frame.md): sky light, the sun's shadow, the post chain, a fire's light, a steady
   image under a moving camera, three.js r187.
+- [standard-techniques.md](standard-techniques.md): the standard real-time techniques (noise, normal and roughness maps, AO, soft shadows, SSS, planar reflection, caustics, Fresnel and rim light, volumetric fog, bloom, tone mapping): where each stands and whether to go further.
 - [shadows.md](shadows.md): the sun's shadows (AAA A12): near cascades round the camera (texel-snapped, blended into
   the sun's own map), PCSS on the nearest, screen-space contact shadows, the hair's and coats' shadow pools; costs by tier.
 - [probe-gi.md](probe-gi.md): the voxel irradiance probes (AAA A4): a probe grid traced over the voxels in a worker, L1
