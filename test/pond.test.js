@@ -201,10 +201,10 @@ test('the sea\'s material and uniforms are as they were; a river\'s water gets n
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, defines: {} };
   o.material.onBeforeCompile(sh, null);
   const hx = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
-  // (pinned from integrate-dec24, before WP-POND2)
+  // (pinned from integrate-dec24, before WP-POND2; again after WP-WINGWASH (FEAT-364) gave every water the air's ripples: uWAir, uWAirD)
   assert.deepEqual(
     { vs: hx(sh.vertexShader), fs: hx(sh.fragmentShader), uniforms: hx(Object.keys(sh.uniforms).sort().join(',')), water: hx(Object.keys(WATER_UNIFORMS).sort().join(',')), key: o.material.customProgramCacheKey() },
-    { vs: '258ebef5036513d5', fs: '60e100aebfa6bc8b', uniforms: '5b64229f8811e7d6', water: 'e086cfb8df6861ca', key: 'ocean-v8|ocean:805:1f1qz6whm6' },
+    { vs: '60dcc2b01abc4103', fs: '258a100ecde3f8a5', uniforms: '0bd4536a77987b55', water: 'cf7b4081fe192e3f', key: 'ocean-v8|ocean:805:1f1qz6whm6' },
   );
   for (const id of ['riverBank', 'terrainWater']) {
     const w = createSimulation({ ...JSON.parse(JSON.stringify(diskScene(id))), noFire: true }).world;
