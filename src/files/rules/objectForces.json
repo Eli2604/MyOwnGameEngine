@@ -1,0 +1,46 @@
+{
+  "kind": "fireSim.objectForces",
+  "version": 1,
+  "note": "The 📦 Objects editor's force tests (FEAT-382, objects/forceElements.js, objects/forceStage.js): Push it (a click on the object pushes it there at once, a drag sets the way and how hard), the impact shown (an arrow, a ring), and forces as elements in the view (a wind, a fan, a blast, a gravity well) with their arrow, turned and sized by the gizmo, a click turning one on or off.",
+  "push": {
+    "strength": 100,
+    "radius": 0.3,
+    "minN": 1,
+    "maxN": 5000,
+    "mPerN": 0.0008,
+    "maxShift": 0.08,
+    "dentSeconds": 0.65,
+    "dragPx": 8,
+    "dragNPerMetre": 400,
+    "note": "strength N and radius m at first; mPerN: the mesh moved m per N (at most maxShift m: the test shows the way, not a solve); the dent held dentSeconds s; a drag longer than dragPx px sets the way and dragNPerMetre N per m dragged"
+  },
+  "impact": {
+    "seconds": 1.2,
+    "arrowPerN": 0.003,
+    "arrowMin": 0.12,
+    "arrowMax": 0.6,
+    "ring": 0.05,
+    "colour": "#ff6a2a",
+    "grow": 1.5,
+    "note": "the impact's arrow (its length arrowPerN m per N between arrowMin and arrowMax, ending at the point) and ring (ring m) shown seconds s, fading, the ring growing grow times its size a second"
+  },
+  "field": {
+    "airDensity": 1.225,
+    "drag": 1.2,
+    "shiftPerPa": 0.0006,
+    "maxShare": 0.08,
+    "standOff": 0.35,
+    "bodyShare": 0.14,
+    "arrowShare": 0.6,
+    "minSize": 0.2,
+    "maxSize": 5,
+    "offColour": "#7c7f84",
+    "note": "a jet's pressure 0.5 airDensity v^2 drag (Pa); a vertex moved shiftPerPa of the object's size per Pa, at most maxShare of it (its part's flexibility times); an element placed standOff m out from the object's side, drawn bodyShare of the object's size, its arrow arrowShare of it times its size; its size (strength) between minSize and maxSize; drawn grey (offColour) while off"
+  },
+  "types": {
+    "wind": { "label": "Wind", "icon": "🌬", "colour": "#4fc3f7", "law": "jet", "speed": 8, "nozzle": 0.8, "spread": 14, "range": 6, "note": "a broad wind (sim/stirrers.js jetWind): m/s at its mouth, its mouth's radius m, its spread ° and reach m" },
+    "fan": { "label": "Fan", "icon": "🌀", "colour": "#26c6da", "law": "jet", "speed": 12, "nozzle": 0.25, "spread": 10, "range": 3, "note": "a fan or blower (models/windJet.js's jet)" },
+    "blast": { "label": "Blast", "icon": "💥", "colour": "#ff7043", "law": "blast", "kg": 0.02, "note": "kg of TNT (sim/blastLaw.js blastAt: its side-on overpressure, out from it)" },
+    "well": { "label": "Gravity well", "icon": "🧲", "colour": "#ba68c8", "law": "well", "pa": 120, "radius": 0.6, "note": "a pull towards it: pa Pa at it, falling off past radius m (1 / (1 + (r/radius)^2))" }
+  }
+}
