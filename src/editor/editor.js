@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
-import { PATH_STRUCTURES, linkToPath, followPaths } from '../models/pathStructures.js';
+import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
 import { cloneScene, pageScenes } from './sceneKeys.js';
@@ -1720,7 +1720,7 @@ export class Editor {
       }
       if (M.children) o.children = M.children(o.params);
       // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, models/pathStructures.js)
-      const onPath = PATH_STRUCTURES[type] && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
+      const onPath = onPathKind(type) && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
       uniquifyPlaces(o, placeKeys(C.scene));
       this.snapshot();
       // inside the selected object: in its frame
@@ -1845,8 +1845,8 @@ export class Editor {
     this.snapshot();
     applyRecord(o, fields);
     // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
-    // FEAT-235 W2, models/pathStructures.js)
-    if (!pp && PATH_STRUCTURES[o.type] && C.scene.objects.includes(o)) {
+    // FEAT-235 W2, models/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
+    if (!pp && onPathKind(o.type) && C.scene.objects.includes(o)) {
       const was = o.onPath?.path;
       const link = linkToPath(C.scene.objects, o, w.h);
       if (link || was) this.setHint(link ? `On the water path “${link.path}”, ${link.s} m along it.` : 'Off the water path: it stands where you put it.');

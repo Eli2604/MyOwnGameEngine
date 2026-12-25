@@ -238,6 +238,11 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   end carries the path's water to its lip, up to its own flow: the waterWorks pond is fed so (FEAT-325,
   [where the water comes from](../weather/land-water.md#where-the-water-works-water-comes-from)). Details:
   [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
+- **On its bank** (WP-W5, `BANK_STRUCTURES`): a **spout** or a **tipping trough's frame** dropped or dragged within
+  4 m of a path's edge (waterPaths.json `bank.reach`) is linked by its side, `onPath: { path, s, lat, turn }`
+  (`lat` + its left bank, − its right; `turn` ° beyond facing the path): it keeps that place beside the path and
+  that turn to it when the path moves, as the structures on it do, at the ground's height there and its own size.
+  Dragged farther off, it lets go.
 - The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
   its structures where they stood, their link kept (it holds again if a path of that id comes back).
 
@@ -253,8 +258,8 @@ Three tools in the assistant's `terrain` group (FEAT-235 W4, `editor/assistantWa
 - `putOnPath { type, path, waypoint | at, params }`: a `sluice`, `weir`, `waterWheel`, `canalLock` or `culvert`
   put on the path (by name or id; the first if none) at waypoint n (1 the first) or `at` m along it (the middle if
   neither), linked to it as one placed from the terrain editor (above). A `spout` or a `tipFrame` (the tipping
-  trough's frame) stands on its left bank there, turned to pour across into it; it is not linked and stays where it
-  is if the path moves. `params` are the structure's own (a gate's `openAt`, a wheel's `kind`, a lock's `cycle`);
+  trough's frame) stands on its left bank there, turned to pour across into it, linked by its side (WP-W5): it
+  follows the path when it moves. `params` are the structure's own (a gate's `openAt`, a wheel's `kind`, a lock's `cycle`);
   a name it does not have is named back in the summary.
 - `operateWater { id, action, seconds }`: a sluice gate held (`hold`) or let go (`release`), a lock's keeper set
   to work (`cycle`, each gate open `seconds`, 30 by default) or stopped (`stop`); `id` the object's (the first
@@ -263,8 +268,9 @@ Three tools in the assistant's `terrain` group (FEAT-235 W4, `editor/assistantWa
   placement's `openAt` (`release` at `seconds`, 1 by default; `hold`: 0, held by its latch) or `cycle` (0 on
   `stop`), one undo step.
 
-Tests: `test/assistant.test.js` (a path laid, a gate, a wheel, a lock and a spout put on it, worked in the editor
-and in Play, laid again with its old channel filled).
+Tests: `test/assistant.test.js` (a path laid, a gate, a wheel, a lock, a spout and a tipping trough put on it, worked
+in the editor and in Play, laid again with its old channel filled and what stands on it and on its bank following);
+`test/waterPathsW5.test.js` (a spout and a trough dragged beside a path, the path bent: both carried on their side).
 
 ### Route features and the waypoint network
 

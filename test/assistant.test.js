@@ -731,7 +731,14 @@ test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout 
   const sp = await api.call('putOnPath', { type: 'spout', waypoint: 2, apply: true });
   assert.ok(sp.applied, sp.error);
   const spout = ed.ctx.scene.objects[sp.id];
-  assert.ok(!spout.onPath && spout.z > 21 && spout.z < 23, `on its left bank: ${spout.z}`);
+  assert.ok(spout.z > 21 && spout.z < 23, `on its left bank: ${spout.z}`);
+  // (linked by its side: it follows the path, WP-W5)
+  assert.ok(spout.onPath?.path === path.id && spout.onPath.lat > 1 && spout.onPath.s === 30, JSON.stringify(spout.onPath));
+  const tf = await api.call('putOnPath', { type: 'tipFrame', at: 20, apply: true });
+  assert.ok(tf.applied, tf.error);
+  const trough = ed.ctx.scene.objects[tf.id];
+  assert.ok(trough.onPath?.lat > 1 && trough.z > 21, `a tipping trough's frame on its bank too: ${trough.z}`);
+  assert.match(tf.summary, /Tipping trough on the bank.*following it/);
   assert.match((await api.call('putOnPath', { type: 'sluice', path: 'Nowhere' })).error, /No water path "Nowhere"/);
   assert.match((await api.call('putOnPath', { type: 'weir', waypoint: 5 })).error, /has 2 waypoints/);
   // worked outside Play: their saved times, an undo step each
@@ -765,9 +772,11 @@ test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout 
   const again = await api.call('layWaterPath', { name: 'Mill race', points: [[5, 26], [35, 26]], apply: true });
   assert.ok(again.applied, again.error);
   assert.equal(L().rivers[0].flow, 0.4, 'what was not given as it was');
-  assert.match(again.summary, /laid again.*3 structure\(s\) on it follow it/);
+  assert.match(again.summary, /laid again.*5 structure\(s\) on it follow it/);
   assert.equal(L().rivers.length, 1);
   assert.ok(Math.abs(mid(L())) < 0.15, `the old channel filled: ${mid(L())}`);
   assert.ok(Math.abs(ed.ctx.scene.objects[g.id].z - 26) < 0.2, `the gate followed: ${ed.ctx.scene.objects[g.id].z}`);
+  assert.ok(spout.z > 27 && spout.z < 29 && Math.abs(spout.x - 35) < 0.3, `the spout followed on its bank: ${spout.x}, ${spout.z}`);
+  assert.ok(trough.z > 27 && Math.abs(trough.x - 25) < 0.3, `the trough followed: ${trough.x}, ${trough.z}`);
   for (const q of ['put a sluice gate on the mill race', 'lay a canal with a lock', 'add a water wheel to the stream', 'open the lock gates']) assert.ok(pickToolGroups(q).includes('terrain'), q);
 });

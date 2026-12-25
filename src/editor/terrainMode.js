@@ -45,7 +45,7 @@ import { isPlace } from '../models/composite.js';
 import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
 import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
-import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
+import { PATH_STRUCTURES, BANK_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
 import { placeStation, stationPanel } from './transitTools.js';
 import { cityBakeRows } from './cityBakeTools.js';
 import { cityLifeRows } from './cityLifeRows.js';
@@ -1443,7 +1443,7 @@ export class TerrainMode {
           wf.add(SV, 'type', Object.fromEntries(Object.entries(PATH_STRUCTURES).map(([k, d]) => [d.label, k]))).name('Structure');
           wf.add({ add: () => this.addPathStructure(SV.type) }, 'add').name('+ Structure at this waypoint');
           const on = (ed.ctx.scene?.objects ?? []).filter((o) => o.onPath?.path === cur.id);
-          if (on.length) wf.add({ n: on.map((o) => `${PATH_STRUCTURES[o.type]?.label ?? o.type} at ${o.onPath.s} m`).join(' · ') }, 'n').name('On this path').disable();
+          if (on.length) wf.add({ n: on.map((o) => `${PATH_STRUCTURES[o.type]?.label ?? BANK_STRUCTURES[o.type]?.label ?? o.type} at ${o.onPath.s} m`).join(' · ') }, 'n').name('On this path').disable();
           const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} waypoints · ${(pathFlow(cur, D0.water) * 1000).toFixed(0)} l/s · ${speeds.map((v) => v.toFixed(2)).join(' → ')} m/s`);
           rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove path (keep the water)');
           P.append(info);

@@ -63,7 +63,10 @@ crest and spills over it; a lock's keeper fills and empties its chamber between 
 current along a reach is the flow through it, so v = Q / A and `flowAt` carry it. The stations' levels and the
 water voxels follow a layer at a time. A river's columns are marked (`w.riverCols`): the run-off's stranded-water
 pass (sim/openWater.js) leaves a shallow race's water alone, and the air's view of voxels sliding down a race is
-brought up to date with the air (5 times a second), not every step. Details and formulas:
+brought up to date with the air (5 times a second), not every step. A reach's level is its volume's; its surface
+is not flat while water runs through it (WP-W5, `reachProfile`): it falls along the reach by the slope the flow
+needs (Manning), and a gate let go sends a wave down the reach below it at √(g·y) + v, the water let in standing
+behind its front until the front reaches the reach's foot; still water lies level. Details and formulas:
 [a path's reaches](water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 
 The assistant (FEAT-235 W4, editor/assistantWater.js) lays a path (`layWaterPath`), puts the structures on it
@@ -100,6 +103,11 @@ race). Heavy loose things lying still on the bed count too (`onBed`). Round each
 With a 1.2 m rock in a 4 m stream running 1 m/s (test/waterPaths.test.js): 1.76 m/s beside it, −0.2 m/s right
 behind it, 0.35 m/s 2.5 m behind it, 0.86 m/s 5 m behind it.
 
+A rock **under the surface** (WP-W5) bends the stream by the share of the depth it takes (from a third of it; a
+lower bump is the bed's roughness): its parting, its fast sides and its slack lee are a piercing rock's times that
+share, and the water over it runs faster (1 / (1 − f/2), at most 1.5 ×). White water over it is that share of a
+piercing rock's (the numbers: src/files/rules/waterPaths.json `obstacles`).
+
 White water shows on the surface where the stream meets a rock and for a few radii below it (`r.foam`, the
 ribbon's foam in render/waterworks.js).
 
@@ -128,6 +136,15 @@ or barrel a standing cylinder, a log or a body a lying one):
   stays. A 400 kg crate in a 0.3 m stream grounds and stays, while an empty one floats on. The same 400 kg crate
   floats in 1.2 m of water. Its mass and the depth decide.
 - **Let go over open water** (placed or dropped there), it comes down onto the water.
+- **Knocks against the others** (WP-W5, `knockLoose`): each thing a disc on the water, a log or a body a capsule
+  along its length. Where two overlap they are pushed apart by their masses (the light one moves more) and their
+  closing speed along the line between them is taken away, a fifth of it given back (waterPaths.json `loose`). A
+  log drifting onto a crate shoves it aside; a raft of crates jostles down the stream without passing through each
+  other.
+- **A loose log** (WP-W5): *+ Add: Crates, drums or logs (loose)*, What: log. The library's
+  nature/trees/dead-log (render/loose.js), 0.56 m across and 2.8 m long, its wood 550 kg/m³ (waterPaths.json
+  `log`): it floats a little over half under, turns with the placement, and in a stream drifts and swings to lie
+  along it.
 
 The cost (test/waterPaths.test.js): one 36 m river (73 stations), two rocks and ten crates take 0.15–0.35 ms a
 step together. A look for rocks takes 0.15 ms once a second.
@@ -341,12 +358,12 @@ voxel deep stands, settled by the cellular spread), the column flow and the shee
   loose objects, trees or agents as one mass (the sheet's current reaches people, loose bodies and cars only by
   its drag, and a car only where the water stands over its sills), and it does not rip a tree out of the
   ground (the trees are voxels the sheet runs past) (FEAT-197).
-- Water paths (FEAT-235 W1): the flow round what stands in a stream is a formula (potential flow past a disc
-  and an empirical wake), not the voxel water moving. Its voxels hold their level as before. The obstacles
-  are clumps that pierce the surface. A submerged rock does not deflect the surface current, though it does
-  take its share of the section's area. Loose things in the stream do not collide with each other. A log or
-  a body as a loose thing (`kind: 'log'`, `'body'`) has its hull in `hullOf`, but the library has no loose log
-  yet and render/loose.js draws none.
+- Water paths (FEAT-235 W1, WP-W5): the flow round what stands in a stream is a formula (potential flow past a
+  disc and an empirical wake, scaled by the share of the depth a rock under the surface takes), not the voxel
+  water moving. A reach's slope and its wave are its surface's shape over its level (the volume one number per
+  reach), not a wave equation: no reflection at its foot, no wave from a weir's spill or a lock's paddles. Loose
+  things knock against each other in the stream only (not afloat in a whirlpool, not on land), as discs and
+  capsules, without spin from the knock.
 
 ## The water works' gate and sheet
 
