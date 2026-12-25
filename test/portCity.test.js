@@ -10,6 +10,11 @@ import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, portSurface } from '../src/models/portCoast.js';
 import { PORT_MODELS } from '../src/models/port.js';
+import { readFileSync } from 'node:fs';
+import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+
+// (the port's library objects known to the world, as the page's library makes them: FEAT-269, tools/authoring/makePortFiles.mjs)
+registerEntries(['ships/ships/container-ship', 'vehicles/rail/container-wagon', 'vehicles/rail/shunting-loco', 'props/lights/yard-light-mast', 'props/lights/road-light-mast', 'props/containers/container-40', 'props/containers/container-20'].map((id) => normalizeEntry(JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8')))));
 
 const pc = SCENARIOS.portCity;
 const boxes = placeBoxes(pc);
@@ -83,10 +88,12 @@ test('the harbour: a quay along deep water, gantry cranes over a moored containe
   assert.equal(term.cranes.length, 3);
   assert.ok(term.carriers >= 4);
   assert.equal(of('harbour', 'stsCrane').length, 0);
-  assert.equal(of('harbour', 'containerShip').length, 1);
+  // (the ship, the train and the masts: library objects, FEAT-269: tools/authoring/makePortFiles.mjs, test/portObjects.test.js)
+  const lib = (id) => of('harbour', 'imported').filter((o) => o.params.id.split('#')[0] === id);
+  assert.equal(lib('ships/ships/container-ship').length, 1);
   const blocks = of('harbour', 'containerBlock');
   assert.ok(blocks.length + term.blocks.length >= 6 && blocks.some((b) => b.params.reefer), 'blocks of stacks, a reefer block');
-  assert.ok(of('harbour', 'railWagons').length >= 1 && of('harbour', 'terminalGate').length === 1);
+  assert.ok(lib('vehicles/rail/container-wagon').length >= 1 && of('harbour', 'terminalGate').length === 1);
   const { sim, buildMs } = place('harbour');
   const w = sim.world;
   const H = w.h;

@@ -9,6 +9,7 @@ import { cursor, eventsOf } from '../sim/events.js';
 import { carRot } from '../sim/carPhysics.js';
 import { driverEye, mirrorWorld, adjustMirror, foldMirrors, hasMirrors, MIRROR_AIM } from '../sim/carMirrors.js';
 import { makeHud, keysetLine, keyOf, remapKeys } from './rideHud.js';
+import { wiperState, setWiperMode, washer, wiperBlades } from '../sim/carWipers.js';
 
 /**
  * Driving a car yourself (one of the world's cars: sim/cars.js; the dynamics: sim/carPhysics.js).
@@ -32,6 +33,8 @@ import { makeHud, keysetLine, keyOf, remapKeys } from './rideHud.js';
  *   Z / X / C    held: a glance at the left, the right, the inside mirror (sim/carMirrors.js: what is behind
  *                you is in it, render/reflections.js); with it, I / K tilt it up / down, J / L turn it
  *   M            the door mirrors folded in, or out
+ *   N            the wipers (sim/carWipers.js): auto (by the rain on the glass), off, intermittent, slow, fast, in turn
+ *   T            one wipe; held: the washer's fluid on the windscreen and three wipes
  * You hear it (and every other car) from its engine, tyres and wind: audio/carSound.js. Rounds
  * hit you in it as on foot. An EV shows its charge and range (the motor's rpm, regenerating when
  * you brake or lift off); a hybrid its charge and whether its engine is running (EV / series /
@@ -165,6 +168,7 @@ export class CarDrive {
     this.hazWas = !!(HZ && keys.has(HZ));
     if (FG && keys.has(FG) && !this.fogWas) { const on = !(c.fogFront || c.fogRear); c.fogFront = c.fogRear = c.fog = on; }
     this.fogWas = !!(FG && keys.has(FG));
+    this.wiperKeys(keys, dt);
     this.lookT = (this.lookT ?? 0) + dt;
     if (this.lookT > 1.5) {
       this.look[0] *= Math.exp(-2 * dt);
@@ -175,6 +179,26 @@ export class CarDrive {
       this.walk.say('🔥 The car is on fire – get out (E)', 4);
     }
     this.draw(dt);
+  }
+
+  /** The wipers (FEAT-356): N the setting in turn, T one wipe (held half a second: the washer and three). */
+  wiperKeys(keys, dt) {
+    const c = this.c;
+    if (!wiperBlades(c).length) return;
+    const N = keyOf(this.keyset, 'wipers'), T = keyOf(this.keyset, 'wipeOnce');
+    if (N && keys.has(N) && !this.wipWas) {
+      const order = ['auto', 'off', 'int', 'slow', 'fast'];
+      const next = order[(order.indexOf(wiperState(c).set) + 1) % order.length];
+      setWiperMode(c, next);
+      this.walk.say({ auto: 'Wipers: auto (by the rain)', off: 'Wipers: off', int: 'Wipers: intermittent', slow: 'Wipers: slow', fast: 'Wipers: fast' }[next], 1.5);
+    }
+    this.wipWas = !!(N && keys.has(N));
+    const t = !!(T && keys.has(T));
+    if (t) this.washHeld = (this.washHeld ?? 0) + dt;
+    if (t && !this.onceWas) setWiperMode(c, 'once');
+    if (t && this.washHeld > 0.5 && !this.washed) (this.washed = true), washer(c, 1.2);
+    if (!t) (this.washHeld = 0), (this.washed = false);
+    this.onceWas = t;
   }
 
   /** The chase camera behind it (it does not roll with it) and the instruments. */

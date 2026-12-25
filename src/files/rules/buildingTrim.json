@@ -1,0 +1,48 @@
+{
+  "_": "The buildings' trim by rule (FEAT-345, AAA A13; render/buildingTrim.js; docs/engine/world/models.md#trim-and-windows): what the voxel buildings' windows and roofs are given as drawn geometry, too thin for the voxels (a sill, a frame round the opening, a lintel, the fascia under the roof's edge), and a room behind each window's glass (interior mapping). Read from the world's voxels, so every building has it: the house generator's, the city's, the village's. Sizes in m.",
+  "rebuildS": 5,
+  "panes": {
+    "_": "a window: a flat run of glass voxels one or two thick in a wall (x or z), filling `fill` of its box, between minM and maxW × maxH; its outside the side open to the sky probeOut m off (the other roofed); larger glass (a greenhouse, a shop's front) none",
+    "minM": 0.3,
+    "maxW": 3.5,
+    "maxH": 4,
+    "fill": 0.6,
+    "probeOut": 0.8,
+    "maxVoxels": 4000,
+    "maxPanes": 4000
+  },
+  "sill": { "_": "under the opening, past the wall's face by project, past the opening's sides by ext, thick", "thick": 0.06, "project": 0.06, "ext": 0.05 },
+  "frame": { "_": "the architrave round the opening on the wall's face: its width, how far it stands off the face", "width": 0.07, "project": 0.025 },
+  "lintel": { "_": "over the opening (masonry walls: brick, stone, concrete): its height, past the sides, off the face", "height": 0.12, "ext": 0.08, "project": 0.015, "walls": ["brick", "stone", "concrete", "rock"] },
+  "eaves": {
+    "_": "a fascia board on the roof's lower edge (a roof voxel of these materials over air two deep, open out and down): its height and thickness; at most max",
+    "materials": ["tiles", "shingles"],
+    "fascia": [0.2, 0.025],
+    "max": 30000
+  },
+  "colours": {
+    "_": "the trim's tint by the wall's material (sRGB): sills and lintels in the library's stone, frames and fascia in its paint",
+    "brick": { "sill": "#d2cbbb", "frame": "#f1eee6" },
+    "wood": { "sill": "#efece4", "frame": "#f4f2ec" },
+    "concrete": { "sill": "#bdbab2", "frame": "#e6e4de" },
+    "_default": { "sill": "#cfc9bd", "frame": "#efece5" }
+  },
+  "interior": {
+    "_": "the room behind the glass (interior mapping, van Dongen 2008): a box depth m deep (between the two, by the window) drawn in the quad just inside the glass (inset), its walls the library's plaster, its floor its wood, its ceiling paler; lit by the irradiance probe inside the window (the room's light, no sun), a lamp in `lit` of them by night; faded out between fade[1] and fade[0] m (a real room's inside seen near)",
+    "depth": [2.5, 4.5],
+    "inset": 0.02,
+    "fade": [6, 10],
+    "lit": 0.35,
+    "lamp": 0.6,
+    "ceiling": 1.12,
+    "back": 0.8
+  },
+  "tiers": {
+    "_": "trim: the sills, frames, lintels and fascia; interior: the rooms behind the glass",
+    "ultra": { "trim": 1, "interior": 1 },
+    "high": { "trim": 1, "interior": 1 },
+    "medium": { "trim": 1, "interior": 0 },
+    "low": { "trim": 1, "interior": 0 },
+    "lowest": { "trim": 0, "interior": 0 }
+  }
+}

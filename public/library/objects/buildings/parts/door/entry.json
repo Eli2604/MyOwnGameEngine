@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8864
+   "size": 5584
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 4984
+   "size": 3648
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3372
+   "size": 2840
   }
  ],
  "main": "object.glb",
@@ -232,7 +232,7 @@
    {
     "file": "lod1.glb",
     "triangles": 90,
-    "vertices": 49,
+    "vertices": 89,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -245,7 +245,7 @@
    {
     "file": "lod2.glb",
     "triangles": 26,
-    "vertices": 17,
+    "vertices": 54,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -301,5 +301,7 @@
    ]
   }
  ],
- "notes": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it and the handle turns and the leaf swings."
+ "notes": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it and the handle turns and the leaf swings.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

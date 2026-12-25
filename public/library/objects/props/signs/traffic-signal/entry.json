@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 15616
+   "size": 10044
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 10392
+   "size": 7752
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4880
+   "size": 3884
   }
  ],
  "main": "object.glb",
@@ -627,7 +627,7 @@
    {
     "file": "lod1.glb",
     "triangles": 80,
-    "vertices": 70,
+    "vertices": 202,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -640,7 +640,7 @@
    {
     "file": "lod2.glb",
     "triangles": 30,
-    "vertices": 45,
+    "vertices": 90,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -796,5 +796,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.342Z",
- "notes": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle."
+ "notes": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

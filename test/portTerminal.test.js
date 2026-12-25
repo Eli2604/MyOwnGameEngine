@@ -8,7 +8,7 @@ import { FT40, CH } from '../src/models/port.js';
 const def = SCENARIOS.portCity.zones.harbour.terminal;
 function run(seconds, each = null) {
   const sim = { world: { events: [] } };
-  const T = attachTerminal(sim, JSON.parse(JSON.stringify(def)));
+  const T = attachTerminal(sim, JSON.parse(JSON.stringify(def)), SCENARIOS.portCity.lands);
   for (let k = 0; k < seconds * 10; k++) {
     stepTerminal(sim, 0.1);
     each?.(T);

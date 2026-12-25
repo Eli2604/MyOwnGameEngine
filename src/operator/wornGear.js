@@ -148,9 +148,10 @@ export function opPartData(M, at) {
 /**
  * The helmet and the pack for a sculpt spacing (operator/rig.js loadOperatorAssets): their files' level, as the
  * sculpt's part data (the helmet in the head's frame, the pack in the figure's: chest is REST.chest's place).
- * → { helmet, pack } or null (not read: the sculpt makes them).
+ * which: the ones to read (the Rig reads the helmet only for a man who wears one: operator/rig.js loadOperatorBody).
+ * → { helmet, pack } (the ones read) or null (not read: the sculpt makes them).
  */
-export async function loadWornGear(lod, chest) {
+export async function loadWornGear(lod, chest, which = ['helmet', 'pack']) {
   const level = GEAR_LEVEL[lod] ?? 1;
   try {
     const F = await import('../render/fileModels.js');
@@ -160,14 +161,15 @@ export async function loadWornGear(lod, chest) {
       const names = [E.main ?? 'object.glb', ...(E.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
       return F.readGlbMesh(await F.fileBytes(id, names[Math.min(level, names.length - 1)]));
     };
-    const [h, p] = await Promise.all([read(HELMET_ID), read(PACK_ID)]);
-    if (!h?.pos?.length || !p?.pos?.length) return null;
-    const helmet = opPartData(h, HELMET_AT);
-    const pack = opPartData(p, [PACK_AT[0] + chest[0], PACK_AT[1] + chest[1], PACK_AT[2] + chest[2]]);
-    if (!helmet.idx.length || !pack.idx.length) return null;
+    const want = new Set(which);
+    const [h, p] = await Promise.all([want.has('helmet') ? read(HELMET_ID) : null, want.has('pack') ? read(PACK_ID) : null]);
+    if ((want.has('helmet') && !h?.pos?.length) || (want.has('pack') && !p?.pos?.length)) return null;
+    const helmet = h ? opPartData(h, HELMET_AT) : null;
+    const pack = p ? opPartData(p, [PACK_AT[0] + chest[0], PACK_AT[1] + chest[1], PACK_AT[2] + chest[2]]) : null;
+    if ((helmet && !helmet.idx.length) || (pack && !pack.idx.length)) return null;
     // (what hangs on the pack in the chest bone's frame)
-    for (const x of Object.values(pack.extras)) for (let i = 0; i < x.pos.length; i += 3) for (let k = 0; k < 3; k++) x.pos[i + k] -= chest[k];
-    return { helmet, pack };
+    if (pack) for (const x of Object.values(pack.extras)) for (let i = 0; i < x.pos.length; i += 3) for (let k = 0; k < 3; k++) x.pos[i + k] -= chest[k];
+    return { ...(helmet ? { helmet } : {}), ...(pack ? { pack } : {}) };
   } catch {
     return null;
   }

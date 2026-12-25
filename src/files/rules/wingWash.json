@@ -1,0 +1,44 @@
+{
+  "_": "FEAT-364: wing beats push the air (sim/wingWash.js), and the air blowing over water shows on it (sim/airOverWater.js). A flyer carries its weight W by pushing air down: by momentum over its wing disc A = pi (span / 2)^2 the induced velocity at the hover is vh = sqrt(W / (2 rho A)), less in forward flight at V (vi^2 = (sqrt(V^4 + 4 vh^4) - V^2) / 2), more on the downstroke (vi with the square root of the lift's share of its weight now). Near the ground the wash spreads outward as a wall jet, by the same law as a rotor's (sim/shake.js airShakeAt): one source a flyer, a flock's birds in the air lumped into one (their weights over their discs' summed area), gathered every `every` s.",
+  "rho": 1.225,
+  "g": 9.81,
+  "every": 0.1,
+  "kinds": {
+    "_": "span (m at its k = 1, x k): the wing disc's diameter of the flyers with a rig file's flight block (their mass is the file's); a bird's span and mass are its species' (models/animal.js SPECIES)",
+    "dragon": { "span": 11 },
+    "phoenix": { "span": 2.4 }
+  },
+  "birdShare": { "takeoff": 1.3, "land": 1.25, "flap": 1, "glide": 1, "soar": 1 },
+  "_birdShare": "a bird's lift over its weight by what its wings do: beating hard to climb off the ground, flaring to land",
+  "birdPulse": 0.8,
+  "pulseMaxHz": 3,
+  "_pulse": "a bird beating no faster than pulseMaxHz: its lift 1 + birdPulse cos(2 pi phase) over the beat (the downstroke the most); faster than that the air takes its mean (a sparrow's 14 beats a second are one steady push)",
+  "minWash": 0.6,
+  "_minWash": "m/s: a flyer whose induced velocity times its ground effect (e^(-alt / 2R)) is under this is no source (a small bird high up or alone does almost nothing)",
+  "lagMax": 2.5,
+  "_lag": "s: the wake shed at its height reaches the ground alt / vi later: where it lands lags the flyer by its speed times that, at most this",
+  "maxSources": 16,
+  "dust": {
+    "_": "the wash's dust and snow cloud (sim/groundDust.js raiseDust) off dry loose ground under it: kg = rate x the wash's disc area (m2) x (U over the threshold U) x the time; U being the wall jet's peak at the ground (1.4 vi e^(-alt / 2R)); none off water, mud or wet ground (rain); at most maxKg a gathering",
+    "U": 2,
+    "rate": 0.0006,
+    "maxKg": 0.15,
+    "snowColor": [0.88, 0.9, 0.94]
+  },
+  "water": {
+    "_": "the air over water (sim/airOverWater.js): its speed at the surface sampled on an n x n grid round each wash over water (2 to 4 of its radii) and round the eye (reach eyeReach m) every `every` s, the weather's mean wind taken off (its own ripples are the water's wind already); the disturbance d = ((U - U0) / (U1 - U0)) clamped 0..1, ^ power: ripples at U0 (cat's paws, Beaufort 1), the water roughened all over by U1; at most maxPatches patches into the water's shaders (render/waterOptics.js wAirRipples); spray lifted where it blows faster than sprayU, every sprayEvery s a patch",
+    "U0": 0.8,
+    "U1": 10,
+    "power": 1,
+    "sprayU": 8,
+    "sprayEvery": 0.3,
+    "n": 7,
+    "every": 0.1,
+    "eyeReach": 24,
+    "maxReach": 60,
+    "above": 0.5,
+    "maxPatches": 4,
+    "radial": 0.35,
+    "_radial": "a patch whose winds' mean direction is under this (they blow out every way from its middle: a wash) is drawn radial"
+  }
+}

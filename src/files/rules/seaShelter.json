@@ -1,0 +1,15 @@
+{
+  "_": "FEAT-46 (WP-HARBOUR): how open each point of a world's sea is to the waves (src/sim/seaShelter.js; docs/engine/weather/sea-and-shore.md#sheltered-water). A coarse grid over the world, cell m a side (larger for a big world, at most maxCells a side); a grid cell is land when at least landShare of its voxel columns are solid at the still level (a pier's piles let the water through). From each water cell rays go upwind over the water, one at each of rays' angles (degrees off the waves' way), each weighted by cos(angle)^spread (the waves' directional spread); a ray that reaches land after F m has the fetch-limited sea of F (sim/seaState.js fetchLimited: Hs grows as the root of F, Tp as its cube root), one that leaves the world over water or runs maxFetch m over it the open sea's. The rays' energies are added: the cell's height factor is the root of the weighted mean of their (Hs/Hs open)^2. Then the diffraction: round a breakwater's head and into a basin's mouth the waves spread into the lee, falling off by e per diffract x the peak wavelength (at least diffractMin m) of water between. No point is calmer than floor (a sheltered basin still has its ripple). The period's factor is the fetch's (the diffracted waves keep their period). Worked out again when the voxels change, at most every rebuild s, or when the wind turns more than turn degrees or changes by more than windStep m/s.",
+  "cell": 2,
+  "maxCells": 128,
+  "landShare": 0.5,
+  "rays": [-60, -40, -20, 0, 20, 40, 60],
+  "spread": 4,
+  "maxFetch": 4000,
+  "diffract": 0.3,
+  "diffractMin": 4,
+  "floor": 0.04,
+  "rebuild": 4,
+  "turn": 10,
+  "windStep": 1
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "fireSim.shatter",
+  "version": 1,
+  "note": "A blast's block broken into bits (sim/shatter.js, FEAT-242 (9), its numbers here: FEAT-268 (9)). At coarse voxels (h above 'above') a voxel of a door or a wall the blast throws breaks into 'bits' pieces of a few centimetres instead of flying as one cube; finer voxels fly as they are.",
+  "above": 0.15,
+  "aboveNote": "m of voxel: finer than this a voxel is a fragment already",
+  "bits": 7,
+  "bitsNote": "bits a block breaks into",
+  "size": [0.12, 0.32],
+  "sizeNote": "a bit's size, x the voxel size h (smallest, largest)",
+  "spread": 2.5,
+  "spreadNote": "m/s of scatter each bit adds to the block's velocity",
+  "slow": [0.6, 1.2],
+  "slowNote": "x the block's speed (the bits do not all leave alike)",
+  "maxDebris": 2400,
+  "maxDebrisNote": "pieces in the air at most: past it a block goes as fewer bits"
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- (the page is under tools/: the project's files, library/objects/…, from the root as the editor has them) -->
+<base href="/">
+<title>Object pictures (the bake)</title>
+<style>
+  html, body { margin: 0; background: #1b1d20; color: #ccc; font: 13px system-ui; }
+  #log { white-space: pre; padding: 8px; }
+  #shots img { margin: 4px; }
+</style>
+</head>
+<body>
+<!--
+  The library objects' pictures baked (FEAT-270): scripts/objectThumbs.mjs opens this page in a headless browser and
+  calls window.objectThumbs.bake([ids]) a batch at a time; each object is loaded as the world draws it and pictured
+  by the editor's stage (its studio light, the whole object framed: src/editor/objectThumb.js), its picture handed
+  back as a data URL; the script writes thumb.webp beside the object's entry. Opened by hand,
+  /tools/objectThumbs.html?ids=props/city/alarm-bell,imported/camel shows those pictures here.
+-->
+<div id="log"></div>
+<div id="shots"></div>
+<script type="module" src="/tools/objectThumbs.js"></script>
+</body>
+</html>

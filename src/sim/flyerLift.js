@@ -1,4 +1,4 @@
-import { newFlightState, stepFlightEnv } from './flightEnv.js';
+import { newFlightState, stepFlightEnv, liftShare } from './flightEnv.js';
 import { G } from './rigForces.js';
 import { windAt } from './wind.js';
 import { groundAt } from '../ai/dragon.js';
@@ -59,6 +59,20 @@ export function stepFlyerLift(sim, dt) {
   for (const d of w.dragons ?? []) stepOne(sim, d, 'dragon', dt);
   for (const f of w.phoenixes ?? []) stepOne(sim, f, 'phoenix', dt);
   for (const h of w.helis ?? []) if (h?.ai?.p ?? h?.p) stepOne(sim, h.ai ?? h, 'heli', dt); // (a world's helicopter: its machine, ai/helicopter.js)
+}
+
+/**
+ * A world flyer's wing beat now, for the air it pushes (sim/wingWash.js, FEAT-364): { mass (kg), share (its lift
+ * now over its weight: its rig file's clip at its beat's phase, the downstroke the most), airborne, p } or null
+ * (its own physics has it, or no flight block). kind: 'dragon' | 'phoenix'.
+ */
+export function flyerBeat(w, o, kind) {
+  const { Y } = flyerOf(o, kind, w);
+  if (Y.off()) return null;
+  const F = Y.spec();
+  const p = Y.pos();
+  if (!F || !p) return null;
+  return { mass: F.mass, share: Math.max(0, liftShare(F, Y.phase(), Y.beat())), airborne: Y.airborne(), p };
 }
 
 /** A flyer's flight state now (its drift v, out: holds, blown, sinks, down, stands, slides), or null. */

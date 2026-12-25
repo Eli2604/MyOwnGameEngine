@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "railwayLine",
+ "name": "Port city – Railway (to Eastgate) (the line)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "railway",
+  "view": {
+   "camera": [
+    150,
+    13,
+    6
+   ],
+   "target": [
+    228,
+    8,
+    30
+   ],
+   "walk": false
+  }
+ }
+}

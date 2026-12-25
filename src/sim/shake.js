@@ -6,8 +6,9 @@
  *  - src: the steady sources, gathered from the vehicles ten times a second: a tank or a heavy
  *    truck moving (its tracks, its weight), a helicopter low (its blades' beat through the air into
  *    the ground; its rotor wash), a jet low (its roar; the wake of its pass, a trail of the last few
- *    seconds). Each { kind, p, ppv0 (mm/s at r0 = 10 m), f (Hz), alpha (1/m: the ground's loss at
- *    it), feltR (m), air (its push: rotor | jet) };
+ *    seconds); a flyer's wing beats (sim/wingWash.js w.wingSrc: their
+ *    wash as a rotor's, no tremble). Each { kind, p, ppv0 (mm/s at r0 = 10 m), f (Hz), alpha (1/m: the
+ *    ground's loss at it), feltR (m), air (its push: rotor | wing | jet) };
  *  - blasts: the passing ones (sim/explosions.js explode, sim/ordnance.js battleBlast, a sonic
  *    boom): { p, E, W (kg TNT), t0, cg (m/s: the ground wave's speed), life, water }: a ground wave
  *    and an air wave running out from it, the bend they leave behind springing back;
@@ -235,6 +236,8 @@ function gather(w) {
       src.push({ kind: 'jet', p, alt, ppv0, f: 30, ground: groundKindAt(w, p[0], p[2]), air: { type: 'jet', U0: 40 * clamp(v / 200, 0.3, 1.6) * Math.exp(-alt / 60), trail: T }, ref: m, moving: true, v, supersonic: v > 0.98 * C_AIR, h: m.h ?? 0 });
     }
   }
+  // the flyers' wing beats (sim/wingWash.js, FEAT-364, gathered there): their wash as a rotor's, no tremble
+  for (const s of w.wingSrc ?? []) src.push({ ...s, ppv0: 0, f: 0, ground: groundKindAt(w, s.p[0], s.p[2]) });
   for (const s of src) {
     s.alpha = lossOf(s.ground, s.f);
     s.feltR = feltRange(s.ppv0, s.alpha);
@@ -331,7 +334,8 @@ export function airShakeAt(w, p, out) {
   for (const s of S.src) {
     const A = s.air;
     if (!A) continue;
-    if (A.type === 'rotor') {
+    if (A.type === 'rotor' || A.type === 'wing') {
+      // (a flyer's wing beats push the air down and out as a rotor does: sim/wingWash.js)
       const dx = p[0] - s.p[0], dz = p[2] - s.p[2];
       const r = Math.hypot(dx, dz);
       const R = A.R;
@@ -534,7 +538,7 @@ function rattleLoose(w, dt, rand) {
 /** Dust: shaken off the ground round a heavy one, and whipped up from dry ground under a rotor. */
 function dust(w, s, rand) {
   if (!Array.isArray(w.debris) || !w.mat || w.debris.length > 2500) return;
-  const isRotor = s.air?.type === 'rotor';
+  const isRotor = s.air?.type === 'rotor' || s.air?.type === 'wing';
   const k = isRotor ? s.air.kH * s.air.vi / 10 : s.ppv0 / 4;
   if (k < 0.15 || (s.ground === 'mud' && !isRotor)) return;
   if (isRotor && waterAt(w, s.p[0], s.p[2])) return;
@@ -621,7 +625,7 @@ export function stepShake(sim, dt) {
   if (S.blasts.length && now - S.blasts[0].t0 > S.blasts[0].life) S.blasts = S.blasts.filter((b) => now - b.t0 <= b.life);
   if (S.fx.length && now - S.fx[0].t > 3) S.fx = S.fx.filter((f) => now - f.t <= 3);
   S.gatherT += dt;
-  const busy = !!(w.cars?.length || w.helis?.length || w.flights?.length || S.src.length || S.blasts.length || S.quakes?.length);
+  const busy = !!(w.cars?.length || w.helis?.length || w.flights?.length || w.wingSrc?.length || S.src.length || S.blasts.length || S.quakes?.length);
   if (busy && S.gatherT >= SHAKE.every) {
     const span = Math.min(S.gatherT, 0.5);
     S.gatherT = 0;
@@ -682,7 +686,7 @@ export function shakeView(w, eye, n = 4, out = { push: [], trem: [], ripple: [] 
   for (const s of S.src) {
     const d = eye ? Math.hypot(s.p[0] - eye[0], s.p[2] - eye[2]) : 0;
     let lean = 0, reach = 0;
-    if (s.air?.type === 'rotor') {
+    if (s.air?.type === 'rotor' || s.air?.type === 'wing') {
       lean = clamp(s.air.kH * s.air.vi / 12, 0, 1.2);
       reach = s.air.R * (3 + 3 * s.air.kH);
     } else if (s.air?.type === 'jet') {

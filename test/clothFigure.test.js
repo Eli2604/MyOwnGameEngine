@@ -25,7 +25,7 @@ const { clearDrapes, bodyMaps, CLOTH_STATS } = await import('../src/operator/clo
 const { normalizeAgent } = await import('../src/ai/agents.js');
 const { openSculpt } = await import('../src/rig/sculptPanel.js');
 const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
-await loadAnatAssets({ lod: 'low', sync: true });
+const ANAT = await loadAnatAssets({ lod: 'low', sync: true });
 
 const tier = (name) => {
   const was = { cloth: LIVE.cloth, clothNear: LIVE.clothNear };
@@ -41,7 +41,7 @@ const settle = async (f) => {
   }
 };
 
-test('his garments over his bare body: skinned with his body’s inverses, his old painted clothes far off (a robe over them: PLAN3 ED), put back without them', async () => {
+test('his garments over his bare body: skinned with his body’s inverses, far off over his bare low body (FEAT-262; a robe among them: PLAN3 ED), put back without them', async () => {
   // (his far meshes: the low assets' own, as a figure from the game's assets has them)
   const f = new OperatorFigure({ ...A, lo: A });
   const inv = f.skel.boneInverses.map((m) => m.clone());
@@ -67,21 +67,22 @@ test('his garments over his bare body: skinned with his body’s inverses, his o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
   assert.ok(f.cloth.items.every((it) => it.mesh.visible));
-  // far: his low meshes, the old painted clothes, no close-fitting garments
+  // far: his low meshes, his bare low body under every garment he wears (FEAT-262: the painted clothes were another
+  // shape and colour; one figure at every rung: test/figureRungs.test.js)
   f.setDetail(false);
   f.update(1 / 30);
-  assert.equal(f.cloth.stats().mode, 'painted');
-  assert.ok(f.cloth.items.every((it) => !it.mesh.visible), 'not drawn far off');
-  assert.equal(body.geometry, A.person[0], 'his old body far off');
-  // a robe (a loose garment: render/people.js level 1) stays on far off, over the painted clothes, the rest not
+  assert.equal(f.cloth.stats().mode, 'far');
+  assert.ok(f.cloth.items.every((it) => it.mesh.visible), 'every garment drawn far off');
+  assert.equal(body.geometry, ANAT[0], 'his bare low body far off');
+  // a robe (a loose garment: render/people.js level 1) stays on far off, the rest with it over his bare low body
   f.setDetail(true);
   f.setLooks({ cloth: { g: [templateGarment('tshirt'), templateGarment('dress'), templateGarment('boots')] } });
   await settle(f);
   f.setDetail(false);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'far');
-  assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['dress']);
-  assert.equal(body.geometry, A.person[0], 'over his old body');
+  assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['tshirt', 'dress', 'boots']);
+  assert.equal(body.geometry, ANAT[0], 'over his bare low body');
   f.setDetail(true);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
@@ -180,7 +181,8 @@ test('the live cloth only close up: a cape moves in the wind at ultra near, is b
     assert.ok(dz / n < -0.02, `the cape blown back ${(dz / n).toFixed(3)} m`);
     assert.ok(Array.from(P).every(Number.isFinite));
     f.cloth.force = 30;
-    f.update(1 / 30);
+    // (eased back onto the drape over a moment first: test/clothRungs.test.js)
+    for (let i = 0; i < 15; i++) f.update(1 / 30);
     assert.equal(f.cloth.stats().mode, 'baked', 'past clothNear: baked');
     assert.ok(it.mesh.visible && !it.liveMesh.visible);
     tier('low');
@@ -246,38 +248,26 @@ test('kit sits over cloth: his plate carrier pushed out over a shirt and a jacke
   assert.ok(!carrier.geometry.userData.clothKit, 'without clothes his carrier as it was');
 });
 
-test('the period garments and the knight’s tabard rebuilt as patterns; the tavern’s hats sat on the head', () => {
+test('the period garments and the knight’s tabard are his clothes by patterns, from their outfit files (WP-KITS); the tavern’s hats the kit’s', () => {
   const f = new OperatorFigure(A);
   f.setOutfit({ id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] });
-  const tab = f.outfitParts.knight.find((m) => m.userData.cloth === 'tabard');
-  assert.ok(tab?.isSkinnedMesh, 'the tabard a draped garment');
-  assert.ok(!f.outfitParts.knight.some((m) => m.geometry?.type === 'BoxGeometry' && m.geometry.parameters.height > 0.5), 'no board for a tabard');
-  const P = tab.geometry.attributes.position.array;
-  let lo = 9, inBox = 0;
-  for (let i = 0; i < P.length; i += 3) {
-    lo = Math.min(lo, P[i + 1]);
-    const q = [Math.abs(P[i]) - 0.185, Math.abs(P[i + 1] - 1.3) - 0.18, Math.abs(P[i + 2] - 0.005) - 0.135];
-    if (q[0] < -0.01 && q[1] < -0.01 && q[2] < -0.01) inBox++;
-  }
-  assert.ok(lo < 0.65 && lo > 0.3, `to his knees: ${lo.toFixed(2)}`);
-  assert.equal(inBox, 0, 'over his breastplate, not through it');
-  // a tavern's keeper: his apron draped; a woman: her long skirt
+  // (his clothes by patterns: the outfit's garments on his bare body, his plate and helm the kit's objects)
+  const g = f.cloth?.cloth?.g ?? [];
+  assert.ok(g.some((x) => x.t === 'tabard' && x.print === 'cross'), 'the tabard a garment by its pattern');
+  assert.ok(g.some((x) => x.t === 'jacket' && x.n === 'Gambeson'), 'the gambeson under it');
+  assert.equal(f.kitGear?.G?.head, 'greatHelm', 'his great helm the kit’s');
+  assert.ok(!(f.outfitParts.knight ?? []).length, 'nothing built on his bones');
+  // a tavern's keeper: his apron and waistcoat; his felt hat the kit's (kit/headgear/hat); a woman: her long skirt
   const k = new OperatorFigure(A);
   k.setOutfit({ id: 'period', mix: 1, cloth: [0.86, 0.83, 0.76], waistcoat: [0.3, 0.2, 0.14], apron: [0.88, 0.86, 0.8], breeches: [0.32, 0.26, 0.2], hat: 'felt' });
-  const parts = Object.values(k.outfitParts).flat();
-  assert.ok(parts.some((m) => m.userData.cloth === 'apron'), 'the apron a draped garment');
-  // his felt hat: its brim down where his head is as wide as the crown (it floated over his crown)
-  const brim = parts.find((m) => m.geometry?.type === 'LatheGeometry');
-  assert.ok(brim && brim.position.y < 0.065, `the brim at ${brim?.position.y}`);
+  const kg = k.cloth?.cloth?.g ?? [];
+  assert.ok(kg.some((x) => x.t === 'apron') && kg.some((x) => x.t === 'waistcoat') && kg.some((x) => x.t === 'breeches'), 'the apron, waistcoat and breeches');
+  assert.equal(k.kitGear?.G?.head, 'hat', 'his felt hat');
   const w = new OperatorFigure(A);
   w.setOutfit({ id: 'period', mix: 1, cloth: [0.8, 0.78, 0.7], dress: [0.4, 0.2, 0.2], shawl: [0.5, 0.45, 0.4] });
-  const sk = Object.values(w.outfitParts).flat().find((m) => m.userData.cloth === 'skirt');
-  assert.ok(sk, 'her skirt a draped garment');
-  let skLo = 9;
-  const SP = sk.geometry.attributes.position.array;
-  for (let i = 1; i < SP.length; i += 3) skLo = Math.min(skLo, SP[i]);
-  assert.ok(skLo < 0.25, `to her ankles: ${skLo.toFixed(2)}`);
-  assert.ok(!Object.values(w.outfitParts).flat().some((m) => m.geometry?.type === 'CylinderGeometry' && m.geometry.parameters.height > 0.8), 'no cone for a skirt');
+  const wg = w.cloth?.cloth?.g ?? [];
+  assert.ok(wg.some((x) => x.t === 'skirt') && !wg.some((x) => x.t === 'breeches'), 'her skirt, no breeches');
+  assert.ok(wg.some((x) => x.n === 'Shawl'), 'her shawl');
 });
 
 test('the Rig’s Cloth tab: templates, a pattern’s points, curves and seams edited, saved into his looks and draped on him', async () => {
@@ -355,7 +345,7 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
     dressed.cloth.force = 60;
     dressed.setDetail(false);
     const far = best(dressed);
-    assert.equal(dressed.cloth.stats().mode, 'painted');
+    assert.equal(dressed.cloth.stats().mode, 'far');
     dressed.setDetail(true);
     // near, a coat's tails live at medium
     const coat = new OperatorFigure(A);
@@ -370,5 +360,51 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
     console.log(`# cloth cost (medium): plain ${p.toFixed(3)} ms, baked ${d.toFixed(3)} ms, far ${far.toFixed(3)} ms, live coat ${live.toFixed(3)} ms a frame`);
   } finally {
     back();
+  }
+});
+
+test('the look bench’s rig-garment (Ines, WP-BENCHFIX2): every garment drawn, opaque unless sheer, outside her body; dressed only once in', async () => {
+  const { AGENT_EXAMPLE_FILES } = await import('../src/ai/agents.js');
+  const { benchAgent, shotOf } = await import('../src/render/lookBench.js');
+  const { dressedNow } = await import('../src/operator/clothFigure.js');
+  const { clothOpen } = await import('../src/sim/clothPattern.js');
+  const { growOf } = await import('../src/sim/clothDrape.js');
+  // (not dressed: drapes still in the worker, his old painted clothes, nothing drawn yet; dressed: no garments, or put away)
+  const C = (o) => ({ cloth: { on: true, cloth: { g: [] }, dressing: false, items: [{ mesh: { visible: true } }], bare: true, mode: 'baked', ...o } });
+  assert.equal(dressedNow(C({})), true);
+  for (const o of [{ dressing: true }, { items: [] }, { bare: false }, { mode: 'painted' }, { mode: null }, { items: [{ mesh: { visible: false } }] }]) assert.equal(dressedNow(C(o)), false, JSON.stringify(o));
+  assert.equal(dressedNow({ cloth: null }), true);
+  assert.equal(dressedNow(C({ on: false, dressing: true })), true, 'put away (the sculpt mode’s Body tab)');
+  // her figure as the bench puts her on the Rig (her file, the shot's kit), a sheer chiffon scarf over her garments
+  const B = shotOf('rig-garment');
+  const E = AGENT_EXAMPLE_FILES.find((e) => e.id === B.figure);
+  const ag = normalizeAgent(benchAgent(E.file.agents.find((a) => a.name === E.title), { kit: B.kit, looks: B.looks }));
+  const f = new OperatorFigure(A);
+  f.play('idle', { fade: 0 });
+  if (ag.body) f.setBody(ag.body);
+  f.setLooks({ ...ag.looks, cloth: { g: [...normalizeCloth(ag.looks.cloth).g, templateGarment('scarf', { mat: 'chiffon' })] } });
+  await settle(f);
+  f.cloth.force = 1;
+  for (let i = 0; i < 3; i++) f.update(1 / 30);
+  assert.ok(dressedNow(f), 'dressed');
+  const S = f.cloth.stats();
+  assert.ok(S.bare && S.mode !== 'painted', `drawn over her bare body (${S.mode})`);
+  const grow = growOf(f.flesh?.B?.layers ?? null);
+  const kinds = f.cloth.items.map((it) => it.g.t);
+  for (const k of ['tshirt', 'jacket', 'cargo', 'scarf']) assert.ok(kinds.includes(k), `her ${k}`);
+  for (const it of f.cloth.items) {
+    const m = it.liveMesh?.visible ? it.liveMesh : it.mesh, M = m.material, g = m.geometry;
+    const what = `${it.g.t} (${it.g.mat})`;
+    assert.ok(m.visible && m.parent, `${what}: drawn`);
+    assert.ok((g.index?.count ?? 0) > 0 && g.drawRange.count > 0, `${what}: its triangles drawn`);
+    assert.ok(M.visible && M.colorWrite !== false && M.depthTest, `${what}: its material drawn`);
+    if (clothOpen(it.g.mat) > 0) assert.ok(M.transparent, `${what}: sheer, blended`);
+    else assert.ok(!M.transparent && M.opacity === 1 && !M.alphaTest && !M.alphaHash, `${what}: opaque`);
+    assert.equal(M.userData.cloth.uOpen.value.x, clothOpen(it.g.mat), `${what}: its openness`);
+    // (on her, not in her: the fitted drape in the bind pose against her build's body)
+    let inside = 0;
+    const P = it.D.pos;
+    for (let i = 0; i < it.D.n; i++) if (bodyDistance([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], grow) < 0) inside++;
+    assert.ok(inside <= Math.max(5, it.D.n * 0.01), `${what}: ${inside} of ${it.D.n} vertices inside her`);
   }
 });
