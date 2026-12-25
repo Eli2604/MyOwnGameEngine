@@ -63,10 +63,11 @@ test('the head dragged: a drag across turns it, up and down nods it (the Head tu
 
 test('age in years: the rules\' line both ways, the Face tab\'s slider in years writing the stored 0..1, an assistant\'s years', () => {
   const R = JSONOF('ageYears.json');
-  assert.equal(yearsOf(0), R.from);
-  assert.equal(yearsOf(1), R.to);
+  // (FEAT-360: 0 to 150 years; the stored share on the adult line as before: 0 at 18, 1 at 85)
+  assert.equal(yearsOf(0), R.adult[0]);
+  assert.equal(yearsOf(1), R.adult[1]);
   for (const y of [18, 25, 40, 63, 85]) assert.equal(yearsOf(ageOf(y)), y, `${y} years`);
-  assert.equal(ageOf(10), 0, 'clamped');
+  assert.equal(ageOf(-10), ageOf(R.from), 'clamped');
   assert.equal(ageInput(40), ageOf(40), 'years');
   assert.equal(ageInput(0.5), 0.5, 'an old script\'s share');
   assert.equal(ageInput('x'), null);
@@ -131,14 +132,14 @@ test('the pupil\'s size per person: kept in his face, the shader\'s pupil scaled
 });
 
 test('the look limits per person: from his face (an agent\'s file, the Face tab), the usual where none; the head no further than his own', () => {
-  assert.deepEqual(lookMaxOf(null), NECK_TURN.look.max, 'the usual: 1.0 sideways, 0.45 up, 0.55 down');
+  assert.deepEqual(lookMaxOf(null), { ...NECK_TURN.look.max, twist: lookMaxOf(null).twist }, 'the usual: 1.0 sideways, 0.45 up, 0.55 down (FEAT-360: the human\'s rig file\'s, and his small twist)');
   assert.deepEqual(NECK_TURN.look.max, { yaw: 1.0, up: 0.45, down: 0.55 });
   const f = normalizeFace({ turn: { yaw: 0.4, up: 9, side: 2 } });
   assert.deepEqual(f.turn, { yaw: 0.4, up: NECK_TURN.look.person.up[1] }, 'in range; only what is set');
   assert.equal(normalizeLookMax({}), null);
   const L = personLooks({ person: true, seed: 'stiff', face: { turn: { yaw: 0.4 } } });
   const M = lookMaxOf(normalizeFace(L.face));
-  assert.deepEqual(M, { yaw: 0.4, up: 0.45, down: 0.55 });
+  assert.deepEqual(M, { yaw: 0.4, up: 0.45, down: 0.55, twist: lookMaxOf(null).twist });
   assert.equal(lookSplit(1.2, 0, M).head[0], 0.4, 'his head no further than his own');
   assert.ok(lookSplit(1.2, 0).head[0] > 0.7, 'another\'s further');
   // (the Face tab writes face.turn)
@@ -162,16 +163,16 @@ test('the look follows a target: the eyes first, the head after, the body past t
   for (let i = 0; i < 240; i++) s = F.step(1 / 60, 0.8, 0.2);
   const S = lookSplit(0.8, 0.2);
   assert.ok(near(s.head[0], S.head[0], 1e-3) && near(s.head[1], S.head[1], 1e-3), 'the head follows to its share');
-  assert.equal(S.body, 0, 'within the neck\'s reach: the body still');
+  assert.ok(S.body >= 0 && S.body < 0.15, 'within the neck\'s reach: the body (FEAT-360) a little');
   // (beyond it: the body turns, slower than the head)
   const B = new LookFollow();
   const b1 = B.step(0.1, 2.2, 0);
   assert.ok(b1.body > 0 && b1.body < b1.head[0], 'the body turns, after the head');
   const far = lookSplit(2.2, 0);
-  assert.ok(far.body > 0.4 && far.body <= NECK_TURN.look.body.max);
+  // (FEAT-360: the chest's and spine's small twist, the kind's; past it he steps round: sim/neckTurn.js stepRound, test/faceLab.test.js)
+  assert.equal(far.body, lookMaxOf(null).twist);
   assert.ok(near(far.head[0] + far.body + far.eyes[0], 2.2));
-  const BD = NECK_TURN.look.body;
-  assert.ok(near(far.eyes[0], BD.eyes + (1 - BD.share) * (2.2 - 1.0 - BD.eyes), 1e-9), 'the eyes their comfortable turn and what the body leaves');
+  assert.equal(far.step, true, 'past his reach: he steps round');
   // (what he attends to: a person followed, the camera, where he walks to)
   const who = { p: [3, 0, 4] };
   const e = { lookAtWho: who, p: [0, 0, 0] };

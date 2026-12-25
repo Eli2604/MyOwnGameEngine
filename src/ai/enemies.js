@@ -1,3 +1,4 @@
+import { stepRound, lookMaxOf } from '../sim/neckTurn.js';
 import { passable, plantCost } from '../sim/undergrowth.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { findSigns, followSigns, readable, hasSigns } from '../sim/tracking.js';
@@ -765,6 +766,13 @@ export class EnemyAI {
         while (dy > Math.PI) dy -= 2 * Math.PI;
         while (dy < -Math.PI) dy += 2 * Math.PI;
         e.yaw += Math.max(-3 * dt, Math.min(3 * dt, dy));
+      }
+      // (FEAT-360: what he is told to look at, past his head's, his small twist's and his eyes' reach: standing, he steps
+      // round to face it; walking, his path's heading wins: sim/neckTurn.js stepRound)
+      else if (!e.aiming) {
+        const who = e.lookAtWho && !e.lookAtWho.gone && Array.isArray(e.lookAtWho.p) ? e.lookAtWho.p : null;
+        const at = Array.isArray(e.lookAt) ? e.lookAt : who ? [who[0], who[1] + 1.6, who[2]] : null;
+        if (at || e.stepTurn) stepRound(e, at, dt, lookMaxOf(e.looks?.face));
       }
     }
     // (no two bodies in one place: the shared step after everyone has moved, sim/bodies.js stepBodies)

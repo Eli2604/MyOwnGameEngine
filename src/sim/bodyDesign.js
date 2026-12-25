@@ -25,6 +25,7 @@
  *    manVolume: fat floats, muscle sinks), the voice's defaults (audio/voice.js voiceFromBody).
  */
 import { normalizeBody, bodyStats, stature, bf, AVG, AVG_KG, BODY_FIELDS, BODY_KEYS, BODY_PRESETS, POSTURE_KEYS, POSTURE_FIELDS, ASYM_FIELDS } from './body.js';
+import { AGE_MAX } from './ageYears.js';
 import { normalizeLayers, layersOf, layersStats, MUSCLES, MUSCLE_KEYS, FAT_KEYS, FAT_REGIONS, AVG_FAT, FAT_RANGE } from './bodyLayers.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -97,10 +98,10 @@ export function setFatRegion(B, r, k) {
   if (r in FAT_REGIONS) L.fat[r] = clamp(k, 0, FAT_REGIONS[r].max ?? 2);
   return withLayers(B, L);
 }
-/** His age on the body (0 .. 1: the skin's, and the sag of what hangs on him: jiggleSpec). */
+/** His age on the body (the adult line's share, sim/ageYears.js: 0 .. 1 18 to 85 years, up to AGE_MAX at 150; a child's none: the skin's, and the sag of what hangs on him: jiggleSpec). */
 export function setAge(B, a) {
   const L = layersFull(B);
-  L.skin.age = a > 0 ? clamp(a, 0, 1) : null;
+  L.skin.age = a > 0 ? clamp(a, 0, AGE_MAX) : null;
   return withLayers(B, L);
 }
 /** A posture or asymmetry value set (0: taken off). */

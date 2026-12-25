@@ -3,6 +3,7 @@ import { openOverlay } from '../ui/overlay.js';
 import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
 import { setFurWind, FUR_WIND } from '../render/furShade.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
+import { dryFur, WET_TEST } from '../sim/headWet.js';
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -31,7 +32,9 @@ export function groomTab(env) {
   const h = st0?.h ?? env.h ?? (kind === 'human' ? HUMAN_CELL : 0.012);
   const doc = st0?.cells ? GroomDoc.decode(st0.cells, h) : new GroomDoc(h);
   let regions = JSON.parse(JSON.stringify(st0?.regions ?? {}));
-  const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null };
+  const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null, dries: true, drySpeed: WET_TEST.speed.start };
+  // (FEAT-360: an animal's wet fur dries over time, sim/headWet.js dryFur; a man's head: the 😀 Face tab's face test)
+  let dryT = null;
   const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h }, kind);
   // the brush's ring (turned to the camera) where it is on him
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
@@ -134,12 +137,23 @@ export function groomTab(env) {
       state.snow = snow;
       env.weather?.(wet, snow);
     },
+    /** (FEAT-360) dt s of real time: an animal's fur dried by drySpeed × as long. → its wet. */
+    dry(dt) {
+      if (kind === 'human' || !state.dries || !(state.wet > 0)) return state.wet;
+      state.wet = dryFur(state.wet, dt * state.drySpeed);
+      env.weather?.(state.wet, state.snow);
+      const i = box?.querySelector?.('[data-id="groomWet"]');
+      if (i) (i.value = state.wet), i.parentNode?.set?.(state.wet);
+      return state.wet;
+    },
     setWind(v) {
       state.wind = v;
       setFurWind(v, v * 0.25, v > 0 ? 0.6 : 0);
     },
     draw: (c) => ((box = c), draw()),
     close() {
+      clearInterval(dryT);
+      dryT = null;
       clearTimeout(saveT);
       clearTimeout(liveRaf);
       if (stroke) api.up();
@@ -281,6 +295,18 @@ export function groomTab(env) {
     // the weather and the wind (previewed)
     box.append(head('Weather and wind (preview)'));
     box.append(slider('Wet', state.wet, 0, 1, 0.05, (v) => api.setWeather(v, state.snow), undefined, 'groomWet'));
+    // (FEAT-360: an animal's wet fur drying over time, at a speed: the face test's own wet rules, faceTest.json wet)
+    if (kind !== 'human') {
+      const dries = el('input', { type: 'checkbox', checked: state.dries, title: 'Its fur drying over time (in mild air), at the speed beside' });
+      dries.dataset.id = 'groomDries';
+      dries.addEventListener('change', () => (state.dries = !!dries.checked));
+      box.append(el('div', { className: 'row' }, el('label', {}, dries, ' dries'), btn('🚿 Soaked', () => (api.setWeather(1, state.snow), draw()), 'Its fur soaked: darker, clumped, glossy (the gloss capped)')));
+      box.append(slider('Drying ×', state.drySpeed, WET_TEST.speed.min, WET_TEST.speed.max, WET_TEST.speed.step, (v) => (state.drySpeed = v), (v) => '× ' + Math.round(v), 'groomDrySpeed'));
+      if (!dryT && typeof setInterval === 'function') {
+        dryT = setInterval(() => api.dry(0.25), 250);
+        dryT.unref?.();
+      }
+    }
     box.append(slider('Snow', state.snow, 0, 1, 0.05, (v) => api.setWeather(state.wet, v), undefined, 'groomSnow'));
     box.append(slider('Wind (m/s)', state.wind, 0, 20, 0.5, (v) => api.setWind(v), (v) => v.toFixed(1), 'groomWind'));
   }

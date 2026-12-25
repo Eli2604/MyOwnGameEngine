@@ -5118,6 +5118,13 @@ export function mountRig(root, opts = {}) {
     // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
     // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
     if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
+    // (FEAT-360: ?mode=rig&groomDog=<breed>&wet=0.9: a dog groomed on its stand-in, its fur wet and drying: the wet fur's showcase)
+    if (qs.get('groomDog'))
+      import('../ai/agents.js').then(async ({ normalizeAgent }) => {
+        const G = await openGroomStandIn(normalizeAgent({ kind: 'dog', name: 'Wet dog', dog: { breed: qs.get('groomDog') } }));
+        const w = +(qs.get('wet') ?? 0.9);
+        if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
+      });
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
   if (['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(qs.get('tab'))) clickTab(qs.get('tab'));

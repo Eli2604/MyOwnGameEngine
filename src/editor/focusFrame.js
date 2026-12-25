@@ -176,4 +176,11 @@ export function focusView(box, dir, fovDeg, aspect, { sea = null } = {}, rules =
 }
 
 /** The middle of a box (null: none). */
+/** (FEAT-360) the people (w.enemies) of the selected object (sel .. end: it and what is in it), the editor's 🙂 Face. */
+export function peopleOf(w, sel, end) {
+  return (w?.enemies ?? []).filter((o) => {
+    const k = o?.owner ?? o?.objIndex;
+    return Array.isArray(o?.p) && k != null && k >= sel && k < end && !o.gone;
+  });
+}
 export const boxMiddle = (b) => (isEmptyBox(b) ? null : [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2));

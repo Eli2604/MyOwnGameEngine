@@ -1092,7 +1092,8 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   moved (`dragNeck`: `drag.neckMetres` 0.13 m, the average man's neck, at a factor of 1; within the slider's range), set as
   that slider sets it (rig/sculptPanel.js `setDesign`). One source of truth: the drag writes the sliders' values.
 - **Age in years** (`src/files/rules/ageYears.json`, `src/sim/ageYears.js`): the looks keep 0..1 (the grey hair, the
-  wrinkles, the sagging, the teeth's shade read it), every slider and read-out shows years, `from` 18 at 0 to `to` 85 at 1:
+  wrinkles, the sagging, the teeth's shade read it), every slider and read-out shows years, 18 at 0 to 85 at 1 (FEAT-360:
+  the sliders run 0 to 150 years, [the editor as the face lab](#the-editor-as-the-face-lab-feat-360)):
   the Face tab's Skin and age, the Body tab's skin age, the design's age, the Rig's Looks read-out (`38 years`), the
   assistant's `listLooks`, `getAgent`, `setAgentLooks` and `designBody` (years; an input of 1 or less read as the old
   share).
@@ -1104,7 +1105,7 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   `mhPupil` 0.36 unchanged). The light and the focus still widen and narrow it: the uniform's pupil is the light's mm ×
   ratio / 0.341 (operator/eyeLife.js `step`'s `scale`, operator/eyeAim.js at every rung); the read-out's mm is the light's.
 - **His look limits** (`face.turn: { yaw, up, down }`, neckTurn.json `look.person`'s ranges): how far his head and neck
-  turn to what he looks at; none: `look.max` (1.0 rad sideways, 0.45 up, 0.55 down). The Face tab's *How far he turns his
+  turn to what he looks at; none: `look.max` (1.0 rad sideways, 0.45 up, 0.55 down; FEAT-360: his kind's, from its rig file). The Face tab's *How far he turns his
   head to look* and ✕ The usual; an agent's file; whole-face presets keep them (and his iris and pupil).
 - **The head follows the focus**: what he attends to (operator/faceAnim.js `attendOf`): a point he is told
   (`e.lookAt`), a person he is told to look at, followed as he moves (`e.lookAtWho`), the camera (`e.lookAtCam`), his aim's
@@ -1136,7 +1137,8 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   it shows `none` there now (rig/groomPanel.js `humanBases(looks, fig)`), and a style his looks name but not drawn is made on
   opening. The jagged edge round the neck's foot: not the cloth (the Face tab draws no garments, only the Cloth and Weather
   tabs or 👕 Clothes do); the ICT neck's fit to the sculpt mode's bare body (its own neck, the cover's 1 cm × 32-bin profile)
-  is where to look; left for the lead's shot (the Body tab and the Face tab side by side), not changed here.
+  is where to look; left for the lead's shot (the Body tab and the Face tab side by side), not changed here (FEAT-360
+  measured it in node: not found there).
 
 **Files:** `src/files/rules/ageYears.json`, `src/sim/ageYears.js`, `src/files/rules/neckTurn.json` (`look.body`,
 `look.person`, `look.walk`, `drag`), `src/sim/neckTurn.js`, `src/files/rules/eyes.json` (`pupilRatio`),
@@ -1147,6 +1149,68 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
 `src/files/rules/faceTest.json`, `src/rig/stage.js`, `src/rig/groomPanel.js`, `src/rig/bodyDesignPanel.js`,
 `src/rig/rigReferences.js`, `src/models/portrait.js`, `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
 **Tests:** test/headEdit.test.js, test/assistant.test.js (`lookAt`).
+
+### The editor as the face lab (FEAT-360)
+
+The user's answers of 2026-12-25 on the face test and the head's settings: faces.html stays a showcase; the quick lab is
+the editor.
+
+- **🙂 Face in the world editor** (editor/editor.js `focusFace`, `faceBack`; editor/focusFrame.js `peopleOf`): an agent's
+  object selected, its menu's 🙂 Face frames his face as the face test's 🎥 Up front does (rig/faceTest.js `faceFrame`,
+  faceTest.json `frame`: the face's middle on his head, from his front), his figure as the view draws it (render/enemies.js's
+  pool); ↩ Back from the face puts the camera where it was. A man too far to be drawn yet is framed whole (⌖ Focus) instead.
+  In the Rig the face test does it for the man selected, as before. faces.html keeps its ↗ In the editor.
+- **💡 The test light** (the face test's block; faceTest.json `lamp`): a directional light of its own that exists only
+  while it is on, round his face (**Around**: degrees from his front, + toward his left; **Height**: degrees up), dimmed
+  (**Strength**) and warmed or cooled (**Colour (K)**, 1800 to 10000 K: `kelvinRgb`, a black body's colour), its handle (a
+  light helper) drawn where it shines from, `lamp.dist` from his face's middle. The eyes count it (operator/eyeAim.js):
+  the pupils answer, and the skin's light and the wet sheen with it. The stage's own lights: Light ×, as before.
+  `&lamp=around,height,strength,kelvin` from a page.
+- **💧 Wet hair, beard and skin** (sim/headWet.js; faceTest.json `wet`): his body weather's head regions (`wet.regions`:
+  head and neck) wet to the slider's value (operator/bodyWeatherFig.js applyBodyWeather): the hair and beard darker,
+  clumped and hanging with the wet highlight (operator/hairGroom.js and the hair cards read his head's mask; their gloss
+  capped by their own rules, as WP-FUR and WP-BEARD did), the face's skin's wet sheen. It **dries** by the scenes' own
+  model (sim/bodyWeather.js stepBodyWeather, in `wet.env`'s mild air: soaked to dry in about four minutes) at
+  **Drying ×** real time (`wet.speed`: 10 at the start). faces.html shows it (**Wet** and its *dries* box, `&wet=0.9`,
+  `faceLab.wet(v)`). **An animal**: the Rig's ✂ Groom tab on a dog or an animal has its **Wet** fur drying too
+  (`dryFur`: the same air's rate × `wet.creature.dry`; render/furGroom.js creatureWeather: darker, glossier, the gloss
+  capped by fur.json `wet`), **🚿 Soaked**; the showcase `?mode=rig&groomDog=labrador&wet=0.9`.
+- **The head's turn by the kind** (sim/neckTurn.js `kindLookMax`, `lookMaxOf(face, R, kind, species)`): how far the head
+  and neck turn to what he looks at comes from the kind's rig file, its tuning's `look` group: a human's `look.yaw` 1.0,
+  `look.up` 0.45, `look.down` 0.55 rad in public/examples/rigs/human.rig.json (neckTurn.json's `look.max` is read from
+  there; no numbers in the code); the animals' in animals.rig.json (a dog's, a cat's, the hoofed beasts', a bird's, with a
+  species' own over it in `look.species`: an owl's 2.36 rad, about 135° each way; a bird looking round at rest turns its
+  head `look.glance` of it, render/animals.js). A fantasy creature's kind sets its own the same way. A person's own
+  `face.turn` (FEAT-355) over his kind's. The look target is clamped to them (`lookSplit`).
+- **A small turn, then he steps round** (the user: "there is a small turn he can make this way, but after that he has to
+  move"): past the head's reach the chest and spine twist (`look.body`: `share` of the angle past `from`) no further than
+  the kind's `look.twist` (a human's 0.3 rad); a target 60° off is the head and neck and a little chest. Past the head's,
+  the twist's and the eyes' comfortable turn together (`lookReach`), for `look.step.hold` s, a standing agent steps round
+  to face it (`stepRound`, ai/enemies.js for the guard AI's men: his heading turned at `look.step.rate` rad/s until within
+  `settle`; the view plays the walk's steps on the spot while `e.stepTurn` is set, render/enemies.js); then the head and
+  eyes settle within their limits. Walking, his path's heading wins. (A squad's men: their squad AI's heading.)
+- **Age 0 to 150 years** (ageYears.json, sim/ageYears.js): every slider and read-out runs 0 to 150 years; the stored
+  share stays on the adult line (0 at 18, 1 at 85, so every agent's file and every reader keep their meaning), below 0 for
+  a child and up to 1.97 at 150 (ai/agents.js LOOKS.age's range, the body's skin age up to it). The face: a child's has no
+  lines, no grey, no sag (as an 18-year-old's); past 85 the lines go on deepening (faceWrinkles.js `wrinkleAge` and the
+  skin shader: face.json `wrinkles.age.over` a unit past 1, to `max` 1.5), the sagging on to its most (headShape.json
+  `age`). **The body below 18**: unchanged, an adult's (the sculpt has no child's body: its factors stop at 0.75-0.8 of the
+  average man's, and its proportions are an adult's); `childOf(a)` says how much a child for when it has one. An
+  assistant's age of 1 or less is still read as the old share.
+- **The jagged neck edge** (FEAT-355's 9d): looked for in node: the neck's foot's fit to the bare body (fitNeckToBody, the
+  1 cm × 32 profile read by nearest bin) measured ring by ring round the neck on the sailor's and the bare body; reading
+  the profile smoothly (`near`) changed the roughness by under 0.1 mm on average, and the largest steps are the mesh's
+  own rows where the trapezius flares at the sides, not the fit. Not changed; left for the lead's shot (the Body tab and
+  the Face tab side by side, the sculpt mode's bare body).
+
+**Files:** `src/rig/faceTest.js` (`lamp`, `wet`, `dry`, `kelvinRgb`), `src/files/rules/faceTest.json` (`lamp`, `wet`),
+`src/sim/headWet.js`, `src/rig/groomPanel.js` (`dry`), `src/rig/stage.js` (`?groomDog`), `faces.html`, `src/editor/editor.js`
+(`focusFace`, `faceBack`), `src/editor/focusFrame.js` (`peopleOf`), `src/sim/neckTurn.js` (`kindLook`, `kindLookMax`,
+`lookReach`, `stepRound`), `src/files/rules/neckTurn.json` (`look.body`, `look.step`), `public/examples/rigs/human.rig.json` and
+`animals.rig.json` (tuning `look.*`), `src/ai/enemies.js`, `src/render/enemies.js`, `src/render/animals.js`,
+`src/files/rules/ageYears.json`, `src/sim/ageYears.js`, `src/ai/agents.js`, `src/sim/bodyDesign.js`, `src/sim/bodyLayers.js`,
+`src/operator/faceWrinkles.js`, `src/operator/garment.js`, `src/files/rules/face.json` (`wrinkles.age`).
+**Tests:** test/faceLab.test.js, test/headEdit.test.js.
 
 ### Make-up and marks (FEAT-350)
 
