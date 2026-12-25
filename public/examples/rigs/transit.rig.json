@@ -1,0 +1,93 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The transport service's own objects (FEAT-238, WP-TR2; their files made by tools/authoring/makeTransitFiles.mjs, own geometry): the tram and the ferry a line's vehicles are drawn with (render/transit.js), and the departure board stood by each station (its screens show the station's next departures: world/transport/routes/routing.js stationBoards). tram: one section's object, a tram drawn as `sections` of them each on the line behind the one before; its size (one section), its speed and capacity (the line's vehicle when it gives none: world/transport/routes/routes.js VEHICLE_KINDS). ferry: its object and size (its keel `draught` under the water), sailed afloat on a ferry line in the place that runs (afloat.*: its hull, its weight from its draught, its engines and its master's handling; fleet.*: how many on a line that gives none; world/transport/routes/ferryAfloat.js, WP-FERRY), and the voyage launch a boat line's boat is on the water (launch.*: models/rowBoat.js params of a motor boat; world/transport/routes/ferryVoyages.js). departureBoard: its object, where it stands (setback m to the side of its station's route, along m along it), its screen (the face's middle in the object's frame, its width and height, m), how many rows it shows and how often it is drawn again (s).",
+  "rigs": {
+    "tram": {
+      "id": "tram",
+      "label": "Tram (a line's vehicle)",
+      "object": "vehicles/rail/tram",
+      "driver": "world/transport/routes/service.js",
+      "tuning": {
+        "sections": { "value": 3, "min": 1, "max": 6, "step": 1, "note": "Sections a tram is drawn with, each on the line behind the one before" },
+        "length": { "value": 10, "unit": "m", "min": 6, "max": 20, "note": "One section's length (its object's)" },
+        "width": { "value": 2.65, "unit": "m", "min": 2, "max": 3.2, "note": "Its width" },
+        "height": { "value": 3.4, "unit": "m", "min": 2.5, "max": 4.5, "note": "Its height over the rail, its roof's equipment included" },
+        "gap": { "value": 0.4, "unit": "m", "min": 0, "max": 2, "note": "The bellows between two sections" },
+        "cruise": { "value": 9, "unit": "m/s", "min": 2, "max": 25, "note": "Its cruising speed on its line" },
+        "capacity": { "value": 160, "min": 20, "max": 400, "step": 1, "note": "Seats and standing room" }
+      }
+    },
+    "ferry": {
+      "id": "ferry",
+      "label": "Ferry (a line's vessel)",
+      "object": "ships/ships/ferry",
+      "driver": "world/transport/routes/ferryAfloat.js",
+      "tuning": {
+        "length": { "value": 40, "unit": "m", "min": 10, "max": 120, "note": "Its length (its object's)" },
+        "width": { "value": 10, "unit": "m", "min": 3, "max": 30, "note": "Its beam" },
+        "height": { "value": 12.6, "unit": "m", "min": 3, "max": 40, "note": "Keel to the top of its mast" },
+        "draught": { "value": 1.8, "unit": "m", "min": 0.3, "max": 8, "note": "Its keel under the water (it is drawn this far down)" },
+        "cruise": { "value": 5, "unit": "m/s", "min": 1, "max": 20, "note": "Its cruising speed" },
+        "capacity": { "value": 200, "min": 10, "max": 2000, "step": 1, "note": "Passengers" },
+        "launch.kind": { "value": "motor", "note": "A ferry line's boat on the water: a motor launch (models/rowBoat.js kind)" },
+        "launch.length": { "value": 7, "unit": "m", "min": 2.4, "max": 7, "note": "The launch's length" },
+        "launch.beam": { "value": 2.4, "unit": "m", "min": 0.9, "max": 2.4, "note": "Its beam" },
+        "launch.depth": { "value": 0.95, "unit": "m", "min": 0.35, "max": 1, "note": "Its depth amidships, keel to gunwale" },
+        "launch.motorPower": { "value": 30, "unit": "kW", "min": 1.5, "max": 30, "note": "Its outboard" },
+        "launch.thwarts": { "value": 5, "min": 0, "max": 5, "step": 1, "note": "Its seats" },
+        "launch.material": { "value": "grp", "note": "Its hull (wood, aluminium, grp)" },
+        "launch.hullColor": { "value": "#1f3a5f", "note": "Its hull's colour (the ferry's)" },
+        "launch.insideColor": { "value": "#d9d6cc", "note": "Inside" },
+        "launch.stripeColor": { "value": "#f1efe8", "note": "Its stripe along the sheer" },
+        "launch.cruise": { "value": 3.2, "unit": "m/s", "min": 0.5, "max": 8, "note": "Its cruising speed off stage (the voyages' arithmetic)" },
+        "launch.crew": { "value": 2, "min": 1, "max": 4, "step": 1, "note": "Its crew (a skipper and a hand)" },
+        "launch.places": { "value": 12, "min": 1, "max": 30, "step": 1, "note": "Passengers the launch takes: a boat line asking more (its vehicle's capacity) is sailed by the 40 m ferry afloat (world/transport/routes/ferryAfloat.js isFerryLine, WP-SEASTOP)" },
+        "afloat.depth": { "value": 4.2, "unit": "m", "min": 1, "max": 20, "note": "Afloat: its hull's depth, keel to the main deck (sim/buoyancy.js shipHull, its length and beam the ferry's)" },
+        "afloat.run": { "value": 0.5, "unit": "m", "min": 0, "max": 4, "note": "Its run aft: how far its bottom lifts to the transom" },
+        "afloat.kg": { "value": 3, "unit": "m", "min": 0.5, "max": 12, "note": "Its centre of mass over the keel (its weight that of the water it displaces at its draught)" },
+        "afloat.motorPower": { "value": 1500, "unit": "kW", "min": 50, "max": 20000, "note": "Its engines (sim/boats.js: their thrust at the stern, turned to steer)" },
+        "afloat.speed": { "value": 6, "unit": "m/s", "min": 1, "max": 20, "note": "Its best: what its master makes when it is late (else its cruise)" },
+        "afloat.brake": { "value": 0.06, "unit": "m/s²", "min": 0.01, "max": 1, "note": "It slows for its berth as it could stop at this" },
+        "afloat.slow": { "value": 0.7, "unit": "m/s", "min": 0.1, "max": 3, "note": "The speed it comes alongside at" },
+        "afloat.lookahead": { "value": 40, "unit": "m", "min": 5, "max": 300, "note": "Its master steers for the point of its way this far ahead (at least)" },
+        "afloat.lead": { "value": 25, "unit": "s", "min": 1, "max": 120, "note": "… and as far ahead as it goes in this time (the faster, the farther: it turns onto its way, not across it)" },
+        "afloat.intercept": { "value": 8, "unit": "°", "min": 1, "max": 60, "note": "Off its way, it closes it at this angle at most (its mark that much farther ahead)" },
+        "afloat.turnSpeed": { "value": 0.3, "min": 0.05, "max": 1, "note": "Off its mark it slows by the cosine of the angle, to at least this share of its speed (it turns tighter)" },
+        "afloat.turnPull": { "value": 0.35, "min": 0, "max": 1, "note": "Turning hard (its mark over 45° off), its engines at least at this, their wash on the rudder" },
+        "afloat.round": { "value": 100, "unit": "°", "min": 60, "max": 180, "note": "Its way this far off its bow or more as it leaves: it turns round away from the quay it left" },
+        "afloat.approach": { "value": 90, "unit": "m", "min": 10, "max": 500, "note": "From its lane to the berth over this much of the lane at each end" },
+        "afloat.dock": { "value": 12, "unit": "m", "min": 1, "max": 50, "note": "Within this of its berth and slow (or held up there): its lines made fast, they bring it in" },
+        "afloat.fender": { "value": 2, "unit": "m", "min": 0, "max": 8, "note": "Its side this far off the quay's face alongside" },
+        "afloat.clear": { "value": 8, "unit": "m", "min": 0, "max": 40, "note": "Leaving: its thrusters take it this far off its berth, square to the quay, before it turns for its way (its stern clear of the quay)" },
+        "afloat.held": { "value": 20, "unit": "s", "min": 2, "max": 300, "note": "Hardly moving this long near its berth (a quay's corner, another ferry's side): its lines made fast where it is held up" },
+        "afloat.quay": { "value": 40, "unit": "m", "min": 5, "max": 200, "note": "The quay looked for this far either side of its station" },
+        "afloat.warp": { "value": 0.1, "unit": "1/s", "min": 0.01, "max": 2, "note": "Its lines (its thrusters leaving) move it to its berth at this rate of the way left, at most at its `slow` speed" },
+        "afloat.helm": { "value": 1.6, "min": 0.1, "max": 10, "note": "Its master's helm for the bearing of his mark (rad off the bow → the helm)" },
+        "afloat.damp": { "value": 3, "unit": "s", "min": 0, "max": 60, "note": "… less this much of its rate of turn" },
+        "afloat.keel": { "value": 0.025, "unit": "1/m", "min": 0, "max": 0.5, "note": "Its hull's lift against leeway (as a keel's): the way it slides sideways taken off this much a metre it runs ahead" },
+        "afloat.throttle": { "value": 0.8, "unit": "s/m", "min": 0.05, "max": 10, "note": "Its throttle for the speed it wants over what it makes" },
+        "afloat.edge": { "value": 30, "unit": "m", "min": 0, "max": 200, "note": "On the water of the place that runs this far inside its edge (out there: the service's arithmetic)" },
+        "afloat.rate": { "value": 1.5, "min": 1, "max": 10, "note": "Afloat only while the clock runs at most this fast over the simulation (the time pane's 10× and on: the arithmetic)" },
+        "fleet.thereAndBack": { "value": 2, "min": 1, "max": 12, "step": 1, "note": "Ferries on a there-and-back line when it gives no fleet (one at each end)" },
+        "fleet.loop": { "value": 1, "min": 1, "max": 12, "step": 1, "note": "Ferries on a loop line when it gives no fleet" }
+      }
+    },
+    "departureBoard": {
+      "id": "departureBoard",
+      "label": "Departure board (a station's sign)",
+      "object": "props/signs/departure-board",
+      "driver": "render/transit.js",
+      "tuning": {
+        "setback": { "value": 4, "unit": "m", "min": 0, "max": 30, "note": "How far to the side of its station's route it stands (a sea route's: twice it, on the quay)" },
+        "along": { "value": 3, "unit": "m", "min": -30, "max": 30, "note": "How far along the route from the station's place" },
+        "screenX": { "value": 0.1, "unit": "m", "min": 0, "max": 1, "note": "Its screen's face out from its middle (each side)" },
+        "screenY": { "value": 2.26, "unit": "m", "min": 0.5, "max": 5, "note": "Its screen's middle over the ground" },
+        "screenW": { "value": 1.68, "unit": "m", "min": 0.2, "max": 5, "note": "Its screen's width" },
+        "screenH": { "value": 0.62, "unit": "m", "min": 0.1, "max": 3, "note": "Its screen's height" },
+        "rows": { "value": 4, "min": 1, "max": 10, "step": 1, "note": "Departures shown" },
+        "refresh": { "value": 5, "unit": "s", "min": 0.5, "max": 60, "note": "How often it is drawn again" }
+      }
+    }
+  }
+}

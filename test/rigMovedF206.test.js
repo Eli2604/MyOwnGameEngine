@@ -12,6 +12,7 @@ import { subLayout, subDeckBoxes, ladderAt } from '../src/vehicles/sub/layout.js
 import { initSmithy, newBlade, weapons } from '../src/sim/smithy.js';
 import { tuningTable, retune, checkTuning } from '../src/rig/rigTuning.js';
 import { rigOf } from '../src/rig/rigFiles.js';
+import { factionsData, applyFactionsData } from '../src/ai/factions.js';
 import { addBuiltSofts, stepSoftBodies } from '../src/sim/softBodies.js';
 import { stepFairground, FAIR } from '../src/sim/fairground.js';
 import fairground from '../src/models/fairground.js';
@@ -45,7 +46,7 @@ test('the nations from frigate.rig.json: the same flags, names and friends as th
   }
   assert.equal(nationOf({}), 'spain');
   assert.ok(piratical({ nation: 'pirates' }) && !piratical({ nation: 'britain' }));
-  assert.ok(friends({ nation: 'france' }, { nation: 'france' }) && !friends({ nation: 'france' }, { nation: 'spain' }));
+  assert.ok(friends({ nation: 'france' }, { nation: 'france' }) && !friends({ nation: 'france' }, { nation: 'britain' }));
   assert.deepEqual(checkTuning(tuningTable('frigate#frigate')), []);
 });
 
@@ -61,18 +62,20 @@ test('flagColour: the rules in order, the first that holds; then, patterns, colo
   assert.deepEqual(flagColour([], 0.5, 0.5, C, {}), [0, 0, 0], 'no rule: black');
 });
 
-test('a flag edited in the Rig workbench shows at once (the nations\' tables are live)', () => {
-  const file = rigOf('frigate', 'frigate');
-  const T = JSON.parse(JSON.stringify(file.tuning));
+// (since FEAT-243 the flags are not frigate.rig.json's tuning but the shared factions file, src/files/rules/factions.json,
+// edited in the Story's Factions pane: docs/engine/editor/rig-files.md, The ships' flags; ai/factions.js applyFactionsData)
+test('a flag edited in the factions shows at once (the nations\' tables are live)', () => {
+  const file = factionsData();
+  const T = JSON.parse(JSON.stringify(file));
   try {
-    T['flag.colours'].value.gold = [0, 1, 0];
-    retune('frigate#frigate', T);
+    T.colours.gold = [0, 1, 0];
+    applyFactionsData(T);
     assert.deepEqual(NATIONS.spain.ensign(0.5, 0.5), [0, 1, 0]);
-    T['nation.france'].value.adjective = 'Royal French';
-    retune('frigate#frigate', T);
+    T.factions.france.adjective = 'Royal French';
+    applyFactionsData(T);
     assert.equal(NATIONS.france.adjective, 'Royal French');
   } finally {
-    retune('frigate#frigate', file.tuning);
+    applyFactionsData(file);
   }
   assert.deepEqual(NATIONS.spain.ensign(0.5, 0.5), [0.95, 0.76, 0.15]);
 });

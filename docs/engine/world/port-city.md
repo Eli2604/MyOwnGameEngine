@@ -17,10 +17,14 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 | Railway: the line to Eastgate | 940, 4, −125 | 600 × 16 × 60 m | 1 m |
 | Eastgate (seed 31: its station, its centre by it, 220 residents, 60 cars) | 1540, 9, −110 | 300 × 32 × 300 m (the same) | 1 m |
 
-The places' frames (origin, size, voxel) are the scene's zones' own, the one source (FEAT-205): the editor moves a place
-there. The coast file (public/examples/scenes/portCity/coast.json, `placesFrom`) keeps a copy for the code that reads
-them at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`: the coast's surface, the railway),
-written by `node scripts/scenes.mjs export`; `check` (and test/portCityPlaceFrames.test.js) says when they differ.
+The scene is the one source of the coast (FEAT-205): the places' frames (origin, size, voxel) are its zones' own (the
+editor moves a place there) and the land's data its `lands.portCoast` (the sea's level and the land's, the quay's z, the
+highway's cross-section `hw`, the interchange `cross` and `slip`, the yard and its ground `blocks`, the crane rails, the
+gate, the spur's tracks, the city's ramp, the ground's `kinds` and their `materials`; WP-F205b). The coast file
+(public/examples/scenes/portCity/coast.json, `placesFrom`, `landFrom`) is made from it, never edited, for the code that
+reads it at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the coast's
+surface, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
+test/portCityPlaceFrames.test.js) says when it differs from the scene.
 
 ## The world
 
@@ -30,14 +34,23 @@ written by `node scripts/scenes.mjs export`; `check` (and test/portCityPlaceFram
   water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
   (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
 - **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
-  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (`containerShip`: a hollow hull,
-  the hatch covers of its eight bays, the accommodation aft, its lines to the bollards); behind the apron the yard:
+  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
+  `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
+  funnel; her numbers, `vessel`, and her bays as named points in her entry); behind the apron the yard:
   blocks of stacks (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three high, the
   straddle lanes between the rows), a block of reefers in their rack, the freight station's shed, light masts; along its
-  back a rail spur with a container train (`railWagons`); in the east the offices and the gate (`terminalGate`: four
+  back a rail spur with a container train (the 📦 `vehicles/rail/shunting-loco` and `vehicles/rail/container-wagon`, the
+  boxes on them the container objects in the lines' looks); in the east the offices and the gate (`terminalGate`: four
   lanes, their booths, the canopy, the OCR portal) where the access road leaves for the highway. The cranes, six
   straddle carriers (`straddleCarrier`), the boxes on the ship's deck and in the yard's two front blocks are not voxels
   but the terminal's, at work (below). Its deploy point and walk-in start: on the quay under the cranes.
+- **The port's things are objects** (FEAT-269, WP-CITY): the ship, the train and the light masts (the yard's
+  `props/lights/yard-light-mast`, the highway's `props/lights/road-light-mast`) are 📦 library objects modelled by
+  tools/authoring/makePortFiles.mjs (own geometry, the library's materials) and placed in the scene where the voxel models
+  of models/port.js stood (`makePortFiles.mjs scene`: `portObjects`, run again it changes nothing); the models stay in
+  Edit world's Port group for a scene of one's own. The ship is placed moored at her draught (her keel at y −6 of the
+  harbour's frame) as a still object: she does not yet ride the water simulation (the frigate's sim/buoyancy.js), nor
+  is her gangway rigged.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond
@@ -64,53 +77,104 @@ the world's clock does. Its hoists are motors of its rig file (public/examples/r
 than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-and-sound.md), "The terminal's hoists").
 
 - **Where its data is** (no list or place number in the code; checked again for FEAT-205 (e)(9): the module holds no
-  layout of its own, only the def's defaults for what the file leaves out: a block's bay gap 0.4 m, the ship's stacks
-  70 % full, the seed 5): the place's def (`zones.harbour.terminal` of
-  public/examples/scenes/portCity/portCity.scene.json) holds `vessels` (`[{ name, line }]`, called in turn), `call`
+  layout and, since WP-F205b, no defaults: a def without one of its numbers is refused, `terminalDefGaps` naming what it
+  lacks): the place's def (`zones.harbour.terminal` of
+  public/examples/scenes/portCity/portCity.scene.json) holds `shipFill` (how full her stacks come in, 0.7), `seed` (5),
+  `blocks` (`x0`, `z0`, `x1`, `z1`, `bays`, `rows`, `bayGap` 0.4 m, `rowGap`, `tiers`, `fill`), `vessels` (`[{ name, line }]`, called in turn), `call`
   (`pause` 90 s between calls, `perBay` 3 moves a bay each way), `lanes` (the lanes' z and turns' x, the queue's places
   `park`, its `entry`, the second lane's way in `entryQ`, `xOn` the furthest east a carrier drives on after an export
   drop), `gaps` (`off` the gap's lane off a block's end, `half` its lock's half-width, `top` the locks north of the
   blocks) and `merges` (the locked boxes where the lanes meet, `{ id, x0, x1, z0, z1 }`). The machines' numbers are
   public/examples/rigs/cranes.rig.json's: the crane's `tuning` (sizes, clearances, lock times, and its driving:
   `swayDamp`, `settleAngle`, `settleRate`, `settleMax`, `lowOver`, `laneHold`, `homeBack`), the carrier's `machine`
-  (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `yieldAfter`, `passOn`, `dropLift`). Shared with the city's
+  (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `passOn`, `dropLift`); the dispatch's are
+  src/files/rules/dispatch.json `terminal`'s ([below](#the-dispatch-for-machine-fleets)). Shared with the city's
   traffic: a route's point and heading along it (world/gen/city/streets.js `alongPath`); its own: the routes' rounded corners
-  (`makeRoute`: arcs and their speed limits), the gaps' one-direction locks, the machines' trapezoidal axes.
+  (`makeRoute`: arcs and their speed limits), the machines' trapezoidal axes.
 - **The ship's calls**: the vessel alongside is a call (her name and line: *Maersk Antwerp*, *MSC Scheldt*, …); each
   crane has the bays in its reach (the ship's eight: 3, 2, 3) and a share of the call, three moves a bay each way: its
   discharge first (the highest stack of its bays first, the nearest when they tie), then its load (the lowest stack
   first). The moves done and nothing between ship and yard, she sails (`vesselSailed`, her moves and minutes in
   `world.events`) and after 90 s the next is alongside (`vesselBerthed`). The hull stays (it is the place's voxels):
-  only her deck's boxes are the terminal's. A call of 48 moves takes ~54–57 min with six carriers.
+  only her deck's boxes are the terminal's. A call of 48 moves takes ~43–49 min with six carriers (the file's first
+  call 45.9 min; before the dispatch, FEAT-194: 56.2 min, and 5 of 8 seeds of the same file stuck in their first call).
 - **The cranes**: each its gantry along the rails (0.75 m/s), its trolley along the boom (3 m/s), its hoist (1.2 m/s
   with a box, 2.2 empty), each with its acceleration (trapezoidal profiles), travelling with the box 19 m over the quay.
   The spreader hangs on its ropes as a damped pendulum driven by the trolley's acceleration; the driver waits for it to
   settle (or 8 s) before he lowers onto a stack or the apron. The spreader locks (4 s) and unlocks (3 s). The gantries
-  are interlocked: 22 m between any two; a crane out of work goes home to a bay of its own. A box is set down on the
-  apron's lane under the crane (z 82) only when no carrier is under it and its last box there has been taken; an
-  export box is asked for as soon as the crane chooses its stack.
+  are interlocked: 22 m between any two; a crane out of work goes home to a bay of its own, and steps aside along its
+  rails when another's bay is too near it (of two that keep each other from their bays, the higher number backs off).
+  A box is set down on the apron's lane opposite its bay (z 82: the quay slot) only when no carrier is under it and
+  the slot is free; its load moves ask for their export boxes a move ahead (the next box fetched while one is worked).
 - **The straddle carriers**: along routes of the lanes (one-way: east along the apron under the cranes, west along the
   yard's front at z 66.5, the rows westwards from the gap east of a block; their corners arcs of up to 5 m) at up to
   6 m/s with a box and 7.5 empty, accelerating at 0.5 m/s², braking at 1.1 (2.5 at most when something comes into their
   way), slowing for each arc (1.2 m/s² across), stopping for the carrier ahead (two that see each other at a merge: the
   lower number first), for a crane's spreader low over the lane, and at the end of the route. The gaps between the
-  blocks and the two merges onto the yard's lane are locked (one direction at a time in a gap, one carrier in a merge;
-  one who waits 20 s the other way is let in first). The hoist (0.45 m/s) works while it drives; a box is lifted over
+  blocks and the two merges onto the yard's lane are locked, one carrier at a time (the dispatch's lanes: the one
+  stopped nearest first, one who waits 20 s let in first; a carrier with another ahead of it short of the gap neither
+  asks for it nor keeps it). The hoist (0.45 m/s) works while it drives; a box is lifted over
   the rows' three tiers before it goes into a row. The yard: a stack reserved for each box it brings (the lowest with
   room) or takes (the highest). The free ones queue in two lanes at the apron's east end, first in first out.
-- **The dispatcher**: a box set down under a crane to the nearest free carrier (with a stack for it); a crane waiting
-  for an export box, a carrier sent to a stack for one; the rest to the queue.
+- **The dispatch** ([below](#the-dispatch-for-machine-fleets)): each crane move a job of its own; a carrier's import job
+  (the box from the quay slot to a yard stack) ready when the crane's discharge has set it down; the crane's load move
+  after the carrier's export job (a box from a stack to the quay slot); imports first, then the order they became
+  ready; each to the free carrier nearest in time along its lanes; the ship's and the yard's stacks and the quay slots
+  reserved, one owner each (an export may be booked after a box already in its slot, when that box's carrier is ahead
+  of it on the apron's lane, and waits short of the slot); a broken carrier (`breakCarrier`) towed off, the job it had
+  not begun handed on (`jobHandedOn`; `repairCarrier` sends it back); a job not begun in 15 min or a carrier stopped
+  10 min: `jobOverdue`. The rest to the queue.
 - **Drawn** (render/terminal.js, seven draw calls for all of it): the cranes' portal, boom and A-frame one geometry read
   from the crane's library file (public/library/objects/machines/harbour/sts-crane: its Portal and Boom pieces, their
   colours per vertex; render/fileModels.js) as instances where their gantries are; the trolleys with their cabs (its
   Trolley piece, about its joint); the spreaders on their ropes (swinging with the pendulum); the carriers' frames and
   cabs (machines/harbour/straddle-carrier's Frame and Cab) at their poses. The rig file gives each machine's `origin`
   (between its rails, on the quay) in its object's frame. No code builds them: an edit of the object in the Objects
-  module is what the terminal draws. Every box is one instance of a ribbed steel box in its line's colour, on the deck,
-  in the blocks, on the apron, on a spreader.
+  module is what the terminal draws. Every box is one instance of the container's 📦 object (props/containers/container-40:
+  its Container piece) in its line's colour, on the deck, in the blocks, on the apron, on a spreader; a crane's spreader
+  is its file's Spreader piece (its hoist joint's `pieces`). FEAT-243: the crane's rig file names the pieces each joint
+  carries and keys its animations, so the Rig plays them on the crane's object (gantry along the quay, trolley out,
+  spreader down, lock, unlock: [the Rig](../editor/rig.md)); the containers' looks (container-20, container-40) are the
+  lines' colours and markings (owner code, ISO size type), the reefers white: models/port.js `LINE_COLOURS` reads them,
+  so the stacks, the ship's deck, the train and the terminal's boxes all take their colours from the object. Left: the
+  markings not painted on the doors yet; the yard's still stacks, the ship's deck load and the train's boxes are the
+  place's voxel boxes (models/port.js), not instances of the object.
 - Tests: test/portTerminal.test.js (the def's vessels, call and merges read; two ships worked in two hours, every box accounted for, the carriers' speeds and
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).
+
+**The blocks are the land's** (FEAT-247 (1)): the terminal's stacking blocks name the land's block they stand on
+(`zones.harbour.terminal.land`: `portCoast`; each block `{ "block": 5, … }`) and take its rectangle from it
+(world/transport/port/terminal.js `terminalBlockRect`; the lands passed in by sim/createSimulation.js), so a block
+moved on the land moves its stacks; a block with its own `x0..z1` still works.
+
+## The dispatch for machine fleets
+
+src/ai/dispatch.js (FEAT-194; pure: no three.js, no world): a job queue, assignment, reservations and locks for a
+fleet of machines; the fleet keeps its machines' motion and routes and tells the dispatch what they do. Its numbers are
+src/files/rules/dispatch.json, one entry a fleet (`terminal` now).
+
+- **Jobs**: `D.job({ kind, prio, after, only, needs: { kind, load }, at })`; ready when the jobs it is `after` are done;
+  `D.assign(machines, { claim, travel, may })` hands the ready ones (higher `prio` first, then the order they became
+  ready) each to the free machine of the right kind and capacity that is cheapest in time (`travel`: the fleet's way
+  there, else the straight line; `/ speed`; `+ kindCost`), once `claim` has its places; `start`, `done`, `cancel`.
+- **Places**: `reserve`, `book` (the next owner, in order), `release`, `holder`: one owner a place.
+- **Lanes**: `enter(lane, owner, { dir, excl, dist })`, `leave`: one way at a time (or one at a time), never head-on;
+  the waiters in one order (those past `yieldAfter` s the longest first, then the nearest their entrance), so no two
+  hold back for each other. The fleet keeps the physical order: a machine with another ahead of it short of the lane
+  neither asks for it nor keeps it.
+- **Overdue**: `D.overdue(now, stateOf)`: a broken machine's job, a stuck one's (`stuckAfter`), one not begun in
+  `startTimeout`; `D.unassign` gives it back to the queue with its places.
+- **Next: the shipyard and the railway** (not converted yet): the shipyard's cranes and carts as machines, a hull's
+  steps as jobs after each other (plates before frames are welded), its slipways and stores as places; the railway's
+  yard: its shunting engines as machines, wagons brought as jobs the train's departure is after, its sidings as places
+  and single-track sections as lanes (one way at a time). Each an entry of its own in dispatch.json; their routes
+  their own (a `travel` and a `may` from them).
+
+test/dispatch.test.js: the module on its own; the terminal from its file working two calls of 48 moves faster than
+before (45.9 min, 56.2 before), no two carriers on one stack or quay slot, no head-on in a gap, one in a merge at any
+step; three other seeds without a stop over 2 min; a carrier broken on its way to a job, the job handed on, the call
+still worked.
 
 ## The city: its layout, its buildings, their insides
 
@@ -123,6 +187,36 @@ its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure,
 with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
 library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
+
+**Baked into the scene** (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js, run by `makeCity.mjs scene` through
+cityMake.js `bakeCity`): the city's ground is a **terrain** (models/terrain.js, `baked: 'city'`, in the place of the city
+streets object that laid it before) with the streets and the railway modelled on it, so the Terrain mode, the 🚆 Routing
+pane and the route network see and edit them:
+
+- its level (`base` 1 m: one voxel over the world's ground, the buildings and trees on it at y 1), a mown lawn
+  (surface `lawn`), the rail trough a metre under it (its brush layer's heights);
+- its **streets as road routes** (`kind: 'road'`), one per straight line of a kind through its junctions (*Avenue 1
+  (east–west)*, *Street 4 (north–south)* …; their points the junctions), their width, lanes, zebra crossings and
+  traffic setting (`traffic: { on, limit }`, the limit the road's speed in km/h; off by the rules: the city's own
+  residents' cars drive them, world/life), carriageways `asphalt`, pavements, car parks and the station's platforms
+  and forecourt painted (`paving`, `asphalt`), the park a lawn of grass with its gravel paths;
+- its **railway's two tracks as rail routes** through the trough (`kind: 'railway'`), the station a stop of kind
+  `railStation` on each (its name the station's);
+- its **blocks as the terrain's areas** (no height of their own; `block: { id, district, use, buildings }`), its park
+  the same (`park`); the zone's `city.blocks` the same as data, `city.baked` the streets' params it was made from
+  (seed, size, station, centre: to bake it again; `unbakeCityZone` gives the zone back as the generator reads it).
+
+Its numbers are the rules' `bake` (src/files/rules/cityRules.json: the cell, the level, the trough, the surfaces, each
+road kind's traffic, crossings and lights, the tracks' width and the stop's kind and dwell). The buildings stay the
+generator's placed objects (models/cityBuilding.js: each its library file `buildings/city/…`, its door a portal into its
+inside): moved and turned in the editor as any object. The page runs no generator as it opens (test/cityBake.test.js
+against the generator's streets, blocks, buildings, rails and stations; test/cityFromFile.test.js). The world built
+from the terrain is the one the streets object built (the same voxels by material within a few hundred of 239 000).
+In the editor, ⛰ Terrain › **🏙 Bake city into the scene** does the same for a city placed there (a City streets object:
+editor/cityBakeTools.js, cityMake.js `bakePlacedCity`; its insides are not made there). Left: the city does not follow
+an edit of its routes or areas (a street redrawn, a block moved: its buildings, pavements and the layout its people read
+stay as baked); the harbour, the highway and the railway's places are still the coast's land (`lands.portCoast`), not a
+terrain.
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
   of varied sizes between them (55–110 m apart); the main avenue runs along the middle from the place's west edge,
@@ -186,6 +280,42 @@ Measured in node (test/cityBuildings.test.js):
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |
 
+### The city's files
+
+(FEAT-220, WP-CITYFILES.) **Their size.** The building files' meshes are written small (src/objects/glbCompact.js
+`compactGlb`, by tools/authoring/makeCity.mjs as it writes them; `makeCity.mjs compact` for the files on the disk): no
+normals (the world voxelizes the triangles and render/cityDrawing.js draws them flat; a reader without normals works
+them out flat), the points that are bit for bit the same one, 16-bit indices under 65 535 points. Each region's
+triangles read back corner for corner as they were (test/cityFiles.test.js makes every set and piece again with the
+generator and compares them with the files). The 505 meshes 15.7 to 3.4 MB; the folder (meshes, entries, pictures)
+23.6 to 11.2 MB. `makeCity.mjs buildings` writes only what changed: a piece already on the disk is its shape (its id
+its shape's hash); a set the same as on the disk is left with its picture and time; one that changed keeps its picture
+for the bake to make again (its rev newer). Left: the entries (6.4 MB: the collision shape, the plan, the parts'
+physics written out in full) as they are.
+
+**The scene's file.** Each inside is kept once, in its building's children (editor/sceneFile.js `toSceneFile` leaves
+out the zones models/composite.js `liftPlaces` made of places in objects; lifted again as the file is read, an older
+file with both reads the same): the Port city's file 2.35 to 1.52 MB, the region's 3.30 to 2.16 MB.
+
+**Built again.** A building's voxel claims (models/meshVoxels.js `claimGrid`: the triangles' crossings along each
+axis) are kept between builds (`voxelMemo`; models/buildingFile.js `buildingPrims`, keyed by the file, the ctx its
+pieces were laid by, its colours aside, the voxel size and the grid's exact phase; at most `memoCells` cells,
+src/files/rules/buildingVoxels.json, the oldest let go first), so a zone built again or an inside entered again reads
+them. The worlds are the same cell for cell. Measured in node (warm, the build alone): the city zone 645 to 390 ms,
+city-b20 770 to 540 ms, city-b0 (a house) 120 to 90 ms; from the files and from the generator the same (the generator's
+buildings are the same files).
+
+**Partitions.** A wall between two rooms of one flat is plaster, a wall to another flat, the stairs or the corridor
+brick or concrete, run by run along a room's side (models/cityBuildingDesign.js; one box a side made a partition beside
+a party wall one, its brick taking the voxels both had): the Port city's house city-b0 has 1208 voxels of plaster
+partitions where it had none (nine inside pieces made again, the twelve sets that place them).
+
+**A city placed in the editor** is saved as the Port city is: models/citySaved.js `citiesSaved` (run by
+`toSceneFile`) writes a City streets object's layout (`layout`, with `of`: the seed, size, station and centre it is
+of) and a City building's file (`file`) and, in full detail, its furniture (`furniture`, with `of`: its file, seed
+and band of floors) into the file, so it opens with nothing generated; what is of other params (its seed changed
+since) is laid out or furnished anew and saved again.
+
 ## The climbing gym
 
 On the city's main avenue (the highway's way in), at the south end of the car park by the station road (x 205,
@@ -214,6 +344,9 @@ Where everything is comes from `gymLayout()` (the model, its drawing, its life a
 - the hall: a polished concrete floor, oak boards in the café, the walls' faces (a mural band), the roof's steel
   trusses and deck, ducts, rows of LED high-bays (emissive; a few real lights by the quality); beyond the glass the
   avenue and the buildings over the road, their windows lit at dusk.
+- **its floors** (`floors`, FEAT-267) as the hall's file draws them over the ground: the concrete 1 cm, the rope walls' rubber and the
+  café's oak 3 cm, the street's pavement 12 cm; with the mats, the floor its people stand on (sim/climbGym.js `floorAt`) and walk
+  boxes for you ([climbing › out of the wall, on the floor](../people/climbing-parkour-ropes.md#within-the-joints-limits-out-of-the-wall-on-the-floor-feat-267)).
 
 **The walls** are climbing rocks ([models/climbRock.js](../../../src/models/climbRock.js) with `surface: 'gym'`),
 objects of their own in the place: a plywood wall 0.3 m deep (wood voxels) where the crag's is a block of stone, **set
@@ -332,7 +465,9 @@ train, along it into its cab and through its gangway, the cars' colliders, Eastg
 
 - **The terminal**: the cranes, the carriers and the worked boxes are not voxels (you walk through them; they do not
   burn or block a shot); the hull does not sail off and in; no lorries or trains served (the gate and the rail spur
-  stand still); no people on the quay (lashers, drivers).
+  stand still); no people on the quay (lashers, drivers). A carrier broken with a box on it keeps it (the call is not
+  finished); a stuck carrier's job is handed on only between its routes (no turning mid-route); a crane's lookahead is
+  one move (two stall the calls).
 - **The roads**: the road edges' bands are the city's carriageways only (not the pavement's edge to the lawn, nor the
   Fantasy world's dirt roads).
 - **The city**: its buildings are shells on the city's grid; their floors exist only in their insides, built when

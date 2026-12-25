@@ -3,18 +3,18 @@
  "version": 1,
  "id": "airfield",
  "name": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
- "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route.",
+ "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route. Westfield is converted into objects (FEAT-269): its terminal (check-in, security, six gates, a shopping mall and a food court) and its parking tower are library objects on its landside, its runway, taxiways and apron paved ground on the terrain, a landside road with a bus stop and a rail link with its station at the terminal; Eastholm, beyond the terrain, stays laid out by its parameters.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
-  "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route.",
+  "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route. Westfield is converted into objects (FEAT-269): its terminal (check-in, security, six gates, a shopping mall and a food court) and its parking tower are library objects on its landside, its runway, taxiways and apron paved ground on the terrain, a landside road with a bus stop and a rail link with its station at the terminal; Eastholm, beyond the terrain, stays laid out by its parameters.",
   "world": {
    "size": [
     1100,
     4,
-    220
+    400
    ],
    "h": 1,
    "ground": "grass"
@@ -59,14 +59,14 @@
    "camera": [
     760,
     70,
-    330
+    510
    ]
   },
   "walkStart": {
    "p": [
     600,
     null,
-    40
+    220
    ],
    "yaw": -1.5707963267948966
   },
@@ -74,10 +74,10 @@
    {
     "type": "terrain",
     "x": 550,
-    "z": 110,
+    "z": 200,
     "params": {
      "width": 1100,
-     "depth": 220,
+     "depth": 400,
      "base": 1,
      "surface": "grass",
      "moisture": 0.3,
@@ -85,14 +85,38 @@
      "layer": {
       "cell": 1,
       "nx": 1100,
-      "nz": 220,
+      "nz": 400,
       "x0": -550,
-      "z0": -110,
-      "h": "0*242000",
-      "s": "0*242000",
-      "v": "0*242000",
-      "surfaces": [],
-      "vegs": [],
+      "z0": -200,
+      "h": "0*440000",
+      "s": "0*163129,3*442,0*657,3*444,0*656,3*444,0*657,3*442,0*7257,2*444,0*654,2*448,0*651,2*450,0*650,2*450,0*649,2*452,0*648,2*452,0*648,2*452,0*648,2*452,0*649,2*450,0*650,2*450,0*651,2*448,0*654,2*444,0*53552,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*36,2*180,1*36,0*848,1*31,2*190,1*31,0*848,1*30,2*192,1*30,0*848,1*28,2*196,1*28,0*848,1*27,2*198,1*27,0*848,1*27,2*198,1*27,0*848,1*26,2*200,1*26,0*848,1*25,2*202,1*25,0*848,1*25,2*202,1*25,0*848,1*25,2*202,1*25,0*848,1*25,2*202,1*25,0*848,1*25,2*202,1*25,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*204,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*848,1*24,2*24,1*36,2*24,1*36,2*24,1*36,2*24,1*24,0*474,2*1000,0*95,2*1010,0*89,2*1012,0*86,2*1016,0*83,2*1018,0*82,2*1018,0*81,2*1020,0*79,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*78,2*1022,0*79,2*1020,0*81,2*1018,0*82,2*1018,0*83,2*1016,0*86,2*1012,0*89,2*1010,0*95,2*1000,0*16600,2*1000,0*93,2*1014,0*84,2*1018,0*80,2*1022,0*76,2*1026,0*73,2*1028,0*71,2*1030,0*69,2*1032,0*67,2*1034,0*65,2*1036,0*63,2*1038,0*62,2*1038,0*61,2*1040,0*60,2*1040,0*59,2*1042,0*58,2*1042,0*57,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*56,2*1044,0*57,2*1042,0*58,2*1042,0*59,2*1040,0*60,2*1040,0*61,2*1038,0*62,2*1038,0*63,2*1036,0*65,2*1034,0*67,2*1032,0*69,2*1030,0*71,2*1028,0*73,2*1026,0*76,2*1022,0*80,2*1018,0*84,2*1014,0*93,2*1000,0*29750",
+      "v": "0*163129,1*442,0*657,1*444,0*656,1*444,0*657,1*442,0*7257,1*444,0*654,1*448,0*651,1*450,0*650,1*450,0*649,1*452,0*648,1*452,0*648,1*452,0*648,1*452,0*649,1*450,0*650,1*450,0*651,1*448,0*654,1*444,0*53552,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*848,1*252,0*474,1*1000,0*95,1*1010,0*89,1*1012,0*86,1*1016,0*83,1*1018,0*82,1*1018,0*81,1*1020,0*79,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*78,1*1022,0*79,1*1020,0*81,1*1018,0*82,1*1018,0*83,1*1016,0*86,1*1012,0*89,1*1010,0*95,1*1000,0*16600,1*1000,0*93,1*1014,0*84,1*1018,0*80,1*1022,0*76,1*1026,0*73,1*1028,0*71,1*1030,0*69,1*1032,0*67,1*1034,0*65,1*1036,0*63,1*1038,0*62,1*1038,0*61,1*1040,0*60,1*1040,0*59,1*1042,0*58,1*1042,0*57,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*56,1*1044,0*57,1*1042,0*58,1*1042,0*59,1*1040,0*60,1*1040,0*61,1*1038,0*62,1*1038,0*63,1*1036,0*65,1*1034,0*67,1*1032,0*69,1*1030,0*71,1*1028,0*73,1*1026,0*76,1*1022,0*80,1*1018,0*84,1*1014,0*93,1*1000,0*29750",
+      "surfaces": [
+       "paving",
+       "asphalt",
+       "gravel"
+      ],
+      "vegs": [
+       {
+        "trees": "none",
+        "treeDensity": 2,
+        "treeAge": 40,
+        "ageSpread": 0.5,
+        "shrubs": 0,
+        "shrubKind": "shrub",
+        "flowers": 0,
+        "flowerColor": "mixed",
+        "mushrooms": 0,
+        "mushroomKind": "mixed",
+        "grassTufts": 0,
+        "deadWood": 0,
+        "webs": 0,
+        "ecology": 1,
+        "stones": 0,
+        "stoneSize": 0.5,
+        "vegSeed": 1
+       }
+      ],
       "water": -0.2,
       "routes": [
        {
@@ -102,15 +126,15 @@
         "points": [
          [
           0,
-          -60
+          30
          ],
          [
           12000,
-          -3000
+          -2910
          ],
          [
           24000,
-          -60
+          30
          ]
         ],
         "width": 60,
@@ -150,7 +174,218 @@
            "pushback": 40,
            "exits": 2,
            "heading": 0,
-           "elev": 2
+           "elev": 2,
+           "custom": {
+            "runways": [
+             {
+              "id": "R1",
+              "start": [
+               -500,
+               -120
+              ],
+              "end": [
+               500,
+               -120
+              ],
+              "width": 45
+             }
+            ],
+            "taxi": {
+             "nodes": {
+              "P1": [
+               -90,
+               -40
+              ],
+              "P2": [
+               -30,
+               -40
+              ],
+              "P3": [
+               30,
+               -40
+              ],
+              "P4": [
+               90,
+               -40
+              ],
+              "T1": [
+               -500,
+               -70
+              ],
+              "T3": [
+               -166.67,
+               -70
+              ],
+              "T5": [
+               -90,
+               -70
+              ],
+              "T6": [
+               -30,
+               -70
+              ],
+              "T7": [
+               30,
+               -70
+              ],
+              "T8": [
+               90,
+               -70
+              ],
+              "T4": [
+               166.67,
+               -70
+              ],
+              "T2": [
+               500,
+               -70
+              ]
+             },
+             "edges": [
+              [
+               "P1",
+               "T5"
+              ],
+              [
+               "P2",
+               "T6"
+              ],
+              [
+               "P1",
+               "P2"
+              ],
+              [
+               "P3",
+               "T7"
+              ],
+              [
+               "P2",
+               "P3"
+              ],
+              [
+               "P4",
+               "T8"
+              ],
+              [
+               "P3",
+               "P4"
+              ],
+              [
+               "T1",
+               "T3"
+              ],
+              [
+               "T3",
+               "T5"
+              ],
+              [
+               "T5",
+               "T6"
+              ],
+              [
+               "T6",
+               "T7"
+              ],
+              [
+               "T7",
+               "T8"
+              ],
+              [
+               "T8",
+               "T4"
+              ],
+              [
+               "T4",
+               "T2"
+              ]
+             ]
+            },
+            "gates": [
+             {
+              "id": "G1",
+              "at": [
+               -90,
+               0
+              ],
+              "node": "P1"
+             },
+             {
+              "id": "G2",
+              "at": [
+               -30,
+               0
+              ],
+              "node": "P2"
+             },
+             {
+              "id": "G3",
+              "at": [
+               30,
+               0
+              ],
+              "node": "P3"
+             },
+             {
+              "id": "G4",
+              "at": [
+               90,
+               0
+              ],
+              "node": "P4"
+             }
+            ],
+            "ends": {
+             "R1": {
+              "start": "T1",
+              "end": "T2"
+             }
+            },
+            "exits": {
+             "R1": [
+              "T1",
+              "T3",
+              "T4",
+              "T2"
+             ]
+            },
+            "apron": [
+             [
+              -126,
+              12
+             ],
+             [
+              126,
+              12
+             ],
+             [
+              126,
+              -60
+             ],
+             [
+              -126,
+              -60
+             ]
+            ],
+            "terminal": [
+             [
+              -70,
+              18
+             ],
+             [
+              70,
+              18
+             ],
+             [
+              70,
+              54
+             ],
+             [
+              -70,
+              54
+             ]
+            ]
+           },
+           "object": "buildings/airport/terminal"
           }
          },
          {
@@ -177,10 +412,130 @@
         ],
         "loop": false,
         "altitude": 1500
+       },
+       {
+        "id": "westfield-landside",
+        "name": "Westfield: landside road",
+        "kind": "road",
+        "points": [
+         [
+          -220,
+          -36
+         ],
+         [
+          220,
+          -36
+         ]
+        ],
+        "width": 12,
+        "shoulder": 1,
+        "surface": "asphalt",
+        "depth": 0.8,
+        "lanes": 4,
+        "height": 0,
+        "station": "none",
+        "roundabout": false,
+        "crossing": false,
+        "trafficLights": false,
+        "trafficLight": false,
+        "streetlight": "none",
+        "waypoints": false,
+        "showcase": "",
+        "mode": "road",
+        "vehicles": [
+         "bus"
+        ],
+        "stops": [
+         {
+          "id": "stop-westfield-bus",
+          "name": "Westfield Airport",
+          "kind": "busStop",
+          "s": 220,
+          "lat": 0,
+          "platforms": 1,
+          "dwell": 30
+         }
+        ],
+        "loop": false,
+        "altitude": 0
+       },
+       {
+        "id": "westfield-rail",
+        "name": "Westfield: rail link",
+        "kind": "railway",
+        "points": [
+         [
+          -220,
+          -50
+         ],
+         [
+          220,
+          -50
+         ]
+        ],
+        "width": 4,
+        "shoulder": 1,
+        "surface": "gravel",
+        "depth": 0.8,
+        "lanes": 2,
+        "height": 0,
+        "station": "none",
+        "roundabout": false,
+        "crossing": false,
+        "trafficLights": false,
+        "trafficLight": false,
+        "streetlight": "none",
+        "waypoints": false,
+        "showcase": "",
+        "mode": "rail",
+        "vehicles": [
+         "train"
+        ],
+        "stops": [
+         {
+          "id": "stop-westfield-rail",
+          "name": "Westfield Airport",
+          "kind": "railStation",
+          "s": 220,
+          "lat": 0,
+          "platforms": 2,
+          "dwell": 60
+         }
+        ],
+        "loop": false,
+        "altitude": 0
        }
       ]
      }
     }
+   },
+   {
+    "type": "imported",
+    "params": {
+     "id": "buildings/airport/terminal",
+     "name": "Westfield: terminal",
+     "scale": 1
+    },
+    "x": 550,
+    "z": 194,
+    "y": "auto",
+    "rotation": 0,
+    "ignite": false,
+    "airport": "stop-westfield"
+   },
+   {
+    "type": "imported",
+    "params": {
+     "id": "buildings/airport/parking-tower",
+     "name": "Westfield: parking tower",
+     "scale": 1
+    },
+    "x": 610,
+    "z": 126,
+    "y": "auto",
+    "rotation": -180,
+    "ignite": false,
+    "airport": "stop-westfield"
    }
   ],
   "transport": {

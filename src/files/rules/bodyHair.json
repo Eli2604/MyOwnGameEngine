@@ -1,0 +1,87 @@
+{
+  "_": "Body hair (FEAT-379 stage 2, WP-BODYSCULPT2; src/sim/bodyHair.js amounts, src/render/bodySkin.js the look on both paths; docs/engine/people/body.md 'Body hair and wet skin'). regions: the five places it grows (arms, chest with the belly's line, armpits, legs, back), each a density 0..1. sexes: each region's full density for a man and a woman (at growth 1, as an adult). growth: the growth setting a body starts at by sex when it gives none (0 none or shaved, 1 full; a woman's low: shaved or fine). age: the share grown by years (puberty to old age; linear between the points), late: the chest's and back's own onset, later in life (× the age's share). person: the ranges a person by seed draws the growth in by sex (sim/personLooks.js; a stream of its own). look: the shader's numbers: freq the strands' noise across (per m), stretch how far they are drawn out along their lie (0 none .. 1 lines), clumpFreq the frequency's share when wet (the hairs clumped into fewer, darker locks), cover how much of the skin a full density hides near, far the tint it leaves where the strands are finer than the pixel, dark the body hair's colour × the head hair's (a little darker, less red), fallback its colour (sRGB) with no head hair colour, rough its roughness and wetRough wet, sheen the fine hairs' fuzz at grazing angles, height the strands' relief (m), armpit the armpits' centre in the bind pose (m, x mirrored) and radius, chest the chest's band [y from, y full, y to, y gone] and half-width [full, gone], trail the line down the belly [half-width full, gone] and its heights [from, to], back the back's heights [from, full], arms the upper arm's share and the forearm's fade at the wrist [t from, t gone], legs the thigh's share, the shin's, the foot's.",
+  "regions": ["arms", "chest", "armpits", "legs", "back"],
+  "sexes": {
+    "male": {
+      "arms": 0.8,
+      "chest": 0.65,
+      "armpits": 1,
+      "legs": 0.85,
+      "back": 0.25
+    },
+    "female": {
+      "arms": 0.22,
+      "chest": 0,
+      "armpits": 0.85,
+      "legs": 0.45,
+      "back": 0
+    }
+  },
+  "growth": {
+    "male": 0.75,
+    "female": 0.15
+  },
+  "age": [
+    [10, 0],
+    [13, 0.15],
+    [16, 0.55],
+    [20, 0.85],
+    [30, 1],
+    [60, 1.05],
+    [85, 0.9],
+    [150, 0.8]
+  ],
+  "late": {
+    "chest": [
+      [16, 0],
+      [22, 0.6],
+      [35, 1]
+    ],
+    "back": [
+      [25, 0],
+      [40, 0.6],
+      [55, 1]
+    ]
+  },
+  "person": {
+    "male": [0.3, 1],
+    "female": [0, 0.35]
+  },
+  "look": {
+    "freq": 420,
+    "stretch": 0.88,
+    "clumpFreq": 0.5,
+    "cover": 0.75,
+    "far": 0.3,
+    "dark": 0.8,
+    "fallback": [0.3, 0.21, 0.14],
+    "rough": 0.62,
+    "wetRough": 0.22,
+    "sheen": 0.08,
+    "height": 0.00003,
+    "armpit": {
+      "c": [0.165, 1.32, 0],
+      "r": 0.05
+    },
+    "chest": {
+      "y": [1.17, 1.25, 1.38, 1.45],
+      "x": [0.07, 0.15]
+    },
+    "trail": {
+      "x": [0.012, 0.035],
+      "y": [0.84, 1.2]
+    },
+    "back": {
+      "y": [1.05, 1.3]
+    },
+    "arms": {
+      "upper": 0.4,
+      "wrist": [1.9, 2.02]
+    },
+    "legs": {
+      "thigh": 0.55,
+      "shin": 1,
+      "foot": 0.2
+    }
+  }
+}

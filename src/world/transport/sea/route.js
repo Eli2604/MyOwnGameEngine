@@ -86,6 +86,8 @@ export function makeRoute({ name = 'Voyage', stops = [], loop = true, keepOff = 
       ashore: s.ashore ?? 'auto',
       camp: s.camp ?? null,
       tavern: s.tavern ?? null,
+      // (the station of a line it is, a ferry line's boat: world/transport/routes/ferryVoyages.js)
+      ...(s.station ? { station: s.station } : {}),
     };
   });
   return { name, loop, stops: S, keepOff: keepOff.map((o) => ({ c: o.c.slice(), r: o.r })), legs: [] };

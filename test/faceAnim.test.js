@@ -159,8 +159,9 @@ test('a face\'s animation: nothing a frame at level 0, only the lids at 1, every
   assert.ok(blinks >= 3 && blinks <= 20, `${blinks} blinks in 30 s`);
   // level 2: the expression comes in, the lips move with the line, the eyes glance about
   F.speak('Hello there, how are you?', 3);
+  // (6 s: his own glances come every 1.4 to 4.4 s at rest since FEAT-254, human.rig.json face.glanceEvery)
   let jawMax = 0, gx = new Set();
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 360; i++) {
     assert.equal(F.update(1 / 60, 2), true);
     jawMax = Math.max(jawMax, F.A[0]);
     gx.add(F.G[0].toFixed(2));

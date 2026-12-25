@@ -1,0 +1,15 @@
+{
+  "kind": "fireSim.rules",
+  "id": "wipers",
+  "note": "A car's wipers (FEAT-356, sim/carWipers.js): how they run and when. Where each car's arms pivot, how long they are and how far they sweep is its rig file's (public/examples/rigs/shaped-cars.rig.json, each family's `wipers`). speeds: each setting's sweep (s, park to top or back: eased like a crank, fastest mid-sweep) and its pauses at the top and at park (s); intermittent waits `intDelay` more at park ([s at the heaviest rain it is chosen for, s at the lightest]; manual: the light end). auto: the rain on the glass (mm/h; × (1 + speed / speedRef): driving into it; snow counts × snow) that picks intermittent, slow and fast; a lower setting only below `down` × its threshold, and none sooner than `hold` s after the last change. once: one sweep when the windscreen's water film's mean (kg/m²) jumps over `wet` in a step without rain enough for the wipers (spray, a splash), three after the washer (washSweeps). rear: the rear wiper (where the body has one) sweeps every `every` s while the front runs (auto), or always (on); its sweep and pause. clear: what a blade crossing a cell leaves of the water film (wet), of snow (snow: the rest carried to the end of its sweep and piled there, in a band `pile`° past it), of frost and glaze where they are soft (by the glass's warmth, or with antifreeze) and hard; snow deeper than `stall` m on average stalls them; the glass beads up again behind the blade in `rebuild` / (the rain on the glass, mm/h) s.",
+  "speeds": {
+    "int": { "sweep": 0.5, "pauseTop": 0.08, "pausePark": 0.25 },
+    "slow": { "sweep": 0.5, "pauseTop": 0.08, "pausePark": 0.25 },
+    "fast": { "sweep": 0.36, "pauseTop": 0.05, "pausePark": 0.08 }
+  },
+  "intDelay": [1.5, 8],
+  "auto": { "int": 0.15, "slow": 2.5, "fast": 7.5, "down": 0.7, "hold": 3, "speedRef": 8, "snow": 2 },
+  "once": { "wet": 0.006, "washSweeps": 3 },
+  "rear": { "every": 6, "sweep": 0.6, "pause": 0.15 },
+  "clear": { "wet": 0.35, "snow": 0.15, "stall": 0.03, "frostSoft": 0.55, "frostHard": 0.97, "iceSoft": 0.7, "iceHard": 0.995, "rebuild": 6, "pile": 10 }
+}

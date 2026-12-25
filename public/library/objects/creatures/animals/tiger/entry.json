@@ -15,17 +15,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 184592
+   "size": 106632
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 116604
+   "size": 72904
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 41188
+   "size": 22144
   }
  ],
  "main": "object.glb",
@@ -2722,7 +2722,7 @@
    {
     "file": "lod1.glb",
     "triangles": 1578,
-    "vertices": 1479,
+    "vertices": 2875,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -2735,7 +2735,7 @@
    {
     "file": "lod2.glb",
     "triangles": 462,
-    "vertices": 541,
+    "vertices": 1040,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -2903,5 +2903,177 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.369Z",
- "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (creatures/animals/cat/figure.glb, its tiger variant: render/animals.js)."
+ "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (creatures/animals/cat/figure.glb, its tiger variant: render/animals.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "tiger",
+ "coats": {
+  "tiger": {
+   "label": "Tiger — tiger",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.014,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#db731f",
+      "tip": "#0a0808",
+      "patCol": "#0a0808",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.007,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#db731f",
+      "tip": "#0a0808",
+      "patCol": "#0a0808",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.0084,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#db731f",
+      "tip": "#0a0808",
+      "patCol": "#0a0808",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.014,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#db731f",
+      "tip": "#0a0808",
+      "patCol": "#0a0808",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0035,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f2ede0",
+      "tip": "#0a0808",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.014,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#db731f",
+      "tip": "#0a0808",
+      "patCol": "#0a0808",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.0084,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f2ede0",
+      "tip": "#0a0808",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "leopard": {
+   "species": "leopard",
+   "label": "Leopard — leopard",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6a34d",
+      "tip": "#140f0a",
+      "patCol": "#140f0a",
+      "pattern": "spots"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6a34d",
+      "tip": "#140f0a",
+      "patCol": "#140f0a",
+      "pattern": "spots"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6a34d",
+      "tip": "#140f0a",
+      "patCol": "#140f0a",
+      "pattern": "spots"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6a34d",
+      "tip": "#140f0a",
+      "patCol": "#140f0a",
+      "pattern": "spots"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f0e6cc",
+      "tip": "#140f0a",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d6a34d",
+      "tip": "#140f0a",
+      "patCol": "#140f0a",
+      "pattern": "spots"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f0e6cc",
+      "tip": "#140f0a",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

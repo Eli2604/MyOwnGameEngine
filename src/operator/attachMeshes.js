@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, WEAPON_STYLE } from './rig.js';
+import { P, gunAlong } from './rig.js';
 import { mat } from '../render/materials.js';
 
 /**
@@ -26,7 +26,7 @@ const rl = (x, y, z) => new THREE.Vector3(...[0, 1, 2].map((k) => P.R.x[k] * x +
  */
 export function frame(kind) {
   if (kind === 'rifle' || kind === 'mg') return { muzzle: kind === 'mg' ? 1.1 : 0.99, bore: 0.045, top: 0.1, hg: [0.48, 0.77], under: 0.01, sculpt: true };
-  const muzzle = kind === 'carbine' ? 0.84 : WEAPON_STYLE[kind]?.muzzle ?? 1.03;
+  const muzzle = gunAlong(kind);
   const hg = kind === 'carbine' ? [0.5, 0.7] : kind === 'pistol' ? [0.12, 0.2] : [0.55, Math.min(0.85, muzzle - 0.2)];
   return { muzzle, bore: kind === 'pistol' ? 0.03 : 0.02, top: kind === 'pistol' ? 0.055 : 0.068, hg, under: kind === 'pistol' ? 0 : -0.03 };
 }

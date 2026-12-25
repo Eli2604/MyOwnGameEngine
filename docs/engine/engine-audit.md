@@ -380,14 +380,14 @@ audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across 
 ## 20. A body flung (P3, M)
 
 **Found.** Three flight models with their own worlds: sim/thrown.js (a man thrown by a blow or blast, stepped on the
-voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physics world), vehicles/core/deckRagdoll.js (men
+voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physics world), vehicles/core/aboard.js (men
 aboard), all drawn with physics/ragdoll.js.
 
 **Now** ([PLAN3 EK](../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung);
 [physics-and-sound.md](physics/destruction.md#a-body-flung-simflungjs)).
 sim/flung.js `fling(sim, m, o)` and `stepFlung`: one record (`m.thrown`); the point body (ai/thrown.js, with his
 orientation) far from the camera, the jointed ragdoll (sim/bodyRagdoll.js `jointsAt`) within 30 m of it and always in a
-car's cabin or on a ship's deck (vehicles/core/deckRagdoll.js in her frame); one hand-off each way (the camera, deep water, at
+car's cabin or on a ship's deck (vehicles/core/aboard.js in her frame); one hand-off each way (the camera, deep water, at
 rest); one landing on `groundAt`; one rule of harm (`flungHit`); one getting up (`standUp`); a man's own `m.body` kept
 while he is flung.
 

@@ -23,10 +23,18 @@
  * mass stays. Each part's shares are scaled so that its weight is its mesh's volume (a slanted sheet counted in every
  * voxel it crosses would weigh more than it is).
  *
+ * A stud partition's part (`studs`: models/buildingDesign.js studWall, two skins over a gap) gets its timber studs
+ * (FEAT-363 stage 4; failure.json studWall.stud: their spacing, width, depth, material), laid in its file's frame at
+ * every `spacing` m along the wall: the voxels of the gap between its two skins at a stud's place are the stud's (its
+ * share of the cell along the wall its density); where the gap has no voxel of its own (the skins side by side, or
+ * both in one cell on a coarse grid) its weight goes into the skins there, as layers' weights do (a skin thicker over
+ * its stud: the rule punches it harder). Nothing of it is in the file: a city's files no bigger.
+ *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
+import FAILURE from '../files/rules/failure.json' with { type: 'json' };
 
 const AXES = [
   [0, 1, 2],
@@ -153,7 +161,7 @@ function volumes(T, P) {
  * f along an axis: 1 inside a span as thick as a voxel; its thickness over the voxel's in a thinner span it is in, or
  * whose middle is within it. A part's share: the least of its axes' that are not 0.
  */
-function claimGrid(T, lo, hi, parts, h, g0) {
+function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
   const P = parts.length;
   const i0 = [0, 1, 2].map((a) => Math.floor((lo[a] - g0[a]) / h) - 1);
   const n = [0, 1, 2].map((a) => Math.floor((hi[a] - g0[a]) / h) + 2 - i0[a]);
@@ -228,28 +236,157 @@ function claimGrid(T, lo, hi, parts, h, g0) {
     }
     if (best >= 0) (who[i] = best + 1), (dens[i] = Math.min(1, kg / rho[best]));
   }
+  for (const S of studs) layStuds(who, dens, n, i0, g0, h, S, rho[S.of]);
   return { who, dens, i0, n, g0 };
 }
 
-export function meshParts(mesh, parts, h) {
-  const { T, lo, hi, pb } = triangles(mesh, parts);
+const STUD = FAILURE.studWall.stud;
+/** The share of a cell (its middle at u, h wide) along a wall that a stud fills (studs at every STUD.spacing m). */
+function studShare(u, h) {
+  const c = Math.round(u / STUD.spacing) * STUD.spacing;
+  return Math.max(0, Math.min(u + h / 2, c + STUD.width / 2) - Math.max(u - h / 2, c - STUD.width / 2)) / h;
+}
+
+/**
+ * A stud partition's studs laid in its claims (S { of: its part, idx: the studs' own part }): from each of its skin
+ * cells along x and z, its twin skin within STUD.maxGap: the gap's empty cells between them at a stud's place the
+ * stud's; the twin side by side, the stud's weight into the two skins; a skin alone across (both skins in one cell)
+ * the stud's weight into it.
+ */
+function layStuds(who, dens, n, i0, g0, h, S, rhoSkin) {
+  const step = [1, n[0], n[0] * n[1]], N = who.length, me = S.of + 1;
+  const maxD = Math.max(1, Math.ceil(STUD.maxGap / h));
+  const rhoStud = MATERIALS[MAT[STUD.material]]?.density ?? 500;
+  const deep = Math.min(1, STUD.depth / h);
+  const at = [0, 0, 0];
+  const isMe = (c, a, d) => {
+    const v = at[a] + d;
+    return v >= 0 && v < n[a] && who[c + d * step[a]] === me;
+  };
+  for (let c = 0; c < N; c++) {
+    if (who[c] !== me) continue;
+    at[0] = c % n[0];
+    at[1] = ((c / n[0]) | 0) % n[1];
+    at[2] = (c / (n[0] * n[1])) | 0;
+    // (across it: the way its own cells run least, its twin side by side at most; along it they run on)
+    const rx = runOf(c, 0), rz = runOf(c, 2);
+    if (Math.max(rx, rz) < 3 || rx === rz) continue;
+    {
+      const A = rx < rz ? 0 : 2, U = 2 - A;
+      const share = studShare(g0[U] + (i0[U] + at[U]) * h, h);
+      if (share <= 0) continue;
+      const twin = twinAlong(c, A, 1);
+      if (twin >= 2) {
+        for (let e = 1; e < twin; e++) {
+          const cc = c + e * step[A];
+          who[cc] = S.idx + 1;
+          dens[cc] = Math.min(1, share);
+        }
+      } else if (twin === 1) {
+        const extra = (share * deep * 0.5 * rhoStud) / rhoSkin;
+        dens[c] = Math.min(1, dens[c] + extra);
+        dens[c + step[A]] = Math.min(1, dens[c + step[A]] + extra);
+      } else if (twinAlong(c, A, -1) < 0 && !isMe(c, A, 1) && !isMe(c, A, -1)) {
+        // (both skins in this one cell: the stud's weight in it; a skin whose twin lies before it was laid from there)
+        dens[c] = Math.min(1, dens[c] + (share * deep * rhoStud) / rhoSkin);
+      }
+    }
+  }
+  /** How many of its own cells in a line through c along axis a (at most 5). */
+  function runOf(c, a) {
+    let r = 1;
+    for (const dir of [1, -1]) for (let d = 1; d <= 2 && isMe(c, a, d * dir); d++) r++;
+    return r;
+  }
+  /** Its twin skin along A that way (dir ±1) over empty cells within maxD: how many cells off, or -1. */
+  function twinAlong(c, A, dir) {
+    for (let d = 1; d <= maxD; d++) {
+      const v = at[A] + d * dir;
+      if (v < 0 || v >= n[A]) return -1;
+      const cc = c + d * dir * step[A];
+      if (who[cc] === me) return d;
+      // (a stud laid already from its twin: the gap still)
+      if (who[cc] !== 0 && who[cc] !== S.idx + 1) return -1;
+    }
+    return -1;
+  }
+}
+
+/**
+ * Grids of claims kept between builds (FEAT-220): a building rebuilt (its place built again, its inside entered again,
+ * the same file at the same voxel size and grid) reads its voxels' claims kept, not worked out again. Its triangles
+ * by `key` (the mesh's and the parts' it is of), its grids by key and the grid's phase; at most `max` cells kept in
+ * all, the oldest let go first. → { tri(key, make), grid(key, make) }.
+ */
+export function voxelMemo(max) {
+  const tris = new Map(), grids = new Map();
+  let cells = 0;
+  return {
+    get cells() {
+      return cells;
+    },
+    tri(key, make) {
+      let t = tris.get(key);
+      if (!t) tris.set(key, (t = make()));
+      return t;
+    },
+    grid(key, make) {
+      let G = grids.get(key);
+      if (G) {
+        // (used again: the newest)
+        grids.delete(key);
+        grids.set(key, G);
+        return G;
+      }
+      G = make();
+      const n = G.who.length;
+      if (n > max) return G;
+      for (const [k, old] of grids) {
+        if (cells + n <= max) break;
+        grids.delete(k);
+        cells -= old.who.length;
+      }
+      grids.set(key, G);
+      cells += n;
+      return G;
+    },
+  };
+}
+
+/** A part's key for the grid (what the claims are of: its regions, its material, a covering or not). */
+const partsKey = (parts) => parts.map((P) => `${P.material}:${P.cover ? 1 : 0}${P.studs ? ':studs' : ''}:${(P.regions ?? []).join(',')}`).join(';');
+
+/**
+ * memo (optional): { memo (voxelMemo's), key (the mesh's: its file and what laid its pieces in) }: its triangles and
+ * grids kept there, the same claims as made anew.
+ */
+export function meshParts(mesh, parts, h, memo = null) {
+  const mk = memo ? `${memo.key}|${h}|${partsKey(parts)}` : null;
+  const { T, lo, hi, pb } = mk ? memo.memo.tri(mk, () => triangles(mesh, parts)) : triangles(mesh, parts);
   if (!T.n) return { prims: [], bounds: [[0, 0, 0], [0, 0, 0]], claim: () => null };
+  // (a stud partition's studs: a part of their own after the file's, FEAT-363 stage 4)
+  const studs = [];
+  parts.forEach((P, q) => P.studs && studs.push({ of: q, idx: parts.length + studs.length }));
   // (the grid laid through the first voxel asked)
   let G = null;
   const claim = (x, y, z) => {
     if (!G) {
       const P = [x, y, z];
-      G = claimGrid(T, lo, hi, parts, h, P.map((v, a) => v - Math.floor((v - lo[a]) / h) * h));
+      const g0 = P.map((v, a) => v - Math.floor((v - lo[a]) / h) * h);
+      const make = () => claimGrid(T, lo, hi, parts, h, g0, studs);
+      // (its phase exactly: a grid a hair off claims a face on a voxel's middle otherwise)
+      G = mk ? memo.memo.grid(`${mk}|${g0.join(',')}`, make) : make();
     }
     const i = Math.round((x - G.g0[0]) / h) - G.i0[0], j = Math.round((y - G.g0[1]) / h) - G.i0[1], k = Math.round((z - G.g0[2]) / h) - G.i0[2];
     if (i < 0 || j < 0 || k < 0 || i >= G.n[0] || j >= G.n[1] || k >= G.n[2]) return null;
     const c = i + G.n[0] * (j + G.n[1] * k);
     return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c] } : null;
   };
-  const prims = parts
+  const studParts = studs.map((S) => ({ material: STUD.material, color: MATERIALS[MAT[STUD.material]]?.color, pb: pb[S.of] }));
+  const prims = [...parts, ...studParts]
     .map((P, q) => {
-      const { regions: _r, cover: _c, density, ...rest } = P;
-      const [a, b] = pb[q];
+      const { regions: _r, cover: _c, studs: _s, pb: _pb, density, ...rest } = P;
+      const [a, b] = P.pb ?? pb[q];
       if (!(a[0] <= b[0])) return null;
       return {
         ...rest,

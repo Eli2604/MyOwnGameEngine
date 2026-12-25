@@ -50,6 +50,17 @@ Each bone's length and width, kept with the agent (ai/agents.js `body`) and carr
   proportions (two-bone IK in the parent's frame, the end bone turned as the clip has it). It is undone at the start
   of the next frame, as the twist and look are. Bone transforms only, nothing allocated: about 2–5 µs a man a frame
   (node).
+- **On uneven ground** (AAA-23 stage 1): after the fit and A10's foot locking, near figures on the tiers that do
+  have each foot put on the ground under it (a slope, a step, a kerb, a rock), its sole turned to it within the
+  ankle's range, the hips lowered to the lower foot, the knees bent within theirs, the pelvis rolled and the back
+  leant over the feet (operator/groundIK.js; numbers src/files/rules/groundIK.json, ranges his rig file's: [the
+  animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)). Undone at the start
+  of the next frame with the rest.
+- **His hands on what they touch** (AAA-23 stage 2): an action sets a contact for a hand (`e.handTouch`: at the bar
+  his left forearm on the counter, opening a door his right palm on it at the handle; sim/handContacts.js) and his
+  palm is put on it, the arm bent within the elbow's and the wrist's ranges, the chest turned a little towards it,
+  eased on and off (operator/handReach.js; numbers src/files/rules/handReach.json: [the animation editors: hands on
+  what they touch](../editor/animation-editor.md#hands-on-what-they-touch)).
 - What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the hats, helmet and
   goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new lengths and widths. Re-fitted after
   `setLooks`, `setLoadout`, `setOutfit` and the weapon setters.
@@ -135,6 +146,8 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
   from the bare body's skin (`skinDepth`, worked out as it is sculpted: geometry `userData.skinDepth`) and reads his
   sculpt and his muscles' shares there (sim/bodySculpt.js `anchorsOf`), so the clothes follow the body he was
   sculpted as.
+- **The ICT head on the bare body** (behind its switch): its neck's foot is pulled inside the trunk's profile at the
+  shoulders, so no gap shows where the head meets the body ([the head of real proportions](hair-and-faces.md#the-head-of-real-proportions-ict-facekit)).
 
 **Files:** `src/operator/sculpt.js`, `src/operator/rig.js` (`loadAnatAssets`), `src/sim/bodySculpt.js` (`anchorsOf`)
 
@@ -251,10 +264,152 @@ trainers); the showcase `bodyParade` sets seven designs and some random builds s
 
 **Tests:** test/bodyDesign.test.js
 
-**Limits:** clothes by patterns do not move with the jiggle; the crowd rung has no build; no posture in the anatomy or
+**Limits:** the crowd rung has no build; no posture in the anatomy or
 the ragdoll.
 
 History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+
+## Bodies sculpted (FEAT-379)
+
+Stage 1 of the user's body sculpting (2026-12-25, WP-BODYSCULPT): a female and a male body, fat and muscle as two
+settings shaping the build, and the bones and veins showing through the skin as they let them. Numbers:
+src/files/rules/bodySculpt.json (the bodies, fatness, muscle) and src/files/rules/skinRelief.json (the relief).
+- **The female and the male body** (sim/bodyDesign.js `SEX_BODIES`, `sexBody(sex, { fatness, muscle, keep })`): her
+  skeleton the woman's preset with narrower shoulders (×0.87) and torso, wider hips (×1.1), a slighter neck and arms
+  (1.69 m from her bones); his the average man's with broader shoulders (×1.04), torso and neck, narrower hips (1.80 m).
+  Each at its own fatness and muscle, her muscle slighter at the neck, shoulders and back by group. His brush sculpt,
+  posture and asymmetry are kept. `sexOf(B)` is 'female' for a woman's skeleton.
+- **Fatness** (`setFatness(B, f)`, `fatnessOf`; 0 lean, 0.5 the sex's average, 1 fat): his body fat and each region's
+  share, linear between three points, going where his sex puts it. On a man the belly and the love handles (the
+  flanks) come first; on a woman the hips, seat, thighs and breasts (the chest region up to 3×).
+- **Muscle** (`setMuscle(B, m)`, `muscleOf`; 0 wasted, 0.5 the average, 1 a bodybuilder): every muscle's volume and
+  definition, with his sex's offsets by group. Deltoids, pecs, lats, abs, biceps and triceps, forearms, glutes, quads,
+  hamstrings and calves grow where [the surface](#the-surface) has their forms.
+- **Applied after the baked base**: the build is the layers' bake over the figure's sculpted parts (operator/
+  sculptLayers.js; [the flesh on the figure](#the-flesh-on-the-figure)), so operator/sculpt.js and the baked parts are
+  unchanged. His clothes are draped over the body as it is ([the bare body and the clothes over it](#the-bare-body-and-the-clothes-over-it)).
+- **A person's looks** (sim/personLooks.js `personOf`): every person by seed has her or his body, with the fatness and
+  muscle drawn in the rules' `person` ranges (a stream of its own, so the face and the rest stay as they were).
+
+### The bones and veins through the skin
+
+render/skinRelief.js is one module for the body and the hands (WP-HANDSCULPT, FEAT-378, reuses it with lines of its
+own). The relief is detail on the skin: a height for the bump and a tint for the veins, drawn over the build's shape.
+- **How much shows** (`reliefAmounts(L, { effort, heat })` → bones, ribs, hips, veins, each 0..1). Each group shows
+  between a fat at which it starts and one at which it shows fully, and never more with more fat. Muscle volume covers
+  the ribs, a wasted man's bones show, definition and muscle raise the veins. Age thins the skin, and effort and heat
+  fill the veins (cut by the fat too).
+- **Where** (`RELIEF_FEATURES`, the rules' `features`): lines in the bind pose, mirrored to both sides:
+  - bones: the clavicles with the hollow above them, the jugular notch, the sternum, the acromion, C7, the shoulder
+    blade's spine and inner edge;
+  - ribs: the lower ribs (6–10) on the flanks, the costal margin, the spine;
+  - hips: the hip bone's point (ASIS), the iliac crest, the groin's line;
+  - veins: the lower belly's, the flank's, the cephalic by the chest, the great saphenous up the inner leg.
+
+  Each line is a ridge or a hollow of a half-width round its segment, measured across the way the skin faces there
+  (its axis), on its region of the body and only on that side. The arms' and neck's veins stay skinShader.js's own;
+  their strength is now the larger of their old value and the relief's (unless his layers set it).
+- **Drawn on both paths** from the same list. On WebGL `reliefGLSL` builds `bodyRelief` in the operator's program
+  (skinShader.js `skinDetail`, uniform `uSkR`). On WebGPU render/tslLook.js `skinReliefNode` builds the same in TSL,
+  and render/tslMaterials.js `figureSurface` passes the height to skinPores' relief (the normal bent from
+  `surfaceNormalView()`). `reliefAt` is the same in JS.
+- **Set on the figure** by `fleshFigure` from his body, only when his body has layers (the average man shows none, as
+  before). `reliefOn(fig, { effort, heat })` (operator/sculptLayers.js) sets the effort and heat on him.
+
+**Use:**
+- The Rig's Body section (rig/bodyDesignPanel.js): ♀ Female, ♂ Male, Fatness and Muscle above the build and body fat.
+  The same block is in the sculpt mode's Body tab.
+- faces.html: `&body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1`, or `faceLab.body({ … })`
+  live. With `gym` he is bare-chested in shorts (a woman wears a vest), so the build and the relief show.
+
+**Tests:** test/bodySculpt.test.js:
+- the two bodies' proportions, fat and muscle, a woman's voice, the settings read back, people by seed;
+- fatness and muscle on the bare body baked: belly, love handles, hips, seat, chest, arms, thighs, calves and neck
+  grow monotonically, her bust;
+- the relief never more with fat, muscle, age, effort and heat;
+- every line within its width of the near bare body's skin;
+- the shader's declarations, the uniform on the figure.
+
+The WGSL is built by test/webgpuSkin.test.js.
+
+**Stage 1's look fixed** (the lead's shot, faces.html?body=male&dress=gym&fatness=0.1&muscle=0.9: grey-green balloon upper
+arms with a ragged seam at the forearms, pecs hanging like breasts, stripes over the ribs). The causes:
+- **The outfit's painted clothes on the bare body.** faces.html's man wears the period outfit, painted on the old
+  clothed meshes (operator/garment.js, uniform `uGOn`). Dressed for the gym, his garments by patterns put him on the
+  bare body (operator/clothFigure.js `bareOn`), but `uGOn` stayed on: the garment shader paints a skin vertex of the
+  arms and legs (never the trunk) as the outfit's sleeves and breeches. Now `paintedOn(fig, false)` turns it off on
+  the bare body and `bareOff` puts it back; `setGarment` keeps it off while he is bare.
+- **Overlapping muscles summed in full.** sim/bodyLayers.js `surfaceOffset` added every muscle's share: the deltoid's
+  cap over the triceps put a muscled man's upper arm 3.4 cm out, the traps over the lats 3.6 cm. Now the fullest
+  muscle there moves the skin in full and the others at `surface.overlap` (src/files/rules/bodySculpt.json, 0.35).
+  The definition is the deepest groove and the highest edge there, not a groove for every muscle's edge.
+  The deltoid's volume at 1 is 2.6 cm (was 3).
+- **The pecs.** Their dome sat low on the plate with a sharp lower edge, and the plate stood 3.2 cm out at volume 1.
+  Now it is a flatter plate (2.2 cm), its lower edge a softer fold. The lats stay off the front (the armpit's fold
+  faces sideways there).
+- **The ribs' lines** are lower (×0.6), and a muscled man's muscle covers them more (ribs muscle −0.6).
+
+## Body hair and wet skin (FEAT-379 stage 2)
+
+The user asked for "body arms, breast, oksel (armpit), .. hairgrowth" and "wet body due to sweat, or rain/water shower which
+drips off". Both are detail on the skin's shader: no geometry, no material of their own. render/bodySkin.js has the GLSL
+(the operator's program, operator/skinShader.js), render/tslBody.js the same in TSL (render/tslMaterials.js
+`figureSurface`). Both read src/files/rules/bodyHair.json and bodyWet.json.
+
+### Body hair
+
+- **How much** (sim/bodyHair.js `bodyHairAmounts({ sex, years, growth })`): a density 0..1 for the arms, the chest
+  (with the line down the belly), the armpits, the legs and the back. It is the sex's full density × the growth
+  setting × the share grown by age (none before puberty), the chest and back later in life (`late`).
+- **The growth** (0 none or shaved, 1 full) is kept with the body, in its layers' skin (`layers.skin.hair`), so the
+  Rig saves it in the agent's file. With none set, the sex's own (`growth`: a man's 0.75, a woman's 0.15).
+  `setBodyHair(B, g)`, `growthOf(B)`. A crowd's people draw it by chance in `person`'s range for their sex
+  (sim/personLooks.js, a stream of its own).
+- **Drawn** (`bodyHair`, uniforms `uBH` = arms, chest, armpits, legs and `uBH2` = back, growth; set by
+  operator/sculptLayers.js `applySkin`): a density by region in the bind pose (the forearms most, fading at the wrist;
+  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back).
+  Near, strands: a noise stretched along the hair's lie (down the limb, down the trunk) in the head hair's colour,
+  a little darker. Far, the tint they leave (faded where finer than the pixel). Rougher, with a fuzzy sheen. Wet
+  (its region's wet or sweat) the strands clump into fewer, darker, glossier locks. None under the briefs or on the face
+  (the beard is the groom's). The groom's body shells (the sculpt mode, operator/hairGroom.js) stay for close up.
+
+### Wet skin
+
+Built on the body weather (sim/bodyWeather.js: per region wet and sweat, rain from above and the wind's side, drying by
+the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWeather`:
+- **A shower** (`env.shower`, mm/h as the rain, no sky needed): water from above on what faces up most, a little on the
+  sides from the spray (`showerOn`).
+- **The water running down** (`runoff`): what a region holds over `hold` runs on by the rules' `flow` (the head to the
+  neck and the chin, the chest to the belly and the thighs, the upper arm to the forearm and the elbow, the hand to the
+  fingertips), the sweat over `sweat.run` too (nothing runs off below the water he stands in). Where it leaves him it drips: `st.dripAt` (drops a second at the chin,
+  each elbow, each hand's fingertips) raises `st.drip`, and render/bodyWeatherFx.js `dripsFrom` drops them from his
+  bones there (the fingertips a hand's length past the wrist).
+- **Drying** is the body weather's own, so it dries over time as before.
+- **The look** (`wetSkin`, from skinShader.js `wxSurf` on the skin; the same in TSL): darker and glossier (`look.base`),
+  the sweat in beads once over `look.bead.from` (cells of jittered drops, each a glossy dome), the rain's beads on skin
+  wet under the hold, and the water over the hold in rivulets (thin stripes down the trunk and legs, along the limb on
+  the arms). The body hair clumps.
+- **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
+  `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into skinPores' relief, the normal bent from
+  `surfaceNormalView()`.
+- **Effort and heat from the game**: render/bodyWeatherFx.js puts each man's exertion and body heat on his relief
+  (`reliefOn`) in steps of skinRelief.json `liveStep`, so his veins fill as he works in the heat.
+
+**Use:**
+- The Rig's Body section: **Body hair** (0..1) under Fatness and Muscle.
+- faces.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
+  (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
+  `&dress=gym` the body shows.
+
+**Tests:** test/bodySculpt2.test.js: the amounts by sex, age and growth; the growth saved with the body, the Rig's
+slider and faces.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
+elbows and fingertips, and drying; the runoff's flow; sweat in beads; the drops from the sites' bones; the GLSL and the
+uniforms; the figure's uniforms from his body; the WGSL within the uniform buffers' limit. The lead's shot: the gym's bare
+man's arms his skin (the painted outfit off), nothing covering them; a muscled man's arm, pecs and traps within a
+bodybuilder's, no shelf; the woman and the fat man.
+
+**Left:** the arms' own veins on WebGPU (skinShader.js's GLSL veins are not ported); short hair cards for the body hair
+close up (the groom's shells are the sculpt mode's only); the browser checks.
 
 ## Fat and muscle that jiggle
 
@@ -275,9 +430,11 @@ What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, s
 
 - A limb's lumps (thighs, upper arms) are firmer for their thickness and reach less far (`kRef` 900, `reach` 0.3 and
   0.35 of the tissue): bound round the bone, and the limb's own swing is fast.
-- **Under clothes by patterns** (operator/clothFigure.js: their meshes are their own and do not swing) what a garment
-  covers swings a quarter as far (a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and
-  thighs), so no skin comes through the cloth.
+- **Under clothes by patterns** they swing whole, and the garments swing with them (FEAT-24:
+  [the soft skin under them](clothes-and-kit.md#the-soft-skin-under-them)): each garment fitted to his bare body takes
+  the lumps of the body's surface nearest it. Where his garments do not follow (not yet fitted, far) what they cover
+  swings a quarter as far (a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and thighs),
+  and as far (`softSkin.json` `follow.underLive`, 0.25) while a garment is simulated live close up.
 
 **On the figure** (`OperatorFigure.jiggleStep(dt)`, called from `update` after the ladder's step): each lump's place
 in the world (its bone's matrix of the last frame drawn × its offset on the bone) differenced twice gives its
@@ -299,11 +456,32 @@ and crowd rungs nothing is stepped and the uniform holds age's sag alone, writte
 muscle and fat bake gives them (the full bake near, the coarse one on the low meshes). Cost: 1.6–1.9 µs a figure a
 frame in node; 10–60 µs in the browser, 0.03–0.06 ms a frame for the figures on the rung.
 
-**Files:** `src/sim/bodyDesign.js` (`JIG_LUMPS`, `jiggleSpec`), `src/sim/softBodies.js` (`jiggle`),
-`src/operator/rig.js` (`jiggleStep`, `jigKick`, `JIGGLE_COST`), `src/operator/jiggleShader.js`, `src/render/people.js`,
+### The flesh pressed
+
+A tight waistband and a seat press his flesh (FEAT-24, WP-JIGGLE; `OperatorFigure.pressStep(dt)` after `jiggleStep`,
+the numbers in `src/files/rules/softSkin.json`, sim/softSkin.js): his material's `uPress` (2 × vec4), drawn by
+operator/jiggleShader.js `PRESS_VERT` after the jiggle, along the bind normal, on the body's own materials.
+- **The band**: the tightest garment with a waistband among his clothes by patterns (trousers, cargo trousers,
+  breeches, a skirt, an apron's tie: `band.garments`, each with how tight), while they are fitted to his bare body;
+  its middle 1.8 cm under the garment's top edge (`bandOf`). It presses in by 0.22 of the soft tissue at his belly
+  (`jiggleSpec`'s `t`; 12 mm at most), the flesh out above and below it by 0.7 of that in a dome 3.5 cm wide: his
+  trunk and the top of his legs. The heavy man's 12 mm in and 8 mm out; the lean man's 3 mm. His garments on him take
+  the same press (`CLOTH_SOFT_VERT`), so the bulge does not come through his shirt.
+- **The seat**: a clip that sits him (`sit.clips`: sitChair, eatSit, sitGround, eatGround, the boat's, the car's, the
+  desk's, the king's) flattens his buttocks and the backs of his thighs (what faces back in the bind pose) in by 0.45
+  of the tissue there (3 cm at most), the flesh out at their sides by 0.45 of that, eased in and out over 0.25 s.
+- Every rung (8 numbers a frame, under a microsecond); with neither, one branch a vertex.
+
+**Files:** `src/sim/bodyDesign.js` (`JIG_LUMPS`, `jiggleSpec`), `src/sim/softBodies.js` (`jiggle`), `src/sim/softSkin.js`,
+`src/files/rules/softSkin.json`,
+`src/operator/rig.js` (`jiggleStep`, `jigKick`, `JIGGLE_COST`, `pressStep`), `src/operator/jiggleShader.js`, `src/render/people.js`,
 `src/render/quality.js` (`figureLadder`)
 
-**Limits:** clothes by patterns do not swing with it (what they cover swings a quarter as far instead).
+**Tests:** test/bodyDesign.test.js, test/softSkin.test.js
+
+**Limits:** the live cloth close up does not follow the lumps (what it covers swings a quarter as far); the seat is a
+press by the clip, not the seat's own plane (a chair's height or a saddle's shape not read); one band (a belt and a
+strap, the kit's belt and the carrier's straps press nothing); no flesh pressed by a hand or another body.
 
 History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
@@ -316,11 +494,36 @@ thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in
 
 - `digits`: `{ id: { parent (a bone), joints: [{ name, at, axis, min, max }], thumb?, toe?, lod } }`. The human's: five
   fingers a hand (three joints each, the thumb's base its own joint: 30) and a toe joint a foot at the ball (2).
+- **How a finger bends** (WP-HANDS3, FEAT-284; the user, 2026-12-25: "the fingers are messed up (unreal way of how they
+  are bended)"): each joint turns on its **own hinge** (a digit's `axes`, rigDetail.js `digitHinges`, written by
+  scripts/rigDigits.mjs): the digit's axis laid square to that joint's bone, along the knuckles' line; a joint bent more
+  than 0.5 rad as sculpted (the thumb's last) on its own bones' hinge. One axis for the whole digit turned the right
+  index (sculpted along the trigger 28° out of the hand's plane) round a cone: relaxed it twisted 39° between its joints
+  and a fist spread the fingertips 11 cm across against the knuckles' 7.5. Its trigger path is now straight past the
+  trigger (its corner bent the last joint 11° sideways), and it has a knuckle's side swing (`axis2`, as a thumb's
+  opposition, set by a pose's `oppose.indexR`: 0.483 rad brings it in line with the others in every pose; the rifle's
+  grip as sculpted). A man's **ranges** a joint (the digit's `min` / `max`): a finger's knuckle (MCP) 0–90°, its
+  middle joint (PIP) 0–100°, its last (DIP) 0–80°, none past straight; the thumb's base −20–45°, its knuckle 0–60°, its
+  last 0–80°. The last joint **follows** the middle one (`couple` 0.67, poseCurl) but in a grip (wrapped on what it
+  holds) or a pose with `uncouple` (the crimp: its last joints straight). The fingers **converge**: each knuckle's hinge
+  turned in the palm's plane by `converge` (index 0.03, middle 0.07, ring 0.12, little 0.17 rad) toward the thumb's
+  root, so a fist's fingertips close in a row toward the wrist's thumb side (6.6 → 5.9 cm across on the left). The right
+  fist's index curls a little less (1.2 / 1.2 rad) and its thumb lies beside it (the sculpted thumb sits where the
+  index, brought in line, closes). test/fingerHinges.test.js walks every pose, the grips by radius, the rifle's grip and
+  grips solved on a handle: each hinge square to its bone and along the knuckles' line, every joint within its range,
+  the last joint coupled, no twist between a finger's joints, no finger into its neighbour, the tips in order.
 - `chains`: `{ handR: { digits: [...], lod: 'close', whole: 'near' } }`: a chain's `whole` is the rung down to which its
   pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
 - `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
-  limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
-  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`.
+  limit), an `oppose` per thumb (rad about the thumb's `axis2`, its root's second axis: the metacarpal swung across
+  the palm, `poseOppose`; FEAT-284: with one hinge the thumb could only fold in its own plane, through the index or the
+  middle finger in a fist and missing the index tip by 4.7 cm in a pinch; the fist now lays it over the fingers' middle
+  joints, the pinch brings its tip to the index's, per side `thumbR` / `thumbL` where the hands' binds differ; the Rig
+  workbench's skeleton section has a **Hand poses** row per pose, a number per opposing thumb: rig/rigDetail.js
+  `setPoseOppose(rig, pose, key, rad)`, clamped to `OPPOSE_RANGE`, 0 removing it) or
+  `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
+  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`. The hand at rest is `relaxed`: the
+  fingers curled a little more from the index to the little finger, the thumb by the index (FEAT-254).
 - `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque over
   its maximum (`jointTorque(joint, parts, g, forces)`, `muscleLoad`), from the segments' masses as posed, what the hands
   carry, the ground's answer and the clip's force tracks (FEAT-201); the human's nine: biceps (60 N·m), forearms (14),
@@ -342,6 +545,64 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
 | near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
 | figure, crowd | the skeleton's own bones | nothing |
 
+- **The bare hands** (FEAT-284, WP-HANDS2; operator/sculpt.js `buildHand`, `bareHandOf`, `gHandBare`, chunk
+  `handsBare`; operator/rig.js `sculptedBareHands`): every bare-handed figure (the sailor, the faces page, the Rig's
+  agents without gloves, the crews) wore the soldier's gloves recoloured (`bareHands`, now only a fallback): the
+  fingers melted into each other round the rifle's grip, all four 3.8 / 3.6 / 3.1 cm, the glove's knuckle pad (id 12)
+  a tan plank across them, at the glove's 3.5 mm spacing. Now each digit is a **chain** laid on the path the grip gives
+  it at a man's proportions (`DIGIT_LEN`, joint to joint, the last to the fingertip: index 4.0 / 2.5 / 2.1, middle
+  4.5 / 2.9 / 2.2, ring 4.2 / 2.8 / 2.2, little 3.4 / 2.1 / 2.0 cm; each joint placed where the path is that far from
+  the last, `chainOn`), and those chains are the digit bones (scripts/rigDigits.mjs), the gloves' fingers and the bare
+  hand's alike. The bare hand: the palm (the metacarpals fanned from the wrist to the knuckles, the palm's pad, the ball
+  of the thumb, the heel under the little finger, the knuckles' heads, the wrist) blended into one; each digit tapered
+  capsules on its own bones (`DIGIT_R`: 1.9 cm across at a finger's root, 1.3 at its tip) blended into the palm only
+  (the min of palm-with-each-digit: two digits never melt into each other however close they lie), a nail on each last
+  phalanx. **A finger's shape** (WP-HANDS3, FEAT-284; sculpt.js `FS`, `sdFinger`): no tube: wider across than deep
+  (`acr`, the depth `back` of it), its back round with a knuckle's bump at each joint's root (`knuck`, `knuckW`) and
+  two creases across it (`crease`), its palm side flattened (a superellipse, `flat`) with a pad under each phalanx
+  (`padd`) and the tip's pulp (`padF`); the nail bed set into the tip (the skin grooved round it, `nailGroove`, the
+  nail raised `nailUp` over it, not a cap on it); a web between neighbouring fingers from their knuckles (`web` of the
+  first phalanx, `webR`), the palm `palmT` thick. Sculpted in two boxes, one round each hand
+  (`polygonizeBoxes`), at `LOD[lod].handsBare` (full 1.6, game 2.4, far 3.6, low 9 mm: ~47 k triangles at game, the
+  gloves 35 k). Its geometry says `userData.digitsRigid`: past the knuckle a vertex is wholly its segment's bone
+  (behind a joint's pivot the bone before's; the thumb's first knuckle blended, the ball of the thumb round it no sphere
+  on its pivot), the knuckles' blend kept and smoothed, the rigid vertices kept from the smoothing, the webs stretched
+  rather than folded. Its occlusion (baked curled round the grip it was sculpted in) lightened (`BARE_HAND_AO`).
+  **The wrist** (WP-HANDS3): the hand bone's pivot is the sculpt's wrist, ~8 cm from the middle finger's knuckle (`P.wff`;
+  it was 4.9: the palm short), the palm, the glove's palm and the heel of the hand reaching back to it. The elbows stay
+  solved for the old wrist (`P.WRc`, `P.WLc`) and the forearms' flesh and sleeves end where they did, so the drapes,
+  the cuffs and the welded seams are unchanged; the forearm 24–26 cm. The thumb's base joint stays where it was
+  (scripts/rigDigits.mjs measures the digits from `Hd.Wc`). Everything held in the hand bone's frame moved with the
+  pivot: the rig's attach points and knuckle contacts (human.rig.json), carry.js's hand sockets, the bow's wrist
+  (rig.js `BOW_WRIST`), the first-person cuffs (player/view/viewModel.js). The soldier's gloved fingers are still
+  sculpted blended round the grip (left).
+- **The skin close up** (WP-HANDS3; src/files/rules/skin.json `spotFade`, makeup.json `freckles.spot` / `edge`): the
+  skin's thresholded patterns (the criss-cross of lines and the pores in garment.js `skinSurf`, the goosebumps in
+  skinShader.js, the freckles in faceMakeup.js) were faded to their mean by their cells' size, but a spot or line is
+  several times finer than its cell: at 0.6–1.4 m each pixel caught a spot or missed it, a red speckle on the forearm
+  (the relief lights the green and blue, not the red). Each now fades by its spots' size (`spotFade`: lines ×3, pores
+  ×2.5, goosebumps ×2; freckles ×2.2) and a freckle's edge widens to `edge` pixels (test/handsAAA.test.js: each
+  pattern's speckle, its shimmer past what a pixel's own average shimmers, under 0.003 at 0.6, 1 and 1.4 m on 1080 and
+  2160 lines).
+- **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
+  vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
+  out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
+  they stayed on the hand bone and stretched back to the grip, "a crippled man" on faces.html at dist 1); a finger's
+  skin begins `before` of its first segment behind its knuckle. At a joint the skin is split by the plane halving the
+  joint's bend, blended over `band` × the finger's radius × its bend (WP-HANDS3): split at the pivot the back of each
+  joint folded inside out as the finger straightened, and the thumb's nail lay half on the bone before: the black nail. The triangles joining two digits (the gloved sculpt
+  blends the thumb's tip into the finger it rests on, and the fingers side by side) are folded (`apartDigits`, a vertex
+  a digit's own past `apart` of its bones), the weights smoothed `smooth` passes over the mesh. The right index's
+  joints are placed along its straight trigger finger at the other fingers' proportions (scripts/rigDigits.mjs: 3.7 /
+  3.5 / 3.0 cm; they were the sculpt's 6.5 / 1.85 / 1.85). A fist at game lod: the worst 1 % of the hand's edges ×24.5
+  → ×2.0 of their sculpted length, the worst ×73 → under ×9 (test/handFingers.test.js: the digits' proportions against
+  a man's, the rig file against the sculpt, skin only on the bare hands, no triangle joining two digits past the web
+  line, a finger's vertices on its own bones, no finger's posed skin inside another digit in a fist, relaxed, open,
+  point or pinch, the thumb's opposition, the hand's size, the joints' bends and the stretch at the close and the near
+  rung).
+- **faces.html** `&hands=guard|rest|<pose>` (`faceLab.hands(name)`): unarmed he idles in a boxer's guard, the fists
+  25-41 cm before his chest at his chin's height: at `dist=1` they are much nearer the camera than his face and look
+  oversized; `rest` stands him empty-handed (the hands down, relaxed), a pose name holds it in the guard.
 - **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
   bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
   the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens the jiggle's lumps over
@@ -392,6 +653,56 @@ windowEntry at the game's view has none close: 0 ms. Draw calls and triangles ar
 **Tests:** test/rigDetail.test.js
 
 History: [PLAN3 phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
+
+## Hands sculpted
+
+His hands' own shape and nails (FEAT-378, WP-HANDSCULPT), kept in his looks as `looks.hands` (saved in the agent file;
+sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid over the baked bare hands (sculpt.js
+`handsBare`, baked by WP-RIGFAST) after the bake: sculpt.js is not touched, nothing is re-sculpted.
+
+- **Fingers**: each finger's length (×0.8–1.25) and thickness (×0.75–1.4): `fingers.all`, a role (`index`: both hands,
+  mirrored) or one digit by its id (`indexL`); an id over its role over all. The hands' mesh is moved in its bind pose
+  along each digit's chain (operator/handSculpt.js `shapedHands`): each bone longer by the length, the knuckle kept; the
+  flesh round it wider by the thickness, fading in over the first bone's first third; a vertex between two digits (the
+  webs) moved by both, weighed by its distance to each, so nothing tears. The digit bones follow (`shapedRig`: a copy
+  of his rig file's digits with his joints and radii; figureDetail.js `detailStep` plays it), so the hand poses and
+  grips close as before: a grip's curl is worked from the bones' lengths (rig/rigDetail.js `gripCurl`, WP-ARMS2's grip
+  radius), and a pose's curl of a long finger is eased (`clearPalm`) where its flesh would lie deeper in the palm than
+  the sculpt's own finger's (in practice a longer finger's fist lies further out: nothing eased).
+- **Nails**: their length past the nail's end (0–20 mm; 0 trimmed as sculpted) and shape (rounded, square, pointed).
+  Every bare hands' mesh has its nails marked (`markNails`: the uv's x .3 on a nail's footprint, its slot 1..10 in
+  the uv's y); a length adds a plate on each nail past the fingertip in its shape's outline, curved across as the nail
+  is and drooping a little, rigid on the last bone (figureDetail.js `fineSkin` reads its `userData.digitOwn`).
+- **Polish**: `polish: { colour, gloss, nails: { <role | id | L | R>: { colour, gloss } | 'none' } }`: on all nails, a
+  hand or one nail. Drawn by the skin's own program on the nails' marks (operator/handShader.js `nailSurf`; uniform
+  `uNl`): a bare nail pinker over its bed, its free edge pale and glossier than the skin; a polish its colour and gloss.
+  No new material: the hands' skin region of the figure's own.
+- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): his own inflates or thins the hand along its normals (faded
+  out at the wrist); none of his own, the body's fat (`layers.fat.total`) is read as the hand's, for the relief only.
+  What shows through the back of the hand (render/skinRelief.js `reliefOf`, shared with the body: src/files/rules/
+  skinRelief.json) rises as the fat goes down and with age: the knuckles' bones (a rise lean, a dimple plump), the
+  extensor tendons from the wrist to the knuckles, the veins (the back of the hand's network); live, warmth (the hand's
+  sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
+  uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
+
+One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05), shared by every figure with those hands,
+at most `cache.budget` (24) at once: past it a figure keeps the sculpt's. A design takes ~130 ms in node the first time
+(the main thread). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
+four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
+
+**Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both
+hands or one, its length and thickness; the nails' length and shape; the polish on all nails, a hand or the finger
+picked; the fat or the body's). faces.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
+`faceLab.handLooks({ … })` live.
+
+**WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
+knuckles as a height on the surface's own normal, render/tslLook.js `skinPores` with `surfaceNormalView`). Not yet:
+the gloves (the soldier's) take none of it; the hands' shape is made on the main thread.
+
+**Files:** `src/sim/handShape.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,
+`src/render/tslHand.js`, `src/rig/handsPanel.js`, `src/files/rules/hands.json`, `src/files/rules/skinRelief.json`
+
+**Tests:** test/handSculpt.test.js
 
 ## What a design does in the simulation
 

@@ -16,6 +16,7 @@
  * OpenAI-compatible server (vLLM, Ollama, …); docs/engine/gpu-offload.md.
  */
 import { usageOf, resultText, resultImage } from './assistantOllama.js';
+import { readStream } from './assistantStream.js';
 
 /** A remote base: https, or http only on this machine. Returns the base without a trailing slash. */
 export function remoteBase(base) {
@@ -114,7 +115,7 @@ function argsOf(a) {
 }
 
 /** The tool loop against an OpenAI-compatible /chat/completions endpoint. */
-export async function openaiChatLoop({ base, apiKey = '', model, messages, tools, call, onEvent = () => {}, maxSteps = 8, fetch: f = globalThis.fetch, signal } = {}) {
+export async function openaiChatLoop({ base, apiKey = '', model, messages, tools, call, onEvent = () => {}, maxSteps = 8, fetch: f = globalThis.fetch, signal, stream = false } = {}) {
   const b = remoteBase(base);
   if (!model) throw new Error('Pick a remote model (fallback model name).');
   const started = Date.now();
@@ -139,7 +140,7 @@ export async function openaiChatLoop({ base, apiKey = '', model, messages, tools
         body: JSON.stringify({
           model,
           messages: toOpenAIMessages(messages),
-          stream: false,
+          stream: !!stream,
           tools: typeof tools === 'function' ? tools() : tools,
         }),
         signal,
@@ -152,7 +153,8 @@ export async function openaiChatLoop({ base, apiKey = '', model, messages, tools
       const t = await res.text().catch(() => '');
       throw new Error(`Remote model ${model} answered ${res.status}: ${t.slice(0, 300)}`);
     }
-    const j = await res.json();
+    // (FEAT-7: streamed, its words shown as they come; editor/assistantStream.js)
+    const j = stream ? await readStream(res, { kind: 'openai', signal, onDelta: (content) => onEvent({ type: 'delta', content, step }) }) : await res.json();
     const usage = usageOf(j, Date.now() - asked);
     addUsage(usage);
     const m = j.choices?.[0]?.message ?? { role: 'assistant', content: '' };
