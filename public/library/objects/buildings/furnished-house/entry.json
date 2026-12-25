@@ -159,7 +159,8 @@
    "color": "#ebe6db",
    "material": "plaster",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "studs"
    ],
    "phys": {
     "role": "body",
@@ -513,8 +514,8 @@
  "design": {
   "from": "example"
  },
- "rev": 21,
- "savedAt": "2026-12-25T20:21:44.466Z",
+ "rev": 24,
+ "savedAt": "2026-12-25T21:05:10.079Z",
  "kind": "building",
  "layout": {
   "points": {

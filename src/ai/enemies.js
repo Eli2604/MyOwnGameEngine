@@ -63,6 +63,8 @@ import { FAILURE } from '../sim/failure.js';
  */
 const EYE = 1.6;
 const R = 0.25;
+// (his body's probes: his middle and a body's radius each way)
+const PROBES = [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]];
 const SPEED = 1.3;
 const RUN = 2.6;
 /** The deepest water a guard's route wades (m): deeper (a river's channel) it goes round, or not at all. */
@@ -153,7 +155,24 @@ export class EnemyAI {
     // (from over the highest step he takes: in a coarse world the next voxel of ground up is a step, not a wall)
     const lo = w.h * 1.1 > 0.45 ? this.stepUp() + 0.05 : 0.45;
     for (let hy = y + lo; hy <= y + EYE + 0.15; hy += w.h)
-      for (const [dx, dz] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) if (this.solidAt(x + dx, hy, z + dz)) return true;
+      for (const [dx, dz] of PROBES) if (this.solidAt(x + dx, hy, z + dz)) return true;
+    return false;
+  }
+
+  /**
+   * Does something solid lie across the straight step from (x0, z0) to (x1, z1) on a floor at y, swept by his body's
+   * probes (blocked's: his middle and a body's radius each way), at a knee's and a chest's height (failure.json
+   * walk.crossHeights)? Looked at every three quarters of a voxel: a one-voxel sheet (plasterboard on a 0.1 m grid) that
+   * blocked's probes miss at two lattice points, or its end he would brush going by (FEAT-363). A door he could open, a
+   * sheet he could shoulder on a planned run are not (solidAt).
+   */
+  crosses(x0, z0, x1, z1, y) {
+    const h = this.world.h, d = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.ceil(d / (h * 0.75));
+    for (let k = 1; k < n; k++) {
+      const t = k / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+      for (const [dx, dz] of PROBES) for (const hy of FAILURE.walk.crossHeights) if (this.solidAt(x + dx, y + hy, z + dz)) return true;
+    }
     return false;
   }
 
@@ -194,8 +213,12 @@ export class EnemyAI {
       if (k !== wk) (wk = k), (wv = this.waterAt(x, z, y));
       return wv;
     };
+    // (on a fine grid a one-voxel sheet can fall between his points' probes: each step looked along for it, FEAT-363)
+    const WK = FAILURE.walk;
+    const cross = w.h < WK.crossFinerThan ? (x0, z0, x1, z1, y) => this.crosses(x0, z0, x1, z1, y) : null;
     return walkLattice(from, to, {
       step: 0.4,
+      cross,
       maxNodes,
       stepUp: this.stepUp(),
       drop: 1.2,
@@ -712,7 +735,10 @@ export class EnemyAI {
           e.repath = 0;
         }
         if (e.repath <= 0 && e.goal) {
-          e.route = this.path(e.p, e.goal);
+          // (a leg at a run, his drawn path's: planned through the thin walls he can shoulder at that pace, as a flight
+          // is; at a walk round them, his planner seeing them, FEAT-363 stage 4)
+          const v = SPEED * (e.state === 'patrol' ? paceOf(e) : 1) * (e.speedFactor ?? 1) * (e.paceK?.walk ?? 1);
+          e.route = this.path(e.p, e.goal, undefined, v >= FAILURE.body.bargeSpeed ? { run: { mass: e.mass ?? 80, v } } : null);
           e.repath = e.state === 'lure' ? 2 : 3;
         }
       }
@@ -859,10 +885,12 @@ export class EnemyAI {
     const nz = e.p[2] + (bent ? bent[1] : dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
     const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
-    // (a one-voxel sheet can fall between blocked's probes, a body's radius apart: at a run it is looked for along his
-    // step, FEAT-363; a walker as before)
+    // (a one-voxel sheet can fall between blocked's probes, a body's radius apart: it is looked for along his step,
+    // FEAT-363; at a run a little further, to shoulder it; a walker as far as his body's radius past his step, not past
+    // the point he is making for: he stops short of it and plans again, round it)
     const ux = (nx - e.p[0]) / (s || 1), uz = (nz - e.p[2]) / (s || 1);
-    const sheet = speed >= FAILURE.body.bargeSpeed && sheetAhead(this.world, e.p, [ux, uz], s + 0.35) >= 0;
+    const running = speed >= FAILURE.body.bargeSpeed;
+    const sheet = sheetAhead(this.world, e.p, [ux, uz], running ? s + 0.35 : Math.min(d, s + FAILURE.walk.stopReach)) >= 0;
     if (sheet || fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
       // a thin wall in his way at a run (plasterboard, a pane, a 2 cm partition): shouldered through by the one
       // failure rule (sim/crush.js bargeBlocked: a hole his size, slower by its work, the event wallBroken); a
@@ -873,9 +901,10 @@ export class EnemyAI {
         e.moving = true;
         return;
       }
-      // (a sheet he shouldered and that held, or one he has just tried: he stops at it and tries again)
+      // (a sheet he shouldered and that held, or one he has just tried: he stops at it and tries again; a walker
+      // stops at it and plans again: his planner sees it now, walkLattice cross)
       if (sheet) {
-        if (B && !B.through) e.repath = 0;
+        if ((B && !B.through) || !running) e.repath = 0;
         return;
       }
       // a closed door in the way: open it (unless it is locked)

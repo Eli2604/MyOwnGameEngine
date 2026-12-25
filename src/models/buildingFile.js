@@ -8,6 +8,8 @@
  * A part's tags say what else it is in the world (objects/pieces.js tags, lower case):
  *   anchored        it never falls (a slab, a wall on its footing)
  *   cover           a covering (a roof's tiles, shingles): where it shares a voxel with what it lies on, the voxel is it
+ *   studs           a stud partition (models/buildingDesign.js studWall): its timber studs laid in its gap when voxelized
+ *                   (models/meshVoxels.js layStuds; failure.json studWall.stud), not in its file
  *   finish:<name>   not voxels of its own: the surface of the voxels of its material it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
  *   ctx.colors      { <part name>: colour }: its colour the scene's (a city building's walls by its seed)
@@ -330,6 +332,8 @@ export function buildingPrims(id, h, ctx = {}) {
     if (cc) q.color = Array.isArray(cc) ? cc : rgb(cc);
     if (tags.includes('anchored')) q.anchored = true;
     if (tags.includes('cover')) q.cover = true;
+    // (a stud partition: its studs laid in its gap when voxelized, models/meshVoxels.js layStuds, FEAT-363 stage 4)
+    if (tags.includes('studs')) q.studs = true;
     if (tags.includes('fill')) q.mode = 'fill';
     if (tags.includes('hidden')) q.hidden = true;
     if (tags.includes('doors')) q.doors = true;

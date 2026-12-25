@@ -188,12 +188,15 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
 function tornRound(w, sheet) {
   const N = w.mat.length, { nx, ny } = w;
   const T = (w.torn ??= new Uint8Array(N));
+  const L = (w.tornCells ??= []);
   const m0 = w.mat[sheet.cells[0]];
   for (const i of sheet.cells)
     for (const d of [1, -1, nx, -nx, nx * ny, -nx * ny]) {
       const j = i + d;
-      if (j >= 0 && j < N && w.mat[j] === m0 && !sheet.set.has(j) && isSheet(w, j)) T[j] = 1;
+      if (j >= 0 && j < N && w.mat[j] === m0 && !sheet.set.has(j) && isSheet(w, j) && !T[j]) (T[j] = 1), L.push(j);
     }
+  // (the torn edge's decals follow it: render/thinVoxels.js tornDecals)
+  w.tornVersion = (w.tornVersion ?? 0) + 1;
 }
 
 /** The voxels of what is built in a contact's face (width across n, height, up to depth into it), nearest first. */
@@ -327,11 +330,33 @@ export function bargeThrough(sim, m, dir, v, o = {}) {
   const mass = o.mass ?? m.mass ?? B.mass;
   const E = B.share * 0.5 * mass * v * v;
   const q = [m.p[0] + n[0] * Math.max(0, at - h * 0.5), y, m.p[2] + n[2] * Math.max(0, at - h * 0.5)];
+  const m0 = w.mat[hit];
   const r = ramStructure(sim, q, n, E, { width: o.width ?? B.width, height: o.height ?? B.height, depth: h * 1.5, speed: v, sheetsOnly: true });
-  const through = !!r.sheet?.through;
+  // (a stud behind the skin he punched, in his shoulder's way: it stops him, the skin holed; FEAT-363 stage 4)
+  const stud = r.sheet?.through ? studBehind(w, m.p, n, at, m0) : -1;
+  const through = !!r.sheet?.through && stud < 0;
   const vOut = through ? Math.sqrt(Math.max(0, v * v - (2 * r.used) / mass)) : 0;
-  emit(w, { type: 'wallBroken', pos: q, time: w.time, by: m.name ?? null, material, through, v, vOut, work: r.sheet?.work ?? 0, name: through ? `Through the ${material} wall` : `Stopped by the ${material} wall` });
-  return { through, sheet: true, v: vOut, used: r.used, broke: r.broke, material, work: r.sheet?.work ?? 0 };
+  const name = through ? `Through the ${material} wall` : stud >= 0 ? `Stopped by a stud behind the ${material}` : `Stopped by the ${material} wall`;
+  emit(w, { type: 'wallBroken', pos: q, time: w.time, by: m.name ?? null, material, through, v, vOut, work: r.sheet?.work ?? 0, ...(stud >= 0 ? { stud: true } : {}), name });
+  return { through, sheet: true, v: vOut, used: r.used, broke: r.broke, material, work: r.sheet?.work ?? 0, stud: stud >= 0 };
+}
+
+/**
+ * A stud behind a skin a man has punched (from his feet p along n, the skin at `at` m, its material m0): a voxel within
+ * failure.json studWall.shoulder of his line and studWall.behind m behind the skin, at his chest, that is not more of a
+ * skin like it (a thick voxel, or a sheet of something else: a timber stud). → its voxel, or -1.
+ */
+function studBehind(w, p, n, at, m0) {
+  const SW = FAILURE.studWall, h = w.h, s = [-n[2], n[0]];
+  for (let d = at + h * 0.5; d <= at + SW.behind; d += h * 0.5)
+    for (let b = -SW.shoulder / 2; b <= SW.shoulder / 2 + 1e-9; b += h * 0.5)
+      for (const up of [1.0, 1.4]) {
+        const j = w.voxelAt(p[0] + n[0] * d + s[0] * b, p[1] + up, p[2] + n[2] * d + s[1] * b);
+        if (j < 0 || !w.mat[j] || w.flags[j] & F_FALLING || MATERIALS[w.mat[j]].fluidity >= 0.95) continue;
+        if (w.mat[j] === m0 && isSheet(w, j)) continue;
+        return j;
+      }
+  return -1;
 }
 
 /** The first voxel built in front of a man's chest (from his feet p along n, up to reach m): { hit (-1: none), at (m) }. */

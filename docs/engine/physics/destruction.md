@@ -81,10 +81,10 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   and its frames are sheets already (test: a 7 × 5 m house, every pane and nearly all its boards and tiles), the
   furnished house's 1.2 cm plaster ceiling too. The furnished house's and the office's 15 cm partitions and the city's
   20 cm inner walls are **stud walls** (stage 3; models/buildingDesign.js `studWall`, failure.json `studWall.skin`): two
-  12.5 mm plasterboard skins on the wall's two faces over an empty stud gap, each skin a plate round the doors; voxelized,
-  every skin cell is a sheet (at 10 cm a skin a cell, 12.5 mm; at 25 cm both skins of a 15 cm wall share one, 25 mm).
-  A man runs through them at a run, a car drives through, a rifle round goes through both skins; a party wall stays
-  solid brick or concrete. Rebaked with the repo's tools: `node tools/authoring/makeBuildingFiles.mjs
+  12.5 mm plasterboard skins on the wall's two faces over a stud gap, each skin a plate round the doors; voxelized,
+  every skin cell is a sheet (at 10 cm a skin a cell, 12.5 mm; at 25 cm both skins of a 15 cm wall share one, 25 mm),
+  with timber studs in the gap (stage 4, below). A rifle round goes through both skins; a party wall stays solid brick
+  or concrete. Rebaked with the repo's tools: `node tools/authoring/makeBuildingFiles.mjs
   buildings/furnished-house buildings/office-block` (then `scripts/optimizeModels.mjs --only` the two) and
   `node tools/authoring/makeCity.mjs buildings` (the city's sets and their storeys' insides).
 - **A car on through plasterboard** (stage 3): the hole's own pieces stopped it a metre in. A blow that punched a sheet
@@ -99,9 +99,11 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
 - **Drawn at its thickness** (stage 3; render/thinVoxels.js `thinCell`, render/voxels.js): an upright sheet is drawn as a
   slab of its thickness across its plane (its plane: the axis with the fewest cells of its own sheet within two cells),
   against what it is laid on, away from its twin (a stud wall's two skins on their outer faces), else in the middle; a
-  thick voxel beside one shows its face round it. Floors, ceilings, a roof's layer and flakes lying stay cubes (their tops
-  where they are walked on); a block filled at a share of its mass (a kitchen unit's 0.3) has its own kind round it
-  every way and stays a cube. Round a hole punched in a sheet (sim/crush.js `tornRound`: `w.torn`, read by nothing of
+  thick voxel beside one shows its face round it. A level sheet (stage 4) with nothing under it (a floor's boards between
+  their joists, a ceiling, a roof's boards) is drawn as a slab at the top of its cell: its top stays where it is walked on
+  (the world's floor is the cell's top), its thinness shows from below and at a hole; one lying on something (a rug on a
+  floor, tiles on their boards, the boards over a joist, a flake on the ground) stays a cube, no gap drawn under it. A
+  block filled at a share of its mass (a kitchen unit's 0.3) has its own kind round it every way and stays a cube. Round a hole punched in a sheet (sim/crush.js `tornRound`: `w.torn`, read by nothing of
   the rule) each cell on the hole's side is drawn short of it by a ragged share (0.35–0.9): the torn edge. No more
   instances than before (their matrices only), the same for WebGL and WebGPU.
 - **A round's hole at its calibre, spall** (stage 3; sim/wounds.js `holeRadius`, `spallRadius`; failure.json
@@ -111,8 +113,36 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   cone off the far side: a chip decal of the rest of the thickness × `coneTan` 1.2 (at least three calibres, at most
   15 cm), its dust, the event `spall`. The rifle (~10 cm into brick) spalls a half-brick wall (11.5 cm), not a 23 cm one.
 
+- **A walking man and a one-voxel sheet** (stage 4): on a 0.1 m grid a plasterboard fell between a man's probes (the
+  guard's body radius 0.25 m round lattice points 0.4 m apart; the squad's nav cells 0.4 m, probed at 0 and 0.13 m), so
+  his plan went through it and the squad's walkers went through it. On a grid finer than failure.json
+  `walk.crossFinerThan` (0.2 m): the guard's planner looks along each step for something solid, swept by his body's
+  probes at knee and chest (sim/nav.js `walkLattice` hook `cross`, ai/enemies.js `crosses`; a diagonal's corner legs
+  too), so he plans round its end; a sheet he can shoulder is no wall on a planned run (a flight, and now a patrol leg
+  at a run: `canBarge`); a walker meeting one along his step (`sheetAhead`, as far as `walk.stopReach` past it, not
+  past the point he is making for) stops short of it and plans again. The squad's nav probes each cell's gaps too
+  (`walk.squadGapProbe` 0.19 m along the axes), and a squad walker meeting a sheet stops and calls his way shut
+  (ai/blockedWay.js): the squad goes round; at a run he still shoulders it by the rule.
+- **Timber studs** (stage 4; models/meshVoxels.js `layStuds`, failure.json `studWall.stud`): a stud partition's part
+  (tag `studs`, set by `studWall`) gets its studs when it is voxelized, nothing of them in the file (the city's files
+  the same size): one every `spacing` 0.6 m along the wall in its file's frame, `width` 45 mm; the gap's own cells at a
+  stud's place are wood, their density the stud's share of the cell (at 10 cm a stud cell 4.5 cm of pine: the office's
+  15 cm partitions where the gap holds a cell, the city's 20 cm walls); where the gap has no cell of its own (the skins
+  side by side, both in one cell at 25 cm) the stud's weight (`depth` 125 mm across) goes into the skins there, as
+  layers' weights do: those skin cells thicker (the furnished house's 12.5 mm skins 29 mm over a stud at 10 cm), still
+  sheets, punched harder. A man barging a stud wall (`bargeThrough`): the skin he punches is holed, and a stud behind it
+  within `studWall.shoulder` 0.35 m of his line and `behind` 0.3 m stops him (`out.stud`, the event `wallBroken`
+  "Stopped by a stud behind the plaster"); between two studs he goes on. A car's front punches the skin round its
+  outline and meets the studs at its next contact (the blow's pieces are at the tier's most): 4.5 cm of pine round its
+  front, tens of kJ, it slows hard (test/failure.test.js).
+- **A torn-edge decal** (stage 4; render/thinVoxels.js `tornDecals`, drawn by render/blood.js as `torn`): round a hole
+  punched in a sheet, on both faces of `sheet.tornDecal.share` 0.6 of the cells left round it (sim/crush.js `tornRound`:
+  `w.tornCells`, `w.tornVersion`), at the edge as drawn (the slab's face, inset back from where the cell is drawn short):
+  frayed paper tongues and fibres in the material's colour × `tone` 0.78; worked out again only when a hole is punched.
+
 The scene `?scenario=breakWalls` shows it: a runner through plasterboard, a walker stopped by a plaster partition, a
-rifle on a rest through plaster and into brick.
+rifle on a rest through plaster and into brick, and (stage 4) a half-brick wall (11.5 cm) past the walker's wall in the
+rifle's line: the round stops most of the way through it and a cone is chipped off its far side (spall).
 
 ## Action and reaction (sim/reaction.js)
 
@@ -472,10 +502,13 @@ marks into the world and their budget; the lab's first act in the simulation).
   on a thing that then moves stays where it was); a burst's pieces are hulls of its material's colour (no
   fracture along the thing's shape); the `tear` way is decided but only cloth (sim/lines.js) really
   tears; bullets and hail keep their tables.
-- Failure rule (FEAT-363, stage 1): a thin wall is one voxel filled to its thickness, drawn a voxel thick; only
-  models/wall.js makes thin walls so far (the buildings' partitions are 15 cm plaster voxels); the hole a man leaves
-  is his outline's voxels, not a torn edge; the AI's own walking (ai/enemies.js) does not barge, only the course's
-  runners; glass keeps its own path; the band and ε are one number for every material (brittle and tough alike).
+- Failure rule (FEAT-363, after stage 4): a thin wall is one voxel filled to its thickness; a stud at 10 cm is a cell
+  of 4.5 cm pine (a sheet of the tough kind), at 25 cm only its weight in the skins; a stud wall at 25 cm or with its
+  skins side by side has no stud cells, only thicker skins over them; a car's ram meets the studs at its next contact,
+  not in the blow that punched the skin (its pieces at the tier's most); the guard's step check runs only on grids
+  finer than 0.2 m; the city's worldSurface drawing does not draw thin voxels at their thickness (render/voxels.js
+  does); a wet plasterboard is not weaker yet (sim/materials.js wetFail); the bullets' BALLISTIC R and the rule's σt
+  are two tables.
 
 ## History
 

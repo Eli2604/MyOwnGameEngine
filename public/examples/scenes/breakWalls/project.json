@@ -3,7 +3,7 @@
  "version": 1,
  "id": "breakWalls",
  "title": "Walls that break by their material and thickness: plasterboard run through, brick shot (FEAT-363)",
- "description": "A yard of walls (sim/failure.js, the one failure rule). Left, a runner charges a 12.5 mm plasterboard wall at 5 m/s and goes straight through it: a hole about his size, its pieces and dust falling, and he runs on a little slower. Beside it a man walks into a 2 cm plaster partition at 1.4 m/s and is stopped (it only cracks; walking into it again and again it gives in the end). Right, a rifle on a rest fires at a 23 cm brick wall (a chipped pit a round, never through) and at a 2 cm plaster partition (a hole the size of the round, through, dust out of the back). Walk in and try them yourself with your rifle.",
+ "description": "A yard of walls (sim/failure.js, the one failure rule). Left, a runner charges a 12.5 mm plasterboard wall at 5 m/s and goes straight through it: a hole about his size, its pieces and dust falling, and he runs on a little slower. Beside it a man walks into a 2 cm plaster partition at 1.4 m/s and is stopped (it only cracks; walking into it again and again it gives in the end). Right, a rifle on a rest fires at a 23 cm brick wall (a chipped pit a round, never through) and at a 2 cm plaster partition (a hole the size of the round, through, dust out of the back). Behind the walker's wall, a half-brick wall (11.5 cm) in the rifle's line: the round stops in it most of the way through and a cone is chipped off its far side (spall), its dust out of the back. Walk in and try them yourself with your rifle.",
  "category": "Other examples",
  "start": {
   "scene": "breakWalls.scene.json",

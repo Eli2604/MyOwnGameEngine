@@ -155,6 +155,9 @@ export function Building() {
    * run, a car's front, a round), where a solid 15 cm of plaster was a wall. A box no thicker than its two skins is solid.
    */
   const studWall = (name, min, max, holes = [], skin = FAILURE.studWall.skin) => {
+    // (its part's studs laid in its gap when it is voxelized: models/meshVoxels.js layStuds, FEAT-363 stage 4)
+    const P = parts.get(name);
+    if (P && !P.tags.includes('studs')) P.tags = [...P.tags, 'studs'];
     const a = max[0] - min[0] <= max[2] - min[2] ? 0 : 2;
     if (max[a] - min[a] <= 2 * skin + 1e-6) return hollow(name, min, max, holes);
     // (each skin a plate round the holes that cross it: the fewest boxes, a city's files no bigger for two skins)
