@@ -5,6 +5,7 @@
  *                              { op: 'texture', source, item, files: { 'albedo.jpg', 'nh.jpg', 'arm.jpg' } (base64), mean, tile, layer? }
  *                              { op: 'hdri',    source, item, name, data (base64) }
  *                              { op: 'blendToGlb', data (base64) }  → { glb } (only with BLENDER set: scripts/blendToGlb.mjs)
+ *                              { op: 'local',   source, item, entry, glb (base64) }  (FEAT-369: local-only, below)
  *
  * Each is checked by the licence gate again (src/objects/sources/index.js; the rules: CC0 only), then written:
  *  - a model: public/library/objects/<category>/<source>-<id>/ (scripts/devObjects.mjs writeObject): object.glb, its
@@ -14,6 +15,11 @@
  *    layer of the material library (assets/textures/<layer>/, its manifest entry);
  *  - an HDRI: assets/hdri/<file>, listed in assets/hdri/manifest.json.
  * Then scripts/optimizeModels.mjs --only <id> if the branch has it (WP-MODELS), and assets/CREDITS.md written again.
+ *
+ * A local-only import (FEAT-369, the user's decision 2026-12-25: Fab, CGTrader, Mixamo, the Agora community, whose licences
+ * forbid redistributing the files) is checked by importMode instead and written only into the git-ignored folder
+ * <localOnly.folder>/<source>-<id>/ (object.glb, LICENSE.txt, entry.json), outside public/ so no build takes it; never
+ * into the library, the credits or the repo.
  */
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -22,12 +28,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { writeObject, fromThisMachine, safeName } from './devObjects.mjs';
 import { gatherCredits, renderCredits, CREDITS } from './credits.mjs';
-import { licenceGate, slug, RULES } from '../src/objects/sources/index.js';
+import { licenceGate, importMode, slug, RULES } from '../src/objects/sources/index.js';
 
 const run = promisify(execFile);
 const MAX = 200 << 20;
 const CC0_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
-const PREFIX = { polyhaven: 'ph', ambientcg: 'acg', sketchfab: 'sf', blendkit: 'bk', blendswap: 'bs', kenney: 'kenney', quaternius: 'quaternius' };
+const PREFIX = { polyhaven: 'ph', ambientcg: 'acg', sketchfab: 'sf', blendkit: 'bk', blendswap: 'bs', kenney: 'kenney', quaternius: 'quaternius', fab: 'fab', cgtrader: 'cgt', mixamo: 'mixamo', agora: 'agora' };
 const crlf = (t) => t.replace(/\r?\n/g, '\r\n');
 const b64 = (s) => Buffer.from(String(s ?? ''), 'base64');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -157,6 +163,41 @@ export async function importHdri(root, { source, item, name, data }) {
   return { id: file, written: [`assets/hdri/${file}`, 'assets/hdri/manifest.json', await writeCredits(root)], notes: [] };
 }
 
+/** The LICENSE text beside a local-only import: what it is, its licence as the user gave it, and why it is not shared. */
+export function localLicenceText(source, item, date = today()) {
+  const S = RULES.sources[source];
+  return crlf(
+    [
+      `${item.title ?? item.id} — ${item.url ?? S?.site ?? ''}`,
+      `By ${item.author ?? 'unknown'}, from ${S?.label ?? source}, under its licence: "${item.licenceLabel ?? item.licence ?? '?'}" (${S?.licenceUrl ?? ''}).`,
+      'LOCAL-ONLY: this licence does not allow its files to be redistributed. Kept on this machine only: not in git, not in',
+      `the library's export, not in a build (${RULES.localOnly.folder}/ is git-ignored; docs/engine/free-asset-sources.md).`,
+      `Imported ${date} through the model library's Online sources (FEAT-369).`,
+      '',
+    ].join('\n'),
+  );
+}
+
+/** A local-only model into <localOnly.folder>/<source>-<id>/ (git-ignored). → { id, written, notes }. */
+export async function importLocal(root, { source, item, entry = {}, glb }) {
+  const m = importMode(source, item?.licenceLabel ?? item?.licence);
+  if (m.mode !== 'local') throw new Error(`not imported local-only: ${m.why}`);
+  const data = Buffer.isBuffer(glb) ? glb : b64(glb);
+  if (data.length < 12 || data.toString('latin1', 0, 4) !== 'glTF') throw new Error('the model is not a GLB');
+  const name = slug(`${source}-${item.id}`);
+  const rel = `${RULES.localOnly.folder}/${name}`;
+  const dir = join(root, ...rel.split('/'));
+  await mkdir(dir, { recursive: true });
+  const lic = localLicenceText(source, item);
+  const { thumb, ...rest } = entry ?? {};
+  void thumb;
+  const E = { ...rest, name: String(item.title ?? item.id).slice(0, 60), design: { ...(rest.design ?? {}), from: 'source', source, id: String(item.id), license: m.mode === 'local' ? (item.licenceLabel ?? item.licence) : null, by: item.author ?? null, url: item.url ?? RULES.sources[source].site, localOnly: true, fetched: today() } };
+  await writeFile(join(dir, 'object.glb'), data);
+  await writeFile(join(dir, 'LICENSE.txt'), lic);
+  await writeJson(join(dir, 'entry.json'), E);
+  return { id: name, written: [`${rel}/object.glb`, `${rel}/LICENSE.txt`, `${rel}/entry.json`], notes: [`local-only: ${rel}/ (git-ignored)`] };
+}
+
 /** A .blend as a GLB through Blender (BLENDER: its path), else refused. */
 export async function blendToGlb(data, { blender = process.env.BLENDER } = {}) {
   if (!blender) throw new Error('a .blend needs Blender: start the dev server with BLENDER=<path to blender> (scripts/blendToGlb.mjs), or download a glTF/FBX/OBJ instead');
@@ -188,6 +229,7 @@ export function sourceImportHandler(root) {
       if (B.op === 'model') return say(200, await importModel(root, B));
       if (B.op === 'texture') return say(200, await importTexture(root, B));
       if (B.op === 'hdri') return say(200, await importHdri(root, B));
+      if (B.op === RULES.localOnly.endpointOp) return say(200, await importLocal(root, B));
       if (B.op === 'blendToGlb') return say(200, { glb: (await blendToGlb(B.data)).toString('base64') });
       return say(400, { error: `unknown op "${B.op}"` });
     } catch (e) {

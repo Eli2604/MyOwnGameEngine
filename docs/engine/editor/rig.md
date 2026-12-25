@@ -407,9 +407,9 @@ FEAT-314). Then:
   mirror, ⏺ Record. Tracked by MediaPipe (rig/videoMocapRun.js), retargeted onto his skeleton (rig/videoMocap.js), made
   his clip (stage.js `createFromVideo`, as + New animation › From a video does) and put in its clips. Only for a
   person's skeleton; the others have the option greyed and say why (`mocapWhyNot`). (Before, recording was a row of
-  its own under the clips.) Or **🦴 From a BVH file** (FEAT-340): a .bvh the user brings, its joints found by name
+  its own under the clips.) Or **🦴 From a BVH or FBX file** (FEAT-340; FEAT-369: an FBX or GLB too, a Mixamo skeleton by its bone map, rig/skeletonMotion.js, its clip local-only): a .bvh the user brings, its joints found by name
   and retargeted by the same code as the video (rig/bvhImport.js, stage.js `createFromBvh`), in place or with its
-  travel kept: [the animation editors › A BVH file](animation-editor.md#a-bvh-file-rigbvhimportjs).
+  travel kept: [the animation editors › A BVH or FBX file](animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs).
 - **Objects with it** (FEAT-316): other 📦 library objects on the bench, animated with it in its clips: a man and a
   crate he picks up. See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
 - **👣 Footprints** (FEAT-314): the traces it leaves as its clips play (View › Ground's bed of soil, below), switched on

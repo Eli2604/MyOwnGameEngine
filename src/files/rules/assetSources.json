@@ -1,5 +1,5 @@
 {
- "about": "The free asset sources the model library's Online sources pane searches and imports from (FEAT-336, WP-SOURCES; docs/engine/free-asset-sources.md). allowedLicences: what may be imported into the repo (decision: CC0 only, the repo is redistributed and there is no credits screen). Per source: its site, licence as it states it, the hosts the local proxy (scripts/assetProxy.mjs, /asset-proxy/<source>/<host>/<path>) may reach, which of them get the user's key, how the key is sent, its terms flags and limits. Numbers and lists only; the code is src/objects/sources/.",
+ "about": "The free asset sources the model library's Online sources pane searches and imports from (FEAT-336, WP-SOURCES; docs/engine/free-asset-sources.md). allowedLicences: what may be imported into the repo (decision: CC0 only, the repo is redistributed and there is no credits screen). Per source: its site, licence as it states it, the hosts the local proxy (scripts/assetProxy.mjs, /asset-proxy/<source>/<host>/<path>) may reach, which of them get the user's key, how the key is sent, its terms flags and limits. Numbers and lists only; the code is src/objects/sources/. localOnly (decision, the user 2026-12-25, FEAT-369): assets whose licence does not allow redistribution are imported local-only: kept out of git, marked in the library, left out of exports and builds.",
  "allowedLicences": ["CC0"],
  "userAgent": "MyOwnGameEngine-AssetSources/1.0 (browser game engine editor; local asset proxy)",
  "proxyPrefix": "/asset-proxy/",
@@ -19,7 +19,16 @@
   "public domain": "CC0",
   "royalty free": "Royalty Free",
   "standard": "Standard",
-  "editorial": "Editorial"
+  "editorial": "Editorial",
+  "mixamo": "Mixamo",
+  "mixamo adobe": "Mixamo",
+  "adobe mixamo": "Mixamo",
+  "agora": "Agora",
+  "agora personal": "Agora",
+  "fab standard": "Standard",
+  "personal": "Standard",
+  "professional": "Standard",
+  "personal professional": "Standard"
  },
  "sources": {
   "polyhaven": {
@@ -113,6 +122,74 @@
    "limits": { "searchPerMinute": 60, "downloadsPerMinute": 20, "callsPerDay": 1000 },
    "import": true
   },
+  "fab": {
+   "label": "Fab (Epic)",
+   "site": "https://www.fab.com/",
+   "licence": "per listing: CC-BY (free) or the Fab Standard licence (free or paid, Personal/Professional tiers); no CC0",
+   "licenceUrl": "https://www.fab.com/eula",
+   "licenceQuote": "Resell or redistribute the asset for free on a standalone basis or allow others to do the same (not permitted, Standard)",
+   "types": ["models", "textures", "animations"],
+   "typeNames": { "models": "3d-model", "textures": "material", "animations": "animation" },
+   "api": "https://www.fab.com/i/listings",
+   "hosts": ["www.fab.com"],
+   "keyHosts": [],
+   "key": null,
+   "attribution": "From Fab (fab.com); each listing's licence and seller shown",
+   "assetUrl": "https://www.fab.com/listings/",
+   "searchLicence": "cc-by",
+   "licences": ["CC-BY", "Standard"],
+   "localOnly": true,
+   "manual": true,
+   "howTo": "Search here (or on fab.com), open the listing, sign in with your Epic account there, add it to your library and download a format (GLB, FBX, OBJ or a zip); then drop the file here with its licence, seller and URL.",
+   "terms": { "redistribute": false, "unofficialApi": true, "downloadNeedsLogin": true, "noAi": "some listings" },
+   "limits": {},
+   "import": true
+  },
+  "cgtrader": {
+   "label": "CGTrader (open + import)",
+   "site": "https://www.cgtrader.com/free-3d-models",
+   "licence": "per model, as the seller chose: Royalty Free (most), Editorial, or custom",
+   "licenceUrl": "https://www.cgtrader.com/terms-and-conditions",
+   "licenceQuote": "Products may not be sold, given, or assigned to another person or entity in the form it is downloaded from the Site",
+   "types": ["models"],
+   "hosts": [],
+   "licences": ["Royalty Free", "Editorial"],
+   "localOnly": true,
+   "manual": true,
+   "howTo": "Open CGTrader's free models, sign in there, download the model (FBX, GLB/glTF, OBJ or a zip), then drop it here with its licence, author and URL. Editorial models are refused (news use only).",
+   "terms": { "redistribute": false, "api": "partners only (OAuth, by application)", "crawling": false, "machineLearningOnFree": false },
+   "import": true
+  },
+  "mixamo": {
+   "label": "Mixamo (open + import)",
+   "site": "https://www.mixamo.com/",
+   "licence": "free with an Adobe account; royalty free in games and films; the raw character and animation files may not be redistributed",
+   "licenceUrl": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+   "licenceQuote": "really the only thing you can't do is distribute the raw character and animation files",
+   "types": ["animations", "models"],
+   "hosts": [],
+   "licences": ["Mixamo"],
+   "localOnly": true,
+   "manual": true,
+   "howTo": "Open mixamo.com, sign in with your Adobe account there, pick a character or upload one for auto-rigging, pick an animation, Download as FBX (with skin, or without skin for the motion only). A character: drop the FBX here. An animation: Rig › + New clip › From a BVH or FBX file (retargeted onto our rig, local-only).",
+   "terms": { "redistribute": false, "commercialUse": true, "api": "none official", "machineLearning": false },
+   "import": true
+  },
+  "agora": {
+   "label": "Agora community (open + import)",
+   "site": "https://agora.community/",
+   "licence": "Agora's digital assets: personal, non-commercial use only; no redistribution (terms 4.1)",
+   "licenceUrl": "https://agora.community/terms",
+   "licenceQuote": "solely for personal, non-commercial purposes",
+   "types": ["models", "animations"],
+   "hosts": [],
+   "licences": ["Agora"],
+   "localOnly": true,
+   "manual": true,
+   "howTo": "Agora (agora.community, Agora Communauté Inc., Montréal) is an animation-learning community: free training rigs (Omega, Alpha, Beta…) as Maya and Blender scenes, not a mocap library. Sign in there, download a rig, open it in Blender and export an FBX or GLB (the rig, or an animation you made with it); drop it here, or for its motion use Rig › + New clip › From a BVH or FBX file.",
+   "terms": { "redistribute": false, "commercial": false, "account": true, "automatedAccess": false },
+   "import": true
+  },
   "kenney": {
    "label": "Kenney (pack zip)",
    "site": "https://kenney.nl/assets",
@@ -152,5 +229,14 @@
    "import": false
   }
  },
- "packModelExt": ["glb", "gltf", "fbx", "obj"]
+ "packModelExt": ["glb", "gltf", "fbx", "obj"],
+ "localOnly": {
+  "about": "DECISION (the user, 2026-12-25; FEAT-369, WP-SOURCES3): an asset whose licence forbids redistributing its files (Fab Standard, CGTrader Royalty Free, Mixamo, the Agora community; CC-BY too, which the repo cannot credit) is imported LOCAL-ONLY, only from the sources marked localOnly: it is kept in this browser's library (and, with a dev server that writes, in the git-ignored folder below), tagged and marked design.localOnly, and left out of everything that publishes: the library's export file, Save to the project (scripts/devObjects.mjs writeObject refuses it), the clips written to the project (ai/customAnims.js projectLibrary), the repo and the builds (the folder is outside public/). refused: licences not imported at all (Editorial: news use only; unknown).",
+  "licences": ["CC-BY", "CC-BY-SA", "CC-BY-ND", "CC-BY-NC", "CC-BY-NC-SA", "CC-BY-NC-ND", "Royalty Free", "Standard", "Mixamo", "Agora"],
+  "refused": ["Editorial", "unknown"],
+  "folder": "local-assets",
+  "tag": "local-only",
+  "endpointOp": "local",
+  "accept": ".glb,.gltf,.fbx,.obj,.zip"
+ }
 }

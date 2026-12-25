@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 389 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 393 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -1870,7 +1870,36 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Watch the driver scrape the blue car and get in: when the wipers sweep, the snow they push to the foot shows in that cushion.
    - Drive a car through the yard's snow for half a minute, stop and look at its wheel arches: snow packed in their tops over the tyres.
    - **Answer:** Do the windscreen's foot and the wheel arches hold snow as they would?
-389. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+389. <a id="check-feat-369-1"></a>**Fab: search, open a listing, drop its file (local-only)** · [FEAT-369](#feat-369) · WP-SOURCES3 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+   - Start `npm run dev`. Edit world › + Add › 📦 Model library › Online sources: source Fab (Epic), type Models, search "rock".
+   - The results show their pictures, "🔒 CC-BY" in amber and the seller. Tick "all licences": listings under the Standard licence ("Fab Standard (Personal, Professional)") join them, also amber.
+   - On one, ↗ Open + import: the listing opens in a new tab and the form under the bar is filled (its name, seller, URL, licence) and says 🔒 local-only.
+   - On fab.com, sign in, add it to your library and download its GLB (or FBX, or the zip). Drop the file on the model library.
+   - It appears in the grid with a 🔒 local-only badge; `local-assets/fab-<id>/` holds object.glb, LICENSE.txt and entry.json; `git status` shows nothing new.
+   - Export library: the status says the local-only models were left out.
+   - *Note:* The search is fab.com's own (undocumented): if it errors, open fab.com directly; the drop still works.
+   - **Answer:** Does the search list Fab's free listings, and does the dropped file come in local-only, outside git?
+390. <a id="check-feat-369-2"></a>**CGTrader: a Royalty Free model in, an Editorial one refused** · [FEAT-369](#feat-369) · WP-SOURCES3 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+   - Online sources › CGTrader (open + import): ↗ Open CGTrader opens its free models.
+   - Sign in there and download a free model (FBX or OBJ, or its zip). Back in the pane, fill its name, author and URL; licence Royalty Free: the form says 🔒 local-only.
+   - Pick or drop the file: it is converted to GLB and appears with the 🔒 badge.
+   - Set the licence to Editorial: the button is disabled and the form says it is refused (news use only).
+   - **Answer:** Does the FBX/OBJ come in as a local-only model, and is Editorial refused?
+391. <a id="check-feat-369-3"></a>**Mixamo: an animation as a clip of our rig** · [FEAT-369](#feat-369) · WP-SOURCES3 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+   - On mixamo.com (sign in with your Adobe ID there), pick e.g. "Walking" on the default character, Download: FBX Binary, Without Skin (and once With Skin).
+   - The Rig › Animations › + New clip › 🦴 From a BVH or FBX file: pick the FBX, ⤒ Import.
+   - The status says "🔒 Local-only … Made from N frames"; the clip plays on the figure, his arms and legs as in Mixamo's preview, in place (tick keep its travel for the walk to go ahead).
+   - Open it in the clip editor: it is a normal custom clip (keys over the rest pose). ⇪ To the project: it is not written into src/files/clips.js.
+   - Also in the model library: Online sources › Mixamo, drop the With Skin FBX: a 🔒 local-only character model.
+   - *Note:* The bone map is src/files/rules/skeletonMaps.json (mixamorig:Hips → hips…); a limb on the wrong side or twisted: say which.
+   - **Answer:** Does the Mixamo walk play on our figure the right way round, and stay out of the project?
+392. <a id="check-feat-369-4"></a>**The Agora community: a rig exported from Blender** · [FEAT-369](#feat-369) · WP-SOURCES3 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+   - Online sources › Agora community: ↗ Open Agora; sign in there and download a free Blender rig (e.g. Omega or Alpha).
+   - Open it in Blender, export an FBX (or GLB), drop it on the model library: a 🔒 local-only model (licence Agora: personal, non-commercial).
+   - If you animate it and export the animation: Rig › + New clip › From a BVH or FBX file with 🔒 local-only ticked. Its bones are found by name: does the clip move?
+   - *Note:* If you meant another source of free animations, name it: the doc lists the candidates (CMU, Rokoko's free moves, Perception Neuron's market, Xsens).
+   - **Answer:** Is Agora what you meant (an animation-learning community with free rigs, not a mocap library)? Does the exported rig import?
+393. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The archer at x 34, z 29.5.
    - The full draw to the anchor under the jaw.
    - **Answer:** Does he draw fully to the anchor?
@@ -2015,7 +2044,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **127 · WP-GPUSWITCH · the WebGPU switch in the editor and for playing** ([FEAT-332](#feat-332); P1 · M): the user, 2026-12-25 (263): "the editor needs a switch, and we need to define it for playing too"; the editor's stage, the Rig and faces.html on WebGPU by a switch, the game's own setting for it, WebGL2 kept as the fallback. **Started 2026-12-25.**
 - **128 · WP-GOAT · a goat, its kind and its groom** ([AAA-10](#aaa-10); P1 · M): the user, 2026-12-25 (279): "add a goat (kind and groom)"; a goat kind (rig, body, gait, behaviour) and its coat groomed with WP-FUR's fur, in the pasture and the kinds' library. **Started 2026-12-25.**
 - **129 · WP-BALL · the football as a soft body** ([ENG-16](#eng-16); P2 · M): the user, 2026-12-25 (252): "shell yes, but also soft body (the ball deforms)"; the hollow shell's physics kept, the ball squashing at a kick, a bounce and under a foot and springing back by its pressure, drawn deformed. **Started 2026-12-25.**
-- **130 · WP-SOURCES3 · Fab, CGTrader, the Agora community and Mixamo** ([FEAT-369](#feat-369); P1 · M): the user, 2026-12-25 evening: these sources documented and loaded from the engine, the rigging and animation ones retargeted onto our rigs. **Started 2026-12-25.**
+- **130 · WP-SOURCES3 · Fab, CGTrader, the Agora community and Mixamo** ([FEAT-369](#feat-369); P1 · M): the user, 2026-12-25 evening: these sources documented and loaded from the engine, the rigging and animation ones retargeted onto our rigs. **Started 2026-12-25.** **Done on its branch** (2026-12-25): what each is and allows researched and quoted ([free asset sources](../engine/free-asset-sources.md#fab)); the user's decision recorded: what may not be redistributed comes in local-only (out of git, exports and builds; src/files/rules/assetSources.json localOnly, objects/sources/index.js importMode); Fab searched (its site's own search, src/objects/sources/fab.js) and CGTrader, Mixamo and the Agora community opened, each file dropped with its licence (editor/onlineSourcesUi.js), kept in this browser and the git-ignored local-assets/; a Mixamo FBX (or a rigged GLB) as a clip of our rig by its bone map (rig/skeletonMotion.js, src/files/rules/skeletonMaps.json), local-only; test/assetSources3.test.js, test/mixamoRetarget.test.js; [left](#feat-369): the browser checks, Agora's bone names, whether Agora is what was meant.
 
 ## How a round runs
 
@@ -2522,7 +2551,7 @@ The MCP assistant and its tool editor/groups, models and motion from photos and 
 **P1**
 
 - <a id="feat-166"></a>**FEAT-166** · P1 · L · partly done ([so far](history/done-items.md#feat-166)) — **A person from a picture**: Done: the fit, the photo's joints lifted onto the mesh, the skin by bone segments, one "🧍 Rig as a person" path (from the photo's pose this session, else the 3D model; the photo never saved), the Rig's clips on it ([kinds of rig](../engine/editor/objects-rigging.md#kinds-of-rig-on-an-entry)). **Left:** the person as an agent in the world (his body the object, as an animal's is); hand and finger bones on it; clips beyond the Rig's built-in ones.
-- <a id="feat-369"></a>**FEAT-369** · P1 · M — **More sources: Fab, CGTrader, the Agora community and Mixamo**: Documented in free-asset-sources.md (licence, access, API or none, formats, what fits the repo) and loaded from the editor like the other sources (objects/sources/): Fab and CGTrader for free models and textures, the Agora community and Mixamo for rigging and animations (characters auto-rigged, clips retargeted onto our rigs). Through the licence gate: what is not CC0 is never committed; where a site has no open API, the pane opens it and imports the file you downloaded. *(From the user, 2026-12-25 evening.)*
+- <a id="feat-369"></a>**FEAT-369** · P1 · M · partly done ([so far](history/done-items.md#feat-369)) — **More sources: Fab, CGTrader, the Agora community and Mixamo**: Done on its branch (WP-SOURCES3, 2026-12-25; [free asset sources › Fab, CGTrader, Mixamo, the Agora community](../engine/free-asset-sources.md#fab), [the model library](../engine/editor/model-library.md#online-sources), [the animation editor › A BVH or FBX file](../engine/editor/animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs)): each source researched (licence, API, terms; quoted): Fab has CC-BY and its Standard licence (no CC0; no standalone redistribution) and no public API, CGTrader's free models are mostly Royalty Free (not in the form downloaded) or Editorial (news only), its API for partners only and crawling forbidden, Mixamo is free with an Adobe ID and royalty free in games but its raw files may not be redistributed (no official API), the Agora community (agora.community) is an animation-learning community with free Maya and Blender rigs for personal, non-commercial use; the user's decision: local-only (rules localOnly; index.js importMode: repo, local or no; Editorial and unknown refused); kept in this browser's library (🔒 badge, design.localOnly) and with a dev server in the git-ignored local-assets/ (scripts/sourceImport.mjs importLocal), left out of the library's export (ModelStore.exportJson), Save to the project (devObjects writeObject, projectLibrary saveToProject) and the clips written to the project (customAnims projectLibrary); Fab searched through the proxy (its site's own undocumented search; objects/sources/fab.js), its result opening the listing and filling the import form; CGTrader, Mixamo and Agora opened, the downloaded GLB/glTF, FBX, OBJ or zip dropped with its licence, author and URL (editor/onlineSourcesUi.js; FBX and OBJ made GLB); a Mixamo FBX (with or without skin) or a rigged GLB as a clip of our rig (rig/skeletonMotion.js: its bones and first animation sampled with its bind row, the BVH retarget shared; the bone map src/files/rules/skeletonMaps.json, mixamorig:Hips → hips…), in both + New clip forms, local-only; test/assetSources3.test.js (Fab's recorded search), test/mixamoRetarget.test.js. **Left:** the browser checks ([the user checks](PLAN.md#user-checks), WP-SOURCES3); the Agora rigs' bone names (none seen: found by name meanwhile); whether Agora is the community the user meant; Fab's search is undocumented and may change. *(From the user, 2026-12-25 evening.)*
 
 **P2**
 
