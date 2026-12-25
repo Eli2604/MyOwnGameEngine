@@ -15,6 +15,7 @@ import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode,
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush } from './tslFace.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
+import { seaCoastFoam } from './tslSea.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -481,9 +482,11 @@ function seaMaterial(m) {
   n.normalNode = worldToView(varying(nW));
   // the water's colour: the deep's, lifted towards the sky's (render/ocean.js uSky) at grazing angles
   const sky = reference('value', 'color', m.userData.seaU?.uSky ?? { value: new THREE.Color(0x8fb7dc) });
-  n.colorNode = mix(vec3(...S.deep), sky.mul(S.skyShare), S.skyMix);
-  n.roughnessNode = float(S.rough);
-  n.opacityNode = float(S.opacity);
+  // the coast's foam line (render/tslSea.js, WP-COAST: the WebGL sea's oCoastFoam)
+  const foam = m.userData.seaU?.uCoastOn ? seaCoastFoam(m.userData.seaU, varying(wp.xz)) : float(0);
+  n.colorNode = mix(mix(vec3(...S.deep), sky.mul(S.skyShare), S.skyMix), vec3(0.92, 0.95, 0.96), foam);
+  n.roughnessNode = mix(float(S.rough), 0.9, foam);
+  n.opacityNode = max(float(S.opacity), foam);
   return n;
 }
 

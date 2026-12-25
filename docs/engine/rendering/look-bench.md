@@ -59,6 +59,12 @@ WP-AAALOOK1 (the AAA plan's small look bugs) put each on a shot, so its fix show
 | [AAA-6](../../plans/PLAN.md#aaa-6) the pond | `teaser-pond` (close, glancing, into the low sun); `teaser-land` (from above) |
 | [AAA-7](../../plans/PLAN.md#aaa-7) the terrain's edge | `teaser-land` (the box's south and east edges and the far land beyond) |
 | [AAA-13](../../plans/PLAN.md#aaa-13) water and shore | `dunes` (the dotted lines), `shore` (the swash, the sand), `coast` (the causeway's foam) |
+
+WP-COAST ([the coast's foam line and the swash far off](../weather/sea-and-shore.md#the-coasts-foam-line-and-the-swash-far-off))
+changes `coast` (the foam line along the causeway, the beach and the stack a smooth band of the coast's distance,
+not squares round the columns at the still level; the white over the causeway's top thinning out, not cut at each
+voxel) and `shore` (the swash's edge on the beach the pixels' front, not the sea mesh's triangles; the surf's lines
+and the shallows' colour without squares). `dunes` shows the swash far off along its beach too.
 | [AAA-16](../../plans/PLAN.md#aaa-16) snow and ground | `snow-far` (the far snow, its border with the grass) |
 
 The pond's camera stands on its east bank, outside the crowns of the trees at the box's east edge (54.8, 42.6:
