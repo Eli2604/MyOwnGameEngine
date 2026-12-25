@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 479 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 480 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -2360,6 +2360,10 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Shift-drag a flew down or out: it stretches and springs back; the Stiffness slider makes it give more or less.
    - The head menu back to 🙂 Human head: the figure again.
    - **Answer:** Does the dog's head read as a dog with a dark wet nose, and do its lips and ears swing when it shakes?
+480. <a id="check-feat-267-2"></a>**Climbers within their hips; a fall lies on the mats** · [FEAT-267](#feat-267) · WP-CLIMB2 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+   - Watch a few routes on the slab and the vertical up close, a rockover and a heel hook among them: no thigh folded up past the chest or turned in past a frog; a foot a little short of its hold mid-move is the hip holding it back.
+   - Someone pumped falls onto the thick mats: he lies on their top, not sunk into them; the same on the rubber and the pavement.
+   - **Answer:** Any hip still bent past a person's, or a body in the mats?
 
 ## The round in progress
 
@@ -2542,7 +2546,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **166 · WP-BREAK4 · destruction, stage 4** ([FEAT-363](#feat-363); P0 · L): a walking man stopped at a one-voxel sheet and routed round it; timber studs in the stud walls; floors, ceilings and roof layers drawn at their thickness; a torn-edge decal; a half-brick wall in a scene to show the spall. **Started 2026-12-25.**
 - **167 · WP-FIX8 · the tests the full suite found failing** ([ENG-139](#eng-139)): overhang (a climber who comes off: "came off" fails since the gym's planner), swords (cuts 0 on some runs) and seaLife (the school scattered on some runs) made deterministic. **Started 2026-12-25.** **Done on its branch** (2026-12-25): overhang: WP-GYM3's planner keeps his feet on to the top, so the forearms the test set pumped out (1) recovered below 1 before the check and he topped out: the test now lets his hands go at a stance over 2.78 m (as ai/climbAI.js does with a pumped hand), the planner and the gym tests unchanged; swords and seaLife: the simulation's stream starts from Math.random when nothing seeds it (src/sim/rng.js): both tests seeded (test/seed.js), each file green 10 runs out of 10.
 - **168 · WP-SEASTOP · stops on drawn sea routes** ([FEAT-236](#feat-236); P1 · M): the 🚏 Station tool on a drawn sea route (moor point and heading), the planner filling the way between stops where none was drawn, a ferry line's bigger boat on the water, the line's passengers aboard, a late boat's expected time on the boards. **Started 2026-12-25.**
-- **169 · WP-CLIMB2 · climbers within their hips, on the mats** ([FEAT-267](#feat-267); P0 · S): the hip turned past its range in ~6 % of the climbing frames (worst 66°, mostly while a foot moves) brought within it; the fallen climber's ragdoll on the mats, not ~5 cm in them. **Started 2026-12-25.**
+- **169 · WP-CLIMB2 · climbers within their hips, on the mats** ([FEAT-267](#feat-267); P0 · S): the hip turned past its range in ~6 % of the climbing frames (worst 66°, mostly while a foot moves) brought within it; the fallen climber's ragdoll on the mats, not ~5 cm in them. **Started 2026-12-25.** **Done on its branch** (2026-12-25): the thigh turned back within the hip's range where no turn of the knee keeps it (operator/jointLimits.js clampBall; the foot short of its point for it), the gym's mats and floors the ragdolls' heightfield (sim/walkBodies.js groundBodyTop, physics/voxelCollider.js fromWorld floors); a hip past its range in 0 of 4142 frames (was 132, 33° at worst), the ragdoll 0.0 cm in the mats (was 5 cm; the pavement 12 cm); test/climbGymLimits.test.js. Left: the foot short of its hold in ~1 % of the limb-frames; the browser check.
 
 ## How a round runs
 

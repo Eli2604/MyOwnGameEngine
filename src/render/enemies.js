@@ -764,7 +764,7 @@ export class EnemyRenderer {
         },
       });
       // the dead go limp: ragdolls (physics/ragdoll.js) on the world's voxels, drawn only (the sim keeps its own body)
-      this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world), substeps: 3 });
+      this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world, { floors: true }), substeps: 3 });
       this.opWorld = world;
       cursor(this, 'enemies', { from: 'now' }).reset(eventsOf(world));
       this.physics = new PhysicsWorld({
