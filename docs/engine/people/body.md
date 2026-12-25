@@ -56,6 +56,11 @@ Each bone's length and width, kept with the agent (ai/agents.js `body`) and carr
   leant over the feet (operator/groundIK.js; numbers src/files/rules/groundIK.json, ranges his rig file's: [the
   animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)). Undone at the start
   of the next frame with the rest.
+- **His hands on what they touch** (AAA-23 stage 2): an action sets a contact for a hand (`e.handTouch`: at the bar
+  his left forearm on the counter, opening a door his right palm on it at the handle; sim/handContacts.js) and his
+  palm is put on it, the arm bent within the elbow's and the wrist's ranges, the chest turned a little towards it,
+  eased on and off (operator/handReach.js; numbers src/files/rules/handReach.json: [the animation editors: hands on
+  what they touch](../editor/animation-editor.md#hands-on-what-they-touch)).
 - What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the hats, helmet and
   goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new lengths and widths. Re-fitted after
   `setLooks`, `setLoadout`, `setOutfit` and the weapon setters.

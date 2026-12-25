@@ -8,6 +8,7 @@ import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
 import { simRandom, mulberryOn } from './rng.js';
+import { touchBar } from './handContacts.js';
 import { search } from './navSearch.js';
 import { toggleDoor } from './doors.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -1520,6 +1521,8 @@ function stepBar(sim, G, P, T, dt, R, done) {
       T.dur = GYM.drinkFor[0] + R() * (GYM.drinkFor[1] - GYM.drinkFor[0]);
     } else {
       e.anim = 'drinkBar';
+      // (his left forearm on the counter: his hand reaches it, sim/handContacts.js, AAA-23)
+      touchBar(w, e, G.bar.counterTop);
       if (P.t > 30) {
         T.D.state = 'empty';
         T.D.p = [G.bar.order[0], G.bar.counterTop + 0.01, G.bar.order[2] - 0.3];

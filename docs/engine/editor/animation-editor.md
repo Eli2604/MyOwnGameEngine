@@ -425,11 +425,65 @@ for stairs and left as they are; standing on stairs plays idle, and that is fitt
 **A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
 of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
 together: the `body` bone, `hips` and `chest` under it) pitched by the difference between the fore and hind feet's
-ground over their span (up to `beasts.maxPitch` 0.45 rad), the head kept up by `headKeep` of it; then lowered or
-raised by what the hooves, carried with it, are still off their places on the whole (`maxDrop`, `maxRise`); each leg
-onto its hoof's place by `ikChain` (CCD, `iters` 12), the hoof turned to the ground where it is down (standing, or
-down by its gait). Over its foot lock (beastClips.js `footLock`). Near only (`F.footLock`: render/animals.js's
-nearest level), on the same tiers, upright (no pitch of its own), not in `skipAnims` (a leap, lying, the air).
+ground over their span (up to `beasts.maxPitch` 0.45 rad), the head kept up by `headKeep` of it; then
+lowered by as much as the hoof furthest below its place, carried with it, still needs (`maxDrop`; raised at most
+`maxRise`: across a slope the downhill legs reach and the uphill ones fold); each leg onto its hoof's place, the hoof
+turned to the ground where it is down (standing, or down by its gait). Over its foot lock (beastClips.js
+`footLock`). Near only (`F.footLock`: render/animals.js's nearest level), on the same tiers, upright (no pitch of
+its own), not in `skipAnims` (a leap, lying, the air).
+
+- **Within its joints' ranges** (stage 2, WP-ANIM2: `beastLimits`): a leg that must be shorter is first folded as its
+  gait folds it (`beasts.fold`: bones 0–2 turned about x per unit of fold, render/beasts.js `legCycle`'s, by as much
+  as brings the hoof as near the hip as its place is), then reached by CCD (`iters` 12) with each joint put back in
+  its range after each turn: bone 2 (the fore knee, the hock) its rig file's ragdoll hinge (horse.rig.json
+  `foreLLo`, `hindLLo`: −0.05…1.9, −1.9…0.05 rad, about x only: no sideways bend), bone 0 within its upper leg's
+  ball cone (`foreLUp`, `hindLUp`: 0.8 rad), bone 1 (the elbow, the stifle, inside the ragdoll's upper part) the
+  rules' `beasts.joints` `fore1`, `hind1`. A beast whose rig file has no ragdoll (the deer, the cattle, the fox …)
+  takes the horse's (`joints.fallback`). A range is never narrower than where the clip itself has the joint (lying,
+  a rear: the clip's own), so nothing snaps as it eases in.
+
+**An animal of parts** (stage 2: rig/beastGround.js `groundParted`; a cat, a big cat, a rabbit, a squirrel from
+render/animals.js at its nearest level; a dog from render/dogs.js within `parted.near` 25 m of the eye; the kinds
+`parted.kinds`, a mouse left out): the same probe, pitch (its `body` part turned, its neck kept up by `headKeep`) and
+drop, its lengths in its legs' length (top to paw); each leg of two parts (`top`, `low`) bent in its own plane by
+two-bone IK: the low part's fold from the lengths, its way the clip's where the clip bends it past `bendTrust` 0.2 rad,
+else `fold` (front −1, hind +1, as the dogs' gait folds them), the top turned to bring the paw onto its place; both
+within `parted.joints` (or the clip's own). Sitting, lying, asleep, howling, a leap: none (`skipAnims`).
+
+## Hands on what they touch
+
+AAA-23 stage 2 (WP-ANIM2). **The contact hook** (sim/handContacts.js): the action a person is at puts a contact on
+him per hand, `e.handTouch = { L, R }`, each `{ p, n, kind, until }` (a world point of the surface, its normal out
+of it, a kind of the rules', the world time it holds to: an action that goes on sets it again each step, so it lets
+go by itself when he stops). His owner hands it to his figure (`fig.handTouch`: render/enemies.js `driveOperator`,
+`liveTouch`), and operator/handReach.js `handReach` (OperatorFigure.update's hook, after an IK pose's turn) puts that
+hand's palm on the point. Its numbers: src/files/rules/handReach.json.
+
+- **The hand** turned with its palm against the surface (palm to −n) and its fingers the kind's way (`kinds.*.fingers`,
+  in his frame, laid on the surface), then back within the wrist's range (jointLimits.js `limitEnd`: the rig's
+  `joint.wristSwing` 75°, `joint.wristTwist` 80°): with the forearm down to a counter the palm is flat within some
+  30°, as far as the wrist bends.
+- **The wrist** where that palm lands on the point (the palm's middle `palm.along` 7.5 cm from the wrist along the
+  fingers, `palm.off` 2.2 cm off the bone); the arm bent onto it by two-bone IK from the clip's arm (`solveLimb`, the
+  elbow where the clip bends it leant back, down and out a little: `elbowBias`), past the elbow's range (the rig's
+  ragdoll hinge) about its own hinge within it (`hingeIK`); `passes` 3, the palm's point again from where the wrist's
+  range left the hand (test: under 1 cm, elbow, wrist and shoulder in range).
+- **The shoulders** following a little: the chest turned towards it (`shoulderShare` 0.3 of the way the hand goes,
+  more where the arm does not reach `reachFrac` of its length; at most `shoulderMax` 0.14 rad), undone next frame.
+- **Eased** on over the kind's `in` and off over its `out` (smoothstep from the clip's: no step either way); a moving
+  contact followed with a time constant of `follow` 0.06 s; a rail's or a rung's fingers closed round it (`hand`
+  `grip:<r>`: `fig.ikHand`, operator/figureDetail.js).
+- **When**: near only (`fig.motionNear`), on the same tiers and setting as the feet, no other IK on his arms (an IK
+  pose: a car door's handle, a belay, a rider; a wall move; a vault), not in `skipClips` (dying, prone, swimming,
+  throwing …). Its readings: `fig.handReach` (`L`, `R`: `w`, `kind`, `reach` m the palm is off).
+
+**Wired.** At the bar (the voyages' crews ashore at a tavern, world/transport/sea/ashore.js; the climbing gym's
+drinker standing at the pick-up end, sim/climbGym.js): `touchBar`, his left forearm on the counter as the drinkBar
+clip has it, the counter's near edge found ahead of him (`bar.aheadFrom` … `aheadTo`, a counter's height
+`heightMin` … `heightMax` over his feet; the gym's counter top known), the hand `inset` in from it. Opening a door
+(ai/enemies.js, a closed door in his way): `touchDoor`, his right palm on its face at the handle (its voxels' thin way
+its normal, towards him; `handleOut` off its middle on his right, `handleY` up). `touchRail` (a hand closed round a
+rail's top) and `touchWall` (a palm flat on a wall) are there for the actions that lean on one.
 
 ### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
@@ -484,7 +538,9 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh); FBX (Mixamo, Agora):
   src/rig/skeletonMotion.js, src/files/rules/skeletonMaps.json; test/mixamoRetarget.test.js
 - Feet on uneven ground: src/operator/groundIK.js, src/rig/beastGround.js, src/files/rules/groundIK.json;
-  test/groundIK.test.js
+  test/groundIK.test.js, test/groundIKBeasts.test.js
+- Hands on what they touch: src/operator/handReach.js, src/sim/handContacts.js, src/files/rules/handReach.json;
+  test/handReach.test.js
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -507,11 +563,14 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   procedural clips, so the matched motion is only as rich as they are (capture from video and BVH clips are not in
   the database yet); an edited (overridden) walk or run is played but the database's features are the built-in's.
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
-- Feet on uneven ground (stage 1): no hands on what they touch yet (a hand on a wall or a railing when leaning, on a
-  table or the bar: there is no contact point to reach for, only `e.atBar`); the beasts' legs bend by CCD without
-  their joints' ranges (their rig files' ragdoll hinges are not read yet), and the parted animals (cats, the small
-  ones) and the dogs are not fitted; the foot lock's reach test is measured against his level floor, so walking up a
-  steep slope it lets go a little early; no settings pane entry (the tiers decide).
+- Feet on uneven ground: the foot lock's reach test is measured against his level floor, so walking up a steep slope
+  it lets go a little early; no settings pane entry (the tiers decide); only the horse's rig file has a ragdoll, so
+  the other beasts' ranges are the horse's; the parted animals' joints' ranges are the rules', not a rig file's; a
+  mouse and the birds are not fitted; a dog's or a cat's paw is not turned to the ground.
+- Hands on what they touch: the bar, a door being opened are wired; no action leans on a railing or a wall, or holds a
+  ladder's rung, yet (the hook and its kinds are there: `touchRail`, `touchWall`, `touchHand`); the door's contact is
+  where its face was (its voxels go at once as it opens; a swinging leaf of a rigged door is not followed); the
+  player's own figure has none; the fingers keep their own pose on a flat surface (no spread palm).
 - Figure sound cues play only for custom clips and edited built-ins (the built-ins as made have none); an imported
   audio file is decoded on its first play (a moment's delay).
 
@@ -526,3 +585,5 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - [FEAT-7](../../plans/PLAN.md#feat-7) (WP-ASSISTRIG): the assistant keys a whole motion (`keyClip` `setKeys`) within the joints' limits.
 - [FEAT-340](../../plans/PLAN.md#feat-340) (AAA A10, WP-MOTION): motion matching over our own clips, foot locking, the walk's and run's knee phase, a BVH import.
 - [AAA-23](../../plans/PLAN.md#aaa-23) stage 1 (WP-ANIM1): feet on uneven ground, a person's and a beast's.
+- [AAA-23](../../plans/PLAN.md#aaa-23) stage 2 (WP-ANIM2): hands on what they touch (the contact hook), the beasts'
+  legs within their rig files' ranges, dogs and cats on uneven ground.

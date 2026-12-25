@@ -16,6 +16,7 @@ import { groundAt } from '../sim/ground.js';
 import { clothAhead } from '../sim/clothCut.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
+import { touchDoor } from '../sim/handContacts.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -845,6 +846,7 @@ export class EnemyAI {
       if (k >= 0) {
         this.useDoor(k, true);
         e.openedDoor = k;
+        touchDoor(this.world, k, e); // (his hand on it as he pushes it open: sim/handContacts.js, AAA-23)
         e.doorWait = 0.4; // the time it takes to push it open
         return;
       }
