@@ -149,6 +149,19 @@ export const SCENARIO_ALIASES = {
   // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
   crag: { scenario: 'portCity', zone: 'climbGym' },
   climbGym: { scenario: 'portCity', zone: 'climbGym' },
+  // (the showcase's and the help's links that were a scene and the code's parameters, a camera (&cam=, &look=),
+  // a place (&zone=), the time (&time=): a variant each, opened as a project, FEAT-9)
+  castle: { scenario: 'fantasy', zone: 'castle' },
+  greatForestTrunks: { scenario: 'fantasy', zone: 'greatForest', view: { camera: [24.6, 4.6, 49.6], target: [22.8, 5.2, 48.3], walk: false } },
+  frigateGunDeck: { scenario: 'fantasy', zone: 'frigate', view: { camera: [11, 9.1, 25.6], target: [35, 8.65, 22.5], walk: false } },
+  frigateUpperDeck: { scenario: 'fantasy', zone: 'frigate', view: { camera: [5.5, 14.45, 27.5], target: [19, 9.85, 23.6], walk: false } },
+  frigateQuay: { scenario: 'fantasy', zone: 'frigate', view: { camera: [43.1, 8.7, 13.8], target: [23.1, 13, 24.1], walk: false } },
+  frigateShipyard: { scenario: 'fantasy', zone: 'frigate', view: { camera: [31.1, 10.5, 13.1], target: [15.1, 8.6, 5.7], walk: false } },
+  cityStation: { scenario: 'portCity', zone: 'city', view: { camera: [218, 16, 74], target: [180, 4, 22], walk: false } },
+  cityTrain: { scenario: 'portCity', zone: 'city', view: { camera: [196.2, 3.55, 12.75], target: [206, 3, 12.4], walk: false } },
+  cityAvenue: { scenario: 'portCity', zone: 'city', view: { camera: [100, 3.7, 158.5], target: [150, 6, 148], walk: false } },
+  cityNight: { scenario: 'portCity', zone: 'city', weather: 'CITY_NIGHT' },
+  railwayLine: { scenario: 'portCity', zone: 'railway', view: { camera: [150, 13, 6], target: [228, 8, 30], walk: false } },
 };
 
 /** A key (old or new) over a table of scenes as { scenario, zone, weather? } (zone: null for the scenario's start). */
@@ -248,7 +261,10 @@ export function diskScene(key) {
   const fs = process.getBuiltinModule('node:fs');
   const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
   if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
-  return JSON.parse(JSON.stringify(read.scene));
+  // (a world of places: its places in objects lifted as zones, as it opens; a file keeps each once, in its object, FEAT-220.
+  // A scene of one world is left as it is: diskSceneTable and the page lift it)
+  const s = JSON.parse(JSON.stringify(read.scene));
+  return s.zones ? liftPlaces(s) : s;
 }
 
 /** The built-in scenes of their own (not the variants) by their keys, in the examples' index's order (node only: the tests, the scripts). */

@@ -1,0 +1,188 @@
+{
+ "id": "kit/outfits/pirate",
+ "name": "Outfit: pirate (shirt, loose ragged trousers, a sash, a waistcoat; barefoot or sea boots; bandana, tricorne or knitted cap)",
+ "tags": [
+  "outfit",
+  "kit",
+  "period",
+  "pirate"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A pirate of the 1780s (src/ai/crews/crew.js pirateLook): the shirt (`cloth`, striped by `stripe`), loose trousers to the calf, the sash round his waist, perhaps an open waistcoat; bare feet or sea boots; a baldric (the belt), an earring; a bandana (the hood), a battered cocked hat (the hat), a knitted cap. Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "pirate",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "body": "kit/garments/shirt",
+   "legs": "kit/garments/trousers",
+   "sash": "kit/garments/scarf",
+   "feet": "kit/garments/boots",
+   "head": "kit/headgear/hood"
+  },
+  "colours": {
+   "cloth": [
+    0.86,
+    0.84,
+    0.78
+   ],
+   "breeches": [
+    0.36,
+    0.3,
+    0.22
+   ],
+   "sash": [
+    0.66,
+    0.1,
+    0.08
+   ],
+   "bandana": [
+    0.62,
+    0.08,
+    0.06
+   ],
+   "cap": [
+    0.3,
+    0.26,
+    0.2
+   ],
+   "waistcoat": [
+    0.35,
+    0.22,
+    0.12
+   ]
+  },
+  "wear": [
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "$cloth",
+    "ease": 0.12,
+    "if": "!stripe",
+    "tuck": true
+   },
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "$cloth",
+    "col2": "$stripe",
+    "print": "stripes",
+    "ease": 0.12,
+    "if": "stripe",
+    "tuck": true
+   },
+   {
+    "slot": "legs",
+    "t": "trousers",
+    "object": "kit/garments/trousers",
+    "n": "Loose trousers",
+    "col": "$breeches",
+    "ease": 0.3
+   },
+   {
+    "slot": "sash",
+    "t": "sash",
+    "object": "kit/garments/scarf",
+    "n": "Sash",
+    "col": "$sash"
+   },
+   {
+    "slot": "waistcoat",
+    "t": "waistcoat",
+    "object": null,
+    "mat": "wool",
+    "col": "$waistcoat",
+    "if": "waistcoat"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Sea boots",
+    "col": "#33211a",
+    "h": 0.34,
+    "if": "boots"
+   },
+   {
+    "slot": "head",
+    "t": "hood",
+    "object": "kit/headgear/hood",
+    "n": "Bandana",
+    "col": "$bandana",
+    "if": "hat=bandana"
+   }
+  ],
+  "gear": {},
+  "gearIf": [
+   {
+    "if": "hat=tricorne",
+    "gear": {
+     "head": "tricorne"
+    }
+   },
+   {
+    "if": "hat=knit",
+    "gear": {
+     "head": "cap"
+    }
+   },
+   {
+    "if": "baldric",
+    "gear": {
+     "acc": [
+      "belt"
+     ]
+    }
+   },
+   {
+    "if": "earring",
+    "gear": {
+     "acc": [
+      "earrings"
+     ]
+    }
+   }
+  ],
+  "look": {
+   "_": "What he wears when the outfit is asked for by its id alone (people/kit/outfits.js dressFor: faces.html?outfit=pirate, a figure set to the outfit with nothing else): the waistcoat, sea boots, the cocked hat; a figure's own fields (a crew's pirateLook) over these, a null one leaving it off.",
+   "waistcoat": [
+    0.35,
+    0.22,
+    0.12
+   ],
+   "boots": true,
+   "hat": "tricorne"
+  }
+ }
+}

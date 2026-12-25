@@ -8,6 +8,110 @@
    "label": "Human: what he wears and where",
    "object": null,
    "driver": "operator/rig.js",
+   "tuning": {
+    "lash.upper": {"value": 64, "min": 0, "max": 160, "step": 1, "note": "Lashes on each upper lid (FEAT-254: cards on the ICT head's lash strips, operator/ictHead.js ictLashes)"},
+    "lash.lower": {"value": 16, "min": 0, "max": 80, "step": 1, "note": "Lashes on each lower lid (FEAT-283: 16, was 28: fewer and finer, lashes, not mascara)"},
+    "lash.upperLen": {"value": 0.0095, "unit": "m", "min": 0.003, "max": 0.016, "step": 0.0005, "note": "The upper lashes' length in the lid's middle (shorter to its corners)"},
+    "lash.lowerLen": {"value": 0.005, "unit": "m", "min": 0.002, "max": 0.01, "step": 0.0005, "note": "The lower lashes' length in the lid's middle (FEAT-283: 5 mm, was 5.5)"},
+    "lash.width": {"value": 0.0003, "unit": "m", "min": 0.0001, "max": 0.001, "step": 0.00005, "note": "A lash's width at its root (tapering to a point)"},
+    "lash.segs": {"value": 3, "min": 1, "max": 6, "step": 1, "note": "Segments along a lash (its curl)"},
+    "lash.curl": {"value": 0.9, "unit": "rad", "min": 0, "max": 2, "step": 0.05, "note": "How far a lash curls along its length (up on the upper lid, down on the lower)"},
+    "lash.forward": {"value": 0.62, "min": 0, "max": 1, "step": 0.02, "note": "How far forward a lash leaves the lid (0 straight out from the eye in the face's plane, 1 straight ahead)"},
+    "lash.jitter": {"value": 0.35, "min": 0, "max": 1, "step": 0.05, "note": "The lashes' spread in place and length"},
+    "lash.lowerWidth": {"value": 0.00016, "unit": "m", "min": 0.00005, "max": 0.001, "step": 0.00001, "note": "A lower lash's width at its root (FEAT-283: finer than the upper's; it was 0.8 of it)"},
+    "lash.reach": {"value": 0.024, "unit": "m", "min": 0.015, "max": 0.035, "step": 0.001, "note": "How far from the eye's middle the lid's skin is searched for the lashes' roots (FEAT-283: rooted on the lid's margin, its vertex nearest the eye's middle at the lash's angle)"},
+    "lash.lift": {"value": 0.0003, "unit": "m", "min": 0, "max": 0.002, "step": 0.0001, "note": "A lash's root moved out from the margin, away from the eye's middle (on the lid's edge, not in the eyeball)"},
+    "lash.band": {"value": 0.0005, "unit": "m", "min": 0, "max": 0.005, "step": 0.0005, "note": "FEAT-352: how far out past the lid's open edge (in the face's plane) a lash's root may sit; the root the lid's front lip within it (no lashes from the lid's fold: one row, not two)"},
+    "lash.arc": {"value": 0.12, "unit": "rad", "min": 0.03, "max": 0.4, "step": 0.01, "note": "FEAT-352: the least angle round the eye searched for a lash's root (the lid's front lip has few vertices; narrower, a root fell back on the margin's own vertex behind it)"},
+    "lash.strip": {"value": 0, "min": 0, "max": 1, "step": 1, "note": "1: the ICT source's lash strips drawn too (a painted band standing off the lid: 'floating over the skin', the lower one 'mascara'; FEAT-283: 0)"},
+    "cheek.x": {"value": 0.045, "unit": "m", "min": 0.02, "max": 0.07, "step": 0.001, "note": "The cheeks' jiggle (FEAT-283, operator/jiggleShader.js CHEEK): its dome's middle beside the head's middle (head-local, at rest; it was laid in the bind space, where the head is turned and the nose's tip and an ear swung with it)"},
+    "cheek.rx": {"value": 0.022, "unit": "m", "min": 0.005, "max": 0.04, "step": 0.001, "note": "Its half-width across (the nose and the ears outside it)"},
+    "cheek.y": {"value": -0.025, "unit": "m", "min": -0.06, "max": 0.02, "step": 0.001, "note": "Its middle's height (head-local)"},
+    "cheek.ry": {"value": 0.03, "unit": "m", "min": 0.005, "max": 0.06, "step": 0.001, "note": "Its half-height"},
+    "cheek.z0": {"value": 0.04, "unit": "m", "min": -0.05, "max": 0.1, "step": 0.005, "note": "From this far forward (head-local z) the cheek's"},
+    "cheek.z1": {"value": 0.07, "unit": "m", "min": -0.05, "max": 0.12, "step": 0.005, "note": "All of it from here forward"},
+    "skull.nA": {"value": 48, "min": 8, "max": 128, "step": 1, "note": "The hair's fit onto the ICT skull (FEAT-254, operator/ictHead.js skullWarp): directions round the head"},
+    "skull.nE": {"value": 24, "min": 4, "max": 64, "step": 1, "note": "Directions from below to above the head"},
+    "skull.reach": {"value": 0.3, "unit": "m", "min": 0.15, "max": 0.5, "step": 0.01, "note": "How far from the head's middle a vertex counts as the skull's"},
+    "skull.max": {"value": 0.03, "unit": "m", "min": 0, "max": 0.06, "step": 0.002, "note": "The most the hair is moved in or out to sit on the ICT skull"},
+    "skull.blur": {"value": 2, "min": 0, "max": 8, "step": 1, "note": "Passes smoothing the fit (the ears' and the nose's own differences spread thin)"},
+    "face.live": {"value": 0, "min": 0, "max": 0.1, "step": 0.005, "note": "A calm face's restless wobble of the jaw, brows and squint (FEAT-254: 0, a face at rest is still; was 0.015)"},
+    "face.liveStrain": {"value": 0.06, "min": 0, "max": 0.2, "step": 0.005, "note": "The same under strain or in fear"},
+    "face.livePain": {"value": 0.12, "min": 0, "max": 0.3, "step": 0.005, "note": "The same in pain"},
+    "face.ear": {"value": 0, "min": 0, "max": 1, "step": 0.05, "note": "The ears' twitch now and then at rest (0..1; FEAT-254: 0, few people move their ears; was 0.6)"},
+    "face.earSurprise": {"value": 0.25, "min": 0, "max": 1, "step": 0.05, "note": "The ears' twitch on a surprise (was 1)"},
+    "face.earEvery": {"value": 4, "unit": "s", "min": 1, "max": 60, "step": 1, "note": "The least time between two twitches (plus up to earRand)"},
+    "face.earRand": {"value": 12, "unit": "s", "min": 0, "max": 60, "step": 1, "note": "The random part of the time between two twitches"},
+    "face.glanceEvery": {"value": 1.4, "unit": "s", "min": 0.3, "max": 10, "step": 0.1, "note": "The least time between two glances of his own, a small saccade (plus up to glanceRand; was 0.7)"},
+    "face.glanceRand": {"value": 3, "unit": "s", "min": 0, "max": 10, "step": 0.1, "note": "The random part of the time between two glances (was 2.4)"},
+    "face.glanceAmp": {"value": 0.07, "unit": "rad", "min": 0, "max": 0.4, "step": 0.01, "note": "How far a glance of his own goes, across (up and down 0.8 of it; was 0.14)"},
+    "face.glanceAmpLook": {"value": 0.03, "unit": "rad", "min": 0, "max": 0.2, "step": 0.01, "note": "The same while he looks at something"},
+    "face.glanceAmpFear": {"value": 0.3, "unit": "rad", "min": 0, "max": 0.6, "step": 0.01, "note": "The same in fear (his glances also every 0.25 to 0.75 s)"},
+    "face.blinkEvery": {"value": 2.2, "unit": "s", "min": 0.5, "max": 10, "step": 0.1, "note": "The least time between two blinks (plus up to blinkRand; quicker afraid or in pain; now and then a double blink)"},
+    "face.blinkRand": {"value": 4.2, "unit": "s", "min": 0, "max": 10, "step": 0.1, "note": "The random part of the time between two blinks"},
+    "look.yaw":{"value":1,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+    "look.up":{"value":0.45,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+    "look.down":{"value":0.55,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+    "look.twist":{"value":0.3,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
+    "idle.period": {"value": 4.2, "unit": "s", "min": 1, "max": 10, "step": 0.1, "note": "The idle clip's length: one breath (FEAT-254: a resting breath, about 14 a minute; was 2.4)"},
+    "idle.chest": {"value": 0.018, "unit": "rad", "min": 0, "max": 0.1, "step": 0.001, "note": "The chest's rise with the breath (was 0.025)"},
+    "idle.spine": {"value": 0.006, "unit": "rad", "min": 0, "max": 0.05, "step": 0.001, "note": "The spine's with the breath (was 0.01)"},
+    "idle.headPitch": {"value": 0.01, "unit": "rad", "min": 0, "max": 0.1, "step": 0.001, "note": "The head's nod with the breath (was 0.03)"},
+    "idle.headYaw": {"value": 0.015, "unit": "rad", "min": 0, "max": 0.3, "step": 0.001, "note": "The head's turn to and fro at rest (FEAT-254: the head was never still, 0.16 rad each way; now a slight drift)"},
+    "idle.hips": {"value": 0.004, "unit": "m", "min": 0, "max": 0.02, "step": 0.001, "note": "The hips' rise with the breath (was 0.006)"},
+    "gait.walkKnee": {"value": 2.67, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The walk's knee bend phased after the thigh's swing (FEAT-340): bent in the swing, straight through the stance (0: as it was, the foot sliding forward while down)"},
+    "gait.runKnee": {"value": 2.51, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The run's knee bend phased after the thigh's swing (FEAT-340; 0: as it was)"},
+    "head.model": {"value": "ict", "note": "Every figure's head (FEAT-248): 'ict' the head of real proportions (operator/ictHead.js, the library's anatomy/heads/ict-face), 'sculpted' the old sculpted head; the sculpted head stays the fallback wherever the ICT files cannot be read"},
+    "head.jawFront": {"value": -0.105, "unit": "m", "min": -0.14, "max": -0.07, "step": 0.001, "note": "The jaw's underside under the chin (head-local y, the head's frame): above the jaw line the head is turned and skinned whole, so the chin moves with the head"},
+    "head.jawBack": {"value": -0.07, "unit": "m", "min": -0.12, "max": -0.03, "step": 0.001, "note": "The jaw line under the ears and at the back of the skull (head-local y)"},
+    "head.jawZ0": {"value": -0.02, "unit": "m", "min": -0.1, "max": 0.06, "step": 0.005, "note": "Behind this (head-local z) the jaw line is at jawBack"},
+    "head.jawZ1": {"value": 0.1, "unit": "m", "min": 0.04, "max": 0.14, "step": 0.005, "note": "In front of this (head-local z, the chin) the jaw line is at jawFront; between, a straight line"},
+    "head.twist": {"value": 0.08, "unit": "m", "min": 0.02, "max": 0.15, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the neck turns from the head's frame to the body's"},
+    "head.skinFade": {"value": 0.05, "unit": "m", "min": 0.02, "max": 0.1, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the skin goes from the head bone to the neck bone"},
+    "head.ownKeep": {"value": 30, "unit": "s", "min": 0, "max": 600, "step": 5, "note": "A figure's own moving face (the close rung) kept this long after he leaves the close rung, then freed (he wears the shared still copy)"},
+    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"},
+    "head.earMove": {"value": 0.2, "min": 0, "max": 1, "step": 0.05, "note": "How much of the expressions' movement reaches the ears (FEAT-283, ictHead.js earQuiet: the scans' smile and jaw moved them 2 mm; 0.2 of it)"},
+    "head.neckBlend": {"value": 0.05, "unit": "m", "min": 0, "max": 0.12, "step": 0.005, "note": "Above the body's top (FEAT-285, ictHead.js fitNeckToBody) the ICT neck no wider than the body's rim, eased back to its own shape over this height (its trapezius stood out behind the body's top by up to 3.7 cm)"},
+    "head.neckRim": {"value": 0.015, "unit": "m", "min": 0.005, "max": 0.04, "step": 0.005, "note": "How far below the body's top its rim (the body's outline the neck keeps within) is read"},
+    "head.neckSlope": {"value": 0.35, "min": 0, "max": 2, "step": 0.05, "note": "Over the body's top the ICT neck stands out past its rim by at most this much of its height above it (FEAT-307, fitNeckToBody: an older man's neck flared 2.7 cm past the rim 2 cm up); only below the jaw line"},
+    "head.seamSkin": {"value": 0.04, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "Below the body's top the ICT neck's foot is skinned as the body's nearest vertex, eased back to its own over this height above it (FEAT-307, ictHead.js seamSkin: it was three quarters the neck bone's where the body's rim is the chest's, so on any body but the average man's and whenever the neck bent the two parted by 1-3 cm)"},
+    "head.cover": {"value": 0.002, "unit": "m", "min": 0, "max": 0.01, "step": 0.001, "note": "Where the body has a neck of its own above its shoulders (the bare body under clothes) the ICT neck is kept this far outside its skin (FEAT-307, fitNeckToBody)"},
+    "head.coverUp": {"value": 0.1, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "How far above the body's top the ICT neck covers the body's own neck"},
+    "head.coverMax": {"value": 0.025, "unit": "m", "min": 0, "max": 0.06, "step": 0.005, "note": "The most the ICT neck is pushed out to cover it: where the body is wider still it is his shoulders (the trapezius), and they cover the neck"},
+    "anatNeck.y0": {"value": 1.47, "unit": "m", "min": 1.4, "max": 1.55, "step": 0.005, "note": "The bare body's own neck (operator/rig.js skinRange 'anat', FEAT-307): above this its trunk near the neck's axis goes from the chest bone to the neck's (it was rigid with the chest and came through the head's neck when he turned or nodded)"},
+    "anatNeck.rise": {"value": 0.06, "unit": "m", "min": 0.01, "max": 0.15, "step": 0.005, "note": "Over this height from y0 to the neck bone's"},
+    "anatNeck.head": {"value": 1.505, "unit": "m", "min": 1.45, "max": 1.6, "step": 0.005, "note": "From this height to the head bone's (as the sculpted face's neck)"},
+    "anatNeck.headFade": {"value": 0.05, "unit": "m", "min": 0.01, "max": 0.15, "step": 0.005, "note": "Over this height from head"},
+    "anatNeck.r": {"value": 0.08, "unit": "m", "min": 0.03, "max": 0.15, "step": 0.005, "note": "Within this of the neck's axis (its trapezius, further out, stays with the chest)"},
+    "anatNeck.fade": {"value": 0.04, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "Fading out over this further"},
+    "anatNeck.z": {"value": 0.005, "unit": "m", "min": -0.05, "max": 0.05, "step": 0.005, "note": "The neck's axis (z, bind space: the neck bone's)"},
+    "digitSkin.reach": {"value": 1.45, "min": 1, "max": 3, "step": 0.05, "note": "A digit's bones take the hand's skin wholly within this many of the segment's radius (+ pad) (operator/figureDetail.js fineSkin, FEAT-284)"},
+    "digitSkin.pad": {"value": 0.0035, "unit": "m", "min": 0, "max": 0.01, "step": 0.0005, "note": "Added to the reach and the fade"},
+    "digitSkin.fade": {"value": 2.3, "min": 1.5, "max": 4, "step": 0.05, "note": "Out to this many of the segment's radius (+ pad) the digit's share fades to the hand's (FEAT-284: the knuckles' and the thumb's base flesh no longer torn at a hard edge)"},
+    "digitSkin.before": {"value": -0.12, "min": -0.5, "max": 0, "step": 0.01, "note": "How far behind a finger's first joint (of its first segment's length) its skin begins; past the tip there is no end (FEAT-284: the tip's rounded end and a bent joint's outer corner follow the finger)"},
+    "digitSkin.apart": {"value": 0.5, "min": 0.3, "max": 1, "step": 0.05, "note": "A vertex is a digit's own past this share of its bones; a triangle joining two digits' own is folded (the gloved sculpt's fingers and the thumb's tip are blended into each other: posed apart they stretched into webs, FEAT-284)"},
+    "digitSkin.smooth": {"value": 2, "min": 0, "max": 8, "step": 1, "note": "Passes smoothing the digits' weights over the hand's mesh (each vertex halfway to its neighbours' mean): a knuckle's crease spread over a few edges, not one (FEAT-284)"},
+    "digitSkin.band": {"value": 1.3, "min": 0, "max": 3, "step": 0.05, "note": "On the bare hands (rigid past the knuckle) a joint's skin is split by the plane halving its bend as sculpted, blended over this many of the joint's radius either side of it, times its bend as sculpted (a right angle 1, a straight joint 0.25: its nail kept on its own bone) (FEAT-284, WP-HANDS3: split at the pivot, the back of each joint folded inside out as the fingers straightened, a thumb's nail torn)"},
+    "joint.hip": {"value": [125, 60], "unit": "°", "note": "A hip's range where the ragdoll's joint (below: a round cone of 69°, a twist of 29°) is narrower than a person's: the thigh's swing off its rest line (a high step, the knee to the chest: ~120°) and its turn about itself (a frog, the knees out to the sides with the hips in to the wall, a drop knee: ~60° for a climber). The climbing IK keeps to the wider of the two (operator/jointLimits.js)"},
+    "joint.shoulder": {"value": [175, 90], "unit": "°", "note": "A shoulder's the same: the arm's swing (a hand overhead) and its turn about itself, where the ragdoll's (a cone of 86°, a twist of 57°) is narrower"},
+    "joint.footCone": {"value": 100, "unit": "°", "min": 30, "max": 180, "note": "A climber's foot on a hold within this of the line down his body from his hip (a high step: the knee up, the foot under it; never above his hip, where the hip would have to fold past its range): ai/climb.js climbJoints, the stances he takes"},
+    "joint.hookCone": {"value": 120, "unit": "°", "min": 30, "max": 180, "note": "A heel or toe hook's foot within this of the line down his body (out to the side at his hip's height, a little above it)"},
+    "joint.kneeEase": {"value": 10, "unit": "°", "min": 0, "max": 60, "note": "A stance keeps his knee this far short of the most it bends (the ragdoll's knee below): his foot no nearer his hip than that"},
+    "joint.ankle": {"value": [-20, 45], "unit": "°", "note": "The ankle's flexion from the rest pose (the foot square to the shin): toes up (dorsiflexion, −) … toes down (plantar flexion, +). The climbing IK keeps a foot within it (operator/jointLimits.js; FEAT-267); the knees, elbows, hips and shoulders are the ragdoll's joints below"},
+    "joint.ankleRoll": {"value": 15, "unit": "°", "min": 0, "max": 40, "note": "The ankle's inversion and eversion (the sole turned in or out): at most"},
+    "joint.wristSwing": {"value": 75, "unit": "°", "min": 0, "max": 90, "note": "The wrist: the hand's swing off the forearm's line (flexion, extension, the sideways bend), at most"},
+    "joint.wristTwist": {"value": 80, "unit": "°", "min": 0, "max": 120, "note": "The hand's turn about the forearm's line (pronation, supination) from the rest pose, at most"},
+    "joint.wallClear": {"value": 0.07, "unit": "m", "min": 0, "max": 0.2, "step": 0.01, "note": "A climber's knee or elbow kept this far out of the wall's face (the limb's thickness)"},
+    "cloth.out": {"value": 0.4, "unit": "s", "min": 0, "max": 2, "step": 0.05, "note": "His live cloth eased back onto the baked drape over this long when he leaves the live distance (no snap at the switch; 0: at once)"},
+    "cloth.floor": {"value": 0.03, "unit": "m", "min": 0, "max": 0.2, "step": 0.01, "note": "While a ragdoll has him, his live cloth lies on a floor this far under his figure's ground (a dead man's cloak spread on the ground, not through it)"},
+    "cloth.press": {"value": 0.08, "unit": "m", "min": 0, "max": 0.3, "step": 0.01, "note": "While a ragdoll has him, his live cloth this high over that floor is under him, pressed to the ground by his weight: held where his skin carries it (not squeezed out between his body and the ground)"},
+    "dress.wait": {"value": 12, "unit": "s", "min": 0, "max": 60, "step": 1, "note": "A figure is drawn whole as his stand-in till his garments, his kit's objects and his hair are in (never piece by piece in view: operator/dressing.js, FEAT-313); waited for this long at most"},
+    "cover.margin": {"value": 0.03, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "His bare skin under his clothes by patterns is cut away this far inside what covers it all round (his feet in his boots, his legs in his trousers: none comes through the cloth)"},
+    "cover.bearings": {"value": 12, "min": 4, "max": 36, "step": 1, "note": "The bearings round a limb or his trunk the cloth must lie at (all but one) for the skin under it to count as covered all round"},
+    "cover.band": {"value": 0.02, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "The height of the bands his legs and trunk are checked in for cover"},
+    "cover.armBand": {"value": 0.05, "min": 0.01, "max": 0.25, "step": 0.01, "note": "The bands along an arm checked for cover (an upper arm or a forearm is 1)"},
+    "cover.gap": {"value": 8, "min": 0, "max": 20, "step": 1, "note": "The most bands between two covered ones, still half covered round, that count as covered (the inside of his elbow, bent in the bind pose)"}
+   },
    "animations": [],
    "events": [],
    "ragdoll": {
@@ -15,6 +119,11 @@
     "mass": 80,
     "material": "flesh",
     "root": "pelvis",
+    "wrists": {
+     "note": "How far a hand bends from the forearm's line (swing: flexion, extension and the sideways bend together) and turns about it (twist, with the forearm's pronation), rad: what he holds is kept within them (operator/heldItems.js, FEAT-271)",
+     "swing": 1.2,
+     "twist": 1.75
+    },
     "parts": {
      "pelvis": {
       "bone": "hips",
@@ -627,9 +736,9 @@
      "label": "Left hand",
      "bone": "handL",
      "at": [
-      0,
-      -0.06,
-      0.02
+      0.0248,
+      -0.082,
+      0.0328
      ],
      "rot": [
       0,
@@ -641,9 +750,9 @@
      "label": "Right hand",
      "bone": "handR",
      "at": [
-      0,
-      -0.06,
-      0.02
+      0.0138,
+      -0.0866,
+      0.0296
      ],
      "rot": [
       0,
@@ -655,9 +764,9 @@
      "label": "Left ring finger",
      "bone": "handL",
      "at": [
-      0.03,
-      -0.0711,
-      0.0116
+      0.0548,
+      -0.0931,
+      0.0244
      ],
      "rot": [
       13,
@@ -669,9 +778,9 @@
      "label": "Right ring finger",
      "bone": "handR",
      "at": [
-      0.0028,
-      -0.076,
-      0.0252
+      0.0166,
+      -0.1026,
+      0.0348
      ],
      "rot": [
       150,
@@ -782,9 +891,9 @@
      ],
      "u": 0,
      "at": [
-      0.0408,
-      -0.0341,
-      0.0207
+      0.0546,
+      -0.0607,
+      0.0303
      ],
      "limb": "knuckles",
      "shape": "patch",
@@ -804,9 +913,9 @@
      ],
      "u": 0,
      "at": [
-      0.0339,
-      -0.0234,
-      0.0163
+      0.0587,
+      -0.0454,
+      0.0291
      ],
      "limb": "knuckles",
      "shape": "patch",
@@ -1326,8 +1435,40 @@
      ],
      "bind": [
       0,
-      0.2478,
-      0.8258
+      0.2558,
+      0.8557
+     ],
+     "axes": [
+      [
+       -0.4375,
+       -0.2085,
+       -0.8747
+      ],
+      [
+       -0.6305,
+       -0.0745,
+       -0.7726
+      ],
+      [
+       -0.7,
+       -0.2643,
+       -0.6635
+      ]
+     ],
+     "axis2": [
+      -0.1657,
+      -0.9374,
+      0.3063
+     ],
+     "min": [
+      -0.35,
+      0,
+      0
+     ],
+     "max": [
+      0.785,
+      1.047,
+      1.396
      ],
      "lod": "close"
     },
@@ -1350,26 +1491,26 @@
       {
        "name": "indexR2",
        "at": [
-        -0.0179,
-        1.1366,
-        0.3042
+        -0.0381,
+        1.1498,
+        0.2958
        ],
-       "r": 0.0099
+       "r": 0.0102
       },
       {
        "name": "indexR3",
        "at": [
-        -0.0053,
-        1.1242,
-        0.3098
+        -0.0183,
+        1.1369,
+        0.304
        ],
-       "r": 0.009
+       "r": 0.0096
       }
      ],
      "tip": [
-      0.0073,
-      1.1118,
-      0.3154
+      -0.0017,
+      1.126,
+      0.3109
      ],
      "axis": [
       0.8315,
@@ -1377,9 +1518,43 @@
       0.2191
      ],
      "bind": [
-      0.0518,
-      0.0046,
+      0.0444,
+      0,
       0
+     ],
+     "axes": [
+      [
+       0.5473,
+       0.8326,
+       0.0852
+      ],
+      [
+       0.5238,
+       0.8485,
+       0.0754
+      ],
+      [
+       0.5238,
+       0.8485,
+       0.0754
+      ]
+     ],
+     "converge": 0.03,
+     "couple": 0.67,
+     "axis2": [
+      0.317,
+      -0.1121,
+      -0.9418
+     ],
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1402,26 +1577,26 @@
       {
        "name": "middleR2",
        "at": [
-        -0.0777,
-        1.1329,
-        0.2818
+        -0.0716,
+        1.1279,
+        0.2703
        ],
        "r": 0.0104
       },
       {
        "name": "middleR3",
        "at": [
-        -0.0618,
-        1.1198,
-        0.2521
+        -0.0616,
+        1.1232,
+        0.2435
        ],
        "r": 0.0098
       }
      ],
      "tip": [
       -0.0612,
-      1.1312,
-      0.2234
+      1.1313,
+      0.223
      ],
      "axis": [
       0.8315,
@@ -1429,9 +1604,38 @@
       0.2191
      ],
      "bind": [
-      0.1049,
-      1.2143,
-      0.8755
+      0.4051,
+      1.1669,
+      0.6283
+     ],
+     "axes": [
+      [
+       0.867,
+       0.4506,
+       0.2129
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ]
+     ],
+     "converge": 0.07,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1449,31 +1653,31 @@
         1.1534,
         0.2687
        ],
-       "r": 0.0108
+       "r": 0.0106
       },
       {
        "name": "ringR2",
        "at": [
-        -0.0976,
-        1.1207,
-        0.2765
+        -0.0938,
+        1.1175,
+        0.2694
        ],
-       "r": 0.0104
+       "r": 0.0102
       },
       {
        "name": "ringR3",
        "at": [
         -0.0818,
-        1.1076,
-        0.2468
+        1.1079,
+        0.2461
        ],
-       "r": 0.0098
+       "r": 0.0096
       }
      ],
      "tip": [
-      -0.0812,
-      1.1189,
-      0.2182
+      -0.0813,
+      1.116,
+      0.2256
      ],
      "axis": [
       0.8315,
@@ -1481,9 +1685,38 @@
       0.2191
      ],
      "bind": [
-      0.1049,
-      1.2143,
-      0.8755
+      0.2889,
+      1.0415,
+      0.8544
+     ],
+     "axes": [
+      [
+       0.8877,
+       0.4046,
+       0.2196
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ]
+     ],
+     "converge": 0.12,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1501,31 +1734,31 @@
         1.1412,
         0.2635
        ],
-       "r": 0.0108
+       "r": 0.0098
       },
       {
        "name": "littleR2",
        "at": [
-        -0.1176,
-        1.1084,
-        0.2713
+        -0.1196,
+        1.112,
+        0.2704
        ],
-       "r": 0.0104
+       "r": 0.0094
       },
       {
        "name": "littleR3",
        "at": [
-        -0.1017,
-        1.0953,
-        0.2415
+        -0.1092,
+        1.1015,
+        0.2555
        ],
-       "r": 0.0098
+       "r": 0.0088
       }
      ],
      "tip": [
-      -0.1011,
-      1.1067,
-      0.2129
+      -0.1016,
+      1.0969,
+      0.2376
      ],
      "axis": [
       0.8315,
@@ -1533,9 +1766,38 @@
       0.2191
      ],
      "bind": [
-      0.1049,
-      1.2143,
-      0.8755
+      0.0926,
+      1.0258,
+      0.3541
+     ],
+     "axes": [
+      [
+       0.8994,
+       0.3582,
+       0.2506
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ],
+      [
+       0.8315,
+       0.5105,
+       0.2191
+      ]
+     ],
+     "converge": 0.17,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1586,8 +1848,40 @@
      ],
      "bind": [
       0,
-      0.3442,
-      0.8055
+      0.362,
+      0.8556
+     ],
+     "axes": [
+      [
+       0.8212,
+       0.1653,
+       -0.5462
+      ],
+      [
+       0.9583,
+       0.1368,
+       -0.2511
+      ],
+      [
+       0.8849,
+       0.4218,
+       -0.1976
+      ]
+     ],
+     "axis2": [
+      0.2864,
+      -0.9472,
+      0.1439
+     ],
+     "min": [
+      -0.35,
+      0,
+      0
+     ],
+     "max": [
+      0.785,
+      1.047,
+      1.396
      ],
      "lod": "close"
     },
@@ -1605,31 +1899,31 @@
         1.0141,
         0.3126
        ],
-       "r": 0.0108
+       "r": 0.0105
       },
       {
        "name": "indexL2",
        "at": [
-        0.165,
+        0.1643,
         0.9912,
-        0.33
+        0.3344
        ],
-       "r": 0.0104
+       "r": 0.0102
       },
       {
        "name": "indexL3",
        "at": [
-        0.1594,
+        0.1604,
         0.9911,
-        0.3657
+        0.3591
        ],
-       "r": 0.0098
+       "r": 0.0096
       }
      ],
      "tip": [
-      0.1383,
-      1.0061,
-      0.3824
+      0.1484,
+      0.9989,
+      0.3744
      ],
      "axis": [
       -0.6303,
@@ -1637,9 +1931,38 @@
       -0.1017
      ],
      "bind": [
-      0.1049,
-      1.2142,
-      0.8757
+      0.2126,
+      1.1088,
+      0.6302
+     ],
+     "axes": [
+      [
+       -0.6483,
+       -0.7521,
+       -0.1181
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ]
+     ],
+     "converge": 0.03,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1662,26 +1985,26 @@
       {
        "name": "middleL2",
        "at": [
-        0.1512,
+        0.149,
         0.9742,
-        0.3277
+        0.3415
        ],
        "r": 0.0104
       },
       {
        "name": "middleL3",
        "at": [
-        0.1455,
-        0.9741,
-        0.3634
+        0.1392,
+        0.9786,
+        0.3684
        ],
        "r": 0.0098
       }
      ],
      "tip": [
-      0.1245,
-      0.9892,
-      0.3801
+      0.1242,
+      0.9894,
+      0.3804
      ],
      "axis": [
       -0.6303,
@@ -1689,9 +2012,38 @@
       -0.1017
      ],
      "bind": [
-      0.1049,
-      1.2142,
-      0.8757
+      0.3963,
+      1.1667,
+      0.6291
+     ],
+     "axes": [
+      [
+       -0.6645,
+       -0.7321,
+       -0.1499
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ]
+     ],
+     "converge": 0.07,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1709,31 +2061,31 @@
         0.9802,
         0.3081
        ],
-       "r": 0.0108
+       "r": 0.0106
       },
       {
        "name": "ringL2",
        "at": [
-        0.1373,
+        0.1359,
         0.9573,
-        0.3255
+        0.334
        ],
-       "r": 0.0104
+       "r": 0.0102
       },
       {
        "name": "ringL3",
        "at": [
-        0.1317,
-        0.9572,
-        0.3612
+        0.1312,
+        0.9575,
+        0.3616
        ],
-       "r": 0.0098
+       "r": 0.0096
       }
      ],
      "tip": [
-      0.1106,
-      0.9722,
-      0.3779
+      0.1161,
+      0.9683,
+      0.3735
      ],
      "axis": [
       -0.6303,
@@ -1741,9 +2093,38 @@
       -0.1017
      ],
      "bind": [
-      0.1049,
-      1.2142,
-      0.8757
+      0.28,
+      1.041,
+      0.8556
+     ],
+     "axes": [
+      [
+       -0.6936,
+       -0.6988,
+       -0.1748
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ]
+     ],
+     "converge": 0.12,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1761,31 +2142,31 @@
         0.964,
         0.306
        ],
-       "r": 0.0108
+       "r": 0.0098
       },
       {
        "name": "littleL2",
        "at": [
-        0.1241,
-        0.9411,
-        0.3234
+        0.1213,
+        0.9437,
+        0.3214
        ],
-       "r": 0.0104
+       "r": 0.0094
       },
       {
        "name": "littleL3",
        "at": [
-        0.1184,
-        0.941,
-        0.3591
+        0.1211,
+        0.9411,
+        0.3423
        ],
-       "r": 0.0098
+       "r": 0.0088
       }
      ],
      "tip": [
-      0.0974,
-      0.9561,
-      0.3758
+      0.1155,
+      0.9431,
+      0.3614
      ],
      "axis": [
       -0.6303,
@@ -1793,9 +2174,38 @@
       -0.1017
      ],
      "bind": [
-      0.1049,
-      1.2142,
-      0.8757
+      0.09,
+      1.0252,
+      0.3543
+     ],
+     "axes": [
+      [
+       -0.7326,
+       -0.6572,
+       -0.1773
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ],
+      [
+       -0.6303,
+       -0.7697,
+       -0.1017
+      ]
+     ],
+     "converge": 0.17,
+     "couple": 0.67,
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1.571,
+      1.745,
+      1.396
      ],
      "lod": "close"
     },
@@ -1922,30 +2332,51 @@
        0.05,
        0.03
       ]
+     },
+     "oppose": {
+      "indexR": 0.483
      }
     },
     "relaxed": {
-     "label": "Relaxed (hanging, half curled)",
+     "label": "Relaxed (hanging, half curled: the fingers curled a little more from the index to the little finger, the thumb resting by the index; FEAT-254)",
      "curl": {
-      "finger": [
-       0.3,
-       0.45,
-       0.28
+      "index": [
+       0.22,
+       0.34,
+       0.2
       ],
-      "little": [
-       0.4,
-       0.55,
+      "middle": [
+       0.32,
+       0.48,
+       0.27
+      ],
+      "ring": [
+       0.42,
+       0.58,
        0.32
       ],
+      "little": [
+       0.52,
+       0.66,
+       0.36
+      ],
+      "finger": [
+       0.32,
+       0.48,
+       0.27
+      ],
       "thumb": [
-       0.2,
-       0.18,
-       0.15
+       0.32,
+       0.26,
+       0.2
       ]
+     },
+     "oppose": {
+      "indexR": 0.483
      }
     },
     "fist": {
-     "label": "Fist",
+     "label": "Fist (the thumb across the fingers' middle joints, opposed over them; FEAT-284; the right index brought in from the trigger and curled a little less, its thumb beside it: WP-HANDS3)",
      "curl": {
       "finger": [
        1.5,
@@ -1953,19 +2384,37 @@
        0.95
       ],
       "thumb": [
-       0.55,
-       0.7,
-       0.85
+       -0.3,
+       1,
+       1.1
+      ],
+      "thumbR": [
+       -0.12,
+       0.42,
+       0.6
+      ],
+      "indexR": [
+       1.2,
+       1.2,
+       0.8
       ]
+     },
+     "oppose": {
+      "thumb": 0.25,
+      "indexR": 0.483,
+      "thumbR": 0.6
      }
     },
     "grip": {
      "label": "Grip (round what the hand holds: its rig file’s grip radius)",
      "grip": true,
-     "radius": 0.016
+     "radius": 0.016,
+     "oppose": {
+      "indexR": 0.483
+     }
     },
     "pinch": {
-     "label": "Pinch (thumb to index)",
+     "label": "Pinch (thumb to index: the thumb opposed, pad to pad; FEAT-284)",
      "curl": {
       "index": [
        0.7,
@@ -1982,11 +2431,21 @@
        0.55,
        0.35
       ],
-      "thumb": [
-       0.5,
-       0.35,
-       0.3
+      "thumbR": [
+       -0.2,
+       0.6,
+       0.6
+      ],
+      "thumbL": [
+       0.05,
+       0.3,
+       0.9
       ]
+     },
+     "oppose": {
+      "thumbR": 0,
+      "thumbL": 0.1,
+      "indexR": 0.483
      }
     },
     "point": {
@@ -2003,25 +2462,39 @@
        0.95
       ],
       "thumb": [
-       0.55,
-       0.7,
-       0.85
+       -0.3,
+       1,
+       1.1
+      ],
+      "thumbR": [
+       -0.12,
+       0.42,
+       0.6
       ]
+     },
+     "oppose": {
+      "thumb": 0.25,
+      "indexR": 0.483,
+      "thumbR": 0.6
      }
     },
     "crimp": {
-     "label": "Crimp (a climber’s: the middle joints bent, the last ones back)",
+     "label": "Crimp (a climber’s: the middle joints bent, the last ones straight, not by the middle ones; none past straight: WP-HANDS3)",
+     "uncouple": true,
      "curl": {
       "finger": [
        0.35,
        1.75,
-       -0.3
+       0
       ],
       "thumb": [
        0.4,
        0.5,
        0.45
       ]
+     },
+     "oppose": {
+      "indexR": 0.483
      }
     }
    },
@@ -2202,6 +2675,40 @@
     },
     "footL": {
      "lod": "crowd"
+    }
+   },
+   "ground": {
+    "note": "FEAT-246: the parts that touch the ground (sim/contactImage.js): each a part of the contact image when it is within the band of the surface, its share of his weight over its area; posed on its bone (at: the sole's middle in the foot's frame), or placed by the gait (across, along: m from his middle, his left +) where no bone is posed (the simulation, sim/traceRigs.js). print: the sole its print is drawn with (sim/groundMarks.js SOLES).",
+    "band": 0.05,
+    "gait": {
+     "stride": 1.4,
+     "duty": 0.62,
+     "phases": {
+      "L": 0,
+      "R": 0.5
+     }
+    },
+    "contacts": {
+     "soleL": {
+      "bone": "footL",
+      "limb": "L",
+      "at": [0,-0.07,0.04],
+      "across": 0.1,
+      "along": 0,
+      "shape": "patch",
+      "size": [0.11,0.28],
+      "print": "boot"
+     },
+     "soleR": {
+      "bone": "footR",
+      "limb": "R",
+      "at": [0,-0.07,0.04],
+      "across": -0.1,
+      "along": 0,
+      "shape": "patch",
+      "size": [0.11,0.28],
+      "print": "boot"
+     }
     }
    }
   }

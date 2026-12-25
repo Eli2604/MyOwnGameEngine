@@ -158,7 +158,7 @@ export default {
     // coming back you step ashore at the pier's landward end, facing the island
     const floats = [];
     if (p.boatTo) {
-      const b = placeRowBoat({ goesTo: p.boatTo, label: p.boatLabel, hullColor: '#525c42', insideColor: '#8a8468', stripeColor: '#2c2f27', arriveX: px0 + 1 - (px1 - 1.8), arriveY: ph - sea, arriveZ: -2.2, arriveYaw: 180, seed: p.seed }, [px1 - 1.8, sea, pz + 2.2], h);
+      const b = placeRowBoat({ goesTo: p.boatTo, label: p.boatLabel, hullColor: '#525c42', insideColor: '#8a8468', stripeColor: '#2c2f27', arriveX: px0 + 1 - (px1 - 1.8), arriveY: ph - sea, arriveZ: -2.2, arriveYaw: 180, seed: p.seed, mooredAft: true }, [px1 - 1.8, sea, pz + 2.2], h); // (alongside the stage, fore and aft: FEAT-277)
       prims.push(...b.prims);
       floats.push(...b.floats);
       portals.push(...b.portals);

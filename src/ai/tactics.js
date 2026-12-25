@@ -207,6 +207,16 @@ export function slotsFor(type, n) {
   });
 }
 
+/**
+ * A line of vessels (FEAT-193, ai/commanders/fleet.js): n stations [right, forward] (m) from the leader's: line ahead,
+ * each spacing m astern of the one before; abreast, out on her beam by turns, right then left.
+ */
+export function lineStations(n, spacing, abreast = false) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(abreast ? [Math.ceil(i / 2) * spacing * (i % 2 ? 1 : -1) + 0, 0] : [0, -spacing * i + 0]);
+  return out;
+}
+
 /** The formation for n men: moving or at a halt. */
 export function formationFor(n, halted) {
   if (n <= 1) return 'file';

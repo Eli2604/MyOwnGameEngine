@@ -10,6 +10,7 @@ import { motionWindOf } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 import { pickLevel } from './lod.js';
 import { getEntry } from '../models/modelLibrary.js';
+import { paintMeshes } from './vertexPaintShader.js';
 
 // objects built here rather than loaded (the wash on a line)
 const PROCEDURAL = { laundry: buildLaundry };
@@ -172,6 +173,8 @@ export class StatueDrawing {
       if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) (m.visible = false), (m.userData.simHidden = true);
       drawn.push(m);
     }
+    // (this copy's own vertex paint: moss, dirt, damp, soot by its weights, FEAT-367: render/vertexPaintShader.js)
+    if (pr.vpaint) paintMeshes(drawn, o, pr, { world: w, toWorld: inv });
     if (windList.length) {
       // (how each vertex moves: objects/wind.js)
       const R = meshesWind(windList, this.wind);

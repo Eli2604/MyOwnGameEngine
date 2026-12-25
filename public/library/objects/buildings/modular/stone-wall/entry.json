@@ -1,0 +1,285 @@
+{
+ "id": "buildings/modular/stone-wall",
+ "name": "Stone wall (modular)",
+ "tags": [
+  "modular",
+  "wall",
+  "stone",
+  "kit",
+  "building"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 11820
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Wall",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "look": {
+    "name": "Ashlar stone",
+    "kind": "stone",
+    "color": "#a49c8e",
+    "rough": 0.86,
+    "metal": 0,
+    "pattern": "stoneAshlar",
+    "scale": 1,
+    "category": "stone"
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plinth",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "look": {
+    "name": "Ashlar stone",
+    "kind": "stone",
+    "color": "#a49c8e",
+    "rough": 0.86,
+    "metal": 0,
+    "pattern": "stoneAshlar",
+    "scale": 1,
+    "category": "stone"
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4664,
+ "shape": {
+  "min": [
+   -1,
+   0,
+   -0.1899999976158142
+  ],
+  "max": [
+   1,
+   3,
+   0.1899999976158142
+  ],
+  "size": [
+   2,
+   3.0000000059604646,
+   0.3799999952316284
+  ],
+  "cell": 0.09,
+  "origin": [
+   -1.035,
+   -0.030000000000000027,
+   -0.22499999999999998
+  ],
+  "n": [
+   23,
+   34,
+   5
+  ],
+  "cells": "pgYBFQACARUAAgEVAssFARUAAgEVAAIBFQLLBQEVAAIBFQACARUCwQsB",
+  "count": 3784,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    1,
+    0.19
+   ],
+   [
+    0,
+    0.01481,
+    0.99989,
+    0.19442
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.19
+   ],
+   [
+    0,
+    0.01481,
+    -0.99989,
+    0.19442
+   ],
+   [
+    0,
+    1,
+    0,
+    3
+   ]
+  ],
+  "tris": 688
+ },
+ "category": "Buildings: modular kit",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-25T13:39:32.000Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Wall",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plinth",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wall",
+   "name": "Wall",
+   "shape": "box",
+   "center": [
+    0,
+    1.5,
+    0
+   ],
+   "size": [
+    2,
+    3,
+    0.3
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "break",
+   "linkedPart": "Wall"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-wall",
+   "name": "Wall",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plinth",
+   "name": "Plinth",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

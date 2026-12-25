@@ -1,6 +1,6 @@
 import { ROUTES, routeAt, limitAt, TRAIN_LEN } from './route.js';
 import { stepMotion, drive, EMU } from '../../../vehicles/train/dynamics.js';
-import { departureTimes, depAt as slotTime, slotAt as lastSlot, keepToTime } from '../schedule.js';
+import { departureTimes, depAt as slotTime, slotAt as lastSlot, keepToTime } from '../routes/schedule.js';
 
 /**
  * The railway's timetable (no three.js): a clock-face service both ways between the Port city
@@ -17,7 +17,7 @@ import { departureTimes, depAt as slotTime, slotAt as lastSlot, keepToTime } fro
  *    its way (runProfile: the same code that drives it in the place one is in), its time
  *    rounded up to the half minute with a little recovery time: the scheduled arrival.
  *
- * Its departures are a schedule of the one service model (world/transport/schedule.js: RAIL_SCHEDULES, written as a
+ * Its departures are a schedule of the one service model (world/transport/routes/schedule.js: RAIL_SCHEDULES, written as a
  * line's schedules are), its slots and its keeping to time (a unit leaves at its time, or its least dwell after it came
  * in when it is late: keepToTime) that model's.
  *
@@ -29,7 +29,7 @@ import { departureTimes, depAt as slotTime, slotAt as lastSlot, keepToTime } fro
 
 export const DAY = 86400;
 /** The departures of a day (seconds after midnight; those after midnight belong to the day before's service). */
-/** The railway's schedules, as a line's (world/transport/schedule.js): every 30 minutes early and late, every 15 by day. */
+/** The railway's schedules, as a line's (world/transport/routes/schedule.js): every 30 minutes early and late, every 15 by day. */
 export const RAIL_SCHEDULES = [
   { days: 'daily', every: 30, first: '05:00', last: '05:30' },
   { days: 'daily', every: 15, first: '06:00', last: '21:45' },

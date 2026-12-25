@@ -138,6 +138,8 @@ export class SmokeRenderer {
       transparent: true,
       depthWrite: false,
     });
+    // (the WebGPU path draws the points as sprites: render/tslFx.js pointsAsSprites)
+    Object.defineProperty(this.material.userData, 'tsl', { value: 'smoke' });
     this.points = new THREE.Points(geo, this.material);
     cullStatic(this.points, ah * 2.6); // (a point per air cell, standing still: the grid's sphere, by a sprite's size)
     this.points.renderOrder = 2;

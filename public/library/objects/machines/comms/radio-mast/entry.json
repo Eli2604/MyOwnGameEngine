@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 34316
+   "size": 18732
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 18324
+   "size": 10932
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 7212
+   "size": 5092
   }
  ],
  "main": "object.glb",
@@ -390,7 +390,7 @@
    {
     "file": "lod1.glb",
     "triangles": 274,
-    "vertices": 118,
+    "vertices": 504,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -403,7 +403,7 @@
    {
     "file": "lod2.glb",
     "triangles": 80,
-    "vertices": 54,
+    "vertices": 162,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -458,5 +458,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:54.341Z",
- "notes": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon."
+ "notes": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

@@ -1,0 +1,9633 @@
+{
+ "_": "The model pipeline's last run over the library (FEAT-330; scripts/optimizeModels.mjs, docs/engine/rendering/model-pipeline.md). bytes, triangles, vertices: the .glb files' own; acmr: average vertex-cache misses a triangle (a 16-entry FIFO). A file of a ladder made by this run has no before (made: true); total.before/after count the files that were there, total.rung* the files made; the library's change: after - before + rungBytes.",
+ "rules": 1,
+ "total": {
+  "before": {
+   "bytes": 213553020,
+   "triangles": 8653937,
+   "vertices": 6782950
+  },
+  "after": {
+   "bytes": 213219696,
+   "triangles": 8653937,
+   "vertices": 6775659
+  },
+  "files": 1867,
+  "optimised": 505,
+  "skipped": {
+   "optimised already": 1308,
+   "written by fire-simulation creature figure (only the engine's own files)": 43,
+   "written by trellis.cpp v0.8.1 (only the engine's own files)": 1,
+   "written by Khronos glTF Blender I/O v1.6.16 (only the engine's own files)": 4,
+   "written by Khronos glTF Blender I/O v4.0.44 (only the engine's own files)": 4,
+   "written by Khronos glTF Blender I/O v5.1.20 (only the engine's own files)": 1,
+   "written by Khronos glTF Blender I/O v5.1.18 (only the engine's own files)": 1
+  },
+  "rungsAdded": 0,
+  "rungBytes": 0,
+  "rungTriangles": 0,
+  "saved": 333324,
+  "savedShare": 0.002
+ },
+ "textures": {
+  "now": "The scanned sets (assets/textures/<layer>/) are 1K in the repo (albedo, nh) and 512 (arm), JPEG; a tier takes the rung its tex asks for (render/pbrScans.js scanRung), only 1K exists, so every tier reads the 1K files as before. The textures inside the library's .glb files are kept as they are.",
+  "plan": "No image is re-encoded: the repo has no WebP or JPEG encoder in plain JS (the thumbnails are made by a browser). To add 2K/4K or WebP: fetch the set again at that size with scripts/fetch-textures.mjs and encode it in a browser page (canvas.toBlob('image/webp'), as the thumbnails are made), write it as <map>-2k.webp beside the 1K files and list it under the layer's rungs in assets/textures/manifest.json ({ \"2048\": { \"albedo\": \"albedo-2k.webp\", … } }); pbrScans.js then gives it to the tiers whose tex is that size, WebP where the browser decodes it."
+ },
+ "models": [
+  {
+   "id": "buildings/city/apartments-12_98x14-3x2_8-12mwm5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-13_38x14-7x3_2-mixed-13ip86",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1376,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-15_38x13-4x2_8-ynjnmt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-15_61x14-3x2_8-w8liu7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-18_45x14-6x2_8-qw8bz6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-18_77x15-3x2_8-zaydwg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-18x14-7x2_8-1pgtic",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1376,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-19x14-3x2_8-1jw3zv",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-19x15-4x2_8-qfy765",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1160,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-20_86x14-5x2_8-b15qog",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-20_91x15-3x2_8-1xgnf8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-20x13-5x2_8-1sriym",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-20x14-3x2_8-1dc6fw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-21_98x14-5x2_8-1nuttl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-21x15-3x2_8-1cdyfi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1160,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-22_11x14-5x2_8-vff3uy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-22_45x13-6x3_2-mixed-1xzs4n",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-23_91x14-3x2_8-1wphw0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-25_61x13-3x2_8-ki5ja5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-26_91x14-4x2_8-yzzgyo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-26x13-5x2_8-12wivm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-27_48x13-3x2_8-14tyio",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-27x14-3x2_8-176wea",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-27x14-4x2_8-ytrrbj",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-27x14-5x2_8-1820my",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-28_48x13-7x3_2-mixed-5dbj18",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-28_91x14-4x2_8-1dhv7l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-28x13-4x2_8-1nyizd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-29_61x15-4x2_8-1hl2yy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-29x14-4x2_8-y41wcx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-30_48x14-6x2_8-li9aul",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-30x13-3x2_8-p2e1xy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-31_99x14-4x2_8-10n1dw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-31x13-5x2_8-139s8c",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1160,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-31x14-7x3_2-mixed-d1jsh2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-32_38x13-5x3_2-mixed-12ipng",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1196,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-34_38x14-4x3_2-mixed-grn9iw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-39_48x14-3x2_8-104frf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1432,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-40x14-4x2_8-glkk26",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/apartments-40x14-7x3_2-mixed-e8p0sd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/fire-24x16-2x4-1mv7ng",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/hospital-42x18-5x3_6-1dkwzb",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1148,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1376,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-7_5x10-2x2_8-1mz65r",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1168,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1388,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-7_5x10-3x2_8-8wxpih",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1168,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1388,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-8_5x10-2x2_8-1tipv8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1168,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1388,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-8_5x10-3x2_8-1fgget",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1168,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1388,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-8x10-2x2_8-uedi37",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-8x10-3x2_8-sbycdd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1384,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-19_38x16-6x3_6-le2ity",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1180,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-19_45x18-5x3_6-185f2u",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1184,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1424,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-21x16-5x3_6-mixed-18vywp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-22x18-5x3_6-mixed-1rbxe2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1148,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1372,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-24x19-6x3_6-mixed-demm77",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1372,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-25x16-6x3_6-mixed-rh8ymv",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-27x16-6x3_6-12g8t0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-27x19-7x3_6-10mktm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1156,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1380,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-32x18-5x3_6-mixed-1d9q19",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1148,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1372,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/offices-34x17-6x3_6-mixed-1oph5v",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1152,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1372,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/canopy-10d9r713ji1q",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1200,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1428,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/canopy-moh12scscmru",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1200,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1452,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/canopy-xjduekemtgya",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1200,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1428,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-104bq658a3x8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7088,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-10iegq16xpea",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8844,
+    "triangles": 564,
+    "vertices": 334,
+    "acmr": 0.651
+   },
+   "after": {
+    "bytes": 7592,
+    "triangles": 564,
+    "vertices": 312,
+    "acmr": 0.635
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-11yrivqrl9h2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6408,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-121nn9u73kpq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8416,
+    "triangles": 564,
+    "vertices": 338,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7216,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-123b7y13g4jz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8420,
+    "triangles": 564,
+    "vertices": 338,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7220,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-129ybge7lmxs",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7224,
+    "triangles": 372,
+    "vertices": 216,
+    "acmr": 0.648
+   },
+   "after": {
+    "bytes": 6536,
+    "triangles": 372,
+    "vertices": 204,
+    "acmr": 0.626
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-13fm9m18ui6g",
+   "file": "object.glb",
+   "before": {
+    "bytes": 10156,
+    "triangles": 660,
+    "vertices": 396,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 8672,
+    "triangles": 660,
+    "vertices": 376,
+    "acmr": 0.639
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-13lkf4lqv8mu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7080,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-144nva19o7hw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7088,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-14n4ek1o8lb9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6432,
+    "triangles": 420,
+    "vertices": 244,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5588,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-14qgsi0pfz5p",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7800,
+    "triangles": 492,
+    "vertices": 284,
+    "acmr": 0.648
+   },
+   "after": {
+    "bytes": 6764,
+    "triangles": 492,
+    "vertices": 264,
+    "acmr": 0.63
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-15a5hu25e4y4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7520,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-15ghxr5y2q8i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7440,
+    "triangles": 504,
+    "vertices": 288,
+    "acmr": 0.641
+   },
+   "after": {
+    "bytes": 6464,
+    "triangles": 504,
+    "vertices": 275,
+    "acmr": 0.653
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-15s3qn1tn8w8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8424,
+    "triangles": 564,
+    "vertices": 336,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7264,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-176n611lcbl7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5880,
+    "triangles": 384,
+    "vertices": 214,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 5188,
+    "triangles": 384,
+    "vertices": 200,
+    "acmr": 0.638
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-17gofi9h1raa",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6412,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-186z2fu0s5u3",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8248,
+    "triangles": 552,
+    "vertices": 328,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7132,
+    "triangles": 552,
+    "vertices": 316,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-199ae9wufl1y",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4584,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.631
+   },
+   "after": {
+    "bytes": 4204,
+    "triangles": 252,
+    "vertices": 124,
+    "acmr": 0.607
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1asdut16tqsu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7080,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1bg1bd1km04l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6612,
+    "triangles": 408,
+    "vertices": 224,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5828,
+    "triangles": 408,
+    "vertices": 204,
+    "acmr": 0.613
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1c161vp5hs7m",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6408,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1dgdaa1npnp4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7496,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1f8gr51viqhy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8448,
+    "triangles": 564,
+    "vertices": 338,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7264,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1g19xcqresgn",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7052,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6132,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1g39lm1e67ph",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6428,
+    "triangles": 420,
+    "vertices": 244,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5584,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1g473lbf3z98",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7516,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1gc8iwjvdtgk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9512,
+    "triangles": 612,
+    "vertices": 364,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 8176,
+    "triangles": 612,
+    "vertices": 344,
+    "acmr": 0.637
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1h7tly1blr31",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7048,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6128,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1h8y12ekh5n2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7576,
+    "triangles": 396,
+    "vertices": 236,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 6768,
+    "triangles": 396,
+    "vertices": 220,
+    "acmr": 0.629
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1hty4s1vhyc0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7756,
+    "triangles": 516,
+    "vertices": 306,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 6680,
+    "triangles": 516,
+    "vertices": 292,
+    "acmr": 0.653
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1imywidjkdby",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4192,
+    "triangles": 264,
+    "vertices": 136,
+    "acmr": 0.64
+   },
+   "after": {
+    "bytes": 3812,
+    "triangles": 264,
+    "vertices": 124,
+    "acmr": 0.64
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1itz1l4slpu0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7476,
+    "triangles": 468,
+    "vertices": 266,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6540,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1jfwzxekjbfw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9504,
+    "triangles": 612,
+    "vertices": 366,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 8128,
+    "triangles": 612,
+    "vertices": 344,
+    "acmr": 0.637
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1jnt2g18b60c",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5880,
+    "triangles": 384,
+    "vertices": 214,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 5140,
+    "triangles": 384,
+    "vertices": 200,
+    "acmr": 0.638
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1kkyz114qgto",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6428,
+    "triangles": 420,
+    "vertices": 244,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5588,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1ktpzvn3l0xe",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6412,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1l2ghb4b7w3a",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8196,
+    "triangles": 444,
+    "vertices": 264,
+    "acmr": 0.651
+   },
+   "after": {
+    "bytes": 7308,
+    "triangles": 444,
+    "vertices": 252,
+    "acmr": 0.633
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1lya2lw5847s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7952,
+    "triangles": 504,
+    "vertices": 290,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 6876,
+    "triangles": 504,
+    "vertices": 268,
+    "acmr": 0.623
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1lzv78n5malg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6944,
+    "triangles": 432,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 6100,
+    "triangles": 432,
+    "vertices": 220,
+    "acmr": 0.616
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1mbhic1wnnvk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4364,
+    "triangles": 276,
+    "vertices": 144,
+    "acmr": 0.641
+   },
+   "after": {
+    "bytes": 3948,
+    "triangles": 276,
+    "vertices": 132,
+    "acmr": 0.641
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1mjuwelpdl3y",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7052,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6132,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1mwo6x6dy0te",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6380,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5584,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1os9l11wo8d2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4028,
+    "triangles": 252,
+    "vertices": 128,
+    "acmr": 0.627
+   },
+   "after": {
+    "bytes": 3672,
+    "triangles": 252,
+    "vertices": 116,
+    "acmr": 0.639
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1ouebh1759lz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7080,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1pfj6r35l1xi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6436,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1phubc9kdbu0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7496,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6500,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1qe92az8z7jm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5740,
+    "triangles": 372,
+    "vertices": 208,
+    "acmr": 0.648
+   },
+   "after": {
+    "bytes": 5088,
+    "triangles": 372,
+    "vertices": 196,
+    "acmr": 0.648
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1r2ngj12xc5d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7084,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1s9kg81g4msq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6380,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5584,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1tjzdc1rvha2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 10180,
+    "triangles": 516,
+    "vertices": 314,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 9092,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.638
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1ukg611x9h2u",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9068,
+    "triangles": 612,
+    "vertices": 368,
+    "acmr": 0.655
+   },
+   "after": {
+    "bytes": 7764,
+    "triangles": 612,
+    "vertices": 356,
+    "acmr": 0.655
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1wb7ktg1to0y",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 302,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7048,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1wbx561quo51",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7752,
+    "triangles": 516,
+    "vertices": 306,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 6676,
+    "triangles": 516,
+    "vertices": 292,
+    "acmr": 0.653
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1wcy2gy1q9vo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7496,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1wqz0o6nhl48",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9152,
+    "triangles": 444,
+    "vertices": 264,
+    "acmr": 0.651
+   },
+   "after": {
+    "bytes": 8276,
+    "triangles": 444,
+    "vertices": 252,
+    "acmr": 0.633
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1wsigw12jwd8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7360,
+    "triangles": 384,
+    "vertices": 222,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 6588,
+    "triangles": 384,
+    "vertices": 208,
+    "acmr": 0.617
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1x3ser0z9b0w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5324,
+    "triangles": 312,
+    "vertices": 168,
+    "acmr": 0.638
+   },
+   "after": {
+    "bytes": 4804,
+    "triangles": 312,
+    "vertices": 154,
+    "acmr": 0.635
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1x64b516ty0f",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6400,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5584,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-1y3ktbf76pym",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6408,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5588,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-26vkii17vwvb",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7524,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-2e7o6a12p9h3",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6864,
+    "triangles": 456,
+    "vertices": 262,
+    "acmr": 0.656
+   },
+   "after": {
+    "bytes": 5964,
+    "triangles": 456,
+    "vertices": 248,
+    "acmr": 0.643
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-2l2ugix1vc7i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8416,
+    "triangles": 564,
+    "vertices": 338,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7216,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-377zpo1rjchg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9476,
+    "triangles": 552,
+    "vertices": 316,
+    "acmr": 0.658
+   },
+   "after": {
+    "bytes": 8312,
+    "triangles": 552,
+    "vertices": 296,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-3cppne0erb2a",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6412,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-3d1zjb1ltla9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6408,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5624,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-3yusqefq95i4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7520,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-54h99u6ntswu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5524,
+    "triangles": 360,
+    "vertices": 196,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 4916,
+    "triangles": 360,
+    "vertices": 184,
+    "acmr": 0.636
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-5n8nr21mjn70",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5856,
+    "triangles": 384,
+    "vertices": 212,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 5236,
+    "triangles": 384,
+    "vertices": 212,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-66xjfe1y8jem",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7468,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-6dmgki2ioqyw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6820,
+    "triangles": 420,
+    "vertices": 238,
+    "acmr": 0.645
+   },
+   "after": {
+    "bytes": 5952,
+    "triangles": 420,
+    "vertices": 216,
+    "acmr": 0.624
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-6if2mezhled8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7520,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6540,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-6p2nsuwxx14k",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4996,
+    "triangles": 288,
+    "vertices": 152,
+    "acmr": 0.632
+   },
+   "after": {
+    "bytes": 4532,
+    "triangles": 288,
+    "vertices": 138,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-73kh0i1vzxq9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7088,
+    "triangles": 432,
+    "vertices": 252,
+    "acmr": 0.66
+   },
+   "after": {
+    "bytes": 6180,
+    "triangles": 432,
+    "vertices": 236,
+    "acmr": 0.609
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-96of4895g8cg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9320,
+    "triangles": 540,
+    "vertices": 310,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 9416,
+    "triangles": 540,
+    "vertices": 310,
+    "acmr": 0.62
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-a458z41a4gpi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9820,
+    "triangles": 492,
+    "vertices": 298,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 8772,
+    "triangles": 492,
+    "vertices": 284,
+    "acmr": 0.636
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-aj69ak18htdk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7640,
+    "triangles": 468,
+    "vertices": 280,
+    "acmr": 0.656
+   },
+   "after": {
+    "bytes": 6540,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-arg73q7l6rpm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5036,
+    "triangles": 324,
+    "vertices": 178,
+    "acmr": 0.639
+   },
+   "after": {
+    "bytes": 4508,
+    "triangles": 324,
+    "vertices": 166,
+    "acmr": 0.648
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-az8vd2kldcu4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7520,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-bgc8o2ptcvfq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7080,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-btlye41i2sl1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 10488,
+    "triangles": 540,
+    "vertices": 330,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 9316,
+    "triangles": 540,
+    "vertices": 316,
+    "acmr": 0.639
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-ck6goj119z8o",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6432,
+    "triangles": 420,
+    "vertices": 244,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5592,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-d986teqdhzdm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6412,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-derpno1ampvk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9600,
+    "triangles": 480,
+    "vertices": 286,
+    "acmr": 0.656
+   },
+   "after": {
+    "bytes": 8608,
+    "triangles": 480,
+    "vertices": 272,
+    "acmr": 0.627
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-ewg3tk191pv5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6324,
+    "triangles": 384,
+    "vertices": 216,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 5612,
+    "triangles": 384,
+    "vertices": 200,
+    "acmr": 0.609
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-f30wge736tr4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7488,
+    "triangles": 468,
+    "vertices": 270,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-fd3xz242m338",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8140,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7044,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-g4dlzvi1k1lv",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7080,
+    "triangles": 468,
+    "vertices": 274,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6136,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-ge01p6shtqhg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7468,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-gx48yg2fgagm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7288,
+    "triangles": 456,
+    "vertices": 260,
+    "acmr": 0.656
+   },
+   "after": {
+    "bytes": 6424,
+    "triangles": 456,
+    "vertices": 248,
+    "acmr": 0.618
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-h111cu1808ar",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7088,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-hg3b7iuq61m0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 10148,
+    "triangles": 516,
+    "vertices": 314,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 9044,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.638
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-irnr66awrekw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6124,
+    "triangles": 372,
+    "vertices": 206,
+    "acmr": 0.637
+   },
+   "after": {
+    "bytes": 5420,
+    "triangles": 372,
+    "vertices": 186,
+    "acmr": 0.629
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-izdgo2nganhy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8396,
+    "triangles": 564,
+    "vertices": 336,
+    "acmr": 0.654
+   },
+   "after": {
+    "bytes": 7216,
+    "triangles": 564,
+    "vertices": 324,
+    "acmr": 0.654
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-kod6dk1thrx9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 10100,
+    "triangles": 600,
+    "vertices": 344,
+    "acmr": 0.658
+   },
+   "after": {
+    "bytes": 8848,
+    "triangles": 600,
+    "vertices": 328,
+    "acmr": 0.603
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-l8csmb1z0wmf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7728,
+    "triangles": 516,
+    "vertices": 304,
+    "acmr": 0.653
+   },
+   "after": {
+    "bytes": 6676,
+    "triangles": 516,
+    "vertices": 292,
+    "acmr": 0.653
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-m5fkanaefmh3",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7084,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-meqyn6ztshme",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5732,
+    "triangles": 372,
+    "vertices": 210,
+    "acmr": 0.648
+   },
+   "after": {
+    "bytes": 5040,
+    "triangles": 372,
+    "vertices": 196,
+    "acmr": 0.648
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-mo2mvm19myt5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8168,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7088,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-noxy5qebnn4w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5156,
+    "triangles": 300,
+    "vertices": 160,
+    "acmr": 0.637
+   },
+   "after": {
+    "bytes": 4668,
+    "triangles": 300,
+    "vertices": 146,
+    "acmr": 0.633
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-orxmcc1vvk45",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8664,
+    "triangles": 552,
+    "vertices": 324,
+    "acmr": 0.658
+   },
+   "after": {
+    "bytes": 7560,
+    "triangles": 552,
+    "vertices": 312,
+    "acmr": 0.627
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-oywuqe1r39cz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7500,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-qulzay199uiu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5332,
+    "triangles": 312,
+    "vertices": 168,
+    "acmr": 0.638
+   },
+   "after": {
+    "bytes": 4804,
+    "triangles": 312,
+    "vertices": 154,
+    "acmr": 0.635
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-t2pljy5v3492",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6432,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-t7crmy1r21nz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7108,
+    "triangles": 468,
+    "vertices": 274,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6176,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-tqg7e212ej2d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8140,
+    "triangles": 516,
+    "vertices": 300,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7044,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-udu12a13dy4q",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7196,
+    "triangles": 480,
+    "vertices": 278,
+    "acmr": 0.656
+   },
+   "after": {
+    "bytes": 6236,
+    "triangles": 480,
+    "vertices": 264,
+    "acmr": 0.644
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-ue49tq11r6hk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6432,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5632,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-upodwqoj0uw6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4360,
+    "triangles": 276,
+    "vertices": 144,
+    "acmr": 0.641
+   },
+   "after": {
+    "bytes": 3948,
+    "triangles": 276,
+    "vertices": 132,
+    "acmr": 0.641
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-v4dhbi1t00pw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7464,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6492,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-v8bppq2879b6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6376,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5580,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-xec12qm77jak",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7516,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6496,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-xjmje6198kjh",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7500,
+    "triangles": 468,
+    "vertices": 268,
+    "acmr": 0.647
+   },
+   "after": {
+    "bytes": 6544,
+    "triangles": 468,
+    "vertices": 248,
+    "acmr": 0.628
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-xromxm7b9eq8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9152,
+    "triangles": 444,
+    "vertices": 264,
+    "acmr": 0.651
+   },
+   "after": {
+    "bytes": 8276,
+    "triangles": 444,
+    "vertices": 252,
+    "acmr": 0.633
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-y368qt1d8zt4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9480,
+    "triangles": 612,
+    "vertices": 364,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 8124,
+    "triangles": 612,
+    "vertices": 344,
+    "acmr": 0.637
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-y5p91ae83a92",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7052,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6132,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-yffuxusy77uk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8196,
+    "triangles": 516,
+    "vertices": 302,
+    "acmr": 0.649
+   },
+   "after": {
+    "bytes": 7088,
+    "triangles": 516,
+    "vertices": 280,
+    "acmr": 0.632
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-z4sy03190zhp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7056,
+    "triangles": 468,
+    "vertices": 272,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 6136,
+    "triangles": 468,
+    "vertices": 260,
+    "acmr": 0.652
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-zf9hruz2jcpq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6432,
+    "triangles": 420,
+    "vertices": 242,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5628,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/facade-zox6fu183qxj",
+   "file": "object.glb",
+   "before": {
+    "bytes": 6412,
+    "triangles": 420,
+    "vertices": 240,
+    "acmr": 0.65
+   },
+   "after": {
+    "bytes": 5628,
+    "triangles": 420,
+    "vertices": 228,
+    "acmr": 0.65
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-10mkam111j7i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21828,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19208,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1132crxa8zs8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 41380,
+    "triangles": 4008,
+    "vertices": 1284,
+    "acmr": 0.545
+   },
+   "after": {
+    "bytes": 35420,
+    "triangles": 4008,
+    "vertices": 1148,
+    "acmr": 0.404
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-11m5wh16m4ve",
+   "file": "object.glb",
+   "before": {
+    "bytes": 14312,
+    "triangles": 1152,
+    "vertices": 454,
+    "acmr": 0.545
+   },
+   "after": {
+    "bytes": 12404,
+    "triangles": 1152,
+    "vertices": 412,
+    "acmr": 0.484
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-121ah3ikypig",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4912,
+    "triangles": 264,
+    "vertices": 156,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 4428,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-12m6z3tuj9m4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16556,
+    "triangles": 1380,
+    "vertices": 530,
+    "acmr": 0.555
+   },
+   "after": {
+    "bytes": 14208,
+    "triangles": 1380,
+    "vertices": 468,
+    "acmr": 0.455
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-164q55o5wuic",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21704,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19100,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-16dapp1dgm4a",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21708,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19104,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-170l6qt6h6c4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21708,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19104,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1bm9s4xc2h0w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21824,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19204,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1ce5l1vjrzns",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1de09q1jgxzc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1dgs31sr6bec",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4952,
+    "triangles": 264,
+    "vertices": 156,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 4444,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1emk6d1qnplh",
+   "file": "object.glb",
+   "before": {
+    "bytes": 17000,
+    "triangles": 1488,
+    "vertices": 510,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 14868,
+    "triangles": 1488,
+    "vertices": 468,
+    "acmr": 0.424
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1gazuldya4sc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16880,
+    "triangles": 1476,
+    "vertices": 506,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 14764,
+    "triangles": 1476,
+    "vertices": 464,
+    "acmr": 0.421
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1gebq2tumxr8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8720,
+    "triangles": 552,
+    "vertices": 288,
+    "acmr": 0.58
+   },
+   "after": {
+    "bytes": 7492,
+    "triangles": 552,
+    "vertices": 248,
+    "acmr": 0.518
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1goiyiwa87t0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25236,
+    "triangles": 2316,
+    "vertices": 782,
+    "acmr": 0.548
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1gpf2212dzat",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21708,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19104,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1h0y7b95r5jk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25644,
+    "triangles": 2328,
+    "vertices": 810,
+    "acmr": 0.546
+   },
+   "after": {
+    "bytes": 22200,
+    "triangles": 2328,
+    "vertices": 752,
+    "acmr": 0.428
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1i55b3t76wa4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 22188,
+    "triangles": 2028,
+    "vertices": 672,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 19456,
+    "triangles": 2028,
+    "vertices": 636,
+    "acmr": 0.42
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1k43mc2525wk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 9996,
+    "triangles": 648,
+    "vertices": 384,
+    "acmr": 0.599
+   },
+   "after": {
+    "bytes": 8288,
+    "triangles": 648,
+    "vertices": 332,
+    "acmr": 0.573
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1l3w9a1wt8tm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3748,
+    "triangles": 132,
+    "vertices": 84,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 3580,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1lhldo14rrps",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21704,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19228,
+    "triangles": 2028,
+    "vertices": 608,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1lkfwimo8yn8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4952,
+    "triangles": 264,
+    "vertices": 156,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 4444,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1maf9m1crsjp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1mezk21ye9zz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1mf1861cyh2t",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21872,
+    "triangles": 2040,
+    "vertices": 640,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19204,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1mip2dcar24s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16508,
+    "triangles": 1380,
+    "vertices": 526,
+    "acmr": 0.551
+   },
+   "after": {
+    "bytes": 14208,
+    "triangles": 1380,
+    "vertices": 468,
+    "acmr": 0.455
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1mslx6125a8t",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1n0e6idwtk14",
+   "file": "object.glb",
+   "before": {
+    "bytes": 22152,
+    "triangles": 2040,
+    "vertices": 666,
+    "acmr": 0.546
+   },
+   "after": {
+    "bytes": 19192,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1n7zfk1mradu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21828,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19208,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1ncn9fjkzxdo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3696,
+    "triangles": 132,
+    "vertices": 80,
+    "acmr": 0.606
+   },
+   "after": {
+    "bytes": 3576,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1njq41xy7jgw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21876,
+    "triangles": 2040,
+    "vertices": 640,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19208,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1o46kp1q07tn",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8600,
+    "triangles": 540,
+    "vertices": 284,
+    "acmr": 0.585
+   },
+   "after": {
+    "bytes": 7388,
+    "triangles": 540,
+    "vertices": 244,
+    "acmr": 0.515
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1okljjir0ic4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25020,
+    "triangles": 2316,
+    "vertices": 764,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1ow3yw18l143",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8720,
+    "triangles": 552,
+    "vertices": 288,
+    "acmr": 0.58
+   },
+   "after": {
+    "bytes": 7492,
+    "triangles": 552,
+    "vertices": 248,
+    "acmr": 0.518
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1phd1rtyu7ds",
+   "file": "object.glb",
+   "before": {
+    "bytes": 31788,
+    "triangles": 2976,
+    "vertices": 1001,
+    "acmr": 0.538
+   },
+   "after": {
+    "bytes": 27304,
+    "triangles": 2976,
+    "vertices": 908,
+    "acmr": 0.419
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1phry66rjsr4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1q21vygqlk1s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4684,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.575
+   },
+   "after": {
+    "bytes": 4516,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.496
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1qb1iqjhaww4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 22084,
+    "triangles": 2028,
+    "vertices": 664,
+    "acmr": 0.544
+   },
+   "after": {
+    "bytes": 19096,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1qdgje1ldcin",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1qgobt1v2k5u",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25392,
+    "triangles": 2328,
+    "vertices": 792,
+    "acmr": 0.547
+   },
+   "after": {
+    "bytes": 21816,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1ru01915jq4l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 17120,
+    "triangles": 1488,
+    "vertices": 523,
+    "acmr": 0.544
+   },
+   "after": {
+    "bytes": 14852,
+    "triangles": 1488,
+    "vertices": 468,
+    "acmr": 0.424
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1rxbfbp1kjjg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16832,
+    "triangles": 1476,
+    "vertices": 502,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 14764,
+    "triangles": 1476,
+    "vertices": 464,
+    "acmr": 0.421
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1spb8q193jrw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7520,
+    "triangles": 444,
+    "vertices": 280,
+    "acmr": 0.631
+   },
+   "after": {
+    "bytes": 6260,
+    "triangles": 444,
+    "vertices": 232,
+    "acmr": 0.588
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1t5ecf1ppt26",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16952,
+    "triangles": 1488,
+    "vertices": 506,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 14868,
+    "triangles": 1488,
+    "vertices": 468,
+    "acmr": 0.424
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1thfx6xa2rnk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21828,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19208,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1uoxqs1x6u9c",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21824,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19332,
+    "triangles": 2040,
+    "vertices": 612,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1v2drw1efa9e",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4928,
+    "triangles": 252,
+    "vertices": 160,
+    "acmr": 0.651
+   },
+   "after": {
+    "bytes": 4340,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1vin6831r28k",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4952,
+    "triangles": 264,
+    "vertices": 156,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 4444,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1vp01i12ttfc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 40744,
+    "triangles": 4008,
+    "vertices": 1228,
+    "acmr": 0.538
+   },
+   "after": {
+    "bytes": 35436,
+    "triangles": 4008,
+    "vertices": 1148,
+    "acmr": 0.404
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1x00s82qousk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24600,
+    "triangles": 2220,
+    "vertices": 780,
+    "acmr": 0.548
+   },
+   "after": {
+    "bytes": 21008,
+    "triangles": 2220,
+    "vertices": 688,
+    "acmr": 0.438
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1yc1991w63vs",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21752,
+    "triangles": 2028,
+    "vertices": 636,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19100,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-1ymt8fz8lcro",
+   "file": "object.glb",
+   "before": {
+    "bytes": 40624,
+    "triangles": 3996,
+    "vertices": 1224,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 35332,
+    "triangles": 3996,
+    "vertices": 1144,
+    "acmr": 0.401
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-2980so1ynslz",
+   "file": "object.glb",
+   "before": {
+    "bytes": 22204,
+    "triangles": 2040,
+    "vertices": 668,
+    "acmr": 0.543
+   },
+   "after": {
+    "bytes": 19200,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-2aqg4g1ot33i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21824,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19332,
+    "triangles": 2040,
+    "vertices": 612,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-2p82447903s8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16952,
+    "triangles": 1488,
+    "vertices": 506,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 14868,
+    "triangles": 1488,
+    "vertices": 468,
+    "acmr": 0.424
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-2zq9us159rf1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25428,
+    "triangles": 2328,
+    "vertices": 792,
+    "acmr": 0.548
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-491z4o1aanny",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25140,
+    "triangles": 2328,
+    "vertices": 768,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-4w2flk1bimn7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21872,
+    "triangles": 2040,
+    "vertices": 640,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19204,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-53uloww6cgeg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 41620,
+    "triangles": 4008,
+    "vertices": 1304,
+    "acmr": 0.548
+   },
+   "after": {
+    "bytes": 35420,
+    "triangles": 4008,
+    "vertices": 1148,
+    "acmr": 0.404
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-59kqb8129pcj",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4952,
+    "triangles": 264,
+    "vertices": 156,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 4444,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-5g7pxstx8has",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25524,
+    "triangles": 2316,
+    "vertices": 806,
+    "acmr": 0.547
+   },
+   "after": {
+    "bytes": 22096,
+    "triangles": 2316,
+    "vertices": 748,
+    "acmr": 0.424
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-5inkewsx5p3g",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21752,
+    "triangles": 2028,
+    "vertices": 636,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19100,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-7qzodu1cvadq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4684,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.575
+   },
+   "after": {
+    "bytes": 4492,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.496
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-8fo2ds1wwfh6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 40624,
+    "triangles": 3996,
+    "vertices": 1224,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 35332,
+    "triangles": 3996,
+    "vertices": 1144,
+    "acmr": 0.401
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-8m9vv8p7wm0o",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25392,
+    "triangles": 2328,
+    "vertices": 792,
+    "acmr": 0.547
+   },
+   "after": {
+    "bytes": 21816,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-8ysvpstdbl60",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4832,
+    "triangles": 252,
+    "vertices": 152,
+    "acmr": 0.603
+   },
+   "after": {
+    "bytes": 4340,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-9m1wfouf5bm8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-a5k1himee1nw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 11116,
+    "triangles": 864,
+    "vertices": 335,
+    "acmr": 0.546
+   },
+   "after": {
+    "bytes": 9760,
+    "triangles": 864,
+    "vertices": 300,
+    "acmr": 0.469
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ag33k6jilg84",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4684,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.575
+   },
+   "after": {
+    "bytes": 4512,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.496
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-aomf24yqu49s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 40744,
+    "triangles": 4008,
+    "vertices": 1228,
+    "acmr": 0.538
+   },
+   "after": {
+    "bytes": 35436,
+    "triangles": 4008,
+    "vertices": 1148,
+    "acmr": 0.404
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-b76ytw1s746m",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21704,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19228,
+    "triangles": 2028,
+    "vertices": 608,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ba62yg1tzbzx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21872,
+    "triangles": 2040,
+    "vertices": 640,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19204,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-bpd3281tcpuy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8720,
+    "triangles": 552,
+    "vertices": 288,
+    "acmr": 0.58
+   },
+   "after": {
+    "bytes": 7492,
+    "triangles": 552,
+    "vertices": 248,
+    "acmr": 0.518
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-enha3er065x4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3576,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "after": {
+    "bytes": 3556,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-f3chec1jvkeo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5140,
+    "triangles": 264,
+    "vertices": 172,
+    "acmr": 0.652
+   },
+   "after": {
+    "bytes": 4440,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-h7r4sc1h8t8x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-hdg4ck1evkpd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8600,
+    "triangles": 540,
+    "vertices": 284,
+    "acmr": 0.585
+   },
+   "after": {
+    "bytes": 7388,
+    "triangles": 540,
+    "vertices": 244,
+    "acmr": 0.515
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-i4uwqy6isoz0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7640,
+    "triangles": 456,
+    "vertices": 284,
+    "acmr": 0.623
+   },
+   "after": {
+    "bytes": 6364,
+    "triangles": 456,
+    "vertices": 236,
+    "acmr": 0.572
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ifyis486t6aw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 22308,
+    "triangles": 2040,
+    "vertices": 676,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 19560,
+    "triangles": 2040,
+    "vertices": 640,
+    "acmr": 0.425
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ipungqlqvi5s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4684,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.575
+   },
+   "after": {
+    "bytes": 4512,
+    "triangles": 240,
+    "vertices": 108,
+    "acmr": 0.496
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-k4gaa8cbye2c",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25308,
+    "triangles": 2316,
+    "vertices": 788,
+    "acmr": 0.549
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-kgafp41x6b6w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4832,
+    "triangles": 252,
+    "vertices": 152,
+    "acmr": 0.603
+   },
+   "after": {
+    "bytes": 4340,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-koxi641l0ymn",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-l63p6g1phosd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8192,
+    "triangles": 492,
+    "vertices": 274,
+    "acmr": 0.589
+   },
+   "after": {
+    "bytes": 7052,
+    "triangles": 492,
+    "vertices": 238,
+    "acmr": 0.557
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-llpwfo1ofsh7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21828,
+    "triangles": 2040,
+    "vertices": 636,
+    "acmr": 0.539
+   },
+   "after": {
+    "bytes": 19208,
+    "triangles": 2040,
+    "vertices": 596,
+    "acmr": 0.41
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-lqu2qo1wkbnx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21708,
+    "triangles": 2028,
+    "vertices": 632,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19104,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-mbkv7srusi2o",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25092,
+    "triangles": 2328,
+    "vertices": 764,
+    "acmr": 0.541
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-mdj9r0ip7k6s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 31236,
+    "triangles": 2964,
+    "vertices": 958,
+    "acmr": 0.534
+   },
+   "after": {
+    "bytes": 27216,
+    "triangles": 2964,
+    "vertices": 904,
+    "acmr": 0.418
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-n571mk1wm9q1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ol4wg62nd7g4",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3696,
+    "triangles": 132,
+    "vertices": 80,
+    "acmr": 0.606
+   },
+   "after": {
+    "bytes": 3576,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-pbwrucppby44",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21752,
+    "triangles": 2028,
+    "vertices": 636,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19100,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-pzsa7kmpkq6g",
+   "file": "object.glb",
+   "before": {
+    "bytes": 7524,
+    "triangles": 444,
+    "vertices": 280,
+    "acmr": 0.631
+   },
+   "after": {
+    "bytes": 6264,
+    "triangles": 444,
+    "vertices": 232,
+    "acmr": 0.588
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-q6unb81fqj0w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-qegw54ogkh30",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3700,
+    "triangles": 132,
+    "vertices": 80,
+    "acmr": 0.606
+   },
+   "after": {
+    "bytes": 3580,
+    "triangles": 132,
+    "vertices": 72,
+    "acmr": 0.591
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-rur190z8ao8k",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-sloem010x732",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4832,
+    "triangles": 252,
+    "vertices": 152,
+    "acmr": 0.603
+   },
+   "after": {
+    "bytes": 4340,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-sne2is1nzi4l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8192,
+    "triangles": 492,
+    "vertices": 274,
+    "acmr": 0.589
+   },
+   "after": {
+    "bytes": 7052,
+    "triangles": 492,
+    "vertices": 238,
+    "acmr": 0.557
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-stf458r3566s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5048,
+    "triangles": 264,
+    "vertices": 164,
+    "acmr": 0.636
+   },
+   "after": {
+    "bytes": 4444,
+    "triangles": 264,
+    "vertices": 140,
+    "acmr": 0.598
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-t5bhec1yjmyf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 14192,
+    "triangles": 1140,
+    "vertices": 450,
+    "acmr": 0.547
+   },
+   "after": {
+    "bytes": 12300,
+    "triangles": 1140,
+    "vertices": 408,
+    "acmr": 0.481
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-tjioa8fom81c",
+   "file": "object.glb",
+   "before": {
+    "bytes": 31356,
+    "triangles": 2976,
+    "vertices": 962,
+    "acmr": 0.534
+   },
+   "after": {
+    "bytes": 27320,
+    "triangles": 2976,
+    "vertices": 908,
+    "acmr": 0.419
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-tvnvve147g6q",
+   "file": "object.glb",
+   "before": {
+    "bytes": 19700,
+    "triangles": 1704,
+    "vertices": 630,
+    "acmr": 0.538
+   },
+   "after": {
+    "bytes": 16952,
+    "triangles": 1704,
+    "vertices": 568,
+    "acmr": 0.459
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-txu3w01y6zio",
+   "file": "object.glb",
+   "before": {
+    "bytes": 8720,
+    "triangles": 552,
+    "vertices": 288,
+    "acmr": 0.58
+   },
+   "after": {
+    "bytes": 7492,
+    "triangles": 552,
+    "vertices": 248,
+    "acmr": 0.518
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-uq2uxsva36kk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 16832,
+    "triangles": 1476,
+    "vertices": 502,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 14764,
+    "triangles": 1476,
+    "vertices": 464,
+    "acmr": 0.421
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-v3s4bs11wotd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 13732,
+    "triangles": 1140,
+    "vertices": 415,
+    "acmr": 0.554
+   },
+   "after": {
+    "bytes": 11928,
+    "triangles": 1140,
+    "vertices": 364,
+    "acmr": 0.446
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ve77i01qy3c2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4792,
+    "triangles": 252,
+    "vertices": 152,
+    "acmr": 0.603
+   },
+   "after": {
+    "bytes": 4324,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-vu6krk7vqbd0",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24672,
+    "triangles": 2220,
+    "vertices": 786,
+    "acmr": 0.55
+   },
+   "after": {
+    "bytes": 21008,
+    "triangles": 2220,
+    "vertices": 688,
+    "acmr": 0.438
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-w6ze0gtgtwcs",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-ww55m01jyt97",
+   "file": "object.glb",
+   "before": {
+    "bytes": 5020,
+    "triangles": 252,
+    "vertices": 168,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 4336,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-xlhak017gvxq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4832,
+    "triangles": 252,
+    "vertices": 152,
+    "acmr": 0.603
+   },
+   "after": {
+    "bytes": 4340,
+    "triangles": 252,
+    "vertices": 136,
+    "acmr": 0.615
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-xy87j4162qq6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 21756,
+    "triangles": 2028,
+    "vertices": 636,
+    "acmr": 0.54
+   },
+   "after": {
+    "bytes": 19104,
+    "triangles": 2028,
+    "vertices": 592,
+    "acmr": 0.405
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-z0exeowi33dg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 24972,
+    "triangles": 2316,
+    "vertices": 760,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 21728,
+    "triangles": 2316,
+    "vertices": 704,
+    "acmr": 0.411
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/inside-zoy92w1rejao",
+   "file": "object.glb",
+   "before": {
+    "bytes": 25356,
+    "triangles": 2328,
+    "vertices": 786,
+    "acmr": 0.547
+   },
+   "after": {
+    "bytes": 21832,
+    "triangles": 2328,
+    "vertices": 708,
+    "acmr": 0.415
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/rail-1v8dko1go2cu",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1176,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1424,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/rail-qewhw289m654",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1176,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1404,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-107xst13srtk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-127v1fh2216x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-14415p175fdb",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2824,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2916,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-145k8h1179tx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2192,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-163yii1wynwj",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-18h20h4k4xe1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-19oris1ml1qd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2796,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2892,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-19qe6v1i48qw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1a06h01uukw6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1a5quovhkx49",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1amwonb2948a",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2796,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2892,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1dw0s91o5ajw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2796,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2892,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1gg76a150k98",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1h4984buxbzi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2728,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 2876,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1hcxdn7v27de",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1hqupr1dhmjo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2160,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1j64673w0zup",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1k0dt79ka32h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2160,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1lmwbkri193e",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2732,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 2876,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1oxekouj5mr6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2792,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2888,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1paao81pr40h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1pz6gp16wkd6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2796,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2892,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1s2k7u9ljbvt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2172,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2264,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1sj0m7twvs1d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1slocq1yusfc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1t6czdjn495d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1tx9eqtfb716",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2296,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1v0hsm1lf06b",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1v50a11160lf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2820,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2912,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1x6qz845qz0h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-1yq4wlz3nwtt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2192,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-3v6lc2noutwi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2264,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-4clk21b6c341",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-5dmooe1pqtda",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2728,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 2876,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-5g7vyhkgiqq1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-6t54sh3vjvvl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-7qbvgd16fnfk",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-8a59x1wahp3d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-auowi5prtqpl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-bsrje5g78oap",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-d1vwcl5x4e8h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-dpsr958lcdrl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2192,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-es5xrlqbb6b5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-f3auma13jb6i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2792,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2888,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-h79aqtreee8x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2260,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-hgl4451svyt2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-i13dx21wrs0y",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-k6l5891wavfw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-l4tgdx2a7a29",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2164,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2256,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-oulyg2wx84aa",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2800,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2896,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-saeak51bwi3z",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2192,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-snmn527ys48m",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2796,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2892,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-sq9cl516xrd6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2168,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2264,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-te619x80jrnt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2172,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2264,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-tq2c0iwso2ni",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2732,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 2876,
+    "triangles": 72,
+    "vertices": 32,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-uifg0l1lsudd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-vbhswt12khb6",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-vz38xe16c7mq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2792,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.583
+   },
+   "after": {
+    "bytes": 2888,
+    "triangles": 72,
+    "vertices": 40,
+    "acmr": 0.597
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-xcw6111evzpo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2292,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/roof-y9qm3t1wd9sm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2196,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.567
+   },
+   "after": {
+    "bytes": 2288,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.583
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-10qwcl1ubg3r",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-11w7yglft539",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-135e3v4l05r9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-13711xzi1xst",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-13d0hog56sn1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-14j3vr1w05ql",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-15uwiga7yvb1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-17vw081te2i2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1c6lk111c1tm",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1cxmbs1aooyw",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1dasgb15n527",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1dk7lb0sxhsd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1dscxvnkwu11",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1fc7fv4qpzqt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1g32641g5dle",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1h6nkfk2lx6d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1hh9wasvt5v9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1iw88s1xtr0m",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1j3ivp1k8mff",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1kfjzxndnmkd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1kgogwgu3nv1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1ktub1mxzxo5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1l7gsi107a1h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1lhwt3fry3xh",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1mgc2oijktnh",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1n3wcea7drl1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1o4xy9j28vph",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1swe4he3mf25",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1upo8e1yiz46",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1v0361174d86",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1v95z4316dk5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1192,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-1xydtx1y9aqs",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-2zssrp16a8dg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-4xr6q51wfr1g",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-5d0y0l15llk7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-5yu74h12tn61",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-5z0bi51q168g",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-98ugkhuum4o5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-br30ld1s33fd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-clhagl1775m2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-11hdfccm519h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-11iiv51shkan",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-12hfrcx85vc5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-139f901slbqg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-13ugt0o2zup9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-14e0k1105g1x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1769jn1fn5n9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-18e3rc5ziv6t",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-19o8si1cr7en",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1a1cqowode6x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1aso3oyoz08p",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1cug5x66hrr1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1716,
+    "triangles": 48,
+    "vertices": 28,
+    "acmr": 0.625
+   },
+   "after": {
+    "bytes": 1812,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.563
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1dck2ifcfl1l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1h7yar18spyg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1hqd2810q19i",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1668,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 1812,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.563
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1i7yqx125l4s",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1jfj6mbdrw6p",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1jrgsd1nhiyi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1l9a4d1ovzhg",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1668,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 1812,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.563
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1ndts84qvvkp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1ntc4b1lyr2x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1p58p31pkima",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1r99y1pwynd1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1t3t9w19956w",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1u3b3j1kfqtl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1w5q34xvnbj5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1wgjy816g27h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1668,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.542
+   },
+   "after": {
+    "bytes": 1812,
+    "triangles": 48,
+    "vertices": 24,
+    "acmr": 0.563
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1x6vm3u3wk39",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-2g4v5njcpvll",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-2g66ob1trgsi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-31nf615q4yel",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-33c1nvchsh1d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-492v371au22v",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-4u32w36fg33t",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-5ssagz1xjdoi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-69qfaj818d2h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-7mxb771izakc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-80b6rx1ad2z2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1552,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-8agv1n17uyvt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-8ehpnv1ncr4e",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-9yzy6jkoglgp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-a6oi3v1v1d3h",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-cqhmd1twt7rp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1572,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-eqdegzu5fudl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-eudkwz159q31",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-ge39mbp0mp4x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-hns1y9n5g8c5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-jwvmrd17f6e8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-k5a05fe281bd",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-lei5md1k1bf2",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-lng09v15gbzo",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1592,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1704,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-mrw1ar1p2y5x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1592,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1704,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-mtfsybvercvt",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-mxfepvyom4l5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-ng9t9j6rc23l",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-rx02h10rdbyl",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1552,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-uh4gsxsmoket",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1576,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-wuo6rxez3a3x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1552,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "after": {
+    "bytes": 1712,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-y2zjzt87umat",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1592,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1704,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-core-yo21sj1iv8ru",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1596,
+    "triangles": 36,
+    "vertices": 24,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1708,
+    "triangles": 36,
+    "vertices": 20,
+    "acmr": 0.556
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-ctx5px1wjg3n",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-d3qwhdaaz1bx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-g9yt0ht9c32d",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-j0mh998ph3s5",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-kacaal2qhlnx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-kxgdet157pn8",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-m5x0f51jtb9y",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-o0m5i91gunwy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-p0l4ah1d38qb",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-qlluu5b7e3md",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-r3im9pzixd3p",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-rxzwi9paxg3x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-sqaxrl1shutq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-t5run585ybz9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1188,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-vcgxxt17nfld",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-vouwfd1dadr1",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-w3wt7l1ejmif",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-w7cadtvzffud",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-xqdzt1e1uinx",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1208,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1416,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/slab-yx1rgd8e0l5x",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1212,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-198065ej6opi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3568,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3356,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-19ooo23jqave",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3904,
+    "triangles": 204,
+    "vertices": 135,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3632,
+    "triangles": 204,
+    "vertices": 135,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-1cgha11xb2xs",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3568,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3356,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-1jwtik15blsa",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3580,
+    "triangles": 180,
+    "vertices": 120,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3360,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-1kcnq01oa8nv",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3568,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3356,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-1uxzrv1bx58v",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4240,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3904,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-gghhb411l72a",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4240,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3904,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-hyedt0uuphyq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4240,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3880,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-iblrrcymd9oq",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3568,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3356,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-m5thouob0bva",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4240,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3904,
+    "triangles": 228,
+    "vertices": 151,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-n7xj8eebktdy",
+   "file": "object.glb",
+   "before": {
+    "bytes": 4576,
+    "triangles": 252,
+    "vertices": 167,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 4156,
+    "triangles": 252,
+    "vertices": 167,
+    "acmr": 0.663
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-ogirh8ngd8ma",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3580,
+    "triangles": 180,
+    "vertices": 120,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3336,
+    "triangles": 180,
+    "vertices": 119,
+    "acmr": 0.661
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/stair-wz8i9g1ljmgp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 3904,
+    "triangles": 204,
+    "vertices": 135,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 3632,
+    "triangles": 204,
+    "vertices": 135,
+    "acmr": 0.662
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-0ffn593m1xu9",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2252,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2344,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-1dbdyyhgmaf7",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2200,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2336,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-1eiti6pzt43f",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2236,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2348,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-1gfalbpynm0z",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2236,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2352,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-1snrpe18e8ti",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2216,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2308,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-4oue4dpqlkqp",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2188,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2280,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-m3pqad1o5spf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2236,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2348,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-o0q85h1ouzkf",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2252,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2344,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/parts/window-zg7b6h1v0ohj",
+   "file": "object.glb",
+   "before": {
+    "bytes": 2252,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.6
+   },
+   "after": {
+    "bytes": 2348,
+    "triangles": 60,
+    "vertices": 32,
+    "acmr": 0.55
+   },
+   "quant": {
+    "POSITION": "float"
+   }
+  },
+  {
+   "id": "buildings/city/police-24x14-3x3_2-jd96ut",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1160,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1388,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/school-38x16-3x3_6-196t29",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1144,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1372,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1136,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1360,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/shop-15x14-1x4-18m2qc",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1140,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1368,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/shop-24x15-1x4-1pqqdi",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1144,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1364,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  },
+  {
+   "id": "buildings/city/shop-31_99x17-2x4-10dbus",
+   "file": "object.glb",
+   "before": {
+    "bytes": 1184,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "after": {
+    "bytes": 1420,
+    "triangles": 12,
+    "vertices": 8,
+    "acmr": 0.667
+   },
+   "quant": {
+    "POSITION": "snorm16"
+   }
+  }
+ ]
+}

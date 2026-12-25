@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "frigateUpperDeck",
+ "title": "Fantasy world – Frigate (at the docks) (the upper deck)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "frigateUpperDeck.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "frigateUpperDeck.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "frigate",
+ "uses": [
+  "fantasy"
+ ]
+}

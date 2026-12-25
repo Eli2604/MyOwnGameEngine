@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "breakThrough",
+ "title": "Through thin walls: the AI and you shoulder plasterboard, a car through a shop window (FEAT-363 stage 2)",
+ "description": "Thin walls by the one failure rule (sim/failure.js), stage 2. Back, a guard on a running patrol across a 12.5 mm plasterboard wall shoulders straight through it: a hole his size, its pieces and dust, the shout of it, a moment slower; on his way back he runs through his hole. Front left, three walls to sprint into yourself (hold Shift): plasterboard (cracks at the first shove, through at the second), a 4 mm pane (bursts at a run; walked into, it holds) and 1 mm of sheet steel (it stops you). Front right, a car facing a shop front of 6 mm glass and, behind it, a plasterboard wall: drive it through both (the hole the car's whole front, bumper to roof).",
+ "category": "Other examples",
+ "start": {
+  "scene": "breakThrough.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "breakThrough.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

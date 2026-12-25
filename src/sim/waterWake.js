@@ -1,6 +1,7 @@
 import { boatsOf } from './cetaceans.js';
 import { pushSpray } from './hullSpray.js';
 import { waterBody } from './waterBody.js';
+import SEA from '../files/rules/seaDisplace.json' with { type: 'json' };
 
 /**
  * Moving through water (PLAN3 DD): the waves a body makes going through it, on one height field
@@ -29,6 +30,13 @@ import { waterBody } from './waterBody.js';
  *    each side of a vehicle's wheels or tracks. Into the splashes' crown pool (w.splashFx:
  *    render/cetaceans.js) and the spray's (w.waveImpacts 'splash': render/waveSpray.js).
  *
+ *  - Big bodies (sim/seaDisplace.js, FEAT-265: the kraken, a ship going down): their pieces pressed
+ *    in as sources (wakeSource): the water a piece through the surface pushes out laid on a ring
+ *    round it (or drawn in under it as it rises), the dome over one rising under the surface, the
+ *    hole over one sinking; let go, the wave equation makes them rings. While one is near, the
+ *    field is coarser (wakeScale: its cell from files/rules/seaDisplace.json field), its window as
+ *    wide as the body needs; deep water's speed and the waves' loss go with the cell.
+ *
  * Costs: nothing while nobody moves in the water and the last waves have died (the field is let
  * go after WAKE.free s); a 160² field ~0.2–0.5 ms a step while it is live; its depths are read
  * again when the eye moves 6 m or every 4 s.
@@ -52,8 +60,33 @@ export const WAKE = {
   maxEta: 0.45,
 };
 
-/** The speed (m/s) of the field's waves in water h m deep. */
-export const waveSpeed = (h) => Math.sqrt(G * Math.max(0, Math.min(h, WAKE.hDisp)));
+/** The speed (m/s) of the field's waves in water h m deep (hDisp: the field's deep water, by its cell). */
+export const waveSpeed = (h, hDisp = WAKE.hDisp) => Math.sqrt(G * Math.max(0, Math.min(h, hDisp)));
+
+/** The field's numbers at a cell (m): deep water's depth, the waves' loss, the highest rise (FEAT-265: coarser for big bodies). */
+export function wakeScaleOf(cell = WAKE.cell) {
+  const k = cell / WAKE.cell;
+  return { cell, hDisp: WAKE.hDisp * k, damp: WAKE.damp * Math.pow(1 / k, SEA.field.dampPow), maxEta: WAKE.maxEta * k };
+}
+
+/**
+ * The field's cell for the biggest body near it (radius r m; 0: none): the first of the cells whose
+ * window is at least span × r (files/rules/seaDisplace.json field), the finest for none.
+ */
+export function wakeCellFor(r) {
+  const C = SEA.field.cells;
+  if (!(r >= SEA.field.big)) return WAKE.cell;
+  for (const c of C) if (WAKE.n * c >= SEA.field.span * r) return c;
+  return C[C.length - 1];
+}
+
+/** The field's cell from now on: a field at another cell let go (made again at this one when next needed). */
+export function wakeScale(w, cell) {
+  if ((w.wakeCell ?? WAKE.cell) === cell) return false;
+  w.wakeCell = cell;
+  if (w.wake && w.wake.cell !== cell) w.wake = null;
+  return true;
+}
 
 /**
  * The half angle (rad) of the V behind a body at V m/s in water h m deep (Havelock 1908): Kelvin's
@@ -89,8 +122,9 @@ export function bowWave({ V = 0, depth = 0.5, beam = 0.4, bluff = 1 }) {
 export function wakeField(w) {
   if (w.wake) return w.wake;
   const n = WAKE.n, N = n * n;
+  const S = wakeScaleOf(w.wakeCell ?? WAKE.cell);
   return (w.wake = {
-    n, cell: WAKE.cell, x0: 0, z0: 0, placed: false,
+    n, cell: S.cell, hDisp: S.hDisp, damp: S.damp, maxEta: S.maxEta, sources: [], x0: 0, z0: 0, placed: false,
     eta: new Float32Array(N), vel: new Float32Array(N), c2: new Float32Array(N), gam: new Float32Array(N), wet: new Uint8Array(N),
     idle: 0, live: true, layoutT: Infinity, version: 0, bodies: [], steps: 0, ms: 0,
   });
@@ -131,9 +165,9 @@ export function layoutWake(w, F = w.wake) {
         continue;
       }
       const h = dep[k];
-      const c = waveSpeed(h);
+      const c = waveSpeed(h, F.hDisp);
       F.c2[k] = c * c;
-      let g = WAKE.damp + WAKE.thin / Math.max(0.004, h);
+      let g = (F.damp ?? WAKE.damp) + WAKE.thin / Math.max(0.004, h);
       // by a bank
       if ((i > 0 && !F.wet[k - 1]) || (i < n - 1 && !F.wet[k + 1]) || (j > 0 && !F.wet[k - n]) || (j < n - 1 && !F.wet[k + n])) g += WAKE.shore;
       // the window's edge
@@ -186,12 +220,35 @@ export function wakeBody(w, b) {
   return F;
 }
 
+/**
+ * A big body's piece pressed into the field this step (sim/seaDisplace.js, FEAT-265): { p [x, y, z]
+ * (x, z its middle), r (its radius), a (its section's radius at the surface; 0: under it), Q (m³/s of
+ * water it pushes out through the surface: < 0 drawn in), H (m: the dome over it, < 0 the hole; a
+ * piece under the surface) }. The field made if there is none.
+ */
+export function wakeSource(w, s) {
+  const F = wakeField(w);
+  if (F.sources.length >= SEA.field.sources) {
+    // (the weakest let go: the biggest volumes and shapes kept)
+    let k = 0, m = Infinity;
+    for (let i = 0; i < F.sources.length; i++) {
+      const q = F.sources[i], e = Math.abs(q.Q ?? 0) + Math.abs(q.H ?? 0) * q.r * q.r;
+      if (e < m) (m = e), (k = i);
+    }
+    if (m >= Math.abs(s.Q ?? 0) + Math.abs(s.H ?? 0) * s.r * s.r) return F;
+    F.sources.splice(k, 1);
+  }
+  F.sources.push(s);
+  return F;
+}
+
 /** One step of the field: the bodies' shapes pressed into it, then its waves. Nothing when idle. */
 export function stepWake(w, dt) {
   const F = w.wake;
   if (!F) return;
   const B = F.bodies;
-  const moving = B.some((b) => Math.hypot(b.v[0], b.v[1]) > 0.15);
+  const Sc = (F.sources ??= []);
+  const moving = Sc.length > 0 || B.some((b) => Math.hypot(b.v[0], b.v[1]) > 0.15);
   if (!moving) {
     F.idle += dt;
     if (F.idle > WAKE.free) {
@@ -206,6 +263,7 @@ export function stepWake(w, dt) {
         F.version++;
       }
       B.length = 0;
+      Sc.length = 0;
       return;
     }
   } else {
@@ -214,24 +272,27 @@ export function stepWake(w, dt) {
   }
   const t0 = performance.now();
   // where it lies: round the eye, else round the first body
-  const fx = w.wakeFocus ?? (B[0] ? [B[0].p[0], B[0].p[2]] : null);
+  const fx = w.wakeFocus ?? (B[0] ? [B[0].p[0], B[0].p[2]] : Sc[0] ? [Sc[0].p[0], Sc[0].p[2]] : null);
   const half = (F.n * F.cell) / 2;
   if (fx && (!F.placed || Math.abs(fx[0] - (F.x0 + half)) > WAKE.recentre || Math.abs(fx[1] - (F.z0 + half)) > WAKE.recentre)) placeWake(w, fx[0], fx[1], F);
   else if (F.placed && (F.layoutT += dt) > WAKE.relayout) layoutWake(w, F);
   if (!F.placed) {
     B.length = 0;
+    Sc.length = 0;
     return;
   }
   // substeps under the waves' Courant limit
-  const cMax = waveSpeed(WAKE.hDisp);
+  const cMax = waveSpeed(F.hDisp, F.hDisp);
   const lim = (0.5 * F.cell) / cMax;
   const ns = Math.max(1, Math.ceil(dt / lim));
   const h = dt / ns;
   for (let s = 0; s < ns; s++) {
     for (const b of B) press(F, b, h);
+    for (const q of Sc) source(F, q, h);
     waveStep(F, h);
   }
   B.length = 0;
+  Sc.length = 0;
   F.steps++;
   F.version++;
   F.ms = performance.now() - t0;
@@ -273,11 +334,56 @@ function press(F, b, dt) {
     }
 }
 
+/**
+ * A big body's piece in the field (wakeSource): through the surface, the water it pushes out this
+ * step (Q·dt m³) laid on a ring round its section (mass kept: the ring rises as much as it went in,
+ * falls as much as runs in under it rising), the water in its section held to its surface; under
+ * it, the dome (or hole) over it held to its shape. Let go, they spread as rings.
+ */
+function source(F, s, dt) {
+  const { n, cell } = F;
+  const P = SEA.press;
+  const a = s.a ?? 0;
+  const ring = Math.max(cell, P.ring * Math.max(a, 0.3 * s.r));
+  const sig = Math.max(cell, P.sigma * s.r);
+  const R = a > 0 ? a + ring : 2.5 * sig;
+  const i0 = Math.max(1, Math.floor((s.p[0] - R - F.x0) / cell)), i1 = Math.min(n - 2, Math.floor((s.p[0] + R - F.x0) / cell));
+  const j0 = Math.max(1, Math.floor((s.p[2] - R - F.z0) / cell)), j1 = Math.min(n - 2, Math.floor((s.p[2] + R - F.z0) / cell));
+  if (i0 > i1 || j0 > j1) return;
+  if (a > 0) {
+    const dEta = ((s.Q ?? 0) * dt) / (Math.PI * ((a + ring) ** 2 - a * a));
+    const hold = Math.min(1, P.inside * dt);
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = i + n * j;
+        if (!F.wet[k]) continue;
+        const d = Math.hypot(F.x0 + (i + 0.5) * cell - s.p[0], F.z0 + (j + 0.5) * cell - s.p[2]);
+        if (d < a) {
+          F.eta[k] -= F.eta[k] * hold;
+          F.vel[k] -= F.vel[k] * hold;
+        } else if (d < a + ring) F.eta[k] += dEta;
+      }
+    return;
+  }
+  const H = s.H ?? 0;
+  const rel = Math.min(1, P.relax * dt);
+  const is2 = 1 / (2 * sig * sig);
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const k = i + n * j;
+      if (!F.wet[k]) continue;
+      const d2 = (F.x0 + (i + 0.5) * cell - s.p[0]) ** 2 + (F.z0 + (j + 0.5) * cell - s.p[2]) ** 2;
+      const g = Math.exp(-d2 * is2);
+      if (g < 0.02) continue;
+      F.eta[k] += (H * g - F.eta[k]) * rel * g;
+    }
+}
+
 /** The waves one step (symplectic Euler: the surface's speed, then the surface). */
 function waveStep(F, dt) {
   const { n, cell, eta, vel, c2, gam, wet } = F;
   const inv = 1 / (cell * cell);
-  const M = WAKE.maxEta;
+  const M = F.maxEta ?? WAKE.maxEta;
   for (let j = 1; j < n - 1; j++) {
     let k = 1 + n * j;
     for (let i = 1; i < n - 1; i++, k++) {
