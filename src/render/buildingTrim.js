@@ -4,6 +4,8 @@ import { MAT, MATERIALS } from '../sim/materials.js';
 import { mat, matUnique } from './materials.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import { boxPiece, seamStrips, mergeStrips, EDGE_RULES } from '../objects/edgeDecals.js';
+import { EdgeDecals } from './edgeDecals.js';
 
 /**
  * The buildings' trim and the rooms behind their windows (FEAT-345, AAA A13; docs/engine/world/models.md#trim-and-windows;
@@ -20,6 +22,9 @@ import { cullDynamic } from './culling.js';
  *                             the library's plaster with a named patch ('trim:interior'): a box room drawn by the eye's
  *                             ray through it (interior mapping, van Dongen 2008), lit by the irradiance probe inside the
  *                             window (render/probeGI.js through three's lights chunks: no sun), a lamp in some by night
+ *
+ *   paneSeams(panes)          the seam decals where the trim meets the wall and its members meet each other (FEAT-366:
+ *                             objects/edgeDecals.js seamStrips; drawn with the edge decals' tier, faded by distance)
  *
  * Built when the world is set and again when its shape changed (geomVersion, at most every rebuildS s).
  */
@@ -163,6 +168,52 @@ export function trimBoxes(panes, rules = RULES) {
   return out;
 }
 
+/**
+ * The seams of each window's trim (FEAT-366): its boxes and the wall's face round the opening (four boxes, margin m past
+ * the trim, the opening left open: no seam over the glass) as pieces; a grime line where a frame or a lintel stands on
+ * the wall, a joint line where a jamb meets the head. → strips merged (objects/edgeDecals.js), or null.
+ */
+export function paneSeams(panes, rules = RULES, E = EDGE_RULES.seam) {
+  const F = rules.frame, L = rules.lintel, S = rules.sill, M = E.margin, masonry = new Set(L.walls);
+  // (a window's seams made once for its kind (its wall's axis and side, size, masonry or not, its glass's depth) at the
+  // origin, then moved to each window of that kind: a city's windows are few kinds)
+  const kinds = new Map();
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const list = [];
+  for (const p of panes) {
+    const W = p.u1 - p.u0, H = p.v1 - p.v0, mas = masonry.has(p.wall);
+    const key = [p.axis, p.s, r3(W), r3(H), mas, r3(p.face - p.outer), r3(p.face - p.inner)].join(',');
+    let K = kinds.get(key);
+    if (K === undefined) {
+      const q = { ...p, u0: 0, u1: W, v0: 0, v1: H, face: 0, outer: p.outer - p.face, inner: p.inner - p.face, plane: p.plane - p.face };
+      const boxes = trimBoxes([q], rules).filter((b) => b.kind !== 'sill');
+      const pieces = boxes.map((b) => boxPiece(b.c.map((v, k) => v - b.s[k] / 2), b.c.map((v, k) => v + b.s[k] / 2)));
+      // the wall's face round the opening: a box from the face 0.1 m into the wall, given along it (u), up (v)
+      const top = H + F.width + (mas ? L.height : 0) + M, bot = -S.thick - M;
+      const U0 = -F.width - M, U1 = W + F.width + M;
+      const a0 = 0, a1 = -q.s * 0.1;
+      const wall = (u0, u1, v0, v1) => {
+        const lo = [Math.min(a0, a1), v0, u0], hi = [Math.max(a0, a1), v1, u1];
+        const pc = q.axis === 'x' ? boxPiece(lo, hi) : boxPiece([lo[2], lo[1], lo[0]], [hi[2], hi[1], hi[0]]);
+        pc.group = 'wall';
+        return pc;
+      };
+      pieces.push(wall(U0, 0, bot, top), wall(W, U1, bot, top), wall(0, W, bot, 0), wall(0, W, H, top));
+      K = seamStrips(pieces);
+      kinds.set(key, K);
+    }
+    if (!K) continue;
+    // moved to this window (its wall's face, along it, up), its atlas shifted by its place (not all alike)
+    const off = p.axis === 'x' ? [p.face, p.v0, p.u0] : [p.u0, p.v0, p.face];
+    const pos = K.pos.slice(), uv = K.uv.slice();
+    for (let i = 0; i < pos.length; i += 3) (pos[i] += off[0]), (pos[i + 1] += off[1]), (pos[i + 2] += off[2]);
+    const du = Math.round(((Math.sin(p.u0 * 12.9898 + p.v0 * 78.233 + p.face * 37.719) * 43758.5453) % 1) * 8) / 4;
+    for (let i = 0; i < uv.length; i += 2) uv[i] += du;
+    list.push({ ...K, pos, uv });
+  }
+  return mergeStrips(list);
+}
+
 const hex = (s) => new THREE.Color(s ?? '#ffffff');
 const colourOf = (wall, k) => hex((RULES.colours[wall] ?? RULES.colours._default)[k]);
 
@@ -269,6 +320,9 @@ export class BuildingTrim {
     const was = this.tier;
     this.tier = T;
     if (!was || was.trim !== T.trim || was.interior !== T.interior) this.version = -1;
+    // (the trim's seam decals: on by the edge decals' tier, FEAT-366)
+    const seams = !!(P?.edgeDecals ?? EDGE_RULES.tiers.high).on;
+    if (seams !== this.seams) (this.seams = seams), (this.version = -1);
   }
 
   setWorld(world) {
@@ -280,7 +334,7 @@ export class BuildingTrim {
   clear() {
     for (const m of this.meshes) {
       this.group.remove(m);
-      m.geometry.dispose();
+      m.geometry?.dispose();
       m.dispose?.();
     }
     this.meshes = [];
@@ -339,6 +393,14 @@ export class BuildingTrim {
         M.setMatrixAt(k, m4.compose(pos.fromArray(b.c), q.identity(), sc.fromArray(b.s)));
         M.setColorAt(k, colourOf(b.wall, 'frame'));
       }, 'trim:paint');
+      // the seams where the trim meets the wall and its members meet (FEAT-366): one merged mesh, faded by distance
+      const S = this.seams !== false ? paneSeams(this.panes) : null;
+      if (S) {
+        const D = new EdgeDecals(S, { always: true });
+        D.name = 'trim:seams';
+        this.group.add(D);
+        this.meshes.push(D);
+      }
     }
     if (T.interior && this.panes.length) {
       const I = RULES.interior, room = new Float32Array(this.panes.length * 4);

@@ -30,7 +30,7 @@
 import { workers } from '../ui/workers.js';
 
 export const MAX_LAYERS = 8;
-export const LAYER_KINDS = { paint: 'Paint', rust: 'Rust', dirt: 'Dirt', moss: 'Moss', dust: 'Dust', decal: 'Decal', custom: 'Your own' };
+export const LAYER_KINDS = { paint: 'Paint', rust: 'Rust', dirt: 'Dirt', moss: 'Moss', dust: 'Dust', decal: 'Decal', edgeDecal: 'Edge decals', custom: 'Your own' };
 export const MASK_SOURCES = { full: 'All over', paint: 'Painted only', edge: 'Edge wear', cavity: 'Cavities', height: 'Height', slope: 'Facing up', noise: 'Noise', decal: 'Decal (projected)' };
 export const BLEND_MODES = { normal: 'Normal', multiply: 'Multiply', overlay: 'Overlay', screen: 'Screen', add: 'Add' };
 export const DECAL_SHAPES = { disc: 'Disc', square: 'Square', ring: 'Ring', stripe: 'Stripes', image: 'An image' };
@@ -44,6 +44,8 @@ export const LAYER_PRESETS = {
   moss: { color: '#4f6e2c', color2: '#2c4618', rough: 0.95, metal: 0, relief: 0.002, grain: 0.75, grainScale: 0.015, blend: 'normal', opacity: 1, mask: { src: 'slope', amount: 0.55, breakup: 0.5, soft: 0.15, scale: 0.15, lo: 0.3, hi: 0.85 } },
   dust: { color: '#b4a68c', color2: '#9a8c72', rough: 0.97, metal: 0, relief: 0.0001, grain: 0.3, grainScale: 0.05, blend: 'normal', opacity: 0.7, mask: { src: 'slope', amount: 0.6, breakup: 0.25, soft: 0.4, scale: 0.2, lo: 0.4, hi: 0.95 } },
   decal: { color: '#e8e0cc', color2: '#d8cfba', rough: 0.5, metal: 0, relief: 0.0002, grain: 0.05, grainScale: 0.1, blend: 'normal', opacity: 1, mask: { src: 'decal', amount: 1, breakup: 0.15, soft: 0.05, scale: 0.03 }, decal: { at: [0, 0.5, 0.5], n: [0, 0, 1], size: 0.3, rot: 0, shape: 'disc' } },
+  // (edge decals, FEAT-366: strips along the sharp edges, not baked: objects/edgeDecals.js; its colour a tint over the atlas)
+  edgeDecal: { color: '#ffffff', color2: '#e6e6e6', rough: 0.5, metal: 0, relief: 0, grain: 0, grainScale: 0.1, blend: 'normal', opacity: 1, mask: { src: 'edge', amount: 1, breakup: 0, soft: 0.15 } },
   custom: { color: '#808080', color2: '#707070', rough: 0.6, metal: 0, relief: 0, grain: 0.2, grainScale: 0.1, blend: 'normal', opacity: 1, mask: { src: 'noise', amount: 0.5, breakup: 0, soft: 0.2, scale: 0.2 } },
 };
 
@@ -105,6 +107,8 @@ export function normalizeLayer(l) {
     const len = out.mask.strokes?.length ?? 0;
     out.coat = { kind: l.coat.kind, seed: Math.round(num(l.coat.seed, 1, 9999, 1)), n: n.slice(Math.max(0, n.length - len)) };
   }
+  // (an edge-decal layer's rule, FEAT-366: its numbers and switches kept as they are, objects/edgeDecals.js normalizeEdgeRule reads them)
+  if (kind === 'edgeDecal') out.edge = plainRule(l.edge);
   if (out.mask.src === 'decal' || kind === 'decal') {
     const d = l.decal && typeof l.decal === 'object' ? l.decal : {};
     const D = P.decal ?? LAYER_PRESETS.decal.decal;
@@ -122,6 +126,18 @@ export function normalizeLayer(l) {
   }
   return out;
 }
+/** An edge-decal layer's rule as plain data: its numbers (finite) and switches, its mix's numbers. */
+function plainRule(e) {
+  const o = {};
+  if (!e || typeof e !== 'object') return o;
+  for (const [k, v] of Object.entries(e)) {
+    if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) o[k] = v;
+    else if (k === 'mix' && v && typeof v === 'object') o.mix = Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'number' && Number.isFinite(x)));
+  }
+  return o;
+}
+/** Is it a layer baked into the region's maps? (an edge-decal layer is drawn as strips: objects/edgeDecals.js) */
+export const bakedLayer = (l) => !!l && l.kind !== 'edgeDecal';
 export function normalizeLayers(list) {
   return (Array.isArray(list) ? list : []).map(normalizeLayer).filter(Boolean).slice(0, MAX_LAYERS);
 }
@@ -138,7 +154,7 @@ export function newLayer(kind = 'paint', over = {}) {
 /** A layer kept in JSON (plain: a decal's image a data URL). */
 export const layersJSON = (list) => normalizeLayers(list).map((l) => ({ ...l, mask: { ...l.mask, ...(l.mask.strokes ? { strokes: l.mask.strokes.map((s) => s.slice()) } : {}) } }));
 /** A copy of a stack (the undo keeps one per step). */
-export const cloneLayers = (list) => (Array.isArray(list) ? list.map((l) => ({ ...l, mask: { ...l.mask, ...(l.mask?.strokes ? { strokes: l.mask.strokes.slice() } : {}) }, ...(l.decal ? { decal: { ...l.decal } } : {}) })) : list);
+export const cloneLayers = (list) => (Array.isArray(list) ? list.map((l) => ({ ...l, mask: { ...l.mask, ...(l.mask?.strokes ? { strokes: l.mask.strokes.slice() } : {}) }, ...(l.decal ? { decal: { ...l.decal } } : {}), ...(l.edge ? { edge: { ...l.edge } } : {}) })) : list);
 
 /**
  * A dab of the brush on a layer's mask (painted: s > 0 adds, s < 0 erases), its middle p (the object's metres),
@@ -499,7 +515,7 @@ export function bakeRegion(mesh, k, { size = 512, base = null, pattern = null, b
   const r = m.regions[k] ?? {};
   const look = r.look ?? null;
   const B = base ?? { color: look?.color ?? r.color ?? '#9a9a9a', rough: look?.rough ?? 0.6, metal: look?.metal ?? 0 };
-  const L = normalizeLayers(layers ?? r.layers).filter((l) => l.on && l.opacity > 0);
+  const L = normalizeLayers(layers ?? r.layers).filter((l) => l.on && l.opacity > 0 && bakedLayer(l));
   const G = layerGeometry(m);
   const W = size, H = size, N = W * H;
   const col = new Float32Array(N * 3), rough = new Float32Array(N), metal = new Float32Array(N), hgt = new Float32Array(N), mpp = new Float32Array(N);
@@ -744,7 +760,7 @@ const fnvStr = (h, s) => {
 export function layersKey(m, k, size = 512, extra = '') {
   const r = m.regions[k] ?? {};
   let h = 2166136261;
-  h = fnvStr(h, JSON.stringify([normalizeLayers(r.layers).map(({ decal, ...l }) => [l, decal ? { ...decal, image: decal.image ? decal.image.url.length : null } : null]), r.look ?? null, r.color, r.tex ?? null, r.map ? [r.map.name, r.map.data?.length] : null, size, extra]));
+  h = fnvStr(h, JSON.stringify([normalizeLayers(r.layers).filter(bakedLayer).map(({ decal, ...l }) => [l, decal ? { ...decal, image: decal.image ? decal.image.url.length : null } : null]), r.look ?? null, r.color, r.tex ?? null, r.map ? [r.map.name, r.map.data?.length] : null, size, extra]));
   const u8 = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
   h = fnvBytes(h, u8(m.pos));
   h = fnvBytes(h, u8(m.idx));
@@ -753,7 +769,7 @@ export function layersKey(m, k, size = 512, extra = '') {
   return (h >>> 0).toString(36);
 }
 /** Does a region have layers to bake (on, over something)? */
-export const hasLayers = (r) => Array.isArray(r?.layers) && r.layers.some((l) => l && l.on !== false);
+export const hasLayers = (r) => Array.isArray(r?.layers) && r.layers.some((l) => l && l.on !== false && bakedLayer(l));
 
 /* ---------------- PNG ---------------- */
 const CRC = (() => {

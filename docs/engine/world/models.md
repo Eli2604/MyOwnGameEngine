@@ -205,6 +205,11 @@ alike (the house generator's, the furnished house, the city's, the village's), w
 - **The trim** (`trimBoxes`): a sill under the opening, from the glass out 6 cm past the face and 5 cm past the sides
   (6 cm thick); a frame round the opening on the face (7 cm, 2.5 cm proud); a lintel over it on masonry (brick, stone,
   concrete: 12 cm high, 8 cm past the sides). Tinted by the wall's material (`colours`).
+- **Seams** (FEAT-366, `paneSeams`): the trim's members and the wall's face round the opening (four pieces, 30 cm past
+  the trim) as pieces for the edge decals' seams ([edge decals](../rendering/materials.md#edge-decals)): a grime line where
+  a frame or a lintel stands on the wall, a joint where a jamb meets the head or the opening's reveal. Made once per kind
+  of window (its wall's side, size, masonry or not) and moved to each; one mesh, faded by distance (the edge decals'
+  tier: none on low and lowest).
 - **Eaves** (`findEaves`): a roof voxel of tiles or shingles over air two deep, open out and down: a fascia board
   (20 × 2.5 cm) on its outer face (the eaves' edge and the verges of the overhang).
 - **The rooms behind the glass** (high and up): a quad just inside each window, the library's plaster with one named

@@ -192,7 +192,8 @@ test('the trim drawn: two instanced draws of the library\'s stone and paint, the
   T.setWorld(wallWorld());
   T.update(0, 0);
   const names = T.meshes.map((m) => m.name).sort();
-  assert.deepEqual(names, ['trim:paint', 'trim:rooms', 'trim:stone']);
+  // (and the seams where the trim meets the wall, FEAT-366: the edge decals' tier)
+  assert.deepEqual(names, ['trim:paint', 'trim:rooms', 'trim:seams', 'trim:stone']);
   const rooms = T.meshes.find((m) => m.name === 'trim:rooms');
   assert.equal(rooms.count, 1);
   assert.ok(patchesOf(rooms.material).includes('trim:interior'));
@@ -208,7 +209,7 @@ test('the trim drawn: two instanced draws of the library\'s stone and paint, the
   // medium: no rooms; lowest: nothing
   T.configure(presetOf(2));
   T.update(10, 0);
-  assert.ok(!T.meshes.some((x) => x.name === 'trim:rooms') && T.meshes.length === 2);
+  assert.ok(!T.meshes.some((x) => x.name === 'trim:rooms') && T.meshes.length === 3);
   T.configure(presetOf(4));
   T.update(20, 0);
   assert.equal(T.meshes.length, 0);

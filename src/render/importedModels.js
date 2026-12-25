@@ -151,6 +151,15 @@ export function loadImportedModel(id, level = 0) {
             for (const f of await S.files(fid)) if (names.has(f.name)) anims.set(f.name, f.data);
           }
           const g = await withLooks(placedModel(root, e), e, anims);
+          // (its edge decals, FEAT-366: the parts' edge-decal layers' strips, drawn near only; the full mesh's, not a level's)
+          if (!file && e.parts?.some((p) => p?.layers?.some((l) => l?.kind === 'edgeDecal'))) {
+            try {
+              const { addModelEdgeDecals } = await import('./edgeDecals.js');
+              addModelEdgeDecals(g, e);
+            } catch (err) {
+              console.warn('edge decals', id, err);
+            }
+          }
           // (its default look too: its parts untinted by their colours under the map, a level without uv in the look's colour)
           return e.looks?.variants ? inLook(g, e.looks.variants[look ?? e.looks.default] ?? {}, await S.files(fid)) : g;
         })(),

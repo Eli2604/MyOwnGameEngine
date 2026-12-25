@@ -323,6 +323,20 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
   metalness images); the stack is kept with the region (`region.layers`: the entry's part, the `.glb`'s extras, the
   `.object.json`). The region's **sim material stays as it was**: a layer changes what it shows, not what burns.
 
+#### Edge decals
+
+**Edge decals** (FEAT-366; `objects/edgeDecals.js`, `objects/edgeDecalPanel.js`, `render/edgeDecals.js`, numbers in
+`src/files/rules/edgeDecals.json`; [how they are made and drawn](../rendering/materials.md#edge-decals)): a layer kind
+of the stack, **+ Layer: Edge decals**. It is not baked into the region's maps (it needs no uv): it lays thin strips
+along the region's sharp edges, drawn over the surface: chipped paint, a bevel's highlight and dents on the convex
+edges, grime in the concave ones. Its fields: **sharper than (°)**, **convex** and **concave**, **density** and **Other
+edges** (another seeded choice), the strips' **widths** (mm), the **pattern length** along the edge, the convex edges'
+**mix** of chipped paint, bevel highlight and dents; its colour tints them, its opacity fades them; a line says how many
+edges of the region get one. **🖌 Add strips** / **⌫ Take away**: drag along the edges and the brush gives the edges
+under it a strip (or takes it away, Ctrl swaps them), over what the rule chose; **Clear painted** leaves the rule's.
+Kept, undone and saved as the other layers (the part's `layers`, the `.glb`'s extras); in the world the strips are
+drawn close up only, by the quality.
+
 #### Coatings
 
 **Coatings** (FEAT-309, FEAT-326; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
@@ -531,7 +545,7 @@ Into the scene where Edit world's view looks.
   `objects/quadRemesh.js`, `objects/decimate.js`, `objects/bake.js`, `objects/meshQuery.js`, `objects/weld.js`,
   `objects/mcTables.js`, `objects/modifiers.js`, `objects/modifierPanel.js`, `objects/meshBuild.js`.
 - Looks and textures: `objects/looks.js`, `objects/objectLooks.js`, `objects/materialLayers.js` (+ `.worker.js`),
-  `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
+  `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/edgeDecals.js` and `objects/edgeDecalPanel.js` (edge decals), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
   `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
