@@ -1721,6 +1721,17 @@ export const CHECKS = {
       steps: ['Press embarrassed and wait 3-5 s: his cheeks, nose tip, ears and a little of his neck redden, then come and go slightly.', 'Press calm: it fades over several seconds.', 'Add &n=4 (four skins, light to dark): the dark skin shows it too, less.'],
       answer: 'Is the blush clearly seen on the light skin, still natural, and less but visible on the dark one?', state: 'waiting' },
   ],
+  'FEAT-353': [
+    { wp: 'WP-CLOTHFIX', title: 'The shoulder seams closed, the collar round his neck', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Open the page and wait for "ICT head" in the line at the foot; turn him with Turn all the way round.', 'Look at the shoulders of the shirt and the waistcoat: the seams lie closed, no skin between their two sides, also as he breathes and moves.', 'Look at the collar: it lies round his neck, no flap of skin over or through it, front, sides and back.'],
+      answer: 'Are the shoulder seams closed and the collar round the neck with no skin through?', state: 'waiting' },
+    { wp: 'WP-CLOTHFIX', title: 'The shirt tucked in, no skin at the back', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['Zoom out (the wheel) until you see him to the knees; turn him round.', 'The white shirt is tucked into the breeches: the breeches\' waistband over it, the shirt a little bloused above it; the breeches never through the shirt.', 'At the back and the seat: cloth all over, no skin showing.'],
+      answer: 'Is the shirt tucked in at the front, no breeches through it, and no skin at the back or the seat?', state: 'waiting' },
+    { wp: 'WP-CLOTHFIX', title: 'No moiré or glossy streaks on the shirt', link: '/faces.html?quality=high&head=ict&dist=1.4&hands=open&pitch=-20',
+      steps: ['Look at the white shirt on his chest and sleeves: no zigzag or chevron bands; its folds and creases soft, its weave fine or plain.', 'Zoom in and out slowly: the weave comes and goes without shimmering.', 'Look at the shirt\'s front: no glossy streaks running over it.'],
+      answer: 'Is the shirt free of moiré and of glossy streaks, at every distance?', state: 'waiting' },
+  ],
   'FEAT-354': [
     { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',
       steps: ['The page opens the Rig, the sculpt mode\'s 😀 Face tab, its 🎬 Face test first, the camera before his face, close and lit (if not: select the man, Body, 🗿 Sculpt…, 😀 Face, 🎥 Up front).', 'Click every expression in turn (calm … frown, tired); set Amount to 0.5 and to 1.5 on crying and embarrassed (fewer and more tears, less and more blush); try Play once.', 'Front, ¾ left, Profile, ¾ right, then ↩ Back: the camera where it was.'],

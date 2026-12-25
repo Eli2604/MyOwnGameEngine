@@ -472,7 +472,7 @@ export function panelMesh(panel, h = 0.025, ease = 0, split = true) {
   return { uv: R.uv, idx: R.I, n: R.m, edgeOf: R.edgeOf, tOf: R.tOf, corner, onEdge };
 }
 /** (panelMesh's) the most a border edge may be, × the grid's h, before it is split on the outline. */
-const BORDER_MAX = 1.2;
+const BORDER_MAX = GARMENT_RULES.weld.borderMax;
 /**
  * A panel mesh's border edges longer than BORDER_MAX h split on the outline (a vertex at the middle of their t, the
  * triangle on it in two), until none is. → { uv, I, m, edgeOf, tOf } (new arrays where it split, else the same).

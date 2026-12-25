@@ -231,7 +231,7 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
  * pushed out of it and skinned as it is; the body's own neck inside it left out (the nearest to the collar, it held it
  * in). One a body mesh and rest head (kept while both are).
  */
-const NECK_ADD = { below: 0.03, above: 0.03 };
+const NECK_ADD = GARMENTS.neckFit;
 const WITH_NECK = new WeakMap();
 export function bodyWithNeck(geo, R) {
   const D = ictHeadReady(), rg = R?.geometry;

@@ -18,6 +18,15 @@
     "_": "A garment tucked into what he wears on his legs (FEAT-353; a garment's tuck, sim/clothPattern.js layered, sim/clothDrape.js tuckedPanels): put on before them, its torso panels cut off below (m) under their waist, inside them. The 1780s outfits' shirts (period, gentleman, seaman, pirate: kit/outfits/*/entry.json wear).",
     "below": 0.15
   },
+  "weld": {
+    "_": "A garment's seams welded (FEAT-353; sim/clothDrape.js panelMesh, weldSeams): borderMax: a panel's border edges longer than this × the grid's cell are split on the outline, so a sparse neckline's chord does not cut into his throat once its seam is welded.",
+    "borderMax": 1.2
+  },
+  "neckFit": {
+    "_": "The collar fitted round the ICT head's neck (FEAT-353; operator/clothFigure.js bodyWithNeck): the ICT skin joined into the body the garments are fitted to, from below m under the body's top (its neck foot) to above m over the head's cover.",
+    "below": 0.03,
+    "above": 0.03
+  },
   "specAA": {
     "_": "The cloth's highlight widened by how much its bent normal turns within a pixel (operator/clothFigure.js clothMaterial, Kaplanyan and Hoffman's specular anti-aliasing, FEAT-353): roughness² += min(variance × (|dN/dx|² + |dN/dy|²), max); no glossy streaks where its relief is under a pixel.",
     "variance": 0.25,
