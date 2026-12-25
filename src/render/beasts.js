@@ -1,17 +1,21 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
-import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
+import { groomBare, resolveGroom } from '../sim/groom.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
+import { furShadow, furShellDepth } from './furShadow.js';
+import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
- * red fox, the war elephant; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
+ * red fox, the war elephant; WP-GOAT the goat, its figure made by scripts/creatureFigures/makeGoat.mjs; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
  * body of parts. Their bodies are files (FEAT-200, PLAN3 GY): each species' figure.glb beside its 📦
  * library object (public/library/objects/creatures/animals/<species>/: objects/figureFile.js), read here and
  * drawn as it is; no code builds them.
@@ -43,20 +47,42 @@ import { tuned } from '../rig/rigTuning.js';
  *    Its acts: grazing (head down, chewing, a step at a time), rooting (a boar's snout working the
  *    ground), looking up and alert (head high, ears forward, a deer's tail up), lying with its legs
  *    folded under (chewing the cud), a horse dozing on three legs, a stag's bellow, a boar's charge
- *    (head low) and its tusks, a fox stalking low, its mousing jump, sitting, curled up, eating.
+ *    (head low) and its tusks, a fox stalking low, its mousing jump, sitting, curled up, eating; a goat browsing a
+ *    shrub or a low branch, its head up in it, now and then up on its hind legs (browse; a.rear).
  */
 const TAU = Math.PI * 2;
 const LEGS = ['LF', 'RF', 'LH', 'RH'];
 
 /* ─────────────────────────────── the figures, from their files ─────────────────────────────── */
 
-/** The 📦 library object whose figure.glb a species' body is. */
-export const beastObjectId = (sp) => libraryId(sp);
+/** The 📦 library object whose figure.glb a species' body is (its species' own `object` where it names one: the goat's, src/files/rules/goat.json). */
+export const beastObjectId = (sp) => libraryId(SPECIES[sp]?.object ?? sp);
 /** The species drawn so (the hoofed and the fox). */
-export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'];
+export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'goat', 'boar', 'fox', 'elephant'];
 
 const FIGURES = new Map(); // species → its figure read | a Promise of it | Error (asked again after RETRY_MS)
 const RETRY_MS = 5000;
+const ENTRY_FILE = 'entry.json';
+/** A library entry's bytes read (null: none, or not JSON). */
+function entryOf(bytes) {
+  if (!bytes) return null;
+  try {
+    return JSON.parse(typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+/**
+ * Whether a species' coat has no fur to draw in shells (FEAT-322: "The elephtan up close starts to gain fur?"): its
+ * groom in the creature's library entry (its coat's, else its first coat's) all shorter than the rig's bareBelow
+ * (rigs/animals.rig.json hoofed) or of no density: a bare hide, drawn once at every level of detail.
+ */
+export function coatIsBare(entry, coatName) {
+  const C = entry?.coats;
+  if (!C || typeof C !== 'object') return false;
+  const c = C[coatName] ?? Object.values(C)[0];
+  return groomBare(c?.groom, HT.bareBelow ?? 0);
+}
 /** A species' figure file read (objects/figureFile.js), or null while it is coming (asked for here). */
 export function beastFigure(sp) {
   const f = FIGURES.get(sp);
@@ -68,14 +94,17 @@ export function beastFigure(sp) {
     const now = figureFileNow(id, FIGURE_FILE);
     if (now) {
       const r = readFigure(now);
+      r.entry = entryOf(figureFileNow(id, ENTRY_FILE));
       FIGURES.set(sp, r);
       return r;
     }
     FIGURES.set(
       sp,
-      figureFile(id, FIGURE_FILE)
-        .then((b) => {
+      // (its library entry with it: its coats' grooms, whether a coat has fur to draw in shells, FEAT-322)
+      Promise.all([figureFile(id, FIGURE_FILE), figureFile(id, ENTRY_FILE).catch(() => null)])
+        .then(([b, e]) => {
           const r = readFigure(b);
+          r.entry = entryOf(e);
           FIGURES.set(sp, r);
           return r;
         })
@@ -140,9 +169,15 @@ function template(sp, coatName, male, tack) {
     Object.entries(H.attributes).map(([n, a]) => [n, shared(a, () => (n === 'skinIndex' ? new THREE.Uint16BufferAttribute(a.array, a.itemSize) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)))]),
   );
   const hideIndex = shared(H.index, () => new THREE.BufferAttribute(H.index.array, 1));
-  const shells = look.shells ?? 4;
+  // (a coat with no fur, an elephant's hide: one shell, the hide itself, at every level; FEAT-322)
+  const bare = coatIsBare(fig.entry, coatName);
+  const shells = bare ? 1 : look.shells ?? 4;
   const aShell = new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, k) => k / Math.max(1, shells - 1)), 1);
-  const lods = [shells, Math.max(2, Math.ceil(shells / 2)), 1].map((n) => {
+  // (its kind's groom over the hide, WP-FUR: each region's length, density, tip and the way it lies, from its coat in its entry)
+  const KG = beastKindGroom(sp, coatName, fig, H);
+  hideAttrs.aKindG = KG.groom;
+  hideAttrs.aKindF = KG.flow;
+  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
     for (const [k, v] of Object.entries(hideAttrs)) g.setAttribute(k, v);
     g.setAttribute('aShell', aShell);
@@ -169,11 +204,41 @@ function template(sp, coatName, male, tack) {
     belly: V.belly,
     width: V.width,
     variant: vk,
+    bare,
+    flows: KG.flows,
+    kindGroom: KG.regions,
   };
   TEMPLATES.set(key, T);
   return T;
 }
+/**
+ * A hoofed beast's or the fox's groom over its hide (WP-FUR; sim/kindGroom.js): its coat's groom in its library entry
+ * (the coat's, else its first), each vertex's region by its bone; the hide's own long hair (a mane's, a tail's: aHair.z
+ * over the rules' hide.long) kept. Shared attributes (the template's): aKindG (length ×, density, the tip's shade),
+ * aKindF (the lean along the surface).
+ */
+function beastKindGroom(sp, coatName, fig, H) {
+  const C = fig.entry?.coats ?? {};
+  const c = C[coatName] ?? Object.values(C)[0];
+  const regions = resolveGroom('animal', { species: sp, coat: coatName }, c?.groom ?? null, { SPECIES }).regions;
+  const flows = kindFlows(fig.entry?.groomFlow ?? null);
+  const A = H.attributes, n = A.position.array.length / 3;
+  const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
+  const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
+  const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
+  const G = c?.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
+  return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
+}
+
 /* ─────────────────────────────── the materials ─────────────────────────────── */
+
+/**
+ * The shells' place (the colour pass's and the fur's shadow's, render/furShadow.js): out along the normal and along its
+ * kind's flow (rules fur.json hide.lean), its length the groom's (aKindG.x), long hair falling, the winter coat longer.
+ */
+export const BEAST_HAIR_OFFSET = `// (the shells out along the normal and the coat's flow, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
+float hairL = aHair.x * aKindG.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
+transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * hairL;`;
 
 /** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
 function hideMaterial(B, coat) {
@@ -194,7 +259,7 @@ function hideMaterial(B, coat) {
   patchShader(m, 'beasts:1257', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -202,9 +267,8 @@ ${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
-// (the shells out along the normal, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
-float hairL = aHair.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
-transformed += normal * aShell * hairL;
+vKindG = aKindG;
+${BEAST_HAIR_OFFSET}
 transformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
 transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
@@ -225,6 +289,8 @@ vec3 bumpN(vec3 sp, vec3 sn, vec2 dH, float fd) {
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vHair;
+varying vec4 vKindG;
+float beastCover = 0.0;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -281,6 +347,9 @@ float worley(vec3 p) {
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
   float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
   if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;
+  // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
+  if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
+  beastCover = 1.0 - fine;
   vec3 c = diffuseColor.rgb;
   if (uPattern > 2.5) {
     // an elephant's hide: a net of creases, deeper and across the legs and the trunk
@@ -300,16 +369,31 @@ float worley(vec3 p) {
   // (each strand its own shade; darker at the root)
   c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);
   c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
+  // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
+  c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
   diffuseColor.rgb = c;
 }`,
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
       // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-197)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'))
+      // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v4';
+  m.customProgramCacheKey = () => 'beast-hide-v5';
   m.userData.U = U;
   return m;
+}
+
+/** The hide's shells' depth (render/furShadow.js): placed as the colour pass places them (BEAST_HAIR_OFFSET), shared. */
+let BEAST_DEPTH = null;
+function beastShellDepth() {
+  return (BEAST_DEPTH ??= furShellDepth({
+    key: 'beast',
+    decl: 'attribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\n' + COAT_WX_DECL,
+    vertex: BEAST_HAIR_OFFSET + '\ntransformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);',
+    uniforms: { uCoatWx: CREATURE_WX },
+  }));
 }
 
 /** The plain parts: colours, roughness and metalness by vertex. */
@@ -367,6 +451,8 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     root.add(m);
     cullSkinned(m, { pad: 0.05, hair: { attr: 'aHair', k: 3.5 } }); // (by its bones; the hair's shells stand off the hide: render/culling.js)
   }
+  // (its shells cast as drawn on the tiers that cast the fur's shadow, WP-FUR: render/furShadow.js; a bare hide its own shape)
+  if (!T.bare) furShadow(hide, (T.furDepth ??= beastShellDepth()));
   const F = {
     kind: 'beast',
     beast: true,
@@ -401,27 +487,19 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
  */
 const HT = tuned('animals#hoofed');
 const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble'];
-const gaitNums = (g) => ({ off: HT.phases[g], duty: HT[`${g}Duty`], A: HT[`${g}Swing`], fold: HT[`${g}Fold`] });
 
 function legCycle(F, id, p, G, k = 1) {
   const front = id[1] === 'F';
   const b = F.b;
-  let th, f = 0;
-  if (p < G.duty) th = G.A * (1 - (2 * p) / G.duty);
-  else {
-    const u = (p - G.duty) / (1 - G.duty);
-    const e = u * u * (3 - 2 * u);
-    th = G.A * (-1 + 2 * e);
-    f = Math.sin(Math.PI * u);
-  }
+  // (the swing and the fold as the simulation has them: sim/hoofGait.js, its prints made where this hoof lands)
+  const { th, f } = legSwing(p, G);
   const fk = G.fold * f * k * (F.T.B.fold ?? 1);
+  b[id + 0].rotation.x = legTurn(id, th);
   if (front) {
-    b[id + 0].rotation.x = -th;
     b[id + 1].rotation.x = -0.3 * fk;
     b[id + 2].rotation.x = 1.45 * fk;
     b[id + 3].rotation.x = 0.7 * fk;
   } else {
-    b[id + 0].rotation.x = -th * 0.9;
     b[id + 1].rotation.x = 0.55 * fk;
     b[id + 2].rotation.x = -1.0 * fk;
     b[id + 3].rotation.x = 0.85 * fk;
@@ -506,10 +584,14 @@ export function poseBeast(F, a, t, dt) {
   const anim = a.anim ?? 'stand';
   const gait = gaitOf(sp, v);
   const moving = gait !== 'stand' && anim !== 'jump' && anim !== 'pounce';
-  if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
+  F.downOn = false;
+  // (its stride's phase the simulation's where it keeps one, so its prints are made where and when its hooves land:
+  // sim/hoofGait.js, FEAT-323; else its own, moved on by its speed)
+  if (Number.isFinite(a.gaitPh)) F.phase = a.gaitPh;
+  else if (moving) F.phase = (F.phase + (v * dt) / (gaitValue(sp, `${gait}Stride`) * s * (a.size ?? 1))) % 1;
   const ph = TAU * F.phase;
   const seed = a.seed ?? 0;
-  const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar';
+  const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar' || sp === 'goat';
   // the tail: hanging, swishing (a horse, a cow: the flies), up in flight (a deer's white flag, a boar's)
   const swish = Math.sin(t * 1.3 + seed * 9);
   b.tail0.rotation.z = (sp === 'horse' || sp === 'cattle' ? 0.25 : 0.08) * swish;
@@ -528,14 +610,26 @@ export function poseBeast(F, a, t, dt) {
   b.earL.rotation.z = 0.3 * flick;
   b.earR.rotation.z = -0.3 * Math.max(0, Math.sin(t * 0.6 + seed * 7)) ** 8;
   if (moving) {
-    const G = gaitNums(GAIT_NAMES.includes(gait) ? gait : 'walk');
-    for (const id of LEGS) legCycle(F, id, (F.phase + G.off[id]) % 1, G, anim === 'stalk' ? 0.6 : 1);
+    const gn = GAIT_NAMES.includes(gait) ? gait : 'walk', G = gaitNums(gn, sp);
+    // (each hoof on the ground or not by its gait: its foot held there from when it lands, rig/beastClips.js footLock)
+    const down = hoofFeetOf(sp) ? (F.down ??= {}) : null;
+    for (const id of LEGS) {
+      const p = (F.phase + G.off[id]) % 1;
+      legCycle(F, id, p, G, anim === 'stalk' ? 0.6 : 1);
+      if (down) down[id] = hoofDown(sp, gn, id, p);
+    }
+    F.downOn = !!down;
     if (gait === 'walk') {
       b.body.position.y -= 0.01 * s * Math.abs(Math.cos(2 * ph));
       b.neck.rotation.x += 0.06 * Math.sin(2 * ph);
     } else if (gait === 'trot') {
       b.body.position.y += 0.018 * s * Math.sin(2 * ph);
       b.tail0.rotation.x += 0.2;
+    } else if (gait === 'amble') {
+      // (an elephant's fast walk, FEAT-215: smooth, no moment in the air, no bound: its body bobbing a little twice a
+      // stride, its head nodding; the rig file's ambleBob (× shoulder), ambleNod (rad))
+      b.body.position.y -= (HT.ambleBob ?? 0) * s * Math.abs(Math.cos(2 * ph));
+      b.neck.rotation.x += (HT.ambleNod ?? 0) * Math.sin(2 * ph);
     } else if (gait === 'canter') {
       b.body.rotation.x = 0.07 * Math.sin(ph);
       b.neck.rotation.x += -0.12 * Math.sin(ph + 0.6);
@@ -551,6 +645,9 @@ export function poseBeast(F, a, t, dt) {
       b.tail0.rotation.x += sp === 'fox' ? 0.9 : 0.55;
       b.earL.rotation.x = b.earR.rotation.x = -0.6;
     }
+    // (its head carried as its kind carries it on the move: a boar's low; the rig file's <species>.moveHead: the neck, the head)
+    const mh = kindGait(sp).moveHead;
+    if (mh && anim !== 'charge') (b.neck.rotation.x += mh[0] ?? 0), (b.head.rotation.x += mh[1] ?? 0);
     if (a.fear) {
       if (sp === 'deer') b.tail0.rotation.x += 1.1;
       if (sp === 'boar') b.tail0.rotation.x += 1.6;
@@ -583,6 +680,28 @@ export function poseBeast(F, a, t, dt) {
       b.jaw.rotation.x = 0.12 * Math.max(0, Math.sin(t * 8.5));
       b.earL.rotation.z += 0.25;
       b.earR.rotation.z -= 0.25;
+      break;
+    }
+    case 'browse': {
+      // (WP-GOAT) a browser's head up in a shrub or a low branch, chewing; up on its hind legs to reach (a.rear: the sim's,
+      // sim/herds.js): its body pitched up about its hind feet, its fore legs folded, its neck and head forward over them
+      // (the rig file's hoofed browse, browseUp, browseRear, browseLift, browseBack, browseFore, browseHind)
+      const up = a.rear && !moving;
+      const [bn, bn2, bh, bc] = (up ? HT.browseUp : HT.browse) ?? [0, 0, 0, 0];
+      b.neck.rotation.x += bn;
+      b.neck2.rotation.x += bn2;
+      b.head.rotation.x += bh + 0.08 * Math.sin(t * 1.7 + seed * 3);
+      b.chest.rotation.x += bc;
+      b.head.rotation.y = 0.12 * Math.sin(t * 0.9 + seed * 5);
+      b.jaw.rotation.x = 0.1 * Math.max(0, Math.sin(t * 7.5));
+      if (up) {
+        b.body.rotation.x = -(HT.browseRear ?? 0);
+        b.body.position.y += (HT.browseLift ?? 0) * s;
+        b.body.position.z -= (HT.browseBack ?? 0) * s;
+        const [f0, f1, f2, f3] = HT.browseFore ?? [0, 0, 0, 0], [h0, h1, h2] = HT.browseHind ?? [0, 0, 0];
+        for (const id of ['LF', 'RF']) (b[id + 0].rotation.x = f0), (b[id + 1].rotation.x = f1), (b[id + 2].rotation.x = f2), (b[id + 3].rotation.x = f3);
+        for (const id of ['LH', 'RH']) (b[id + 0].rotation.x = h0), (b[id + 1].rotation.x = h1), (b[id + 2].rotation.x = h2);
+      }
       break;
     }
     case 'look':
@@ -735,12 +854,13 @@ export function poseBeast(F, a, t, dt) {
       }
   }
   if (sp === 'elephant') {
+    // (a rigged object moving as an elephant has no trunk of its own in its rig (objects/rigFit.js): its trunk with its head)
     // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
     const wide = anim === 'alert' || anim === 'trumpet' || anim === 'charge' || anim === 'look';
     const flap = wide ? 0.75 + 0.08 * Math.sin(t * 3) : a.fear && moving ? -0.15 : 0.18 + 0.22 * Math.max(0, Math.sin(t * 1.2 + seed * 4)) ** 2;
     b.earL.rotation.set(0, flap, 0);
     b.earR.rotation.set(0, -flap, 0);
-    poseTrunk(F, a, anim, t);
+    if (F.T.trunkTip) poseTrunk(F, a, anim, t);
   }
   // a knight's lance and shield: on his horse's frame while he rides it; the lance upright, couched (level) in a charge
   const armed = !!a.rider && a.tack === 'barding';

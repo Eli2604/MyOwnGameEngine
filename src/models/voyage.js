@@ -1,5 +1,5 @@
 import woodPile from './woodPile.js';
-import { placed } from './furniturePieces.js';
+import { placed } from '../files/furniturePieces.js';
 import { parseStops } from '../world/transport/sea/route.js';
 import { hexToRgb } from './util.js';
 
@@ -18,7 +18,7 @@ import { hexToRgb } from './util.js';
  *  - tavern: an open timber tavern: plank floor, walls with windows, a shingled roof, a door in its
  *    front (+z); a bar counter along the back with barrels and mugs, its keeper's place behind it;
  *    tables with chairs (world.seats: someone sits on them, sim/acts.js), plates, bowls and mugs
- *    on them (bodies: models/furniturePieces.js); a few locals.
+ *    on them (bodies: files/furniturePieces.js); a few locals.
  */
 
 export const voyage = {

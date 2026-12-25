@@ -1,0 +1,4 @@
+All HDRIs in this folder are from Poly Haven (polyhaven.com) and released under CC0 1.0 Universal (public domain dedication):
+https://creativecommons.org/publicdomain/zero/1.0/
+Each one's source, author and size are listed in manifest.json. Used by the look bench's HDRI studio for the Rig
+(src/ui/lookBench.js, src/files/rules/lookBench.json `studio`).

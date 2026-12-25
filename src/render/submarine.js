@@ -1013,7 +1013,7 @@ export class SubmarineFx {
 
   /**
    * The camera's water: inside a submarine's dry spaces the sea is not drawn (it is the other side
-   * of her hull), her lamps lit near it; under the sea (not inside one) the water's murk.
+   * of her hull), her lamps lit near it; under the sea (not inside one) the water's murk (at most o.murkCap's).
    */
   cameraWater(w, camera, o, level, time) {
     const cp = camera.position;
@@ -1066,6 +1066,8 @@ export class SubmarineFx {
         if (!sc.fog || !sc.fog.isFogExp2) sc.fog = new THREE.FogExp2(col, 0.03);
         sc.fog.color.copy(col);
         sc.fog.density = 0.028 + 0.012 * k;
+        // (thinner while the editor's ⌖ Focus frames something under the sea from afar: view.murkCap, editor/focusFrame.js focusView)
+        if (o.murkCap > 0) sc.fog.density = Math.min(sc.fog.density, o.murkCap);
         sc.background = col;
         o.sky?.setUnderwater(col);
       } else if (this.under) {

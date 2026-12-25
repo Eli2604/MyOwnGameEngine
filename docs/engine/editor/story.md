@@ -48,7 +48,28 @@ the air (*Then follow*: `followCam: { target }`: your next shot by the bullet ca
 air, a grenade, a rocket, an arrow, a drone: `cinema/followCam.js`); or send you or an agent to train at a
 place (*Then train*: the place, who, where, within how far, the disciplines, the nodes he came for, the
 master: `train: { … }`, `ai/training.js` `trainForm` / `trainOfForm`; a name or label not known is left out
-and said so).
+and said so); or set how two factions stand (`relation: { a, b, is }`, or a list: `is` `allied`, `neutral` or
+`hostile`; two nations of src/files/rules/factions.json, or two of the armies' sides: from then on their ships and
+teams fight or not, `ai/factions.js` `setRelation`, a `relation` event; the pirates stay hostile to all; FEAT-243).
+The choice's side panel offers it as *Then set how two factions stand*: the two factions by their names (the
+Factions pane's) and how they stand from then on (FEAT-268).
+
+## The Factions pane
+
+The Story's **Factions** pane (`src/story/factionsPane.js`, FEAT-268; a pane of its own, folding to its tab like the
+properties) shows the factions of `src/files/rules/factions.json`: the nations ships sail under (their ensign drawn
+small) and the armies' sides (their colour). A faction's name is changed in place, `×` takes it out (with its pairs),
+**+ Faction** adds one (an army's side with a colour; a nation's flag rules are edited in the file). *How they stand
+(at the start)* sets the relation of any two not listed (`relations.default`, hostile) and each listed pair (allied,
+neutral, hostile, or the default); **+ Pair** lists two more. Every group of a scene belongs to one (the Groups
+editor's *Faction*, [groups](groups.md#a-group)); the AI fights a hostile one, never an allied or neutral one
+(`ai/sides.js` `hostile`). A story's choice changes a pair while the game runs (above).
+
+The edits are kept in the browser (`localStorage` `fireSim.factions`: `ai/factions.js` `loadFactions` puts them in
+place when the page loads, `saveFactions`, `resetFactions`); **⤓ factions.json** writes the file to put in
+`src/files/rules/`, **↺ The file's** drops the edits. The file starts with one example alliance: Spain and France
+allied (the Bourbon Family Compact of the 1780s, against Great Britain). The assistant reads and sets them too:
+`listFactions`, `setFactions { faction, remove, pairs }`.
 
 ## The board: menus, keys, zoom and pan
 
@@ -153,7 +174,9 @@ An empty library starts with the example stories, their files the source (`publi
 
 - `src/story/storyPage.js` (the mode), `story.js` (the model: nodes, choices, `MOVIES`, `agentState`,
   `normalizeNodes`), `runner.js` (the run), `agentStatus.js`, `dialogue.js`, `dialogueBox.js`,
-  `conversationEditor.js`, `examples.js`.
+  `conversationEditor.js`, `examples.js`, `factionsPane.js` (the Factions pane).
+- The factions: `src/ai/factions.js`, `src/files/rules/factions.json`; tests `test/factions.test.js`,
+  `test/factionsPane.test.js`.
 - Effects into the world: `src/ai/training.js`, `src/ai/sides.js`, `src/ai/enemies.js`,
   `src/cinema/followCam.js`; main.js `playStoryMovie`.
 - Data: `public/examples/stories/*.story.json`.

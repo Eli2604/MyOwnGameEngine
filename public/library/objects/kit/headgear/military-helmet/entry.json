@@ -14,22 +14,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 4340576
+   "size": 2558884
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 2131564
+   "size": 1258456
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 956912
+   "size": 563968
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 209336
+   "size": 125572
   }
  ],
  "main": "object.glb",
@@ -5595,7 +5595,7 @@
    {
     "file": "lod1.glb",
     "triangles": 60904,
-    "vertices": 31753,
+    "vertices": 31752,
     "method": "hand",
     "params": {},
     "from": 0,
@@ -5606,7 +5606,7 @@
    {
     "file": "lod2.glb",
     "triangles": 26788,
-    "vertices": 14361,
+    "vertices": 14259,
     "method": "hand",
     "params": {},
     "from": 1,
@@ -5617,7 +5617,7 @@
    {
     "file": "lod3.glb",
     "triangles": 5628,
-    "vertices": 3142,
+    "vertices": 3137,
     "method": "hand",
     "params": {},
     "from": 2,
@@ -5722,5 +5722,7 @@
   }
  },
  "savedAt": "2026-12-23T07:41:30.544Z",
- "category": "Kit (gear, garments, helmets, weapons)"
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

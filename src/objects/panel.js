@@ -44,6 +44,9 @@ import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
+// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, models/coatings.js)
+import { drawCoatings, coatDab, coatBrushOf, coatLayer } from './coatingPanel.js';
+import { coatingsFromRegions } from '../models/coatings.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
@@ -57,7 +60,7 @@ import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, obj
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
-import { objectLooks } from './objectLooks.js';
+import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -376,6 +379,8 @@ export function mountObjectsPanel(root, o = {}) {
     D.dirty = false;
     // (its levels being made again: saved after, with them)
     if (lodJob) await lodJob;
+    // (its coatings into its entry, from their layers: what the world reads, FEAT-309)
+    if (doc.mesh?.regions) doc.entry = normalizeEntry({ ...doc.entry, coatings: coatingsFromRegions(doc.mesh.regions) });
     // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
     const { layers: _old, ...design } = doc.entry.design ?? {};
     const layers = doc.sculpt?.layersJSON();
@@ -457,7 +462,7 @@ export function mountObjectsPanel(root, o = {}) {
       const tools = mk('div', 'tools');
       tools.append(
         btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object from a primitive or import', '', 'objNavNew'),
-        btn('Import', () => section('io'), 'Import a model, photo or point cloud', '', 'objNavImport'),
+        btn('Import', () => openImport(), 'Import a model, photo or point cloud (a dialog)', '', 'objNavImport'),
       );
       list.append(tools);
       return;
@@ -466,7 +471,7 @@ export function mountObjectsPanel(root, o = {}) {
     const navTools = mk('div', 'tools');
     navTools.append(
       btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object', '', 'objNavNew'),
-      btn('Import', () => section('io'), 'Import files or create from a photo/cloud', '', 'objNavImport'),
+      btn('Import', () => openImport(), 'Import files or create from a photo/cloud (a dialog)', '', 'objNavImport'),
       btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
     );
     list.append(navTools);
@@ -476,6 +481,14 @@ export function mountObjectsPanel(root, o = {}) {
       const row = mk('div', 'row');
       row.title = LK.kind === 'look' ? 'Its looks (its entry’s looks): shown here, and placed in it' : 'Its variants (drawn from its figure): shown here, and placed as it';
       row.append(mk('span', null, LK.kind === 'look' ? 'Look' : 'Variant'), select(LK.list.map((l) => [l.key, l.label]), D.look ?? LK.default, (v) => setLook(v), 'objLook'));
+      list.append(row);
+    }
+    // (a creature's coats, its species' groom presets, as its looks: shown here tinted, placed as the animal in it; FEAT-275)
+    const CT = objectCoats(E);
+    if (CT) {
+      const row = mk('div', 'row');
+      row.title = 'Its coats (its entry’s coats: each a groom preset of its species, edited in the Rig: Groom, Save as species preset): shown here, and placed as the animal in it';
+      row.append(mk('span', null, 'Coat'), select(CT.list.map((l) => [l.key, l.label]), D.coat ?? CT.default, (v) => setCoat(v), 'objCoat'));
       list.append(row);
     }
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
@@ -745,7 +758,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.loading) return to.append(mk('p', 'hint', 'Reading its mesh…')), false;
     to.append(mk('p', 'hint', D.error ?? 'Its mesh is not in this browser.'));
     const r = mk('div', 'row');
-    r.append(btn('Import its files again…', () => section('io'), 'Import/Export: its 3D files', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
+    r.append(btn('Import its files again…', () => openImport(), 'Import: its 3D files (a dialog)', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
     to.append(r);
     return false;
   };
@@ -758,8 +771,8 @@ export function mountObjectsPanel(root, o = {}) {
           label: `Add ${PRIMITIVES[k].toLowerCase()}`,
           action: () => D.entry ? addShape(k) : create({ from: k }),
         })),
-        { label: 'Import a 3D file', action: () => section('io') },
-        { label: 'Create from photo / point cloud', action: () => section('io') },
+        { label: 'Import a 3D file', action: () => openImport() },
+        { label: 'Create from photo / point cloud', action: () => openImport() },
       ],
     });
   }
@@ -840,7 +853,7 @@ export function mountObjectsPanel(root, o = {}) {
       { label: 'Remove region', danger: true, action: () => removeRegion(brush.region) },
     ] : [
       { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
-      { label: 'Import…', action: () => section('io') },
+      { label: 'Import…', action: () => openImport() },
       { label: 'Add region', action: () => addRegionTool() },
       { label: 'Add hit zone', action: () => addHitZoneTool() },
       '-',
@@ -1960,6 +1973,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(brush.kind === 'paint' ? '🖌 Painting: drag on the object' : '🖌 Paint the ★ region', () => ((brush.kind = 'paint'), draw()), 'Its faces under the brush become the region picked', brush.kind === 'paint' ? 'on' : '', 'objPaint'));
     to.append(slider('Radius (m)', brush.radius, 0.005, 1, 0.005, (v) => (brush.radius = v), 'objPaintRadius'));
     to.append(btn('Fill all with the ★ region', () => fillRegion(), '', '', 'objFill'));
+    drawCoatings(to, layerCtx);
     drawMaterialLayers(to, layerCtx);
     drawBrowser(to);
   }
@@ -2323,6 +2337,8 @@ export function mountObjectsPanel(root, o = {}) {
           ['deer', 'Deer'],
           ['cattle', 'Cattle'],
           ['sheep', 'Sheep'],
+          ['boar', 'Wild boar (short quick trot, head low)'],
+          ['elephant', 'Elephant (slow walk and amble, legs straight)'],
         ], motion.like, (v) => (motion.like = v), 'objRigLike'));
         if (kind === 'vehicle') f('Vehicle kind', select([
           ['vehicle', 'Car or motorcycle'],
@@ -2472,12 +2488,35 @@ export function mountObjectsPanel(root, o = {}) {
     else to.append(mk('p', 'hint', 'No part mapped yet: Auto-suggest, pick faces in Edit and give them to a part, or set a part’s physics.'));
     if (M?.rigFile || file) to.append(mk('p', 'hint', `Its skeleton: ${M?.rigFile ?? `${file.file}#${file.id}`} (its rig file; edited in the Rig’s Skeleton & IK).`));
   }
+  /**
+   * Import as a dialog (FEAT-256: not the properties view): 3D files, a point cloud or scan, a photo to 3D, in a
+   * compact overlay of its own; a file picked and read, it closes (a photo stays: its preview and what to make of it).
+   */
+  let importDlg = null;
+  function openImport() {
+    if (importDlg) return importDlg;
+    importDlg = openOverlay({ title: 'Import', subtitle: '3D files, a scan or point cloud, a photo to 3D', compact: true, section: null, mount: (body) => (importBody = body), onClose: () => ((importDlg = null), (importBody = null)) });
+    drawImportDlg();
+    return importDlg;
+  }
+  let importBody = null;
+  function drawImportDlg() {
+    if (!importBody) return;
+    importBody.replaceChildren();
+    const panel = mk('div', 'panel');
+    drawImport(panel, () => importDlg?.close());
+    importBody.append(panel);
+  }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));
-    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => importFiles(F), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
+    to.append(btn('⤒ Import…', () => openImport(), '3D files, a scan or point cloud, a photo to 3D: in a dialog', '', 'objIoImport'));
+    drawExport(to);
+  }
+  function drawImport(to, done = () => {}) {
+    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => (done(), importFiles(F)), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
-    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => importCloud(F[0]), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
+    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => (done(), importCloud(F[0])), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
     to.append(mk('div', 'sub', 'A photo to 3D (this machine, or a rented GPU server when allowed)'));
     to.append(field('Make', select(Object.entries(PHOTO_MODES), photo.mode, (v) => ((photo.mode = v), draw()), 'objPhotoMode')));
     const relief = photo.mode === 'relief' || photo.mode === 'slab';
@@ -2506,6 +2545,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (photo.preview) to.append(photo.preview);
     if (photo.img && !photo.busy) to.append(btn(`Make it: ${PHOTO_MODES[photo.mode].toLowerCase()}`, () => (full ? makeModelFromPhoto() : makeFromPhoto()), '', 'big', 'objPhotoGo'));
     if (photo.busy) to.append(btn('■ Stop', () => photo.busy.abort(), 'Stop waiting for the model (the server finishes the job it is on)', '', 'objGenStop'));
+  }
+  function drawExport(to) {
     to.append(mk('div', 'lab', 'Export this object'));
     const ex = mk('div', 'row');
     ex.append(btn('GLB', () => exportAs('glb'), 'glTF binary (its regions as materials, its photo)', '', 'objExportGlb'), btn('OBJ', () => exportAs('obj'), 'Wavefront OBJ (and its .mtl)', '', 'objExportObj'), btn('STL', () => exportAs('stl'), 'STL (triangles: for printing)', '', 'objExportStl'));
@@ -2922,10 +2963,19 @@ export function mountObjectsPanel(root, o = {}) {
     if (active === 'place') draw();
     return D.look;
   }
+  /** One of a creature's coats shown (objects/objectLooks.js objectCoats; null or its first: as it is), and placed in it (FEAT-275). */
+  function setCoat(key) {
+    const CT = objectCoats(D.entry);
+    D.coat = CT && key && key !== CT.default && CT.list.some((l) => l.key === key) ? key : null;
+    o.onCoat?.(D.entry, D.coat);
+    drawList();
+    if (active === 'place') draw();
+    return D.coat;
+  }
   function drawPlace(to) {
     if (!D.entry) return void need(to);
-    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : null;
-    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
+    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : D.coat ? objectCoats(D.entry)?.list.find((l) => l.key === D.coat)?.label : null;
+    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
     to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));
@@ -2960,6 +3010,7 @@ export function mountObjectsPanel(root, o = {}) {
   function draw() {
     drawProps();
     drawList();
+    drawImportDlg();
   }
 
   draw();
@@ -2990,6 +3041,17 @@ export function mountObjectsPanel(root, o = {}) {
     assignLook,
     layerDab,
     layerCtx,
+    coatDab: (B, h) => coatDab(D, B, h, say),
+    /** The coating brush of a kind picked, in Materials (an object's menu in Edit world: 🌿 Ivy, 🪨 Boulders). */
+    startCoating: (kind) => {
+      if (!D?.mesh) return false;
+      section('materials');
+      brush.kind = coatBrushOf(kind);
+      if (!D.mesh.uv && !D.mesh.regions[brush.region]?.layers?.some((l) => l.coat?.kind === kind)) layerCtx.unwrapFirst(coatLayer(kind, 1), brush.region);
+      else draw();
+      say(`${kind === 'ivy' ? '🌿 Ivy' : '🪨 Boulders'}: drag on the object to paint it (Materials › Coatings).`);
+      return true;
+    },
     store,
     photo,
     explodeValue: () => explodeK,
@@ -3010,6 +3072,8 @@ export function mountObjectsPanel(root, o = {}) {
     doc: () => D,
     look: () => D.look ?? null,
     setLook,
+    coat: () => D.coat ?? null,
+    setCoat,
     crease: () => creaseOf(D.entry),
     setCrease,
     updateHitZone,
@@ -3041,6 +3105,8 @@ export function mountObjectsPanel(root, o = {}) {
     lodWork: () => lodJob,
     importFiles,
     importCloud,
+    /** Import as a dialog (FEAT-256). */
+    openImport,
     modelFromPhoto,
     rigPerson,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
@@ -3066,7 +3132,9 @@ export function openNewObject({ onCreate, host = null } = {}) {
   const S = { name: '' };
   return openOverlay({
     title: 'New object',
-    subtitle: 'Name the object. Create it, then choose a primitive or import through the tool menu.',
+    subtitle: 'Its name; then a primitive or Import from the tool menu.',
+    // (FEAT-256: small, sized to what it holds)
+    compact: true,
     host,
     section: null,
     mount: (body, close) => {

@@ -1,0 +1,16 @@
+{
+  "package": "WP-TRAFFIC2 (the user, 2026-12-23: the road traffic and the route/service model in one folder)",
+  "moves": [
+    { "from": "src/world/life/traffic.js", "to": "src/world/transport/routes/traffic.js" },
+    { "from": "src/world/life/flow.js", "to": "src/world/transport/routes/flow.js" },
+    { "from": "src/world/life/flowSpec.js", "to": "src/world/transport/routes/flowSpec.js" },
+    { "from": "src/world/life/roadTrafficHook.js", "to": "src/world/transport/routes/roadTrafficHook.js" },
+    { "from": "src/world/life/turnAt.js", "to": "src/world/transport/routes/turnAt.js" },
+    { "from": "src/world/life/densityScale.js", "to": "src/world/transport/routes/densityScale.js" },
+    { "from": "src/world/transport/routes.js", "to": "src/world/transport/routes/routes.js" },
+    { "from": "src/world/transport/routing.js", "to": "src/world/transport/routes/routing.js" },
+    { "from": "src/world/transport/schedule.js", "to": "src/world/transport/routes/schedule.js" },
+    { "from": "src/world/transport/service.js", "to": "src/world/transport/routes/service.js" },
+    { "from": "src/world/transport/cityBus.js", "to": "src/world/transport/routes/cityBus.js" }
+  ]
+}

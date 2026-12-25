@@ -1,10 +1,10 @@
-import { PIECE_KINDS, placed } from './furniturePieces.js';
+import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
 import { hexToRgb } from './util.js';
 
 /**
  * One piece of furniture, or one of the house's things, as a rigid body (PLAN2 K): a chair, a
  * sofa, a table, a lamp, a bookshelf with its books, a vase, a plant, a TV, a bed, a pot, plates,
- * a glass… (models/furniturePieces.js). It is not voxels: it falls, slides, tips, breaks (glass,
+ * a glass… (files/furniturePieces.js). It is not voxels: it falls, slides, tips, breaks (glass,
  * china) and burns as a body (sim/furniture.js), drawn by render/furniture.js. Put it on a table
  * or a counter with `y` (its top's height over the floor).
  */

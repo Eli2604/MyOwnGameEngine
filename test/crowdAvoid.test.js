@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cityLife } from '../src/world/life/life.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
-import { addCar } from '../src/world/life/traffic.js';
+import { addCar } from '../src/world/transport/routes/traffic.js';
 import { addAgent, moveAgent, avoidCrowd, AVOID } from '../src/world/life/crowd.js';
 
 /**

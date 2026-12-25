@@ -1,6 +1,8 @@
 import { tiersOf } from '../render/quality.js';
 import { TREE_KINDS, GROWTH, treeKind } from '../models/treeKinds.js';
 import { trunkOf, trunkAt } from './giantSpider.js';
+import { MAT } from './materials.js';
+import CLOSE from '../files/rules/treeClose.json' with { type: 'json' };
 
 /**
  * A tree close up (PLAN3 FJ): what grows and lives on its bark, and how near the eye has to
@@ -36,6 +38,19 @@ import { trunkOf, trunkAt } from './giantSpider.js';
  *   trailPoint(trail, s, out)  the place and the bark's normal s m along an ants' trail
  *
  * North is -z (sim/clock.js: +z south, +x east), so the shaded side of a trunk is the one facing -z.
+ *
+ * Close up, AAA-12 (numbers: src/files/rules/treeClose.json):
+ *
+ *   groundAt(w, x, z, y0)      the ground's top there (m; the columns' tops blended, no tree's voxels, no
+ *                              water), read from y0 + scanUp down; groundNormal its slope's normal. A
+ *                              tree's roots, mushrooms, fallen leaves and the ants' ground run sit on it
+ *                              (on a slope they neither float nor sink); with no world: level, as before
+ *   growthLife(char)           how much of a growth is left as the bark under it chars (1 .. 0 at charGone):
+ *                              each growth knows its segment (si, t.segs' index), so it goes as that part chars
+ *   fallPlace(p, fall, k)      a point of a felled tree (sim/trees.js t.fall) swung k of the way over about the
+ *                              cut: the growths above the cut lie with the fallen trunk, those below on the stump
+ *   limbChains(t, T)           the limbs off the trunk (chains of segments, thickest first) the ivy runs out along
+ *   onSeg(s, f, a, out)        a point on a segment's bark f along it, a round it from its top
  */
 
 export const TREE_DETAIL_TIERS = tiersOf('treeDetail');
@@ -120,6 +135,132 @@ export function onTrunk(T, y, a, out = 0, to = {}) {
   to.r = c.r;
   return to;
 }
+// ---------------------------------------------------------------- AAA-12: the ground, the char, the fall, the limbs
+
+const GROUND = CLOSE.ground;
+const TREE_OWNERS = new WeakMap();
+function treeOwners(w) {
+  const list = w.trees ?? [];
+  let o = TREE_OWNERS.get(list);
+  if (!o || o.n !== list.length) TREE_OWNERS.set(list, (o = { n: list.length, set: new Set(list.map((t) => t.owner)) }));
+  return o.set;
+}
+/** A column's ground top (m) read down from y0 + scanUp to y0 - scanDown: null if none there. */
+function columnTop(w, cx, cz, y0) {
+  const { h, nx, ny, nz, mat, owner } = w;
+  if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) return null;
+  const trees = treeOwners(w);
+  const hi = Math.min(ny - 1, Math.floor((y0 + GROUND.scanUp) / h)), lo = Math.max(0, Math.floor((y0 - GROUND.scanDown) / h));
+  for (let y = hi; y >= lo; y--) {
+    const i = cx + nx * (y + ny * cz);
+    if (!mat[i] || mat[i] === MAT.water || trees.has(owner[i])) continue;
+    return (y + 1) * h;
+  }
+  return null;
+}
+/**
+ * The ground's top at (x, z) (m): the four nearest columns' tops blended (each at its middle), so a slope is
+ * a slope and not steps; y0 the height to look from (a tree's foot). No world (or none of it there): y0.
+ */
+export function groundAt(w, x, z, y0) {
+  if (!w?.mat || !(w.h > 0)) return y0;
+  const h = w.h;
+  const fx = x / h - 0.5, fz = z / h - 0.5;
+  const cx = Math.floor(fx), cz = Math.floor(fz);
+  const u = fx - cx, v = fz - cz;
+  const g = [columnTop(w, cx, cz, y0), columnTop(w, cx + 1, cz, y0), columnTop(w, cx, cz + 1, y0), columnTop(w, cx + 1, cz + 1, y0)];
+  const k = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v];
+  let sum = 0, wt = 0;
+  for (let i = 0; i < 4; i++) if (g[i] != null) (sum += g[i] * k[i]), (wt += k[i]);
+  return wt > 1e-6 ? sum / wt : y0;
+}
+/** The ground's normal at (x, z) (unit [x, y, z]), from its tops normalSpan m either way (the voxels' steps evened out). */
+export function groundNormal(w, x, z, y0) {
+  if (!w?.mat) return [0, 1, 0];
+  const d = Math.max(w.h, GROUND.normalSpan);
+  const gx = groundAt(w, x + d, z, y0) - groundAt(w, x - d, z, y0);
+  const gz = groundAt(w, x, z + d, y0) - groundAt(w, x, z - d, y0);
+  const n = [-gx / (2 * d), 1, -gz / (2 * d)];
+  const l = Math.hypot(n[0], n[1], n[2]);
+  return [n[0] / l, n[1] / l, n[2] / l];
+}
+/** How much of a growth is left as the bark under it chars (0..1 char): 1 .. 0 at charGone. */
+export const growthLife = (char) => clamp01(1 - (char ?? 0) / CLOSE.growths.charGone);
+/** A point of a felled tree (t.fall: { pivot, axis (unit), angle }) swung k (0..1) of the way over about the cut; below the cut it stays. */
+export function fallPlace(p, fall, k = 1, out = [0, 0, 0]) {
+  if (!fall || p[1] <= fall.cutY) return (out[0] = p[0]), (out[1] = p[1]), (out[2] = p[2]), out;
+  const a = fall.angle * k, c = Math.cos(a), s = Math.sin(a);
+  const [ux, uy, uz] = fall.axis, P = fall.pivot;
+  const vx = p[0] - P[0], vy = p[1] - P[1], vz = p[2] - P[2];
+  // (Rodrigues: v c + (u × v) s + u (u·v)(1 - c))
+  const d = (ux * vx + uy * vy + uz * vz) * (1 - c);
+  out[0] = P[0] + vx * c + (uy * vz - uz * vy) * s + ux * d;
+  out[1] = P[1] + vy * c + (uz * vx - ux * vz) * s + uy * d;
+  out[2] = P[2] + vz * c + (ux * vy - uy * vx) * s + uz * d;
+  return out;
+}
+/** Which of t.segs the trunk is at height y (the growths on it go as that part chars). */
+function trunkSeg(t, T, y) {
+  let s = T.segs[0];
+  for (const q of T.segs) if (y >= Math.min(q.a[1], q.b[1]) - 1e-6) s = q;
+  return t.segs.indexOf(s);
+}
+/** A point on a segment's bark f (0..1) along it, a round it from its top side (0: on top), `out` m off it; its normal. */
+export function onSeg(s, f, a, out = 0, to = {}) {
+  const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], dz = s.b[2] - s.a[2];
+  const L = Math.hypot(dx, dy, dz) || 1;
+  const d = [dx / L, dy / L, dz / L];
+  // (its top: up, less its part along the limb; a limb straight up: +x)
+  let u = [-d[0] * d[1], 1 - d[1] * d[1], -d[2] * d[1]];
+  let ul = Math.hypot(u[0], u[1], u[2]);
+  if (ul < 1e-4) (u = [1, 0, 0]), (ul = 1);
+  u = [u[0] / ul, u[1] / ul, u[2] / ul];
+  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  const c = Math.cos(a), sn = Math.sin(a);
+  const n = [u[0] * c + v[0] * sn, u[1] * c + v[1] * sn, u[2] * c + v[2] * sn];
+  const r = (s.r ?? 0.05) + ((s.r1 ?? s.r ?? 0.05) - (s.r ?? 0.05)) * f;
+  to.p = [s.a[0] + dx * f + n[0] * (r + out), s.a[1] + dy * f + n[1] * (r + out), s.a[2] + dz * f + n[2] * (r + out)];
+  to.n = n;
+  to.r = r;
+  return to;
+}
+/**
+ * The limbs off a trunk the ivy can run out along: chains of segments (each on from the last one's end, the
+ * thickest), starting at the bole, none thinner than ivyLimbs.minR; thickest first. [{ segs: [{ s, si }], len, y }]
+ */
+export function limbChains(t, T) {
+  const L = CLOSE.ivyLimbs;
+  const key = (p) => `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)},${Math.round(p[2] * 20)}`;
+  const from = new Map();
+  t.segs.forEach((s, si) => {
+    if (s.trunk || s.dead || !((s.r ?? 0) >= L.minR)) return;
+    const k = key(s.a);
+    if (!from.has(k)) from.set(k, []);
+    from.get(k).push({ s, si });
+  });
+  const out = [];
+  t.segs.forEach((s, si) => {
+    if (s.trunk || s.dead || !((s.r ?? 0) >= L.minR)) return;
+    const y = s.a[1];
+    if (y < T.base + 0.8 || y > T.top + 0.3) return;
+    const c = trunkAt(T, y);
+    if (Math.hypot(s.a[0] - c.x, s.a[2] - c.z) > c.r + 0.2) return;
+    const segs = [{ s, si }];
+    let len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]);
+    let cur = s;
+    for (let k = 0; k < 12; k++) {
+      const next = (from.get(key(cur.b)) ?? []).reduce((m, q) => (!m || q.s.r > m.s.r ? q : m), null);
+      if (!next) break;
+      segs.push(next);
+      len += Math.hypot(next.s.b[0] - next.s.a[0], next.s.b[1] - next.s.a[1], next.s.b[2] - next.s.a[2]);
+      cur = next.s;
+    }
+    out.push({ segs, len, y, r: s.r });
+  });
+  out.sort((a, b) => b.r - a.r);
+  return out;
+}
+
 /** How much of the north (shaded) side an angle faces: 1 due north, 0 from east and west round the south. */
 export const northShare = (a) => clamp01(-Math.sin(a));
 
@@ -247,7 +388,7 @@ export function trunkLine(t) {
 }
 
 /** A climber up a trunk: its stems (polylines on the bark) and its leaves, most of them low down and on the lit side's edges. */
-function climber(T, r, kind, cover, girth, low = 0) {
+function climber(T, r, kind, cover, girth, low = 0, t = null) {
   const top = T.base + (T.top - T.base) * clamp(0.35 + 0.65 * cover, 0.2, 1);
   const stems = [];
   const leaves = [];
@@ -260,6 +401,7 @@ function climber(T, r, kind, cover, girth, low = 0) {
     while (y < yTop && pts.length < 220) {
       const c = onTrunk(T, y, a, 0.006 + 0.004 * depth, o);
       pts.push([c.p[0], c.p[1], c.p[2], c.n[0], c.n[2]]);
+      const si = t ? trunkSeg(t, T, y) : -1;
       // (a leaf or two a step, on stalks off the stem to either side, turned to the light: out and a little up)
       const many = depth ? 3 : 4 + Math.round(6 * cover);
       for (let k = 0; k < many; k++) {
@@ -268,7 +410,7 @@ function climber(T, r, kind, cover, girth, low = 0) {
         const off = (side * (0.02 + r() * r() * 0.16)) / Math.max(0.08, c.r);
         const ly = y + (r() - 0.5) * 0.08;
         const lc = onTrunk(T, ly, a + off, 0.012 + r() * 0.03, {});
-        leaves.push({ p: lc.p, n: lc.n, s: (kind === 'creeper' ? 0.095 : 0.082) * (0.7 + r() * 0.7), roll: (r() - 0.5) * 1.6, tilt: 0.25 + r() * 0.5, v: r() });
+        leaves.push({ p: lc.p, n: lc.n, s: (kind === 'creeper' ? 0.095 : 0.082) * (0.7 + r() * 0.7), roll: (r() - 0.5) * 1.6, tilt: 0.25 + r() * 0.5, v: r(), si });
       }
       drift += (r() - 0.5) * 0.35;
       drift *= 0.9;
@@ -277,19 +419,49 @@ function climber(T, r, kind, cover, girth, low = 0) {
       // (a side shoot now and then)
       if (depth < 2 && r() < 0.035 + 0.02 * cover && y < yTop - 0.6) grow(y, a + (r() < 0.5 ? -1 : 1) * 0.3, Math.min(yTop, y + 0.6 + r() * (yTop - y) * 0.7), depth + 1);
     }
-    if (pts.length > 1) stems.push({ pts, r: (depth ? 0.004 : 0.008) * (1 + girth) });
+    if (pts.length > 1) stems.push({ pts, r: (depth ? 0.004 : 0.008) * (1 + girth), si: t ? trunkSeg(t, T, pts[0][1]) : -1 });
   };
   for (let k = 0; k < n; k++) grow(T.base + low - 0.05, (k / n) * TAU + r() * 1.5, top * (0.7 + 0.3 * r()) + T.base * (0.3 - 0.3 * r()), 0);
+  // out along the limbs it reaches (AAA-12; ivyLimbs): on their tops and sides, as far as its cover takes it
+  let limbs = 0;
+  if (t?.segs) {
+    const IL = CLOSE.ivyLimbs;
+    const reach = stems.reduce((m, q) => Math.max(m, q.pts[q.pts.length - 1][1]), -Infinity);
+    for (const ch of limbChains(t, T)) {
+      if (limbs >= IL.maxLimbs) break;
+      if (ch.y > reach + 0.4 || r() > IL.share * (0.4 + 0.6 * cover)) continue;
+      limbs++;
+      let left = ch.len * IL.reach * (0.5 + 0.5 * cover) * (0.7 + 0.3 * r());
+      let a = (r() - 0.5) * IL.spread;
+      const pts = [];
+      const o = {};
+      for (const { s: sg, si } of ch.segs) {
+        const L = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1], sg.b[2] - sg.a[2]);
+        for (let u = 0; u < L && left > 0; u += IL.step * (0.75 + 0.5 * r()), left -= IL.step) {
+          const c = onSeg(sg, u / L, a, 0.005, o);
+          pts.push([c.p[0], c.p[1], c.p[2], c.n[0], c.n[2], si]);
+          for (let k = 0; k < 3; k++) {
+            if (r() > 0.45 + 0.4 * cover) continue;
+            const lc = onSeg(sg, Math.min(1, (u + (r() - 0.5) * 0.08) / L), a + (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.9), 0.012 + r() * 0.025, {});
+            leaves.push({ p: lc.p, n: lc.n, s: (kind === 'creeper' ? 0.095 : 0.082) * (0.7 + r() * 0.7), roll: (r() - 0.5) * 1.6, tilt: 0.25 + r() * 0.5, v: r(), si, limb: true });
+          }
+          a = clamp(a + (r() - 0.5) * 0.3, -IL.spread, IL.spread);
+        }
+        if (left <= 0) break;
+      }
+      if (pts.length > 1) stems.push({ pts, r: 0.005 * (1 + girth), si: ch.segs[0].si, limb: true });
+    }
+  }
   // (shuffled, so drawing only the first part of them thins the cover evenly: the tier's `ivy`, the season's share)
   for (let i = leaves.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
     [leaves[i], leaves[j]] = [leaves[j], leaves[i]];
   }
-  return { kind, stems, leaves, top };
+  return { kind, stems, leaves, top, limbs };
 }
 
 /** An ants' trail: from a nest in the ground by the foot, across the litter and up the bark, wandering round it a little. */
-function antTrail(T, r, foot, low = 0) {
+function antTrail(T, r, foot, low = 0, w = null) {
   const a0 = r() * TAU;
   const R0 = trunkAt(T, T.base).r;
   const pts = [];
@@ -299,7 +471,8 @@ function antTrail(T, r, foot, low = 0) {
     for (let k = 0; k <= 6; k++) {
       const d = R0 + out * (1 - k / 6);
       const wob = Math.sin(k * 1.7 + a0 * 3) * 0.03 * (1 - k / 6);
-      pts.push([foot[0] + Math.cos(a0 + wob) * d, T.base + 0.004, foot[2] + Math.sin(a0 + wob) * d, 0, 1, 0]);
+      const x = foot[0] + Math.cos(a0 + wob) * d, z = foot[2] + Math.sin(a0 + wob) * d;
+      pts.push([x, groundAt(w, x, z, T.base) + 0.004, z, 0, 1, 0]);
     }
   // the bark: up to where the boughs start (two thirds of the trunk at most, 6 m; a short bole: nearly all of it)
   const top = T.base + Math.min(6, (T.top - T.base) * (low ? 0.95 : 0.66));
@@ -373,7 +546,10 @@ export function treeGrowth(t, w = null) {
     const a0 = r() * TAU;
     for (let k = 0; k < n; k++) {
       const a = a0 + ((k + (r() - 0.5) * 0.5) / n) * TAU;
-      G.roots.push({ a, h: R * (0.9 + r() * 0.9) * (0.7 + 0.6 * age), len: R * look.roots * (0.7 + r() * 0.6), w: R * (0.3 + r() * 0.16) });
+      const len = R * look.roots * (0.7 + r() * 0.6);
+      // (its end where the ground is there: on a slope uphill higher, downhill lower, AAA-12)
+      const gy = groundAt(w, foot[0] + Math.cos(a) * (R + len), foot[2] + Math.sin(a) * (R + len), T.base);
+      G.roots.push({ a, h: R * (0.9 + r() * 0.9) * (0.7 + 0.6 * age), len, w: R * (0.3 + r() * 0.16), gy });
     }
   }
 
@@ -387,7 +563,8 @@ export function treeGrowth(t, w = null) {
       const many = look.fungi === 'shelf' ? 1 + Math.floor(r() * 3) : 1;
       for (let j = 0; j < many; j++) {
         const a = a0 + (r() - 0.5) * 0.5 + (j - (many - 1) / 2) * (0.16 / Math.max(0.1, R));
-        G.brackets.push({ y: y + (r() - 0.5) * 0.05, a, s: (look.fungi === 'shelf' ? 0.07 + r() * 0.09 : 0.06 + r() * 0.07) * (0.8 + girth * 0.7), kind: look.fungi, v: r() });
+        const yb = y + (r() - 0.5) * 0.05;
+        G.brackets.push({ y: yb, a, s: (look.fungi === 'shelf' ? 0.07 + r() * 0.09 : 0.06 + r() * 0.07) * (0.8 + girth * 0.7), kind: look.fungi, v: r(), si: trunkSeg(t, T, yb) });
       }
       y += (0.12 + r() * 0.5) * (own ? 0.5 : 1);
     }
@@ -402,7 +579,8 @@ export function treeGrowth(t, w = null) {
       for (let k = 0; k < n; k++) {
         const d = R * (1.05 + r() * 0.9);
         const aa = a + (r() - 0.5) * 0.5;
-        G.mushrooms.push({ p: [foot[0] + Math.cos(aa) * d, T.base + 0.005, foot[2] + Math.sin(aa) * d], s: 0.7 + r() * 0.9, yaw: r() * TAU, lean: [Math.cos(aa) * 0.25, Math.sin(aa) * 0.25] });
+        const mx = foot[0] + Math.cos(aa) * d, mz = foot[2] + Math.sin(aa) * d;
+        G.mushrooms.push({ p: [mx, groundAt(w, mx, mz, T.base) + 0.005, mz], s: 0.7 + r() * 0.9, yaw: r() * TAU, lean: [Math.cos(aa) * 0.25, Math.sin(aa) * 0.25] });
       }
     }
   }
@@ -411,7 +589,7 @@ export function treeGrowth(t, w = null) {
   G.climber = null;
   if (has(M, 'ivy', r(), R < 0.13 ? 0 : look.ivy * (0.35 + 0.9 * age)) && R > 0.07) {
     const kind = M?.climber && M.climber !== 'auto' ? M.climber : r() < 0.72 ? 'ivy' : 'creeper';
-    G.climber = climber(T, r, kind, M?.ivy >= 0 ? M.ivy : 0.25 + r() * 0.75, girth, low);
+    G.climber = climber(T, r, kind, M?.ivy >= 0 ? M.ivy : 0.25 + r() * 0.75, girth, low, t);
   }
 
   // moss cushions: on the north side low down and on the roots' tops
@@ -422,7 +600,7 @@ export function treeGrowth(t, w = null) {
     const a = -Math.PI / 2 + (r() + r() - 1) * 1.5;
     const y = T.base + low + 0.03 + r() * r() * Math.min(2.2, (T.top - T.base) * 0.6);
     const c = onTrunk(T, y, a, -0.004, o);
-    G.pads.push({ p: c.p, n: c.n, s: 0.025 + r() * 0.04, v: r() });
+    G.pads.push({ p: c.p, n: c.n, s: 0.025 + r() * 0.04, v: r(), si: trunkSeg(t, T, y) });
   }
   // lichen rosettes: grey-green (Parmelia) all round, yellow (Xanthoria) on the lit side; more on the smooth barks
   G.lichen = [];
@@ -433,7 +611,7 @@ export function treeGrowth(t, w = null) {
     const y = T.base + low + 0.3 + r() * Math.min(5, (T.top - T.base - low) * 0.85);
     const c = onTrunk(T, y, a, 0.0015, o);
     const yellow = northShare(a) < 0.2 && r() < 0.35;
-    G.lichen.push({ p: c.p, n: c.n, s: 0.012 + r() * 0.028, yellow, roll: r() * TAU, v: r() });
+    G.lichen.push({ p: c.p, n: c.n, s: 0.012 + r() * 0.028, yellow, roll: r() * TAU, v: r(), si: trunkSeg(t, T, y) });
   }
 
   // mistletoe: balls in the crown, on the boughs of the kinds it lives on (evergreen: seen best in winter)
@@ -444,7 +622,7 @@ export function treeGrowth(t, w = null) {
     for (let k = 0; k < n; k++) {
       const s = boughs[Math.floor(r() * boughs.length)];
       const f = 0.3 + r() * 0.6;
-      G.mistletoe.push({ p: [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f, s.a[2] + (s.b[2] - s.a[2]) * f], s: 0.22 + r() * 0.2, yaw: r() * TAU });
+      G.mistletoe.push({ p: [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f, s.a[2] + (s.b[2] - s.a[2]) * f], s: 0.22 + r() * 0.2, yaw: r() * TAU, si: t.segs.indexOf(s) });
     }
   }
 
@@ -455,7 +633,7 @@ export function treeGrowth(t, w = null) {
     const a0 = r() * TAU, y0 = T.base + 0.5 + r() * 1.4;
     for (let k = 0; k < n; k++) {
       const c = onTrunk(T, y0 - k * (0.03 + r() * 0.07) + (r() - 0.5) * 0.05, a0 + (r() - 0.5) * (0.12 / Math.max(0.08, R)), 0.001, o);
-      G.resin.push({ p: c.p, n: c.n, s: 0.006 + r() * 0.01, run: 1 + r() * 3.5 });
+      G.resin.push({ p: c.p, n: c.n, s: 0.006 + r() * 0.01, run: 1 + r() * 3.5, si: trunkSeg(t, T, c.p[1]) });
     }
   }
 
@@ -464,11 +642,11 @@ export function treeGrowth(t, w = null) {
   if (has(M, 'nest', r(), 0.035) && !CONIFER.has(look.name)) {
     const y = T.base + (T.top - T.base) * (0.6 + r() * 0.3);
     const c = onTrunk(T, y, r() * TAU, 0.11, o);
-    G.nest = { p: c.p, n: c.n, s: 0.1 + r() * 0.06 };
+    G.nest = { p: c.p, n: c.n, s: 0.1 + r() * 0.06, si: trunkSeg(t, T, y) };
   }
 
   // the ants' trail up the bark, and beetles on it (sim/insects.js walks them)
-  G.trail = has(M, 'ants', r(), look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot, low) : null;
+  G.trail = has(M, 'ants', r(), look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot, low, w) : null;
   const bx = r() < (dead ? 0.8 : 0.25) ? 1 + r() * 2 : 0;
   G.beetles = Math.round(M?.beetles >= 0 ? M.beetles * 4 : bx);
 
@@ -479,7 +657,9 @@ export function treeGrowth(t, w = null) {
     const crown = Math.max(1.2, Math.min(4, H * 0.3));
     for (let k = 0; k < 200; k++) {
       const a = r() * TAU, d = R + 0.05 + Math.pow(r(), 0.7) * crown;
-      G.litter.push({ x: foot[0] + Math.cos(a) * d, z: foot[2] + Math.sin(a) * d, yaw: r() * TAU, s: 0.035 + r() * 0.03, v: r(), tilt: (r() - 0.5) * 0.5 });
+      const x = foot[0] + Math.cos(a) * d, z = foot[2] + Math.sin(a) * d;
+      // (on the ground there, lying along its slope: AAA-12)
+      G.litter.push({ x, z, y: groundAt(w, x, z, T.base), n: groundNormal(w, x, z, T.base), yaw: r() * TAU, s: 0.035 + r() * 0.03, v: r(), tilt: (r() - 0.5) * 0.5 });
     }
   }
   GROWN.set(t, G);

@@ -1,3 +1,4 @@
+import PATH_RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 /**
  * Water paths (FEAT-235 W1): the Terrain editor's 〰 River tool grown into water along waypoints.
  * A path (kept in the terrain's brush layer as one of `rivers`, models/terrainLayer.js) is:
@@ -34,8 +35,8 @@ export const PATH_KIND_DEFAULTS = {
   canal: { lining: 'stone', bankHeight: 0.5, bankWidth: 2 },
 };
 export const PATH_LIMITS = { width: [0.3, 60], depth: [0.2, 6], bankHeight: [0, 4], level: [-30, 60], fall: [0, 60], flow: [0, 1000] };
-/** Manning's roughness of a lining (s/m^⅓). */
-export const MANNING = { earth: 0.03, stone: 0.017, timber: 0.013 };
+/** Manning's roughness of a lining (s/m^⅓): src/files/rules/waterPaths.json's. */
+export const MANNING = PATH_RULES.manning;
 /** The surface painted under the water by the lining, and on its banks (models/terrain.js SURFACES). */
 export const LINING_SURFACE = { earth: 'water', stone: 'channelStone', timber: 'channelTimber' };
 export const LINING_BANK = { earth: null, stone: 'masonry', timber: 'planking' };

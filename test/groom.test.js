@@ -4,6 +4,7 @@ import { GroomDoc, groomAt, resolveGroom, normalizeGroom, groomBase, hairLod, HA
 import { normalizeAgent, agentToMan } from '../src/ai/agents.js';
 import { BREEDS } from '../src/models/dog.js';
 import { SPECIES } from '../src/models/animal.js';
+import FUR_RULES from '../src/files/rules/fur.json' with { type: 'json' };
 import { QUALITY_PRESETS, QUALITY_LEVELS, LIVE } from '../src/render/quality.js';
 
 // The sculpting tool's phase 3 (PLAN3 CM): grooming of fur and hair. The groom's fields from the
@@ -164,7 +165,9 @@ test('the level of detail by tier and distance: strands up close on high and ult
 test('a breed’s default coat: each part’s length from the breed’s fur, its tail by its kind; a species’ too', () => {
   const sh = groomBase('dog', { breed: 'shepherd' }, { BREEDS });
   assert.equal(sh.trunk.len, BREEDS.shepherd.fur);
-  assert.equal(sh.leg.len, BREEDS.shepherd.fur * 0.5, 'as render/dogs.js builds its legs');
+  // (WP-FUR: the legs short and lying, rules fur.json parts.len.leg, as render/dogs.js builds its legs: dogFurParts)
+  assert.equal(sh.leg.len, BREEDS.shepherd.fur * FUR_RULES.parts.len.leg, 'as render/dogs.js builds its legs');
+  assert.ok(sh.leg.len <= sh.trunk.len * 0.35, 'a dog’s legs not half its body’s length (the shaggy columns)');
   assert.equal(sh.tail.len, BREEDS.shepherd.fur * 1.6, 'a bushy tail');
   const lab = groomBase('dog', { breed: 'labrador' }, { BREEDS });
   assert.ok(lab.trunk.len < sh.trunk.len, 'a labrador shorter than a shepherd');

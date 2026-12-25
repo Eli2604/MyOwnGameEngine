@@ -1,0 +1,27 @@
+{
+  "_": "Bodies sculpted (FEAT-379 WP-BODYSCULPT; sim/bodyDesign.js sexBody, setFatness, setMuscle). sexes: a female and a male body to start from: bones (a skeleton preset of sim/body.js BODY_PRESETS and factors over it: the shoulders, hips, torso, neck and limbs; her height the bones' sum), the fatness and muscle (0..1) they start at, and their muscle by group over the overall (offsets to each muscle's volume: her neck, shoulders and back slighter). fatness: per sex, the body fat (total) and each region's share (sim/bodyLayers.js FAT_REGIONS: belly, hips = the love handles, buttocks, thighs, chest = the breasts, arms, face and neck) at fatness 0, 0.5 and 1 (linear between): a man's fat goes to his belly and flanks first, a woman's to her hips, seat, thighs and breasts. muscle: the overall muscle's volume (sim/bodyLayers.js −1 wasted .. 1 a bodybuilder's) and its definition at muscle 0, 0.5 and 1. person: the ranges a person by seed draws his fatness and muscle in (sim/personLooks.js; a stream of its own).",
+  "sexes": {
+    "female": {
+      "label": "♀ Female",
+      "bones": { "preset": "woman", "shoulders": 0.87, "hips": 1.1, "torsoW": 0.87, "neckW": 0.79, "upperArmW": 0.8, "foreArmW": 0.78, "thighW": 0.97 },
+      "fatness": 0.5,
+      "muscle": 0.4,
+      "groups": { "neck": -0.3, "deltoids": -0.2, "lats": -0.25, "chest": -0.15, "biceps": -0.1, "triceps": -0.1, "forearms": -0.1, "glutes": 0.05 },
+      "skin": { "tendons": 0.2 }
+    },
+    "male": {
+      "label": "♂ Male",
+      "bones": { "preset": "average", "shoulders": 1.04, "hips": 0.97, "torsoW": 1.02, "neckW": 1.05, "upperArmW": 1.03, "foreArmW": 1.03 },
+      "fatness": 0.5,
+      "muscle": 0.58,
+      "groups": { "neck": 0.05, "deltoids": 0.1, "lats": 0.1, "chest": 0.08 },
+      "skin": {}
+    }
+  },
+  "fatness": {
+    "male": { "total": [0.06, 0.16, 0.38], "belly": [0.6, 1.15, 1.75], "hips": [0.6, 0.95, 1.45], "buttocks": [0.6, 0.85, 1.25], "thighs": [0.6, 0.85, 1.2], "chest": [0.5, 0.8, 1.45], "arms": [0.6, 0.95, 1.3], "face": [0.7, 1, 1.5] },
+    "female": { "total": [0.14, 0.25, 0.42], "belly": [0.45, 0.65, 1.3], "hips": [1.2, 1.6, 1.9], "buttocks": [1.2, 1.6, 1.9], "thighs": [1.1, 1.5, 1.85], "chest": [2, 2.6, 3], "arms": [0.8, 1.1, 1.45], "face": [0.8, 1.05, 1.4] }
+  },
+  "muscle": { "v": [-0.7, 0, 1], "d": [0.1, 0.35, 0.9] },
+  "person": { "fatness": [0.25, 0.75], "muscle": [0.3, 0.7] }
+}

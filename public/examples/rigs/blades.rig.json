@@ -9,6 +9,7 @@
       "object": "kit/weapons/dagger",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.012, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the dagger’s hilt"},
       "tuning": {
         "group": {
           "value": "Knives",
@@ -48,6 +49,7 @@
       "object": "kit/weapons/shuriken",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.008, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the star pinched at its rim"},
       "tuning": {
         "group": {
           "value": "Thrown",
@@ -86,6 +88,7 @@
       "label": "Machete",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the machete’s scales"},
       "tuning": {
         "group": {
           "value": "Knives",
@@ -111,6 +114,7 @@
       "object": "kit/weapons/short-sword",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the short sword’s grip"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -135,6 +139,7 @@
       "label": "Gladius (and pilum)",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the gladius’s bone grip, ridged"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -170,6 +175,7 @@
       "object": "kit/weapons/longsword",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.015, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the longsword’s grip"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -191,6 +197,7 @@
       "object": "kit/weapons/two-handed-sword",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the two-hander’s long grip"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -212,6 +219,7 @@
       "object": "kit/weapons/sabre",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the sabre’s grip"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -237,6 +245,7 @@
       "object": "kit/weapons/rapier",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.013, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the rapier’s grip"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -258,6 +267,7 @@
       "object": "kit/weapons/katana",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the katana’s oval tsuka"},
       "tuning": {
         "group": {
           "value": "Swords",
@@ -279,6 +289,7 @@
       "object": "kit/weapons/wakizashi",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.015, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the wakizashi’s tsuka"},
       "tuning": {
         "group": {
           "value": "Swords",

@@ -33,6 +33,7 @@
  *   TEETH_DECL, TEETH_VERT, TEETH_FRAG   the GLSL (garment.js, faceRig.js FACE_VERT)
  */
 import { TEETH_CLASSES, TEETH_STATES, HUMAN_ROW, STRIP_SLOTS } from '../models/teethSet.js';
+import { teethShadeRgb } from '../sim/headShape.js';
 
 export const TC = {
   // the mouth's line (faceRig.js FC.MY), each row's gum line over it (upper, lower), the upper front teeth's front. The upper
@@ -105,7 +106,8 @@ export const HUMAN_TEETH = {
   id: null,
   arch: { width: 0.037, depth: 0.03, bite: 0.002 },
   gum: { colour: '#b8606a', recede: 0 },
-  shade: '#e6e0cc',
+  // (FEAT-349: the natural off-white, src/files/rules/headShape.json teeth.natural; the library's human-adult set the same)
+  shade: '#' + teethShadeRgb(0).map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join(''),
   wear: 0,
   gap: 0,
   slots: Array.from({ length: 32 }, (_, i) => ({ i, row: i < 16 ? 'upper' : 'lower', class: HUMAN_ROW[i % 16], state: 'present', size: 1, len: 1, tilt: 0, colour: null, filling: null, chip: 0 })),
@@ -170,7 +172,7 @@ export function teethLayout(set0 = null) {
 
 /**
  * The uniforms for a set (resolved, models/teethSet.js; null: a human's), with a face's own over it (over: missing
- * (the strip's teeth 0..19, faceSculpt.js), shade (0 white .. 1 stained: the slider's), gap): TE (NTE vec4s) a slot each
+ * (the strip's teeth 0..19, faceSculpt.js), shade (-1 bleached .. 0 natural .. 1 stained: the slider's), gap): TE (NTE vec4s) a slot each
  * (state + 8 × class, its colour 0xrrggbb, B, filling + chip × 0.99: teethSet.js packTeethState's r, g and a), then the
  * arch's (hw, D, zc, xEnd of the upper row; hw, D, zc and the fade of the lower), the set's (wear, the gum's colour,
  * recede, the lower xEnd), the gum's thickness (front, back); TP a slot each (cx, W, L, tilt). The fade (TE[TEETH_SHOW])
@@ -186,9 +188,8 @@ export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.N
   const Ly = teethLayout(set);
   let shade = rgb24(set.shade) ?? rgb24(HUMAN_TEETH.shade);
   if (Number.isFinite(over?.shade)) {
-    // (the slider's: the strip's white .. stained, garment.js, mixed as the strip mixes them: linear)
-    const w = [0.9, 0.88, 0.8], st = [0.72, 0.6, 0.38], v = clamp(over.shade, 0, 1);
-    shade = w.map((c, i) => Math.round(255 * Math.pow((1 - v) * c ** 2.2 + v * st[i] ** 2.2, 1 / 2.2))).reduce((a, c) => a * 256 + c, 0);
+    // (the slider's: bleached .. natural .. stained, FEAT-349 sim/headShape.js, mixed as the strip mixes them: linear)
+    shade = teethShadeRgb(over.shade).map((c) => Math.round(255 * c)).reduce((a, c) => a * 256 + c, 0);
   }
   for (const s of set.slots) {
     const L = Ly.slots[s.i], o = s.i * 4;
