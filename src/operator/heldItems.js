@@ -14,14 +14,30 @@
  *   wristSwing(fig, s)   how far the hand is bent from the forearm's line (rad), and its twist about it
  *   WRISTS           the wrists' limits (human.rig.json ragdoll.wrists: swing, twist)
  *   bodyCapsules(fig)    the body's capsules where they are now: [{ name, a, b, r }] (world)
- *   heldPoints(obj)      an item's sample points in its own frame (one in each 3 cm cell of its meshes' vertices)
+ *   heldPoints(obj)      an item's sample points in its own frame (one in each 5 mm cell of its meshes' vertices: a
+ *                        coarser grid missed a blade's edge by up to its cell's diagonal, 2.3 cm through a scutum)
+ *   gripOf(kind)         a held thing's grip by its kind or its 📦 object (its rig file's top-level grip: { radius, fore? },
+ *                        rig/rigDetail.js; WP-ARMS2): every weapon's, shield's, tool's and the crutch's; null: none
+ *   heldGripRadius(fig, s)  the radius his hand s closes round now (m: the fingers wrapped to it, operator/figureDetail.js
+ *                        handPoseOf): the weapon, the second weapon, a tool, a staff, the bow, the crutch in it, the
+ *                        shield's grip in the left; a firearm's by its hold (the rifle's and the carbine's sculpted grip:
+ *                        null, as modelled); null: nothing in it
+ *
+ *   stopAtShields(fig, items)   a swing that meets another man's shield stopped at its face, not through it nor turned
+ *                    round it (WP-ARMS2, FEAT-271): his arm turned back at the shoulder (else the elbow, the wrist) until
+ *                    no point of the weapon is past the board's face; the hit registered on the shield as the combat
+ *                    and the forces have it: on its bearer (fig.shieldHits), a push on his shield hand and the
+ *                    swing's answer on the striker's (fig.loads: operator/figureDetail.js forcesNow), and the blade's
+ *                    'impact' (audio/blades.js bladeHit, target 'shield') and 'shieldBlock' events, as sim/simulation.js
+ *                    emits for a blow his shield takes (SHIELD_STOP.events; SHIELD_STOP.onHit(hit) when set)
  *
  * The bones it turns are put on fig.kitBent (restored before the next clip: kitUnpose).
  */
 import * as THREE from 'three';
 import { REST } from './rig.js';
-import { rigFile } from '../rig/rigFiles.js';
+import { rigFile, RIG_FILE_NAMES } from '../rig/rigFiles.js';
 import { tuned } from '../rig/rigTuning.js';
+import { bladeHit, edgeSpeed } from '../audio/blades.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -36,6 +52,53 @@ function readWrists() {
   return WRISTS;
 }
 readWrists();
+
+/* ---------------------------------------------------------------- the grips' sizes (the fingers wrapped to them) */
+let GRIP_BY = null;
+/** A held thing's grip ({ radius, fore? }, m) by its kind (a rig's id) or its 📦 object's id, from the rig files; null: none. */
+export function gripOf(kind) {
+  if (!GRIP_BY) {
+    GRIP_BY = new Map();
+    for (const f of RIG_FILE_NAMES)
+      for (const [id, r] of Object.entries(rigFile(f)?.rigs ?? {})) {
+        if (!(r?.grip?.radius > 0)) continue;
+        if (!GRIP_BY.has(id)) GRIP_BY.set(id, r.grip);
+        if (r.object && !GRIP_BY.has(r.object)) GRIP_BY.set(r.object, r.grip);
+      }
+  }
+  return GRIP_BY.get(kind) ?? null;
+}
+/** The rig files read again (an edit kept): the grips looked up anew. */
+export const regrip = () => void (GRIP_BY = null);
+/** A firearm kind's rig (the flame gun is 'torch' to ai/weapons.js). */
+const GUN_GRIP = { torch: 'flameGun' };
+/** The firearms whose hands are the sculpt's own grip, as they were modelled round it (operator/figureDetail.js 'grip:bind'). */
+const SCULPT_GUNS = { rifle: 1, carbine: 1 };
+/** The radius a hand closes round on a firearm of kind (s: 'R' the grip, 'L' the fore-end); null: the sculpt's own. */
+export function gunGrip(kind, s) {
+  if (!kind || SCULPT_GUNS[kind]) return null;
+  const G = gripOf(GUN_GRIP[kind] ?? kind);
+  if (!G) return null;
+  return s === 'L' ? G.fore ?? G.radius : G.radius;
+}
+/** What a hand holds of a known grip size: the radius it closes round (m), or null (see the top). */
+export function heldGripRadius(fig, s) {
+  const B = fig.bones, K = fig.kitGear;
+  const hand = B?.['hand' + s];
+  if (!hand) return null;
+  if (K?.limbs?.['arm' + s] === 'paralysed') return null;
+  const r = (k) => gripOf(k)?.radius ?? null;
+  // (in the fist: a hand weapon, the bow, a second weapon, a tool, a staff or a wand)
+  for (const o of [fig.sword, K?.held?.offhand, K?.held?.tool, K?.held?.wand]) {
+    if (!o || o.parent !== hand || !visibleUp(o)) continue;
+    return r(o.userData.kind ?? o.userData.wand) ?? r(o.userData.wand) ?? DEFAULT_GRIP;
+  }
+  if (K?.crutch?.side === s && K.crutch.obj?.parent === hand) return r('crutch') ?? DEFAULT_GRIP;
+  if (s === 'L' && K?.shield?.parent) return r(K.shield.userData.kind) ?? DEFAULT_GRIP;
+  return null;
+}
+/** (a thing in the fist of no known grip: a hand's width round, m) */
+const DEFAULT_GRIP = 0.018;
 
 /** The parts of the ragdoll that are his trunk, head and legs (not the arms: they hold the thing) and the bone each end is on. */
 const BODY = ['pelvis', 'torso', 'head', 'thighR', 'shinR', 'thighL', 'shinL'];
@@ -65,8 +128,8 @@ export function bodyCapsules(fig) {
   return out;
 }
 
-/** An item's sample points in its own frame: one vertex in each 3 cm cell of its meshes (cached on it, made again when its meshes change). */
-export function heldPoints(obj, cell = 0.01) {
+/** An item's sample points in its own frame: one vertex in each cell (5 mm) of its meshes (cached on it, made again when its meshes change). */
+export function heldPoints(obj, cell = 0.005) {
   let n = 0;
   obj.traverse((m) => m.isMesh && n++);
   const C = obj.userData.heldPts;
@@ -136,7 +199,7 @@ const SKIN = 0.006;
  * grip to it goes through the board (not round its rim). The least way out: back to the hand's side (+z or -z, its
  * frame), or across to the nearest rim from where it goes through. 0: clear. Sets out (the way, the shield's frame).
  */
-export function shieldDepth(S, q, g, out = null) {
+export function shieldDepth(S, q, g, out = null, face = false) {
   const { b, R, Z, rows, cols, H, W } = S;
   const row = (y) => Math.min(rows - 1, Math.max(0, Math.floor(((y - b.min.y) / H) * rows)));
   const cell = (x, y) => {
@@ -175,7 +238,8 @@ export function shieldDepth(S, q, g, out = null) {
     const de = Math.abs(edge - cy);
     if (de < e) (e = de), (ex = 0), (ey = dir);
   }
-  if (e < d) return out?.set(ex, ey, 0), e;
+  // (face: only out through the face the hand is on, as a blow stopped at the board is: not round its rim)
+  if (e < d && !face) return out?.set(ex, ey, 0), e;
   out?.set(0, 0, side);
   return d;
 }
@@ -282,6 +346,9 @@ export function clearHeld(fig) {
   if (!HELD_CLEAR.on) return 0;
   readWrists();
   const B = fig.bones, K = fig.kitGear;
+  // (a man with a shield: one a blow can meet; the pushes of the blows that met it, gone when they are over)
+  if (K?.shield?.parent) BEARERS.add(fig);
+  if (fig.loads?.length) fig.loads = fig.loads.filter((L) => !(L.until <= (fig.clock ?? 0)));
   const items = heldItems(fig);
   if (!items.length) return 0;
   fig.group.updateMatrixWorld(true);
@@ -395,7 +462,148 @@ export function clearHeld(fig) {
   }
   // (a hand the turns above left twisted past its limit: the forearm rolled under it, the hand where it is)
   for (const s of new Set(items.flatMap((it) => [it.s, it.other?.s, it.shaft?.off && it.shaft.o].filter(Boolean)))) rollForearm(fig, s);
+  // (and a swing that meets another man's shield stopped at it, with a hit)
+  stopAtShields(fig, items);
   return first;
+}
+
+/* ---------------------------------------------------------------- a swing stopped at another man's shield */
+
+/** The men with a shield (registered by clearHeld each frame; a man whose shield is gone dropped when looked at). */
+const BEARERS = new Set();
+/**
+ * on: the stop (the tests switch it off to see what it fixes); events: the hits' events since the host last took them
+ * (drained by it: the impact and shieldBlock events sim/simulation.js emits for a blow on a shield); onHit(hit): called
+ * at each new hit; reach: how far off another man's shield is looked at (m); gap: a new hit after so long off it (s);
+ * squeeze: the blow's impulse spread over this long on the hands (s); keep: how long the push lasts (s).
+ */
+export const SHIELD_STOP = { on: true, events: [], onHit: null, reach: 3, gap: 0.25, squeeze: 0.02, keep: 0.12 };
+const rootOf = (o) => {
+  while (o.parent) o = o.parent;
+  return o;
+};
+/** The blade's name for its sound and its weight (audio/blades.js BLADES; a haft or a shaft as the longsword's). */
+const bladeName = (k) => (k === 'katana' || k === 'wakizashi' ? 'katana' : k === 'dagger' ? 'knife' : 'longsword');
+/**
+ * Each item in his hands in a fight (gripMode 'fight': the guard, a cut, a thrust) kept out of every other man's shield
+ * near him: stopped at its face (see the top). → the deepest it was before (m), 0 when none was met.
+ */
+export function stopAtShields(fig, items = heldItems(fig)) {
+  if (!SHIELD_STOP.on || !items.length || gripMode(fig) !== 'fight') return 0;
+  const B = fig.bones;
+  const root = rootOf(fig.group);
+  if (root === fig.group) return 0;
+  const me = fig.group.getWorldPosition(V());
+  const shields = [];
+  for (const o of BEARERS) {
+    const sh = o.kitGear?.shield;
+    if (!sh?.parent) {
+      BEARERS.delete(o);
+      continue;
+    }
+    if (o === fig || !visibleUp(sh) || rootOf(o.group) !== root) continue;
+    if (o.group.getWorldPosition(V()).distanceTo(me) > SHIELD_STOP.reach) continue;
+    const S = shieldShape(sh);
+    if (S) shields.push({ o, sh, S, Si: sh.matrixWorld.clone().invert(), Sq: sh.getWorldQuaternion(new THREE.Quaternion()) });
+  }
+  if (!shields.length) return 0;
+  let first = 0;
+  const p = V(), q = V(), n = V();
+  for (const it of items) {
+    if (it.follow) continue;
+    const hand = B['hand' + it.s];
+    const local = heldPoints(it.obj);
+    // (its tip, the point furthest from the fist, where it is as the clip has it: its speed from the last frame's)
+    const U = it.obj.userData;
+    U.tipL ??= local.reduce((a, l) => (l.lengthSq() > a.lengthSq() ? l : a), V());
+    const tip = U.tipL.clone().applyMatrix4(it.obj.matrixWorld);
+    const prev = U.lastTip;
+    U.lastTip = { p: tip, t: fig.clock ?? 0 };
+    /** The points past a shield's face: [[point, way out (world), depth, shield]], the deepest. */
+    const probe = () => {
+      const hits = [];
+      let deep = 0;
+      const M = it.obj.matrixWorld;
+      for (const Z of shields) {
+        const g = hand.getWorldPosition(V()).applyMatrix4(Z.Si);
+        for (const l of local) {
+          p.copy(l).applyMatrix4(M);
+          const d = shieldDepth(Z.S, q.copy(p).applyMatrix4(Z.Si), g, n, true);
+          if (d <= 0) continue;
+          hits.push([p.clone(), n.clone().applyQuaternion(Z.Sq), d, Z]);
+          deep = Math.max(deep, d);
+        }
+      }
+      return { hits, deep };
+    };
+    let P0 = probe();
+    if (P0.deep <= TOL) continue;
+    first = Math.max(first, P0.deep);
+    const at = P0.hits.reduce((a, h) => (h[2] > a[2] ? h : a));
+    // his arm turned back until it is at the face: the shoulder, else the elbow, else the wrist (each as far as it helps)
+    let P = P0;
+    for (let iter = 0; iter < 20 && P.deep > TOL; iter++) {
+      let moved = false;
+      for (const bone of [B['upperArm' + it.s], B['foreArm' + it.s], hand]) {
+        const piv = bone.getWorldPosition(V());
+        const tq = V();
+        let far = 0;
+        for (const [hp, hn, hd] of P.hits) {
+          tq.add(hp.clone().sub(piv).cross(hn).multiplyScalar(hd));
+          far = Math.max(far, hp.distanceTo(piv));
+        }
+        if (tq.lengthSq() < 1e-12 || far < 0.05) continue;
+        const axis = tq.normalize();
+        const a0 = Math.min(0.5, Math.atan2(P.deep + MARGIN, far));
+        const q0 = bone.quaternion.clone();
+        let best = null;
+        for (const k of [1, 1.6, 0.6, 2.5, 4]) {
+          turnBone(fig, bone, new THREE.Quaternion().setFromAxisAngle(axis, a0 * k), false);
+          const ok = bone !== hand || wristSwing(fig, it.s).swing <= Math.max(WRISTS.swing, 1e-3);
+          const d = ok ? probe().deep : Infinity;
+          if (d < P.deep - 1e-3 && (!best || d < best.d)) best = { a: a0 * k, d };
+          bone.quaternion.copy(q0);
+          bone.updateMatrixWorld(true);
+        }
+        if (!best) continue;
+        turnBone(fig, bone, new THREE.Quaternion().setFromAxisAngle(axis, best.a));
+        moved = true;
+        break;
+      }
+      P = probe();
+      if (!moved) break;
+    }
+    shieldHit(fig, it, at, prev, tip);
+  }
+  return first;
+}
+/** The hit registered (see the top): once a meeting (a new one after SHIELD_STOP.gap s off that shield). */
+function shieldHit(fig, it, [pt, nOut, depth, Z], prev, tip) {
+  const t = fig.clock ?? 0;
+  const C = fig.shieldContact;
+  const fresh = !C || C.on !== Z.o || t - C.t > SHIELD_STOP.gap;
+  fig.shieldContact = { on: Z.o, t };
+  if (!fresh) return null;
+  const kind = it.obj.userData.kind ?? it.obj.userData.wand ?? 'sword';
+  const move = /thrust|stab/i.test(fig.shown ?? '') ? 'thrust' : 'cut';
+  // (its speed: the point's since the last frame, else the blade's at a full swing)
+  const dt = prev ? t - prev.t : 0;
+  const v = dt > 1e-3 && dt < 0.2 ? prev.p.distanceTo(tip) / dt : null;
+  const blow = bladeHit({ blade: bladeName(kind), target: 'shield', move, speed: v ?? edgeSpeed(bladeName(kind), move) * 0.8 });
+  const F = (blow.mass * blow.speed) / SHIELD_STOP.squeeze;
+  const pos = pt.toArray();
+  const hit = { from: fig, on: Z.o, shield: Z.o.kitGear.shield.userData.kind ?? 'shield', weapon: kind, move, at: pos, n: nOut.toArray(), depth, speed: blow.speed, energy: blow.energy, F, time: t };
+  const B2 = Z.o;
+  (B2.shieldHits ??= []).push(hit);
+  if (B2.shieldHits.length > 8) B2.shieldHits.shift();
+  // (the forces: the blow on his shield hand, into the board; its answer on the striker's hand, back out of it)
+  const into = nOut.clone().multiplyScalar(-F).toArray();
+  (B2.loads ??= []).push({ bone: 'handL', F: into, at: pos, kind: 'shieldHit', label: 'a blow on his shield', area: 0.02, until: (B2.clock ?? t) + SHIELD_STOP.keep });
+  (fig.loads ??= []).push({ bone: 'hand' + it.s, F: nOut.clone().multiplyScalar(F).toArray(), at: pos, kind: 'shieldHit', label: 'his blow stopped at a shield', area: 0.01, until: t + SHIELD_STOP.keep });
+  SHIELD_STOP.events.push({ type: 'impact', pos, ...blow, time: t, kind: 'block', target: 'shield' }, { type: 'shieldBlock', pos, time: t, name: hit.shield });
+  if (SHIELD_STOP.events.length > 64) SHIELD_STOP.events.splice(0, SHIELD_STOP.events.length - 64);
+  SHIELD_STOP.onHit?.(hit);
+  return hit;
 }
 
 /** The firearm back on the hand that holds it (where it was on it). */

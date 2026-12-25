@@ -7,7 +7,7 @@
   {
    "name": "Veteran",
    "kind": "human",
-   "notes": "Veteran: built from scratch (his own body, head and clothes by patterns), his gear what the veteran kit carried (WP-KITS).",
+   "notes": "Veteran: built from scratch (his own body, head and clothes by patterns), his gear what the veteran kit carried (WP-KITS). His left arm weak (not paralysed: the crutch is in his left hand, the pistol in his right; WP-ARMS2, FEAT-271), his right leg weak.",
    "nodeClips": null,
    "archetype": "soldier",
    "role": "rifleman",
@@ -34,7 +34,7 @@
      "headset": false,
      "scarf": false,
      "limbs": {
-      "armL": "paralysed",
+      "armL": "weak",
       "legR": "weak"
      },
      "crutch": true
