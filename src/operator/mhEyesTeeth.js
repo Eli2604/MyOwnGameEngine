@@ -106,6 +106,8 @@ export class MhEyesTeethOnFigure {
         if (k === 'eyes' && S.map) {
           // (FEAT-348: the pupil by the light and tiredness: his own material's uEyP, operator/eyeShade.js EYE_MH)
           const uEyP = fig.mat?.userData?.uEyP;
+          // (and on the material, for the WebGPU path's port: render/tslLook.js eyeNode)
+          if (uEyP) mat.userData.uEyP = uEyP;
           patchShader(mat, 'mhEye:a6', (sh) => {
             mhEyeShader(sh);
             if (uEyP) sh.uniforms.uEyP = uEyP;
