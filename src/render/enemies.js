@@ -46,6 +46,7 @@ import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 import { dressGate, undressed } from '../operator/dressing.js';
+import { groundProbeOf } from '../operator/groundIK.js';
 import { mat, matUnique } from './materials.js';
 
 /**
@@ -1013,6 +1014,8 @@ export class EnemyRenderer {
     f.pkFit = e.trav && !e.trav.roll && e.trav.geo ? e.trav : null;
     // a wall move under way (a course's runner, a squad's man on a wall link): his hands and feet on the wall (operator/rig.js fitWall)
     f.wallFit = e.wallMove ?? null;
+    // the ground under his feet (a slope, a step, a kerb: operator/groundIK.js, AAA-23; near only, by his level of detail)
+    f.groundProbe = groundProbeOf(world);
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)

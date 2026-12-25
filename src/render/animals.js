@@ -29,6 +29,8 @@ const birdGlance = (sp) => {
   return GLANCE.get(sp);
 };
 import { bonesOf, clipOf, clipFor, playClip, footLock } from '../rig/beastClips.js';
+import { groundBeast } from '../rig/beastGround.js';
+import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
@@ -1540,6 +1542,8 @@ export class AnimalRenderer {
       // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
       const pv = a.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, pt, pdt);
+      // (a beast's four hooves on the ground under them, its body pitched up a slope: near only, rig/beastGround.js, AAA-23)
+      if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)

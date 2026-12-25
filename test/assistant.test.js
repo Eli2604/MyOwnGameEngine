@@ -129,7 +129,7 @@ test('read-only tools read the editor and change nothing (the scene, the undo st
   const sel = await api.call('getSelection');
   assert.equal(sel.selected.type, 'wall');
   assert.equal(sel.selected.params.material.value, 'concrete');
-  assert.deepEqual(sel.selected.params.material.options, ['brick', 'concrete', 'steel', 'wood']);
+  assert.deepEqual(sel.selected.params.material.options, ['brick', 'concrete', 'steel', 'wood', 'plaster']); // plaster: WP-BREAK1's thin walls
   const mats = await api.call('listMaterials');
   assert.ok(mats.simulation.includes('brick') && mats.object.params.some((p) => p.param === 'material'));
   assert.ok((await api.call('listObjectTypes', { query: 'wall' })).groups.some((g) => g.types.some((t) => t.type === 'wall')));

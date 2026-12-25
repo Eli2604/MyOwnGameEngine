@@ -1,0 +1,41 @@
+{
+  "format": "fireSim.groundIK",
+  "version": 1,
+  "note": "Full-body IK on uneven ground (AAA-23 stage 1, WP-ANIM1; docs/engine/editor/animation-editor.md#feet-on-uneven-ground): each foot put on the ground under it (a probe per foot: sim/ground.js groundAt, the terrain smoothed through its columns' tops), its sole turned to the ground within the ankle's range, the hips lowered so the lower foot reaches (two-bone IK, the knees within their range and kept forward), the upper body balanced over the feet; eased on and off. The joints' ranges are the rig files' (public/examples/rigs/human.rig.json ragdoll and tuning joint.*: operator/jointLimits.js); the sole's point is the human rig's ground.contacts. Lengths in m (× the figure's or the animal's size), times in s.",
+  "enabled": true,
+  "tiers": { "ultra": true, "high": true, "medium": true, "low": false, "lowest": false },
+  "human": {
+    "clips": ["idle", "walk", "run", "aim", "aimWalk", "crouch", "crouchAim", "knifeReady", "guard", "swordGuard", "pistolHold", "fistsUp", "shieldRest", "talk", "drinkBar", "stretch", "warmHands", "radio", "shoot", "reload"],
+    "blend": 0.15,
+    "ankleHeight": 0.1,
+    "follow": 0.05,
+    "probeUp": 0.6,
+    "maxStep": 0.45,
+    "maxDrop": 0.3,
+    "maxRise": 0.04,
+    "alignFull": 0.04,
+    "alignNone": 0.14,
+    "hipLiftFrom": 0.05,
+    "hipLiftTo": 0.15,
+    "rollShare": 0.35,
+    "rollMax": 0.12,
+    "leanShare": 0.3,
+    "leanMax": 0.12,
+    "passes": 2,
+    "reprobe": 0.01
+  },
+  "beasts": {
+    "enabled": true,
+    "blend": 0.2,
+    "follow": 0.08,
+    "probeUp": 0.8,
+    "maxStep": 0.6,
+    "maxPitch": 0.45,
+    "maxDrop": 0.35,
+    "maxRise": 0.1,
+    "headKeep": 0.5,
+    "iters": 12,
+    "skipAnims": ["jump", "pounce", "lie", "sleep", "dead", "swim", "rear", "buck", "fall", "fly", "roll", "climb", "flap", "glide", "land", "rise", "soar", "takeoff"]
+  },
+  "probe": { "smoothTerrain": true, "structureFlat": true }
+}
