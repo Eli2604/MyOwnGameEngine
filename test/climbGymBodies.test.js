@@ -93,7 +93,7 @@ test('every route of the gym climbed: every joint within the human range, no bon
           worst.shoulderTwist = Math.max(worst.shoulderTwist, sh.twistOver);
           worst.hipOver = Math.max(worst.hipOver, hp.over);
           worst.hipTwist = Math.max(worst.hipTwist, hp.twistOver);
-          if (hp.over > 5 || hp.twistOver > 5) hip = true;
+          if (hp.over > 0.5 || hp.twistOver > 0.5) hip = true;
         }
         if (hip) hipFrames++;
         // (in the wall: each bone's point against the face, within the wall's width and height; below its foot: the floor)
@@ -117,8 +117,9 @@ test('every route of the gym climbed: every joint within the human range, no bon
   assert.ok(worst.ankleOver < 0.5 && worst.ankleRoll < 0.5, `ankles: ${worst.ankleOver.toFixed(1)}° past, roll ${worst.ankleRoll.toFixed(1)}° past`);
   assert.ok(worst.wristOver < 0.5 && worst.wristTwist < 0.5, `wrists: ${worst.wristOver.toFixed(1)}°, twist ${worst.wristTwist.toFixed(1)}° past`);
   assert.ok(worst.shoulderOver < 1 && worst.shoulderTwist < 1, `shoulders: ${worst.shoulderOver.toFixed(1)}°, twist ${worst.shoulderTwist.toFixed(1)}° past`);
-  // (the hips: within their range but for a few frames of a foot's move, docs/engine/people/climbing-parkour-ropes.md)
-  assert.ok(hipFrames < frames * 0.1, `hips out of range in ${hipFrames} of ${frames} frames (worst: swing ${worst.hipOver.toFixed(0)}°, twist ${worst.hipTwist.toFixed(0)}° past)`);
+  // (the hips: within their range in every frame; before WP-CLIMB2, past it in ~3 % of the frames, mostly while a foot
+  // moved, swing 33° past at worst: the thigh now turned back within it, the foot short of its point for it)
+  assert.ok(hipFrames === 0 && worst.hipOver < 0.5 && worst.hipTwist < 0.5, `hips out of range in ${hipFrames} of ${frames} frames (worst: swing ${worst.hipOver.toFixed(1)}°, twist ${worst.hipTwist.toFixed(1)}° past)`);
   // (before: a forearm 10 cm in the wall; a hand's bone is on its hold, its wrist a little in front of the face)
   assert.ok(worst.pen < 0.03, `no bone in the wall: ${(worst.pen * 100).toFixed(1)} cm`);
   assert.ok(worst.below < 0.02, `none below the floor: ${(worst.below * 100).toFixed(1)} cm`);

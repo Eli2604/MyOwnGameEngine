@@ -236,12 +236,13 @@ export default {
       box([T.c[0] - 0.4, 0, T.c[2] - 0.4], [T.c[0] + 0.4, 0.74, T.c[2] + 0.4], wood);
       for (const s of T.seats) seats.push({ p: s.slice(0, 3), facing: [s[3], 0, s[4]] });
     }
-    // (what you walk on that a 0.3 m voxel cannot give: the mats' tops, the floors' (sim/walkBodies.js))
+    // (what you walk on that a 0.3 m voxel cannot give: the mats' tops, the floors' (sim/walkBodies.js); `ground`: they stand
+    // on the floor, the ragdolls lie on them too, physics/voxelCollider.js fromWorld floors, FEAT-267)
     const walk = [...G.mats, ...G.floors].map((M) => ({ min: [M.r[0], 0, M.r[1]], max: [M.r[2], M.h, M.r[3]], kind: 'floor' }));
     return {
       prims,
       seats,
-      walkBodies: [{ id: 'climbGymFloors', boxes: walk, origin: [0, 0, 0], yaw: 0 }],
+      walkBodies: [{ id: 'climbGymFloors', boxes: walk, origin: [0, 0, 0], yaw: 0, ground: true }],
       props: [{ type: 'climbGym', p: [0, 0, 0], params: { part: 'inside', ...G } }],
       climbGyms: [{ ...G, members: p.members ?? 1 }],
       portals: p.exitTo ? [{ p: [dx, 0, z1 + 0.6], r: 0.9, to: p.exitTo, label: 'Door: out to the street', arrive: { p: [dx, 0, z1 - 1.4], yaw: -Math.PI / 2 } }] : [],
