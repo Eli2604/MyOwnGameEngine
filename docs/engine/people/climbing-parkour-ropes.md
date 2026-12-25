@@ -175,6 +175,16 @@ move's kind (a lock-off 0.25, a deadpoint 0.8, a dyno 2.2) + two of a kind in a 
 loose 2, plus ~1.6 a 0.45 m of height left. Then gone through with his pump and fatigue: a rest
 where he is tired and the stance is good (both feet on, under 0.6 of his weight on his arms), the
 crux the dearest move.
+- Dead ends (FEAT-306, WP-GYM3): the stances left out of the beam are kept aside (`PLAN.spare`, the best 60), each
+  stance's other limbs and holds too (the turn gives the next foot's move to the lower foot only); where every stance in
+  the beam is a dead end he goes back to the best of those and on from there, for at most `PLAN.backtrack` × the moves'
+  limit. A foot's next hold may be up to `PLAN.stepUp` (0.15 m) over his hips as they are: hanging low on an overhang his
+  hips come up as he steps (bodyPosition keeps the foot under them; the limit under his hips left the overhang's start a
+  dead end). A dyno only where nothing static goes on from the stance (an elite's dyno landed where no foot went back on).
+  No stance with both feet cut so low that his legs would hang through the floor (his hips under a leg's length up: on the
+  40° board's start, with his hands now on the taped start holds, his feet hung 10 cm under the mats).
+  The moves' limit by the wall's height (`PLAN.depthPerMetre` 10 a metre, at least 70: a 12.5 m wall takes 75-110).
+  A plan that does not reach the top ends at the highest stance found (he climbs it and reads on from there).
 - Read in workers in the browser (`ai/climbPlan.worker.js`, up to three side by side: the holds by
   their ids), so he stands reading the wall (looking up it) while the frames go on; kept on the rock
   by lane, level and body (the scene's climbers read their wall once).
@@ -619,8 +629,25 @@ dust a few hundred points.
 - *The high walls' routes:* the planner's partial plan is now taken (it died on the 12.5 m walls, so a rope
   climber had no plan shown) and he plans again at its end; 🧗 Routes shows them like the bouldering
   wall's. Over 600 s: 0 of 7332 rope-steps with a plan before, ~5400 of 8410 after.
-Left: some set rope routes have dead ends the planner cannot pass (a lead route at 1.9 m, top-rope
-routes at 3.4, 5.0 and 5.7 m): route setting (models/climbRock.js `gymRoutes`) should be checked.
+**The routes climbable (FEAT-306, WP-GYM3).** The planner stopped on the set rope routes (a lead route at 1.9 m,
+top-rope routes at 3.4, 5.0 and 5.7 m); now every rope route reaches its top by every level the gym sends up it
+(test/climbGymRoutes.test.js: 19 plans, each move within his reach, his route's colour only). Why each stopped, and the fix:
+- *The lead wall's purple (1.9 m):* the hands started on a foot chip at 1.92 m above the taped start holds, the feet on
+  the floor holds 1.6 m below, no foot chip between (one left out at random), so no move held him. Now `startHolds` puts
+  the hands on a route's taped start holds (`start` on the holds, models/climbRock.js extractHolds) and every move of the
+  line has its foot chip (models/climbRock.js `gymRoutes`; the random draw kept, so the rest of the set is where it was).
+- *Slopers on the 16° lead wall:* a sloper (a ball 11 cm into the face) has no top to hold on a wall leaning past 15°:
+  extractHolds found no hold on 11 of its 12, a gap in the route where one was set (its blue started on one). A route on a
+  wall that steep has no slopers now (the mix's others), its start a crimp.
+- *The top-rope walls (3.4, 5.0, 5.7 m):* the beam's three stances all at a dead end (the feet left 0.6-0.9 m under the next
+  chip, or an elite's dyno landing with his feet cut where none went back on), and 70 moves where a 12.5 m wall takes up to
+  110: the chips, the planner going back past a dead end, dynos only where nothing static goes, the moves' limit by height
+  (see *The planned route*).
+- The bouldering walls gain the same: the 25° overhang's three routes are climbed by each level now (four of its eight
+  plans died before, three at the start: the foot's step under his hips). Left: the cave (45°): its jugs are found as
+  crimps and no start stance holds him, so no plan (none reached its top before WP-GYM3 either).
+- With more routes sent, a walker off the overhang's mat came out at its edge and the bodies' step (sim/bodies.js) shoved
+  him 3 cm back onto it without raising him (0.34 m in the mat): a man pushed up a step now stands on it.
 
 **Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
 it.

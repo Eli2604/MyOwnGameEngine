@@ -807,6 +807,12 @@ export const CHECKS = {
         'A fall on the rope: hangs, tries again, after three tries "Take!" and lowered slowly.',
         '🧗 Routes on a high-wall climber: holds, start tape, top anchor and quickdraws shown.'],
       answer: 'Which of these still look wrong?', state: 'waiting' },
+    { wp: 'WP-GYM3', title: 'The gym\'s rope routes climbed to the top', link: '/?scenario=climbGym',
+      steps: ['Evening (18:30), 🧗 Routes on: watch climbers on the three high walls (auto-belay, top rope, lead).',
+        'Each rope climber\'s route line goes from the taped start holds (hands there, not on a chip above them) to the top anchor, with no stop part-way where he hangs and reads again.',
+        'Climbers on the lead wall (the overhanging one) get past 1.9 m; on the top-rope wall past 3.4, 5.0 and 5.7 m; they reach the top and are lowered.',
+        'Every route has a small foot chip of its colour beside each hand hold; the lead wall has no round slopers on it.'],
+      answer: 'Do the rope climbers get to the top of their routes, and does anything on the walls look newly wrong?', state: 'waiting' },
   ],
 
   // ---- the Open dialog's pictures (WP-THUMB)

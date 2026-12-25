@@ -74,9 +74,9 @@ export const gymCap = () => Math.round(GYM.cap * (LIVE.crowdNear ?? 1));
 const NAMES_M = ['Tom', 'Jonas', 'Omar', 'Pieter', 'Lars', 'Kofi', 'Marco', 'Ben', 'Felix', 'Hugo', 'Sam', 'Yusuf', 'Ivan', 'Leo', 'Noah', 'David'];
 const NAMES_W = ['Lena', 'Maya', 'Amira', 'Hana', 'Sofia', 'Julia', 'Nina', 'Iris', 'Clara', 'Zoe', 'Tara', 'Rosa', 'Grace', 'Emma', 'Lucy', 'Mia'];
 const LEVELS = ['regular', 'veteran', 'elite'];
-const SKILLS = { regular: ['vault', 'mantle', 'climbJump', 'rockClimb'], veteran: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping'], elite: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'] };
+export const SKILLS = { regular: ['vault', 'mantle', 'climbJump', 'rockClimb'], veteran: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping'], elite: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'] };
 /** The hardest route (difficulty 0 … 5, models/climbRock.js GYM_GRADES) each level tries. */
-const MAX_D = { regular: 2, veteran: 3, elite: 5 };
+export const MAX_D = { regular: 2, veteran: 3, elite: 5 };
 const KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
 const LINES = {
   boulder: ['That crimp on the blue is brutal.', 'Did you flash the yellow?', 'Try it with a heel hook.', 'So close! Again.', 'My skin is done for today.', 'The cave is all about the feet.', 'Allez!', 'Nice send!', 'Drop knee there, trust me.'],
