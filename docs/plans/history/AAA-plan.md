@@ -505,6 +505,8 @@ source, author, licence and URL; CC-BY items are also listed on an in-app credit
 
 ## 4. The roadmap
 
+The standard techniques one by one (noise, PBR maps, AO, shadows, SSS, reflections, caustics, rim light, fog, bloom, tone mapping), and whether to go further with each: [standard-techniques.md](../../engine/rendering/standard-techniques.md).
+
 Each phase is one agent's work in its own worktree; at most **two at a time**, and only one of them running the full
 test suite or headless Chrome at once (memory: agent load limits). Sizes: S (a day's agent run), M (two to three),
 L (a week), XL (several). Before every push: syntax-check all of src and load a scene in the browser (memory: check

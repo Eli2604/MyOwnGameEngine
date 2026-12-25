@@ -353,6 +353,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-25-snow",
+   "label": "snow",
+   "date": "2026-12-25",
+   "commit": "584faea40",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-25-wgpu3",
    "label": "wgpu3",
    "date": "2026-12-25",

@@ -151,7 +151,10 @@ a gamepad's Start, or the ☰ button. It pauses the walk (the game is held while
 - **Saves**: ten slots (Quick save, Autosave, Slot 1–8: `ui/saveStore.js` `SLOTS`), each with its scene, place, time
   played, size and when; save here, load, delete.
 - **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail (the LOD bias), the
-  grass's fine blades (0: off), field of view, view distance.
+  grass's fine blades (0: off), field of view, view distance; **Renderer**: Auto (WebGPU where the graphics card is
+  good for it, else WebGL2), WebGPU (WebGL2 where the browser has none) or WebGL2, taken at the next load, with the
+  path drawing now under it (src/files/rules/gpuSwitch.json; [the switch](../rendering/renderer-core.md#the-webgpu-path);
+  `?gpu=` in the link overrides it for one visit).
 - **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
 - **Controls**: look sensitivity, invert, the gamepad's look speed, analogue driving (on / off) and the sticks' dead
   zone, **View** (first person: your arms and weapon; third person: your whole figure over the shoulder; the same
