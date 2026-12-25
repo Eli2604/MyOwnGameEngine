@@ -70,6 +70,12 @@ the PBR library's `tex`. Maps are chosen when a material is made (a scene's buil
 
 `materialStats()`: `{ made, shared, hits, unique, cached, kinds }`.
 
+## Vertex paint over a material
+
+A placed copy's vertex paint (FEAT-367) is a second patch, `vpaint`, on that copy's own material (render/vertexPaintShader.js):
+four layers from the material layers' presets blended by the mesh's `aPaint` weights over whatever the material draws.
+See [the modular kit and vertex paint](../world/modular-kit.md#vertex-paint).
+
 ## What is not in the library
 
 On purpose: the creatures' coats and bodies (animals, dragon, apes, spider, dogs, the sea's life, the kraken), the

@@ -11292,6 +11292,51 @@
     "object.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/modular/stone-corner",
+   "name": "Stone corner (modular)",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:39:32.050Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/modular/stone-floor",
+   "name": "Stone floor tile (modular)",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:39:32.131Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/modular/stone-trim",
+   "name": "Stone trim (modular)",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:39:32.072Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/modular/stone-wall",
+   "name": "Stone wall (modular)",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:39:32.000Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/modular/stone-window",
+   "name": "Stone window (modular)",
+   "rev": 2,
+   "savedAt": "2026-12-25T13:39:32.114Z",
+   "files": [
+    "object.glb"
+   ]
   }
  ]
 }

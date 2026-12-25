@@ -810,7 +810,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const c of built.cups ?? []) world.cups.push({ ...c, p: toWorld(...c.p), owner: ownerIndex });
   // a smith's forge, the smith and his shop (sim/smithy.js): kept on their own, drawn by render/smithy.js
   for (const s of built.smithies ?? []) (world.smithies ??= []).push(placeSmithy(s, toWorld, rot, ownerIndex, world.ambient));
-  for (const pr of built.props ?? []) world.props.push({ owner: ownerIndex, ...pr, p: toWorld(...pr.p), heading: rot + (pr.heading ?? 0) });
+  // (a copy's own vertex paint goes with its drawn mesh: moss, dirt, damp, soot, FEAT-367: objects/vertexPaint.js, render/statue.js)
+  for (const pr of built.props ?? []) world.props.push({ owner: ownerIndex, ...pr, p: toWorld(...pr.p), heading: rot + (pr.heading ?? 0), ...(obj.vpaint && pr.type === 'statueMesh' ? { vpaint: obj.vpaint } : {}) });
   // electric power (sim/power.js): generators (a wind turbine, a solar park) and loads (a camp) on a grid
   for (const g of built.generators ?? []) (world.generators ??= []).push({ ...g, owner: ownerIndex, p: toWorld(...g.p), check: g.check && toWorld(...g.check), ...(g.n ? { n: dirToWorld(g.n) } : {}), ...(g.panelChecks ? { panelChecks: g.panelChecks.map((q) => toWorld(...q)) } : {}), heading: rot });
   for (const ld of built.loads ?? []) (world.loads ??= []).push({ ...ld, owner: ownerIndex, p: toWorld(...ld.p) });

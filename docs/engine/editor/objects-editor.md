@@ -323,6 +323,10 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
   metalness images); the stack is kept with the region (`region.layers`: the entry's part, the `.glb`'s extras, the
   `.object.json`). The region's **sim material stays as it was**: a layer changes what it shows, not what burns.
 
+Material layers are the library object's own (every copy). A **placed copy** gets its own moss, dirt, damp and soot
+painted on its vertices in Edit world (🎨 Vertex paint, the same layers' presets): [the modular kit and vertex
+paint](../world/modular-kit.md#vertex-paint).
+
 #### Coatings
 
 **Coatings** (FEAT-309, FEAT-326; `objects/coatingPanel.js`, `models/coatings.js`, numbers in

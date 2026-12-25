@@ -78,6 +78,8 @@ import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
 import { CoatBrush } from './coatBrush.js';
+import { VertexPaintBrush } from './vertexPaintBrush.js';
+import { kitSnapOf, snapRecord } from '../objects/vertexPaint.js';
 import { FOCUS_RULES, focusView, liveBounds, boxMiddle, peopleOf } from './focusFrame.js';
 // (a creature or a person by its species and name in the list, the kind filter; its gaits played here: FEAT-294)
 import { objectNames, objectKind, OBJECT_KINDS } from './objectNames.js';
@@ -287,6 +289,8 @@ export class Editor {
     this.terrainMode = new TerrainMode(this);
     // the coating brush on a placed object (🌿 Ivy, 🪨 Boulders only where brushed: editor/coatBrush.js, FEAT-326)
     this.coatBrush = new CoatBrush(this);
+    // the vertex paint brush on a placed copy (moss, dirt, damp, soot on its own vertices: editor/vertexPaintBrush.js, FEAT-367)
+    this.vpaintBrush = new VertexPaintBrush(this);
     // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; PLAN3 FN)
     this.annotations = new AnnotationsUi(this);
     // picking in the view (a click without a drag, so orbiting still works)
@@ -1552,6 +1556,8 @@ export class Editor {
       if (E) fileParamsFolder(gui, ob, E, change);
       if (E) gui.add({ edit: () => this.editModel(E.id) }, 'edit').name('✎ Edit the model (object editor)');
       if (E) gui.add({ open: () => this.selectObject(E.id) }, 'open').name('📦 Open in Objects (sculpt, materials, export)');
+      // (this copy's own vertex paint, FEAT-367: editor/vertexPaintBrush.js)
+      gui.add({ vp: () => this.vpaintBrush.start() }, 'vp').name(ob.vpaint ? '🎨 Vertex paint (painted: this copy)…' : '🎨 Vertex paint (moss, dirt, damp, soot)…');
       gui.add({ lib: () => this.openLibrary() }, 'lib').name('📦 Model library');
     }
     if (ob.type === 'terrain') {
@@ -1822,6 +1828,10 @@ export class Editor {
     // the arrows move in the world; the rings turn the object in its own frame (green: turn,
     // red and blue: tilt), so a turned object tilts about its own axes
     this.gizmo.setSpace(this.gizmo.mode === 'rotate' ? 'local' : 'world');
+    // (a modular kit piece on its grid, FEAT-367: objects/vertexPaint.js kitSnapOf)
+    const snap = o.type === 'imported' && e.parent < 0 ? kitSnapOf(getEntry(o.params?.id)) : null;
+    this.gizmo.setTranslationSnap(snap ? snap.step : null);
+    this.gizmo.setRotationSnap(snap ? THREE.MathUtils.degToRad(snap.turn) : null);
     this.gizmo.showX = this.gizmo.showY = this.gizmo.showZ = true;
   }
 
@@ -1849,6 +1859,9 @@ export class Editor {
       fields = { x: l.x, z: l.z, y: o.y === 'auto' && !climbed ? 'auto' : l.y, rotation: l.rotation, tiltX: l.tiltX, tiltZ: l.tiltZ };
       if (o.y === undefined && !climbed && Math.abs(l.y) < 1e-3) fields.y = undefined;
     }
+    // (a modular kit piece on its grid: x and z to its step, its turn by quarters, FEAT-367)
+    const snap = !pp && o.type === 'imported' ? kitSnapOf(getEntry(o.params?.id)) : null;
+    if (snap) fields = snapRecord(fields, snap);
     if (Object.entries(fields).every(([k, v]) => (k === 'rotation' ? o[k] ?? 0 : o[k]) === v)) return;
     this.snapshot();
     applyRecord(o, fields);
@@ -2120,6 +2133,8 @@ export class Editor {
         // (the coating brushes, FEAT-309/FEAT-326: brushed on part of it, only where the brush passes; a library object's own coatings (every copy) in 📦 Objects)
         { label: '🌿 Ivy brush on it…', title: 'A brush on it here: drag over the part to coat (the ring is the brush’s footprint); ivy only where brushed, climbable where it covers a wall area big enough. Kept with this copy in the scene (a code-built object too).', action: () => this.coatInObjects('ivy') },
         { label: '🪨 Boulders brush on it…', title: 'A brush on it here: drag where boulders lie against it or on it; only where brushed. Kept with this copy in the scene.', action: () => this.coatInObjects('boulders') },
+        // (vertex paint on this copy, FEAT-367: editor/vertexPaintBrush.js)
+        ...(ob.type === 'imported' ? [{ label: '🎨 Vertex paint…', title: 'Moss, dirt, damp and soot painted on this copy’s own vertices (the brush, or ✦ by rules); the library object stays as it is', action: () => (this.sel !== i && this.select(i, true), this.vpaintBrush.start()) }] : []),
         ...(ob.type === 'imported' && getEntry(ob.params?.id) ? [{ label: '📦 Coat it in Objects (every copy)…', title: 'Opens it in 📦 Objects › Materials › Coatings: the coating painted there is saved with the object, so every copy has it', action: () => this.coatInObjects('ivy', { objects: true }) }] : []),
         '-',
         { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },

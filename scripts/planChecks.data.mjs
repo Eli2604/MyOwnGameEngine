@@ -1980,5 +1980,11 @@ export const CHECKS = {
     { wp: 'WP-FIX5', title: 'The pasture\'s horses stay as the knight rides by', link: '/?bench=pasture&tier=high',
       steps: ['Let the pasture run a minute: the mounted knight rides past the horse herd near x 70, z 74.', 'The horses look up but graze on; they shy away only if he rides within a few metres of one. Any other man on foot still puts them off at their usual distance.'],
       answer: 'Do the horses let the rider pass without bolting?', state: 'waiting' },
+    { wp: 'WP-MODKIT1', title: 'A street of the modular kit, each copy different', link: '/?mode=edit',
+      steps: ['In Edit world, + Add › From 📦 Objects: place Stone wall (modular) several times in a row, a Stone window (modular) among them and a Stone corner at the end; moving them, they snap to 1 m and quarter turns, and the ashlar courses carry on from piece to piece.', 'Right-click one wall in the outliner › 🎨 Vertex paint…, tick ✦ By rules, then ✦ Every copy.', 'Each wall now has damp darkening its foot, moss on its plinth and top and more on the north (−z) side, grime under the window sill; no two walls look alike. On ?gpu=webgpu the same.'],
+      answer: 'Do the kit pieces line up, and does each copy weather differently by the rules?', state: 'waiting' },
+    { wp: 'WP-MODKIT1', title: 'Painting one copy with the brush', link: '/?mode=edit',
+      steps: ['With 🎨 Vertex paint open on one wall: pick 🌿 Moss and drag over its middle; let go: moss appears there with a broken, natural edge, on that copy only.', 'Ctrl-drag (or ⌫ Erase) takes it away; ≈ Soften evens an edge; ▣ Fill and □ Clear cover or clear the channel; swap ⚫ Soot for 🔨 Damage in the list.', 'Undo takes a stroke back; save the scene, open it again: the paint is still there.'],
+      answer: 'Does the brush paint, erase, soften and fill one copy, kept after saving?', state: 'waiting' },
   ],
 };
