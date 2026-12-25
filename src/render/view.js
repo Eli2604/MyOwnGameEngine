@@ -76,6 +76,7 @@ import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
 import { GroundCoverRenderer } from './groundCover.js';
 import { WindowRenderer } from './windows.js';
+import { setEdgeDecalTier } from './edgeDecals.js'; // (FEAT-366: the edge decals' tier, near only)
 import { BuildingTrim } from './buildingTrim.js'; // (FEAT-345, AAA A13: the buildings' sills, frames, fascia, the rooms behind the glass)
 import { GlassLight } from './glassLight.js';
 import { updateGlassRain } from './glassRain.js';
@@ -2007,6 +2008,7 @@ export class View {
     this.glassLight?.setQuality(P); // (the shafts' slices: render/glassLight.js, by the beams' tier) // (the hailstones falling and lying at most: render/hail.js)
     this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
+    setEdgeDecalTier(P.edgeDecals); // (the edge decals' and the trim's seams' far: TIER_SECTIONS.edgeDecals)
     this.trimR?.configure(P); // (the buildings' trim and rooms: TIER_SECTIONS.buildingTrim)
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);

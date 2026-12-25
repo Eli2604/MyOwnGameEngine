@@ -41,6 +41,7 @@ import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './la
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 import { objectLooks, lookedId, coatColors } from './objectLooks.js';
 import { objectSplat } from './splatTool.js';
+import { objectEdgeDecals } from '../render/edgeDecals.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -532,6 +533,7 @@ export function mountObjects(root, opts = {}) {
     if (!full) {
       if (view) holder.remove(view), view.geometry.dispose();
       view = null;
+      syncEdgeDecals(null);
       return;
     }
     const useLod = (panel?.previewLevel?.() ?? 0) > 0 && lodMesh;
@@ -578,6 +580,7 @@ export function mountObjects(root, opts = {}) {
     // (a figure's variant shown in its place: PLAN3 HL)
     view.visible = !look.variant;
     tools.applyView(view, rm);
+    syncEdgeDecals(dm);
     tools.mesh(what);
     syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
@@ -593,6 +596,18 @@ export function mountObjects(root, opts = {}) {
     }
     syncGroom(D);
     syncHeadFace(D);
+  }
+  /* ---------------- the edge decals drawn (FEAT-366: objects/edgeDecals.js, render/edgeDecals.js; always, not by distance) ---------------- */
+  let edgeGroup = null;
+  function syncEdgeDecals(m) {
+    if (edgeGroup) {
+      holder.remove(edgeGroup);
+      edgeGroup.dispose();
+      edgeGroup = null;
+    }
+    if (!m || look.variant) return;
+    edgeGroup = objectEdgeDecals(m, { always: true });
+    if (edgeGroup) holder.add(edgeGroup);
   }
   /* ---------------- the hair pieces' groom drawn (FEAT-212: objects/hairGroom.js, operator/objectGroom.js) ---------------- */
   let groomGroup = null;

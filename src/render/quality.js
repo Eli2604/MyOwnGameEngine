@@ -5,6 +5,7 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
 import SKY_RULES from '../files/rules/sky.json' with { type: 'json' };
 import TRIM_RULES from '../files/rules/buildingTrim.json' with { type: 'json' };
 import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
+import EDGE_DECAL_RULES from '../files/rules/edgeDecals.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -515,6 +516,9 @@ export const TIER_SECTIONS = {
   // the buildings' trim and the rooms behind their windows (FEAT-345, AAA A13; render/buildingTrim.js, src/files/rules/
   // buildingTrim.json tiers): trim the sills, frames, lintels and fascia; interior the rooms (interior mapping)
   buildingTrim: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, TRIM_RULES.tiers[L]])),
+  // the edge decals (FEAT-366; render/edgeDecals.js, src/files/rules/edgeDecals.json tiers): on, far m past which an object's
+  // strips are not drawn (its nearest point; the trim's seams faded by the eye's distance), fade the share of far they fade over
+  edgeDecals: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, EDGE_DECAL_RULES.tiers[L]])),
   // the lying snow's close layer (FEAT-362; render/snow.js setTier, render/snowLook.js, src/files/rules/snow.json tiers): detail
   // 0 the old relief only .. 3 a finer crystal octave and a second facet's glints; near m full, faded by far m to the macro
   snowLook: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, SNOW_RULES.tiers[L]])),
