@@ -1,7 +1,8 @@
 /**
  * Every figure a different person (FEAT-291): a seed picks one of the rules' people (src/files/rules/personLooks.json:
  * `variants` of them, so figures share their heads' builds in a crowd) and that person's sex, head preset, face sliders,
- * ICT identity modes, hair style and colour, beard, skin, age, freckles, piercings and tattoos, by the rules' chances.
+ * ICT identity modes, hair style and colour, beard, skin, age, freckles, piercings and tattoos, by the rules' chances; make-up,
+ * pimples and warts (FEAT-350, sim/faceMakeup.js drawMakeup).
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
  *   personOf(seed, rules)        → { variant, sex, body ({ preset: 'woman' } or null), looks, life: { freckles } }
@@ -10,6 +11,7 @@
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
+import { drawMakeup } from './faceMakeup.js';
 
 export const PERSON_RULES = RULES;
 
@@ -97,6 +99,8 @@ export function personOf(seed, rules = RULES, o = {}) {
   const T = M.tattoos;
   if (T && R() < T.chance) looks.marks = [{ at: T.spots[Math.floor(R() * T.spots.length)], design: T.designs[Math.floor(R() * T.designs.length)], scale: within(R, [0.7, 1.2]) }];
   if (life.freckles) looks.freckles = life.freckles;
+  // (FEAT-350: make-up and marks by sex and age, the freckles' density and size where he has them; a stream of its own)
+  drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
   return { variant, sex, body: woman ? { preset: 'woman' } : null, looks, life };
 }
 

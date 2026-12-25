@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { ICT_URL, headToFigure, ictHeadReady } from './ictHead.js';
 import { matUnique } from '../render/materials.js';
+import { MAKEUP } from '../sim/faceMakeup.js';
 
 export const MH_URL = ICT_URL + 'mh/';
 
@@ -70,7 +71,7 @@ export class MhOnFigure {
         mesh.castShadow = false;
         mesh.receiveShadow = true;
         mesh.visible = false;
-        return { key: k, S, mesh, geo: null, ver: -1, R: null };
+        return { key: k, S, mesh, geo: null, ver: -1, R: null, base: { color: mat.color.clone(), alphaTest: mat.alphaTest }, mk: 0 };
       });
   }
   /** The sets placed on the head as drawn now (its own moving copy or the near rung's), shown with it. */
@@ -80,6 +81,14 @@ export class MhOnFigure {
       const on = !!(D && head && f.ictOn && head.visible);
       o.mesh.visible = on;
       if (!on) continue;
+      // (FEAT-350: mascara on the lashes: darker, the alpha test lower so more of each lash shows; src/files/rules/makeup.json mascara.mh)
+      const mk = o.key === 'lashes' ? (f.mascaraNow ?? 0) : 0;
+      if (mk !== o.mk) {
+        const M = MAKEUP.mascara.mh, m = o.mesh.material;
+        m.color.copy(o.base.color).multiplyScalar(1 - M.tint * mk);
+        m.alphaTest = o.base.alphaTest + (Math.min(o.base.alphaTest, M.alphaTest) - o.base.alphaTest) * mk;
+        o.mk = mk;
+      }
       if (o.mesh.parent !== head.parent) {
         head.parent.add(o.mesh);
         o.mesh.bind(head.skeleton, head.bindMatrix);

@@ -113,7 +113,10 @@ texts in src/files/rules/rigLayout.json `text`):
   The Face tab's groups (FEAT-349, [heads that differ](../people/hair-and-faces.md#heads-that-differ-feat-349)): the eyes'
   opening and epicanthic fold, a brow ridge, hooked nose, pointed and double chin, the ears' angle and height, sagging,
   **🦒 Neck** (muscles, Adam's apple), **⚖ Asymmetry** (an amount by seed, each side's own), the teeth bleached ..
-  natural .. stained; presets Witch, Ogre and East Asian eyes.
+  natural .. stained; presets Witch, Ogre and East Asian eyes. **💄 Make-up and marks** (FEAT-350,
+  [make-up and marks](../people/hair-and-faces.md#make-up-and-marks-feat-350)): mascara and its smudge, blush, eyeshadow,
+  lipstick and gloss with their colours; freckles (amount, density, size); pimples and warts (how many, size, the warts'
+  tint), 🎲 their places drawn again, or one placed by hand (kind, across, up, size) and each ✕ removed.
   Its **Head turn** (FEAT-351, [the head turned on the neck](../people/hair-and-faces.md#the-head-turned-on-the-neck-feat-351)):
   yaw, pitch and roll sliders within the neck's limits and **↺ Straight**, the neck's muscles, folds and Adam's apple
   answering close up; a preview, not saved.

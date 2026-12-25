@@ -852,6 +852,46 @@ roll + his left ear to his left shoulder.
 (`turnHead`, `setHeadPose`, `headTurnNow`, `updateFace`), `src/operator/ictHead.js` (`neckFrameOf`, IctHead's
 `neckBend`), `src/rig/facePanel.js`. **Tests:** test/neckTurn.test.js.
 
+### Make-up and marks (FEAT-350)
+
+Layers on the face's skin, one table: `src/files/rules/makeup.json` (`src/sim/faceMakeup.js`, the shader's chunks
+`src/operator/faceMakeup.js`). Each is a slider of the **😀 Face** tab's **💄 Make-up and marks** group (`FACE_FIELDS`
+takes them in, `FACE_COLOURS` their colours, so `normalizeFace`, the looks and the assistant keep them), saved in
+`looks.face`. No new material: the figure's one program reads one uniform array, `uMK` (the header's five vec4s, then a
+slot a pimple or wart), shared by his body's material and his ICT head's; `rig.js applyFace` writes it
+(`faceMakeup.js applyMakeup`).
+- **Mascara** (`mascara`): the lashes darker and fuller. His ICT head's lash cards are made wider (× 1 + `widen`) and a
+  little longer (`lengthen`) **at rest** (`ictHead.js ictRest`, the rest key's `lashKey`: built once per face, nothing per
+  frame) and drawn near-black and a little glossier (garment.js, id 19 with aUV.y 1); the sculpted head's close lash cards'
+  strands wider (`cardWiden`) and darker, its painted lashes a wider band (`painted`); MakeHuman's lashes (faces.html
+  `lashes=mh`) tinted darker with a lower alpha test (`mh`). `lidSmudge`: a soft dark line along the lids' rims.
+- **Blush** (`blush`, `blushColor`): the make-up's colour on the cheeks' apples, apart from the emotional blush
+  (FEAT-347's `uFE.x`, which reddens by the blood under the skin and comes and goes); **eyeshadow** (`eyeshadow`,
+  `shadowColor`: the upper lid up to under the brow); **lipstick** (`lipstick`, `lipstickColor`, `lipGloss` matte ..
+  glossy: over the lips' own mask). Colours at every rung (a few instructions, skipped at 0).
+- **Freckles**: `freckles` an amount over his looks' own (`looks.freckles`, the larger drawn), `freckleDensity` and
+  `freckleSize` (−1..1, 0 as they were), their pattern by his seed: over the nose and cheeks (skinSurf) and the
+  shoulders, upper back, chest and arms (skinShader.js skinLife). Where they do not resolve, their mean tint.
+- **Pimples** (`pimples` how many of the kind's `max`, `pimpleSize`): small raised bumps with a red halo, a shiny top
+  and on some a whitehead; **warts** (`warts`, `wartSize`, `wartTint` skin-coloured .. brown): flat-topped mounds,
+  bumpy and rough. Placed by seed in the kind's regions (forehead, chin, cheeks, nose; `face.markSeed`, else his looks'
+  seed: **🎲 New places**), or **by hand** (`face.marks`: `[{ k: 'wart' | 'pimple', x, y, s }]`, head-local metres across
+  and up, its size 0..1: the tab's *Place a mark by hand* and ✕ each), counted in the slider's number. Each is snapped
+  to the front-most skin vertex of his head at rest (`snapSpots`) and drawn in the skin's colour, relief (`sh`) and
+  roughness **at the close rung only** (the skin's fine detail, `cr`, on the ICT head): nothing at the near and far rungs.
+- **Presets**: the **Witch** has warts (brownish), the **Ogre** big ones and a few pimples.
+- **Agents** (sim/personLooks.js, `personLooks.json makeup`: `drawMakeup` from a stream of its own, so the rest of a
+  seed's person is as it was): each make-up by its chance for his sex (most often women's mascara, lipstick, blush), its
+  colour by weight; pimples more often young (`chance × (1 − fall × age)`), warts more often old (`chance + rise × age`);
+  the freckles' density and size where he has freckles.
+- **Left**: the sculpted head (the fallback, the far meshes) gets the colours but no bumps; a mark placed by hand is put
+  by its place seen from the front (the front-most skin there), not clicked on the head.
+
+**Files:** `src/files/rules/makeup.json`, `src/sim/faceMakeup.js`, `src/operator/faceMakeup.js`, `src/operator/garment.js`
+(the named spots), `src/operator/skinShader.js` (the body's freckles), `src/operator/ictHead.js` (`ictRest`),
+`src/operator/mhBrowsLashes.js`, `src/sim/faceSculpt.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`.
+**Tests:** test/faceMakeup.test.js.
+
 ### The far-face bake
 
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
@@ -1010,7 +1050,8 @@ His face (operator/faceAnim.js, operator/faceRig.js, the one operator program: o
   - the **flush** of effort and heat (his body's warmth, sim/bodyWeather.js `heat`; pale with fear);
   - a **blind eye** (looks' `blindEye` 'left' | 'right' | 'both'; `blindKind` 'clouded': milky over iris and pupil, or
     'scarred': dull, a pale raised line through brow and lids);
-  - **freckles** (`looks.freckles` 0..1: over the nose and cheeks, the shoulders and arms).
+  - **freckles** (`looks.freckles` 0..1: over the nose and cheeks, the shoulders and arms; their density, size and an
+    amount of the face's own: [make-up and marks](#make-up-and-marks-feat-350)).
 - **The gaze by what he attends to** (`attendOf(e, cam, speaking)`): what he is told to look at, his target, the one he
   talks to, where he last saw you while he hunts you, where a noise drew him; else you while he speaks.
 - **The mouth with his voice**: a line at his voice's pace (`speak(text, dur, voice)`: its rate, the jaw opened by its

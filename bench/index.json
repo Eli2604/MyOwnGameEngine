@@ -314,6 +314,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-25-makeup",
+   "label": "makeup",
+   "date": "2026-12-25",
+   "commit": "cbef65bd",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 1
+  },
+  {
    "dir": "2026-12-25-neckturn",
    "label": "neckturn",
    "date": "2026-12-25",

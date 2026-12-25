@@ -23,6 +23,9 @@
  *    fold, a brow ridge, a hooked nose, a pointed and a double chin, the ears' angle and height, sagging (his age adds it),
  *    the neck's muscles and Adam's apple, asymmetry (an amount by his seed, each side's own): the ICT head moved at rest
  *    (operator/ictHead.js ictHeadShape), not in the uniforms; the teeth's shade -1 bleached .. 0 natural .. 1 stained.
+ *  - **FEAT-350** (sim/faceMakeup.js, src/files/rules/makeup.json): make-up and marks: mascara (and its smudge), blush, eyeshadow,
+ *    lipstick (and gloss), freckles (an amount, density, size), pimples and warts (how many, their size, the warts' tint; by
+ *    markSeed or his seed, or placed by hand: marks [{ k, x, y, s }]); their colours blushColor, shadowColor, lipstickColor.
  *  - **fem**: the woman's head (0 the man's .. 1 the woman's; null: by his body, sim/body.js preset
  *    'woman' → 1): her proportions as deltas over the sliders (FEM) and a softer brow ridge.
  *
@@ -37,6 +40,7 @@ import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
 import { tongueSetId } from '../models/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
 import { SHAPE_FIELDS, shapeKey } from './headShape.js';
+import { MAKEUP_FIELDS, MAKEUP_COLOURS, normalizeMakeup } from './faceMakeup.js';
 
 export const FX_N = 14;
 
@@ -93,10 +97,13 @@ export const FACE_FIELDS = {
   // (FEAT-349, WP-FACESHAPE: the head's region moves, src/files/rules/headShape.json: the eyes' opening and fold, brow ridge,
   // hooked nose, pointed and double chin, the ears' angle and height, sagging, the neck, asymmetry; on the ICT head at rest)
   ...SHAPE_FIELDS,
+  // (FEAT-350, WP-MAKEUP: make-up and marks, src/files/rules/makeup.json: mascara, blush, eyeshadow, lipstick, freckles, pimples,
+  // warts; on the skin's shader, operator/faceMakeup.js, not in uFX)
+  ...MAKEUP_FIELDS,
 };
 export const FACE_KEYS = Object.keys(FACE_FIELDS);
 /** The colours (hex '#rrggbb'; null: the base's: the seed's iris, the skin's lips, his hair's brows). */
-export const FACE_COLOURS = { iris: 'Iris', lips: 'Lips', brows: 'Brows' };
+export const FACE_COLOURS = { iris: 'Iris', lips: 'Lips', brows: 'Brows', ...MAKEUP_COLOURS };
 export const FACE_GROUPS = [
   ['eyes', '👁 Eyes'],
   ['mouth', '👄 Mouth and lips'],
@@ -105,6 +112,7 @@ export const FACE_GROUPS = [
   ['face', '👃 Nose, cheeks, jaw, ears'],
   ['neck', '🦒 Neck'],
   ['asym', '⚖ Asymmetry'],
+  ['makeup', '💄 Make-up and marks'],
 ];
 /** Teeth: 20 (10 a row), as the shader counts them (garment.js: across the arc, his right first). */
 export const TEETH = 20;
@@ -127,8 +135,8 @@ export const FACE_PRESETS = {
   aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teeth: 'anatomy/teeth/old', hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
   pirate: { label: 'Old salt', face: { lines: 0.5, teeth: 'anatomy/teeth/pirate', noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
   // (FEAT-349: made-up fantasy types, the asymmetry drawn from his seed)
-  witch: { label: 'Witch', face: { noseHook: 0.9, noseLength: 0.7, noseTip: -0.5, chinPoint: 0.9, chin: 0.6, cheekbones: 0.6, faceWidth: -0.4, jaw: -0.4, lines: 0.8, sag: 0.6, asym: 0.5, browArch: 0.4, browThick: -0.3, upperLip: -0.4, lowerLip: -0.3, corners: -0.4, eyeWidth: -0.2, teethShade: 0.7, scleraRed: 0.2 } },
-  ogre: { label: 'Ogre', face: { browRidge: 1, browThick: 0.8, browHeight: -0.5, jaw: 1, faceWidth: 0.9, chin: 0.5, doubleChin: 0.5, ears: 0.9, earsOut: 0.7, earAngle: -0.4, noseWidth: 1, noseLength: 0.4, noseBridge: -0.4, eyeWidth: -0.3, eyeOpening: -0.3, eyeSize: -0.3, mouthWidth: 0.6, lowerLip: 0.6, neckMuscles: 0.9, adamsApple: 0.6, asym: 0.35, teethShade: 0.6, teethGap: 0.4, lines: 0.3 } },
+  witch: { label: 'Witch', face: { noseHook: 0.9, noseLength: 0.7, noseTip: -0.5, chinPoint: 0.9, chin: 0.6, cheekbones: 0.6, faceWidth: -0.4, jaw: -0.4, lines: 0.8, sag: 0.6, asym: 0.5, browArch: 0.4, browThick: -0.3, upperLip: -0.4, lowerLip: -0.3, corners: -0.4, eyeWidth: -0.2, teethShade: 0.7, scleraRed: 0.2, warts: 0.5, wartSize: 0.6, wartTint: 0.55 } },
+  ogre: { label: 'Ogre', face: { browRidge: 1, browThick: 0.8, browHeight: -0.5, jaw: 1, faceWidth: 0.9, chin: 0.5, doubleChin: 0.5, ears: 0.9, earsOut: 0.7, earAngle: -0.4, noseWidth: 1, noseLength: 0.4, noseBridge: -0.4, eyeWidth: -0.3, eyeOpening: -0.3, eyeSize: -0.3, mouthWidth: 0.6, lowerLip: 0.6, neckMuscles: 0.9, adamsApple: 0.6, asym: 0.35, teethShade: 0.6, teethGap: 0.4, lines: 0.3, warts: 0.34, wartSize: 0.85, wartTint: 0.3, pimples: 0.25 } },
   // the eyes' shapes
   almond: { label: 'Almond eyes', part: true, face: { eyeOpen: -0.15, eyeLower: -0.25, eyeTilt: 0.35, hood: 0, monolid: 0 } },
   round: { label: 'Round eyes', part: true, face: { eyeOpen: 0.7, eyeLower: 0.6, eyeTilt: 0, hood: 0, monolid: 0 } },
@@ -190,6 +198,8 @@ export function normalizeFace(f) {
     // (with a set: [] kept, every tooth there in place of the set's missing ones)
     if (m.length || t) o.missing = m;
   }
+  // (FEAT-350: the marks' seed and the hand-placed pimples and warts, sim/faceMakeup.js)
+  Object.assign(o, normalizeMakeup(f));
   return Object.keys(o).length ? o : null;
 }
 

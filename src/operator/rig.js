@@ -100,6 +100,7 @@ import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { stepEyes } from './eyeAim.js';
+import { applyMakeup } from './faceMakeup.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
@@ -6681,6 +6682,9 @@ export class OperatorFigure {
       X.set(this.faceFX);
       if (D) for (const [k, slot] of Object.entries(ICT_SLIDERS)) if (ictCarries(D, k)) X[slot] = 0;
     }
+    // (FEAT-350: his make-up and marks, operator/faceMakeup.js: the uniform, his pimples and warts on his ICT head at rest)
+    const ih = this.ictHead ?? this.ictNear;
+    applyMakeup(this, f, ctx, ih?.H ? { H: ih.H, D: ictHeadReady() } : null);
     return this;
   }
   /**

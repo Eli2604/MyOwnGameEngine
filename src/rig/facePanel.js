@@ -5,6 +5,7 @@ import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { LOOKS } from '../ai/agents.js';
 import { NECK_TURN } from '../sim/neckTurn.js';
+import { MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS } from '../sim/faceMakeup.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -22,6 +23,9 @@ import { NECK_TURN } from '../sim/neckTurn.js';
  *    a hooked nose, a pointed and a double chin, the ears' angle and height, sagging. **🦒 Neck**: its muscles, the Adam's
  *    apple (its length: the 🗿 Body tab's). **⚖ Asymmetry**: an amount (by his seed) and each side's own. The eyes' group
  *    the opening's width and height and the epicanthic fold; the presets a witch, an ogre and East Asian eyes.
+ *    **💄 Make-up and marks** (FEAT-350, sim/faceMakeup.js): mascara and its smudge, blush, eyeshadow, lipstick and gloss, each
+ *    make-up's colour; freckles (an amount over his own, density, size); pimples and warts (how many, size, the warts' tint),
+ *    🎲 their places drawn again, or a mark placed by hand (its kind, across, up, size) and each placed one ✕ removed.
  *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed; **Head turn** (FEAT-351):
  *    his head's yaw, pitch and roll within the neck's limits (rules/neckTurn.json), the neck's muscles answering, not saved.
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
@@ -38,6 +42,8 @@ export function faceTab(env) {
   let box = null;
   // (the head's turn shown: [yaw, pitch, roll] radians, a preview only)
   const turn = [0, 0, 0];
+  // (FEAT-350: the next mark placed by hand: its kind, where on his face (head-local m: across, up) and size)
+  const markAt = { k: 'wart', x: 0.02, y: -0.03, s: 0.5 };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -140,6 +146,27 @@ export function faceTab(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Tongue set' }), s);
   };
+  // (FEAT-350) the marks: their places drawn again, one placed by hand, the placed ones listed
+  const marksUI = () => {
+    const wrap = el('div');
+    wrap.append(el('div', { className: 'row' }, btn('🎲 New places', () => set({ ...(face ?? {}), markSeed: Math.floor(Math.random() * 1e6) }, true, true), 'The pimples\' and warts\' places drawn again (their seed)', false, 'faceMarkSeed')));
+    const kind = el('select');
+    kind.dataset.id = 'faceMarkKind';
+    for (const k of Object.keys(MARK_KINDS)) kind.add(new Option(k, k, false, k === markAt.k));
+    kind.value = markAt.k;
+    kind.addEventListener('change', () => (markAt.k = kind.value));
+    const cm = (v) => (v * 100).toFixed(1) + ' cm';
+    wrap.append(
+      el('div', { className: 'lab', textContent: 'Place a mark by hand' }),
+      el('label', { className: 'sl ag' }, el('span', { textContent: 'Kind' }), kind),
+      rangeRow('Across (his right .. left)', { value: markAt.x, min: -0.08, max: 0.08, step: 0.002, show: cm, rowId: 'faceMarkX' }, (v) => (markAt.x = v)),
+      rangeRow('Up (chin .. forehead)', { value: markAt.y, min: -0.12, max: 0.09, step: 0.002, show: cm, rowId: 'faceMarkY' }, (v) => (markAt.y = v)),
+      rangeRow('Size', { value: markAt.s, min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceMarkS' }, (v) => (markAt.s = v)),
+      el('div', { className: 'row' }, btn('＋ Place', () => set({ ...(face ?? {}), marks: [...(face?.marks ?? []), { ...markAt }] }, true, true), 'A mark there on his face (on his skin at rest, the front-most)', false, 'faceMarkAdd')),
+    );
+    (face?.marks ?? []).forEach((m, i) => wrap.append(el('div', { className: 'row' }, el('span', { textContent: `${m.k} at ${cm(m.x)}, ${cm(m.y)}` }), btn('✕', () => set({ ...(face ?? {}), marks: face.marks.filter((_, j) => j !== i) }, true, true), 'Removed', false, 'faceMarkDel-' + i))));
+    return wrap;
+  };
   function draw(b = box) {
     if (!b) return;
     box = b;
@@ -199,8 +226,10 @@ export function faceTab(env) {
       if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
       if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
       if (g === 'teeth') d.append(teethPick(), tonguePick());
+      if (g === 'makeup') for (const [k, label] of Object.entries(MAKEUP_COLOURS)) d.append(colour(k, label, MAKEUP_COLOUR_DEFAULTS[k]));
       for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
       if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth());
+      if (g === 'makeup') d.append(marksUI());
       b.append(d);
     }
     b.append(el('div', { className: 'row' }, btn('↺ Base face', () => set(null, true, true), 'Every slider back to his base face', false, 'faceReset')));
