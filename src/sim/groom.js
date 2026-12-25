@@ -36,6 +36,7 @@
  */
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import { normalizeGuideEdits, guideEditsKey } from './hairGuideEdits.js';
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -139,8 +140,8 @@ export function groomBare(g, below) {
 
 /**
  * A stored groom cleaned: { v: 1, regions: { name: partial fields } (only what differs from the
- * base), cells: string (the brushes' grid, GroomDoc.encode) | absent, h: its cell }. null: none
- * (the base alone).
+ * base), cells: string (the brushes' grid, GroomDoc.encode) | absent, h: its cell, guides: the guide strands edited
+ * by hand (FEAT-374: sim/hairGuideEdits.js) | absent }. null: none (the base alone).
  */
 export function normalizeGroom(g, kind = 'human') {
   if (!g || typeof g !== 'object') return null;
@@ -161,7 +162,10 @@ export function normalizeGroom(g, kind = 'human') {
     out.cells = g.cells;
     out.h = Number.isFinite(g.h) && g.h > 0 ? g.h : kind === 'human' ? HUMAN_CELL : 0.012;
   }
-  return out.regions || out.cells ? out : null;
+  // (FEAT-374: the guide strands edited by hand, a man's scalp)
+  const ge = kind === 'human' ? normalizeGuideEdits(g.guides) : null;
+  if (ge) out.guides = ge;
+  return out.regions || out.cells || out.guides ? out : null;
 }
 
 /**
@@ -173,8 +177,16 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   const g = normalizeGroom(stored, kind);
   const regions = {};
   for (const [k, b] of Object.entries(base)) regions[k] = cleanRegion(g?.regions?.[k], b);
-  if (doc) return { kind, regions, doc, key: groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size };
-  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, key: groomKey(kind, ctx, g) };
+  // (FEAT-374: the guides edited by hand drawn with it. shapeKey its key without them: the shells' cache, not made again for an
+  // edit; seedKey the style base's alone: the strands' seed, so brushing or editing grows the same guides again and an edit
+  // finds its own)
+  const guides = g?.guides ?? null, ek = guides ? '|ge' + guideEditsKey(guides) : '', seedKey = groomKey(kind, ctx, null);
+  if (doc) {
+    const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size;
+    return { kind, regions, doc, guides, shapeKey, seedKey, key: shapeKey + ek };
+  }
+  const shapeKey = groomKey(kind, ctx, g);
+  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, shapeKey, seedKey, key: shapeKey + ek };
 }
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {

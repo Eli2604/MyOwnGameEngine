@@ -450,10 +450,11 @@ export function ictShellDrop(G, levels = CARD_RULES.levels) {
 /** The brow cards' arrays on an ICT rest head for a groom (the most any level draws; shared by every figure wearing both). */
 function browsOnIct(R, D, G) {
   const M = (R.hairBrowCards ??= new Map());
-  if (M.has(G.key)) return M.get(G.key);
+  const key = G.shapeKey ?? G.key; // (FEAT-374: not made again for the guides edited by hand)
+  if (M.has(key)) return M.get(key);
   const most = Math.max(...Object.values(CARD_RULES.levels).map((l) => l.brows ?? 0));
   const r = most > 0 ? browCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, most) : null;
-  M.set(G.key, r);
+  M.set(key, r);
   return r;
 }
 /**
@@ -472,16 +473,17 @@ function strandsOnIct(R, D, G, style, key, seed, bones) {
 /** (FEAT-357) The beard's cards and strands on an ICT rest head for a groom (hairCards.js beardCardArrays; shared by every figure wearing both). */
 function beardCardsOnIct(R, D, G) {
   const M = (R.hairBeardCards ??= new Map());
-  if (M.has(G.key)) return M.get(G.key);
+  const key = G.shapeKey ?? G.key;
+  if (M.has(key)) return M.get(key);
   HAIR_STATS.built++;
   const r = beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine });
-  M.set(G.key, r);
+  M.set(key, r);
   return r;
 }
 /** The beard's fields on an ICT rest head for a groom (its attributes and index, shared by every figure wearing both). */
 function ictBeard(R, D, G) {
   const M = (R.hairBeard ??= new Map());
-  const key = G.key;
+  const key = G.shapeKey ?? G.key;
   if (M.has(key)) return M.get(key);
   const r = ictBeardArrays(R.H, R.P0, R.N0, R.geometry.index.array, D.n, skinEndOf(D), G, { jawLine });
   let B = null;
@@ -533,9 +535,10 @@ export class HairRig {
    * The groom being brushed (the Rig's Groom tab): its regions and live grid (sim/groom.js GroomDoc),
    * drawn at once (built again, not cached: the doc's version is in the key).
    */
-  live(looks, regions, doc) {
+  live(looks, regions, doc, guides = looks?.groom?.guides ?? null) {
     this.style = looks?.hair ?? this.style;
-    this.G = resolveGroom('human', looks ?? {}, regions ? { regions } : null, {}, doc);
+    // (FEAT-374: the guides edited by hand kept with it)
+    this.G = resolveGroom('human', looks ?? {}, regions || guides ? { regions: regions ?? undefined, guides: guides ?? undefined } : null, {}, doc);
     this.looks = null;
     this.rebuild();
     return this;
@@ -554,7 +557,9 @@ export class HairRig {
     // (his face as sculpted, operator/rig.js applyFace: the shells follow it; cached by it)
     const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
     this.faceKey = this.fig.faceKeyNow ?? '';
-    const G = this.G, key = G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '');
+    // (FEAT-374: the shells by the groom without its guides edited by hand, the cards by it all; the strands' seed by the style
+    // base alone, as a groom stored or none had it: brushed or edited, the same guides grown again)
+    const G = this.G, key = (G.shapeKey ?? G.key) + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '');
     const sm = (this.shellMat ??= shellMaterial());
     const add = (geo, mat, kind) => {
       if (!geo) return null;
@@ -583,14 +588,15 @@ export class HairRig {
       if (bs) this.shells.push(bs);
     }
     // the long locks: built when first drawn (the cards: a few hundred ribbons)
-    this.cardKey = key;
+    this.seedKey = (G.seedKey ?? G.key) + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '');
+    this.cardKey = key + (G.shapeKey && G.key !== G.shapeKey ? G.key.slice(G.shapeKey.length) : '');
     this.cardFace = face;
     this.lodNow = null;
     this.update(0);
   }
   /** (the strands') the seed of his cards: his groom's and style's key. */
   cardSeed() {
-    return [...this.cardKey].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+    return [...(this.seedKey ?? this.cardKey)].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
   }
   /** (the strands') his skeleton's head, neck and chest (the cards' bones by height). */
   boneIdx() {
@@ -628,6 +634,30 @@ export class HairRig {
   ictRest() {
     const f = this.fig;
     return f.ictOn ? (f.ictHead && f.ictMesh?.geometry === f.ictHead.geometry ? f.ictHead.rest : f.ictNear) ?? null : null;
+  }
+  /**
+   * (FEAT-374) his guide strands as grown on the head he wears now (the ICT head's own scalp, else the sculpted head's), the
+   * edits by hand on them: { guides (head-local: pts, len, r.h the root, raw and base where edited), collide, style } or
+   * null (a style that does not hang as strands, his face not made yet).
+   */
+  guideSet() {
+    if (!strandStyle(this.style) || !this.cardFace) return null;
+    const R = this.ictRest(), D = R ? ictHeadReady() : null;
+    const src = R && D ? ictSrc(R, D, this.boneIdx()) : sculptSrc(this.cardFace, this.boneIdx());
+    const g = strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true });
+    return g?.guides ? { guides: g.guides, collide: g.collide, style: this.style, ict: !!(R && D) } : null;
+  }
+  /** (FEAT-374) his guides edited by hand: the groom's `guides` (sim/hairGuideEdits.js) set, his strands and cards grown again. */
+  setGuides(edits) {
+    const L = this.looks ?? this.fig.looks ?? {};
+    const g = { ...(L.groom ?? { v: 1 }) };
+    if (edits?.length) g.guides = edits;
+    else delete g.guides;
+    const looks = { ...L, groom: g };
+    if (this.fig.looks) this.fig.looks = looks;
+    // (a groom being brushed, the Rig's Groom tab: kept live)
+    if (!this.looks && this.G?.doc) return this.live(looks, L.groom?.regions ?? null, this.G.doc, edits);
+    return this.set(looks);
   }
   /** (FEAT-342) the clump cards' geometry for the head he wears now: grown on the ICT head's own scalp, else the sculpted head's. */
   clumpGeo(R = this.ictRest(), D = R ? ictHeadReady() : null) {
@@ -882,7 +912,7 @@ export class HairRig {
   /** (fitIct's) his face's shells without the regions the ICT head grows itself (ictShellDrop: the beard, the brows): cached as the shells are; an empty one where only those grow. */
   withoutRegions(face, src, drop) {
     const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
-    const key = 'shells|' + this.G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|no' + drop.join('+');
+    const key = 'shells|' + (this.G.shapeKey ?? this.G.key) + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|no' + drop.join('+');
     return (
       cached(face, key, () => {
         const reg = faceRegions(face, X);

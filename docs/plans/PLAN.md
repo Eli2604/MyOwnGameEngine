@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 465 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 467 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -2285,6 +2285,16 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Then &fatness=0.6: all of it gone, the skin smooth.
    - Then on WebGPU (the corner's switch): the same relief.
    - **Answer:** Do the bones and veins show on the lean man, fade as he gets fatter, and look the same on WebGPU?
+466. <a id="check-feat-374-1"></a>**The guide strands over his head, picked and dragged** · [FEAT-374](#feat-374) · WP-HAIRSTRAND — [http://localhost:5174/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150](http://localhost:5174/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150)
+   - Press 🧵 Strands: blue lines over the back of his head, one a guide strand, following his head as he breathes; the ones on the far side left out.
+   - Click a line: it turns yellow, its points white handles, the strands round it orange (Clump 12 mm). Drag a handle down and out: the lines follow the pointer, the tip with it; let go: his hair there grows again along them.
+   - ↕ Lengthen, then drag a strand's tip out along it: that lock gets as much longer; ＋ Longer and － Shorter step it.
+   - **Answer:** Can you pick a strand on his head and move it or make it longer, the hair following?
+467. <a id="check-feat-374-2"></a>**Thickness and cross-section, saved with the groom** · [FEAT-374](#feat-374) · WP-HAIRSTRAND — [http://localhost:5174/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150](http://localhost:5174/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150)
+   - 🧵 Strands, pick a strand, Clump 30 mm: Thickness × 2.5 makes that clump's locks wider; Cross-section Round crosses its cards (a round lock from the side), Ribbon a wide band twisting down.
+   - ↶ and ↷ undo and redo; ↺ Reset puts the clump back.
+   - 💾 Save groom writes groom.json; reload the page, 🧵 Strands, 📂 Load groom: the same edits back. In the Rig (sculpt mode, ✂ Groom tab, long hair), Strands (guides): the same tools; close and reopen the Rig: the edits are kept in his looks.
+   - **Answer:** Do the thickness and the cross-section change the locks as named, and do the edits come back after saving?
 
 ## The round in progress
 
@@ -2460,7 +2470,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **159 · WP-KITFIX3 · the knob at the pirate's hip, the dark fingertips** ([FEAT-361](#feat-361); P0 · S): the lead's shots after WP-KITFIX2: a dark round knob still at his right hip from behind (not the knife), and dark fingertips on one hand from the front. **Started 2026-12-25.** **Done on its branch** (2026-12-25): the knob was his right hand on his hip seen past his side from behind, near black: a clothed man's bare hands (operator/rig.js loadAnatAssets) carried the rifle grip's occlusion unlightened (down to 0.08), as did his fingertips' nails from the front; lightened now as the sailor's own bare hands (BARE_HAND_AO). Tests: test/kitFix2.test.js (nothing but his body, hands and outfit at his hips from behind, his hand there lit; the fingertips' occlusion 0.87 on average, was 0.74 and down to 0.08). Left: the lead's shots.
 - **160 · WP-HANDSCULPT · hands sculpted** ([FEAT-378](#feat-378); P0 · M): each finger's length and thickness, the nails' length and colour, the hand's fat showing more or less of its bones, tendons and veins. **Started 2026-12-25.**
 - **161 · WP-BODYSCULPT · bodies sculpted, stage 1** ([FEAT-379](#feat-379); P0 · L): a female and a male body preset; fat and muscle shaping the build, the bones and veins showing more or less through the skin (body hair and wet skin in stage 2). **Started 2026-12-25.** **Done on its branch** (2026-12-25): the female and the male body (proportions, fat and muscle) in the Rig, faces.html and a person's looks; fatness and muscle as two settings shaping the build; the bones and veins through the skin (render/skinRelief.js, shared with the hands) on both paths.
-- **162 · WP-HAIRSTRAND · hair strands edited** ([FEAT-374](#feat-374); P0 · M): grab and lengthen strands or clumps, change a guide's polyline, thickness and cross-section, the guides drawn as an overlay on the head to pick and tweak; saved with the groom. **Started 2026-12-25.**
+- **162 · WP-HAIRSTRAND · hair strands edited** ([FEAT-374](#feat-374); P0 · M): grab and lengthen strands or clumps, change a guide's polyline, thickness and cross-section, the guides drawn as an overlay on the head to pick and tweak; saved with the groom. **Started 2026-12-25.** **Done on its branch** (2026-12-25): the guides as an overlay in the Rig's Groom tab (🧵 Strands) and faces.html, Move, Lengthen, clump, thickness, flat, round and ribbon, saved in groom.guides; the strands and clump cards follow.
 
 ## How a round runs
 
