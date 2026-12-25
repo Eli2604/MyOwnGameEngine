@@ -1,6 +1,8 @@
+import { stepRound, lookMaxOf } from '../sim/neckTurn.js';
 import { passable, plantCost } from '../sim/undergrowth.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
-import { findTrail, followTrail } from '../sim/trails.js';
+import { findSigns, followSigns, readable, hasSigns } from '../sim/tracking.js';
+import { trackOrderStep } from './tracker.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'bubbles']);
@@ -15,6 +17,7 @@ import { groundAt } from '../sim/ground.js';
 import { clothAhead } from '../sim/clothCut.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
+import { touchDoor } from '../sim/handContacts.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -28,7 +31,10 @@ import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
 import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
+import { tipPace } from '../sim/darts.js';
 import { shieldAbsorb } from './bookMagic.js';
+import { bargeBlocked, bargeSlowK, canBarge, sheetAhead } from '../sim/crush.js';
+import { FAILURE } from '../sim/failure.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -90,6 +96,8 @@ export class EnemyAI {
     if (passable(w, i)) return false;
     // planning a route: a door that can be opened is no wall
     if (this.passDoors && w.doorTag[i] && !w.doors[w.doorTag[i] - 1].locked) return false;
+    // planning a run (a flight): a thin wall he can shoulder through at it is no wall (FEAT-363, sim/crush.js canBarge)
+    if (this.passSheets && canBarge(w, i, this.passSheets.mass, this.passSheets.v)) return false;
     return true;
   }
 
@@ -159,13 +167,18 @@ export class EnemyAI {
     return Math.max(0, (w.airT[a] - 45) / 25) + w.flame[a] * 25 + Math.min(3, (w.smoke[a] / w.ah ** 3) * 2000) + gas;
   }
 
-  /** A* over a 0.4 m grid on the floors, avoiding hazards. Returns a list of points or null. */
-  path(from, to, maxNodes = 2500) {
+  /**
+   * A* over a 0.4 m grid on the floors, avoiding hazards. Returns a list of points or null. o.run { mass, v }: a run
+   * (a flight) planned through the thin walls he can shoulder through at that speed (sim/crush.js canBarge).
+   */
+  path(from, to, maxNodes = 2500, o = null) {
     this.passDoors = true;
+    this.passSheets = o?.run ?? null;
     try {
       return this.findPath(from, to, maxNodes);
     } finally {
       this.passDoors = false;
+      this.passSheets = null;
     }
   }
 
@@ -459,18 +472,19 @@ export class EnemyAI {
       // bubbles boiling up on the water: someone under it (PLAN3 EO)
       e.bubbleShot = null;
       if (!seesPlayer && (w.bubblePatches?.length || e.bubbleWatch) && !['lure', 'retreat', 'flee'].includes(e.state)) this.watchWater(e, head, dt);
-      // a fresh trail in the grass under his feet, not his own side's (sim/trails.js): he follows it to see who made it
-      if (!e.guard && w.trails?.active.size && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && w.time >= (e.trailT ?? 0)) {
+      // a fresh trail under his feet, not his own side's: he follows it to see who made it (the tracking core, FEAT-338:
+      // sim/tracking.js; what he reads, his skill tree's Tracking; a man without a tree the trodden grass, sim/trails.js)
+      if (!e.guard && w.time >= (e.trailT ?? 0) && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && hasSigns(w) && readable(e).length) {
         e.trailT = w.time + 1.5;
         const ignore = (s) => s == null || s === e || (typeof s === 'object' && !hostile(sideOf(e), sideOf(s)));
-        const t = findTrail(w, e.p, 2, { ignore });
+        const t = findSigns(this.sim, e, e.p, { r: 2, ignore });
         if (t) {
-          const f = followTrail(w, t.p, { ignore, reach: 30 });
+          const f = followSigns(this.sim, e, t.p, { ignore, reach: 30 });
           e.state = 'investigate';
           e.goal = (f?.p ?? t.p).slice();
           e.goal[1] = e.p[1];
           e.repath = 0;
-          w.events.push({ type: 'trailFound', pos: t.p.slice(), age: t.age, time: w.time, name: 'enemy' });
+          w.events.push({ type: 'trailFound', pos: t.p.slice(), age: t.age, time: w.time, name: 'enemy', source: t.source ?? 'trail' });
         }
       }
       for (const n of e.guard ? [] : noises) { // a guard team hears as a squad (ai/squad.js)
@@ -504,7 +518,7 @@ export class EnemyAI {
         if (e.repath <= 0) {
           e.goal = this.coolerSpot(e.p);
           e.repath = 1.5;
-          e.route = e.goal ? this.path(e.p, e.goal, 1200) : null;
+          e.route = e.goal ? this.path(e.p, e.goal, 1200, { run: this.runOf(e) }) : null;
         }
       } else if ((dragon = this.sim.dragonAI?.threat(e.p))) {
         // a dragon close by: run (away from it, into cover if there is some)
@@ -513,7 +527,7 @@ export class EnemyAI {
           e.state = 'flee';
           e.goal = this.awayFrom(e.p, dragon, 10);
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.hailShelter) {
         // big hail (sim/hail.js): run for the roof it found, and stay under it while it falls
@@ -523,7 +537,7 @@ export class EnemyAI {
         else if (e.repath <= 0 || !e.goal) {
           e.goal = e.hailShelter.slice();
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.refuge && (e.refuge.until ?? Infinity) > w.time && !e.coverQuake) {
         // nature's forces (sim/nature.js): out of the buildings in a quake, up from a tsunami, away from a tornado
@@ -533,9 +547,11 @@ export class EnemyAI {
         else if (e.repath <= 0 || !e.goal) {
           e.goal = e.refuge.p.slice();
           e.repath = 1.5;
-          e.route = this.path(e.p, e.goal, 1200);
+          e.route = this.path(e.p, e.goal, 1200, { run: this.runOf(e) });
         }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
+      // his own tracking order (WP-TRACK2, ai/tracker.js): on the signs he was set on till they end or he finds whom he is after
+      if (e.trackOrder && e.state !== 'flee' && trackOrderStep(this, e, dt, seesPlayer && (e.trackOrder.target == null || e.trackOrder.target === 'player' || !!e.trackOrder.target?.isPlayer))) continue;
       // a guard's team in action (a threat, or something to look into): the squad AI has him
       if (e.guard) {
         const sq = this.sim.squadFor?.(e.unit);
@@ -748,7 +764,8 @@ export class EnemyAI {
       if (e.state !== 'patrol' || e.moving) e.holdStance = null;
       const running = e.state === 'flee' || e.state === 'retreat' || (e.state === 'investigate' && e.urgent);
       // (his load: ai/loadout.js, with a loadout from the scene)
-      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1));
+      // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)
+      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1) * (e.tips ? tipPace(e, w.time) : 1));
       this.closeBehind(e);
       const tr = (e.trail ??= []);
       const last = tr[tr.length - 1];
@@ -762,6 +779,13 @@ export class EnemyAI {
         while (dy > Math.PI) dy -= 2 * Math.PI;
         while (dy < -Math.PI) dy += 2 * Math.PI;
         e.yaw += Math.max(-3 * dt, Math.min(3 * dt, dy));
+      }
+      // (FEAT-360: what he is told to look at, past his head's, his small twist's and his eyes' reach: standing, he steps
+      // round to face it; walking, his path's heading wins: sim/neckTurn.js stepRound)
+      else if (!e.aiming) {
+        const who = e.lookAtWho && !e.lookAtWho.gone && Array.isArray(e.lookAtWho.p) ? e.lookAtWho.p : null;
+        const at = Array.isArray(e.lookAt) ? e.lookAt : who ? [who[0], who[1] + 1.6, who[2]] : null;
+        if (at || e.stepTurn) stepRound(e, at, dt, lookMaxOf(e.looks?.face));
       }
     }
     // (no two bodies in one place: the shared step after everyone has moved, sim/bodies.js stepBodies)
@@ -805,10 +829,17 @@ export class EnemyAI {
     return false;
   }
 
+  /** His run as a barge sees it: { mass, v } (failure.json body's mass when he has none; the AI's run). */
+  runOf(e) {
+    return { mass: e.mass ?? 80, v: RUN * (e.speedFactor ?? 1) * (e.paceK?.run ?? 1) };
+  }
+
   move(e, dt, speed) {
     const route = e.route;
     e.moving = false;
     if (!route || !route.length) return;
+    // (just through a wall: the speed it left him, a moment: sim/crush.js bargeBlocked)
+    if (e.bargeSlow) speed *= bargeSlowK(e, this.world.time);
     let target = route[0];
     while (route.length > 1 && Math.hypot(target[0] - e.p[0], target[2] - e.p[2]) < 0.25) {
       route.shift();
@@ -828,12 +859,31 @@ export class EnemyAI {
     const nz = e.p[2] + (bent ? bent[1] : dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
     const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
-    if (fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
+    // (a one-voxel sheet can fall between blocked's probes, a body's radius apart: at a run it is looked for along his
+    // step, FEAT-363; a walker as before)
+    const ux = (nx - e.p[0]) / (s || 1), uz = (nz - e.p[2]) / (s || 1);
+    const sheet = speed >= FAILURE.body.bargeSpeed && sheetAhead(this.world, e.p, [ux, uz], s + 0.35) >= 0;
+    if (sheet || fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
+      // a thin wall in his way at a run (plasterboard, a pane, a 2 cm partition): shouldered through by the one
+      // failure rule (sim/crush.js bargeBlocked: a hole his size, slower by its work, the event wallBroken); a
+      // walker stops at it and goes round
+      const B = fy !== null && fy - e.p[1] <= this.stepUp() ? bargeBlocked(this.sim, e, sheet ? [ux, uz] : [dx / d, dz / d], speed) : null;
+      if (B?.through) {
+        e.yaw = Math.atan2(dx, dz);
+        e.moving = true;
+        return;
+      }
+      // (a sheet he shouldered and that held, or one he has just tried: he stops at it and tries again)
+      if (sheet) {
+        if (B && !B.through) e.repath = 0;
+        return;
+      }
       // a closed door in the way: open it (unless it is locked)
       const k = this.doorAhead(e, nx, nz, dx / d, dz / d);
       if (k >= 0) {
         this.useDoor(k, true);
         e.openedDoor = k;
+        touchDoor(this.world, k, e); // (his hand on it as he pushes it open: sim/handContacts.js, AAA-23)
         e.doorWait = 0.4; // the time it takes to push it open
         return;
       }

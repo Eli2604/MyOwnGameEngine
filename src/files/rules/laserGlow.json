@@ -1,0 +1,41 @@
+{
+  "kind": "fireSim.laserGlow",
+  "version": 1,
+  "note": "A laser designator's beam as it shows (render/soldierFx.js, FEAT-268 (8)): never a hard line, in any weather. Where the air holds something to scatter it (smoke, dust, fog, rain, haze) it is a soft glow drifting through the light like dust in a sunbeam, its strength by the air's particles; in clear air nothing of it shows. The dot on the target always shows.",
+  "air": {
+    "note": "Its strength (0 .. most) by what is in the air: fog (0..1) from hazeFrom on, rain (the weather's rate) up to rainMost, the dust layer's dust (0..1), the smoke where it runs (0..1).",
+    "hazeFrom": 0.1,
+    "fog": 0.45,
+    "rain": 0.012,
+    "rainMost": 0.22,
+    "dust": 0.7,
+    "smoke": 1.1,
+    "most": 1.3,
+    "seen": 0.004
+  },
+  "width": {
+    "note": "The glow's half-width (m): at least near, growing with the eye's distance (perM, so it does not shrink under a pixel far off) and with the smoke it runs through (smokeGrow); soft to nothing at its edges.",
+    "near": 0.05,
+    "perM": 0.0035,
+    "smokeGrow": 1.6
+  },
+  "motes": {
+    "note": "The dust drifting through the light: patches of size (m) carried by drift (m/s), the glow between 1 - contrast and 1 of its strength; fine (a second, smaller grain) at the tiers with beamShimmer.",
+    "size": 0.8,
+    "drift": 0.3,
+    "contrast": 0.65,
+    "fine": 0.25
+  },
+  "colour": [0.55, 0.06, 0.035],
+  "dot": {
+    "note": "The dot: its radius at least min (m), growing perM with the eye's distance, its halo haloTimes its radius (haloLow at the tiers without beamHalo), the halo's opacity by day and at night, its light's intensity by day and at night (the tiers with dotLight).",
+    "min": 0.018,
+    "perM": 0.0022,
+    "halo": 4.5,
+    "haloLow": 3,
+    "haloDay": 0.35,
+    "haloNight": 0.65,
+    "lightDay": 0.6,
+    "lightNight": 1.8
+  }
+}

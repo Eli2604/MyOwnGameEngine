@@ -1,0 +1,31 @@
+{
+ "data": [
+  {
+   "id": 101,
+   "title": "Low-poly lamp",
+   "license": "cc0",
+   "author": {
+    "username": "lampmaker"
+   },
+   "thumbnail_url": "https://blendswap.com/media/thumbs/101.jpg",
+   "formats": [
+    "blend",
+    "fbx"
+   ],
+   "url": "https://blendswap.com/blend/101"
+  },
+  {
+   "id": 102,
+   "title": "Fancy car",
+   "license": "cc-by-nc",
+   "author": {
+    "username": "carmaker"
+   },
+   "thumbnail_url": null,
+   "formats": [
+    "blend"
+   ]
+  }
+ ],
+ "next": "https://blendswap.com/api/v1/assets?page=2"
+}

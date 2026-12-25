@@ -1,0 +1,321 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Ninja",
+ "agents": [
+  {
+   "name": "Ninja",
+   "kind": "human",
+   "notes": "Ninja: built from scratch (his own body, head and clothes by patterns), his gear what the ninja kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "ninja",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "shuriken",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "tools": [
+      {
+       "id": "rope",
+       "at": "belt"
+      },
+      {
+       "id": "pouch",
+       "at": "belt"
+      }
+     ],
+     "feet": "climbing",
+     "head": "hood",
+     "face": "balaclava",
+     "acc": [
+      "belt",
+      "pouch"
+     ],
+     "headset": false,
+     "scarf": false,
+     "pipe": true
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "tan",
+    "hair": "short",
+    "hairColour": "#111111",
+    "beard": "clean",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.012,
+       "dens": 0.85
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "n": "Ninja trousers",
+       "col": "#101014",
+       "ease": 0.12,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Ninja jacket",
+       "mat": "cotton",
+       "col": "#141419",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Soft boots",
+       "mat": "cotton",
+       "col": "#0d0d10",
+       "h": 0.06
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "average",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 0.97,
+    "shoulders": 1,
+    "hips": 1,
+    "upperArm": 1,
+    "upperArmW": 1,
+    "foreArm": 1,
+    "foreArmW": 1,
+    "hand": 1,
+    "thigh": 1,
+    "thighW": 1.02,
+    "shin": 1,
+    "shinW": 1,
+    "foot": 1,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "deltoids": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "chest": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "biceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "triceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "forearms": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "lats": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "abs": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "glutes": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "quads": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "hamstrings": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "calves": {
+       "v": 0.1,
+       "d": 0.55
+      }
+     },
+     "fat": {
+      "total": 0.1,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "frigateShipyard",
+ "name": "Fantasy world – Frigate (at the docks) (the shipyard)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "frigate",
+  "view": {
+   "camera": [
+    31.1,
+    10.5,
+    13.1
+   ],
+   "target": [
+    15.1,
+    8.6,
+    5.7
+   ],
+   "walk": false
+  }
+ }
+}

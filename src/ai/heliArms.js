@@ -9,7 +9,8 @@
  *
  *   ARMAMENTS                the presets (o.armament: 'gunship' | 'attack' | 'escort' | 'none', or
  *                            an object of the same fields): { gun, gunAmmo, rockets, atgm, aam, flares }
- *   ROUNDS, ROCKETS, MISSILES, FLARE   the numbers of each (rate, muzzle velocity, drag, damage, warhead)
+ *   ROUNDS, ROCKETS, MISSILES, FLARE   the numbers of each (rate, muzzle velocity, drag, damage, warhead): heli.rig.json's
+ *                            munitions by their kind (FEAT-206 WP-MUN, rig/munitions.js flightSpec); FLARE its flare.* tuning
  *   initArms(h, o)           h.arms from o.armament (null: unarmed)
  *   aimSolution(from, vp, spec, T, Tv)  the direction to fire to hit T (moving at Tv) from a
  *                            platform moving at vp: lead and drop from the time of flight → { dir, tof, at }
@@ -22,6 +23,9 @@
  *   armsCtx(h)               the battle context it fires into (sim/ordnance.js battleCtx)
  */
 import { launch, battleCtx } from '../sim/ordnance.js';
+import { munitionsOf, flightSpec } from '../rig/munitions.js';
+import { tuned } from '../rig/rigTuning.js';
+import { rigRef } from '../rig/rigFiles.js';
 import { heliToWorld, heliToLocal, heliAxes } from './helicopter.js';
 import { hostile } from './sides.js';
 import { vehicleKind, vehiclePose } from './vehicleSides.js';
@@ -36,43 +40,37 @@ const norm = (a) => {
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** Gun rounds: muzzle velocity (m/s), drag (1/s), damage (VEHICLE_WEAPONS: bullet 25, shell 120), HE charge (J) and its fragments' reach (m), a boat's hole (m²), rounds a second. */
-export const ROUNDS = {
-  m230: { label: '30 mm cannon (HEDP)', v0: 805, drag: 0.22, amount: 120, he: 1.5e5, heR: 1.8, fragAmount: 30, hole: 4e-3, weapon: 'cannon', rate: 10, range: 1700, life: 6, spread: 0.006 },
-  m197: { label: '20 mm cannon (HE)', v0: 1030, drag: 0.3, amount: 95, he: 6e4, heR: 1.5, fragAmount: 35, hole: 2.5e-3, weapon: 'cannon', rate: 12, range: 1500, life: 5, spread: 0.005 },
-  hmg: { label: '12.7 mm machine gun', v0: 890, drag: 0.18, amount: 40, hole: 1.2e-3, weapon: 'heavy', rate: 9, range: 1400, life: 4.5, spread: 0.004 },
-  mg: { label: '7.62 mm machine gun', v0: 850, drag: 0.3, amount: 31, hole: 6e-4, weapon: 'mg', rate: 12, range: 900, life: 3.5, spread: 0.005 },
-};
-/** Unguided rockets (a 70 mm Hydra-like with a 4 kg HE warhead): launched at v0, the motor's thrust for `burn` s (~740 m/s at burn-out). */
-export const ROCKETS = {
-  hydra: { label: '70 mm rocket', v0: 45, accel: 640, burn: 1.05, drag: 0.03, amount: 350, he: 2.5e6, spread: 0.009, range: 4000, minRange: 300, life: 14 },
-};
+const MUNITIONS = munitionsOf('heli#heli');
+const ofKind = (kind) => Object.fromEntries(Object.entries(MUNITIONS).filter(([, m]) => m.kind === kind).map(([k, m]) => [k, flightSpec(m)]));
 /**
- * Missiles: an anti-tank missile (laser / radar guided: flares do nothing to it) for vehicles and
- * boats, a heat seeker for helicopters (its seeker's field of view `fov`, the time it takes to
- * lock `lock` s, the chance a flare in its view pulls it off `decoy`).
+ * Gun rounds (heli.rig.json munitions of kind 'round'; the door guns' and the pintle mounts' too): muzzle velocity v0
+ * (m/s), drag (1/s), damage amount (VEHICLE_WEAPONS: bullet 25, shell 120), HE charge he (J) and its fragments' reach heR
+ * (m), a boat's hole (m²), rounds a second, range, life, spread.
  */
-export const MISSILES = {
-  atgm: { label: 'anti-tank missile', ir: false, v0: 35, accel: 230, burn: 2.6, drag: 0.07, turnG: 14, nav: 3.5, amount: 900, he: 3e6, fuse: 2.2, lock: 1.2, cone: 0.5, range: 5000, minRange: 400, life: 24, vsAir: false },
-  aam: { label: 'air-to-air missile (heat seeker)', ir: true, v0: 40, accel: 420, burn: 1.8, drag: 0.12, turnG: 24, nav: 4, amount: 350, he: 6e5, fuse: 4, lock: 1.6, cone: 0.35, fov: 0.35, decoy: 0.25, range: 4500, minRange: 150, life: 12, vsAir: true },
-};
-/** A flare: burns `burn` s (hotter than the engines' exhaust: a heat seeker's best look). */
-export const FLARE = { burn: 4.5, strength: 1 };
+export const ROUNDS = ofKind('round');
+/** Unguided rockets (kind 'rocket': a 70 mm Hydra-like): launched at v0, the motor's accel for `burn` s (~740 m/s at burn-out). */
+export const ROCKETS = ofKind('rocket');
+/**
+ * Missiles (kind 'missile'): an anti-tank missile (laser / radar guided: flares do nothing to it) for vehicles and
+ * boats, a heat seeker for helicopters (its seeker's field of view `fov`, the time it takes to lock `lock` s, the
+ * chance a flare in its view pulls it off `decoy`); turnG, nav its steering, fuse its proximity fuse's reach (m).
+ */
+export const MISSILES = ofKind('missile');
+/** A flare: burns `burn` s (hotter than the engines' exhaust: a heat seeker's best look). heli.rig.json flare.*, live. */
+export const FLARE = tuned('heli#heli', {}, { group: 'flare' });
 
-/** The armament presets. */
+/** The armament presets: heli.rig.json's layout.armaments (FEAT-243), and 'none'. */
 export const ARMAMENTS = {
   none: null,
-  // a gunship: the chin cannon and two big rocket pods
-  gunship: { gun: 'm230', gunAmmo: 1200, rockets: 38, atgm: 0, aam: 0, flares: 60 },
-  // an attack helicopter: cannon, a pod, anti-tank missiles and two heat seekers for helicopters
-  attack: { gun: 'm230', gunAmmo: 1200, rockets: 19, atgm: 8, aam: 2, flares: 60 },
-  // an armed utility helicopter on escort: a 20 mm, small pods, two heat seekers
-  escort: { gun: 'm197', gunAmmo: 750, rockets: 14, atgm: 0, aam: 2, flares: 30 },
+  ...Object.fromEntries(Object.entries(rigRef('heli#heli')?.rig?.layout?.armaments ?? {}).map(([k, { note, ...a }]) => [k, a])),
 };
+/** What its arms weigh (kg each): heli.rig.json's tuning armsKg.*, live. */
+export const ARMS_KG = tuned('heli#heli', {}, { group: 'armsKg' });
 /** What the armament weighs (kg): the gun and its rounds, a rocket, a missile (ai/helicopter.js heliMass). */
 export function armsMass(a) {
   if (!a) return 0;
-  return (a.gun ? 120 + (a.gunAmmo ?? 0) * 0.35 : 0) + (a.rockets ?? 0) * 11 + (a.rockets ? 40 : 0) + (a.atgm ?? 0) * 48 + (a.aam ?? 0) * 15 + (a.flares ?? 0) * 0.4 + (a.rockets || a.atgm || a.aam ? 90 : 0);
+  const K = ARMS_KG;
+  return (a.gun ? K.gun + (a.gunAmmo ?? 0) * K.perRound : 0) + (a.rockets ?? 0) * K.perRocket + (a.rockets ? K.pod : 0) + (a.atgm ?? 0) * K.atgm + (a.aam ?? 0) * K.aam + (a.flares ?? 0) * K.flare + (a.rockets || a.atgm || a.aam ? K.pylons : 0);
 }
 
 /** Where the weapons are on it (its frame: front +x, up +y, right +z). */

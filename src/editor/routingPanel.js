@@ -4,26 +4,27 @@
  * any route, one taken out: each one undo step of the scene), its timetable as a table and its time–distance graph,
  * a time of day to preview the service at (the vehicles placed in the view where the service has them then), and in
  * Play the live counts (vehicles, on-time share, average delay, passengers waiting) and the road traffic's (WP-RT3's
- * hook, world/transport/routing.js registerRoadTraffic: average speed, queues; a road's density curve and mix).
+ * hook, world/transport/routes/routing.js registerRoadTraffic: average speed, queues; a road's density curve and mix).
  *
- * The data is world/transport/routing.js's (networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts,
+ * The data is world/transport/routes/routing.js's (networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts,
  * previewService); stations and lines are made with Terrain › Polyline › 🚏 Station (editor/transitTools.js) or the
  * assistant's transport tools (editor/assistantTransport.js).
  *
  *   mountRoutingPanel(el, o) → { el, refresh(), tick(), state }
  *     o: { scene() → the scene, routes() → its routes in the world's frame, live() → the running service or null,
  *          clock() → the clock now (s), preview(t | null) (the view shows the service at t; null: no preview),
- *          editTransport(fn(transport) → transport) (one undo step), world() → the world (the road traffic's counts) }
+ *          editTransport(fn(transport) → transport) (one undo step), world() → the world (the road traffic's counts),
+ *          editRoadTraffic(routeId, { scale | on | reset }) (a road's density slider: one undo step, live in Play) }
  *   RoutingPanel(ed)   the pane in the editor (module 'scene', id 'routing'), refreshed twice a second while open
  *
  * No three.js; the DOM only (test/transportRouting.test.js drives it with test/fakeDom.js).
  */
 import { el as el0 } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
-import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routing.js';
-import '../world/life/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
-import { hhmm, DAY } from '../world/transport/schedule.js';
-import { worldTransitRoutes } from '../models/transitRoutes.js';
+import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routes/routing.js';
+import '../world/transport/routes/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
+import { hhmm, DAY } from '../world/transport/routes/schedule.js';
+import { sceneTransitRoutes } from '../models/transitRoutes.js';
 import { yearSeconds } from '../sim/clock.js';
 
 /** ui/dom.js el, its data- attributes in its dataset too (test/fakeDom.js finds them there). */
@@ -71,7 +72,7 @@ export function mountRoutingPanel(root, o) {
     // (not playing: the service at the time of day, made again when the time or the lines change)
     const S = o.scene();
     const key = `${at()}|${JSON.stringify(S?.transport ?? null)}|${JSON.stringify(o.routes().map((r) => [r.id, r.points, r.stops]))}`;
-    if (!previewSvc || previewSvc.key !== key) previewSvc = { key, svc: previewService(o.routes(), S?.transport, at()) };
+    if (!previewSvc || previewSvc.key !== key) previewSvc = { key, svc: previewService(o.routes(), S?.transport, at(), o.year?.()) };
     return previewSvc.svc;
   };
 
@@ -126,7 +127,7 @@ export function mountRoutingPanel(root, o) {
     root.append(el('div', { class: 'row' }, select('line', N.lines.map((l) => [`${l.name} (${vehicleLabel(l.vehicle)})`, l.id]), state.line, (v) => ((state.line = v), (state.dir = 0), refresh()))));
     root.append(el('p', { class: 'muted small' }, `${vehicleLabel(L.vehicle)}, ${L.capacity} places · ${L.pattern} · ${L.timetable}`));
     root.append(stopsBox(L, N));
-    const table = lineTable(routes, S?.transport, L.id, { day: Math.floor(at() / DAY) });
+    const table = lineTable(routes, S?.transport, L.id, { day: Math.floor(at() / DAY), year: o.year?.() });
     if (table?.errors?.length) root.append(el('p', { class: 'bad small' }, table.errors.join('; ')));
     if (table?.dirs?.length) {
       state.dir = Math.min(state.dir, table.dirs.length - 1);
@@ -250,8 +251,32 @@ export function mountRoutingPanel(root, o) {
         box.append(el('div', {}, `Density (vehicles an hour, peak ${Math.round(max)})`), bars);
       }
       if (T?.mix) box.append(el('div', { class: 'muted' }, `Mix: ${Object.entries(T.mix).map(([k, v]) => `${k} ${Math.round(v * 100)} %`).join(', ')}`));
+      if (T && api.write) box.append(densityRow(T));
     }
     return box;
+  }
+
+  /**
+   * A road's density slider (WP-TRAFFIC2): × its curve over the day (0: none), traffic on or off, back to the
+   * defaults; each change one undo step of the scene, live in Play (o.editRoadTraffic).
+   */
+  function densityRow(T) {
+    const write = (v) => (o.editRoadTraffic ? o.editRoadTraffic(state.road, v) : roadTraffic().write(o.scene(), state.road, v, { world: o.world?.() })) && refresh();
+    const peak = Math.max(0, ...T.density);
+    const none = !T.on || T.scale === 0;
+    const range = el('input', { type: 'range', min: 0, max: T.max ?? 3, step: 0.05, 'data-role': 'densityScale', class: 'grow', title: 'The road’s density: × its curve over the day (0: no traffic)' });
+    range.value = T.scale;
+    range.disabled = !T.on;
+    const out = el('span', { 'data-role': 'densityText' }, none ? 'none' : `× ${(+T.scale).toFixed(2)} (peak ${Math.round(peak * T.scale)} an hour)`);
+    range.addEventListener('input', () => (out.textContent = +range.value === 0 ? 'none' : `× ${(+range.value).toFixed(2)} (peak ${Math.round(peak * range.value)} an hour)`));
+    range.addEventListener('change', () => write({ scale: +range.value }));
+    const on = el('input', { type: 'checkbox', 'data-role': 'trafficOn', title: 'Traffic on this road (off: none, its density kept)' });
+    on.checked = !!T.on;
+    on.addEventListener('change', () => write({ on: !!on.checked }));
+    const row = el('div', { class: 'row', 'data-role': 'densityRow' }, el('label', { class: 'small' }, on, ' traffic'), range, out);
+    if (!T.default) row.append(el('button', { 'data-role': 'densityReset', title: 'Not set: the defaults (every road has them unless it says none)', onclick: () => write({ reset: true }) }, 'defaults'));
+    else row.append(el('span', { class: 'muted small' }, ' (the defaults)'));
+    return row;
   }
 
   /** While open: the live counts and the board again (in Play). */
@@ -281,14 +306,24 @@ export class RoutingPanel {
     const C = () => ed.ctx;
     this.ui = mountRoutingPanel(this.panel, {
       scene: () => C().scene,
-      routes: () => worldTransitRoutes({ objectTree: C().scene?.objects ?? [] }),
+      // (a world of places with lines, the region's: every place's routes in this one's frame, FEAT-272)
+      routes: () => sceneTransitRoutes(C().scene),
       live: () => (C().state?.running ? C().sim?.world?.transit?.svc ?? null : null),
       world: () => C().sim?.world ?? null,
       clock: () => yearSeconds(C().weather?.()) ?? 0,
+      // (the world's year: the first weekday by the calendar, WP-TR2)
+      year: () => C().weather?.()?.year ?? 2026,
       preview: (t) => {
         const w = C().sim?.world;
         if (!w?.transit) return;
-        w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t);
+        w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t, C().weather?.()?.year ?? 2026);
+      },
+      // (a road's density slider, on/off, defaults: one undo step, live in Play: world/transport/routes/roadTrafficHook.js)
+      editRoadTraffic: (routeId, v) => {
+        const api = roadTraffic();
+        if (!api?.write) return false;
+        ed.snapshot();
+        return api.write(C().scene, routeId, v, { world: C().sim?.world });
       },
       editTransport: (fn) => {
         const next = fn(C().scene.transport);

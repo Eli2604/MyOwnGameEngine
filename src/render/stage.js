@@ -8,6 +8,13 @@ import { installAsyncCompile } from './asyncCompile.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
+import { stageSkinSSS } from './skinSSS.js';
+import { openRenderer, gpuWanted, guardUniformLimit } from './gpuPath.js';
+import { guardVertexBuffers } from './gpuVertexBuffers.js';
+import { stageSetting } from './gpuChoice.js';
+import { resolveTone } from './toneCurve.js';
+import { load as loadSettings } from '../ui/settings.js';
+import { isWebGPU, makePMREM, rendererLabel, setWebGPUModule } from './gpuAdapter.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
@@ -34,9 +41,19 @@ import './lightLoops.js'; // (three's chunks as the view has them: the point lig
  *   S.compileAsync(scene)   // a view's scene whose new programs compile in the background (render/asyncCompile.js;
  *                           // plain stand-ins drawn meanwhile): the Groups' preview with ?groupsAsync=1 (PLAN3 GA); → its stats
  *   disposeEditorStage()                                // the editor gone (editor.js: its life)
+ *   await prepareEditorStage(surface)                   // its path chosen before it is made (WP-GPUSWITCH): 'stage' (the
+ *                                                       // editor's, main.js) or 'faces' (faces.html); → S.gpu's record
+ *
+ * Its path (WP-GPUSWITCH, FEAT-332): WebGL2 as ever, or three's WebGPURenderer where the editor chose it for this surface
+ * (render/gpuChoice.js; the editor's ▦ View menu, faces.html's corner; ?stagegpu= for one visit), opened by
+ * prepareEditorStage before the stage is made (WebGPU's init is awaited; editorStage() stays synchronous), WebGL2
+ * where there is no WebGPU. On WebGPU the views draw into the top of the stage's canvas (WebGPU's viewport is from the
+ * top) and are copied out as on WebGL, the node materials hooked in (render/tslMaterials.js, the PBR sets with the
+ * stage's copies), and what is GLSL only is left: the skin's SSS pass (the skin's wrapped light instead) and the
+ * blueprint view (drawn plain). S.gpu: { path, want, from, reason, auto, surface, label }.
  */
 export const STUDIO = {
-  // the world's (render/view.js): ACES filmic, its exposure by day
+  // the world's (render/view.js): ACES filmic (or the tone curve chosen: setTone), its exposure by day
   exposure: 1.0,
   // the sky the environment map is made from: the sun this high (°), clear
   sunEl: 40,
@@ -60,22 +77,39 @@ export const STUDIO = {
 const _v = new THREE.Vector3();
 
 class EditorStage {
-  constructor() {
+  /** opened: what prepareEditorStage opened ({ renderer, path, want, from, reason, auto, surface, nodes }), else WebGL2 made here. */
+  constructor(opened = null) {
     this.life = new Owned();
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    // (preserveDrawingBuffer: the picture is copied out of a canvas that is never on the screen)
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
+    let r;
+    if (opened?.renderer) r = this.renderer = opened.renderer;
+    else {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      // (preserveDrawingBuffer: the picture is copied out of a canvas that is never on the screen)
+      r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    }
+    this.webgpu = isWebGPU(r);
+    this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opened?.want ?? 'webgl', from: opened?.from ?? 'default', reason: opened?.reason ?? '', auto: opened?.auto ?? null, surface: opened?.surface ?? 'stage', label: rendererLabel(r) };
+    // (WebGPU: one invalid draw drops the whole pass, a black view: its errors counted, the first ones kept, S.gpu.errors)
+    if (this.webgpu) watchGpuErrors(r, this.gpu);
     r.setPixelRatio(1); // (the views' sizes are in drawing-buffer pixels: each its own pixel ratio)
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = STUDIO.exposure;
+    this.setTone();
     r.shadowMap.enabled = true;
     // (the world's: PCF, softened by the light's radius)
     r.shadowMap.type = THREE.PCFShadowMap;
     // (the textured library's looks: the baked layers are the world renderer's, which this context cannot read; every
     // render/pbr.js material it draws, whoever made it, drawn with the stage's copies, read back as asked for: PLAN3 HL)
-    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.renderer ?? null);
+    // (the world's PBR layers are read back from the renderer that bakes them: the view's own, or on the WebGPU path its
+    // hidden WebGL2 baker, render/view.js pbrRenderer; FEAT-332)
+    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.pbrRenderer ?? globalThis.window?.fire?.view?.renderer ?? null);
+    // (on WebGPU: every classic material through the node materials, the PBR sets sampling the same copies, filled as asked)
+    if (this.webgpu && opened?.nodes) {
+      const ctx = this.pbr.ctx;
+      opened.nodes.installNodeMaterials(r, { ctx, fill: () => this.pbr.fill(), wantAll: () => opened.nodes.PBR_NAMES?.forEach((n) => ctx.want(n)) });
+    }
     this.views = new Set();
     this.drawn = 0;
     this.thumbs = 0;
@@ -96,6 +130,27 @@ class EditorStage {
     this.env = null;
     this.queue = [];
     this.pumping = false;
+  }
+
+  /**
+   * The world's tone curve on the stage too (render/toneCurve.js, FEAT-371): the page's ?tone= (the look bench's rig
+   * close-ups), else Graphics › Tone curve (ui/settings.js, this browser's), else the rules' default; the exposure times
+   * the curve's mid-grey factor. settings: the setting to use instead of the saved one.
+   */
+  setTone(settings) {
+    const r = this.renderer;
+    let saved = settings;
+    if (saved === undefined) {
+      try {
+        saved = loadSettings().graphics.tone;
+      } catch {
+        saved = null;
+      }
+    }
+    const T = (this.tone = resolveTone({ url: typeof location !== 'undefined' ? location.search : null, settings: saved }));
+    r.toneMapping = THREE[T.three];
+    r.toneMappingExposure = STUDIO.exposure * T.exposure;
+    return T;
   }
 
   /** The studio's environment map: the world's sky dome (render/sky.js) at STUDIO.sunEl, clear, over a dark ground, prefiltered (as render/view.js initEnvironment). */
@@ -122,7 +177,7 @@ class EditorStage {
     // (clear: the world's cloud cover is the world's)
     const cover = CLOUD_UNIFORMS.uCloudCover.value;
     CLOUD_UNIFORMS.uCloudCover.value = 0;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const pmrem = makePMREM(this.renderer);
     const rt = pmrem.fromScene(es, 0, 0.1, 100);
     CLOUD_UNIFORMS.uCloudCover.value = cover;
     pmrem.dispose();
@@ -132,6 +187,18 @@ class EditorStage {
     sky.dome.geometry.dispose();
     this.envRT = this.life.own(rt);
     return (this.env = rt.texture);
+  }
+
+  /**
+   * The studio's environment replaced by another (the look bench's HDRI studio: ui/lookBench.js, AAA A0; a prefiltered
+   * texture), or the sky's again (null). intensity: its strength; lights: the key, the fill and the rim scaled by it.
+   */
+  useEnvironment(tex, { intensity = STUDIO.env, lights = 1 } = {}) {
+    this.envOverride = tex ? { tex, intensity } : null;
+    const k = tex ? lights : 1;
+    this.key.intensity = STUDIO.key.intensity * k;
+    this.fill.intensity = STUDIO.fill.intensity * k;
+    this.rim.intensity = STUDIO.rim.intensity * k;
   }
 
   /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir }. */
@@ -147,8 +214,8 @@ class EditorStage {
     // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
     this.studio.visible = true;
     if (v.env !== false) {
-      scene.environment = this.environment();
-      scene.environmentIntensity = STUDIO.env;
+      scene.environment = this.envOverride?.tex ?? this.environment();
+      scene.environmentIntensity = this.envOverride?.intensity ?? STUDIO.env;
     }
     const sh = v.shadow ?? {};
     const at = typeof sh.at === 'function' ? sh.at() : sh.at;
@@ -239,24 +306,29 @@ class EditorStage {
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
-    r.render(scene, camera);
+    // (FEAT-341, AAA A6: the skin's separable SSS on high and ultra by the tier, render/skinSSS.js; else drawn as before)
+    // (WebGPU: the SSS pass is GLSL; the node skin's wrapped light stands in)
+    if (!(!this.webgpu && v.sss !== false && camera.isPerspectiveCamera && stageSkinSSS(this).draw(r, scene, camera, w, h))) r.render(scene, camera);
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
     // (a blueprint view (v.blueprint): the picture just drawn through the blueprint style before it is copied out)
-    if (v.blueprint) this.blueprintPass(scene, camera, w, h);
+    // (GLSL only: on WebGPU the view is drawn plain)
+    if (v.blueprint && !this.webgpu) this.blueprintPass(scene, camera, w, h);
     const g = v.ctx;
     g.save();
     g.globalCompositeOperation = 'copy';
     g.filter = v.blueprint || v.grade === false ? 'none' : STUDIO.grade;
-    g.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
+    // (WebGL's viewport is from the canvas's foot, WebGPU's from its top)
+    g.drawImage(cv, 0, this.webgpu ? 0 : cv.height - h, w, h, 0, 0, w, h);
     g.restore();
     this.drawn++;
   }
 
   /**
    * A picture of object (a data URL), from a three-quarter view, on the panels' grey: queued, one a
-   * frame (the library's grid asks for many). opts: { size, background, type, quality }.
+   * frame (the library's grid asks for many). opts: { size, width, height, background, type, quality,
+   * frame(box, aspect) → { position, target, radius, fov, near, far } (the camera's place: editor/objectThumb.js) }.
    */
   thumb(object, opts = {}) {
     return new Promise((resolve, reject) => {
@@ -294,13 +366,25 @@ class EditorStage {
     this.tScene ??= new THREE.Scene();
     const scene = this.tScene;
     scene.background = new THREE.Color(T.background);
-    this.tv.setSize(T.size, T.size);
+    const W = Math.round(T.width ?? T.size), H = Math.round(T.height ?? T.size);
+    this.tv.setSize(W, H);
     const parent = object.parent;
     scene.add(object);
-    const sph = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
-    const rad = Math.max(sph.radius, 1e-3);
-    const cam = new THREE.PerspectiveCamera(30, 1, rad / 100, rad * 100);
-    cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    const box = new THREE.Box3().setFromObject(object);
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    let rad = Math.max(sph.radius, 1e-3);
+    let cam;
+    if (typeof T.frame === 'function' && !box.isEmpty()) {
+      // (framed by the caller: the whole object's bounds in the narrower view angle, FEAT-270: editor/objectThumb.js)
+      const f = T.frame({ min: box.min.toArray(), max: box.max.toArray() }, W / H);
+      rad = Math.max(f.radius ?? rad, 1e-3);
+      cam = new THREE.PerspectiveCamera(f.fov ?? 30, W / H, f.near ?? rad / 100, f.far ?? rad * 100);
+      cam.position.fromArray(f.position);
+      sph.center.fromArray(f.target);
+    } else {
+      cam = new THREE.PerspectiveCamera(30, W / H, rad / 100, rad * 100);
+      cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    }
     cam.lookAt(sph.center);
     this.tv.shadow = { half: rad * 1.3, near: rad * 0.05, far: rad * 6, at: sph.center.clone() };
     this.draw(this.tv, scene, cam);
@@ -313,7 +397,7 @@ class EditorStage {
 
   stats() {
     const cv = this.renderer.domElement;
-    return { views: this.views.size, drawn: this.drawn, thumbs: this.thumbs, queued: this.queue.length, canvas: [cv.width, cv.height], rig: this.rig.stats(), memory: { ...this.renderer.info.memory }, programs: this.renderer.info.programs?.length ?? 0 };
+    return { views: this.views.size, drawn: this.drawn, thumbs: this.thumbs, queued: this.queue.length, canvas: [cv.width, cv.height], rig: this.rig.stats(), memory: { ...this.renderer.info.memory }, programs: this.renderer.info.programs?.length ?? 0, gpu: { ...this.gpu } };
   }
 
   /**
@@ -342,8 +426,62 @@ class EditorStage {
     this.life.free();
     this.renderer.dispose();
     if (this.renderer.domElement?.dataset) this.renderer.domElement.dataset.released = '1'; // (ui/pageLife.js watchGpuContext: on purpose)
-    this.renderer.forceContextLoss();
+    this.renderer.forceContextLoss?.();
   }
+}
+
+/**
+ * The WebGPU renderer's errors (three's onError) counted into rec.errors ({ n, first: up to 5 messages }), passed on; with
+ * the materials drawn plain for too many uniform buffers in a stage (gpuPath.js guardUniformLimit: 'skipped …', WP-GPUSWITCH3).
+ */
+export function watchGpuErrors(r, rec) {
+  const E = (rec.errors = { n: 0, first: [] });
+  const prev = typeof r.onError === 'function' ? r.onError.bind(r) : null;
+  r.onError = (e) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(`${e?.type ?? 'GPUError'}: ${e?.message ?? e}`);
+    prev?.(e);
+  };
+  guardUniformLimit(r, (msg) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(msg);
+  });
+  // (a draw still over the vertex buffers once packed: render/gpuVertexBuffers.js, WP-GPUSWITCH4)
+  guardVertexBuffers(r, (msg) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(msg);
+  });
+  return E;
+}
+
+/**
+ * A view's renderer on the WebGPU path (WP-GPUSWITCH2): the one renderer as the view sees it. three's WebGPURenderer
+ * keeps its state on `this` (its class's methods), so a view made by Object.create (the WebGL2 path's) ran those methods
+ * on the view: faces.html's compileAsync built the head's node materials with the renderer's own render context unset
+ * (the view held it) and a render target set through a view (the camp's monitors) stayed on the view. Here every
+ * method is bound to the renderer; overrides (the view's own: render, setSize, domElement...) come first; what is set
+ * through the view stays the view's (as Object.create's view: never the renderer's). → a Proxy.
+ */
+export function rendererFacade(target, overrides = {}) {
+  const set = new Map();
+  const bound = new WeakMap();
+  return new Proxy(Object.create(Object.getPrototypeOf(target)), {
+    get(_, key) {
+      if (Object.prototype.hasOwnProperty.call(overrides, key)) return overrides[key];
+      if (set.has(key)) return set.get(key);
+      const v = target[key];
+      if (typeof v !== 'function') return v;
+      if (!bound.has(v)) bound.set(v, v.bind(target));
+      return bound.get(v);
+    },
+    set(_, key, value) {
+      set.set(key, value);
+      return true;
+    },
+    has(_, key) {
+      return Object.prototype.hasOwnProperty.call(overrides, key) || set.has(key) || key in target;
+    },
+  });
 }
 
 /** One editor view's part of the stage (EditorStage.view). */
@@ -364,8 +502,9 @@ class StageView {
     this.raf = 0;
     const R = stage.renderer;
     const v = this;
-    // the shared renderer as this view sees it (three's methods are closures over the one renderer)
-    this.renderer = Object.create(R, {
+    // the shared renderer as this view sees it (WebGL2: three's methods are closures over the one renderer; WebGPU: they
+    // are its class's, on `this`, so rendererFacade binds them to the one renderer: WP-GPUSWITCH2)
+    const own = {
       domElement: { value: this.canvas },
       setSize: { value: (w, h) => v.setSize(w, h) },
       setPixelRatio: { value: (k) => ((v.ratio = k), v.setSize(...v.css)) },
@@ -377,7 +516,12 @@ class StageView {
       setAnimationLoop: { value: (fn) => v.setAnimationLoop(fn) },
       dispose: { value: () => v.dispose() },
       forceContextLoss: { value: () => {} },
-    });
+    };
+    if (stage.webgpu) {
+      // (renderAsync as render: the frame copied out in the same task, before WebGPU presents and clears its canvas)
+      own.renderAsync = { value: async (scene, camera) => this.renderer.render(scene, camera) };
+      this.renderer = rendererFacade(R, Object.fromEntries(Object.entries(own).map(([k, d]) => [k, d.value])));
+    } else this.renderer = Object.create(R, own);
   }
   /** The blueprint view (the film's blueprint style over this view's picture) on or off. */
   setBlueprint(on = true) {
@@ -424,11 +568,44 @@ class StageView {
 }
 
 let STAGE = null;
+/** What prepareEditorStage opened for the next stage made (taken once), and its record (stageGpu). */
+let OPENED = null;
+let REC = null;
 /** The one editor stage (made the first time it is asked for). */
 export function editorStage() {
-  if (!STAGE || STAGE.disposed) STAGE = new EditorStage();
+  if (!STAGE || STAGE.disposed) {
+    // (the WebGL2 path chosen: nothing opened, its record given for S.gpu)
+    STAGE = new EditorStage(OPENED ?? REC);
+    OPENED = null;
+  }
   return STAGE;
 }
+
+/**
+ * The stage's path chosen before it is made (WP-GPUSWITCH): surface 'stage' (the editor's, main.js) or 'faces'
+ * (faces.html), its choice read from render/gpuChoice.js (?stagegpu= over it). WebGL2 chosen: nothing opened now (the
+ * stage made as ever when first asked for). WebGPU: the renderer opened and initialised now, its node materials loaded,
+ * WebGL2 where there is none. o: { search, storage, nav, loadWebGPU, makeWebGL } (the tests'). → the path's record
+ * ({ path, want, from, reason, auto, surface }; the stage made already: its own).
+ */
+export async function prepareEditorStage(surface = 'stage', o = {}) {
+  if (STAGE && !STAGE.disposed) return STAGE.gpu;
+  const pick = stageSetting(surface, { search: o.search ?? globalThis.location?.search ?? '', storage: o.storage ?? globalThis.localStorage });
+  const rec = { path: 'webgl', want: 'webgl', from: 'default', reason: '', auto: null, surface };
+  const w = gpuWanted(pick);
+  if (w.want === 'webgl') return (OPENED = null), (REC = { ...rec, from: w.from, label: 'WebGL2' });
+  const canvas = o.canvas ?? document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  // (no WebGPU: no renderer made here; the stage makes its WebGL2 one on a canvas of its own, as ever)
+  const open = await openRenderer(canvas, { antialias: true, preserveDrawingBuffer: true }, { ...pick, nav: o.nav, loadWebGPU: o.loadWebGPU, makeWebGL: async () => null, onWebGPU: (r, W) => setWebGPUModule(W) });
+  if (open.path !== 'webgpu') console.warn(`the editor's stage (${surface}): WebGL2 drawn:`, open.reason);
+  const nodes = open.path === 'webgpu' ? await (o.loadNodes ?? (() => Promise.all([import('./tslMaterials.js'), import('./pbr.js')]).then(([T, B]) => ({ ...T, PBR_NAMES: B.PBR_NAMES }))))() : null;
+  OPENED = { ...open, surface, nodes };
+  return (REC = { ...rec, path: open.path, want: open.want, from: open.from, reason: open.reason, auto: open.auto ?? null, label: open.renderer ? rendererLabel(open.renderer) : 'WebGL2' });
+}
+
+/** The stage's path: the stage's own record once made, else what prepareEditorStage chose (null: neither yet). */
+export const stageGpu = () => (STAGE && !STAGE.disposed ? STAGE.gpu : REC);
 /** The stage if made (else null): the measures. */
 export function stageIfMade() {
   return STAGE && !STAGE.disposed ? STAGE : null;

@@ -228,6 +228,7 @@ test('ejection envelope: out only with time for it', async () => {
 });
 
 test('the parachute: seat, separation, canopy; ~5 m/s down, toggles turn it, a flare slows it, PLF or splashdown', async () => {
+  // (FEAT-2: no fixed fall speed now: the round's steady glide from its kind, sim/parachute.js; its far form here: no eye)
   const { Chute, CANOPY } = await import('../src/sim/ejection.js');
   const ground = () => ({ y: 0, water: false });
   const c = new Chute({ p: [0, 300, 0], v: [80, 0, 0], heading: 0 });
@@ -243,7 +244,7 @@ test('the parachute: seat, separation, canopy; ~5 m/s down, toggles turn it, a f
   assert.ok(c.heading - h0 > 1.5, 'left toggle: turns left');
   assert.equal(c.pose(), 'steerLeft');
   for (let t = 0; t < 1.5; t += 0.05) c.step(0.05, { flare: true }, [0, 0], ground);
-  assert.ok(-c.v[1] < 3, 'flared: sinks slower');
+  assert.ok(-c.v[1] < CANOPY.sink * 0.88, `flared: sinks slower (${(-c.v[1]).toFixed(2)} m/s, ${CANOPY.sink.toFixed(2)} unbraked)`);
   assert.equal(c.pose(), 'flare');
   // wind drifts it
   const x0 = c.p[0];

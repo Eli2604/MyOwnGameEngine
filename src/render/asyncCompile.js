@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parallelCompile } from './gpuAdapter.js';
 
 /**
  * Shader programs compiled in the background (KHR_parallel_shader_compile) instead of when first
@@ -76,8 +77,8 @@ export function drawKind(object, target) {
 }
 
 export function installAsyncCompile(renderer, opts = {}) {
-  const gl = renderer.getContext();
-  const on = opts.force ?? (!!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile'));
+  // (the driver compiles in parallel: render/gpuAdapter.js; never on the WebGPU path, which does not install this)
+  const on = opts.force ?? parallelCompile(renderer);
   const now = opts.now ?? (() => performance.now());
   // (which scenes are held back: the view's own. A one-off render into a target (the sky into the
   // environment map, the material bake) drawn with stand-ins, or with nothing, kept them so: the

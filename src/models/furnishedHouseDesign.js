@@ -3,11 +3,11 @@
  * tools/authoring/makeBuildingFiles.mjs. Its parts at their real thickness (the code's were voxel layers at a share): the slab
  * (10 cm concrete), the brick walls (30 cm) round their windows and the front door, the first floor (3 cm boards on
  * pine joists 5 × 15 cm a 40 cm, a 1.2 cm plaster ceiling under them, the stairwell through it), the flat concrete
- * roof (20 cm), the plaster partitions (15 cm) round their doors and the kitchen's arch, sixteen stairs and the well's
+ * roof (20 cm), the partitions (15 cm stud walls: two 12.5 mm plasterboard skins, FEAT-363) round their doors and the kitchen's arch, sixteen stairs and the well's
  * rail (4 cm), 6 mm panes in the middle of the walls on stone sills, the kitchen's units (their shares as the code's),
  * the rugs (1 cm); the finishes (the brick's inner faces and the ceilings plastered, the living room's oak floor, the
  * kitchen's and the hall's tiles) parts tagged `finish:<look>`.
- * Its furniture is its layout's parts ({ model: 'piece', kind, at, yaw, o, when: 'furnished' }: models/furniturePieces.js
+ * Its furniture is its layout's parts ({ model: 'piece', kind, at, yaw, o, when: 'furnished' }: files/furniturePieces.js
  * placed as bodies, models/buildingFile.js buildingFurniture), its lamps and books the ctx's ("$lamps", "$books",
  * "$seed"); its fire's start the `ignite` point (the sofa's seat); its rooms `room` spaces.
  * Its frame: the middle of the house on the ground, the front (the door) at +z, x along it.
@@ -84,9 +84,9 @@ export function furnishedHouseDesign() {
   }
   // the walls inside: living room | kitchen and hall downstairs (a door to the hall, an arch to the kitchen), the
   // kitchen | the hall (a door); bedroom | landing upstairs (a door)
-  b.hollow('Partitions', [0.5, f0, -iz], [0.5 + IW, ST, iz], [[[0.49, f0 - 0.01, 1.6], [0.66 + IW, f0 + 2.1, 2.3]], [[0.49, f0 - 0.01, -1.7], [0.66 + IW, f0 + 2.3, -0.3]]]);
-  b.hollow('Partitions', [0.5 + IW, f0, 1.0], [ix, ST, 1.0 + IW], [[[3.4, f0 - 0.01, 0.99], [4.3, f0 + 2.1, 1.01 + IW]]]);
-  b.hollow('Partitions', [0.5, f1, -iz], [0.5 + IW, top, iz], [[[0.49, f1 - 0.01, 1.5], [0.66 + IW, f1 + 2.1, 2.3]]]);
+  b.studWall('Partitions', [0.5, f0, -iz], [0.5 + IW, ST, iz], [[[0.49, f0 - 0.01, 1.6], [0.66 + IW, f0 + 2.1, 2.3]], [[0.49, f0 - 0.01, -1.7], [0.66 + IW, f0 + 2.3, -0.3]]]);
+  b.studWall('Partitions', [0.5 + IW, f0, 1.0], [ix, ST, 1.0 + IW], [[[3.4, f0 - 0.01, 0.99], [4.3, f0 + 2.1, 1.01 + IW]]]);
+  b.studWall('Partitions', [0.5, f1, -iz], [0.5 + IW, top, iz], [[[0.49, f1 - 0.01, 1.5], [0.66 + IW, f1 + 2.1, 2.3]]]);
   // the stair: sixteen risers of 18 cm up the hall along x, the top step at the first floor; a rail round the well
   const n = 16, rise = (f1 - f0) / n;
   for (let k = 0; k < n; k++) b.box('Stairs', [1.4 + k * 0.2, f0, 2.4], [k === n - 1 ? ix : 1.6 + k * 0.2, f0 + (k + 1) * rise, iz]);

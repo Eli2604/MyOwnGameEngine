@@ -6,6 +6,49 @@
     "openTime": {
       "hinge": 0.9,
       "slide": 1.1
+    },
+    "carEntry": {
+      "note": "FEAT-328: getting into a car step by step (sim/carEntry.js): his hand, feet and hips on the car's own points (its doors in shaped-cars.rig.json), over the getting-in and -out clips' phases (reach, open, step, leg1, sit, leg2, close, settle; out the same backwards). openTo: how far the hand swings the door open (of its open angle; a rig's own `entry` over these); openSlide: a sliding door's, of its run. body: his hip joints' height (the figure's), standing at the car (knees a little bent), their spread, thigh and shin (m), the ankle over the sole, his back [hip joints to the spine's bend, on to the chest, on to the crown] and the share of a bend the spine takes (the chest the rest: operator/rig.js applyIKPose), the shoulder [out, up from his hips], how far his hand goes from it leaning (m), his longest stride (m). outside: where he stands to open it, beyond the door's sweep (m) at this share of its angle (a slide: this far out from the skin). opening: where he stands in it: back from the seat (m), at least edge inside the opening's rear edge, out from the skin, turned from straight ahead (rad, + out: − in towards the car, his head clear of the open door as he bends in). step: a foot lifted this high stepping; sillClear: a foot over the sill by this. legIn: his hips, putting the first leg in, this far down (first), in and forward (m). seatEdge: his hips on the seat this far out from its middle before the other leg comes in. seatHips: his hip joints seated from the seat point (back, up). seatFeet: his ankles seated (forward, up, apart either side). seatDrop: his root under the seat point seated. headClear: his head under the door frame by this; duckMax: how far he bends (rad); recline: leant back seated (rad). rail: the hand on the door frame over the opening (forward of the seat, under the frame top, in from the skin, at most this far over his hips standing). wheel, lap: the hands seated [forward, up, out either side] from his root. rest: a free hand [out, down from his hips, forward].",
+      "openTo": 0.85,
+      "openSlide": 1,
+      "body": {
+        "hipH": 0.95,
+        "stand": 0.92,
+        "hipW": 0.2,
+        "thigh": 0.43,
+        "shin": 0.42,
+        "ankle": 0.1,
+        "torso": [0.15,0.18,0.57],
+        "bend": 0.45,
+        "shoulder": [0.19,0.45],
+        "reach": 1.1,
+        "stride": 0.3
+      },
+      "outside": {
+        "beyond": 0.3,
+        "at": 0.5,
+        "slide": 0.5
+      },
+      "opening": {
+        "back": 0.02,
+        "edge": 0.12,
+        "out": 0.22,
+        "turn": -0.3
+      },
+      "step": 0.1,
+      "sillClear": 0.1,
+      "legIn": [0.25,0.3,0.15],
+      "seatEdge": 0.16,
+      "seatHips": [-0.06,-0.02],
+      "seatFeet": [0.61,-0.23,0.1],
+      "seatDrop": 0.45,
+      "headClear": 0.05,
+      "duckMax": 1,
+      "recline": 0.3,
+      "rail": [0.12,-0.08,0.1,0.8],
+      "wheel": [0.35,0.8,0.185],
+      "lap": [0.3,0.58,0.15],
+      "rest": [0.25,-0.12,0.05]
     }
   },
   "rigs": {
@@ -96,89 +139,116 @@
       },
       "boarding": {
         "getIn": {
-          "label": "Car: open the door, step in, sit, close",
-          "length": 2.95,
+          "label": "Car: the hand on the handle, the door opened, one leg in, the seat, the other leg in, the door pulled shut",
+          "length": 5.7,
           "end": "in",
-          "phases": [[0,"reach"],[0.5,"open"],[1.05,"sit"],[2.15,"close"]],
+          "approachTurn": 3.5,
+          "seatAt": 5.7,
+          "phases": [[0,"reach"],[0.5,"open"],[1.4,"step"],[2.2,"leg1"],[2.9,"sit"],[3.7,"leg2"],[4.4,"close"],[5.3,"settle"]],
           "parts": {
-            "@door": [[0,0],[0.5,0],[1.05,1],[2.4,1],[2.9,0],[2.95,0]]
+            "@door": [[0,0],[0.5,0],[1.4,1],[3.9,1],[4.5,0],[5.7,0]]
           },
           "person": {
-            "w": [[0,0],[1.38,0],[2.15,1]],
+            "w": [[0,0],[2.6,0],[3.7,1]],
             "up": [[0,0]],
-            "turn": [[0,0],[1.38,0],[2.15,1]]
+            "turn": [[0,0],[2.6,0],[3.7,1]]
           },
-          "poses": [[0,"carEnter"],[2.15,"carDoorClose"],[2.95,"carSit"]],
+          "poses": [[0,"carEnter"],[3.7,"carDoorClose"],[4.5,"carSit"]],
           "cues": [
             {
-              "t": 0.5,
+              "t": 0.55,
               "sound": "doorOpen",
               "volume": 0.8
             },
             {
-              "t": 0.62,
+              "t": 0.75,
               "sound": "doorCreak",
               "volume": 0.5
             },
             {
-              "t": 1.4,
-              "sound": "footstep",
-              "volume": 0.7
-            },
-            {
-              "t": 1.75,
-              "sound": "seatCreak",
-              "volume": 0.5
-            },
-            {
-              "t": 2.86,
-              "sound": "doorSlam",
-              "volume": 1
-            }
-          ]
-        },
-        "getOut": {
-          "label": "Car: open the door, step out, close",
-          "length": 2.4,
-          "end": "out",
-          "seatAt": 0.6,
-          "phases": [[0,"open"],[0.6,"out"],[1.7,"close"]],
-          "parts": {
-            "@door": [[0,0],[0.2,0],[0.6,1],[1.945,1],[2.33,0],[2.4,0]]
-          },
-          "person": {
-            "w": [[0,1],[0.93,1],[1.7,0]],
-            "up": [[0,0]],
-            "turn": [[0,1],[0.6,1],[1.095,2],[1.7,2],[1.98,0]]
-          },
-          "poses": [[0,"carExit"]],
-          "cues": [
-            {
-              "t": 0.2,
-              "sound": "doorOpen",
-              "volume": 0.8
-            },
-            {
-              "t": 1.2,
-              "sound": "footstep",
-              "volume": 0.7
-            },
-            {
-              "t": 1.5,
+              "t": 1.65,
               "sound": "footstep",
               "volume": 0.6
             },
             {
-              "t": 2.3,
+              "t": 2.05,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.5
+            },
+            {
+              "t": 3.5,
+              "sound": "seatCreak",
+              "volume": 0.5
+            },
+            {
+              "t": 5.25,
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.45,1],[1.4,1],[1.7,0]],
+            "inside": [[3.7,0],[3.9,1],[4.45,1],[4.6,0]]
+          }
+        },
+        "getOut": {
+          "label": "Car: the door opened from inside, the outer leg out, up, the other leg out, the door pushed shut",
+          "length": 5.6,
+          "end": "out",
+          "seatAt": 1.9,
+          "phases": [[0,"reach"],[0.4,"open"],[1.2,"leg2"],[1.9,"stand"],[2.8,"leg1"],[3.5,"step"],[4.3,"close"],[5.2,"release"]],
+          "parts": {
+            "@door": [[0,0],[0.45,0],[1.4,1],[4.6,1],[5.45,0],[5.6,0]]
+          },
+          "person": {
+            "w": [[0,1],[2.2,1],[4,0]],
+            "up": [[0,0]],
+            "turn": [[0,1],[1.4,1],[2.55,2],[3.5,2],[4.7,0]]
+          },
+          "poses": [[0,"carExit"]],
+          "cues": [
+            {
+              "t": 0.45,
+              "sound": "doorOpen",
+              "volume": 0.8
+            },
+            {
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 3.7,
+              "sound": "footstep",
+              "volume": 0.7
+            },
+            {
+              "t": 4.05,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 5.15,
+              "sound": "doorSlam",
+              "volume": 1
+            }
+          ],
+          "hand": {
+            "inside": [[0,0],[0.4,1],[1.2,1],[1.45,0]],
+            "outside": [[4.3,0],[4.6,1],[5.4,1],[5.6,0]]
+          }
         },
         "startUp": {
           "label": "Car: in the seat, start the engine",
           "length": 2.2,
-          "parts": {},
+          "parts": {
+
+          },
           "person": {
             "w": [[0,1]],
             "up": [[0,0]],
@@ -186,6 +256,7 @@
           },
           "poses": [[0,"carDrive"]],
           "end": "in",
+          "approachTurn": 3.5,
           "cues": [
             {
               "t": 0.3,
@@ -283,84 +354,109 @@
       },
       "boarding": {
         "getIn": {
-          "label": "SUV: open the door, step up and in, sit, close",
-          "length": 2.95,
+          "label": "SUV: the hand on the handle, the door opened, one leg in, the seat, the other leg in, the door pulled shut",
+          "length": 5.7,
           "end": "in",
-          "phases": [[0,"reach"],[0.5,"open"],[1.05,"sit"],[2.15,"close"]],
+          "approachTurn": 3.5,
+          "seatAt": 5.7,
+          "phases": [[0,"reach"],[0.5,"open"],[1.4,"step"],[2.2,"leg1"],[2.9,"sit"],[3.7,"leg2"],[4.4,"close"],[5.3,"settle"]],
           "parts": {
-            "@door": [[0,0],[0.5,0],[1.05,1],[2.4,1],[2.9,0],[2.95,0]]
+            "@door": [[0,0],[0.5,0],[1.4,1],[3.9,1],[4.5,0],[5.7,0]]
           },
           "person": {
-            "w": [[0,0],[1.38,0],[2.15,1]],
+            "w": [[0,0],[2.6,0],[3.7,1]],
             "up": [[0,0]],
-            "turn": [[0,0],[1.38,0],[2.15,1]]
+            "turn": [[0,0],[2.6,0],[3.7,1]]
           },
-          "poses": [[0,"carEnter"],[2.15,"carDoorClose"],[2.95,"carSit"]],
+          "poses": [[0,"carEnter"],[3.7,"carDoorClose"],[4.5,"carSit"]],
           "cues": [
             {
-              "t": 0.5,
+              "t": 0.55,
               "sound": "doorOpen",
               "volume": 0.8
             },
             {
-              "t": 0.62,
+              "t": 0.75,
               "sound": "doorCreak",
               "volume": 0.5
             },
             {
-              "t": 1.4,
-              "sound": "footstep",
-              "volume": 0.7
-            },
-            {
-              "t": 1.75,
-              "sound": "seatCreak",
-              "volume": 0.5
-            },
-            {
-              "t": 2.86,
-              "sound": "doorSlam",
-              "volume": 1
-            }
-          ]
-        },
-        "getOut": {
-          "label": "SUV: open the door, step down and out, close",
-          "length": 2.4,
-          "end": "out",
-          "seatAt": 0.6,
-          "phases": [[0,"open"],[0.6,"out"],[1.7,"close"]],
-          "parts": {
-            "@door": [[0,0],[0.2,0],[0.6,1],[1.945,1],[2.33,0],[2.4,0]]
-          },
-          "person": {
-            "w": [[0,1],[0.93,1],[1.7,0]],
-            "up": [[0,0]],
-            "turn": [[0,1],[0.6,1],[1.095,2],[1.7,2],[1.98,0]]
-          },
-          "poses": [[0,"carExit"]],
-          "cues": [
-            {
-              "t": 0.2,
-              "sound": "doorOpen",
-              "volume": 0.8
-            },
-            {
-              "t": 1.2,
-              "sound": "footstep",
-              "volume": 0.7
-            },
-            {
-              "t": 1.5,
+              "t": 1.65,
               "sound": "footstep",
               "volume": 0.6
             },
             {
-              "t": 2.3,
+              "t": 2.05,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.5
+            },
+            {
+              "t": 3.5,
+              "sound": "seatCreak",
+              "volume": 0.5
+            },
+            {
+              "t": 5.25,
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.45,1],[1.4,1],[1.7,0]],
+            "inside": [[3.7,0],[3.9,1],[4.45,1],[4.6,0]]
+          }
+        },
+        "getOut": {
+          "label": "SUV: the door opened from inside, the outer leg out, up, the other leg out, the door pushed shut",
+          "length": 5.6,
+          "end": "out",
+          "seatAt": 1.9,
+          "phases": [[0,"reach"],[0.4,"open"],[1.2,"leg2"],[1.9,"stand"],[2.8,"leg1"],[3.5,"step"],[4.3,"close"],[5.2,"release"]],
+          "parts": {
+            "@door": [[0,0],[0.45,0],[1.4,1],[4.6,1],[5.45,0],[5.6,0]]
+          },
+          "person": {
+            "w": [[0,1],[2.2,1],[4,0]],
+            "up": [[0,0]],
+            "turn": [[0,1],[1.4,1],[2.55,2],[3.5,2],[4.7,0]]
+          },
+          "poses": [[0,"carExit"]],
+          "cues": [
+            {
+              "t": 0.45,
+              "sound": "doorOpen",
+              "volume": 0.8
+            },
+            {
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 3.7,
+              "sound": "footstep",
+              "volume": 0.7
+            },
+            {
+              "t": 4.05,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 5.15,
+              "sound": "doorSlam",
+              "volume": 1
+            }
+          ],
+          "hand": {
+            "inside": [[0,0],[0.4,1],[1.2,1],[1.45,0]],
+            "outside": [[4.3,0],[4.6,1],[5.4,1],[5.6,0]]
+          }
         }
       },
       "animations": [],
@@ -459,78 +555,114 @@
           "at": [0.38,0,0]
         }
       },
+      "entry": {
+        "openTo": 0.7
+      },
       "boarding": {
         "getIn": {
-          "label": "Van: slide the door open, climb in, sit, slide it shut",
-          "length": 3.6,
+          "label": "Van: the hand on the handle, the door opened, one leg in, the seat, the other leg in, the door pulled shut",
+          "length": 5.7,
           "end": "in",
+          "approachTurn": 3.5,
+          "seatAt": 5.7,
+          "phases": [[0,"reach"],[0.5,"open"],[1.4,"step"],[2.2,"leg1"],[2.9,"sit"],[3.7,"leg2"],[4.4,"close"],[5.3,"settle"]],
           "parts": {
-            "@door": [[0,0],[0.4,0],[1.2,1],[2.8,1],[3.5,0]]
+            "@door": [[0,0],[0.5,0],[1.4,1],[3.9,1],[4.5,0],[5.7,0]]
           },
           "person": {
-            "w": [[0,0],[1.2,0],[2.4,1]],
-            "up": [[0,0],[1.2,0],[1.7,0.35],[2.4,0]],
-            "turn": [[0,0],[1.6,0],[2.4,1]]
+            "w": [[0,0],[2.6,0],[3.7,1]],
+            "up": [[0,0],[2.6,0],[3.1,0.35],[3.7,0]],
+            "turn": [[0,0],[2.6,0],[3.7,1]]
           },
-          "poses": [[0,"carEnter"],[2.4,"carDoorClose"],[3.6,"carSit"]],
+          "poses": [[0,"carEnter"],[3.7,"carDoorClose"],[4.5,"carSit"]],
           "cues": [
             {
-              "t": 0.4,
-              "sound": "slideRun",
-              "volume": 0.9
+              "t": 0.55,
+              "sound": "doorOpen",
+              "volume": 0.8
             },
             {
-              "t": 1.5,
+              "t": 0.75,
+              "sound": "doorCreak",
+              "volume": 0.5
+            },
+            {
+              "t": 1.65,
               "sound": "footstep",
-              "volume": 0.7
+              "volume": 0.6
             },
             {
-              "t": 2.8,
-              "sound": "slideRun",
-              "volume": 0.7
+              "t": 2.05,
+              "sound": "footstep",
+              "volume": 0.6
             },
             {
-              "t": 3.45,
-              "sound": "slideThud",
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.5
+            },
+            {
+              "t": 3.5,
+              "sound": "seatCreak",
+              "volume": 0.5
+            },
+            {
+              "t": 5.25,
+              "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.45,1],[1.4,1],[1.7,0]],
+            "inside": [[3.7,0],[3.9,1],[4.45,1],[4.6,0]]
+          }
         },
         "getOut": {
-          "label": "Van: slide the door open, step down, slide it shut",
-          "length": 3.2,
+          "label": "Van: the door opened from inside, the outer leg out, up, the other leg out, the door pushed shut",
+          "length": 5.6,
           "end": "out",
+          "seatAt": 1.9,
+          "phases": [[0,"reach"],[0.4,"open"],[1.2,"leg2"],[1.9,"stand"],[2.8,"leg1"],[3.5,"step"],[4.3,"close"],[5.2,"release"]],
           "parts": {
-            "@door": [[0,0],[0.2,0],[0.9,1],[2.4,1],[3.1,0]]
+            "@door": [[0,0],[0.45,0],[1.4,1],[4.6,1],[5.45,0],[5.6,0]]
           },
           "person": {
-            "w": [[0,1],[0.9,1],[1.9,0]],
-            "up": [[0,0],[1.3,0.3],[1.9,0]],
-            "turn": [[0,1],[0.9,2],[1.9,2],[2.3,0]]
+            "w": [[0,1],[2.2,1],[4,0]],
+            "up": [[0,0],[3,0.3],[4,0]],
+            "turn": [[0,1],[1.4,1],[2.55,2],[3.5,2],[4.7,0]]
           },
           "poses": [[0,"carExit"]],
           "cues": [
             {
-              "t": 0.2,
-              "sound": "slideRun",
-              "volume": 0.9
-            },
-            {
-              "t": 1.85,
-              "sound": "footstep",
+              "t": 0.45,
+              "sound": "doorOpen",
               "volume": 0.8
             },
             {
-              "t": 2.4,
-              "sound": "slideRun",
+              "t": 2.75,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 3.7,
+              "sound": "footstep",
               "volume": 0.7
             },
             {
-              "t": 3.05,
-              "sound": "slideThud",
+              "t": 4.05,
+              "sound": "footstep",
+              "volume": 0.6
+            },
+            {
+              "t": 5.15,
+              "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "inside": [[0,0],[0.4,1],[1.2,1],[1.45,0]],
+            "outside": [[4.3,0],[4.6,1],[5.4,1],[5.6,0]]
+          }
         }
       },
       "animations": [],
@@ -589,6 +721,7 @@
           "label": "Tank: up onto the hull, open the hatch, climb in, close it",
           "length": 4.2,
           "end": "in",
+          "approachTurn": 3.5,
           "parts": {
             "@hatch": [[0,0],[1.6,0],[2.2,1],[3.4,1],[4.1,0]]
           },
@@ -712,6 +845,7 @@
           "label": "Helicopter: slide the door back, step up on the skid, in, sit, slide it shut",
           "length": 3.4,
           "end": "in",
+          "approachTurn": 3.5,
           "parts": {
             "@door": [[0,0],[0.3,0],[1.1,1],[2.7,1],[3.3,0]]
           },
@@ -845,6 +979,7 @@
           "label": "Boat: over the side by the gunwale step, sit",
           "length": 3,
           "end": "in",
+          "approachTurn": 3.5,
           "parts": {
             "gunwaleStep": [[0,0],[0.5,1],[2.4,1],[3,0]]
           },
@@ -907,6 +1042,7 @@
           "label": "Boat: from the water up the ladder, aboard",
           "length": 4,
           "end": "in",
+          "approachTurn": 3.5,
           "parts": {
             "ladder": [[0,0],[0.8,1],[3.4,1],[4,0]]
           },

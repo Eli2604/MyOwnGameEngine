@@ -1,0 +1,56 @@
+{
+  "_": "Edge decals (FEAT-366, AAA; objects/edgeDecals.js, render/edgeDecals.js; docs/engine/rendering/materials.md#edge-decals): thin strips laid along a mesh's sharp edges and along the seams where two placed pieces meet, drawing a procedural decal atlas (chipped paint, a bevel's highlight, grime in the concave seams, dents, a joint line) over the surface without more geometry. Sizes in m, angles in degrees.",
+  "rule": {
+    "_": "which edges get a strip by default (an edge-decal layer's own settings over these): edges turning more than angle between their two faces, convex and/or concave, density the share kept (seeded by the edge's place, so the same edges keep theirs), edges shorter than minLength none; mix: the weights of the atlas's cells on the convex edges (the concave ones always grime)",
+    "angle": 35,
+    "convex": true,
+    "concave": true,
+    "density": 1,
+    "seed": 1,
+    "minLength": 0.01,
+    "mix": { "chips": 0.5, "bevel": 0.35, "dents": 0.15 }
+  },
+  "strip": {
+    "_": "a strip: width on each face from the edge (concave: concaveWidth), never more than share of the face's own width; offset off the surface (a hair: no z-fighting, with the polygon offset); tile m of edge per atlas cell along it; an edge longer than maxSeg cut in pieces each with its own cell; at most maxEdges strips an object",
+    "width": 0.035,
+    "concaveWidth": 0.025,
+    "share": 0.45,
+    "offset": 0.0015,
+    "tile": 0.6,
+    "maxSeg": 1.2,
+    "maxEdges": 20000
+  },
+  "brush": {
+    "_": "the Objects brush on an edge-decal layer: a dab adds (or, erasing, takes away) the strips of the edges within reach × its radius of its middle",
+    "reach": 1
+  },
+  "seam": {
+    "_": "where two placed pieces meet (objects/edgeDecals.js seamStrips): an edge of one lying within eps of the other's surface; width each side; seams shorter than minLength none; the trim's (render/buildingTrim.js): the wall round a window as pieces margin m past the trim",
+    "eps": 0.004,
+    "width": 0.03,
+    "minLength": 0.04,
+    "margin": 0.3
+  },
+  "atlas": {
+    "_": "the decal atlas, made by a script from these numbers (objects/edgeDecals.js edgeAtlas): w × h px a cell, its cells one above the other (v), each tiling along the edge (u); a cell's colour (sRGB), roughness, metalness, its strength (the alpha's most), the noise's size (px), its relief (the normal map's tilt); across: v 0.5 the edge itself",
+    "w": 256,
+    "h": 64,
+    "pad": 4,
+    "cells": {
+      "chips": { "color": "#8b8579", "under": "#4a4640", "rough": 0.55, "metal": 0.35, "alpha": 0.95, "noise": 9, "relief": 0.6, "reach": 0.45 },
+      "bevel": { "color": "#f2eee4", "rough": 0.35, "metal": 0, "alpha": 0.32, "relief": 1, "reach": 0.22 },
+      "grime": { "color": "#2c241a", "rough": 0.95, "metal": 0, "alpha": 0.78, "noise": 14, "reach": 0.5 },
+      "dents": { "color": "#5b554c", "rough": 0.7, "metal": 0.1, "alpha": 0.55, "noise": 6, "relief": 0.9, "reach": 0.4, "count": 7 },
+      "seam": { "color": "#231d16", "rough": 0.9, "metal": 0, "alpha": 0.85, "noise": 18, "relief": 0.5, "reach": 0.3 }
+    },
+    "seed": 7
+  },
+  "tiers": {
+    "_": "by the quality (render/quality.js TIER_SECTIONS.edgeDecals): on, far m past which an object's strips are not drawn (its nearest point), fade the share of far they fade over",
+    "ultra": { "on": 1, "far": 45, "fade": 0.25 },
+    "high": { "on": 1, "far": 30, "fade": 0.25 },
+    "medium": { "on": 1, "far": 15, "fade": 0.3 },
+    "low": { "on": 0, "far": 0, "fade": 0.3 },
+    "lowest": { "on": 0, "far": 0, "fade": 0.3 }
+  }
+}

@@ -8,7 +8,7 @@ import { startRun, stepRun } from '../src/sim/boarding.js';
 import { mountSoundtrack } from '../src/editor/soundtrackPanel.js';
 import { CUE_SYNTHS } from '../src/audio/cueSounds.js';
 import * as THREE from 'three';
-import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
+import { operatorClips, OperatorFigure, solve, pose0, weaponKit, IDLE } from '../src/operator/rig.js';
 import { installCustom } from '../src/ai/customAnims.js';
 
 /** A figure as test/customAnims.test.js makes one (boxes for its meshes). */
@@ -68,8 +68,9 @@ test('a figure playing a clip with a soundtrack (a custom clip, a built-in edite
   f.group.position.set(3, 0, -2);
   f.group.updateMatrixWorld(true);
   f.play(c.id, { fade: 0, restart: true });
-  // (its base, idle, ~2.5 s a round: a little less than one round)
-  for (let i = 0; i < 130; i++) f.update(1 / 60);
+  // (its base, idle, one round IDLE.period s (4.2 s since WP-HEADP 2, FEAT-254: one slow breath; human.rig.json's
+  // idle.period): a little less than one round)
+  for (let i = 0; i < Math.round(IDLE.period * 0.87 * 60); i++) f.update(1 / 60);
   assert.deepEqual(heard.map((h) => h[0]), ['woodKnock', 'doorCreak'], 'each once, in order');
   assert.ok(Math.abs(heard[0][1][0] - 3) < 1e-6 && heard[0][2] === f, 'at him, by him');
   heard.length = 0;

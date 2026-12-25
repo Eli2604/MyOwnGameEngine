@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "greatForestTrunks",
+ "name": "Fantasy world – Great forest (among the trunks)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "greatForest",
+  "view": {
+   "camera": [
+    24.6,
+    4.6,
+    49.6
+   ],
+   "target": [
+    22.8,
+    5.2,
+    48.3
+   ],
+   "walk": false
+  }
+ }
+}

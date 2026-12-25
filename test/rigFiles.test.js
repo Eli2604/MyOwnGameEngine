@@ -54,7 +54,9 @@ test('the drivers read their tables from the files: dragon, phoenix, helicopter,
   assert.deepEqual(RIG_PART_KINDS, ['car', 'suv', 'van', 'tank', 'helicopter', 'boat', 'jet', 'door', 'doorSliding', 'doorDouble', 'gate']);
   assert.ok(Math.abs(RIGS.car.parts.doorFL.open - (-66 * Math.PI) / 180) < 1e-12, 'the car door opens 66°');
   assert.deepEqual(DEFAULT_SEAT.tank, [-0.65, 1.15, -0.65]);
-  assert.equal(partClip('car.getIn').length, 2.95, 'the boarding clips are the file’s');
+  // (the file's own length, not a copy of it: FEAT-328 made car.getIn a 5.7 s clip in phases)
+  assert.equal(partClip('car.getIn').length, rigFile('parts').rigs.car.boarding.getIn.length, 'the boarding clips are the file’s');
+  assert.equal(partClip('car.getIn').seatAt, rigFile('parts').rigs.car.boarding.getIn.seatAt);
   assert.equal(partClip('tank.hatchCmdr.open').length, 0.9 * 1.3);
   const { DOOR_PRESETS, doorRigDef } = await import('../src/rig/doors.js');
   assert.deepEqual(Object.keys(DOOR_PRESETS), ['castleGate', 'drawbridge', 'portcullis', 'glassDoor', 'slidingDoor']);

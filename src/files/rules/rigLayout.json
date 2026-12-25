@@ -1,0 +1,72 @@
+{
+  "_": "The Rig's navigation (FEAT-273, rig/rigWorkbench.js rigNav): its sections grouped by what rigging is, in this order; one layout per kind of item showing only what applies; what it wears and looks like shown as references to where they are made.",
+  "groups": [
+    { "id": "item", "label": "The item", "note": "What it is: its name and kind, what it does, its rig file's numbers and layout", "sections": ["agent", "skills", "tuning", "layout"] },
+    { "id": "skeleton", "label": "Skeleton & IK", "note": "Its bones, chains, targets and limits; a person's proportions", "sections": ["skeleton", "body"] },
+    { "id": "motion", "label": "Animations & events", "note": "Its clips and what starts them", "sections": ["animations", "events"] },
+    { "id": "damage", "label": "Hit zones & munitions", "note": "Where it can be hit and what it fires", "sections": ["hitZones", "munitions"] },
+    { "id": "test", "label": "Test physics", "note": "Try it on the stage: hit, push, splat, go limp, a force clip; where and how hard chosen on it (FEAT-315)", "sections": ["hit"] },
+    { "id": "physics", "label": "Environment", "note": "Where it is: gravity, buoyancy, wind, drag, the weather", "sections": ["physics"] },
+    { "id": "view", "label": "View", "note": "What is drawn on the stage", "sections": ["view"] },
+    { "id": "made", "label": "Wears & looks", "note": "What it wears and carries and how it looks: shown here, made in 📦 Objects and on the head (face, groom)", "sections": ["gear", "looks"] }
+  ],
+  "default": "machine",
+  "kinds": {
+    "human": "person", "squad": "person",
+    "dog": "animal", "animal": "animal",
+    "dragon": "creature", "phoenix": "creature", "creature": "creature",
+    "car": "vehicle", "tank": "vehicle", "jet": "vehicle", "helicopter": "vehicle", "boat": "vehicle", "rowBoat": "vehicle", "ship": "vehicle", "vehicle": "vehicle",
+    "parts": "machine", "rigged": "machine", "rigItem": "machine", "door": "machine",
+    "plant": "plant"
+  },
+  "layouts": {
+    "person": { "label": "A person", "hide": ["layout", "munitions"] },
+    "animal": { "label": "An animal", "hide": ["layout", "munitions"] },
+    "creature": { "label": "A creature", "hide": ["layout"] },
+    "vehicle": { "label": "A vehicle", "hide": [] },
+    "machine": { "label": "A machine or an object", "hide": [] },
+    "plant": { "label": "A plant", "hide": ["skeleton", "hitZones", "hit", "munitions", "layout"] }
+  },
+  "looks": {
+    "_": "A person's looks (ai/agents.js LOOKS) by where they are made: on the head (the head preset, the 😀 Face, the ✂ Groom) or what he wears (garments: 📦 Objects, chosen in Gear & loadout). An agent's old values are kept and still drawn; the Rig only shows them.",
+    "head": ["hair", "hairColour", "beard", "skin", "age"],
+    "wears": ["outfit", "outfitAmount", "garment", "garmentColour", "chains", "ropes", "tattoos"]
+  },
+  "testPhysics": {
+    "_": "The Rig's Test physics (FEAT-315, rig/testPhysics.js): its tools, and how a gesture on the stage becomes one. A click on it (moved less than dragPx) acts at the zone under the cursor with the strength click; a drag from it aims (its direction, along the camera's view plane) and sets the strength (fullPx of drag is full). push.max m/s at full; hit.min..max × the force's blow; splat: the amount from amountMin to amountMax, thrown from 'from' m off the point against the drag.",
+    "tools": [
+      { "id": "hit", "label": "💥 Hit", "note": "A blow with the weapon chosen at the zone clicked: its damage and effect; a drag aims the blow and sets how hard" },
+      { "id": "push", "label": "➡ Push", "note": "A shove at the point clicked, along the drag, as hard as the drag is long" },
+      { "id": "splat", "label": "💦 Splat", "note": "What is chosen thrown at the point clicked, from the side the drag comes from; the drag's length how much" },
+      { "id": "limp", "label": "🫠 Go limp", "note": "Its ragdoll falls from the pose it is in (a click on it); a drag pushes it as it falls" },
+      { "id": "force", "label": "🧲 Force clip", "note": "One of its rig file's force clips played against the test object (push, grip, pull, strike)" }
+    ],
+    "default": "hit",
+    "dragPx": 6,
+    "fullPx": 220,
+    "click": 0.5,
+    "push": { "max": 6 },
+    "hit": { "min": 0.5, "max": 2 },
+    "splat": { "amountMin": 0.1, "amountMax": 1, "from": 0.8 },
+    "arrow": { "length": 1.2, "colour": "#ffd24a" }
+  },
+  "benchProps": {
+    "_": "Other objects on the Rig's bench animated with the item (FEAT-316, rig/benchProps.js): at most max; a new one placed at place (m, in front of him); its grip points by default on its sides at gripHeight of its height (inset m in from each side); a hand reaches for a grip from reach s before the grab and lets go over reach s after the release; carriers: the bones an object is attached to (hands: between both hands).",
+    "max": 6,
+    "place": [0, 0, 0.55],
+    "gripHeight": 0.6,
+    "inset": 0.01,
+    "reach": 0.3,
+    "carriers": ["hands", "handR", "handL", "chest", "hips"]
+  },
+  "text": {
+    "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
+    "headHead": "Head (face, hair, beard, skin, age: made on the head)",
+    "noWears": "Nothing chosen: what he is deployed as wears.",
+    "oldLooks": "from his older looks, still drawn: change it by choosing garments in Gear & loadout",
+    "openObjects": "📦 Open in Objects",
+    "openFace": "😀 Face…",
+    "openGear": "🎒 Choose in Gear & loadout",
+    "takeOff": "✕ Take off"
+  }
+}

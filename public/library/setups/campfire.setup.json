@@ -1,0 +1,25 @@
+{
+ "format": "fireSim.homeSetup",
+ "version": 1,
+ "id": "campfire",
+ "name": "Campfire",
+ "about": "A fire in a ring of stones, three logs round it to sit on, a wood pile behind; the group sleeps round the fire.",
+ "fit": { "maxSlope": 0.3, "clear": 0.4, "tries": 10, "step": 0.8 },
+ "routine": {
+  "sleep": [22, 6],
+  "meals": [[7, 7.75], [12, 12.75], [18.5, 19.25]],
+  "evening": [19.25, 22],
+  "fire": [[6.5, 8], [11.75, 13], [18, 23]],
+  "sentries": 0,
+  "nightWatch": 1,
+  "alarm": 120,
+  "quiet": 90,
+  "wake": { "noise": 40, "sight": 22 }
+ },
+ "items": [
+  { "role": "fire", "object": "props/wood-pile", "at": [0, 0], "face": "none", "radius": 0.8, "fire": [0, 0] },
+  { "role": "seat", "object": "nature/trees/dead-log", "ring": { "r": 2.6, "n": 3, "from": 60, "span": 360 }, "face": "centre", "radius": 1.2, "sit": { "height": 0.55, "spots": [[-0.7, 0], [0.7, 0]] } },
+  { "role": "woodpile", "object": "props/village/woodpile", "polar": [120, 5], "face": "centre", "radius": 1.6 },
+  { "role": "beds", "object": null, "ring": { "r": 4, "n": 5, "from": 180, "span": 240 }, "face": "centre", "radius": 0.9, "beds": [[0, 0, 90]] }
+ ]
+}

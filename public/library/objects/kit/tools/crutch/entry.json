@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 14516
+   "size": 9328
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 9908
+   "size": 7044
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5056
+   "size": 4280
   }
  ],
  "main": "object.glb",
@@ -646,7 +646,7 @@
    {
     "file": "lod1.glb",
     "triangles": 82,
-    "vertices": 93,
+    "vertices": 171,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -659,7 +659,7 @@
    {
     "file": "lod2.glb",
     "triangles": 24,
-    "vertices": 35,
+    "vertices": 61,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -750,5 +750,7 @@
   }
  ],
  "notes": "An elbow crutch (a lame leg’s: gear.crutch) held at its handle (the origin, in the hand): the aluminium Tube down to its rubber Tip, the Cuff round the forearm on its Cuff arm.",
- "savedAt": "2026-12-23T18:03:02.430Z"
+ "savedAt": "2026-12-23T18:03:02.430Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

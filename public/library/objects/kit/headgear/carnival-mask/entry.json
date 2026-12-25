@@ -12,7 +12,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8252
+   "size": 5556
   }
  ],
  "main": "object.glb",
@@ -572,5 +572,7 @@
   }
  ],
  "notes": "A Venetian carnival mask over the eyes (FACEGEAR carnival): its band round the eyes (Mask @headFrame: its uv the band’s own, the face painted by the kit in its colour, gilt arcs and the eyes cut out) and five gilt feathers fanned up from its side (small: close up only).",
- "savedAt": "2026-12-23T18:03:02.350Z"
+ "savedAt": "2026-12-23T18:03:02.350Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }
