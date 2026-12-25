@@ -851,7 +851,9 @@ export class HairRig {
     // (capped by his rung of the ladder, render/people.js rungAllows: the strands at the close rung only, shells near, painted past)
     const L = hairLod(Math.min(LIVE.hair ?? 1, this.fig.rungAllows?.hair ?? 3), this.distance(), LIVE.hairNear ?? 3);
     // (FEAT-342, AAA A7: the cards from the guides and the scalp's cap at the tier's level, render/quality.js figureLadder.hairCards)
-    const level = cardLevel(LIVE.figureLadder?.hairCards ?? 0, L.mode), LR = levelRules(level);
+    // (WP-HAIR2: low's level 1, opaque cards, near him in the painted reach too: hairCards.json lowNear × hairNear)
+    const near = this.distance() < (LIVE.hairNear ?? 3) * CARD_RULES.lowNear;
+    const level = cardLevel(LIVE.figureLadder?.hairCards ?? 0, L.mode, near), LR = levelRules(level);
     if (!this.lodNow || this.lodNow.mode !== L.mode || this.lodNow.shells !== L.shells || this.level !== level) {
       this.lodNow = L;
       this.level = level;
@@ -866,6 +868,7 @@ export class HairRig {
         if (LR) {
           k.geometry.setDrawRange(0, k.geometry.userData.byLevel?.[level] ?? Infinity);
           this.clumpMat.userData.hair.uCardW.value = LR.widthK;
+          this.clumpMat.userData.hair.uHcSolid.value.x = LR.solid ?? 0;
         }
       }
       // (the hair that hangs as strands: with the cards drawn, only ultra's share of the fine strands over them, as flyaways)

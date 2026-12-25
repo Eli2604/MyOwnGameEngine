@@ -229,7 +229,7 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
   as on the old cards.
 
-**By tier** (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
+**By tier** (as FEAT-342 left it; WP-HAIR2 moved these levels up one and gave low its own: [below](#hair-that-holds-up-wp-hair2)) (`figureLadder.hairCards`; drawn where the groom's level of detail draws strands, level 1 at most in its
 shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segments a card):
 
 | Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
@@ -258,6 +258,112 @@ instead); TAA's reactive mask for the cards (FEAT-339's); the lashes kept as the
 (`guides`), `src/operator/traceFig.js`, `src/render/quality.js` (`figureLadder.hairCards`). **Tests:**
 test/hairCards.test.js (the levels and the tier table, the cards from the guides, the cap over the scalp, the atlas, the
 brow cards, the material), test/groomFigure.test.js, test/ictHair.test.js.
+
+### Hair that holds up (WP-HAIR2)
+
+FEAT-342's second pass ([AAA-10](../../plans/PLAN.md#aaa-10)). The user, 2026-12-25: "the strands of hair are far from
+AAA!". On the bench rig-face high showed Ines's long hair as a smooth brown helmet with a soft, blurry edge, a lighter
+band of fuzzy cards over the crown and the parting, a ragged hairline, no locks, no flyaways, and a few straight
+lines sticking out at the sides. Low showed sparse, see-through, comb-like cards. faces.html's man had a painted cap.
+
+**Why it read as a helmet** (the audit, against the code):
+
+| Seen | Cause |
+|---|---|
+| A smooth helmet, no locks | The atlas was 32 texels across a picture: 22 evenly spread strands, magnified over a 1.4 cm card (≈ 0.44 mm a texel), so close up a soft blur. Every card had the same value (the card's id was unused in the colour) and the strands' own shade varied by ±16 %. Two or three layers of ~60 % coverage stacked to an even opaque shell |
+| The crown band | The card's "out" vector squashed its height (`y × 0.25`, meant for the hanging lengths), so over the crown the ribbons stood on edge as fins. Seen from above they showed as thin, noisy lines lit edge-on. Behind them was the cap's 1 mm stripes |
+| The fuzz and the soft edge | The post target the TAA reads has no samples, so the cards used the dither, a **still** one (interleaved gradient noise on the pixel). The TAA cannot average a pattern that is the same each frame. The cards also wrote no reactive value of their own |
+| A ragged hairline | The cap's opacity was a ramp per scalp vertex, so the edge followed the triangles |
+| Light from inside | The material is double-sided: a back face's normal was flipped inwards, so it was lit as from inside the hair |
+| One smooth highlight | The R and TRT lobes were shifted the same for every strand and card |
+| Low's combs | Low has no strands or shells (`hair: 0`), so it drew the painted scalp and long hair's eighth of fine 3–4-strand cards |
+| The man's painted cap | A style without guides (short) got the cap alone: stripes on the scalp |
+
+**What it is now** (`src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/render/tslLook.js`
+hairCardNode, numbers in `src/files/rules/hairCards.json`):
+- **The atlas** (`bakeStrandAtlas`) is 1024 × 512 (2 MB, ~90 ms at load), 16 pictures of 64 strands each. Each picture
+  holds 3–5 **locks** (`atlas.clumps`), kept off its sides (`edge`). Each lock has its own shade (`lockShade`, in the
+  id channel) and depth. Each strand belongs to one lock and is drawn in to the lock's middle towards the tip
+  (`clump`), so the gaps between locks open towards the tips. The last 6 pictures are **curly** (`atlas.curly`): their
+  strands wave in step with their lock (a ringlet's zigzag, 4.5 texels over 5–8 waves).
+- **Value and highlights**: each card has its own value (`shade.cardVary` ±16 %: lock against lock) and each strand
+  its own (`strandVary`, with the lock's shade in it). The roots are darker (`rootDark`). The R and TRT lobes are
+  shifted along the strand by the strand's and the card's id (`shiftJitter`), so the highlight breaks up.
+- **The crown**: the ribbon faces radially out over the skull and out from the head's axis below it. The crown's cards
+  lie flat (test: 85 % or more face out from the skull).
+- **Curly styles** (`isCurly`, the style's `cards.curl.amp` ≥ `curly.amp`): the curly pictures, narrower cards
+  (`curly.widthK`), the full curl round the lock's line (`curly.curlK`), and the ribbon **twisting** with the curl's
+  turn (a corkscrew, not a flat ribbon). Their lighting normal stays the outward one.
+- **Flyaways** (`fly`): about 5 % of a pass's guides get a single stray hair. It leaves its lock part way down
+  (`from`) and drifts out from the head and to one side (`out`, 6–22 mm by its tip), 3–9 cm long, on a 0.7 mm card
+  (aLay.z 2) with one strand down its middle. Each pass has its own, drawn on high and ultra (`levels.fly`).
+- **The hairline**: the cap's edge is broken into hairs. Each of its 1 mm strands has its own threshold on the scalp
+  mask (`alpha.hairline` ±0.3), so hairs of different lengths run into the skin. Where the stripes are finer than a
+  pixel they fade to their mean.
+- **The normal**: the card's outward normal on both faces (`HAIR_CARD_NORMAL`).
+- **The alpha with the TAA**: where the velocity is written (`VEL_OUT`, the TAA on), the dither moves each frame
+  (IGN offset by `uHcFrame` × 5.588) and the cards write a low reactive value (`alpha.reactive` 0.12). The history
+  averages the moving pattern into soft strand edges. Alpha to coverage where the target has samples is as before.
+- **Low's own level** (`levels.1`, `solid`): a card a guide, 1.6× wide, its coverage cut hard (`alpha.solid` 0.3–0.48)
+  into opaque locks with strand-cut edges, no dither. Drawn on the low tier within hairNear × `lowNear` (5 m), past
+  that the painted hair. The tiers moved up one: ultra 4, high 3, medium 2, low 1, lowest 0 (`far`: at most level 2
+  in the shells' reach).
+- **Short hair as cards** (`short`, `scalpCapArrays`): a style without guides (short, and the beard look's hair) gets
+  short cards over the cap, one layer a pass (as many layers as the level's cards a guide). There are 900 a layer,
+  rooted area-weighted on the scalp. Each lies away from the crown's whorl (`whorl`), or along the groom's comb where
+  brushed. It rises off the skin by `tilt` × (1 − lie) and curves back down. Its length is the groom's (±30 %), and
+  each layer is further out (`lift`). Stubble (shorter than `minLen`, 8 mm) keeps the cap alone.
+
+**Every style**: long, longWoman, bob, curly and ponytail get cards from their guides, flyaways and the new atlas;
+curly gets its curly pictures and twisting cards; short and the beard look get short cards. test/hairCards.test.js
+builds each one.
+
+| Style | Before | Now |
+|---|---|---|
+| long, longWoman | a helmet: even cards, one value, crown fins | locks of their own value, gaps at the tips, broken highlights, flyaways, flat crown |
+| bob | the same, ending at the chin | the same, locks ending at the chin |
+| curly | flat ribbons waving round the lock | twisting ringlets from the curly pictures, narrower |
+| ponytail | the tail's cards a guide each, even | locks in the tail, flyaways off it |
+| short, beard look's hair | a painted cap of stripes | 1–3 layers of 900 short cards lying back from the crown over the cap |
+| beard | shells | shells (cards for beards left) |
+
+**By tier** (Ines's long hair: 371 guides, 14 segments a card; short hair: 900 cards a layer, 3 segments):
+
+| Tier | Level | Long hair | Flyaways | Short hair | Edges |
+|---|---|---|---|---|---|
+| ultra | 4 | 1113 cards + cap (≈ 36 k triangles) + 20 % fine strand cards | ~63 | 3 × 900 (16 k triangles) | coverage or the moving dither |
+| high | 3 | 742 + cap (≈ 25 k) | ~49 | 2 × 900 | the same |
+| medium | 2 | 371 × 1.45 wide + cap | none | 900 | the same |
+| low | 1 | 371 × 1.6 wide, opaque, + cap, within 5 m | none | 900 | cut hard, no dither |
+| lowest | 0 | painted | — | painted | — |
+
+Building takes 30 ms (short) to 115 ms (curly) in node the first time a head and a look meet. Per pixel it is one
+atlas fetch and two Gaussians a light, as before.
+
+**The WebGPU path** (`hairCardNode`) is in step: per card and strand value, darker roots, the highlight's shift,
+flyaways, the hairline in hairs, and low's hard cut. Its dither stays still (no TAA on that path). Its normal is the
+one three's node path gives.
+
+**Bench, before and after** (the lead shoots):
+- **rig-face high**: before, a smooth helmet, a fuzzy crown band and a ragged hairline. After: locks of different
+  values with darker gaps towards the tips, strands visible in them, a few curved flyaways, the crown flat, the hairline
+  in hairs, a broken highlight along the strands, edges settling soft when still.
+- **rig-face low**: before, see-through combs with stair steps at the parting. After: fewer, wider, opaque locks with
+  strand-cut edges over the cap.
+- **rig-face ultra**: as high, with a third layer, more flyaways and the fine strands over them.
+- **teaser-team**: the team is in the shells' reach, so level 2 (as old level 1) with the new atlas and values. A
+  little more texture in their hair, nothing else.
+- **coats**: unchanged (coatCards.js is apart).
+- **faces.html** (the man): short strands lying back over a dark cap, the outline broken.
+
+**Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (still
+shells); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
+back faces.
+
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/hairGroom.js` (the level by
+distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
+`src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
+the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.
 
 ## Faces that move
 

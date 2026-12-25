@@ -23,11 +23,19 @@ import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
  *    the atlas's front strand) as strands of opacity, less where the light reaches the hair's outside (the card's
  *    outward normal towards the light): exp(-depth × (1 - lit × light's side)) on the direct light; the indirect light
  *    darkened towards the inner layers (ao).
+ *  - **WP-HAIR2** (AAA-10: "a smooth brown helmet"): each card its own value (cardVary: lock against lock) and each
+ *    strand its own (strandVary, the atlas's id, which holds its lock's shade); the highlights broken up along the strands
+ *    (shiftJitter by the strand's and the card's id); the roots darker (rootDark); the shading normal the card's outward
+ *    one on both faces (no back face lit from inside); the flyaways (aLay.z 2) one strand down the middle of a thin card;
+ *    the cap's hairline broken into hairs (each strand of the cap its own threshold: alpha.hairline), its stripes fading
+ *    where finer than a pixel; the solid level (low: uHcSolid.x) cut hard into opaque clumps, no dither; with the TAA on
+ *    (VEL_OUT) the dither moves each frame (uHcFrame) so the history averages it into soft strands (and the cards write
+ *    a low reactive value, alpha.reactive, so the history is kept).
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
  *
  *   hairCardMaterial({ trace, traceAfter })  → the material (userData.hair: its uniforms)
- *   cardMsaa(U, renderer)                   → U.uHcMsaa set by the target being drawn into (the meshes' onBeforeRender)
+ *   cardMsaa(U, renderer)                   → U.uHcMsaa set by the target being drawn into, U.uHcFrame the frame (the meshes' onBeforeRender)
  *   strandAtlasTexture()                    → the atlas (shared, made once)
  */
 let ATLAS = null;
@@ -50,6 +58,7 @@ export function cardMsaa(U, r) {
   const t = r?.getRenderTarget?.();
   const on = t ? (t.samples ?? 0) > 0 : !!r?.getContext?.()?.getContextAttributes?.()?.antialias;
   U.uHcMsaa.value = on ? 1 : 0;
+  if (U.uHcFrame) U.uHcFrame.value = (r?.info?.render?.frame ?? 0) % 64;
 }
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
@@ -76,6 +85,7 @@ varying vec4 vLay;
 varying vec3 vCapP;
 varying vec3 vCapS;
 varying vec3 vHcOut;
+varying float vHcId;
 ${FUR_VERT_DECL}`;
 
 export const HAIR_CARD_FRAG = `uniform sampler2D uHairAtlas;
@@ -85,6 +95,11 @@ uniform float uHcMsaa;
 uniform vec4 uHcShade;
 uniform vec4 uHcSpec;
 uniform vec4 uHcSelf;
+uniform vec4 uHcVary;
+uniform vec4 uHcSolid;
+uniform float uHcFrame;
+uniform float uHcReact;
+varying float vHcId;
 varying vec2 vTrW;
 varying vec2 vTrX;
 varying vec4 vTrS;
@@ -99,6 +114,7 @@ varying vec3 vHcOut;
 ${FUR_FRAG_DECL}
 float hcDepth = 1.0;
 float hcThick = 0.0;
+float hcSid = 0.5;
 float hcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // (interleaved gradient noise: a dither that holds still on the screen)
 float hcIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
@@ -108,13 +124,24 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
 {
   float hcA = 1.0;
   vec3 hcC = vec3(0.0);
-  if (vLay.z > 0.5) {
-    // the cap: strands combed along it, about a millimetre apart; opaque inside the hairline, soft at it
+  if (vLay.z > 0.5 && vLay.z < 1.5) {
+    // the cap: strands combed along it, about a millimetre apart; opaque inside the hairline, its edge broken into
+    // hairs (each strand its own threshold); the stripes' contrast gone where they are finer than a pixel
     vec3 hcS = vCapS / max(length(vCapS), 1e-6);
-    float hcK = floor(dot(vCapP, hcS) * 900.0);
-    hcA = clamp(vLay.w, 0.0, 1.0);
-    hcC = pow(vRoot, vec3(2.2)) * (0.72 + 0.3 * hcHash(vec2(hcK, 3.1)));
+    float hcX = dot(vCapP, hcS) * 900.0;
+    float hcK = floor(hcX);
+    float hcFine = clamp(1.6 - fwidth(hcX), 0.0, 1.0);
+    float hcR = hcHash(vec2(hcK, 3.1));
+    float hcTh = 0.5 + (hcR - 0.5) * 2.0 * uHcSolid.w * hcFine;
+    hcA = smoothstep(hcTh - 0.12, hcTh + 0.12, clamp(vLay.w, 0.0, 1.0));
+    hcC = pow(vRoot, vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w);
     hcDepth = 0.0;
+  } else if (vLay.z > 1.5) {
+    // a flyaway: one strand down the middle of its thin card, fading at its tip
+    hcA = (1.0 - smoothstep(0.12, 0.5, abs(vCard.x - 0.5))) * (1.0 - smoothstep(0.6, 1.0, vCard.y));
+    hcDepth = 1.0;
+    hcSid = vHcId;
+    hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), 0.5 + 0.5 * vCard.y);
   } else {
     // the card: its slot of the strand atlas (alpha, depth, root-tip, id)
     float hcU = clamp(vCard.x, 0.03, 0.97);
@@ -126,16 +153,31 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcA *= 1.0 - smoothstep(uHcAlpha.y, 1.0, vCard.y);
     hcDepth = hcT.g;
     hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y * 0.75 + hcT.b * 0.25));
-    hcC *= 0.84 + 0.32 * hcT.a;
+    hcSid = hcT.a;
+    // (each strand its own value, its lock's shade in it; each card its own; the roots darker, deeper in)
+    hcC *= 1.0 + (hcT.a - 0.5) * uHcVary.y;
+    hcC *= 1.0 - uHcVary.w * (1.0 - smoothstep(0.0, 0.3, vCard.y));
   }
+  hcC *= 1.0 + (vHcId - 0.5) * 2.0 * uHcVary.x;
   // (the trace map: stained or matted, sand caught in it, this strand's wet)
   hcC = mix(hcC, vTrS.rgb * 0.7 + hcC * 0.45, clamp(vTrS.w * 1.2, 0.0, 1.0));
   if (hcHash(vec2(vLay.y + vCard.x * 40.0, floor(vCard.y * 40.0))) < vTrW.y * 0.5) hcC = vec3(0.5, 0.42, 0.28);
   furWetL = vTrW.x;
-  // the edge: by coverage where there are samples, else a still dither against the alpha
+  // the edge: the solid level cut hard into opaque clumps; else by coverage where there are samples, else a dither
+  // against the alpha: still, or with the TAA on moving each frame so the history averages it into soft strands
+  if (uHcSolid.x > 0.5) {
+    hcA = smoothstep(uHcSolid.y, uHcSolid.z, hcA);
+    if (hcA < 0.5) discard;
+    hcA = 1.0;
+  }
   if (hcA < uHcAlpha.x) discard;
+  float hcTaa = 0.0;
+#ifdef VEL_OUT
+  hcTaa = 1.0;
+  velReactive = uHcReact; // (the TAA's reactive mask, low: the history kept, the moving dither averaged; render/velocity.js)
+#endif
   if (uHcMsaa < 0.5) {
-    if (hcA < hcIgn(gl_FragCoord.xy)) discard;
+    if (hcA < hcIgn(gl_FragCoord.xy + uHcFrame * 5.588238 * hcTaa)) discard;
     hcA = 1.0;
   }
   diffuseColor.rgb = hcC;
@@ -176,8 +218,9 @@ export const HAIR_CARD_LIGHT = `{
     // R (shiftR, towards the root) and TRT (shiftTRT, towards the tip): Gaussian lobes, sharper when wet
     float bR = uHcShade.z / (1.0 + hcWet);
     float bT = uHcShade.w / (1.0 + 0.5 * hcWet);
-    float dR = (thH - uHcShade.x) / bR;
-    float dT = (thH - uHcShade.y) / bT;
+    float hcJ = ((hcSid - 0.5) * 2.0 + (vHcId - 0.5)) * uHcVary.z;
+    float dR = (thH - uHcShade.x - hcJ) / bR;
+    float dT = (thH - uHcShade.y - hcJ * 1.5) / bT;
     float mR = exp(-0.5 * dR * dR) / (bR * 2.5066283);
     float mT = exp(-0.5 * dT * dT) / (bT * 2.5066283);
     float nR = 0.25 * sqrt(clamp(0.5 + 0.5 * cosPhi, 0.0, 1.0));
@@ -198,6 +241,9 @@ export const HAIR_CARD_LIGHT = `{
 #endif
 }`;
 
+/** After normal_fragment_maps: the card's outward normal on both its faces (a back face is not lit from inside the hair). */
+export const HAIR_CARD_NORMAL = `normal = normalize(vHcOut);`;
+
 /** The material: one per figure's hair (its wind, weather and trace map its own); chunks: his trace map's (hairGroom.js). */
 export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
   const R = CARD_RULES, A = R.atlas, SH = R.shade, SF = R.self;
@@ -214,6 +260,10 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcShade: { value: new THREE.Vector4(SH.shiftR, SH.shiftTRT, SH.betaR, SH.betaTRT) },
     uHcSpec: { value: new THREE.Vector4(SH.specR, SH.specTRT, SH.scatter, SH.diffuse) },
     uHcSelf: { value: new THREE.Vector4(SF.layer, SF.strand, SF.lit, SF.ao) },
+    uHcVary: { value: new THREE.Vector4(SH.cardVary, SH.strandVary, SH.shiftJitter, SH.rootDark) },
+    uHcSolid: { value: new THREE.Vector4(0, R.alpha.solid[0], R.alpha.solid[1], R.alpha.hairline) },
+    uHcFrame: { value: 0 },
+    uHcReact: { value: R.alpha.reactive },
   };
   // (the library's organic: no colour of its own wandering, no dirt or settled cover; both sides; edges by coverage)
   const m = matUnique('organic', { color: 0xffffff, rough: 0.9, metal: 0, vary: 0, settle: 0, maps: false, side: THREE.DoubleSide });
@@ -240,6 +290,7 @@ vLay = aLay;
 vCapP = position;
 vCapS = aSide * 1000.0;
 vHcOut = normalize(transformedNormal);
+vHcId = aCard.z;
 ${furVertTan('normalize(cross(normal, aSide) + vec3(1e-6))')}`,
       )
       .replace(
@@ -255,6 +306,7 @@ ${furVertTan('normalize(cross(normal, aSide) + vec3(1e-6))')}`,
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_FRAG}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${HAIR_CARD_COLOUR}\n${traceAfter}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_CARD_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_CARD_LIGHT}`);
   });
   return m;

@@ -128,11 +128,11 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     assert.ok(f.hair.cardMat.alphaToCoverage, 'their edges by coverage');
     // (FEAT-342, AAA A7: on ultra those fine cards are a share over the cards from the guides, grown on the ICT scalp too)
     const k = f.hair.clump, St = f.hair.stats();
-    assert.ok(k?.visible && St.level === 3, 'the cards from the guides drawn, level 3');
+    assert.ok(k?.visible && St.level === 4, 'the cards from the guides drawn, level 4');
     const onIct = k.geometry;
     assert.ok(onIct === f.ictHead.rest.hairClump.values().next().value, 'grown on the ICT head, kept with its rest head');
-    assert.equal(k.geometry.drawRange.count, k.geometry.userData.byLevel[3], 'every card a guide');
-    assert.ok(St.cap && St.clump === k.geometry.userData.cards, 'the scalp\'s cap under them');
+    assert.equal(k.geometry.drawRange.count, k.geometry.userData.byLevel[4], 'every card a guide');
+    assert.ok(St.cap && St.clump === k.geometry.userData.cards + k.geometry.userData.fly.reduce((x, y) => x + y, 0), 'the scalp\'s cap under them, the flyaways over');
     assert.ok(c.geometry.drawRange.count < c.geometry.index.count * 0.5, 'a share of the fine strands');
     assert.ok(f.hair.browCards?.mesh.visible && St.brows === 220, `the brow cards (${St.brows})`);
     await f.setHeadModel('sculpted');

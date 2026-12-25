@@ -341,12 +341,18 @@ const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
  * combed strands), the tips' fade, the edge by a still dither against the alpha (no MSAA read on this path: the WebGL
  * path's fallback), the wet, snow and rime (furShade.js FUR_FRAG_COLOUR), the card's width and the wind's bend; the two
  * lobes (R and TRT along the strand), the self-shadow, the scatter from behind and the inner layers' darker indirect.
- * The trace map's stains are left out (gpuPath.json notPorted).
+ * The trace map's stains are left out (gpuPath.json notPorted). WP-HAIR2 as the WebGL path: each card's and strand's own
+ * value, the roots darker, the highlights shifted by the strand's and card's id, the flyaways (aLay.z 2), the cap's
+ * hairline broken into hairs, the solid level (low) cut hard; the dither still (no TAA on this path), the normal as
+ * three's node path gives it.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
   const U = (k, t) => materialReference(`userData.hair.${k}.value`, t);
   const atlasI = U('uHcAtlas', 'vec4'), alphaI = U('uHcAlpha', 'vec4'), shade = U('uHcShade', 'vec4'), spec = U('uHcSpec', 'vec4'), self = U('uHcSelf', 'vec4');
+  const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4');
+  const vId = varying(attribute('aCard', 'vec4').z);
+  const sid = property('float', 'tsl_hcSid');
   const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
   const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
@@ -373,8 +379,11 @@ export function hairCardNode(m, n) {
   n.colorNode = Fn(() => {
     // the cap: strands combed along it about a millimetre apart, opaque inside the hairline
     const capS = vCapS.div(max(length(vCapS), 1e-6));
-    const hcK = floor(dot(vCapP, capS).mul(900));
-    const capC = p22(vRoot).mul(hcHash(vec2(hcK, 3.1)).mul(0.3).add(0.72));
+    const hcX = dot(vCapP, capS).mul(900), hcK = floor(hcX);
+    const fine = clamp(float(1.6).sub(fwidth(hcX)), 0.0, 1.0), hR = hcHash(vec2(hcK, 3.1));
+    const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
+    const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
+    const capC = p22(vRoot).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
     // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
     const hcU = clamp(vCard.x, 0.03, 0.97);
     const uvA = vec2(vLay.y.add(hcU).div(atlasI.x), clamp(vCard.y, 0.0, 1.0));
@@ -382,12 +391,20 @@ export function hairCardNode(m, n) {
     const dd = fwidth(uvA.mul(atlasI.yz));
     const mip = max(0.0, log2(max(max(dd.x, dd.y), 1e-4)));
     const cardA = clamp(T.x.mul(atlasI.w.mul(mip).add(1)), 0.0, 1.0).mul(float(1).sub(smoothstep(alphaI.y, 1.0, vCard.y)));
-    const cardC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y.mul(0.75).add(T.z.mul(0.25)))).mul(T.w.mul(0.32).add(0.84));
-    const cap = vLay.z.greaterThan(0.5);
-    const a = select(cap, clamp(vLay.w, 0.0, 1.0), cardA);
-    let c = select(cap, capC, cardC);
-    depthP.assign(select(cap, float(0), T.y));
-    // the edge: a still dither against the alpha
+    const cardC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y.mul(0.75).add(T.z.mul(0.25))))
+      .mul(T.w.sub(0.5).mul(vary.y).add(1))
+      .mul(float(1).sub(vary.w.mul(float(1).sub(smoothstep(0.0, 0.3, vCard.y)))));
+    // a flyaway: one strand down the middle of its thin card
+    const flyA = float(1).sub(smoothstep(0.12, 0.5, abs(vCard.x.sub(0.5)))).mul(float(1).sub(smoothstep(0.6, 1.0, vCard.y)));
+    const flyC = mix(p22(vRoot), p22(vTip), vCard.y.mul(0.5).add(0.5));
+    const cap = vLay.z.greaterThan(0.5).and(vLay.z.lessThan(1.5)), fly = vLay.z.greaterThan(1.5);
+    let a = select(cap, capA, select(fly, flyA, cardA));
+    let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
+    depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
+    sid.assign(select(fly, vId, T.w));
+    // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha
+    const sa = smoothstep(solid.y, solid.z, a);
+    a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
     If(a.lessThan(alphaI.x).or(a.lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
     // wet darker and glossier, snow on the strands facing up, rime on the tips
     const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);
@@ -419,7 +436,8 @@ export function hairCardNode(m, n) {
       const cosPhi = dot(Lp, Vp).mul(inverseSqrt(max(dot(Lp, Lp).mul(dot(Vp, Vp)), 1e-6)));
       const wet = wetV;
       const bR = shade.z.div(wet.add(1)), bT = shade.w.div(wet.mul(0.5).add(1));
-      const dR = thH.sub(shade.x).div(bR), dT = thH.sub(shade.y).div(bT);
+      const jit = sid.sub(0.5).mul(2).add(vId.sub(0.5)).mul(vary.z);
+      const dR = thH.sub(shade.x).sub(jit).div(bR), dT = thH.sub(shade.y).sub(jit.mul(1.5)).div(bT);
       const mR = exp(dR.mul(dR).mul(-0.5)).div(bR.mul(2.5066283)), mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283));
       const nR = sqrt(clamp(cosPhi.mul(0.5).add(0.5), 0.0, 1.0)).mul(0.25);
       const dc = diffuseColor.rgb;
