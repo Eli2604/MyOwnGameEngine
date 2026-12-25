@@ -27,11 +27,14 @@ import { SC } from './sculpt.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
-import { WRINKLE_GLSL } from './faceWrinkles.js';
+import { WRINKLE_GLSL, WRINKLES } from './faceWrinkles.js';
+// (FEAT-360: the age the wrinkles read goes on past 85 years: face.json wrinkles.age over, max)
+const FACE_AGE = WRINKLES.age;
 import { teethShadeGlsl } from '../sim/headShape.js';
 import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
 import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
@@ -135,6 +138,7 @@ export function faceOf(seed = 1, L = {}) {
 
 const HF = SC.P.H;
 const BL = FACE_RULES.blush;
+const SF = SKIN_RULES.spotFade;
 const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
   return s.endsWith('.') ? s + '0' : s;
@@ -261,7 +265,8 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  sSSS=1.;
  // (AAA-2) the close rung's micro detail where it resolves: pores, small pits (rougher and a little darker in them), and the
  // skin's fine criss-cross of lines; too fine to see, the highlight a little broader for them (its roughness)
- if(cr>0.){float pa=aF(1100.),la=aF(560.);
+ // (FEAT-284: each faded by its pits' and lines' own size, skin.json spotFade: by their cells', a speckle at 0.6-1.4 m)
+ if(cr>0.){float pa=aF(${f(1100 * SF.pores)}),la=aF(${f(560 * SF.lines)});
   float po=pa>0.?smoothstep(.62,.84,vn(p*1100.+3.))*pa:0.;
   float ln=0.;if(la>0.){float wv=.35*vn(p*70.);
    ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
@@ -274,7 +279,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  if(!face)return;
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks
- if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(800.);
+ if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(${f(800 * SF.pores)});
   if(pz*pa>0.){float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;}}
  float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);
  // (the flush of effort and heat over his own (uFM.z, faceAnim.js); pale with fear, grey in death (< 0))
@@ -335,7 +340,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // the wrinkles (FEAT-287, FEAT-290; operator/faceWrinkles.js): the forehead's lines, the crow's feet, the folds from the nose
  // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
  // faint at rest by his age (and the static age-wrinkle amount, uFE.y: faceWrinkles.js wrinkleAge), deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
- float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.);
+ float ag=min(clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.)+${(FACE_AGE.over ?? 0).toFixed(3)}*max(uBuild.z-1.,0.),${Math.max(1, FACE_AGE.max ?? 1).toFixed(3)});
  ${WRINKLE_GLSL}
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
  // from the inner corner down beside the nose over the cheek (darker, glossy); a scarred blind eye: a pale, raised

@@ -2,6 +2,7 @@ import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
+import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
 import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
@@ -42,7 +43,8 @@ export const LOOKS = {
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
   // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry; FEAT-357: short, a moustache: hairStyles.json beard.styles)
   beard: { value: 'stubble', options: ['clean', 'stubble', 'short', 'full', 'moustache'], label: 'Beard' },
-  age: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Age (0 young, 1 old: grey, lined)' },
+  // (FEAT-360: on the adult line, sim/ageYears.js: 0 at 18 years, 1 at 85; below 0 a child, above 1 up to 150 years)
+  age: { value: 0.3, min: +AGE_MIN.toFixed(3), max: +AGE_MAX.toFixed(3), step: 0.05, label: 'Age (0 at 18 years, 1 at 85: grey, lined; shown in years, 0 to 150)' },
   tattoos: { value: false, label: 'Tattoos (the forearms)' },
   chains: { value: false, label: 'Chains (across the chest)' },
   ropes: { value: false, label: 'Ropes (a coil over the shoulder)' },

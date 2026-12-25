@@ -80,14 +80,14 @@ const cut = `${f(FR.threshold[0])}-${f(FR.threshold[1])}*uMK[4].x`;
 
 /** (skinSurf: in place of the face's freckles) the freckles over the nose and cheeks: their amount (his looks' or the face's, the larger), density, size and seed. */
 export const MK_FRECKLES_FACE = `{float fA=max(uFM.w,uMK[3].w);if(fA>0.&&uSkM.z!=1.){float fz=e2(vec2(ax-${f(FR.face.c[0])},h.y-(${f(FR.face.c[1])}))/vec2(${f(FR.face.r[0])},${f(FR.face.r[1])}))*step(${f(FR.face.z)},h.z);
-  float fq=${frq(FR.freq)};float fa=aF(fq);float th=${cut};float fr=smoothstep(th,th+.12,vQ((h+uMK[4].z*7.)*fq,fq))*fz;
+  float fq=${frq(FR.freq)};float fa=aF(fq*${f(FR.spot)});float th=${cut};float fr=fa>0.?smoothstep(th,th+max(.12,${f(FR.edge)}*gFw*fq),vn((h+uMK[4].z*7.)*fq))*fa*fz:0.;
   // (each freckle where it resolves; their mean, a warm tint, where it does not: the rung's baked colour far off; FEAT-350: their density, size and seed)
   sc=mix(sc,sc*${v3(FR.colour)},(fr*.9+(1.-fa)*${f(FR.far)}*(1.+.6*uMK[4].x)*fz)*fA);}}`;
 
 /** (skinLife: in place of the body's freckles) the freckles on the shoulders, upper back and chest, the arms. */
 export const MK_FRECKLES_BODY = `{float fA=max(uFM.w,uMK[3].w);if(fA>0.&&uSkM.z!=1.&&body){float fz=min(smoothstep(1.05,1.35,p.y)+(rg>.5&&rg<1.5?.7:0.),1.);float fq=${frq(FR.bodyFreq)};float th=${cut};
-  float fr=smoothstep(th,th+.12,vQ((p+uMK[4].z*7.)*fq,fq))*fz;
-  sc=mix(sc,sc*${v3(FR.colour)},(fr*.85+(1.-aF(fq))*${f(FR.far * 0.9)}*(1.+.6*uMK[4].x)*fz)*fA);}}`;
+  float fa=aF(fq*${f(FR.spot)});float fr=fa>0.?smoothstep(th,th+max(.12,${f(FR.edge)}*gFw*fq),vn((p+uMK[4].z*7.)*fq))*fa*fz:0.;
+  sc=mix(sc,sc*${v3(FR.colour)},(fr*.85+(1.-fa)*${f(FR.far * 0.9)}*(1.+.6*uMK[4].x)*fz)*fA);}}`;
 
 /** (skinSurf, at its end) the pimples and warts: the close rung's fine detail on the ICT head only. */
 export const MK_SPOTS = `

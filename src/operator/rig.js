@@ -2840,7 +2840,9 @@ const QUIVER_HAND = [-0.24, 1.0, -0.06];
 /** The bow's grip set before his chest for the nock (figure space, on the aim's line below it): then out to ai/archery.js bowGrip as he draws. */
 const BOW_SET = [-0.04, 1.45, 0.47];
 /** The wrist from a hand's grip point (figure space) with the forearm along the aim: the bow hand's, the string hand's. */
-export const BOW_WRIST = { L: [-0.023, 0.023, -0.066], R: [0.002, -0.07, -0.021] };
+// (the wrist from the hand's hold 10.2 cm since WP-HANDS3 gave the palm a man's length (it was 7.3): the bow hand's scaled, the
+// string hand's as his hand is turned at full draw, the nock 5 mm from the anchor)
+export const BOW_WRIST = { L: [-0.0319, 0.0319, -0.0915], R: [-0.0221, -0.084, -0.0536] };
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /** The bow on his back (the chest bone's frame): flat across it, the grip between the shoulder blades, the upper tip over his left shoulder. */

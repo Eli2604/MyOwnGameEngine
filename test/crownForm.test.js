@@ -60,11 +60,26 @@ test('sizes vary within a forest: no two trees of one kind and age alike', () =>
   assert.deepEqual(scatterSize('palm', 5), { height: 1, crown: 1 });
 });
 
+test('placed by hand: exactly its kind’s form at rest; scattered (a forest’s, varied): its own lean and shape', () => {
+  const g = grownSize('oak', 60);
+  const trunkTop = (b) => b.tree.skeleton.filter((q) => q.trunk).reduce((m, q) => (q.b[1] > m[1] ? q.b : m), [0, -1, 0]);
+  const off = (b) => Math.hypot(trunkTop(b)[0], trunkTop(b)[2]);
+  const placed = [1, 2, 3, 4, 5, 6].map((s) => grow('oak', g, s));
+  for (const b of placed) assert.ok(off(b) < 1e-9, 'a placed tree stands straight: no seeded lean');
+  const sc = [1, 2, 3, 4, 5, 6].map((s) => grow('oak', { ...g, varied: 1 }, s));
+  assert.ok(sc.filter((b) => off(b) > 0.02).length >= 3, 'scattered trees lean their own ways');
+  // the params' default is placed; a forest's scatter marks its own
+  assert.equal(MODELS.tree.params.varied.value, 0);
+  const forest = scatter({ trees: 'mix: broadleaf', treeDensity: 4, treeAge: 70, ageSpread: 0, vegSeed: 3 }, () => true, [0, 0, 40, 40], (x, z) => ({ x, z })).filter((o) => o.type === 'tree');
+  assert.ok(forest.length > 5 && forest.every((o) => o.params.varied === 1), 'a forest’s trees are varied');
+});
+
 test('a forest’s crowns of their own shape: lean, width and spread by the seed', () => {
   const g = grownSize('beech', 70);
   const shapes = [];
   for (let s = 1; s <= 12; s++) {
-    const b = grow('beech', g, s);
+    // (a forest's: scattered, varied by its seed; models/vegetation.js marks them)
+    const b = grow('beech', { ...g, varied: 1 }, s);
     const L = leafBalls(b);
     const box = crownBox(L.map((q) => q.c));
     shapes.push({ w: box.rh, h: box.rv, top: Math.max(...L.map((q) => q.c[1] + q.r)), base: Math.min(...L.map((q) => q.c[1] - q.r)), cx: box.c[0], cz: box.c[2] });

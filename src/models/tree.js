@@ -46,6 +46,9 @@ export default {
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
     // (a flowering tree held in bloom whatever the date: the castle's cherry avenue; sim/foliage.js)
     bloom: { value: -1, min: -1, max: 1, step: 0.05, label: 'Blossom (-1: by the calendar; 0..1: held in bloom)' },
+    // (what is placed stays exact, what is procedural is known to vary: the user, 2026-12-25. 1: its own lean, crown
+    // shape and offset by its seed, as a scattered tree has (models/vegetation.js, a city's street trees); 0: at rest)
+    varied: { value: 0, min: 0, max: 1, step: 1, label: 'Varied by its seed (1: a scattered tree’s own lean and crown; 0: exactly as placed)' },
   },
   build(p, ctx) {
     return foliageOverTwigs(growTree(p, ctx), ctx.h);
@@ -101,7 +104,10 @@ function growForm(p, { h, rng }) {
     const H = p.height;
     // (its crown's shape and lean by its seed and its age: models/crownForm.js; a kind not varied: at rest)
     const age = Math.min(1, H / (GROWTH[kind]?.max ?? H));
-    const shape = formOf(kind) ? shapeOf(kind, rng, age) : null;
+    // (a tree placed by hand, p.varied 0, stands exactly as placed: its kind's form at rest; a scattered one varies,
+    // AAA-12. Drawn either way, so the rest of its build is the same random stream)
+    const drawn = formOf(kind) ? shapeOf(kind, rng, age) : null;
+    const shape = p.varied >= 0.5 ? drawn : null;
     const CR = Math.min(p.crownRadius, H * 0.6) / Math.sqrt(shape?.aspect ?? 1);
     const moist = p.trunkMoisture;
     // a branch segment; thin ones get their real cross-section as density

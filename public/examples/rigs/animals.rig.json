@@ -9,6 +9,10 @@
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.4,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.7,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -221,6 +225,12 @@
       "object": "creatures/birds/crow",
       "driver": "sim/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.6,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.8,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
+        "look.glance":{"value":0.44,"min":0,"max":1,"step":0.01,"note":"FEAT-360: a bird looking round at rest turns its head this share of its look.yaw (0.44 × 1.6: 0.7 rad, as before)"},
+        "look.species":{"value":{"owl":{"yaw":2.36,"glance":0.6}},"note":"FEAT-360: a species' own look over the kind's (an owl turns its head about 135 degrees each way)"},
         "takeoffRate": {
           "value": 1.35,
           "unit": "×",
@@ -277,6 +287,10 @@
       "object": "creatures/animals/sheep",
       "driver": "render/beasts.js",
       "tuning": {
+        "look.yaw":{"value":1.2,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1.2,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.3,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -531,6 +545,10 @@
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
       "tuning": {
+        "look.yaw":{"value":1.3,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {

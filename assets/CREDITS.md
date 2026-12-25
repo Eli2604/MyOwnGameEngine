@@ -11,6 +11,7 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 |---|---|---|---|
 | [assets/hdri/LICENSE](../assets/hdri/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All HDRIs in this folder are from Poly Haven (polyhaven.com) and released under CC0 1.0 Universal (public domain dedication): |
 | [assets/textures/LICENSE](../assets/textures/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All textures in this folder are released under CC0 1.0 Universal (public domain dedication): |
+| [assets/textures/leaves/LICENSE](../assets/textures/leaves/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All leaf pictures in this folder are composed from ambientCG leaf sets released under CC0 1.0 Universal (public domain dedication): |
 | [public/library/objects/anatomy/heads/ict-face/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/LICENSE.txt) | MIT | <https://github.com/USC-ICT/ICT-FaceKit> | The ICT Face Model Light (FaceXModel), from https://github.com/USC-ICT/ICT-FaceKit (commit da5f95a607f5e6b37755b38d3385d7f2853732e5), |
 | [public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt) | CC0 1.0 | <http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip> | MakeHuman's eyebrows, eyelashes, eyes and teeth, all CC0: |
 
@@ -51,6 +52,14 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 | assets/textures/fabricSilk | fabricSilk | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/crepe_satin> |
 | assets/textures/fabricLeather | fabricLeather | Rob Tuytel | CC0 1.0 | <https://polyhaven.com/a/leather_white> |
 | assets/textures/fabricSheer | fabricSheer | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/crepe_georgette> |
+| assets/textures/barkOak | barkOak | Charlotte Baglioni | CC0 1.0 | <https://polyhaven.com/a/jolcham_oak_bark_01> |
+| assets/textures/barkBeech | barkBeech | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=Bark005> |
+| assets/textures/barkBirch | barkBirch | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=Bark009> |
+| assets/textures/barkPlane | barkPlane | Dimitrios Savva | CC0 1.0 | <https://polyhaven.com/a/bark_platanus> |
+| assets/textures/barkMaple | barkMaple | Charlotte Baglioni | CC0 1.0 | <https://polyhaven.com/a/trident_maple_bark> |
+| assets/textures/leaves/oak.png | oak | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet016> |
+| assets/textures/leaves/willow.png | willow | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet022> |
+| assets/textures/leaves/pine.png | pine | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet019> |
 
 ## Library objects
 

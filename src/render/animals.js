@@ -18,6 +18,16 @@ import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
 import { CREATURE_WX } from './furShade.js';
+import { kindLookMax } from '../sim/neckTurn.js';
+// (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
+const GLANCE = new Map();
+const birdGlance = (sp) => {
+  if (!GLANCE.has(sp)) {
+    const L = kindLookMax('animals#bird', sp);
+    GLANCE.set(sp, L.yaw * (L.glance ?? 0.44));
+  }
+  return GLANCE.get(sp);
+};
 import { bonesOf, clipOf, clipFor, playClip, footLock } from '../rig/beastClips.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
@@ -1380,8 +1390,9 @@ function poseBird(F, a, t, dt) {
         break;
       }
       default:
-        // looking round now and then, in quick turns of the head
-        head.rotation.y = 0.7 * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
+        // looking round now and then, in quick turns of the head (FEAT-360: within its kind's look, an owl's far round:
+        // animals.rig.json bird look.yaw × look.glance, its species' own; sim/neckTurn.js kindLookMax)
+        head.rotation.y = birdGlance(a.species) * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
     }
   }
   if (fold)

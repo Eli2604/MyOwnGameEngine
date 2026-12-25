@@ -414,8 +414,8 @@ src/files/rules/crowns.json `form` and `light`; the code: models/crownForm.js (p
 - **The clumps in the wind** (render/trees.js `CLUMP_WIND_GLSL`, in the leaf cards' wind before the flutter): the
   cards whose middles share a cell of `light.wind.cell` 1.4 m sway together, each cell on its own beat
   (`freq` 1.3 rad/s), by up to `amp` 0.05 m × the wind's strength, more towards the top: the clumps move apart,
-  over the tree's own sway and its branches' (three levels: tree, clump, leaf). The bark does not take the clump's
-  sway (a twig's leaves move a few centimetres off it at most).
+  over the tree's own sway and its branches' (three levels: tree, clump, leaf). Since AAA-12 the twigs and small
+  branches take the same sway (a smooth field: [Trees close up (AAA-12)](#trees-close-up-aaa-12)).
 - **Its levels by tier** (render/forestCost.js `crownLevels`): near, every card (render/quality.js `leafNear`); mid,
   fewer and bigger cards out to the impostor's switch (render/trees.js `leafShare`: down to an eighth); far, the
   impostor, which now **dissolves in** over the tree's cards from the switch out to `impostor.fade` 0.12 × it
@@ -439,11 +439,83 @@ clumps apart with sky between them, the limbs reaching into them and the trunk f
 lean; the crown's shade; the levels per tier and the fade; a tree in the band drawn as both), test/crowns.test.js
 (the budget).
 
+## Trees close up (AAA-12)
+
+AAA-12 ([PLAN](../../plans/PLAN.md#aaa-12), WP-TREES2): walking up to a trunk, its bark was the texture's normal and
+a bump on 16 flat sides, its growths stayed where the tree had stood when it was felled, the ivy kept to the bole,
+the litter and the roots took the ground as level and the mosses never changed. The numbers:
+src/files/rules/treeClose.json; the code: render/barkLook.js, sim/treeDetail.js, render/treeDetail.js,
+sim/mossLife.js, render/trees.js.
+
+- **Each kind's scanned bark** (`scans`; scripts/fetch-textures.mjs, assets/textures/<layer>/, the sources in the
+  manifest and assets/CREDITS.md, CC0): an oak's fissured bark (Poly Haven's jolcham oak), a beech's smooth grey
+  (ambientCG Bark005), a birch's pale bark (Bark009), a pine's plates (barkPine), a plane's flakes (bark_platanus), a
+  maple's ridges (trident_maple_bark), each 1K at its real size. Within `scans.reach` m (26 / 18 / 12 / 6 / 0, ultra
+  … lowest; fading in over its outer 30 %) its albedo, normal and height take over the look by its `mix` (a
+  birch's 0.55: its lenticels and peeling paper still the look's), projected round the trunk by the two level
+  projections; the moss, the lichen, the wet and the char over it as before. Loaded once in a browser
+  (`barkScan(look)`); without them the look is procedural, as before.
+- **Parallax occlusion on the nearest trees** (`pom`; BARK_LOOK_GLSL): within `pom.reach` m (9 / 7 / 5 / 3 / 0) the
+  eye's ray is marched into the bark (`pom.steps` 16 / 12 / 8 / 6, refined between the last two, as the terrain's
+  paths are: render/pbr.js pbrPom), into the scan's height where it is in, else into the look's own relief
+  (`tdRelief`: an oak's deep vertical furrows broken across into blocks, a birch's smooth bands with sunken
+  lenticels and its peeled strips, a pine's plates between deep seams, a spruce's scales, a plane's flakes, a maple's
+  ridges, a palm's fibres). Each look's depth `pom.depth` (an oak's 28 mm, a pine's 22, a maple's 14, a birch's 5, a
+  beech's 2.5); the pattern is read where the ray meets the bark, the furrows' walls bumped into the normal and their
+  bottoms darker (`cavity`). `barkRelief(kind)`, `barkPom(tier)`.
+- **The growths go with the tree** (sim/treeDetail.js `growthLife`, `fallPlace`; render/treeDetail.js): each growth
+  knows the segment of the tree it is on (`si`): it goes as that part's bark chars (gone by `growths.charGone`
+  0.45, a bracket blackening by `darken`), so a burning tree's ivy and moss go from the flames up. A felled tree
+  (sim/trees.js `t.fall`): while it topples, nothing of it above the cut is drawn where it stood; once it lies,
+  its growths above the cut lie with its trunk (swung about the cut by its fall), those below stay on its stump, its
+  roots, mushrooms and fallen leaves on the ground.
+- **Ivy out along the limbs** (`limbChains`, `onSeg`; `ivyLimbs`): a climber that reaches a limb's fork runs out
+  along it (up to `maxLimbs` 6 limbs, `share` 0.8 × its cover of those it reaches, `reach` 0.75 × its cover of a
+  limb's length), on its top and sides (within `spread` 1.1 rad of its top), its leaves off it; limbs thinner than
+  `minR` 4.5 cm are left bare.
+- **On the ground's slope** (`groundAt`, `groundNormal`; `ground`): the fallen leaves, the roots' ends, the
+  mushrooms and the ants' run across the ground sit on the ground where each is (the four nearest voxel columns'
+  tops blended, read from `scanUp` 2.5 m over the foot down; no tree's voxels, no water), each leaf lying along the
+  slope (read over `normalSpan` 1 m either way), the roots `rootSink` 12 cm into it: on a bank they neither float
+  nor sink. With no world (a tool, a test) the ground is level at the foot, as before.
+- **The mosses over the days** (sim/mossLife.js `mossStep`, `stepMoss` once a second after the foliage; `moss`):
+  one state a world (`w.moss`): its water rises towards the weather's wetness (rain over `rainFull` 2 mm/h, or the
+  air's humidity over `humidStart` 0.7) in `wetHours` 3 h and dries in `dryHours` 30 h (frozen, it holds); its
+  cover grows by `growPerDay` 0.04 while the water is over `growWet` and shrinks by `shrinkPerDay` 0.015 while
+  under `dryWet`, between `min` 0.25 and `max` 1.6. The bark's moss is × the cover and browner as it dries
+  (`uBarkMoss`); the cushions grow and shrink with it and brown as they dry.
+- **Photo leaves** (scripts/fetchLeaves.mjs; assets/textures/leaves/, CC0 ambientCG leaf sets: LeafSet016 an oak's,
+  LeafSet022 the willow's, LeafSet019 a pine's needles): each family's card composed from the scanned leaves as the
+  drawn one was (the broadleaves' clusters at the twigs' ends over their twigs, the willow's pairs down its strands,
+  the pine's sprays), grey (the cards are tinted per voxel and season); render/trees.js `leafTex` swaps the drawn
+  card for it once it loads (`LEAF_SCANS`). The sakura's blossom, bamboo and grass keep their drawn cards.
+- **Twigs sway with their clumps** (render/trees.js `CLUMP_HEAD` tdClump, `clumpSway` its twin): the clumps' beats
+  are blended between the eight cells round a point, one smooth field: a leaf card by its middle and the bark by each
+  of its points move alike, so the twigs and small branches carry their leaves and the leaves never slide off them;
+  the sway grows out from the trunk and up from the crown's foot (`CLUMP_REACH`), so the bole and the roots stay put.
+- **Placed trees stand exactly as placed** (the user, 2026-12-25: what someone places stays exact, what is
+  procedural is known to vary): the tree's `varied` param (0 by default) leaves a placed tree its kind's form at
+  rest (no seeded lean, crown shape or offset: models/tree.js); a forest's scatter (models/vegetation.js) and a
+  city's street trees (world/gen/city/cityPlace.js) set it to 1.
+
+Tests: test/treeClose.test.js (the relief by species and tier; each growth on its segment, gone as it chars; a
+felled tree's growths lying with its trunk; ivy on the limbs' bark; the litter, roots, mushrooms and ants on a
+slope within a tolerance; the mosses over simulated days; the scans and leaf cards in the repo with their sources;
+the clumps' field continuous, the bole still), test/crownForm.test.js (a placed tree at rest, a scattered one
+varied).
+
 ## Limits
 
+- **Trees close up** (AAA-12): checked in node only, not seen in a browser (the bench's shots: the lead's). The
+  WebGPU path has none of it (no scans, no parallax, no twig sway). A growth on a felled tree is not drawn while it
+  topples (2.5 s), only once it lies. The leaf cards are one picture a drawn family (the broadleaves' all an oak's
+  leaves: a birch's, a beech's, a maple's own not yet); a spruce's scan is the pine's. The moss is one state a world
+  (not a tree's own, not by its shade); it is not in a save. The scan's projection is the two level ones (a limb
+  leaning far over takes it stretched). No wasps at the nest, the ants do not react or carry and have no mound,
+  the sea plants are not swaying cards (AAA-12's left).
 - **Crowns that hold up** (AAA-8): checked in node only, not yet seen in a browser (the bench's shots: the lead's).
   The WebGPU path (render/tslLook.js) has neither the clumps' sway nor the impostor's fade (its trees as on WebGL
-  before). The clump sway moves the cards, not their twigs. The impostors bake one tree (seed 1) a kind and age
+  before). The impostors bake one tree (seed 1) a kind and age
   class, so a far forest is less varied than a near one (each turned by its own yaw). A tree's crown shading is laid
   in when it is built: a crown thinned by fire or the autumn keeps the shade it had.
 - **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the impostors not baked yet (they need a
@@ -451,7 +523,7 @@ lean; the crown's shade; the levels per tier and the fade; a tree in the band dr
   blades close by (render/grassFur.js) and the ground cover's tufts (render/groundCover.js) are not varied by clump.
   The impostors cast no shadow of their own (the depth pass would draw the plain quad) and are lit with one normal
   (towards the camera, tilted up), not their baked normals; one tree's shape (seed 1) stands for every tree of its
-  kind and age class (turned by its own yaw). The leaf pictures are procedural (no CC0 leaf scan yet).
+  kind and age class (turned by its own yaw). The leaf pictures of the oak, willow and pine families are scanned (AAA-12); the sakura's, bamboo's and grass's drawn.
 - **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
   flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the voxels'); no dew on the mushrooms and
   flowers themselves; the shade is the crowns' at the start (a crown burnt away does not move the mushrooms); webs are

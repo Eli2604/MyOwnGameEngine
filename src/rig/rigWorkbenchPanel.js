@@ -72,7 +72,7 @@ import { ragdollSummary } from './ragdollView.js';
 import { TEST_TOOLS, TEST_TOOL_IDS, TP, testAction } from './testPhysics.js';
 import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, propEvent, removePropEvent, propTrack, propPose } from './benchProps.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
-import { detailItems, setDetailLod as setDetailLodOf, LOD_RUNGS } from './rigDetail.js';
+import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -1395,6 +1395,20 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       return this.detailDef();
     },
+    /** A hand pose's opposition of a thumb (rad about its root's second axis: across the palm to the fingers; key a digit's id, thumbR, or its role, 'thumb': both hands'), on the figure at once, saved with the rig (FEAT-284 WP-HANDS3). */
+    setPoseOppose(pose, key, rad) {
+      try {
+        const R = setPoseOpposeOf(this.detailDef(), pose, key, rad);
+        this.rigs[this.id] = { ...this.curRig(), poses: R.poses };
+        this.saveRig();
+        o.onDetail?.(this.detailDef(), this.id);
+        this.status = `Pose “${pose}”: the ${key}'s opposition ${(+rad || 0).toFixed(2)} rad${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      } catch (e) {
+        return this.fail(e.message);
+      }
+      this.render();
+      return this.detailDef().poses?.[pose];
+    },
     // physics
     setEnvironment(patch = {}) {
       const it = this.curItem();
@@ -1817,6 +1831,21 @@ export function mountRigWorkbenchPanel(o = {}) {
                 el('span', { style: 'width:150px', title: i.id }, i.label || i.id),
                 sel(i), ...(i.kind === 'chain' ? [el('span', { class: 'wbSmall' }, 'whole to'), sel(i, 'whole')] : []),
                 i.kind === 'digit' ? el('span', { class: 'wbSmall' }, `${i.joints.length} joints on ${i.parent}`) : i.kind === 'muscle' ? el('span', { class: 'wbSmall' }, `works ${i.joint}`) : ''));
+            }
+          }
+        }
+        // (FEAT-284 WP-HANDS3: each hand pose's thumb opposition, rad: the thumb swung across the palm to the fingers)
+        {
+          const DD = this.detailDef(), N = DD.digits ? normalizeDetail(DD) : null;
+          const opp = N && Object.values(N.digits).some((d) => d.axis2);
+          if (opp && Object.keys(DD.poses ?? {}).length) {
+            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hand poses'), el('span', { class: 'wbSmall' }, `each thumb's opposition in each (across the palm to the fingers) and a swung finger's side swing at its knuckle (the right index in from the trigger): rad, ${OPPOSE_RANGE.join(' … ')}`)));
+            // (one input a digit with a second axis (a thumb; a finger sculpted swung): its own id's value, else its role's)
+            const thumbs = Object.entries(N.digits).filter(([, d]) => d.axis2);
+            for (const [name, P] of Object.entries(DD.poses)) {
+              B.append(el('div', { class: 'wbRow', 'data-oppose': name },
+                el('span', { style: 'width:150px', title: name }, P.label || name),
+                ...thumbs.map(([id, d]) => el('input', { type: 'number', step: 0.05, min: OPPOSE_RANGE[0], max: OPPOSE_RANGE[1], value: P.oppose?.[id] ?? P.oppose?.[d.role] ?? P.oppose?.[d.kind] ?? 0, style: 'width:62px', 'data-digit': id, title: `${d.label ?? id}: ${d.kind === 'thumb' ? 'across the palm' : 'its knuckle\'s side swing'} (rad)`, onchange: (e) => this.setPoseOppose(name, id, +e.target.value) }))));
             }
           }
         }

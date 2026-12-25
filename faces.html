@@ -39,6 +39,8 @@
               his gaze, the lower teeth with his jaw
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
+  &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
+              box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -62,6 +64,9 @@ import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
 import { loadMhEyesTeeth, MhEyesTeethOnFigure } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
 import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
+import { createBodyWeather } from './src/sim/bodyWeather.js';
+import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
+import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -250,6 +255,19 @@ lab.cost = async (frames = 60) => {
   cpu = ((performance.now() - cpu) / 2000 / lab.figs.length) * 1000;
   return { faces: lab.figs.length, stillMs: +((still + still2) / 2).toFixed(2), animMs: +((anim + anim2) / 2).toFixed(2), cpuUsPerFace: +cpu.toFixed(2), tris: renderer.info.render.triangles };
 };
+// (FEAT-360: wet hair, beard and skin, drying: the showcase of the face test's 💧 Wet, sim/headWet.js)
+const wetSt = lab.figs.map(() => createBodyWeather(0));
+const wetNow = { v: 0, dries: true };
+lab.wet = (v) => {
+  wetNow.v = Math.max(0, Math.min(1, +v || 0));
+  lab.figs.forEach((f, i) => (wetHead(wetSt[i], wetNow.v), applyBodyWeather(f, wetSt[i], true)));
+  return wetNow.v;
+};
+const dryWet = (dt) => {
+  if (!wetNow.dries || !(wetNow.v > 0)) return;
+  lab.figs.forEach((f, i) => ((wetNow.v = dryHead(wetSt[i], dt * WET_TEST.speed.start)), applyBodyWeather(f, wetSt[i])));
+};
+if (qs.has('wet')) lab.wet(num('wet', 0.9));
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
@@ -289,6 +307,17 @@ turn.dataset.id = 'faceTurn';
 turn.oninput = () => lab.turn(+turn.value);
 turnL.append(turn);
 bar.append(turnL);
+// (FEAT-360: wet, drying)
+const wetL = document.createElement('label');
+wetL.textContent = 'Wet ';
+wetL.title = 'His hair, beard and face wet (darker, clumped, the wet highlight), drying over time when "dries" is ticked';
+const wetI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: WET_TEST.step, value: wetNow.v });
+wetI.dataset.id = 'faceWet';
+wetI.oninput = () => lab.wet(+wetI.value);
+const wetD = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true, title: 'Drying over time' });
+wetD.onchange = () => (wetNow.dries = wetD.checked);
+wetL.append(wetI, wetD, ' dries');
+bar.append(wetL);
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
@@ -301,6 +330,7 @@ function tick() {
   const dt = Math.min(0.05, raw);
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
   frame();
   renderer.render(scene, camera);

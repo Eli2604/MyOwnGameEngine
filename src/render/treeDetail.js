@@ -3,9 +3,10 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { cullDynamic } from './culling.js';
 import { mat } from './materials.js';
 import { barkGeometry, barkMaterial } from './trees.js';
-import { barkKey } from './barkLook.js';
+import { barkKey, setBarkMoss } from './barkLook.js';
+import CLOSE from '../files/rules/treeClose.json' with { type: 'json' };
 import { coverGeometry } from './coverFigures.js';
-import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk } from '../sim/treeDetail.js';
+import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk, growthLife } from '../sim/treeDetail.js';
 
 /**
  * What grows on a tree, drawn close up (PLAN3 FJ): the close rung of a tree's ladder
@@ -29,8 +30,14 @@ import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trun
  * No step to see: a tree coming into reach grows its things in over the outer quarter of `close`
  * (their size × its `fade`, in eighths), and the pools are filled again only when the set of trees,
  * a fade, the season or a tree's state changes (a few times a second while you walk; never while you
- * stand). A tree that is felled or has fallen has none; one that burns loses them as its bark chars
- * (the fire's own voxels are not touched: this is drawing only).
+ * stand). With the tree (AAA-12): each growth goes as the part of the bark under it chars (its segment's
+ * char, growthLife: the soft things shrivel, the fungi blacken, all gone by charGone); a tree burnt away has
+ * none; a felled one's growths above the cut lie with its fallen trunk once it is down (swung about the
+ * cut by its fall, render/trees.js fall: none left standing where it stood while it topples), those below
+ * stay on its stump, its roots, mushrooms and fallen leaves on the ground. The roots run into the ground
+ * where it is (on a slope), the fallen leaves lie along its slope; the moss cushions grow and shrink with
+ * the moss's cover over the days and brown as it dries (sim/mossLife.js). The fire's own voxels are not
+ * touched: this is drawing only.
  *
  * Culling: every pool by cullDynamic (render/culling.js): its sphere round what it holds now, an
  * empty pool drawn by no pass. Shadows: only the roots, the brackets and the mistletoe cast, on the
@@ -251,6 +258,8 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _c = new THREE.Color();
 const _t = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3();
+// (a felled tree's fall: the matrix its growths above the cut lie by, AAA-12)
+const _fm = new THREE.Matrix4(), _fr = new THREE.Matrix4(), _ft = new THREE.Matrix4(), _fp = new THREE.Vector3(), _fa = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** A matrix whose +y is the unit n (out of the bark), turned `roll` about it, at p, scaled s (sy its height). */
@@ -383,16 +392,24 @@ export class TreeDetailRenderer {
     return (this.cands = out);
   }
 
-  /** How charred a tree's bole is (0..1, as render/trees.js shades its first segment); 2: felled or gone. */
+  /** How charred a tree's bole is (0..1, as render/trees.js shades its first segment); 2: burnt or gone; 3: felled and still toppling. */
   state(c) {
     if (c.d) return 0;
     const t = c.t;
-    if (t.fall || t.burnt) return 2;
+    if (t.burnt) return 2;
     const it = c.it;
+    if (t.fall) return (it?.fallK ?? 0) < 1 ? 3 : this.segChar(c, 0) >= 1 ? 2 : Math.max(0, this.segChar(c, 0));
     if (!it?.segMesh) return 0;
     if (it.segShown && it.segShown[0] === 0) return 2;
-    const b = it.segMesh.instanceColor.array[2];
-    return Math.min(1, Math.max(0, (1 - b) / 0.85));
+    return this.segChar(c, 0);
+  }
+  /** A segment's char (0..1, as render/trees.js shades it); 1: gone (burnt away); 0 with no drawn tree. */
+  segChar(c, si) {
+    const it = c.it;
+    if (!it?.segMesh || !(si >= 0)) return 0;
+    if (it.segShown && it.segShown[si] === 0 && !it.stumpOnly?.has(si) && !it.cutSeg?.has(si) && !it.t?.fall) return 1;
+    const b = it.segMesh.instanceColor.array[si * 3 + 2];
+    return b === undefined ? 0 : Math.min(1, Math.max(0, (1 - b) / 0.85));
   }
 
   /** Each frame: the nearest trees' growths, filled again only when something changed. eye: [x, y, z] in the world's frame. */
@@ -404,15 +421,28 @@ export class TreeDetailRenderer {
       return;
     }
     const season = o.season ?? 'summer';
+    // (the moss's cover and water over the days, sim/mossLife.js: the bark's moss and the cushions)
+    const moss = world.moss;
+    setBarkMoss(moss);
+    const mossSig = moss ? `${Math.round(moss.cover * 20)}:${Math.round(moss.water * 10)}` : '';
+    this.moss = moss;
     // (looked at five times a second; at once on a new tier, world or season)
     if (time < this.nextT && time > this.nextT - 1 && season === this.season && this.sig) return;
     this.nextT = time + 0.2;
     this.season = season;
     const S = closeSet(this.candidates(world, treesR), eye, T, this.held);
-    let sig = `${this.tierName}|${season}`;
+    let sig = `${this.tierName}|${season}|${mossSig}`;
     for (const e of S) {
       e.char = this.state(e.item);
-      sig += `|${e.item.t?.owner ?? 'd' + e.item.d.owner}:${e.fade}:${e.char >= 2 ? 'x' : Math.round(e.char * 6)}`;
+      // (each growth's own segment: the sum of the drawn chars in sixths tells a change up the tree)
+      let up = 0;
+      const it = e.item.it;
+      if (it?.segMesh && e.char < 2) {
+        const C = it.segMesh.instanceColor.array;
+        for (let k = 2; k < C.length; k += 3) up += Math.round((1 - C[k]) * 6);
+        if (it.segShown) for (let k = 0; k < it.segShown.length; k++) up += it.segShown[k] === 0 ? 7 : 0;
+      }
+      sig += `|${e.item.t?.owner ?? 'd' + e.item.d.owner}:${e.fade}:${e.char >= 3 ? 'f' : e.char >= 2 ? 'x' : Math.round(e.char * 6)}:${up}`;
     }
     if (sig === this.sig) return;
     this.sig = sig;
@@ -435,12 +465,29 @@ export class TreeDetailRenderer {
     for (const e of S) {
       const c = e.item;
       const G = (c.G ??= c.t ? treeGrowth(c.t, this.world) : deadWoodGrowth(c.d));
-      if (e.char >= 2 || !G) continue;
+      if (e.char === 2 || !G) continue;
       trees++;
-      // (charring: the soft things shrivel and go, the fungi blacken)
-      const live = Math.max(0, 1 - e.char * 2.2);
+      // (charring: the soft things shrivel and go, the fungi blacken: each by its own segment's char, AAA-12)
+      const segC = (si) => (c.t ? this.segChar(c, si) : 0);
+      const lifeOf = (si) => growthLife(segC(si));
+      const darkOf = (si) => 1 - CLOSE.growths.darken * Math.min(1, segC(si) / CLOSE.growths.charGone);
       const f = e.fade;
-      const dark = 1 - 0.85 * Math.min(1, e.char * 1.5);
+      // (felled: toppling, what was on it above the cut is not drawn; down, it lies with the trunk, swung by its fall)
+      const fall = c.t?.fall ?? null;
+      const falling = e.char === 3;
+      let FM = null;
+      if (fall && !falling) {
+        _fp.set(fall.pivot[0], fall.pivot[1], fall.pivot[2]);
+        FM = _fm.makeTranslation(_fp.x, _fp.y, _fp.z).multiply(_fr.makeRotationAxis(_fa.set(fall.axis[0], fall.axis[1], fall.axis[2]), fall.angle)).multiply(_ft.makeTranslation(-_fp.x, -_fp.y, -_fp.z));
+      }
+      // (a growth at p on the tree: false to skip it; else _m moved with the fallen trunk if it was above the cut)
+      const onTree = (p) => {
+        if (!fall || p[1] <= fall.cutY) return true;
+        if (falling) return false;
+        _m.premultiply(FM);
+        return true;
+      };
+      const above = (p) => !!fall && p[1] > fall.cutY;
       // --- the roots: the bole's own bark
       if (c.t && G.roots.length) {
         const R = this.rootPool(treesR, c.t);
@@ -452,7 +499,8 @@ export class TreeDetailRenderer {
           const nx = Math.cos(r.a), nz = Math.sin(r.a);
           // (from inside the bole, a little up it, out and down into the ground)
           const a = _p.set(G.foot[0] + nx * G.R * 0.35, G.base + r.h * f, G.foot[2] + nz * G.R * 0.35);
-          const b = _x.set(G.foot[0] + nx * (G.R + r.len * f), G.base - 0.12, G.foot[2] + nz * (G.R + r.len * f));
+          // (its end into the ground where the ground is: a slope's, AAA-12)
+          const b = _x.set(G.foot[0] + nx * (G.R + r.len * f), (r.gy ?? G.base) - CLOSE.ground.rootSink, G.foot[2] + nz * (G.R + r.len * f));
           _y.subVectors(b, a);
           const L = _y.length();
           _y.divideScalar(L);
@@ -475,18 +523,25 @@ export class TreeDetailRenderer {
       for (const b of G.brackets) {
         let q = b;
         if (b.p === undefined) q = onTrunk(G.T, b.y, b.a, -0.012, {});
+        const live = lifeOf(b.si);
+        if (segC(b.si) >= 1) continue;
         const s = b.s * f * (0.4 + 0.6 * live);
         const key = b.kind === 'hoof' ? 'hoof' : b.kind === 'conk' ? 'conk' : 'shelf';
         outOf(q.p, q.n, s, s, s);
+        if (!onTree(q.p)) continue;
         const i = put(key);
-        const k = (0.75 + 0.35 * b.v) * dark;
+        const k = (0.75 + 0.35 * b.v) * darkOf(b.si);
         tint(key, i, k, k * (0.92 + 0.12 * b.v), k * 0.95);
       }
-      if (live > 0.1) {
+      const live = lifeOf(0);
+      const mossK = Math.max(0.2, this.moss?.cover ?? 1);
+      const mossDry = this.moss ? Math.min(1, Math.max(0, (0.45 - this.moss.water) / 0.4)) : 0;
+      {
         // --- honey fungus round the foot: out in autumn, a few in a damp summer, none in winter
         const mush = season === 'autumn' ? 1 : season === 'summer' ? 0.35 : season === 'spring' ? 0.15 : 0;
         G.mushrooms.forEach((u, k) => {
           if (k >= G.mushrooms.length * mush) return;
+          if (live <= 0.1) return;
           const s = u.s * f * live;
           _q.setFromEuler(new THREE.Euler(u.lean[1] * 0.8, u.yaw, -u.lean[0] * 0.8));
           _m.compose(_p.set(u.p[0], u.p[1], u.p[2]), _q, _s.set(s, s, s));
@@ -496,6 +551,7 @@ export class TreeDetailRenderer {
         const cl = G.climber;
         if (cl) {
           for (const stem of cl.stems) {
+            if (lifeOf(stem.si) <= 0.1) continue;
             const pts = stem.pts;
             // (every other point: a stem piece some 18 cm long)
             for (let k = 0; k + 2 < pts.length && n.stems < CAP.stems; k += 2) {
@@ -505,16 +561,20 @@ export class TreeDetailRenderer {
               _q.setFromUnitVectors(UP, _y.divideScalar(L || 1));
               const rr = stem.r * (1 - 0.6 * (k / pts.length)) * (0.5 + 0.5 * f);
               _m.compose(_p.set(A[0], A[1], A[2]), _q, _s.set(rr, L * 1.04, rr));
+              if (lifeOf(A[5] ?? stem.si) <= 0.1 || !onTree(A)) continue;
               put('stems', CAP.stems);
             }
           }
           const CS = climberSeason(cl.kind, season);
-          const cnt = Math.min(Math.floor(cl.leaves.length * CS.share * live), T.ivy);
+          const cnt = Math.min(Math.floor(cl.leaves.length * CS.share), T.ivy);
           for (let k = 0; k < cnt && n.leaves < CAP.leaves; k++) {
             const l = cl.leaves[k];
+            // (each by its own part's char: a burning tree's ivy goes from the flames up)
+            if (l.v > lifeOf(l.si) * 1.0001 || (fall && falling && above(l.p))) continue;
             // (its stalk on the bark, the blade out and hanging: tilted off the stem, rolled about the normal)
             _z.set(l.n[0], l.n[1], l.n[2]);
-            _x.crossVectors(UP, _z).normalize();
+            if (Math.abs(_z.y) > 0.95) _x.set(1, 0, 0);
+            else _x.crossVectors(UP, _z).normalize();
             // (the blade's way in the bark's plane: down the stem, rolled to a side; then tipped out from the bark)
             _d.set(_x.x * Math.sin(l.roll), -Math.cos(l.roll), _x.z * Math.sin(l.roll));
             const ct = Math.cos(l.tilt), sn = Math.sin(l.tilt);
@@ -523,6 +583,7 @@ export class TreeDetailRenderer {
             _y.crossVectors(_n, _t);
             const s = l.s * (0.4 + 0.6 * f);
             _m.makeBasis(_y, _n, _t).scale(_s.set(s, s, s)).setPosition(l.p[0], l.p[1], l.p[2]);
+            onTree(l.p);
             const i = put('leaves', CAP.leaves);
             const v = (l.v - 0.5) * 2 * CS.vary;
             tint('leaves', i, CS.color[0] * (1 + v), CS.color[1] * (1 + v * 0.6), CS.color[2] * (1 + v));
@@ -532,44 +593,55 @@ export class TreeDetailRenderer {
         const lit = Math.min(Math.floor(G.litter.length * LS.share), T.litter);
         for (let k = 0; k < lit && n.leaves < CAP.leaves; k++) {
           const l = G.litter[k];
+          // (along the ground's slope there, AAA-12: its own tilt on that)
           _q.setFromEuler(new THREE.Euler(l.tilt, l.yaw, l.tilt * 0.6));
+          if (l.n) _q.premultiply(_q2.setFromUnitVectors(UP, _y.set(l.n[0], l.n[1], l.n[2])));
           const s = l.s * 1.6 * f;
-          _m.compose(_p.set(l.x, G.base + 0.012 + 0.01 * l.v, l.z), _q, _s.set(s, s, s));
+          _m.compose(_p.set(l.x, (l.y ?? G.base) + CLOSE.ground.litterLift + 0.01 * l.v, l.z), _q, _s.set(s, s, s));
           const i = put('leaves', CAP.leaves);
           const col = lerp3(LS.a, LS.b, l.v);
           tint('leaves', i, col[0], col[1], col[2]);
         }
         // --- moss cushions, lichen
+        // (the cushions by the moss's cover over the days, browner as it dries: sim/mossLife.js)
         for (const u of G.pads) {
-          const s = u.s * f;
+          const lv = lifeOf(u.si);
+          if (lv <= 0.1) continue;
+          const s = u.s * f * Math.min(1.4, Math.sqrt(mossK)) * (0.5 + 0.5 * lv);
+          if (u.v > mossK * 1.2) continue;
           onSurface(u.p, u.n, u.v * 6.28, s, s * (0.6 + 0.6 * u.v), s * (0.8 + 0.4 * u.v));
-          const k = (0.8 + 0.5 * u.v) * live;
-          tint('pads', put('pads'), k, k, k * 0.9);
+          if (!onTree(u.p)) continue;
+          const k = (0.8 + 0.5 * u.v) * lv;
+          tint('pads', put('pads'), k * (1 + 1.6 * mossDry), k * (1 + 0.5 * mossDry), k * 0.9 * (1 + 0.4 * mossDry));
         }
         for (const u of G.lichen) {
+          if (lifeOf(u.si) <= 0.1) continue;
           const s = u.s * f;
           onSurface(u.p, u.n, u.roll, s, s, s);
+          if (!onTree(u.p)) continue;
           const i = put('lichen');
           if (u.yellow) tint('lichen', i, 0.4, 0.32, 0.07);
           else tint('lichen', i, 0.24 + 0.08 * u.v, 0.29 + 0.07 * u.v, 0.22);
         }
         // --- mistletoe, resin, the wasp nest
         for (const u of G.mistletoe) {
+          if (lifeOf(u.si) <= 0.1) continue;
           const s = u.s * f;
           _q.setFromAxisAngle(UP, u.yaw);
           _m.compose(_p.set(u.p[0], u.p[1] - 0.02, u.p[2]), _q, _s.set(s, s, s));
-          put('mistletoe');
+          if (onTree(u.p)) put('mistletoe');
         }
         for (const u of G.resin) {
+          if (lifeOf(u.si) <= 0.1) continue;
           const s = u.s * f;
           outOf(u.p, u.n, s, s * u.run, s);
-          put('resin');
+          if (onTree(u.p)) put('resin');
         }
-        if (G.nest) {
+        if (G.nest && lifeOf(G.nest.si) > 0.1) {
           const s = G.nest.s * f;
           // (against the bark, its back in the bark: its top where it hangs)
           _m.compose(_p.set(G.nest.p[0] - G.nest.n[0] * 0.035, G.nest.p[1], G.nest.p[2] - G.nest.n[2] * 0.035), _q.identity(), _s.set(s, s, s));
-          put('nest');
+          if (onTree(G.nest.p)) put('nest');
         }
       }
     }

@@ -7,6 +7,9 @@ import { QUALITY_LEVELS, LIVE, applyLive, presetOf, levelOf } from '../render/qu
 import { TONGUE_MOTIONS } from '../models/tongueSet.js';
 import { FACE_GROUPS } from '../sim/faceSculpt.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
+import { createBodyWeather } from '../sim/bodyWeather.js';
+import { applyBodyWeather, clearBodyWeather } from '../operator/bodyWeatherFig.js';
+import { wetHead, dryHead } from '../sim/headWet.js';
 
 /**
  * The face test (FEAT-354, WP-FACESTUDIO; the user, 2026-12-25: "at the character in the editor … get the camera up front
@@ -26,12 +29,17 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
  *    level, fps.
  *  - **Detail**: the quality tier for people (render/quality.js LIVE: high and ultra the close eye and teeth), the tongue's motions.
  *  - **Shape, age and make-up**: links down the Face tab to its own blocks (head turn, presets, skin and age, each group).
- * All put back on close: the camera, the lights, the tier, his look and expression.
+ *  - **💡 Test light** (FEAT-360, WP-FACELAB): a light of its own, moved round his face (around, height), dimmed (strength)
+ *    and warmed or cooled (kelvin), its handle drawn where it shines from; only while it is on (lamp).
+ *  - **💧 Wet** (FEAT-360): his hair, beard and face's skin wet (sim/headWet.js: his body weather's head regions), drying over
+ *    time at a speed (wet).
+ * All put back on close: the camera, the lights, the tier, his look and expression, the test light, the wet.
  *
  *   faceTest(env) → { draw(box), frame(view), back(), express(name, amount?), say(text?), setHair(key, value), gaze(o),
- *     light(k), quality(name), jump(id), fromQuery(qs), close(), state }
+ *     light(k), lamp(o), wet(v, o), dry(dt), quality(name), jump(id), fromQuery(qs), close(), state }
  *   env: { fig, camera, controls, scene, facing() (his front, THREE.Vector3), looks(), setLook(key, value), raf (null: no fps) }
  *   faceFrame(head, front, o) → { target, position, dist }: the framing's maths (pure)
+ *   kelvinRgb(K) → [r, g, b] 0..1: a colour temperature's colour (pure); lampColour(K) the same as a THREE.Color
  *   FACE_TEST_EXPRESSIONS, FACE_TEST_HAIR, FACE_TEST, voiceOf(expr)
  */
 export { FACE_TEST };
@@ -63,12 +71,28 @@ export function faceFrame(head, front, o = {}) {
   return { target, position: [target[0] + dir[0] * d, target[1] + dir[1] * d + camLift, target[2] + dir[2] * d], dist: d };
 }
 
+/**
+ * A black body's colour at K kelvin (sRGB 0..1; Tanner Helland's fit, 1000..40000 K): the test light's colour temperature.
+ */
+export function kelvinRgb(K) {
+  const t = Math.max(1000, Math.min(40000, +K || 6500)) / 100;
+  const c = (v) => Math.max(0, Math.min(255, v)) / 255;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return [c(r), c(g), c(b)];
+}
+export const lampColour = (K) => new THREE.Color().setRGB(...kelvinRgb(K), THREE.SRGBColorSpace);
+
 const deg = (v) => (v > 0 ? '+' : '') + Math.round(v) + '°';
 const VIEW_LABELS = { front: 'Front', threeQuarter: '¾ left', profile: 'Profile', otherSide: '¾ right' };
 
 export function faceTest(env) {
   const { fig, camera, controls, scene } = env;
-  const state = { clean: false, hairChecked: false, framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '' };
+  const state = { clean: false, hairChecked: false, framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '',
+    lamp: { on: false, around: R.lamp.around.start, height: R.lamp.height.start, strength: R.lamp.strength.start, kelvin: R.lamp.kelvin.start },
+    wet: { v: 0, dries: true, speed: R.wet.speed.start } };
+  let lampL = null, lampH = null, wst = null;
   let box = null, fill = null, lightsWas = null, liveWas = null, playT = null, readT = null, rafId = null, frames = 0, fpsAt = 0, fps = 0;
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
@@ -87,6 +111,7 @@ export function faceTest(env) {
     on('ftPlay', state.play);
     on('ftLookCam', state.gaze.cam);
     on('ftLookOwn', !state.gaze.on && !state.gaze.cam);
+    on('ftLamp', state.lamp.on);
     for (const e of FACE_TEST_EXPRESSIONS) on('ft-expr-' + e, state.expr === e);
   };
   const headAt = () => {
@@ -195,6 +220,54 @@ export function faceTest(env) {
     for (const [o, i] of lightsWas) o.intensity = i * state.light;
     if (fill) fill.intensity = R.fill.intensity * state.light;
   }
+  /* ---------- (FEAT-360) the test light: moved round his face, dimmed, its colour temperature; only while on ---------- */
+  function lamp(o = {}) {
+    const L = Object.assign(state.lamp, o);
+    if (!L.on) {
+      if (lampL) scene.remove(lampL, lampL.target), lampL.dispose?.(), (lampL = null);
+      if (lampH) scene.remove(lampH), lampH.dispose?.(), (lampH = null);
+      mark();
+      return null;
+    }
+    if (!lampL) {
+      lampL = new THREE.DirectionalLight();
+      lampL.name = 'faceTestLamp';
+      scene.add(lampL, lampL.target);
+      lampH = new THREE.DirectionalLightHelper(lampL, R.lamp.handle);
+      lampH.name = 'faceTestLampHandle';
+      scene.add(lampH);
+    }
+    const m = faceMid();
+    // (where it shines from: round his face as the camera's views go round it, at the handle's distance)
+    const P = faceFrame(m.at.toArray(), front().toArray(), { dist: R.lamp.dist, yaw: L.around, pitch: L.height, lift: m.lift, camLift: 0 });
+    lampL.position.fromArray(P.position);
+    lampL.target.position.fromArray(P.target);
+    lampL.color.copy(lampColour(L.kelvin));
+    lampL.intensity = L.strength;
+    lampL.updateMatrixWorld();
+    lampL.target.updateMatrixWorld();
+    lampH?.update?.();
+    mark();
+    return { position: P.position, target: P.target, colour: kelvinRgb(L.kelvin), intensity: L.strength };
+  }
+
+  /* ---------- (FEAT-360) wet hair, beard and skin, drying ---------- */
+  function wet(v = state.wet.v, o = {}) {
+    Object.assign(state.wet, o);
+    state.wet.v = Math.max(0, Math.min(1, +v || 0));
+    wst ??= createBodyWeather(0);
+    wetHead(wst, state.wet.v);
+    applyBodyWeather(fig, wst, true);
+    return state.wet.v;
+  }
+  /** dt s of real time: his head dried by speed × as long (the readout's tick). → the wet. */
+  function dry(dt) {
+    if (!wst || !state.wet.dries || !(state.wet.v > 0)) return state.wet.v;
+    state.wet.v = dryHead(wst, dt * state.wet.speed);
+    applyBodyWeather(fig, wst);
+    box?.querySelector?.('[data-id="ftWet"]')?.set?.(state.wet.v);
+    return state.wet.v;
+  }
   const lightsBack = () => {
     for (const [o, i] of lightsWas ?? []) o.intensity = i;
     lightsWas = null;
@@ -222,7 +295,7 @@ export function faceTest(env) {
   /* ---------- the read-out: lux at his eyes, the pupil, his face's level, fps ---------- */
   const readOut = () => {
     const E = fig.eyeLife;
-    state.read = `${E?.lux != null ? Math.round(E.lux) + ' lux' : '– lux'} · pupil ${E?.mm != null ? E.mm.toFixed(1) : '–'} mm · face level ${fig.faceLevel ?? '–'} · ${fig.face?.expr ?? state.expr}${fps ? ' · ' + fps + ' fps' : ''}${state.quality ? ' · ' + state.quality : ''}`;
+    state.read = `${E?.lux != null ? Math.round(E.lux) + ' lux' : '– lux'} · pupil ${E?.mm != null ? E.mm.toFixed(1) : '–'} mm · face level ${fig.faceLevel ?? '–'} · ${fig.face?.expr ?? state.expr}${state.wet.v > 0 ? ' · wet ' + state.wet.v.toFixed(2) : ''}${fps ? ' · ' + fps + ' fps' : ''}${state.quality ? ' · ' + state.quality : ''}`;
     const o = box?.querySelector?.('[data-id="ftRead"]');
     if (o) o.textContent = state.read;
     return state.read;
@@ -235,7 +308,7 @@ export function faceTest(env) {
   };
   const startRead = () => {
     if (readT) return;
-    readT = setInterval(readOut, R.readEvery * 1000);
+    readT = setInterval(() => (dry(R.readEvery), readOut()), R.readEvery * 1000);
     readT.unref?.();
     if (typeof raf === 'function') (fpsAt = performance.now()), (rafId = raf(tick));
   };
@@ -322,6 +395,23 @@ export function faceTest(env) {
       row(btn('👁 At the camera', () => gaze({ cam: true }), 'He looks at you (the camera)', G.cam, 'ftLookCam'), btn('↺ His own', () => gaze({ on: false, cam: false }), 'His own glances again', !G.on && !G.cam, 'ftLookOwn')),
       rangeRow('Light ×', { value: state.light, min: R.light.min, max: R.light.max, step: R.light.step, show: (v) => v.toFixed(2), rowId: 'ftLight' }, (v) => light(v)),
       rd);
+    // (FEAT-360) the test light: round his face, dimmed, warm or cool; its handle where it shines from
+    const LP = state.lamp, LR = R.lamp, lampOn = (o) => (lamp({ ...o, on: true }), mark());
+    D.append(lab('💡 Test light'),
+      row(btn('💡 On', () => lamp({ on: !state.lamp.on }), 'A light of its own round his face (only while the face test has it on): move it, dim it, warm or cool it; the pupils, the skin and the wet look answer', LP.on, 'ftLamp')),
+      rangeRow('Around', { value: LP.around, min: LR.around.min, max: LR.around.max, step: LR.around.step, show: deg, rowId: 'ftLampAround' }, (v) => lampOn({ around: v })),
+      rangeRow('Height', { value: LP.height, min: LR.height.min, max: LR.height.max, step: LR.height.step, show: deg, rowId: 'ftLampHeight' }, (v) => lampOn({ height: v })),
+      rangeRow('Strength', { value: LP.strength, min: LR.strength.min, max: LR.strength.max, step: LR.strength.step, show: (v) => v.toFixed(2), rowId: 'ftLampStrength' }, (v) => lampOn({ strength: v })),
+      rangeRow('Colour (K)', { value: LP.kelvin, min: LR.kelvin.min, max: LR.kelvin.max, step: LR.kelvin.step, show: (v) => Math.round(v) + ' K', rowId: 'ftLampKelvin' }, (v) => lampOn({ kelvin: v })));
+    // (FEAT-360) wet: his hair, beard and face's skin, drying
+    const W = state.wet, WR = R.wet;
+    const dries = el('input', { type: 'checkbox', checked: W.dries, title: 'Drying over time (the scenes\' model, in mild air), at the speed below' });
+    dries.dataset.id = 'ftWetDries';
+    dries.addEventListener('change', () => (state.wet.dries = !!dries.checked));
+    D.append(lab('💧 Wet'),
+      rangeRow('Wet', { value: W.v, min: 0, max: 1, step: WR.step, show: (v) => v.toFixed(2), rowId: 'ftWet' }, (v) => wet(v)),
+      row(el('label', {}, dries, ' dries'), btn('🚿 Soaked', () => (wet(1), box?.querySelector?.('[data-id="ftWet"]')?.set?.(1)), 'His hair, beard and face soaked', false, 'ftSoak'), btn('Dry', () => (wet(0), box?.querySelector?.('[data-id="ftWet"]')?.set?.(0)), 'Dry at once', false, 'ftDry')),
+      rangeRow('Drying ×', { value: W.speed, min: WR.speed.min, max: WR.speed.max, step: WR.speed.step, show: (v) => '× ' + Math.round(v), rowId: 'ftWetSpeed' }, (v) => (state.wet.speed = v)));
     // detail
     const q = el('select');
     q.dataset.id = 'ftQuality';
@@ -351,6 +441,14 @@ export function faceTest(env) {
     if (qs.get('expr')) express(qs.get('expr'));
     if (n('focus') != null) gaze({ focus: n('focus'), on: true });
     if (n('light') != null) light(n('light'));
+    // (FEAT-360: &lamp=around,height,strength,kelvin the test light on; &wet=0..1 his head wet)
+    if (qs.get('lamp')) {
+      const [around, height, strength, kelvin] = qs.get('lamp').split(',').map(Number);
+      const o = { on: true };
+      for (const [k, v] of Object.entries({ around, height, strength, kelvin })) if (Number.isFinite(v)) o[k] = v;
+      lamp(o);
+    }
+    if (n('wet') != null) wet(n('wet'));
     frame(qs.get('view') ?? 'front');
     if (qs.get('say')) say(qs.get('say'));
     return state;
@@ -364,11 +462,13 @@ export function faceTest(env) {
     rafId = null;
     if (state.framed || fill) back();
     lightsBack();
+    if (state.lamp.on) lamp({ on: false });
+    if (wst) clearBodyWeather(fig), (wst = null), (state.wet.v = 0);
     if (liveWas) Object.assign(LIVE, liveWas), (liveWas = null), (state.quality = '');
     if (state.gaze.on || state.gaze.cam) gaze({ on: false, cam: false });
     if (state.expr !== 'calm' || state.amount !== 1) (state.amount = 1), express('calm', 1);
     box = null;
   }
 
-  return { draw, frame, back, express, say, setHair, gaze, light, quality, jump, fromQuery, readOut, close, state };
+  return { draw, frame, back, express, say, setHair, gaze, light, lamp, wet, dry, quality, jump, fromQuery, readOut, close, state };
 }

@@ -10,8 +10,12 @@
  *   clampTurn(t)                    → t within the anatomical limits (the head and neck together)
  *   splitTurn(t)                    → { neck, head }: the share of each bone (headShare), the neck the rest
  *   lookTurn(yaw, pitch, R, M)      → [yaw, pitch] of a look the head and neck take (share, within look.max or his M); the eyes the rest
- *   normalizeLookMax(t), lookMaxOf(face)  (FEAT-355) a person's own look limits (face.turn { yaw, up, down }), over look.max
- *   lookSplit(yaw, pitch, M)        → { head, body, eyes }: the body (chest, spine) past the head's reach, the eyes the rest
+ *   normalizeLookMax(t), lookMaxOf(face, kind)  (FEAT-355) a person's own look limits (face.turn { yaw, up, down }), over his kind's
+ *   kindLookMax(ref, species)       (FEAT-360) a kind's look limits { yaw, up, down, twist } from its rig file's tuning (group
+ *                                   look: 'human#human', 'animals#dog', 'animals#bird' with its species' own …); look.max the human's
+ *   lookSplit(yaw, pitch, M)        → { head, body, eyes, step }: a small twist of the chest and spine, the eyes the rest; step:
+ *                                   past it all (he steps round)
+ *   stepRound(e, at, dt, M)         (FEAT-360) a standing agent stepped round to face what he looks at when it is past his reach
  *   LookFollow                      .step(dt, yaw, pitch, M): the eyes at once, the head eased, the body slower
  *   dragTurn(t0, dx, dy), dragNeck(neck0, dy, range)   the Rig's head dragged: its turn, the Body tab's neck length
  *   turnEuler(t)                    → [x, y, z] Euler angles (order YXZ) of a turn, in the bone's parent frame
@@ -23,8 +27,39 @@
  */
 import NECK_TURN from '../files/rules/neckTurn.json' with { type: 'json' };
 import { segPoint } from './headShape.js';
+import { tuned } from '../rig/rigTuning.js';
 
 export { NECK_TURN };
+
+/* ---------- FEAT-360 (WP-FACELAB): the look's limits by the kind, from its rig file ---------- */
+const KIND_LOOKS = new Map();
+/** A kind's look (its rig file's tuning, group look; kept live: the Rig workbench's edit reaches it). ref 'file#rig'. */
+export function kindLook(ref = 'human#human') {
+  if (!KIND_LOOKS.has(ref)) {
+    let T = null;
+    try {
+      T = tuned(ref, {}, { group: 'look' });
+    } catch {
+      T = null;
+    }
+    KIND_LOOKS.set(ref, T && Number.isFinite(T.yaw) ? T : null);
+  }
+  return KIND_LOOKS.get(ref) ?? (ref === 'human#human' ? null : kindLook('human#human'));
+}
+/** A kind's look limits (rad): { yaw, up, down, twist } and its species' own over them (an owl's yaw); none set: the human's. */
+export function kindLookMax(ref = 'human#human', species = null) {
+  const K = kindLook(ref) ?? {};
+  const S = species ? K.species?.[species] ?? null : null;
+  const o = { yaw: K.yaw, up: K.up, down: K.down, twist: K.twist ?? 0 };
+  for (const k of ['yaw', 'up', 'down', 'twist', 'glance']) if (Number.isFinite(S?.[k])) o[k] = S[k];
+  else if (k === 'glance' && Number.isFinite(K.glance)) o.glance = K.glance;
+  return o;
+}
+// (the human's look limits, read from public/examples/rigs/human.rig.json: what neckTurn.json's look.max was)
+{
+  const H = kindLookMax('human#human');
+  NECK_TURN.look.max = { yaw: H.yaw, up: H.up, down: H.down };
+}
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -54,23 +89,54 @@ export function normalizeLookMax(t, R = NECK_TURN) {
   for (const k of ['yaw', 'up', 'down']) if (Number.isFinite(t[k])) o[k] = +clamp(t[k], P[k][0], P[k][1]).toFixed(2);
   return Object.keys(o).length ? o : null;
 }
-/** His look limits: his face's own (face.turn) over look.max. → { yaw, up, down }. */
-export function lookMaxOf(face, R = NECK_TURN) {
+/** His look limits: his face's own (face.turn) over his kind's (FEAT-360: its rig file; none: the human's). → { yaw, up, down, twist }. */
+export function lookMaxOf(face, R = NECK_TURN, kind = 'human#human', species = null) {
   const own = normalizeLookMax(face?.turn, R);
-  return { ...R.look.max, ...(own ?? {}) };
+  const K = kindLookMax(kind, species);
+  return { yaw: K.yaw, up: K.up, down: K.down, twist: K.twist, ...(own ?? {}) };
 }
+/** How far he can look without moving his feet (rad, sideways): his head's reach, his small twist and his eyes' comfortable turn. */
+export const lookReach = (M = NECK_TURN.look.max, R = NECK_TURN) => M.yaw + (M.twist ?? kindLookMax().twist) + (R.look.body.eyes ?? 0);
 /**
- * A look at yaw, pitch (from his un-turned body) split: the head and neck their share within his reach (M), the chest and
- * spine what is past it (look.body: share of the angle beyond max.yaw / share.yaw or max.yaw + body.eyes, the sooner; at most
- * body.max), the eyes the rest.
- * → { head: [yaw, pitch], body (yaw), eyes: [yaw, pitch] }.
+ * A look at yaw, pitch (from his un-turned body) split: the head and neck their share within his reach (M), a small twist of
+ * the chest and spine (FEAT-360: look.body share of the angle past from, at most his kind's twist, M.twist), the eyes the rest;
+ * step: it lies past all of it together (lookReach), he must step round to face it (stepRound).
+ * → { head: [yaw, pitch], body (yaw), eyes: [yaw, pitch], step }.
  */
 export function lookSplit(yaw, pitch, M = NECK_TURN.look.max, R = NECK_TURN) {
   const L = R.look, B = L.body;
   const head = lookTurn(yaw, pitch, R, M);
-  const reach = Math.min(M.yaw / Math.max(1e-3, L.share.yaw), M.yaw + (B.eyes ?? Infinity)), past = Math.max(0, Math.abs(yaw) - reach);
-  const body = Math.sign(yaw) * Math.min(B.max, B.share * past);
-  return { head, body, eyes: [yaw - head[0] - body, pitch - head[1]] };
+  const twist = M.twist ?? kindLookMax().twist;
+  const body = Math.sign(yaw) * Math.min(twist, B.share * Math.max(0, Math.abs(yaw) - (B.from ?? 0)));
+  return { head, body, eyes: [yaw - head[0] - body, pitch - head[1]], step: Math.abs(yaw) > lookReach(M, R) };
+}
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/**
+ * (FEAT-360, the user: "there is a small turn he can make this way, but after that he has to move") a standing agent stepped
+ * round to face what he looks at (at: a world point [x, y, z]) when it lies past his reach (lookReach) for look.step.hold s:
+ * his heading (e.yaw, 0 facing +z) turned at look.step.rate rad/s until within settle of it; e.stepTurn the way he steps (±1;
+ * 0 standing: the view plays the walk's steps on the spot while it is set). Walking (e.moving) his path's heading wins: nothing.
+ * → whether he is stepping round.
+ */
+export function stepRound(e, at, dt, M = NECK_TURN.look.max, R = NECK_TURN) {
+  const S = R.look.step;
+  if (!e || e.moving || !Array.isArray(at) || !Array.isArray(e.p) || !(dt > 0)) {
+    if (e) (e.stepTurn = 0), (e.pastT = 0);
+    return false;
+  }
+  const d = wrapPi(Math.atan2(at[0] - e.p[0], at[2] - e.p[2]) - (e.yaw ?? 0));
+  if (!e.stepTurn) {
+    e.pastT = Math.abs(d) > lookReach(M, R) ? (e.pastT ?? 0) + dt : 0;
+    if (e.pastT < S.hold) return false;
+  }
+  if (Math.abs(d) <= S.settle) {
+    e.stepTurn = 0;
+    e.pastT = 0;
+    return false;
+  }
+  e.stepTurn = Math.sign(d);
+  e.yaw = wrapPi((e.yaw ?? 0) + Math.sign(d) * Math.min(Math.abs(d), S.rate * dt));
+  return true;
 }
 /**
  * The look followed from frame to frame: the eyes at once (they lead), the head eased at look.ease, the body slower

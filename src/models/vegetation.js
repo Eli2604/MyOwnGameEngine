@@ -131,7 +131,7 @@ export function scatter(v0, inside, box, at, opts = {}) {
     const seed = Math.floor(r() * 9999) + 1;
     // (each its own size about its age's, by its seed: no two trees of one age alike; AAA-8, models/crownForm.js)
     const v = scatterSize(kind, seed);
-    out.push({ type: 'tree', params: { species: kind, height: +Math.min(GROWTH[kind]?.max ?? Infinity, g.height * v.height).toFixed(2), crownRadius: +(g.crownRadius * v.crown).toFixed(2), trunkRadius: +(g.trunkRadius * Math.sqrt(v.height * v.crown)).toFixed(3), seed }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });
+    out.push({ type: 'tree', params: { species: kind, height: +Math.min(GROWTH[kind]?.max ?? Infinity, g.height * v.height).toFixed(2), crownRadius: +(g.crownRadius * v.crown).toFixed(2), trunkRadius: +(g.trunkRadius * Math.sqrt(v.height * v.crown)).toFixed(3), seed, varied: 1 }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });
   };
   const ageOf = (r) => Math.max(1, v.treeAge * (1 - v.ageSpread + v.ageSpread * 2 * r() ** 1.5));
   grid(v.treeDensity / 100, (x, z, r) => {

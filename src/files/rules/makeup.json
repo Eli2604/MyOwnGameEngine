@@ -41,7 +41,9 @@
     "bodyFreq": 380,
     "threshold": [0.62, 0.1],
     "colour": [0.7, 0.52, 0.4],
-    "far": 0.22
+    "far": 0.22,
+    "spot": 2.2,
+    "edge": 2
   },
   "spots": {
     "snap": 0.004,

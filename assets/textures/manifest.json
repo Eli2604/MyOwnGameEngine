@@ -382,5 +382,65 @@
       0.7273,
       0.585
     ]
+  },
+  "barkOak": {
+    "src": "ph:jolcham_oak_bark_01",
+    "url": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "author": "Charlotte Baglioni",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.1117,
+      0.086,
+      0.0506
+    ]
+  },
+  "barkBeech": {
+    "src": "acg:Bark005",
+    "url": "https://ambientcg.com/view?id=Bark005",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "tile": 1,
+    "mean": [
+      0.0903,
+      0.0952,
+      0.0576
+    ]
+  },
+  "barkBirch": {
+    "src": "acg:Bark009",
+    "url": "https://ambientcg.com/view?id=Bark009",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "tile": 1,
+    "mean": [
+      0.6145,
+      0.6009,
+      0.4225
+    ]
+  },
+  "barkPlane": {
+    "src": "ph:bark_platanus",
+    "url": "https://polyhaven.com/a/bark_platanus",
+    "author": "Dimitrios Savva",
+    "license": "CC0 1.0",
+    "tile": 1.5,
+    "mean": [
+      0.098,
+      0.0672,
+      0.048
+    ]
+  },
+  "barkMaple": {
+    "src": "ph:trident_maple_bark",
+    "url": "https://polyhaven.com/a/trident_maple_bark",
+    "author": "Charlotte Baglioni",
+    "license": "CC0 1.0",
+    "tile": 1.8,
+    "mean": [
+      0.0774,
+      0.0467,
+      0.0244
+    ]
   }
 }

@@ -55,8 +55,10 @@
       "procerus": { "y": 0.024, "h": 0.0011, "halfX": 0.011, "down": 0.7 }
     },
     "age": {
-      "_": "FEAT-347: the static age-wrinkle amount (0..1, FaceAnim.setLife({ ageWrinkles }), uFE.y; WP-FACESHAPE's age sets it) added to the age the wrinkles read (his looks' age past 0.35, the sculpt's own: faceWrinkles.js wrinkleAge); deeper: each line's relief times 1 + deeper × that age.",
-      "deeper": 0.6
+      "_": "FEAT-347: the static age-wrinkle amount (0..1, FaceAnim.setLife({ ageWrinkles }), uFE.y; WP-FACESHAPE's age sets it) added to the age the wrinkles read (his looks' age past 0.35, the sculpt's own: faceWrinkles.js wrinkleAge); deeper: each line's relief times 1 + deeper × that age. FEAT-360 (ages to 150 years, src/files/rules/ageYears.json): past 85 years (his looks' age over 1) the age read goes on rising by over a unit of it, to max at most (the lines darker and deeper still).",
+      "deeper": 0.6,
+      "over": 0.6,
+      "max": 1.5
     }
   },
   "tears": {

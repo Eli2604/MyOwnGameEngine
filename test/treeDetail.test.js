@@ -157,7 +157,8 @@ test('a tree’s growths: its own (the same every time), by its kind, what a mar
   // moss cushions on the north side (-z), every thing on the bark
   const T = trunkLine(oak);
   for (const p of G.pads) assert.ok(p.n[2] < 0.35, 'a cushion faces north, east or west, never south');
-  for (const l of G.climber.leaves.slice(0, 200)) {
+  // (the bole's: those out along the limbs, AAA-12, are on the limbs' bark: test/treeClose.test.js)
+  for (const l of G.climber.leaves.filter((q) => !q.limb).slice(0, 200)) {
     const c = onTrunk(T, l.p[1], Math.atan2(l.n[2], l.n[0]), 0, {});
     const d = Math.hypot(l.p[0] - c.p[0], l.p[2] - c.p[2]);
     assert.ok(d < 0.06, 'a leaf on the bark');

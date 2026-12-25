@@ -309,3 +309,121 @@ test('the near rung: the baked fist the same (worst 1 % under ×3, none over ×1
     people.force = null;
   }
 });
+
+// FEAT-284 (WP-HANDS3, 2026-12-25): the lead's shots (faces.html?hands=open, dist 1.4 and 0.6): one fingertip's nail
+// black, the fingers tubes. The nail: a joint's skin was split at its pivot, rigid either side; the fingers straightened
+// from the grip they were sculpted round, the back of each joint folded inside out (dark, by the nail at the last), and a
+// thumb's nail was torn: the back of its last bend, nearer the bone before's end, was that bone's. Now each joint is split
+// by the plane halving its bend, blended across it (figureDetail.js fineSkin, digitSkin.band), a vertex past a segment's
+// end the next one's. The fingers: flatter on the palm's side with pads, knuckles and creases on the back, the nail set
+// into the tip, the webs (sculpt.js sdFinger, FS).
+/** The figure-space frame of a bare digit's segment or nail (sculpt.js HANDS[i].bare: rifle-local). */
+const FR = SC.P.R, figP = (p) => [0, 1, 2].map((k) => FR.o[k] + FR.x[k] * p[0] + FR.y[k] * p[1] + FR.z[k] * p[2]), figD = (v) => [0, 1, 2].map((k) => FR.x[k] * v[0] + FR.y[k] * v[1] + FR.z[k] * v[2]);
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+test('the nails face out and stay on their own last bone (no black nail): each nail plate\'s normals out of the finger\'s back, wholly the last bone\'s at the close rung', () => {
+  people.force = RUNG.CLOSE;
+  try {
+    const fig = figure('open');
+    const m = fig.lod.filter((x) => x[1] === 'person' && x[0].isSkinnedMesh)[3][0], g = m.geometry;
+    const names = m.skeleton.bones.map((b) => b.name), pos = g.attributes.position.array, nrm = g.attributes.normal.array, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array;
+    SC.HANDS.forEach((Hd, hi) => Hd.bare.digits.forEach((dg) => {
+      const id = dg.role + (hi ? 'L' : 'R'), N = dg.nail, o = figP(N.F.o), X = figD(N.F.x), Y = figD(N.F.y), Z = figD(N.F.z), bone = DIGITS[id].joints.at(-1).name;
+      let n = 0, out = 0, own = 0;
+      for (let i = 0; i < pos.length / 3; i++) {
+        const q = [pos[i * 3] - o[0], pos[i * 3 + 1] - o[1], pos[i * 3 + 2] - o[2]];
+        if (Math.abs(dot3(q, X)) > N.hx * 0.8 || Math.abs(dot3(q, Y)) > N.hy * 0.8 || dot3(q, Z) < -0.002) continue;
+        n++;
+        if (dot3([nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]], Z) > 0.3) out++;
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (names[si[i * 4 + k]] === bone) w += sw[i * 4 + k];
+        if (w > 0.9) own++;
+      }
+      assert.ok(n > 12, `${id}: ${n} vertices on its nail`);
+      assert.ok(out / n > 0.95, `${id}: ${out} of its nail's ${n} vertices face out`);
+      assert.ok(own / n > 0.97, `${id}: ${own} of its nail's ${n} vertices on ${bone} (90 % or more)`);
+    }));
+  } finally {
+    people.force = null;
+  }
+});
+
+for (const pose of ['open', 'relaxed']) {
+  test(`the ${pose} hand: no triangle of a finger past its web turned inside out (the back of the joints, the nails)`, () => {
+    people.force = RUNG.CLOSE;
+    try {
+      const fig = figure(pose);
+      const m = fig.lod.filter((x) => x[1] === 'person' && x[0].isSkinnedMesh)[3][0], g = m.geometry;
+      m.skeleton.update();
+      const { own } = ownDigits(g.attributes.position.array);
+      const n = g.attributes.position.count, W = [], Nn = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), nm = new THREE.Matrix3();
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(g.attributes.position, i);
+        m.applyBoneTransform(i, v);
+        W.push(v.clone().applyMatrix4(m.matrixWorld));
+        M.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        for (let k = 0; k < 4; k++) {
+          const w = g.attributes.skinWeight.getComponent(i, k);
+          if (!w) continue;
+          const b = g.attributes.skinIndex.getComponent(i, k);
+          T.multiplyMatrices(m.skeleton.bones[b].matrixWorld, m.skeleton.boneInverses[b]);
+          for (let e = 0; e < 16; e++) M.elements[e] += T.elements[e] * w;
+        }
+        Nn.push(new THREE.Vector3().fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm.setFromMatrix4(M.multiply(m.bindMatrix))));
+      }
+      const I = g.index.array, a = new THREE.Vector3(), b = new THREE.Vector3();
+      let flipped = 0, all = 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const [p, q, r] = [I[t], I[t + 1], I[t + 2]];
+        if (!own[p] || !own[q] || !own[r]) continue;
+        const f = a.subVectors(W[q], W[p]).cross(b.subVectors(W[r], W[p]));
+        if (f.lengthSq() < 1e-14) continue;
+        all++;
+        if (f.dot(Nn[p].clone().add(Nn[q]).add(Nn[r])) < 0) flipped++;
+      }
+      assert.ok(all > 5000, `${all} triangles on the fingers`);
+      assert.ok(flipped <= all * 0.002, `${flipped} of the fingers' ${all} triangles inside out (the back of the joints folded: 300+ before WP-HANDS3)`);
+    } finally {
+      people.force = null;
+    }
+  });
+}
+
+test('a finger\'s shape: wider than deep, flatter on the palm\'s side than its back, a pad in the middle of each phalanx and a crease at its joint, the webs between the fingers', () => {
+  const field = (p) => SC.CHUNKS.handsBare.map(p[0], p[1], p[2]);
+  /** How far from the axis point c the surface is along the unit u (m): marched out from inside. */
+  const reach = (c, u) => {
+    let lo = 0, hi = 0.03;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2;
+      if (field([c[0] + u[0] * m, c[1] + u[1] * m, c[2] + u[2] * m]) < 0) lo = m;
+      else hi = m;
+    }
+    return lo;
+  };
+  const neg = (u) => u.map((x) => -x);
+  const Hd = SC.HANDS[1], D = Object.fromEntries(Hd.bare.digits.map((g) => [g.role, g]));
+  for (const f of ['index', 'middle', 'ring', 'little']) {
+    const s = D[f].segs[1], F = s[4], mid = s[0].map((x, k) => x + (s[1][k] - x) * 0.5);
+    const across = reach(mid, F.x) + reach(mid, neg(F.x)), back = reach(mid, F.y), palm = reach(mid, neg(F.y));
+    assert.ok((back + palm) / across < 0.95, `${f}: ${((back + palm) * 1000).toFixed(1)} mm deep, ${(across * 1000).toFixed(1)} across (round: 1)`);
+    // (flatter: the surface 45° round from the palm's middle further out, against the radius there, than from the back's)
+    const tilt = (y) => [0, 1, 2].map((k) => (F.x[k] + y * F.y[k]) * Math.SQRT1_2), flatP = reach(mid, tilt(-1)) / palm, flatB = reach(mid, tilt(1)) / back;
+    assert.ok(flatP > flatB + 0.03, `${f}: the palm's side ${flatP.toFixed(2)} as flat as the back's ${flatB.toFixed(2)} (a circle 1, a flat face 1.41)`);
+  }
+  // (the pads and the creases: along the right forefinger, straight on the trigger, its middle and last joints)
+  const I = SC.HANDS[0].bare.digits.find((g) => g.role === 'index');
+  for (const k of [1, 2]) {
+    const s = I.segs[k], F = s[4], at = (t) => s[0].map((x, j) => x + (s[1][j] - x) * t);
+    const pad = reach(at(0.5), neg(F.y)), crease = reach(at(0.02), neg(F.y));
+    assert.ok(crease < pad - 0.0004, `the forefinger's joint ${k + 1}: its crease ${(crease * 1000).toFixed(1)} mm from the axis, the pad ${(pad * 1000).toFixed(1)}`);
+    assert.ok(reach(at(0.02), F.y) > reach(at(0.5), F.y), `the forefinger's joint ${k + 1}: a knuckle on its back`);
+  }
+  // (the web: skin between two fingers' first phalanges a quarter of the way along them, none at their middles)
+  for (let i = 0; i < 3; i++) {
+    const A = Hd.bare.digits[i].segs[0], B = Hd.bare.digits[i + 1].segs[0], P = Hd.bare.pal;
+    const at = (t) => [0, 1, 2].map((k) => (A[0][k] + (A[1][k] - A[0][k]) * t + B[0][k] + (B[1][k] - B[0][k]) * t) / 2 + P[k] * 0.002);
+    assert.ok(field(at(0.25)) < 0, `the web between ${Hd.bare.digits[i].role} and ${Hd.bare.digits[i + 1].role}`);
+    assert.ok(field(at(0.75)) > 0, `${Hd.bare.digits[i].role} and ${Hd.bare.digits[i + 1].role} apart past the web`);
+  }
+});

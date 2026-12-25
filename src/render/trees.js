@@ -97,29 +97,75 @@ vGH = gH;
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`;
 
-// the crown's clumps in the wind (AAA-8; src/files/rules/crowns.json light.wind): the cards whose middles share a cell
-// uClumpK.x m across sway together, each cell on its own beat (uClumpK.z rad/s), by up to uClumpK.y m × the wind, more
-// towards the top: the clumps move apart, not the crown as one ball. (By the card's middle as laid out, its
-// instance's place: a card's corners move as one)
-const CLUMP_WIND_GLSL = `
-#ifdef USE_INSTANCING
-{
-  vec3 ccl = floor(instanceMatrix[3].xyz / uClumpK.x);
-  float cph = fract(sin(dot(ccl, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2832;
-  float cw = uClumpK.y * (uWindStr + 0.1) * (0.3 + 0.7 * hr);
-  tp += vec3(sin(uTime * uClumpK.z + cph), 0.35 * sin(uTime * uClumpK.z * 1.37 + cph * 1.7), cos(uTime * uClumpK.z * 0.83 + cph * 2.3)) * cw;
+// the crown's clumps in the wind (AAA-8; src/files/rules/crowns.json light.wind): each cell uClumpK.x m across on its
+// own beat (uClumpK.z rad/s), by up to uClumpK.y m × the wind, more towards the top: the clumps move apart, not the
+// crown as one ball. The beats are blended between the eight cells round a point (AAA-12, tdClump), so the sway is
+// one smooth field in space: a leaf card (by its middle as laid out: its corners move as one) and the twig and the
+// small branch it is on (by each point of their bark) move alike, and the leaves never slide off their twigs. It
+// grows out from the trunk and up from the crown's foot (CLUMP_REACH), so the bole and the roots stay put
+const CLUMP_REACH = { hr: [0.04, 0.2], rr: [0.03, 0.2] };
+const CLUMP_HEAD = `
+vec3 tdClump(vec3 p, vec3 base, float ht, float t) {
+  float hrP = clamp((p.y - base.y) / ht, 0.0, 1.0);
+  float rrP = clamp(length(p.xz - base.xz) / (0.5 * ht), 0.0, 1.5);
+  float cw = uClumpK.y * (uWindStr + 0.1) * (0.3 + 0.7 * hrP) * smoothstep(${CLUMP_REACH.hr[0].toFixed(2)}, ${CLUMP_REACH.hr[1].toFixed(2)}, hrP) * smoothstep(${CLUMP_REACH.rr[0].toFixed(2)}, ${CLUMP_REACH.rr[1].toFixed(2)}, rrP);
+  if (cw <= 0.0) return vec3(0.0);
+  vec3 q = p / uClumpK.x - 0.5;
+  vec3 i = floor(q), f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec3 b = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+    vec3 wv = mix(1.0 - f, f, b);
+    float cph = fract(sin(dot(i + b, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2832;
+    o += vec3(sin(t * uClumpK.z + cph), 0.35 * sin(t * uClumpK.z * 1.37 + cph * 1.7), cos(t * uClumpK.z * 0.83 + cph * 2.3)) * (wv.x * wv.y * wv.z);
+  }
+  return o * cw;
 }
+`;
+const CLUMP_WIND_GLSL = (leaf) => `
+#ifdef USE_INSTANCING
+tp += tdClump(${leaf ? 'instanceMatrix[3].xyz' : 'tClumpP'}, uBase, uHt, uTime);
 #endif
 `;
+/**
+ * The clumps' sway (CLUMP_HEAD tdClump's twin, for the tests and tools): the offset (m) at p of a tree with its foot at
+ * base and its height ht at time t, by the wind's strength windStr; K: [cell, amp, freq] (crowns.json light.wind).
+ */
+export function clumpSway(p, base, ht, t, windStr, K = CLUMP_K.value) {
+  const sm = (a, b, x) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const hrP = Math.min(1, Math.max(0, (p[1] - base[1]) / ht));
+  const rrP = Math.min(1.5, Math.max(0, Math.hypot(p[0] - base[0], p[2] - base[2]) / (0.5 * ht)));
+  const cw = K[1] * (windStr + 0.1) * (0.3 + 0.7 * hrP) * sm(CLUMP_REACH.hr[0], CLUMP_REACH.hr[1], hrP) * sm(CLUMP_REACH.rr[0], CLUMP_REACH.rr[1], rrP);
+  if (cw <= 0) return [0, 0, 0];
+  const q = p.map((v) => v / K[0] - 0.5);
+  const i = q.map(Math.floor), f = q.map((v, k) => v - i[k]).map((v) => v * v * (3 - 2 * v));
+  const fr = (x) => x - Math.floor(x);
+  const o = [0, 0, 0];
+  for (let k = 0; k < 8; k++) {
+    const b = [k & 1, (k >> 1) & 1, (k >> 2) & 1];
+    const w = b.reduce((m, bb, a) => m * (bb ? f[a] : 1 - f[a]), 1);
+    // (GLSL's sin hash in doubles here: the same cells, a near-same phase)
+    const cph = fr(Math.sin((i[0] + b[0]) * 12.9898 + (i[1] + b[1]) * 78.233 + (i[2] + b[2]) * 37.719) * 43758.5453) * 6.2832;
+    o[0] += Math.sin(t * K[2] + cph) * w;
+    o[1] += 0.35 * Math.sin(t * K[2] * 1.37 + cph * 1.7) * w;
+    o[2] += Math.cos(t * K[2] * 0.83 + cph * 2.3) * w;
+  }
+  return o.map((v) => v * cw);
+}
 // trees in the wind (vertex shader, bark and leaf cards alike, so that the leaves stay on their
 // twigs): the whole tree leans with the wind and sways in its gusts, more towards the top;
 // the branches swing on their own, more towards their tips; the leaves flutter. Per tree:
 // uBase (the foot of the trunk), uHt (its height), uLeafScale (cards scaled up far off)
-const TREE_WIND_GLSL = (leaf) => `vec4 mvPosition = vec4(transformed${leaf ? ' * uLeafScale' : ''}, 1.0);
+export const TREE_WIND_GLSL = (leaf) => `vec4 mvPosition = vec4(transformed${leaf ? ' * uLeafScale' : ''}, 1.0);
 #ifdef USE_INSTANCING
 mvPosition = instanceMatrix * mvPosition;
 #endif
 vec3 tp = mvPosition.xyz;
+vec3 tClumpP = tp;
 float hr = clamp((tp.y - uBase.y) / uHt, 0.0, 1.0);
 float rr = clamp(length(tp.xz - uBase.xz) / (0.5 * uHt), 0.0, 1.5);
 float ph = dot(uBase.xz, vec2(0.37, 0.71));
@@ -130,14 +176,14 @@ tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
 ${PUSH_GLSL('tp', false)}
 ${SHAKE_TREE(leaf)}
-${leaf ? CLUMP_WIND_GLSL : ''}
+${CLUMP_WIND_GLSL(leaf)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase, uClumpK;\n' + PUSH_HEAD;
+const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase, uClumpK;\n' + PUSH_HEAD + CLUMP_HEAD;
 // (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
-const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uClumpK;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uClumpK;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD + CLUMP_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 // a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
 // instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
@@ -272,7 +318,8 @@ export function barkMaterial(species, U, batched, kind = species) {
   patchShader(bark, 'trees:246', function (sh) {
     // (after the library's surface, render/pbr.js, chained: render/shaderPatch.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP, barkLookUniforms(species, kind));
+    // (the clumps' sway on the twigs and small branches too, AAA-12: the leaves stay on them)
+    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP, barkLookUniforms(species, kind));
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
     const bam = species === 'bamboo';
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
@@ -778,7 +825,31 @@ function leafTexture(species) {
 }
 
 const tex = { leaf: {} };
-const leafTex = (s) => (tex.leaf[s] ??= leafTexture(s));
+/**
+ * The scanned leaves (AAA-12; scripts/fetchLeaves.mjs: each family's card composed from a CC0 ambientCG leaf set, grey,
+ * tinted per voxel as the drawn card is): the card drawn on the canvas first, its picture swapped for the scan's once
+ * it is in (the same texture: every material on it takes it). A family with none (sakura's blossom, bamboo, grass) keeps
+ * its drawn card.
+ */
+export const LEAF_SCANS = new Set(['oak', 'willow', 'pine']);
+const LEAF_SCAN_BASE = (() => {
+  try {
+    return new URL('../../assets/textures/leaves/', import.meta.url).href;
+  } catch {
+    return null;
+  }
+})();
+function scannedLeaves(species, t) {
+  if (!t || !LEAF_SCANS.has(species) || !LEAF_SCAN_BASE || typeof Image === 'undefined') return t;
+  const img = new Image();
+  img.onload = () => {
+    t.image = img;
+    t.needsUpdate = true;
+  };
+  img.src = LEAF_SCAN_BASE + species + '.png';
+  return t;
+}
+const leafTex = (s) => (tex.leaf[s] ??= scannedLeaves(s, leafTexture(s)));
 
 /**
  * A tuft of grass as real blades (not a picture on a card): thin tapering curved

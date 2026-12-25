@@ -1092,6 +1092,8 @@ export class EnemyRenderer {
     else if (e.moving && f.slope > 0.3) name = 'stairsUp';
     else if (e.moving && f.slope < -1.0) name = 'slide';
     else if (e.moving && f.slope < -0.3) name = 'stairsDown';
+    // (FEAT-360: stepping round on the spot to face what he looks at past his reach: sim/neckTurn.js stepRound)
+    else if (e.stepTurn && f.A?.clips?.walk) name = 'walk';
     else if (e.moving) name = e.state === 'flee' || e.state === 'retreat' || e.urgent ? 'run' : e.state === 'investigate' ? 'aimWalk' : PACE[e.pace]?.anim ?? 'walk';
     else name = e.state === 'investigate' ? 'aim' : e.holdStance ?? 'idle'; // (a drawn patrol's pace and stops: ai/patrol.js)
     // on a rock face (ai/climbAI.js): a still body under the IK that puts his hands and feet on the holds
@@ -1205,7 +1207,8 @@ export class EnemyRenderer {
     if (e.fightPair && !sq && !MOVING[f.shown]) f.setSpeed(1);
     else if (MOVING[f.state] && !sq) {
       const moving = sq ? e.moving : sp > 0.05 || e.moving;
-      f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : 0.001);
+      // (FEAT-360: stepping round on the spot: the walk's steps, slow)
+      f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : e.stepTurn && !sq ? 0.6 : 0.001);
     }
     // (afloat: the arms and legs drift slowly, as in water but slower: nothing to push against)
     if (e.zoneFloat && !sq && !e.dead && f.shown === 'treadWater') f.setSpeed(0.55);

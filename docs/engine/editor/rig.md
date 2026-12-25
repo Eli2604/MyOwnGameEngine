@@ -142,6 +142,14 @@ texts in src/files/rules/rigLayout.json `text`):
   sliders as before. The face test's **🎥 Up front** frames the face (brow to chin about three quarters of the height)
   and hides the Rig's overlays (boxes, hit areas, bone lines, IK handles, the ring) until ↩ Back; its Hairstyle shows
   the style he wears (none on a figure with no looks).
+  The editor as the face lab (FEAT-360, [the editor as the face lab](../people/hair-and-faces.md#the-editor-as-the-face-lab-feat-360)):
+  the face test's **💡 Test light** (**💡 On**, then **Around** and **Height** round his face, **Strength**, **Colour (K)**
+  1800-10000 K; its handle drawn where it shines from; only while on, gone on close; the stage's own lights still by
+  Light ×) and **💧 Wet** (his hair, beard and face's skin wet, **dries** over time at **Drying ×**, **🚿 Soaked**,
+  **Dry**); in the world editor an agent's object's menu has **🙂 Face** (his face framed as Up front frames it) and
+  **↩ Back from the face**. Ages run **0 to 150 years**. An animal's ✂ Groom tab: its **Wet** fur **dries** over time
+  (**Drying ×**, **🚿 Soaked**); `?mode=rig&groomDog=labrador&wet=0.9` opens a wet dog's Groom tab (the showcase).
+  `&lamp=around,height,strength,kelvin` and `&wet=0..1` set the face test's light and wet from a page.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,

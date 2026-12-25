@@ -31,6 +31,9 @@
 import { SC } from './sculpt.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { MK_FRECKLES_BODY } from './faceMakeup.js';
+import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
+
+const GF = SKIN_RULES.spotFade.goose;
 
 export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
 
@@ -154,7 +157,7 @@ void skinDetail(vec3 p){
 // sheen); freckles (uFM.w, his looks') on the shoulders, the upper back and chest, the arms)
 void skinLife(vec3 p,bool face){
  float rg=vG.x;bool body=rg<2.5&&!face;
- if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float gb=smoothstep(.55,.8,vQ(p*620.,620.));float gb2=smoothstep(.6,.85,vQ(p*1300.+7.,1300.));
+ if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float a1=aF(${(620 * GF).toFixed(1)}),a2=aF(${(1300 * GF).toFixed(1)});float gb=a1>0.?smoothstep(.55,.8,vn(p*620.))*a1:0.;float gb2=a2>0.?smoothstep(.6,.85,vn(p*1300.+7.))*a2:0.;
   // (each follicle raised: a bump with its own small shadow ring; the skin between paler)
   sh+=(.00012*gb+.00005*gb2)*g;sc*=1.-.08*g*gb;sc=mix(sc,sc*vec3(.88,.93,1.05),.6*g);sSheen+=vec3(.07,.065,.06)*g;sr=mix(sr,.62,.4*g);}
  // (FEAT-350: their density, size and seed, and an amount over his looks' own: operator/faceMakeup.js)
