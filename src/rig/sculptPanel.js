@@ -18,6 +18,7 @@ import { groomTab, humanBases } from './groomPanel.js';
 import { clothTab } from './clothPanel.js';
 import { weatherTab } from './weatherPanel.js';
 import { faceTab } from './facePanel.js';
+import { faceTest } from './faceTest.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -731,6 +732,7 @@ export function openSculpt(env) {
     commit();
     draw();
   };
+  const faceTestT = faceTest({ fig, camera, controls, scene, facing, looks: looksOf, setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }) });
   const faceT = faceTab({
     stored: () => looksOf().face ?? null,
     save: (f) => setLooks({ ...looksOf(), face: f ?? undefined }),
@@ -747,6 +749,8 @@ export function openSculpt(env) {
     setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     // (a head preset's matching body, FEAT-268 (3): the woman's head brings the woman's body; the Body tab adjusts it)
     bodyFrom: startFrom,
+    // (FEAT-354: the 🎬 Face test, the tab's first block: rig/faceTest.js; put back as the mode closes)
+    test: faceTestT,
   });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });
@@ -834,6 +838,7 @@ export function openSculpt(env) {
     clearTimeout(commitT);
     groom.close();
     faceT.close();
+    faceTestT.close();
     wxT?.close();
     wxT = null;
     clothT.close();
@@ -899,6 +904,8 @@ export function openSculpt(env) {
     groom,
     /** The Face tab's (rig/facePanel.js): its face, set(face). */
     face: faceT,
+    /** The Face tab's 🎬 Face test (rig/faceTest.js, FEAT-354): frame, express, say, setHair, gaze, light, quality, fromQuery. */
+    faceTest: faceTestT,
     frameFace,
     /** The Cloth tab's (rig/clothPanel.js): its api (add, sew, movePoint…), state. */
     cloth: clothT,

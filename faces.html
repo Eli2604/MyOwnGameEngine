@@ -36,6 +36,8 @@
               his gaze, the lower teeth with his jaw
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
+  ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
+  dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), tongueSet(id), tongueMotion(name, loop), quality(name), cost() }
   (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
@@ -46,7 +48,7 @@
 import * as THREE from 'three';
 import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
 import { stripKit } from './src/render/bareFigure.js';
-import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
+import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage } from './src/render/stage.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
@@ -56,6 +58,7 @@ import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
 import { loadMhEyesTeeth, MhEyesTeethOnFigure } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
+import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -242,17 +245,25 @@ if (qs.has('jaw') || qs.has('tongue')) {
   lab.pose({ jaw: num('jaw', 0.6), tUp, tOut });
 }
 const bar = document.getElementById('bar');
-for (const e of Object.keys(EXPRESSIONS)) {
+// (the expressions and the lines: the editor's face test's own, rig/faceTest.js, FEAT-354)
+for (const e of FACE_TEST_EXPRESSIONS) {
   const b = document.createElement('button');
   b.textContent = e;
   b.onclick = () => lab.set(e);
   bar.append(b);
 }
 const inp = document.createElement('input');
-inp.value = 'Good evening to you, Captain. Is it your ship that sails on the evening tide?';
+inp.value = FACE_TEST.speech.lines[0];
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
+// (the editor's face test on the Rig's man, with this page's query: rig/faceTest.js fromQuery; FEAT-354)
+const ed = document.createElement('button');
+ed.textContent = '↗ In the editor';
+ed.title = 'The same face test on the character in the editor (the Rig, the 😀 Face tab\'s 🎬 Face test): hair, speech in a voice, gaze and light, quality';
+ed.dataset.id = 'faceEditor';
+ed.onclick = () => window.open('./?mode=rig&faceTest=1&' + [...qs].filter(([k]) => ['quality', 'head', 'dist', 'pitch', 'expr', 'say', 'hair'].includes(k)).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'), '_blank');
+bar.append(ed);
 // (the figures turned: FEAT-254)
 const turnL = document.createElement('label');
 turnL.textContent = 'Turn ';

@@ -1690,4 +1690,18 @@ export const CHECKS = {
       steps: ['Press embarrassed and wait 3-5 s: his cheeks, nose tip, ears and a little of his neck redden, then come and go slightly.', 'Press calm: it fades over several seconds.', 'Add &n=4 (four skins, light to dark): the dark skin shows it too, less.'],
       answer: 'Is the blush clearly seen on the light skin, still natural, and less but visible on the dark one?', state: 'waiting' },
   ],
+  'FEAT-354': [
+    { wp: 'WP-FACESTUDIO', title: 'The face test: the camera up front, every expression', link: '/?mode=rig&faceTest=1&quality=high&head=ict',
+      steps: ['The page opens the Rig, the sculpt mode\'s 😀 Face tab, its 🎬 Face test first, the camera before his face, close and lit (if not: select the man, Body, 🗿 Sculpt…, 😀 Face, 🎥 Up front).', 'Click every expression in turn (calm … frown, tired); set Amount to 0.5 and to 1.5 on crying and embarrassed (fewer and more tears, less and more blush); try Play once.', 'Front, ¾ left, Profile, ¾ right, then ↩ Back: the camera where it was.'],
+      answer: 'Is every expression there and readable up front, the amount scaling it, the views and Back right?', state: 'waiting' },
+    { wp: 'WP-FACESTUDIO', title: 'The face test: speech, hair, eyes and light', link: '/?mode=rig&faceTest=1&quality=high',
+      steps: ['Pick a line and ▶ Say with calm, then with crying and with shout: the lips follow, the voice and pace change with the expression; type your own line and press Enter.', 'Hair: switch through every style (none, short, long, longWoman, bob, curly, ponytail, beard), the beards and a colour: each on him at once.', 'Eyes and light: Focus near (0.2 m) and far (10 m): the pupils narrower near; 👁 At the camera; drag Light × down to 0.05 and up to 3: the pupils widen in the dark and narrow in the light (the read-out\'s lux and pupil mm).', 'Quality (people): medium then ultra: the close eye and teeth come in.'],
+      answer: 'Do speech, hair, gaze, light and quality all work from the one block without leaving the face?', state: 'waiting' },
+    { wp: 'WP-FACESTUDIO', title: 'faces.html still the lab, and its ↗ In the editor', link: '/faces.html?quality=high&head=ict&dist=1',
+      steps: ['The lab opens as before (the same view at dist 1, the expressions\' buttons, the line, Turn, the FPS).', 'Press ↗ In the editor: the editor opens on the Rig with the face test, at quality high and the camera 1 m from the face.'],
+      answer: 'Is faces.html unchanged, and does ↗ In the editor open the same face test?', state: 'waiting' },
+    { wp: 'WP-FACESTUDIO', title: 'The face test on an agent opened from the editor', link: '/?project=airfield',
+      steps: ['Select a person in the world, open him in the Rig (his agent), 😀 Face…: the 🎬 Face test is there; 🎥 Up front, an expression, a line, another hairstyle.', 'Close the sculpt mode: the camera, the lights and the tier back as they were; his hair kept as chosen (it is in his looks).'],
+      answer: 'Does the face test work on an agent, and is everything put back on close?', state: 'waiting' },
+  ],
 };

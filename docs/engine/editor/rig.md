@@ -120,6 +120,17 @@ texts in src/files/rules/rigLayout.json `text`):
   Its **Head turn** (FEAT-351, [the head turned on the neck](../people/hair-and-faces.md#the-head-turned-on-the-neck-feat-351)):
   yaw, pitch and roll sliders within the neck's limits and **↺ Straight**, the neck's muscles, folds and Adam's apple
   answering close up; a preview, not saved.
+  Its first block, **🎬 Face test** (FEAT-354, [the face test in the editor](../people/hair-and-faces.md#the-face-test-in-the-editor-feat-354)):
+  the whole face tested on the man selected (the Rig's figure or an agent opened from the editor), the camera up front:
+  **🎥 Up front** (the face framed close, a soft fill light from the camera; Front, ¾ left, Profile, ¾ right) and
+  **↩ Back**; every expression (faceLife.json's: calm … frown, tired) at an **Amount**, **Hold** or **Play once**; a line
+  picked or typed, **▶ Say** with lip-sync in the expression's voice (or one chosen), heard; the hairstyle (every one,
+  the strand styles of hairStyles.json among them), beard and hair colour on him at once; the gaze, the focus distance,
+  **👁 At the camera**, **↺ His own**; **Light ×** (the stage's lights, to see the pupils answer) with a read-out (lux at
+  his eyes, the pupil in mm, his face's level, fps); **Quality (people)**: the tier's close detail (high and ultra the
+  close eye and teeth); the tongue's motions; and links down the tab to the head turn, the presets, skin and age and each
+  group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with faces.html's
+  `quality`, `dist`, `pitch`, `expr`, `say`, `hair`; and `view`, `amount`, `focus`, `light`, `beard`).
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,

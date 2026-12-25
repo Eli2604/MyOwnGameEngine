@@ -1,0 +1,349 @@
+import * as THREE from 'three';
+import FACE_TEST from '../files/rules/faceTest.json' with { type: 'json' };
+import { EXPRESSIONS } from '../operator/faceAnim.js';
+import { EMOTION_VOICES, EMOTION_SPEECH_KEYS, resolveSpeech, speakLine } from '../audio/speechLines.js';
+import { humanBases } from './groomPanel.js';
+import { QUALITY_LEVELS, LIVE, applyLive, presetOf, levelOf } from '../render/quality.js';
+import { TONGUE_MOTIONS } from '../models/tongueSet.js';
+import { FACE_GROUPS } from '../sim/faceSculpt.js';
+import { h as el, slider as rangeRow } from '../ui/dom.js';
+
+/**
+ * The face test (FEAT-354, WP-FACESTUDIO; the user, 2026-12-25: "at the character in the editor … get the camera up front
+ * to the face and in one go be able to test the emotions/expressions, speech, different hair styles"): the 😀 Face tab's
+ * first block (rig/facePanel.js draws it, rig/sculptPanel.js makes it), on whichever man the Rig has selected (its own
+ * figure or an agent opened from the editor). Its numbers: src/files/rules/faceTest.json.
+ *  - **🎥 Up front** (faceFrame): the camera before his face, close, a soft fill light from its side; front, three-quarter,
+ *    profile; **↩ Back** the camera where it was.
+ *  - **Expressions**: every one faceLife.json has (FACE_TEST_EXPRESSIONS: the same list as faces.html), held or played once,
+ *    at an amount (faceAnim.js setState's).
+ *  - **Speech**: a line typed or picked, said with lip-sync (rig.js say) in the expression's voice (audio/speechLines.js
+ *    EMOTION_VOICES by rules speech.voices, or one chosen) and heard through the browser's speech (speakLine).
+ *  - **Hair**: his style (every one of sim/groom.js HAIR_STYLES: hairStyles.json's and short, none), beard and colour, on him
+ *    at once (rig/groomPanel.js humanBases: the Groom tab's own list).
+ *  - **Eyes and light**: the gaze (yaw, pitch) at a focus distance (the pupils narrow near: eyes.json pupil.near), at the camera,
+ *    or his own; the stage's lights scaled (the pupils answer); the read-out: lux at his eyes, the pupil (mm), his face's
+ *    level, fps.
+ *  - **Detail**: the quality tier for people (render/quality.js LIVE: high and ultra the close eye and teeth), the tongue's motions.
+ *  - **Shape, age and make-up**: links down the Face tab to its own blocks (head turn, presets, skin and age, each group).
+ * All put back on close: the camera, the lights, the tier, his look and expression.
+ *
+ *   faceTest(env) → { draw(box), frame(view), back(), express(name, amount?), say(text?), setHair(key, value), gaze(o),
+ *     light(k), quality(name), jump(id), fromQuery(qs), close(), state }
+ *   env: { fig, camera, controls, scene, facing() (his front, THREE.Vector3), looks(), setLook(key, value), raf (null: no fps) }
+ *   faceFrame(head, front, o) → { target, position, dist }: the framing's maths (pure)
+ *   FACE_TEST_EXPRESSIONS, FACE_TEST_HAIR, FACE_TEST, voiceOf(expr)
+ */
+export { FACE_TEST };
+const R = FACE_TEST;
+/** Every expression the face has (faceLife.json emotions), in its order: the face test's buttons and faces.html's. */
+export const FACE_TEST_EXPRESSIONS = Object.keys(EXPRESSIONS);
+/** The hair rows offered (the Groom tab's bases: [key, label, options | 'colour', current]). */
+export const FACE_TEST_HAIR = (looks) => humanBases(looks);
+/** The speech emotion (audio/speechLines.js EMOTION_VOICES key) an expression speaks with. */
+export const voiceOf = (expr) => (EMOTION_VOICES[R.speech.voices[expr]] ? R.speech.voices[expr] : 'neutral');
+
+/**
+ * The camera before a face (pure; arrays): head the face's middle (world), front the way it faces (its level part used;
+ * none: +z). o: { fov (vertical, deg), aspect, half, halfW (m shown above and below, and each side), lift (the target above
+ * head), camLift, dist (> 0: this distance), yaw (deg round him, + toward his left), pitch (deg, up) }.
+ */
+export function faceFrame(head, front, o = {}) {
+  const { fov = 36, aspect = 1, half = R.frame.half, halfW = R.frame.halfW, lift = R.frame.lift, camLift = R.frame.camLift, dist = null, yaw = 0, pitch = 0 } = o;
+  const tanH = Math.tan((fov * Math.PI) / 360);
+  const d = dist > 0 ? dist : Math.max(half / tanH, halfW / (tanH * Math.max(1e-3, aspect)));
+  const target = [head[0], head[1] + lift, head[2]];
+  let fx = front?.[0] ?? 0, fz = front?.[2] ?? 1;
+  const n = Math.hypot(fx, fz);
+  if (n < 1e-6) (fx = 0), (fz = 1);
+  else (fx /= n), (fz /= n);
+  const a = (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180;
+  const hx = fx * Math.cos(a) + fz * Math.sin(a), hz = -fx * Math.sin(a) + fz * Math.cos(a);
+  const dir = [hx * Math.cos(p), Math.sin(p), hz * Math.cos(p)];
+  return { target, position: [target[0] + dir[0] * d, target[1] + dir[1] * d + camLift, target[2] + dir[2] * d], dist: d };
+}
+
+const deg = (v) => (v > 0 ? '+' : '') + Math.round(v) + '°';
+const VIEW_LABELS = { front: 'Front', threeQuarter: '¾ left', profile: 'Profile', otherSide: '¾ right' };
+
+export function faceTest(env) {
+  const { fig, camera, controls, scene } = env;
+  const state = { framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '' };
+  let box = null, fill = null, lightsWas = null, liveWas = null, playT = null, readT = null, rafId = null, frames = 0, fpsAt = 0, fps = 0;
+  const btn = (label, fn, title = '', on = false, id = '') => {
+    const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
+    if (id) b.dataset.id = id;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const lab = (t) => el('div', { className: 'lab', textContent: t });
+  const row = (...k) => el('div', { className: 'row' }, ...k);
+  /** The buttons that show a state marked again (no redraw: the Face tab's other blocks keep their place). */
+  const mark = () => {
+    const on = (id, v) => box?.querySelector?.(`[data-id="${id}"]`)?.classList.toggle('on', !!v);
+    on('ftFrame', state.framed);
+    for (const v of Object.keys(R.frame.views)) on('ftView-' + v, state.framed && state.view === v);
+    on('ftHold', !state.play);
+    on('ftPlay', state.play);
+    on('ftLookCam', state.gaze.cam);
+    on('ftLookOwn', !state.gaze.on && !state.gaze.cam);
+    for (const e of FACE_TEST_EXPRESSIONS) on('ft-expr-' + e, state.expr === e);
+  };
+  const headAt = () => {
+    fig.group.updateMatrixWorld(true);
+    return fig.bones.head.getWorldPosition(new THREE.Vector3());
+  };
+  const front = () => env.facing?.() ?? new THREE.Vector3(0, 0, 1).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+
+  /* ---------- the camera up front, lit; and back ---------- */
+  function frame(view = state.view) {
+    if (!(view in R.frame.views)) view = 'front';
+    if (!state.framed) state.framed = { p: camera.position.clone(), t: controls?.target?.clone?.() ?? null };
+    const F = faceFrame(headAt().toArray(), front().toArray(), { fov: camera.fov ?? 36, aspect: camera.aspect ?? 1, dist: state.dist, yaw: R.frame.views[view], pitch: state.pitch });
+    controls?.target?.fromArray?.(F.target);
+    camera.position.fromArray(F.position);
+    camera.lookAt(new THREE.Vector3().fromArray(F.target));
+    controls?.update?.();
+    if (!fill) {
+      fill = new THREE.DirectionalLight(R.fill.colour, R.fill.intensity * state.light);
+      fill.name = 'faceTestFill';
+      scene.add(fill, fill.target);
+    }
+    fill.position.copy(camera.position);
+    fill.target.position.fromArray(F.target);
+    state.view = view;
+    mark();
+    return F;
+  }
+  function back() {
+    if (fill) scene.remove(fill, fill.target), fill.dispose?.(), (fill = null);
+    if (state.framed) {
+      camera.position.copy(state.framed.p);
+      if (state.framed.t) controls?.target?.copy?.(state.framed.t), camera.lookAt(state.framed.t);
+      controls?.update?.();
+    }
+    state.framed = null;
+    mark();
+  }
+
+  /* ---------- expressions ---------- */
+  function express(name, amount = state.amount) {
+    if (!EXPRESSIONS[name]) return false;
+    clearTimeout(playT);
+    state.expr = name;
+    state.amount = amount;
+    fig.setFaceState?.(name, amount);
+    if (state.play && name !== 'calm') playT = setTimeout(() => state.expr === name && express('calm'), R.play.hold * 1000);
+    playT?.unref?.();
+    mark();
+    return true;
+  }
+
+  /* ---------- speech: lip-sync in the expression's voice, heard ---------- */
+  function say(text = state.line) {
+    text = String(text ?? '').trim();
+    if (!text) return null;
+    state.line = text;
+    const emotion = state.voice || voiceOf(state.expr);
+    const L = env.looks?.() ?? {};
+    const S = resolveSpeech({ text, emotion }, { agentVoice: L.voice, seed: L.seed ?? 'face test' });
+    fig.say?.(text, null, S.voice);
+    const heard = state.sound ? speakLine({ text, emotion }, { agentVoice: L.voice, seed: L.seed ?? 'face test' }) : null;
+    return { emotion, voice: S.voice, heard: !!heard?.spoken };
+  }
+  const stop = () => (fig.say?.(null), globalThis.speechSynthesis?.cancel?.());
+
+  /* ---------- hair ---------- */
+  function setHair(key, value) {
+    env.setLook?.(key, value);
+    mark();
+  }
+
+  /* ---------- the gaze, the focus ---------- */
+  function gaze(o = {}) {
+    Object.assign(state.gaze, o);
+    const G = state.gaze;
+    mark();
+    if (G.cam) return void fig.setLookAt?.(camera.position);
+    if (!G.on) return void fig.setLookAt?.(null);
+    const f = front(), up = new THREE.Vector3(0, 1, 0);
+    const d = f.clone().applyAxisAngle(up, (G.yaw * Math.PI) / 180);
+    const side = new THREE.Vector3().crossVectors(up, d).normalize();
+    d.applyAxisAngle(side, (-G.pitch * Math.PI) / 180).normalize();
+    const eye = headAt().add(new THREE.Vector3(0, R.frame.lift, 0));
+    fig.setLookAt?.(eye.addScaledVector(d, Math.max(R.gaze.focus.min, G.focus)));
+  }
+
+  /* ---------- the stage's lights scaled: the pupils answer ---------- */
+  function light(k) {
+    state.light = Math.max(R.light.min, Math.min(R.light.max, +k || 0));
+    if (!lightsWas) {
+      lightsWas = new Map();
+      for (const c of scene.children) for (const o of [c, ...c.children]) if (o.isLight && o !== fill && !lightsWas.has(o)) lightsWas.set(o, o.intensity);
+    }
+    for (const [o, i] of lightsWas) o.intensity = i * state.light;
+    if (fill) fill.intensity = R.fill.intensity * state.light;
+  }
+  const lightsBack = () => {
+    for (const [o, i] of lightsWas ?? []) o.intensity = i;
+    lightsWas = null;
+    state.light = 1;
+  };
+
+  /* ---------- the quality tier for people ---------- */
+  function quality(name) {
+    const k = levelOf(name);
+    liveWas ??= { ...LIVE };
+    if (k == null) (Object.assign(LIVE, liveWas), (state.quality = ''));
+    else (applyLive(presetOf(k)), (state.quality = QUALITY_LEVELS[k]));
+    return LIVE.figureLadder;
+  }
+
+  /* ---------- a link down the Face tab: its block opened and shown ---------- */
+  function jump(id) {
+    const t = box?.querySelector?.(`[data-id="${id}"]`);
+    if (!t) return false;
+    if (t.tagName === 'DETAILS') (t.open = true), t.dispatch?.('toggle');
+    t.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    return true;
+  }
+
+  /* ---------- the read-out: lux at his eyes, the pupil, his face's level, fps ---------- */
+  const readOut = () => {
+    const E = fig.eyeLife;
+    state.read = `${E?.lux != null ? Math.round(E.lux) + ' lux' : '– lux'} · pupil ${E?.mm != null ? E.mm.toFixed(1) : '–'} mm · face level ${fig.faceLevel ?? '–'} · ${fig.face?.expr ?? state.expr}${fps ? ' · ' + fps + ' fps' : ''}${state.quality ? ' · ' + state.quality : ''}`;
+    const o = box?.querySelector?.('[data-id="ftRead"]');
+    if (o) o.textContent = state.read;
+    return state.read;
+  };
+  const raf = env.raf === undefined ? globalThis.requestAnimationFrame : env.raf;
+  const tick = (now) => {
+    frames++;
+    if (now - fpsAt > 1000) (fps = Math.round((frames * 1000) / Math.max(1, now - fpsAt))), (frames = 0), (fpsAt = now);
+    rafId = raf(tick);
+  };
+  const startRead = () => {
+    if (readT) return;
+    readT = setInterval(readOut, R.readEvery * 1000);
+    readT.unref?.();
+    if (typeof raf === 'function') (fpsAt = performance.now()), (rafId = raf(tick));
+  };
+
+  function draw(b) {
+    box = b;
+    const D = el('details', { open: true });
+    D.dataset.id = 'faceTest';
+    D.append(el('summary', { className: 'lab', textContent: '🎬 Face test' }));
+    // the camera
+    D.append(row(
+      btn('🎥 Up front', () => frame(), 'The camera before his face, close and lit (a soft fill light from the camera)', !!state.framed, 'ftFrame'),
+      ...Object.keys(R.frame.views).map((v) => btn(VIEW_LABELS[v] ?? v, () => frame(v), `The view ${deg(R.frame.views[v])} round him`, !!state.framed && state.view === v, 'ftView-' + v)),
+      btn('↩ Back', back, 'The camera where it was, the fill light off', false, 'ftBack'),
+    ));
+    // the expressions
+    D.append(lab('Expressions'),
+      rangeRow('Amount', { value: state.amount, min: R.amount.min, max: R.amount.max, step: R.amount.step, show: (v) => v.toFixed(2), rowId: 'ftAmount' }, (v) => express(state.expr, v)),
+      row(btn('Hold', () => ((state.play = false), mark()), 'The expression held until another', !state.play, 'ftHold'), btn(`Play once (${R.play.hold} s)`, () => ((state.play = true), mark()), 'The expression shown, then calm again', state.play, 'ftPlay')));
+    const ex = row();
+    for (const e of FACE_TEST_EXPRESSIONS) {
+      ex.append(btn(e, () => express(e), `His face: ${e}`, state.expr === e, 'ft-expr-' + e));
+    }
+    D.append(ex);
+    // speech
+    const pick = el('select');
+    pick.dataset.id = 'ftLine';
+    for (const t of R.speech.lines) pick.add(new Option(t.length > 48 ? t.slice(0, 46) + '…' : t, t, false, t === state.line));
+    const txt = el('input', { type: 'text', value: state.line, placeholder: 'A line to say' });
+    txt.dataset.id = 'ftText';
+    txt.style.cssText = 'flex:1 1 160px;min-width:0';
+    pick.addEventListener('change', () => ((txt.value = state.line = pick.value), say()));
+    txt.addEventListener('keydown', (e) => e.key === 'Enter' && say(txt.value));
+    const voice = el('select');
+    voice.dataset.id = 'ftVoice';
+    voice.add(new Option(`By the expression (${EMOTION_VOICES[voiceOf(state.expr)].label})`, ''));
+    for (const k of EMOTION_SPEECH_KEYS) voice.add(new Option(EMOTION_VOICES[k].label, k, false, k === state.voice));
+    voice.value = state.voice;
+    voice.addEventListener('change', () => (state.voice = voice.value));
+    const snd = el('input', { type: 'checkbox', checked: state.sound, title: 'Heard through the browser\'s speech' });
+    snd.dataset.id = 'ftSound';
+    snd.addEventListener('change', () => (state.sound = !!snd.checked));
+    D.append(lab('Speech'), el('label', { className: 'sl ag' }, el('span', { textContent: 'Line' }), pick), row(txt, btn('▶ Say', () => say(txt.value), 'Said with his lips (lip-sync) in the voice below', false, 'ftSay'), btn('■', stop, 'Stopped', false, 'ftStop')),
+      el('label', { className: 'sl ag' }, el('span', { textContent: 'Voice' }), voice), row(el('label', {}, snd, ' heard')));
+    // hair
+    D.append(lab('Hair'));
+    for (const [k, label, opts, cur] of FACE_TEST_HAIR(() => env.looks?.() ?? {})) {
+      if (opts === 'colour') {
+        const c = el('input', { type: 'color', value: cur() });
+        c.dataset.id = 'ft-' + k;
+        c.addEventListener('change', () => setHair(k, c.value));
+        D.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), c));
+        continue;
+      }
+      const s = el('select');
+      s.dataset.id = 'ft-' + k;
+      for (const o of opts) s.add(new Option(o, o, false, o === cur()));
+      s.value = cur();
+      s.addEventListener('change', () => setHair(k, s.value));
+      D.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
+    }
+    // the eyes and the light
+    const rd = el('div', { className: 'sumbox' });
+    rd.dataset.id = 'ftRead';
+    const G = state.gaze;
+    D.append(lab('Eyes and light'),
+      rangeRow('Gaze across', { value: G.yaw, min: -R.gaze.yaw, max: R.gaze.yaw, step: 1, show: deg, rowId: 'ftGazeYaw' }, (v) => gaze({ yaw: v, on: true, cam: false })),
+      rangeRow('Gaze up', { value: G.pitch, min: -R.gaze.pitch, max: R.gaze.pitch, step: 1, show: deg, rowId: 'ftGazePitch' }, (v) => gaze({ pitch: v, on: true, cam: false })),
+      rangeRow('Focus (m)', { value: G.focus, min: R.gaze.focus.min, max: R.gaze.focus.max, step: 0.05, show: (v) => v.toFixed(2), rowId: 'ftFocus' }, (v) => gaze({ focus: v, on: true, cam: false })),
+      row(btn('👁 At the camera', () => gaze({ cam: true }), 'He looks at you (the camera)', G.cam, 'ftLookCam'), btn('↺ His own', () => gaze({ on: false, cam: false }), 'His own glances again', !G.on && !G.cam, 'ftLookOwn')),
+      rangeRow('Light ×', { value: state.light, min: R.light.min, max: R.light.max, step: R.light.step, show: (v) => v.toFixed(2), rowId: 'ftLight' }, (v) => light(v)),
+      rd);
+    // detail
+    const q = el('select');
+    q.dataset.id = 'ftQuality';
+    q.add(new Option('The stage\'s', ''));
+    for (const k of QUALITY_LEVELS) q.add(new Option(k, k, false, k === state.quality));
+    q.value = state.quality;
+    q.addEventListener('change', () => quality(q.value));
+    D.append(lab('Detail'), el('label', { className: 'sl ag' }, el('span', { textContent: 'Quality (people)' }), q),
+      row(el('span', { textContent: 'Tongue' }), ...TONGUE_MOTIONS.map((m) => btn(m, () => fig.tongueMotion?.(m), `His tongue: ${m}`, false, 'ftTongue-' + m)), btn('■', () => fig.tongueMotion?.(null), 'Stopped', false, 'ftTongueStop')));
+    // the shape, age, asymmetry and make-up: the Face tab's own blocks below, opened from here
+    const J = [['Head turn', 'headTurn-yaw'], ['Head and presets', 'faceHeadPreset'], ['Skin and age', 'faceAge'], ...FACE_GROUPS.map(([g, t]) => [t, 'faceGroup-' + g])];
+    D.append(lab('Shape, age and make-up (below)'), row(...J.map(([t, id]) => btn(t + ' ↓', () => jump(id), 'Its block in this tab, opened', false, 'ftJump-' + id))));
+    b.append(D);
+    readOut();
+    startRead();
+  }
+
+  /** The test set from a page's query (?mode=rig&faceTest=1&quality=high&dist=1&pitch=5&view=profile&expr=crying&amount=0.8&say=…&focus=0.4&light=0.2&hair=curly). */
+  function fromQuery(qs) {
+    const n = (k) => (qs.has(k) && Number.isFinite(+qs.get(k)) ? +qs.get(k) : null);
+    if (n('dist') > 0) state.dist = n('dist');
+    if (n('pitch') != null) state.pitch = n('pitch');
+    if (qs.get('quality')) quality(qs.get('quality'));
+    if (qs.get('hair')) env.setLook?.('hair', qs.get('hair'));
+    if (qs.get('beard')) env.setLook?.('beard', qs.get('beard'));
+    if (n('amount') != null) state.amount = n('amount');
+    if (qs.get('expr')) express(qs.get('expr'));
+    if (n('focus') != null) gaze({ focus: n('focus'), on: true });
+    if (n('light') != null) light(n('light'));
+    frame(qs.get('view') ?? 'front');
+    if (qs.get('say')) say(qs.get('say'));
+    return state;
+  }
+
+  function close() {
+    clearTimeout(playT);
+    clearInterval(readT);
+    readT = null;
+    if (rafId != null) globalThis.cancelAnimationFrame?.(rafId);
+    rafId = null;
+    if (state.framed || fill) back();
+    lightsBack();
+    if (liveWas) Object.assign(LIVE, liveWas), (liveWas = null), (state.quality = '');
+    if (state.gaze.on || state.gaze.cam) gaze({ on: false, cam: false });
+    if (state.expr !== 'calm' || state.amount !== 1) (state.amount = 1), express('calm', 1);
+    box = null;
+  }
+
+  return { draw, frame, back, express, say, setHair, gaze, light, quality, jump, fromQuery, readOut, close, state };
+}
