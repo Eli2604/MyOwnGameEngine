@@ -274,6 +274,48 @@ cost per frame).
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
 
+### The user's cloth findings (FEAT-353)
+
+The user's browser check of `faces.html?quality=high&head=ict&dist=1` (2026-12-25; WP-CLOTHFIX), a man in the period
+outfit: the shoulder seams open on his skin, the skin at the collar, skin through the back, the breeches through the
+white shirt at the front; then, at `&dist=1.4&hands=open&pitch=-20`, a moiré of zigzag and chevron bands over the
+sailor's shirt and glossy streaks on its front. The causes and what changed:
+- *The seams welded* (sim/clothDrape.js `weldSeams`, `weldSeamSkin`): a bodice's shoulder seams were held (pinned) at 40 %
+  of the steps before they had closed, and the closing passes skip pinned vertices, so they stayed 1-1.8 cm open; and
+  only a seam's two ends shared their skinning, so posed the armholes parted up to 4.4 cm. Now the seams are closed
+  before they are held; after the drape each pair's taking side (`seamTakes`) is put on the other side's edge, the kept
+  side halfway, alternating with the push out of his body; and both sides are skinned as one (the kept side half its
+  own and half its partner's, the taking side its partner's). Border edges longer than 1.2 grid cells are split
+  (`panelMesh`), so a sparse neckline's chord no longer cuts into the throat. Posed, the seams are now under 1 cm
+  apart. (`weld: false`: the old drape, which the baked kit garments still match.)
+- *Tucked in* (a garment's `tuck`; sim/clothPattern.js `layered`, sim/clothDrape.js `legsWaist`, `tuckedPanels`;
+  garments.json `tuck`): the 1780s shirt hung untucked over the breeches, its tail 28 cm down over the seat and thighs,
+  skinned by the hips while the breeches followed the thighs, so the breeches came up to 1.35 cm through it. The
+  1780s outfits (period, gentleman, seaman, pirate) now tuck the shirt: it is put on before the leg garments, its torso
+  panels cut off `tuck.below` under their waist, and their waistband (pinned too) pushed over it; it keeps the offset it
+  would have untucked, so the cuffs still cover the wrists.
+- *A cloth over a cloth skinned as it* (garments.json `over`): an untucked garment's vertices near a garment under it
+  (`near` to `reach`) take that garment's skinning (its `k` nearest vertices of the same part: trunk and legs, each arm),
+  so a shirt tail over trousers follows the thighs with them (`fit.overUnder`).
+- *The collar round the ICT neck* (operator/clothFigure.js `bodyWithNeck`): the collar was fitted to the bare body's
+  neck, which the ICT head's neck covers and is up to 1.5 cm wider than (3.6 cm at the throat), so his skin came through
+  the collar all round. The fit now uses the body with the ICT neck's skin joined in (the bare neck's triangles inside
+  it dropped). And close up the figure's digit-skinned copy (render/figureDetail.js) was not the bare body the fit
+  knew, so nothing was refitted there; it is now known by its shared positions.
+- *The moiré and the glossy streaks* (operator/clothFigure.js `FABRIC_GLSL`): the strain wrinkles were one wave along the
+  squeeze's way d with the phase 2π q·d / L. Where d turns over the garment its gradient is d + q·∇d, q up to a panel's
+  metre, so the ridges packed 5-35 times tighter than their spacing on one triangle in ten (the shirt: median 1×, 90th
+  percentile 5.7×, max 35×), past the pixel and past their fade (fw / L): the zigzag and chevron bands, and glossy
+  streaks where those ridges caught the light. Now they are four waves of fixed ways (0, 45, 90 and 135 degrees), each
+  exactly L apart and so faded right, blended by how near the squeeze's way is to each. The fabric's scan was faded by
+  its mips only, but a mip's averaged normal still turns the light where its threads are under a pixel: its relief,
+  and its light and dark down to a third, now fade by the pixel's footprint against its finest detail (garments.json
+  `scans.fine`), with anisotropic filtering (`scans.aniso`). The highlight is widened by how much the bent normal turns
+  within a pixel (Kaplanyan and Hoffman's specular anti-aliasing; garments.json `specAA`), and the fine mottle is faded
+  too.
+
+Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; faces.html).
+
 ## What an agent carries and wears
 
 Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),

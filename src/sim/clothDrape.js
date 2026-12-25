@@ -42,8 +42,9 @@
  */
 import { SC } from '../operator/sculpt.js';
 import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
-import { CLOTH_MATERIALS, outlineOf, layered, garmentKey } from './clothPattern.js';
+import { CLOTH_MATERIALS, outlineOf, layered, garmentKey, onLegs } from './clothPattern.js';
 import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
+import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -298,7 +299,7 @@ function frameAt(part, s) {
  * border vertex is on, −1 inside), tOf (Float32), corner (the vertex at each outline corner),
  * onEdge: [[vertex, t]…] per edge sorted by t (its corners at 0 and 1) }.
  */
-export function panelMesh(panel, h = 0.025, ease = 0) {
+export function panelMesh(panel, h = 0.025, ease = 0, split = true) {
   const k = 1 + ease;
   // the outline, finely (its points about h/3 apart)
   const seg = Math.max(4, Math.ceil((Math.max(...panel.pts.map((q, i) => Math.hypot(panel.pts[(i + 1) % panel.pts.length][0] - q[0], panel.pts[(i + 1) % panel.pts.length][1] - q[1]))) * 3) / h));
@@ -456,15 +457,92 @@ export function panelMesh(panel, h = 0.025, ease = 0) {
       tOf[corner[c]] = 0;
     }
   }
+  // (FEAT-353) the border no coarser than the grid: an outline edge's two border vertices more than BORDER_MAX h apart
+  // split on the outline (a front's neckline had 5.4 cm between two across his throat, its chord 5-10 mm into his neck,
+  // and the collar sewn onto it went in with it)
+  const R = split ? splitBorder({ uv, I, m, edgeOf, tOf, corner, kc, O, k, h }) : { uv, I, m, edgeOf, tOf };
   const onEdge = Array.from({ length: kc }, () => []);
-  for (let i = 0; i < m; i++) if (edgeOf[i] >= 0 && !corner.includes(i)) onEdge[edgeOf[i]].push([i, tOf[i]]);
+  for (let i = 0; i < R.m; i++) if (R.edgeOf[i] >= 0 && !corner.includes(i)) onEdge[R.edgeOf[i]].push([i, R.tOf[i]]);
   for (let e = 0; e < kc; e++) {
     if (corner[e] >= 0) onEdge[e].push([corner[e], 0]);
     const nx = corner[(e + 1) % kc];
     if (nx >= 0) onEdge[e].push([nx, 1]);
     onEdge[e].sort((a, b) => a[1] - b[1]);
   }
-  return { uv, idx: I, n: m, edgeOf, tOf, corner, onEdge };
+  return { uv: R.uv, idx: R.I, n: R.m, edgeOf: R.edgeOf, tOf: R.tOf, corner, onEdge };
+}
+/** (panelMesh's) the most a border edge may be, × the grid's h, before it is split on the outline. */
+const BORDER_MAX = GARMENT_RULES.weld.borderMax;
+/**
+ * A panel mesh's border edges longer than BORDER_MAX h split on the outline (a vertex at the middle of their t, the
+ * triangle on it in two), until none is. → { uv, I, m, edgeOf, tOf } (new arrays where it split, else the same).
+ */
+function splitBorder({ uv, I, m, edgeOf, tOf, corner, kc, O, k, h }) {
+  // (an outline edge's t of a vertex: its own, or 0 / 1 where it is that edge's corner; -1 not on it)
+  const tOn = (i, e) => (corner[e] === i ? 0 : corner[(e + 1) % kc] === i ? 1 : E[i] === e ? T[i] : -1);
+  // (the outline's point at (e, t), its u scaled by k)
+  const at = (e, t) => {
+    let pi = -1;
+    const no = O.pts.length;
+    for (let i = 0; i < no; i++) {
+      if (O.edge[i] !== e) continue;
+      const j = (i + 1) % no, tj = O.edge[j] === e ? O.t[j] : 1;
+      if (t >= O.t[i] && t <= tj) {
+        const f = (t - O.t[i]) / (tj - O.t[i] || 1);
+        return [(O.pts[i][0] + (O.pts[j][0] - O.pts[i][0]) * f) * k, O.pts[i][1] + (O.pts[j][1] - O.pts[i][1]) * f];
+      }
+      pi = i;
+    }
+    return pi >= 0 ? [O.pts[pi][0] * k, O.pts[pi][1]] : null;
+  };
+  const U = Array.from(uv), E = Array.from(edgeOf), T = Array.from(tOf), X = Array.from(I);
+  let n = m, split = 0;
+  for (let pass = 0; pass < 6; pass++) {
+    const ec = new Map();
+    for (let t = 0; t < X.length; t += 3)
+      for (let q = 0; q < 3; q++) {
+        const a = X[t + q], b = X[t + ((q + 1) % 3)];
+        const kk = a < b ? a * 1e6 + b : b * 1e6 + a;
+        const L = ec.get(kk);
+        if (L) L.push(t);
+        else ec.set(kk, [t]);
+      }
+    let any = false;
+    const tris = [];
+    for (let t = 0; t < X.length; t += 3) tris.push([X[t], X[t + 1], X[t + 2]]);
+    const cut = new Map();
+    for (const [kk, L] of ec) {
+      // (one edge of a triangle a pass)
+      if (L.length !== 1 || cut.has(L[0] / 3)) continue;
+      const a = Math.floor(kk / 1e6), b = kk % 1e6;
+      if (Math.hypot(U[a * 2] - U[b * 2], U[a * 2 + 1] - U[b * 2 + 1]) <= BORDER_MAX * h) continue;
+      let e = -1;
+      for (const c of [E[a], E[b], ...[...Array(kc).keys()].filter((q) => corner[q] === a || corner[q] === b || corner[(q + 1) % kc] === a || corner[(q + 1) % kc] === b)])
+        if (c >= 0 && tOn(a, c) >= 0 && tOn(b, c) >= 0) e = c;
+      if (e < 0) continue;
+      const tm = (tOn(a, e) + tOn(b, e)) / 2, p = at(e, tm);
+      if (!p) continue;
+      U.push(p[0], p[1]);
+      E.push(e);
+      T.push(tm);
+      cut.set(L[0] / 3, [a, b, n++]);
+      any = true;
+      split++;
+    }
+    if (!any) break;
+    X.length = 0;
+    tris.forEach((tr, ti) => {
+      const c = cut.get(ti);
+      if (!c) return X.push(...tr);
+      const [a, b, v] = c;
+      // (the triangle's own winding kept: a→b in it becomes a→v→b)
+      const q = tr.indexOf(a), r = tr.indexOf(b), o = tr[3 - q - r];
+      if ((q + 1) % 3 === r) X.push(a, v, o, v, b, o);
+      else X.push(b, v, o, v, a, o);
+    });
+  }
+  if (!split) return { uv, I, m, edgeOf, tOf };
+  return { uv: Float32Array.from(U), I: Uint32Array.from(X), m: n, edgeOf: Int16Array.from(E), tOf: Float32Array.from(T) };
 }
 
 /** A panel's rows: its width (u, ×k) at v (for its radius when placed). */
@@ -591,6 +669,157 @@ export function weightsAt(p, part, live = false) {
   return L.map(([b, x]) => [BI[b], x / s]);
 }
 
+/* ---------- the seams welded (FEAT-353) ---------- */
+/**
+ * A seam's two edges are separate vertices (each panel its own grid): the drape draws them together, but the shoulder
+ * seams were held (pinned) before they had closed, the body pushed each side out along its own normal after, and each
+ * side was skinned by where it was (the collar by the neck, the shirt's front by the chest; the seat's two halves by
+ * their own thighs), so the seams stood 1-1.8 cm open at the shoulders and parted further as he moved: his skin showed
+ * through the slit (the user's browser check, 2026-12-25). Welded: of each pair of sewn edges one side (seamTakes: the
+ * greater of its panel and index) takes its place on the other side's edge and that edge's skin; the other side keeps its
+ * place and takes half the first side's skin, so the two move as one whatever the pose.
+ *   SM: the seams (v, j0, j1, f: v drawn onto j0..j1 at f), panel: each vertex's panel.
+ */
+const seamKey = (panel, i) => panel[i] * 16777216 + i;
+/** Whether seam entry s's vertex takes its place and skin from the other edge (one side of each pair of edges). */
+export function seamTakes(SM, panel, s) {
+  const k = seamKey(panel, SM[s]);
+  return k > seamKey(panel, SM[s + 1]) && k > seamKey(panel, SM[s + 2]);
+}
+/** (the entries of each side: the taking side's in the order of its key, so what it takes from is final first) */
+function seamSides(SM, panel) {
+  const take = [], keep = [];
+  for (let s = 0; s < (SM?.length ?? 0); s += 4) (seamTakes(SM, panel, s) ? take : keep).push(s);
+  take.sort((a, b) => seamKey(panel, SM[a]) - seamKey(panel, SM[b]));
+  return { take, keep };
+}
+/** The seams drawn onto each other (passes, half the way each; a pinned vertex not moved). */
+function closeSeams(pos, SM, pin, passes) {
+  for (let pass = 0; pass < passes; pass++)
+    for (let s = 0; s < SM.length; s += 4) {
+      const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
+      if (pin[v / 3]) continue;
+      for (let q = 0; q < 3; q++) {
+        const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
+        const d = (t - pos[v + q]) * 0.5;
+        pos[v + q] += d;
+        if (!pin[j0 / 3]) pos[j0 + q] -= d * (1 - f);
+        if (!pin[j1 / 3]) pos[j1 + q] -= d * f;
+      }
+    }
+}
+/** The taking side of every seam put exactly on the other side's edge (pos changed in place). → the widest gap closed (m). */
+export function weldSeams(SM, panel, pos) {
+  if (!SM?.length) return 0;
+  const { take, keep } = seamSides(SM, panel);
+  let worst = 0;
+  const snap = (s, k = 1) => {
+    const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
+    let d2 = 0;
+    for (let q = 0; q < 3; q++) {
+      const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
+      d2 += (t - pos[v + q]) ** 2;
+      pos[v + q] += (t - pos[v + q]) * k;
+    }
+    return Math.sqrt(d2);
+  };
+  for (const s of take) worst = Math.max(worst, snap(s));
+  // (the kept side's vertices between the taking side's drawn onto its edge too, half way, and the taking side put back
+  // on it: the two edges one line, not a polyline and the chords across it)
+  for (let pass = 0; pass < 4; pass++) {
+    for (const s of keep) snap(s, 0.5);
+    for (const s of take) snap(s);
+  }
+  return worst;
+}
+/** The skin of both sides of every seam made one (si, sw: 4 a vertex, changed in place): the kept side half the other's, the taking side the kept side's along its edge. */
+export function weldSeamSkin(SM, panel, si, sw, passes = 6) {
+  if (!SM?.length) return;
+  const { take, keep } = seamSides(SM, panel);
+  const W = new Map();
+  const add = (i, k) => {
+    for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * k);
+  };
+  const put = (i) => {
+    const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const s = top.reduce((a, x) => a + x[1], 0) || 1;
+    for (let q = 0; q < 4; q++) (si[i * 4 + q] = top[q]?.[0] ?? 0), (sw[i * 4 + q] = top[q] ? top[q][1] / s : 0);
+  };
+  const si0 = si.slice(), sw0 = sw.slice();
+  const add0 = (i, k) => {
+    for (let q = 0; q < 4; q++) if (sw0[i * 4 + q] > 0) W.set(si0[i * 4 + q], (W.get(si0[i * 4 + q]) ?? 0) + sw0[i * 4 + q] * k);
+  };
+  for (const s of keep) {
+    W.clear();
+    const f = SM[s + 3];
+    add0(SM[s], 0.5);
+    add0(SM[s + 1], 0.5 * (1 - f));
+    add0(SM[s + 2], 0.5 * f);
+    put(SM[s]);
+  }
+  const takeAll = () => {
+    for (const s of take) {
+      W.clear();
+      const f = SM[s + 3];
+      add(SM[s + 1], 1 - f);
+      add(SM[s + 2], f);
+      put(SM[s]);
+    }
+  };
+  takeAll();
+  // (where the skin changes fast along a seam (an armhole from the chest to the upper arm) the kept side's vertices
+  // between the taking side's drawn to its line too, half way a pass: the two sides move as one line)
+  for (let pass = 0; pass < passes; pass++) {
+    for (const s of keep) {
+      W.clear();
+      const f = SM[s + 3];
+      add(SM[s], 0.5);
+      add(SM[s + 1], 0.5 * (1 - f));
+      add(SM[s + 2], 0.5 * f);
+      put(SM[s]);
+    }
+    takeAll();
+  }
+}
+
+/* ---------- tucked in (FEAT-353) ---------- */
+/**
+ * A shirt tucked into his breeches (src/files/rules/garments.json tuck): put on before them (clothPattern.js layered),
+ * its tail cut short TUCK.below under their waist, inside them. Worn over them, its tail hung 28 cm over the seat and
+ * the thighs, skinned with his hips while the breeches went with his thighs, and they came through it ("the pants
+ * going through the white shirt"); tucked, the two lie on his skin together and are skinned alike.
+ */
+export const TUCK = GARMENT_RULES.tuck;
+/** The waist of what he wears on his legs (bind pose y, m: the highest top of its leg panels), null: nothing. */
+export function legsWaist(gs) {
+  let y = null;
+  for (const g of gs)
+    if (!g.tuck && !g.shell && onLegs(g))
+      for (const p of g.panels) {
+        if (p.part !== 'legL' && p.part !== 'legR') continue;
+        const v0 = Math.min(...p.pts.map((q) => q[1]));
+        const w = frameAt(p.part, p.y + v0).o[1];
+        if (y == null || w > y) y = w;
+      }
+  return y;
+}
+/** A garment's torso panels cut off at height y (bind pose, m): their outline's points below it brought up to it. */
+export function tuckedPanels(g, y) {
+  const vAt = (p) => {
+    // (the torso's frame runs down from his neck: the first place along it at or under y)
+    for (let v = 0; v < 1.4; v += 0.005) if (frameAt('torso', p.y + v).o[1] <= y) return v;
+    return 1.4;
+  };
+  return {
+    ...g,
+    panels: g.panels.map((p) => {
+      if (p.part !== 'torso') return p;
+      const vm = vAt(p);
+      return p.pts.some((q) => q[1] > vm) ? { ...p, pts: p.pts.map((q) => (q[1] > vm ? [q[0], vm, q[2]] : q)) } : p;
+    }),
+  };
+}
+
 /* ---------- the drape ---------- */
 const DEF = { h: 0.025, steps: 70, iters: 12, gravity: -9.8, dt: 1 / 60 };
 /** The layers' offsets: each garment's off (m) out from the skin (half its thickness + those under it + a gap each). */
@@ -614,13 +843,18 @@ export function layerOffsets(gs) {
 export function drapeGarment(g, opts = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (g.shell) return shellDrape(g, opts);
+  const g0 = g;
+  if (g.tuck && opts.tuckTo != null) g = tuckedPanels(g, opts.tuckTo);
   const O = { ...DEF, ...opts };
   const mat = CLOTH_MATERIALS[g.mat] ?? CLOTH_MATERIALS.cotton;
   const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
   const off = O.off ?? (g.thick ?? mat.thick) / 2000 + 0.004;
   const ease = g.ease ?? 0;
   // every panel cut and placed
-  const meshes = g.panels.map((p) => panelMesh(p, O.h, ease));
+  // (O.weld false: as it was draped before FEAT-353, its seams neither held closed nor welded, its border as the grid
+  // gave it: what the library's kit garments were baked from, test/kitWornGarments.test.js)
+  const weld = O.weld !== false;
+  const meshes = g.panels.map((p) => panelMesh(p, O.h, ease, weld));
   const base = [];
   let n = 0, nt = 0;
   for (const M of meshes) (base.push(n), (n += M.n), (nt += M.idx.length));
@@ -673,6 +907,12 @@ export function drapeGarment(g, opts = {}) {
     const p = getP(i);
     const d = dist(p, nrm) - off;
     for (let q = 0; q < 3; q++) pinAt[i * 3 + q] = pos[i * 3 + q] - nrm[q] * d;
+  }
+  // (over what is tucked into it: a waistband held over the shirt's tail, FEAT-353)
+  if (O.under?.length && pin.some((x) => x)) {
+    const P = pinAt.slice(), push = layerPush(O.under, P, new Uint8Array(n), (g.thick ?? mat.thick) / 2000 + 0.003);
+    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) if (pin[i]) push(i);
+    for (let i = 0; i < n; i++) if (pin[i]) for (let q = 0; q < 3; q++) pos[i * 3 + q] = pinAt[i * 3 + q] = P[i * 3 + q];
   }
   // live: the panels marked live, from where they hang (a pinned top) or from the waist down
   meshes.forEach((M, pi) => {
@@ -755,7 +995,11 @@ export function drapeGarment(g, opts = {}) {
   const lockStep = Math.floor(O.steps * 0.4);
   for (let step = 0; step < O.steps; step++) {
     const ramp = Math.min(1, (step + 1) / (O.steps * 0.35));
-    if (step === lockStep) for (const i of hold) (pin[i] = 1), pinAt.set(pos.subarray(i * 3, i * 3 + 3), i * 3);
+    if (step === lockStep) {
+      // (the shoulder seams closed before they are held: held open, they stayed 1-1.8 cm apart, FEAT-353)
+      if (hold.length && weld) closeSeams(pos, SM, pin, 8);
+      for (const i of hold) (pin[i] = 1), pinAt.set(pos.subarray(i * 3, i * 3 + 3), i * 3);
+    }
     for (let i = 0; i < n; i++) {
       if (pin[i]) {
         for (let q = 0; q < 3; q++) pos[i * 3 + q] = prev[i * 3 + q] = pinAt[i * 3 + q];
@@ -871,18 +1115,7 @@ export function drapeGarment(g, opts = {}) {
   // (strain limited: no edge left over 8 % longer than cut)
   limitStrain(pos, E, ER, pin, 1.08, 6);
   // the seams closed: drawn fully onto each other a few times more (no slit left at a shoulder), then each pair's ends put together
-  for (let pass = 0; pass < 8; pass++)
-    for (let s = 0; s < SM.length; s += 4) {
-      const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
-      if (pin[v / 3]) continue;
-      for (let q = 0; q < 3; q++) {
-        const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
-        const d = (t - pos[v + q]) * 0.5;
-        pos[v + q] += d;
-        if (!pin[j0 / 3]) pos[j0 + q] -= d * (1 - f);
-        if (!pin[j1 / 3]) pos[j1 + q] -= d * f;
-      }
-    }
+  closeSeams(pos, SM, pin, 8);
   for (let s = 0; s < SM.length; s += 4) {
     const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
     if (f > 0.02 && f < 0.98) continue;
@@ -901,7 +1134,19 @@ export function drapeGarment(g, opts = {}) {
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
       else if (kit && pass < 3 && onTrunk[panel[i]] && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
     }
-  return finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
+  // (the seams welded: each pair's one side on the other's edge, FEAT-353; out of the body again where that took it in)
+  // (the last a push: a seam welded across his throat's curve went a few mm into it; closed to a mm or two)
+  for (let pass = 0; pass < (weld ? 4 : 0); pass++) {
+    weldSeams(SM, panel, pos);
+    for (let i = 0; i < n; i++) {
+      const d = dist(getP(i), nrm) - off;
+      if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
+    }
+  }
+  const D = finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
+  // (a tucked garment's drape is its own garment's: cut short for the breeches it went into)
+  if (g !== g0) D.key = garmentKey(g0);
+  return D;
 }
 
 /**
@@ -1021,14 +1266,9 @@ function finish(g, O, D) {
     const W = weightsAt(p, part === 'hands' ? (p[0] < 0 ? 'armR' : 'armL') : part, D.live[i] > 0);
     W.forEach(([b, w], k) => ((si[i * 4 + k] = b), (sw[i * 4 + k] = w)));
   }
-  // (a seam's two ends where they meet skinned alike: they never part as he moves)
-  for (let s = 0; s < (D.SM?.length ?? 0); s += 4) {
-    const f = D.SM[s + 3];
-    if (f > 0.02 && f < 0.98) continue;
-    const v = D.SM[s], j = f <= 0.02 ? D.SM[s + 1] : D.SM[s + 2];
-    const a = Math.min(v, j), b = Math.max(v, j);
-    for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
-  }
+  // (a seam's two sides skinned as one along its whole length: they never part as he moves; FEAT-353, its ends only
+  // before: the collar's and the shirt's, the seat's two halves, came apart)
+  weldSeamSkin(D.SM, D.panel, si, sw);
   // the measures: stretch (the mean of the edges' length over their rest), the worst into the body, the seams' worst gap
   let st = 0, stMax = 0;
   for (let e = 0; e < D.ER.length; e++) {
@@ -1056,6 +1296,8 @@ function finish(g, O, D) {
     idx,
     uv: D.uv,
     panel: D.panel,
+    // (each panel's part: what a cloth over it may be skinned as, FEAT-353)
+    panelParts: g.shell ? null : g.panels.map((p) => p.part),
     si,
     sw,
     live: D.live,
@@ -1168,12 +1410,17 @@ function shellDrape(g, opts = {}) {
  */
 export function drapeCloth(cloth, opts = {}) {
   const gs = layered(cloth);
-  const offs = layerOffsets(gs);
+  // (each garment's offset by its layer, a tucked one's too: put on first, it is not pressed to his skin, FEAT-353)
+  const plain = layered({ g: (cloth?.g ?? []).map((g) => (g.tuck ? { ...g, tuck: 0, of: g } : g)) });
+  const po = layerOffsets(plain), offOf = new Map(plain.map((g, i) => [g.of ?? g, po[i]]));
+  const offs = gs.map((g) => offOf.get(g));
   const cap = kitCap(gs);
+  const waist = legsWaist(gs);
   const done = [];
   return gs.map((g, i) => {
     const kit = opts.kit && !g.shell && g.layer <= 3 ? { y0: 1.0, y1: 1.46, cap } : null;
-    const D = drapeGarment(g, { ...opts, off: offs[i], kit, under: g.shell ? null : done.slice() });
+    const tuckTo = g.tuck && waist != null ? waist - TUCK.below : null;
+    const D = drapeGarment(g, { ...opts, off: offs[i], kit, tuckTo, under: g.shell ? null : done.slice() });
     if (D && !g.shell) done.push(D);
     return D;
   });
@@ -1303,6 +1550,81 @@ function closestOnTri(x, y, z, P, a, b, c, bc) {
 /** (how the fit spreads a push to the cloth round it: a share per edge, a few edges out, to what is within `near` of its offset; how near its own offset over the skin (a jacket's further out than a shirt's, so the layers move together) the body's skin is taken whole, and by where it is let go) */
 export const FIT = { spread: 0.55, passes: 4, near: 0.015, skinIn: 0.006, skinOut: 0.024 };
 /**
+ * A cloth over a cloth (FEAT-353; src/files/rules/garments.json over): where a garment lies off his skin over a garment
+ * under it (a shirt's tail over the trousers' seat and thighs, a waistcoat's skirt over the shirt), it is skinned as that
+ * garment is there, eased from full within over.near of its nearest vertex to none at over.reach: skinned by where it was
+ * (the trunk), the shirt's tail stayed with his hips while the trousers went with his thighs, and they came through it up
+ * to 4.7 cm as he stood (the user's browser check, 2026-12-25: "the pants going through the white shirt").
+ */
+export const OVER = GARMENT_RULES.over;
+/** Each vertex's kind of part, for what it may be skinned as: 0 the trunk, the neck and the legs (together); 1 the left arm, 2 the right. */
+function partKinds(D) {
+  const out = new Uint8Array(D.n);
+  const P = D.panelParts;
+  if (!P || !D.panel) return out;
+  for (let i = 0; i < D.n; i++) {
+    const p = P[D.panel[i]];
+    out[i] = p === 'armL' ? 1 : p === 'armR' ? 2 : 0;
+  }
+  return out;
+}
+/**
+ * For each vertex of pos (n, its part kinds) the skin of the garments under it there (of the same kind): their nearest
+ * few vertices' (OVER.k), blended by nearness (one vertex's alone jumped from the thigh's to the hips' across a cell).
+ * → { w (its share: 1 within OVER.near of the nearest, none at OVER.reach), si, sw (4 a vertex) } or null.
+ */
+function underSkin(unders, pos, n, kind) {
+  if (!unders?.length) return null;
+  const H = OVER.reach, K = OVER.k ?? 4, cell = new Map();
+  const key = (x, y, z) => (Math.floor(x / H) + 512) * 1048576 + (Math.floor(y / H) + 512) * 1024 + (Math.floor(z / H) + 512);
+  for (const L of unders) {
+    if (!L?.si || !L.part) continue;
+    for (let i = 0; i < L.n; i++) {
+      const k = key(L.pos[i * 3], L.pos[i * 3 + 1], L.pos[i * 3 + 2]);
+      let C = cell.get(k);
+      if (!C) cell.set(k, (C = []));
+      C.push(L, i);
+    }
+  }
+  if (!cell.size) return null;
+  const w = new Float32Array(n), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+  const bd = new Float64Array(K), bL = new Array(K), bv = new Int32Array(K);
+  const W = new Map();
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+    bd.fill(H * H);
+    bv.fill(-1);
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++) {
+          const C = cell.get((cx + a + 512) * 1048576 + (cy + b + 512) * 1024 + (cz + c + 512));
+          if (!C) continue;
+          for (let q = 0; q < C.length; q += 2) {
+            const L = C[q], v = C[q + 1];
+            if (L.part[v] !== kind[i]) continue;
+            const d = (L.pos[v * 3] - x) ** 2 + (L.pos[v * 3 + 1] - y) ** 2 + (L.pos[v * 3 + 2] - z) ** 2;
+            if (d >= bd[K - 1]) continue;
+            let m = K - 1;
+            while (m > 0 && bd[m - 1] > d) (bd[m] = bd[m - 1]), (bL[m] = bL[m - 1]), (bv[m] = bv[m - 1]), m--;
+            (bd[m] = d), (bL[m] = L), (bv[m] = v);
+          }
+        }
+    if (bv[0] < 0) continue;
+    W.clear();
+    for (let m = 0; m < K; m++) {
+      if (bv[m] < 0) break;
+      const L = bL[m], v = bv[m], f = 1 / (Math.sqrt(bd[m]) + 0.004);
+      for (let q = 0; q < 4; q++) if (L.sw[v * 4 + q] > 0) W.set(L.si[v * 4 + q], (W.get(L.si[v * 4 + q]) ?? 0) + L.sw[v * 4 + q] * f);
+    }
+    const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const s = top.reduce((a, t) => a + t[1], 0) || 1;
+    for (let q = 0; q < 4; q++) (si[i * 4 + q] = top[q]?.[0] ?? 0), (sw[i * 4 + q] = top[q] ? top[q][1] / s : 0);
+    w[i] = 1 - sm01((Math.sqrt(bd[0]) - OVER.near) / Math.max(1e-6, OVER.reach - OVER.near));
+  }
+  return { w, si, sw };
+}
+/**
  * A man's drapes (drapeCloth's, in layer order) fitted to his sculpted body (bodyIndex): each garment's cloth pushed
  * out to its offset from the body's actual surface where it was nearer (the push spread smoothly to the cloth round
  * it; each garment fitted after the ones under it and kept over them), and the cloth near the skin skinned as the
@@ -1354,49 +1676,54 @@ export function fitDrapes(Ds, B, maps = null) {
     // over the garments under it (fitted already): out over their nearest vertex's face by the layers' spacing
     const prev = done.length ? done[done.length - 1].off ?? 0 : 0;
     // (a shell (the boots) against his body only: not over the garments, not under the next; as drapeCloth lays it)
-    const push = D.shell ? null : layerPush(done, pos, D.pin ?? new Uint8Array(n), Math.max(0.003, off - prev));
+    // (a pinned waistband too, over a shirt tucked into it: FEAT-353)
+    const push = D.shell ? null : layerPush(done, pos, new Uint8Array(n), Math.max(0.003, off - prev));
     if (push) for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) push(i);
-    // skinned as the skin under it where it lies on him (at its offset: the shirt and the jacket over it alike)
+    // skinned as the skin under it where it lies on him (at its offset: the shirt and the jacket over it alike); where
+    // it lies off him over a garment under it (a shirt's tail over the trousers, FEAT-353), as that garment there
     const si = D.si.slice(), sw = D.sw.slice();
-    let skinned = 0;
+    const part = D.shell ? null : partKinds(D);
+    const U = part ? underSkin(done, pos, n, part) : null;
+    let skinned = 0, overUnder = 0;
     if (B.si && B.sw) {
       const W = new Map();
       const add = (b, w) => w > 0 && W.set(b, (W.get(b) ?? 0) + w);
       for (let i = 0; i < n; i++) {
-        if (!has[i]) continue;
         const t = Math.max(0, Math.min(1, (sd[i] - off - FIT.skinIn) / (FIT.skinOut - FIT.skinIn)));
-        const wb = (1 - t * t * (3 - 2 * t)) * (1 - (D.live?.[i] ?? 0));
-        if (wb <= 0.001) continue;
+        const still = 1 - (D.live?.[i] ?? 0);
+        // (over a garment under it, as that garment first: the skin's weights change fast where the seat meets the thigh,
+        // and the two cloths' nearest points of it were the hips' and the thigh's)
+        const wu = U ? U.w[i] * still : 0;
+        const wb = has[i] ? (1 - t * t * (3 - 2 * t)) * still * (1 - wu) : 0;
+        if (wb <= 0.001 && wu <= 0.001) continue;
         W.clear();
-        for (let k = 0; k < 4; k++) add(D.si[i * 4 + k], D.sw[i * 4 + k] * (1 - wb));
-        for (let c = 0; c < 3; c++) {
-          const j = tri[i * 3 + c] * 4, f = bar[i * 3 + c] * wb;
-          if (f > 0) for (let k = 0; k < 4; k++) add(B.si[j + k], B.sw[j + k] * f);
+        for (let k = 0; k < 4; k++) add(D.si[i * 4 + k], D.sw[i * 4 + k] * (1 - wb - wu));
+        if (wb > 0.001)
+          for (let c = 0; c < 3; c++) {
+            const j = tri[i * 3 + c] * 4, f = bar[i * 3 + c] * wb;
+            if (f > 0) for (let k = 0; k < 4; k++) add(B.si[j + k], B.sw[j + k] * f);
+          }
+        if (wu > 0.001) {
+          for (let k = 0; k < 4; k++) add(U.si[i * 4 + k], U.sw[i * 4 + k] * wu);
+          overUnder++;
         }
         const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
         const s = top.reduce((a, x) => a + x[1], 0) || 1;
         for (let k = 0; k < 4; k++) (si[i * 4 + k] = top[k]?.[0] ?? 0), (sw[i * 4 + k] = top[k] ? top[k][1] / s : 0);
-        skinned++;
-      }
-      const SM = D.seams;
-      // (a seam's two ends where they meet skinned alike, as finish has them)
-      for (let s = 0; s < (SM?.length ?? 0); s += 4) {
-        const f = SM[s + 3];
-        if (f > 0.02 && f < 0.98) continue;
-        const v = SM[s], j = f <= 0.02 ? SM[s + 1] : SM[s + 2];
-        const a = Math.min(v, j), b = Math.max(v, j);
-        for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
+        if (wb > 0.001) skinned++;
       }
     }
-    // (the garments under the next one as fitted, in the space it is fitted in)
-    if (!D.shell) done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, D.idx, n), off });
+    // (a seam's two sides skinned as one along its whole length, as finish has them; FEAT-353)
+    if (D.seams?.length && D.panel) weldSeamSkin(D.seams, D.panel, si, sw);
+    // (the garments under the next one as fitted, in the space it is fitted in: their skin and parts for the one over them)
+    if (!D.shell) done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, D.idx, n), off, si, sw, part });
     // back to the bind pose: where its new skin carries it to the place it was fitted to
     const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
     const depth = D.depth.slice();
     for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
     // (where each vertex lies over his body: the soft skin under it, FEAT-24: operator/jiggleShader.js clothSoftAttrs)
     const near = { n, has, tri, bar, sd, off };
-    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, near, fit: { pushed, maxPush, skinned } };
+    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, near, fit: { pushed, maxPush, skinned, overUnder } };
   });
 }
 /**

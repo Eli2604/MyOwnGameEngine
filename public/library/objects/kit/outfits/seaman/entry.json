@@ -190,7 +190,8 @@
     "t": "shirt",
     "object": "kit/garments/shirt",
     "col": "$cloth",
-    "if": "!stripe"
+    "if": "!stripe",
+    "tuck": true
    },
    {
     "slot": "body",
@@ -199,7 +200,8 @@
     "col": "$cloth",
     "col2": "$stripe",
     "print": "stripes",
-    "if": "stripe"
+    "if": "stripe",
+    "tuck": true
    },
    {
     "slot": "legs",

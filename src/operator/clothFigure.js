@@ -19,6 +19,7 @@ import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
+import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -221,6 +222,70 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
   CLOTH_STATS.fitMs += performance.now() - t0;
   return F;
 }
+/**
+ * The body his garments are fitted to with his ICT head's neck in it (FEAT-353): the collar was fitted to the bare
+ * body's own neck, and the ICT head's covers it, up to 1.5 cm wider (operator/ictHead.js fitNeckToBody): its skin came
+ * through the collar all round (the user's browser check, 2026-12-25: "around the neck there are issues"). The neck's
+ * skin from just under the body's top (NECK_FOOT.full less NECK_ADD.below) to NECK_ADD.above over its cover, its
+ * triangles appended to the body's (positions, normals, skin, aG, aId: as the head's rest has them), so the collar is
+ * pushed out of it and skinned as it is; the body's own neck inside it left out (the nearest to the collar, it held it
+ * in). One a body mesh and rest head (kept while both are).
+ */
+const NECK_ADD = GARMENTS.neckFit;
+const WITH_NECK = new WeakMap();
+export function bodyWithNeck(geo, R) {
+  const D = ictHeadReady(), rg = R?.geometry;
+  if (!D || !rg || !geo?.index) return geo;
+  let M = WITH_NECK.get(geo);
+  if (!M) WITH_NECK.set(geo, (M = new WeakMap()));
+  let out = M.get(rg);
+  if (out) return out;
+  const se = skinEndOf(D), HP = rg.getAttribute('position').array, y0 = NECK_FOOT.full - NECK_ADD.below, y1 = NECK_FOOT.top + ICT_HEAD.coverUp + NECK_ADD.above;
+  const map = new Int32Array(se).fill(-1), list = [];
+  for (let i = 0; i < se; i++) if (HP[i * 3 + 1] >= y0 && HP[i * 3 + 1] <= y1) (map[i] = list.length), list.push(i);
+  const HI = rg.index.array, tris = [];
+  for (let t = 0; t < HI.length; t += 3) {
+    const a = HI[t], b = HI[t + 1], c = HI[t + 2];
+    if (a < se && b < se && c < se && map[a] >= 0 && map[b] >= 0 && map[c] >= 0) tris.push(map[a], map[b], map[c]);
+  }
+  if (!tris.length) return geo;
+  const n0 = geo.attributes.position.count, n1 = list.length;
+  // (the body's vertices inside the head's neck: over its top, within the neck's outline there)
+  const prof = bodyProfile(HP.subarray(0, se * 3), { y0: NECK_FOOT.top, y1 }), BP = geo.attributes.position.array;
+  const inNeck = new Uint8Array(n0);
+  for (let i = 0; i < n0; i++) {
+    const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2];
+    if (y <= NECK_FOOT.top || y >= y1) continue;
+    const r = prof.near(y, x, z);
+    if (r > 0 && Math.hypot(x, z) < r + ICT_HEAD.cover) inNeck[i] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  // (each attribute: the body's, then the neck's; a normal as floats either way)
+  const join = (k, size, Type, from = (A, i, q) => A.getComponent(i, q)) => {
+    const A = geo.getAttribute(k), H = rg.getAttribute(k);
+    if (!A || !H) return;
+    const o = new Type((n0 + n1) * size);
+    for (let i = 0; i < n0; i++) for (let q = 0; q < size; q++) o[i * size + q] = from(A, i, q);
+    for (let j = 0; j < n1; j++) for (let q = 0; q < size; q++) o[(n0 + j) * size + q] = from(H, list[j], q);
+    g.setAttribute(k, new THREE.BufferAttribute(o, size));
+  };
+  join('position', 3, Float32Array);
+  join('normal', 3, Float32Array, (A, i, q) => (A.normalized ? A.getComponent(i, q) : A.array[i * 3 + q]));
+  join('skinIndex', 4, Uint16Array, (A, i, q) => A.array[i * 4 + q]);
+  join('skinWeight', 4, Float32Array, (A, i, q) => A.getComponent(i, q));
+  join('aG', 2, Float32Array, (A, i, q) => A.array[i * 2 + q]);
+  join('aId', 1, Float32Array, (A, i) => A.array[i]);
+  const BI0 = geo.index.array, keep = [];
+  for (let t = 0; t < BI0.length; t += 3) if (!(inNeck[BI0[t]] && inNeck[BI0[t + 1]] && inNeck[BI0[t + 2]])) keep.push(BI0[t], BI0[t + 1], BI0[t + 2]);
+  const idx = new Uint32Array(keep.length + tris.length);
+  idx.set(keep);
+  for (let t = 0; t < tris.length; t++) idx[keep.length + t] = tris[t] + n0;
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.userData.neckOf = geo;
+  M.set(rg, (out = g));
+  return out;
+}
+
 /**
  * The soft skin under each fitted drape (FEAT-24; operator/jiggleShader.js clothSoftAttrs): the lumps and the press of
  * the body mesh it was fitted to, by the body's own weights at its nearest point (the mesh's aG and aId: none on a
@@ -457,17 +522,20 @@ export const FABRIC_SCAN_STATS = { garments: 0 };
  */
 const FABRIC_GLSL = `
 uniform vec4 uFab;uniform vec4 uFab2;varying float vSeam;vec2 fabG,fabD1,fabD2;float fabR;vec4 fabS;
-uniform sampler2D uScA,uScN;uniform vec4 uScan;uniform vec3 uScM;uniform vec4 uWr;varying vec3 vStr;
+uniform sampler2D uScA,uScN;uniform vec4 uScan;uniform vec3 uScM;uniform float uScF;uniform vec4 uWr;varying vec3 vStr;
 float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  int k=int(uFab.x+.5);float p=uFab.y,A=uFab.z,S=uFab.w;
  const float TP=6.2831853;
  fabG=vec2(0.);fabR=0.;fabS=vec4(0.);float al=1.;
  float a=(1.-smoothstep(.3,.7,fw/p))*det;
  // the fabric's scan (garments.json scans): its light and dark over its mean (the garment's colour kept) and its
- // normal's slope, in the pattern's metres at its real size (its mips band-limit it); then no procedural weave
+ // normal's slope, in the pattern's metres at its real size; its mips band-limit the texels, but a mip's averaged
+ // normal still turns the light where its threads are under a pixel (FEAT-353: the moiré), so its relief and its light
+ // and dark fade by the pixel's footprint against its finest detail (garments.json scans.fine); then no procedural weave
  if(uScan.x>.5){vec2 tq=q*uScan.y;vec3 sa=texture2D(uScA,tq).rgb;vec3 sn=texture2D(uScN,tq).rgb;const vec3 LU=vec3(.2126,.7152,.0722);
-  al*=mix(1.,dot(sa,LU)/max(.002,dot(uScM,LU)),uScan.z*det);
-  vec2 nx=sn.xy*2.-1.;fabG=det*uScan.w*(-nx/sqrt(max(.05,1.-dot(nx,nx))));fabR=.06*det*(sn.z-.5);a=0.;S=0.;k=-1;}
+  float sca=(1.-smoothstep(.3,.7,fw/uScF))*det;
+  al*=mix(1.,dot(sa,LU)/max(.002,dot(uScM,LU)),uScan.z*mix(.35,1.,sca)*det);
+  vec2 nx=sn.xy*2.-1.;fabG=sca*uScan.w*(-nx/sqrt(max(.05,1.-dot(nx,nx))));fabR=.06*sca*(sn.z-.5);a=0.;S=0.;k=-1;}
  if(a>0.){vec2 s=q*(TP/p);float h=0.;vec2 g=vec2(0.);
   if(k==1||k==4||k==5||k==6){float su=sin(s.x),cu=cos(s.x),sv=sin(s.y),cv=cos(s.y);
    // plain: the warp over the weft, then under (a checker of crossings), each thread's rounded back
@@ -484,11 +552,19 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
    h=n0-.5;g=vec2(n1-n0,n2-n0)*4./TP;}
   fabG=.4*A*TP*a*g;al+=.3*A*a*h;fabR=.06*a*h;}
  // the wrinkles from the cloth's strain (aStr; garments.json wrinkle): ridges across the way it is squeezed, their
- // spacing by its stiffness (uWr.x), wandering (uWr.z), in and out along their length; faded under ~2 pixels
+ // spacing by its stiffness (uWr.x), wandering (uWr.z), in and out along their length; faded under ~2 pixels. Four
+ // waves of fixed ways (0, 45, 90, 135 degrees), each blended by how near the squeeze's way is to it: one wave of the
+ // squeeze's own way (the phase dot(q, d) with d turning over the garment) packed its ridges far tighter than their
+ // spacing where d turned (q·∇d, q up to a panel's metre), past the pixel and the fade: the zigzag and chevron moiré
+ // over the chest and sleeves, and the glossy streaks where those ridges caught the light (FEAT-353)
  if(vStr.x>.01&&uWr.y>0.){float L=uWr.x,aw=(1.-smoothstep(.3,.7,fw/L))*det;
-  if(aw>0.){float th=.5*atan(vStr.z,vStr.y+1e-6);vec2 d=vec2(cos(th),sin(th));
-   float ph=TP*dot(q,d)/L+uWr.z*TP*(clN(q/(L*2.5)+3.7)-.5);float env=smoothstep(.15,.65,clN(q/(L*4.)+vec2(9.1,1.3)));
-   float W=min(vStr.x,1.)*uWr.y*aw*env;fabG+=W*cos(ph)*d;al*=1.+.1*W*sin(ph);}}
+  if(aw>0.){vec2 e=vStr.yz/max(1e-4,length(vStr.yz));
+   float wn=uWr.z*TP*(clN(q/(L*2.5)+3.7)-.5);float env=smoothstep(.15,.65,clN(q/(L*4.)+vec2(9.1,1.3)));
+   float W=min(vStr.x,1.)*uWr.y*aw*env;
+   vec4 wt=max(vec4(e.x,e.y,-e.x,-e.y),0.);wt*=wt;wt/=max(1e-4,wt.x+wt.y+wt.z+wt.w);
+   const float R2=.70710678;
+   for(int i=0;i<4;i++){vec2 d=i==0?vec2(1.,0.):i==1?vec2(R2,R2):i==2?vec2(0.,1.):vec2(-R2,R2);
+    float ph=TP*dot(q,d)/L+wn;fabG+=W*wt[i]*cos(ph)*d;al*=1.+.1*W*wt[i]*sin(ph);}}}
  // ripstop: the grid of heavier threads every 5.5 mm, raised
  if(k==4){float G=.0055;float ag=(1.-smoothstep(.3,.7,fw/(G*.18)))*det;
   if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0016);fabG+=ag*.012*vec2(-2.*e.x/.0016*b.x,-2.*e.y/.0016*b.y);al*=1.+.06*ag*(b.x+b.y);}}
@@ -535,13 +611,15 @@ export function clothMaterial(g) {
   const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough, ...sheer });
   const WR = GARMENTS.wrinkle;
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4(WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2), WR.depth, WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4(WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2), WR.depth, WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
     const C = GARMENTS.scans;
     U.uScA.value = S.albedo;
     U.uScN.value = S.nh;
+    // (the cloth seen across: sharper than the mips' isotropic blur along the slant)
+    for (const t of [S.albedo, S.nh]) if (t.anisotropy !== C.aniso) (t.anisotropy = C.aniso), (t.needsUpdate = true);
     U.uScM.value.fromArray(S.mean ?? [0.5, 0.5, 0.5]);
     U.uScan.value.set(1, 1 / Math.max(0.01, (S.tile ?? 0.27) * C.scale), C.albedo, C.relief);
     FABRIC_SCAN_STATS.garments++;
@@ -556,7 +634,7 @@ export function clothMaterial(g) {
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec2 uSAA;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
 ${TRACE_GLSL}
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
@@ -578,7 +656,7 @@ ${FABRIC_GLSL}`)
   else if(pr==6){m=max(step(abs(q.x),.032)*step(.1,q.y)*step(q.y,.72),step(abs(q.y-.3),.032)*step(abs(q.x),.13));}
   diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,m);
   // the fabric (AAA-4): its weave's relief and shade, the yarn's streaks, the seams and their stitching
-  diffuseColor.rgb*=fabW(q,fabFw,fabSd,fabSg,uMatWx.y)+.04*(clN(q*120.)-.5);
+  diffuseColor.rgb*=fabW(q,fabFw,fabSd,fabSg,uMatWx.y)+.04*(clN(q*120.)-.5)*(1.-smoothstep(.3,.7,fabFw*120.));
   diffuseColor.rgb=mix(diffuseColor.rgb,fabS.rgb,fabS.a);
   // the weather: his masks by the region under this point (phase 5: sim/bodyWeather.js), or the garment's most
   clW=vec4(uWx.x,0.,uWx.y,0.);
@@ -624,12 +702,16 @@ ${FABRIC_GLSL}`)
  {vec3 fp1=dFdx(-vViewPosition),fp2=dFdy(-vViewPosition);vec3 r1=cross(fp2,normal),r2=cross(normal,fp1);float fdt=dot(fp1,r1);
   vec2 fg=fabG*(1.-.7*clW.x);vec3 sgv=sign(fdt)*(r1*(fabD1.x*fg.x+fabD1.y*fg.y)+r2*(fabD2.x*fg.x+fabD2.y*fg.y));
   if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}
+ // (the relief under a pixel widens the highlight rather than flickering in streaks: Kaplanyan's specular AA,
+ // garments.json specAA)
+ {vec3 ndx=dFdx(normal),ndy=dFdy(normal);float kv=min(uSAA.x*(dot(ndx,ndx)+dot(ndy,ndy)),uSAA.y);
+  roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+kv));}
  // a sheer cloth (AAA-4): the light through its weave, less at a grazing angle (open ^ (1 / cos)); wet, it clings and
  // shows more
  if(uOpen.x>0.){float cs=max(uOpen.y,abs(dot(normal,normalize(vViewPosition))));diffuseColor.a*=1.-pow(min(.95,uOpen.x*(1.+.35*clW.x)),1./cs);}`,
       );
   });
-  mat.customProgramCacheKey = () => 'cloth-v5';
+  mat.customProgramCacheKey = () => 'cloth-v6';
   // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
   mat.clone = () => clothMaterial(g);
   return mat;
@@ -843,8 +925,11 @@ export class ClothRig {
   fit() {
     const fig = this.fig;
     if (!this.V || !this.items.length || !this.bare || !fig.detail || !ANAT) return;
-    const geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
+    let geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
     if (!geo?.index) return;
+    // (close up his meshes are skinned to his digits' bones as well (operator/figureDetail.js): the same positions, the
+    // bare body's; fitted to that, else never again once he came near, nor with his ICT head's neck: FEAT-353)
+    if (geo !== ANAT[0] && geo.attributes.position === ANAT[0].attributes.position) geo = ANAT[0];
     let stamp = '';
     const live = fig.fleshLive && [...fig.fleshLive.values()].includes(geo);
     if (live) {
@@ -856,11 +941,15 @@ export class ClothRig {
       if (stamp !== this.liveStamp) (this.liveStamp = stamp), (this.liveAt = now);
       if (now - this.liveAt < 300) return;
     } else if (!(geo === ANAT[0] || geo.userData?.fleshOf === ANAT[0])) return;
-    if (geo === this.fitOn && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
+    // (his ICT head's neck in the body he is fitted to, when it shows: FEAT-353)
+    const R = fig.ictOn ? fig.ictHead?.rest ?? fig.ictNear ?? null : null;
+    const fitGeo = R ? bodyWithNeck(geo, R) : geo;
+    if (geo === this.fitOn && fitGeo === this.fitGeo && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
     this.fitOn = geo;
+    this.fitGeo = fitGeo;
     this.fitStamp = stamp;
     if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
-    const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    const F = fittedFor(this.V, fitGeo, fig.skel, this.maps, stamp);
     let refit = false;
     for (const it of this.items) {
       const D = F.D[it.i];
