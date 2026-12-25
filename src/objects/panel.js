@@ -72,6 +72,9 @@ import { WIND_MODES as WIND_LABELS } from './wind.js';
 import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, BODY_TYPES, BODY_TAGS, BODY_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName, physicsTags } from './partPhysics.js';
 import { describeRig } from './rigFit.js';
 import { PART_USES, PART_USE_KEYS, useOfPart } from './partPhysics.js';
+import { FORCE_RULES, FORCE_TYPES, PUSH_DIRS, PUSH_DIR_LABELS, pushOfClick } from './forceElements.js';
+import { headPresetId } from './headPreset.js';
+import { foldHeadings } from '../ui/tree.js';
 import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObject, describePrep, groupOfRig, USE_MAKES } from './rigPrep.js';
 import { keepRigFile, rigFileText, RIG_FILE_EXT, rigsOfObject } from '../rig/rigFiles.js';
 import { normalizeMotion, MOTION_MODELS, motionFields, autoMotion, motionFromRig, mappedInRig } from './motionMap.js';
@@ -115,6 +118,30 @@ const btn = (text, fn, title = '', cls = '', id = '') => {
   b.addEventListener('click', fn);
   return b;
 };
+/**
+ * The way from a library object to sculpting it (FEAT-383): a head preset (📦 anatomy/heads/…, objects/headPreset.js)
+ * opens the Rig in sculpt mode on that head (?mode=rig&sculpt=head&head=<id>: the Rig's Head tab, WP-RIGPANES); a
+ * body or hand preset the same (?mode=rig&sculpt=body|hands&preset=<id>) once their folders exist (anatomy/bodies/,
+ * anatomy/hands/: none yet). → { kind, label, title, url } or null (nothing to sculpt there).
+ */
+export const SCULPT_PRESETS = [
+  { folder: 'anatomy/heads/', sculpt: 'head', param: 'head', what: 'head' },
+  { folder: 'anatomy/bodies/', sculpt: 'body', param: 'preset', what: 'body' },
+  { folder: 'anatomy/hands/', sculpt: 'hands', param: 'preset', what: 'hand' },
+];
+export function sculptLinkOf(entry) {
+  const id = String(entry?.id ?? '');
+  const S = SCULPT_PRESETS.find((p) => id.startsWith(p.folder));
+  if (!S) return null;
+  if (S.sculpt === 'head' && !headPresetId(id) && !entry?.headPreset) return null;
+  const q = new URLSearchParams({ mode: 'rig', sculpt: S.sculpt, [S.param]: id });
+  return {
+    kind: S.sculpt,
+    label: `🗿 Sculpt this ${S.what}`,
+    title: `Opens the 🦴 Rig in sculpt mode on a figure with this ${S.what} (${id}): its ${S.sculpt === 'head' ? 'Head tab with the head’s tools (its shape, lips, teeth, emotions, hair strands, skin)' : 'sculpt tools'}; saved back as this preset or a new one`,
+    url: `?${q.toString()}`,
+  };
+}
 function field(label, input) {
   const r = mk('label', 'gf');
   r.append(mk('span', null, label), input);
@@ -190,10 +217,11 @@ export function mountObjectsPanel(root, o = {}) {
   const browse = { query: '', category: 'all', whole: false };
   const selection = { region: null, hitZone: null };
   const librarySelection = new Set();
-  // (a force test on a part: which way, how hard, and where it acts: the whole part, or a point on it)
-  const forceTest = { dir: '+x', strength: 100, where: 'region', point: null, radius: 0.3, pick: false };
-  const FORCE_DIRS = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
-  const forceDir = () => FORCE_DIRS[forceTest.dir] ?? [1, 0, 0];
+  // (Physics › Push it, FEAT-382: armed, a click on the object pushes it there at once; which way, how hard, around the
+  // click or the whole part clicked; the last push, to push again)
+  const forceTest = { dir: 'view', strength: FORCE_RULES.push.strength, where: 'point', radius: FORCE_RULES.push.radius, armed: false, last: null };
+  const forceDir = () => PUSH_DIRS[forceTest.dir] ?? pushOfClick({ dir: 'view', viewDir: o.viewDir?.() }).direction;
+  let forceGizmo = 'rotate';
   // (the outliner's rows, marked in place when a region or a hit zone is picked: no rebuild, no jump)
   const regionBtns = [];
   const zoneBtns = [];
@@ -916,7 +944,7 @@ export function mountObjectsPanel(root, o = {}) {
         { label: 'Edit hit zone', action: () => section('physics') },
         { label: 'Move hit zone', action: () => o.hitZoneTool?.('translate') },
         { label: 'Scale hit zone', action: () => o.hitZoneTool?.('scale') },
-        { label: 'Apply a force…', action: () => (section('physics'), say('Set where and how hard in Physics, then Apply the force.')) },
+        { label: 'Push it (a click on the object)…', action: () => (section('physics'), armPush(true)) },
         '-',
         { label: 'Remove hit zone', danger: true, action: () => removeHitZone(id) },
       ],
@@ -2089,6 +2117,7 @@ export function mountObjectsPanel(root, o = {}) {
       await saveMeta({ name: n });
       o.onObject?.(D.entry);
     });
+    to.append(foldHead('Name and tags', 'name'));
     to.append(field('Name', name));
     const tags = mk('input');
     tags.type = 'text';
@@ -2103,10 +2132,10 @@ export function mountObjectsPanel(root, o = {}) {
     cat.dataset.id = 'objCategory';
     cat.addEventListener('change', () => saveMeta({ category: cat.value.trim() || null }));
     to.append(field('Heading (picker)', cat));
-    to.append(mk('div', 'lab', 'Object type'));
+    to.append(foldHead('Object type', 'type'));
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
     to.append(field('What it is', select(Object.entries(OBJECT_KINDS).map(([k, v]) => [k, v.label]), kind, (v) => saveMeta({ kind: v }).then(draw), 'objKind')));
-    to.append(mk('div', 'lab', 'Physics'));
+    to.append(foldHead('Collision and weight', 'collision'));
     to.append(field('Collision', select(Object.entries(COLLISION_MODES), E.collision.mode, (v) => saveMeta({ collision: { ...E.collision, mode: v } }), 'objCollision')));
     to.append(field('Voxel size (m)', num(E.collision.cell, 0.005, 1, 0.005, (v) => saveMeta({ collision: { ...E.collision, cell: v } }), 'objCell')));
     to.append(field('Weight (kg, 0: solid)', num(E.kg ?? 0, 0, 1e6, 0.5, (v) => saveMeta({ kg: v > 0 ? v : null }), 'objKg')));
@@ -2118,6 +2147,14 @@ export function mountObjectsPanel(root, o = {}) {
     } else {
       drawMotion(to, E);
     }
+    // (FEAT-382: Push it, Splat it and the force elements each a group of their own, every group folding, remembered)
+    drawPushIt(to);
+    if (o.splatTool) {
+      to.append(foldHead('💦 Splat it (a test in the view)', 'splat'));
+      to.append(o.splatTool.section());
+    }
+    if (o.forceField) drawForces(to);
+    foldHeadings(to, 'objects.physics', { heading: '.lab' });
   }
   function defaultHitZone(n) {
     const B = D.mesh ? meshBounds(D.mesh) : null;
@@ -2167,14 +2204,7 @@ export function mountObjectsPanel(root, o = {}) {
     linked.placeholder = 'Submodel or region name';
     linked.addEventListener('change', () => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, linkedPart: linked.value }) : z), 'Hit zone linked part changed.'));
     box.append(field('Linked submodel / region', linked));
-    const forceRow = mk('div', 'obj-force');
-    forceRow.append(mk('div', 'sub', 'Push it (a test in the view)'));
-    forceRow.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), 'objZoneForceStrength')));
-    forceRow.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), 'objZoneDir')));
-    forceRow.append(
-      btn('Apply force', () => o.testForce?.({ kind: 'hitZone', id: zone.id, direction: forceDir(), strength: forceTest.strength }), 'Push the zone’s mesh (or its linked region) and show the result', '', 'objZoneForce'),
-    );
-    box.append(forceRow);
+    box.append(mk('p', 'hint', 'Push it on this zone: Physics › 👆 Push it (below).'));
     to.append(box);
   }
   /**
@@ -2260,40 +2290,102 @@ export function mountObjectsPanel(root, o = {}) {
         else delete r.tags;
       }, `${r.name}: tags ${tagIn.value || 'none'}.`));
       box.append(field('Tags', tagIn));
-      box.append(drawForceTest(k));
       to.append(box);
     });
-    // (the whole object: water, mud, a fluid or snow thrown at it and watched: objects/splatTool.js, FEAT-197)
-    if (o.splatTool) to.append(o.splatTool.section());
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
   }
-  /** A force test on one part (Physics): where it acts, which way, how hard; pushed for a moment, then put back. */
-  function drawForceTest(k) {
-    const B = mk('div', 'obj-force');
-    B.append(mk('div', 'sub', 'Push it (a test in the view)'));
-    B.append(mk('p', 'hint', 'Wind, pressure or an agent on this part: pushed for a moment to show the result, then the mesh is put back.'));
-    B.append(field('Where', select([['region', 'The whole part'], ['point', 'Around a point on it']], forceTest.where, (v) => ((forceTest.where = v), draw()), `objForceWhere-${k}`)));
-    if (forceTest.where === 'point') {
-      B.append(field('Radius (m)', num(forceTest.radius, 0.01, 10, 0.01, (v) => (forceTest.radius = v), `objForceRadius-${k}`)));
-      B.append(field('Point', btn(
-        forceTest.pick ? 'Click the model…' : forceTest.point ? `${forceTest.point.map((v) => v.toFixed(2)).join(', ')} · pick again` : 'Pick it on the model',
-        () => ((forceTest.pick = !forceTest.pick), draw()),
-        'Click the model in the view: the force acts around that point',
-        forceTest.pick ? 'on' : '',
-        `objForcePick-${k}`,
-      )));
+  /** A group's heading in Physics (folds what follows it, ui/tree.js foldHeadings; its id kept across names). */
+  function foldHead(text, id) {
+    const h = mk('div', 'lab', text);
+    h.dataset.fold = id;
+    return h;
+  }
+  /**
+   * 👆 Push it (FEAT-382): armed, a click on the object pushes it there at once and shows the impact (an arrow, a
+   * ring, the dent); a drag from the point sets the way and how hard. The numbers set a click's push.
+   */
+  function drawPushIt(to) {
+    to.append(foldHead('👆 Push it (a test in the view)', 'push'));
+    const B = mk('div', 'obj-force obj-push');
+    const armB = btn(forceTest.armed ? '👆 Click to push: on' : '👆 Click to push: off', () => armPush(!forceTest.armed), 'On: a click on the object pushes it there at once (wind, a hand, a hit), the arrow and the dent show it; drag from the point to set the way and how hard. Off: clicks turn the view again', `toggle${forceTest.armed ? ' on' : ''}`, 'objPushArm');
+    armB.setAttribute('aria-pressed', String(forceTest.armed));
+    B.append(armB);
+    B.append(field('Where', select([['point', 'Around where you click'], ['region', 'The whole part you click']], forceTest.where, (v) => ((forceTest.where = v), draw()), 'objForceWhere')));
+    if (forceTest.where === 'point') B.append(field('Radius (m)', num(forceTest.radius, 0.01, 10, 0.01, (v) => (forceTest.radius = v), 'objForceRadius')));
+    B.append(field('Way (a click)', select(Object.keys(PUSH_DIRS).map((d) => [d, PUSH_DIR_LABELS[d]]), forceTest.dir, (v) => (forceTest.dir = v), 'objForceDir')));
+    B.append(field('Force (N, a click)', num(forceTest.strength, FORCE_RULES.push.minN, FORCE_RULES.push.maxN, 10, (v) => (forceTest.strength = v), 'objForceStrength')));
+    const row = mk('div', 'row');
+    if (forceTest.last) row.append(btn('↻ Push again', () => o.testForce?.(forceTest.last), 'The last push once more, as it was', '', 'objPushAgain'));
+    if (selection.hitZone) row.append(btn('◎ Push the selected hit zone', () => o.testForce?.({ kind: 'hitZone', id: selection.hitZone, direction: forceDir(), strength: forceTest.strength }), 'Push the zone’s mesh (or its linked region) with the way and force set here', '', 'objZoneForce'));
+    if (row.children.length) B.append(row);
+    B.append(mk('p', 'hint', `A click pushes with the way and force set here; a drag from the point pushes along the drag, harder the longer it is (${FORCE_RULES.push.dragNPerMetre} N a metre). The mesh is pushed for a moment, then put back.`));
+    to.append(B);
+  }
+  /** Push it armed or not (the Splat's click to throw then off: one click tool at a time). */
+  function armPush(on) {
+    forceTest.armed = !!on;
+    if (forceTest.armed && o.splatTool?.wants?.()) o.splatTool.arm(false);
+    say(forceTest.armed ? 'Click to push: on. Click the object in the view to push it there; drag from it to set the way.' : 'Click to push: off.');
+    if (active === 'physics') drawProps();
+    return forceTest.armed;
+  }
+  /** A click's (or a drag's) push on the stage's hit h ({ p, region }): → the push for testForce. */
+  function pushOf(h, { drag = null, viewDir = null } = {}) {
+    if (!h) return null;
+    const base = drag ?? pushOfClick({ dir: forceTest.dir, strength: forceTest.strength, viewDir });
+    const P = forceTest.where === 'region'
+      ? { kind: 'region', region: h.region ?? 0, point: null, direction: base.direction, strength: base.strength }
+      : { kind: 'region', region: null, point: h.p.slice(), radius: forceTest.radius, direction: base.direction, strength: base.strength };
+    const first = !forceTest.last;
+    forceTest.last = P;
+    const part = D.mesh?.regions?.[h.region ?? 0]?.name ?? 'it';
+    say(`Pushed: ${Math.round(base.strength)} N ${drag ? 'along the drag' : forceTest.dir === 'view' ? 'into the surface' : forceTest.dir}, ${forceTest.where === 'region' ? `the whole of ${part}` : `around the click on ${part} (${forceTest.radius} m)`}.`);
+    if (first && active === 'physics') drawProps();
+    return P;
+  }
+  /**
+   * 🌬 Forces in the view (FEAT-382): a wind, a fan, a blast, a gravity well placed as an element in the view (the
+   * stage's objects/forceStage.js): its arrow turned and its size set with the gizmo there, a click on it on or off.
+   */
+  function drawForces(to) {
+    const F = o.forceField;
+    to.append(foldHead('🌬 Forces in the view', 'forces'));
+    const B = mk('div', 'obj-force obj-forces');
+    const add = mk('div', 'row');
+    for (const [k, T] of Object.entries(FORCE_TYPES))
+      add.append(btn(`＋ ${T.icon} ${T.label}`, () => {
+        const E = F.add(k);
+        say(`${T.icon} ${T.label} placed beside it, on (${E.id}): turn its arrow and size it with the gizmo; click it to turn it off.`);
+        drawProps();
+      }, `Place a ${T.label.toLowerCase()} in the view beside the object, its arrow aimed at it`, '', `objForceAdd-${k}`));
+    B.append(add);
+    const L = F.list();
+    const sel = F.selected?.();
+    for (const E of L) {
+      const T = FORCE_TYPES[E.type];
+      const r = mk('div', 'frow');
+      r.dataset.force = E.id;
+      const name = btn('', () => (F.select(E.id), drawProps()), 'Select it: the gizmo on it in the view', `fname${sel === E.id ? ' on' : ''}`, `objForceSel-${E.id}`);
+      const dot = mk('span', 'fdot');
+      dot.style.background = E.on ? T.colour : FORCE_RULES.field.offColour;
+      name.append(dot, mk('span', null, `${T.icon} ${E.id} · ×${E.size.toFixed(2)}`));
+      r.append(
+        name,
+        btn(E.on ? 'On' : 'Off', () => (F.toggle(E.id), drawProps()), E.on ? 'On: it pushes the object (its colour). Click to turn it off (grey); a click on it in the view does the same' : 'Off: it does nothing (grey). Click to turn it on', E.on ? 'on' : '', `objForceOn-${E.id}`),
+        btn('✕', () => (F.remove(E.id), drawProps()), 'Take it out of the view', '', `objForceDel-${E.id}`),
+      );
+      B.append(r);
     }
-    B.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), `objForceDir-${k}`)));
-    B.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), `objForceStrength-${k}`)));
-    B.append(btn('Apply the force', () => {
-      if (forceTest.where === 'point' && !forceTest.point) return say('Pick the point on the model first (Point › Pick it on the model).');
-      o.testForce?.({
-        kind: 'region', region: k, direction: forceDir(), strength: forceTest.strength,
-        point: forceTest.where === 'point' ? forceTest.point : null, radius: forceTest.radius,
-      });
-      say(`Force ${forceTest.strength} N, ${forceTest.dir}, on ${D.mesh.regions[k].name}${forceTest.where === 'point' ? ` around its picked point (${forceTest.radius} m)` : ''}.`);
-    }, 'Push this part with the force set here, then put the mesh back', 'big', `objRegionForce-${k}`));
-    return B;
+    if (L.length) {
+      const g = mk('div', 'row');
+      for (const [m, l, t] of [['rotate', '⟳ Turn', 'Turn its arrow (its way) with the gizmo'], ['scale', '⤢ Size', 'Size it with the gizmo: bigger is stronger'], ['translate', '✥ Move', 'Move it with the gizmo']])
+        g.append(btn(l, () => ((forceGizmo = F.mode(m)), drawProps()), t, forceGizmo === m ? 'on' : '', `objForceGizmo-${m}`));
+      B.append(field('Gizmo', g));
+    }
+    B.append(mk('p', 'hint', L.length
+      ? 'A click on an element in the view turns it on (its colour) or off (grey); the object is pushed by those on while Physics is open. Kept for this session (with each object), not saved with the object.'
+      : 'Add a force: it stands beside the object with its arrow; turn and size it in the view. Kept for this session, not saved with the object.'));
+    to.append(B);
   }
   /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
   function assignPicked(k) {
@@ -3004,6 +3096,11 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
+    // (a head preset (or a body or hand one) selected: the way to sculpt it, at the top — FEAT-383)
+    const sculpt = sculptLinkOf(D.entry);
+    if (sculpt) {
+      panel.append(btn(sculpt.label, () => (o.openSculpt ?? ((u) => globalThis.location?.assign?.(u)))(sculpt.url, sculpt), sculpt.title, 'big', 'objSculptPreset'));
+    }
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }
@@ -3056,14 +3153,13 @@ export function mountObjectsPanel(root, o = {}) {
     photo,
     explodeValue: () => explodeK,
     forceDir,
-    forcePick: () => forceTest.pick,
-    /** The force's point picked on the model (the stage's click): its place in the object's frame. */
-    setForcePoint: (p) => {
-      forceTest.point = p ? [p[0], p[1], p[2]] : null;
-      forceTest.pick = false;
-      drawProps();
-      return forceTest.point;
-    },
+    /** Physics › Push it armed (FEAT-382): the stage gives it the left button on the object. */
+    pushArmed: () => forceTest.armed && active === 'physics',
+    armPush,
+    pushOf,
+    pushState: () => ({ ...forceTest }),
+    /** The force elements changed (a click in the view): the group drawn again. */
+    forcesChanged: () => (active === 'physics' ? drawProps() : null),
     select: open,
     section,
     create,

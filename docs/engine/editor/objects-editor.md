@@ -429,13 +429,47 @@ tank …; *Guess region roles from names*: `roleOfName`) that gives its defaults
 rigid, soft, cloth, glass, fluid, spring), its wind response (none, bend, flutter), stiffness, and what a hit there
 does (`HIT_KINDS`: as its material, armour, weak spot, vital) with its effect (`HIT_EFFECTS`: blood, oil, fuel,
 fire, smoke, break, slow, fatal). **Hit zones** (box, sphere or cylinder: `HIT_ZONE_SHAPES`) are added, moved and
-scaled with a gizmo, and *Apply force* tests one. **How it moves** (`objects/motionEdit.js`): rigged as an animal
+scaled with a gizmo, and Push it's *◎ Push the selected hit zone* tests one. **How it moves** (`objects/motionEdit.js`): rigged as an animal
 or swaying in the wind (`objects/wind.js`), and the motion map: see [objects-rigging.md](objects-rigging.md).
 **Splat** (`objects/splatTool.js`, FEAT-197): water, mud, sand, blood, oil, fuel, wine, paint, snow, rain or a bucket
 thrown at the object and watched as it soaks, runs, spreads, dries and washes off (`sim/surfaceTrace.js` on the
 object's uv, on a stand-in so the object itself is untouched; time × 0, 1, 10, 60). The assistant's `splat` with
 `object` (a name, an id, or `open`) opens it here and throws from a side at its middle (`throwAt(null, side)`), its
 `wait` passed at once (`advance`), and answers with the readout.
+
+#### The groups fold, Push it, forces in the view (FEAT-382)
+
+Physics is a list of groups, each heading folding what follows it
+(`ui/tree.js` `foldHeadings`, kept in this browser under `objects.physics`): *Name and tags*, *Object type*,
+*Collision and weight*, then the selection's own (*Hit zones*, *Mesh groups and their behaviour* or *Rig and motion*),
+and three test groups of their own, shown whatever is selected:
+
+- **👆 Push it** (`objects/forceElements.js` `pushOfClick`, `pushOfDrag`): **👆 Click to push: on/off** arms it;
+  then a click on the object pushes it there at once, around the click (its radius) or the whole part clicked, into
+  the surface from the camera or along an axis, with the force set (N). A drag from the point pushes along the drag,
+  harder the longer it is (`dragNPerMetre`). The impact shows: an arrow ending at the point and a ring there, fading
+  (`objects/forceStage.js`), and the mesh dented for a moment (`push.mPerN`, at most `push.maxShift` m). *↻ Push
+  again* repeats the last; *◎ Push the selected hit zone* pushes a zone. Its numbers: `files/rules/objectForces.json`.
+- **💦 Splat it**: **💦 Click to throw: on/off** (its state on it: each click on the object throws there), **🎯 Throw
+  at the middle**, **🧽 Clean it** and **↩ End the test** (the stand-in goes, the object shown as it is), each with its
+  tooltip. One click tool at a time: arming the throw disarms the push and the other way round.
+- **🌬 Forces in the view**: *＋ 🌬 Wind*, *＋ 🌀 Fan*, *＋ 💥 Blast*, *＋ 🧲 Gravity well* (`objectForces.json`
+  `types`) place an element beside the object, aimed at its middle: its body and its force arrow drawn in the view,
+  in its colour while on and grey while off. The gizmo turns its arrow (⟳ Turn), sizes it (⤢ Size: its size is its
+  strength) or moves it (✥ Move); **a click on the element in the view turns it on or off**. Those on push the object
+  while Physics is open: a wind and a fan by the world's wind jet (`sim/stirrers.js` `jetWind`, its pressure
+  ½ρv²C`d`), a blast by its overpressure (`sim/blastLaw.js` `blastAt`), a well pulling in; each vertex moved by
+  the pressures summed (`field.shiftPerPa` of the object's size per Pa, at most `field.maxShare`), times its part's
+  flexibility. The elements are **kept for this session**, per object, not saved with the object (the editor keeps
+  no test setups; Splat it's settings are per session too).
+
+#### Sculpt this head (FEAT-383)
+
+**🗿 Sculpt this head**: a head preset selected (`anatomy/heads/<id>`, `objects/headPreset.js`) shows
+the button at the top of every section's panel; it opens the Rig in sculpt mode on it,
+`?mode=rig&sculpt=head&head=<id>` (`objects/panel.js` `sculptLinkOf`; the Rig's Head tab is WP-RIGPANES'). A body or
+hand preset gets 🗿 Sculpt this body / hand (`?mode=rig&sculpt=body|hands&preset=<id>`) once `anatomy/bodies/` or
+`anatomy/hands/` exist (none yet).
 
 ### LOD (levels of detail)
 
@@ -552,7 +586,7 @@ Into the scene where Edit world's view looks.
   `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/edgeDecals.js` and `objects/edgeDecalPanel.js` (edge decals), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
-  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
+  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/forceElements.js` and `objects/forceStage.js` (Push it, forces in the view), `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
 - Import: `models/meshTools.js`, `objects/scan.js`, `objects/pointCloud.js` (+ `.worker.js`), `objects/photo.js`.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
@@ -575,7 +609,8 @@ Into the scene where Edit world's view looks.
   `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`, `test/coatings.test.js` (a coating's
   layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone; FEAT-326: a stroke
   over part of a wall coats only that part, its holds, ivy and boulders there; a stroke on a code-built wall in a
-  scene kept with the scene and covering only the stroke).
+  scene kept with the scene and covering only the stroke), `test/objectForces.test.js` (FEAT-382: the folding
+  groups, the throw's buttons, a push by a click and a drag, the force elements; FEAT-383: 🗿 Sculpt this head).
 
 ## Limits
 
@@ -598,3 +633,4 @@ Into the scene where Edit world's view looks.
 - The look picker: [PLAN3 HL](../../plans/history/plan3-hg-ho.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
 - Library files (an object as a file): [PLAN3 FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
 - What is left: the modifiers' [FEAT-229](../../plans/PLAN.md#feat-229), hair [FEAT-212](../../plans/PLAN.md#feat-212), head [FEAT-213](../../plans/PLAN.md#feat-213).
+- Physics' groups folding, Push it by a click, forces in the view, 🗿 Sculpt this head: [FEAT-382](../../plans/PLAN.md#feat-382), [FEAT-383](../../plans/PLAN.md#feat-383).
