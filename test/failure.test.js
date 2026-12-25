@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_FALLING } from '../src/sim/world.js';
-import { FAILURE, failureOf, clothFailure, clothLine, lineStrength, sheetWork, voxelWork, steelEquivalent, perforates, isSheet } from '../src/sim/failure.js';
+import { FAILURE, failureOf, clothFailure, clothLine, lineStrength, sheetWork, voxelWork, steelEquivalent, perforates, isSheet, wetShare, studShareAt } from '../src/sim/failure.js';
 import { ramStructure, breakWork, bargeThrough, tensileOf, RAM_WORK, bargeBlocked, bargeSlowK, canBarge, rammableAt } from '../src/sim/crush.js';
 import { vehicleRam, ramFace } from '../src/sim/vehicleForces.js';
 import { planBreach } from '../src/ai/dragonWalls.js';
@@ -16,7 +16,8 @@ import { houseFileFor } from '../src/models/houseGenerator.js';
 import { rigTear, rigPress, sheetStrength } from '../src/sim/rigForceSinks.js';
 import { contactRim, answerSheet } from '../src/sim/rigForces.js';
 import { makeCloth, CLOTHS } from '../src/sim/lines.js';
-import { bulletHole, raySolid } from '../src/sim/wounds.js';
+import { bulletHole, raySolid, BALLISTICS } from '../src/sim/wounds.js';
+import { BALLISTIC } from '../src/sim/ballistics.js';
 import { munition, penetrationIn, goesThrough } from '../src/rig/munitions.js';
 
 /** A yard (h 0.1 m) with one wall across x = 5, 4 m long along z, 2.4 m high. */
@@ -513,18 +514,24 @@ test('timber studs in the stud walls at failure.json\'s spacing: their own voxel
   // (along one wall at a height: their cells 0.6 m apart)
   const run = [...zs.values()].find((v) => v.length > 3).sort((p, q) => p - q);
   for (let k = 1; k < run.length; k++) assert.ok(Math.abs((run[k] - run[k - 1]) * w.h - ST.spacing) < 0.11 || run[k] - run[k - 1] > 6, `0.6 m apart (${run.join(',')})`);
-  // the furnished house's skins side by side at 10 cm: the stud's weight in the two skins there, still sheets
+  // the furnished house's skins side by side at 10 cm: the stud a share of the two skins there (world.stud: its 45 mm
+  // along the wall x half its 125 mm across each, WP-STUDS), the skins sheets of their own 12.5 mm
   const house = createSimulation({ noFire: true, world: { size: [14, 8, 12], h: 0.1, ground: 'soil' }, objects: [{ type: 'furnishedHouse', params: { furnished: false }, x: 7, z: 6, y: 'auto' }] });
   const hw = house.world;
-  let thick = 0, all = 0;
+  let studded = 0, all = 0, share = 0;
   for (let k = 0; k < hw.solidCount; k++) {
     const i = hw.solids[k];
     if (MATERIALS[hw.mat[i]].name !== 'plaster') continue;
     all++;
     assert.ok(isSheet(hw, i), 'every skin cell a sheet still');
-    if (hw.dens[i] > 0.2) thick++;
+    if (studShareAt(hw, i) > 0) {
+      studded++;
+      share = Math.max(share, studShareAt(hw, i));
+      assert.ok(hw.dens[i] < 0.13, `a studded skin its own thickness (${(hw.dens[i] * 100).toFixed(1)} mm)`);
+    }
   }
-  assert.ok(thick > 300 && thick / all < 0.25, `the skins over the studs thicker (${thick} of ${all})`);
+  assert.ok(studded > 300 && studded / all < 0.25, `studs in the skins over them (${studded} of ${all})`);
+  assert.ok(Math.abs(share - (ST.width / 0.1) * (ST.depth / 0.2)) < 0.01, `a stud's share of a skin cell (${share.toFixed(3)})`);
 });
 
 test('a man barging a stud wall: through between the studs, stopped by one in his shoulder\'s way; a car\'s front breaks them', () => {
@@ -556,7 +563,8 @@ test('a man barging a stud wall: through between the studs, stopped by one in hi
   assert.ok(onStud.r.sheet && !onStud.r.through && onStud.r.stud && onStud.r.broke > 0, 'the skin holed, he is stopped by the stud');
   assert.match(onStud.ev.name, /stud/);
   assert.ok(between.r.through && !between.r.stud && between.r.v > 4, `between two studs he goes through (${between.r.v.toFixed(2)} m/s)`);
-  // a car's front (2.4 m wide) on it: the skin punched round its outline, the studs behind broken by their work
+  // a car's front (1.8 m wide) on it: the skin punched round its outline and the studs behind broken by their work in the
+  // same blow (the skin's own cells not counted against the tier's pieces a blow, WP-STUDS)
   const c = office(), cw = c.world;
   const studsIn = () => {
     let n = 0;
@@ -566,11 +574,109 @@ test('a man barging a stud wall: through between the studs, stopped by one in hi
   const before = studsIn();
   const ram = (dx) => ramStructure(c, [(x + dx) * w.h, feet + 0.5, (z + 0.5) * w.h], [1, 0, 0], 60e3, { width: 1.8, height: 0.7, depth: 0.5, speed: 10, outline: { width: 1.8, height: 1.4, up: 0.35 } });
   const R = ram(-0.5);
-  assert.ok(R.sheet?.through && R.used < 1000, 'the skin punched round its front (a few hundred J)');
-  // (the blow's pieces at the tier's most: the studs met at its next contact, a cell on)
-  const R2 = ram(0.5);
-  assert.ok(studsIn() < before * 0.8, `studs broken (${before} → ${studsIn()})`);
-  assert.ok(R2.used > 20e3, `they take far more than the skin (${(R2.used / 1000).toFixed(0)} kJ)`);
+  assert.ok(R.sheet?.through && R.sheet.work < 1000, `the skin punched round its front (${R.sheet.work.toFixed(0)} J)`);
+  assert.ok(studsIn() < before * 0.8, `studs broken in the same blow (${before} → ${studsIn()})`);
+  assert.ok(R.used > 5e3 && R.broke > R.sheet.cells + 20, `they take far more than the skin (${(R.used / 1000).toFixed(1)} kJ, ${R.broke - R.sheet.cells} cells past the skin's)`);
+});
+
+/** A stud wall's skin cell holding a stud (world.stud) at chest height, along z, its skin clear for `run` m either way and nothing for 0.5 m before it. */
+function studSpot(w, run = 0.5) {
+  const h = w.h, name = (i) => (i >= 0 && w.mat[i] ? MATERIALS[w.mat[i]].name : '');
+  const R = Math.round(run / h), back = Math.ceil(0.5 / h);
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    const [x, y, z] = w.coords(i);
+    if (y * h < 1.2 || y * h > 1.7 || name(i) !== 'plaster' || name(i - 1) !== '' || !(studShareAt(w, i) > 0.05)) continue;
+    // (the stud's own cell: the most of it along the wall)
+    if (studShareAt(w, w.idx(x, y, z + 1)) > studShareAt(w, i) || studShareAt(w, w.idx(x, y, z - 1)) > studShareAt(w, i)) continue;
+    let ok = true;
+    for (let d = -R; d <= R && ok; d++) for (let yy = y - Math.round(0.9 / h); yy <= y + Math.round(0.3 / h) && ok; yy++) {
+      ok = name(w.idx(x, yy, z + d)) === 'plaster';
+      for (let b = 1; b <= back && ok; b++) ok = name(w.idx(x - b, yy, z + d)) === '';
+    }
+    if (!ok) continue;
+    let feet = 0;
+    for (let yy = y; yy > 0; yy--) if (w.mat[w.idx(x - back, yy, z)]) (feet = (yy + 1) * h), (yy = 0);
+    return { x, y, z, feet, back };
+  }
+  return null;
+}
+
+test('studs where the gap has no voxel (the furnished house at 10 cm, the office at 25 cm): a man stopped by one in his line, through between; a car\'s blow breaks them or is held; a round meets their wood', () => {
+  for (const [type, size, h] of [['furnishedHouse', [14, 8, 12], 0.1], ['officeBlock', [28, 10, 18], 0.25]]) {
+    const make = () => createSimulation({ noFire: true, world: { size, h, ground: 'soil' }, objects: [{ type, params: { furnished: false }, x: size[0] / 2, z: size[2] / 2, y: 'auto' }] });
+    const S = studSpot(make().world, h > 0.2 ? 0.75 : 0.5);
+    assert.ok(S, `${type} at ${h} m: a stud in a skin found`);
+    const { x, y, z, feet, back } = S;
+    const at = `${type} at ${h} m`;
+    // a man barging: on the stud stopped (the skin holed), 0.3 m off it through
+    const barge = (dz) => bargeThrough(make(), { p: [(x - back) * h, feet, (z + 0.5) * h + dz], mass: 80 }, [1, 0], 5);
+    const on = barge(0), off = barge(0.3);
+    assert.ok(on.sheet && !on.through && on.stud && on.broke > 0, `${at}: the skin holed, stopped by the stud in it (${JSON.stringify(on)})`);
+    assert.ok(off.through && !off.stud && off.v > 3.5, `${at}: between two studs through (${off.v.toFixed(2)} m/s)`);
+    // a car's front: with enough the skin and its studs go in the one blow; short of it the studded cells are held
+    const ram = (s, E) => ramStructure(s, [(x - 0.5) * h, feet + 0.5, (z + 0.5) * h], [1, 0, 0], E, { width: 1.8, height: 0.7, depth: 0.5, speed: 10, outline: { width: 1.8, height: 1.4, up: 0.35 } });
+    const big = ram(make(), 60e3);
+    assert.ok(big.sheet?.through && big.sheet.studs > 0 && !big.sheet.held, `${at}: the skin and its studs in one blow (${JSON.stringify(big.sheet)})`);
+    assert.ok(big.sheet.studWork > 10 * big.sheet.work, `${at}: the studs take far more than the skin (${(big.sheet.studWork / 1000).toFixed(1)} kJ against ${big.sheet.work.toFixed(0)} J)`);
+    const sw = make(), small = ram(sw, big.sheet.work + 0.3 * big.sheet.studWork);
+    assert.ok(small.sheet?.through && small.sheet.held > 0 && small.broke < small.sheet.cells && small.studHeld?.length, `${at}: short of the studs' work they hold (${JSON.stringify(small.sheet)})`);
+    // a round: through the skin between the studs it keeps more than through the stud in it
+    const shot = (dz) => {
+      const s = make(), w = s.world;
+      const hit = raySolid(w, [(x - back + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h + dz], [1, 0, 0], 3);
+      return bulletHole(s, hit, 'hole', { dir: [1, 0, 0], weapon: 'pistol' });
+    };
+    const a = shot(0), b = shot(0.3);
+    assert.ok(a?.go && b?.go && a.go.E < b.go.E * 0.8, `${at}: a pistol round through the stud keeps less (${a?.go?.E?.toFixed(0)} J) than between (${b?.go?.E?.toFixed(0)} J)`);
+  }
+});
+
+test('a soaked plasterboard is weaker (failure.json wet, sim/materials.js wetFail): a man punches it with less, a walker still stopped', () => {
+  const P = MATERIALS.find((m) => m?.name === 'plaster');
+  assert.equal(wetShare(P, P.moisture), 1, 'dry as it comes');
+  assert.ok(Math.abs(wetShare(P, P.wetFail) - FAILURE.wet.least) < 1e-9, 'at its wetFail the least share');
+  assert.equal(wetShare(MATERIALS.find((m) => m?.name === 'brick'), 0.3), 1, 'brick does not go soft');
+  const soak = (sim) => {
+    const w = sim.world;
+    for (let k = 0; k < w.solidCount; k++) if (MATERIALS[w.mat[w.solids[k]]].name === 'plaster') w.moist[w.solids[k]] = P.wetFail;
+    return sim;
+  };
+  const dry = bargeThrough(yard(0.0125), runner(), [1, 0], 5);
+  const wet = bargeThrough(soak(yard(0.0125)), runner(), [1, 0], 5);
+  assert.ok(dry.through && wet.through && Math.abs(wet.work / dry.work - FAILURE.wet.least) < 0.02, `wet it takes ${FAILURE.wet.least} of the work (${wet.work.toFixed(0)} of ${dry.work.toFixed(0)} J)`);
+  assert.ok(wet.v > dry.v, 'he loses less speed');
+  // (a jog at 2 m/s: dry it holds, soaked he is through)
+  const s1 = yard(0.0125), s2 = soak(yard(0.0125));
+  const i = s1.world.voxelAt(5, 1.2, 4);
+  assert.ok(!canBarge(s1.world, i, 80, 2) && canBarge(s2.world, i, 80, 2), 'a jog through a soaked board, not a dry one');
+  assert.ok(!bargeThrough(soak(yard(0.0125)), runner(), [1, 0], 1.4).through, 'a walker still stopped');
+  const w2 = s2.world;
+  assert.ok(Math.abs(breakWork(w2, i) / breakWork(s1.world, i) - FAILURE.wet.least) < 1e-6, 'its break-out work too');
+});
+
+test('rounds and the rule one table (failure.json bullets.byStrength): plaster a fifth of brick against a round, masonry\'s own as before', () => {
+  const B = FAILURE.bullets.byStrength;
+  assert.equal(failureOf('brick').R, BALLISTIC.brick.R, 'brick its class\'s');
+  assert.equal(failureOf('concrete').R, BALLISTIC.concrete.R);
+  assert.equal(failureOf('stone').R, BALLISTIC.stone.R);
+  assert.equal(failureOf('pine').R, BALLISTIC.wood.R, 'wood\'s class as it was');
+  assert.equal(failureOf('steel').R, BALLISTIC.steel.R);
+  // (plaster: its 4 MPa over brick's 20, the same strength the rule's σt is a tenth of)
+  const k = failureOf('plaster').tensile / failureOf('brick').tensile;
+  assert.ok(Math.abs(failureOf('plaster').R - BALLISTIC.brick.R * k ** B.exponent) < 1e-6, `plaster ${failureOf('plaster').R} J/m`);
+  assert.equal(failureOf('ceramic').R, BALLISTIC.concrete.R, 'nothing stronger than its class\'s reference');
+  assert.equal(failureOf('pebbles').R, BALLISTIC.concrete.R, 'granular: its class\'s');
+  const rifle = munition('firearms#rifle/rifle');
+  const reach = penetrationIn(rifle, 'plaster') / 1000;
+  assert.ok(reach > 0.3 && reach < 0.8, `a rifle through ~${reach.toFixed(2)} m of plaster`);
+  assert.ok(goesThrough(rifle, 'plaster', 0.2).through && !goesThrough(rifle, 'brick', 0.2).through, '20 cm of plaster, not of brick');
+  // in the world: through a 2 cm plaster wall it keeps more than it did as brick
+  const sim = yard(0.02, 'plaster');
+  const hit = raySolid(sim.world, [3, 1.2, 4.03], [1, 0, 0], 4);
+  const r = bulletHole(sim, hit, 'hole', { dir: [1, 0, 0], weapon: 'rifle' });
+  const asBrick = BALLISTIC.brick.R * 0.02;
+  assert.ok(r?.go && r.go.E > BALLISTICS.rifle.E - asBrick * 0.6, `a rifle round through 2 cm of plaster loses ~${(BALLISTICS.rifle.E - r.go.E).toFixed(0)} J (as brick ${asBrick.toFixed(0)})`);
 });
 
 test('floors and ceilings drawn at their thickness at their cell\'s top (nothing under them); on something, a cube', async () => {

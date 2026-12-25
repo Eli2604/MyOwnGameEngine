@@ -283,7 +283,7 @@ function unshift(prims, o) {
   const sh = (f) => (f ? (x, y, z) => f(x + o[0], y + o[1], z + o[2]) : f);
   return prims.map((p) => {
     if (p.shape !== 'custom') throw new Error('building: a prim of its own shape in a file with an origin');
-    return { ...p, bounds: p.bounds.map((b) => b.map((v, a) => v - o[a])), test: sh(p.test), ...(p.densityAt ? { densityAt: sh(p.densityAt) } : {}) };
+    return { ...p, bounds: p.bounds.map((b) => b.map((v, a) => v - o[a])), test: sh(p.test), ...(p.densityAt ? { densityAt: sh(p.densityAt) } : {}), ...(p.studAt ? { studAt: sh(p.studAt) } : {}) };
   });
 }
 
