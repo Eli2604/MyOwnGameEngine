@@ -7,7 +7,7 @@ furniture as bodies, and ragdolls (from the rig files). The vehicles on it are i
 
 Main files: src/physics/ (index.js, world.js, body.js, shapes.js, collide.js, voxelCollider.js, joints.js,
 materials.js, forces.js, simPhysics.js, chunkFire.js, ragdoll.js, rigCore.js, vehicleCore.js), src/sim/furniture.js,
-src/sim/groundProps.js (the football on the core),
+src/sim/groundProps.js (the football on the core), src/sim/softBall.js (its soft shell),
 src/sim/bodyRagdoll.js, src/operator/ragdoll.js.
 
 ## Rigid-body physics (src/physics)
@@ -423,6 +423,45 @@ place and peaks as high (the flight is the same parabola); off a brick wall it c
 purpose: its bounces are the materials' (rubber's restitution mixed with the ground's, √(e·e): about 0.26 on soil,
 0.58 on concrete) instead of a fixed 0.55, and it now meets other bodies. Deterministic (the same run twice is
 identical). No golden changed (the football is in no golden scene).
+
+### The football as a soft body (WP-BALL)
+
+The user (2026-12-25): "shell yes, but also soft body (the ball deforms)". The ball keeps the hollow shell's rigid
+physics of stage 1 (its mass, a thin shell's inertia, its rolling and its rolling resistance on the core); on top of it
+its shell squashes where it bears and springs back (sim/softBall.js; its numbers in
+[src/files/rules/softBall.json](../../../src/files/rules/softBall.json)). A cheap equivalent of a pressure soft body: one
+patch per contact, not a mesh of particles.
+
+- **The patch.** The shell flattened on a plane d in from its round (the patch's radius a, a² = 2·R·d − d²) bears its
+  inner pressure over the patch and the shell's own stiffness: F(d) = p·π·(2·R·d − d²) + ks·d. At 0.85 bar (`shell.pressure`;
+  a match ball 0.6 to 1.1) and 8 kN/m (`shell.stiffness`) that is ~67 kN/m at a small squash.
+- **A hit** (a bounce, a wall, another body, a kick): the patch a spring F(d) and a damper c·d' (`shell.damping`, 22 N·s/m)
+  against the ball's mass from its closing speed, until the contact would pull (`impactSquash`). A drop from 2 m squashes it
+  ~1.5 cm in a contact of ~8 ms; a hard kick (16 m/s) ~2 cm (at most `patch.max`). What is left of its speed is its
+  restitution: the energy it loses is the damper's work (and the little squash it rings out after), ~1/3 of it.
+  On the core the hits are read from the body's velocity: what its contacts changed in a step (gravity's taken off)
+  against how fast it closed that way (slower than `patch.impactMin`: resting on it). A kick is a hit on its back at its
+  speed off the foot over 1 + e.
+- **Its bounce agrees.** Its body's restitution is the same model's at `patch.restitutionAt` (~0.82: ~2/3 of the energy
+  kept, FIFA's rebound test from 2 m 1.20 to 1.65 m), mixed with the ground's as every contact (√(e·e): on concrete it
+  bounces to ~40 % of its drop, on mud hardly). Less pressure: it squashes deeper and bounces less.
+- **A foot.** A man (or you) standing still with the ball at his feet (`foot.reach`, `foot.still`) rests a foot on its top:
+  `foot.load` (150 N) squashes its top ~2.3 mm (where F(d) = the load: `staticSquash`) and the ground's patch under it by the
+  load and its weight, eased over `foot.ease`. It does not move the ball.
+- **Spring-back.** A hit's peak is held `ring.hold` (35 ms: a contact of 8 ms is seen for a frame or two); then the
+  shell, let go still a little squashed (the damper's share; at least `ring.least` of the peak), rings back to round: a
+  damped wobble along the hit's axis (flattened, then a little stretched), at `ring.hz` with `ring.zeta`. A real shell
+  rings at ~100 Hz and more, faster than a frame: it is drawn slowed so the wobble is seen. Round again ~0.24 s after
+  a hit (under 5 % of its peak).
+- **Drawn deformed.** render/groundProps.js moves the ball's own mesh (its object props/ball, no new material): each
+  point by `deformPoint` (what is past a patch's plane onto it, its sides out by `patch.bulge` × d, the ring an ellipsoid
+  along the hit), the patches' axes turned into the rolled ball's; its middle lowered by its patch on the ground. Its
+  geometry is its own copy; nothing is done while it is round.
+
+Its state (the last hit, the foot's load) is on the prop but not saved (made again). The legacy point model squashes
+it too (its bounces and walls), its bounce still `prop.bounce`. Tested in test/softBall.test.js: the squash of a drop
+(and the core's dropped ball squashed as much), the spring-back time, the energy kept on a bounce (and the damper's work),
+a foot's load, a kick and the drawing.
 
 ### The next stages
 
