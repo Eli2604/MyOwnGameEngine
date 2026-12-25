@@ -1,7 +1,8 @@
 /**
- * The Rig's rig file in its ▾ picker's File section (FEAT-314), where 📦 Objects, 👥 Groups and the agents keep their
- * New, Open, Export and Import: the rig file of the item on the stage (rig/rigFiles.js: public/examples/rigs/<name>.rig.json)
- * loaded, saved, exported and imported there, no longer as buttons inside the workbench's Animations.
+ * The Rig's rig file in its sub navigation's 📁 Import/Export (FEAT-381; FEAT-314 had it in the 🦴 Rig ▾ picker), where
+ * 📦 Objects keeps its Import/Export: the rig file of the item on the stage (rig/rigFiles.js: public/examples/rigs/<name>.rig.json)
+ * loaded, saved, exported, imported and reverted there (rig/rigWorkbenchPanel.js's io section), no longer as buttons
+ * inside the workbench's Animations.
  *
  *   rigFileActions(P, { pick })  → { title, file, items: [{ id, label, title, run() }] }
  *       P      the workbench panel (rig/rigWorkbenchPanel.js: fileOf, loadFromFile, saveToFile, importRigFile, revertRigFile)

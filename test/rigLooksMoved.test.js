@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { normalizeAgent, outfitFor, LOOKS } from '../src/ai/agents.js';
 import { ARCHETYPES } from '../src/ai/archetypes.js';
-import { RIG_NAV, RIG_SECTIONS, OWN_SECTIONS, rigNav, rigNavIds, rigLayoutOf, sectionApplies } from '../src/rig/rigWorkbench.js';
+import { RIG_NAV, RIG_SECTIONS, OWN_SECTIONS, rigNav, rigNavIds, rigLayoutOf, sectionApplies, sectionPlace, leftSections, subnavSections } from '../src/rig/rigWorkbench.js';
 import { wearsOf, headOf, oldLooksOff } from '../src/rig/rigReferences.js';
 
 const doc = installFakeDom();
@@ -24,8 +24,13 @@ const byName = (n) => AGENTS.find(([f]) => f === `${n}.agent.json`)[1];
 test('FEAT-273: the navigation: every section in one group, in the order of what rigging is; each kind its own layout', () => {
   const all = [...RIG_SECTIONS, ...OWN_SECTIONS];
   const placed = RIG_NAV.groups.flatMap((g) => g.sections);
-  for (const s of all) assert.ok(placed.includes(s.id), `${s.id} in a group`);
-  assert.deepEqual(RIG_NAV.groups.map((g) => g.id), ['item', 'skeleton', 'motion', 'damage', 'test', 'physics', 'view', 'made'], 'FEAT-315: Test physics a group of its own, the Environment apart');
+  // (FEAT-381: a section is in a right-pane group, or the left pane's, the sub navigation's or the top bar's View menu's)
+  for (const s of all) assert.ok(placed.includes(s.id) || sectionPlace(s.id) !== 'right', `${s.id} in a group or a place of its own`);
+  for (const s of all) assert.ok(!(placed.includes(s.id) && sectionPlace(s.id) !== 'right'), `${s.id} in one place only`);
+  assert.deepEqual(RIG_NAV.groups.map((g) => g.id), ['item', 'skeleton', 'made'], 'FEAT-381: the right pane: the item, skeleton & IK, wears & looks');
+  assert.deepEqual(['animations', 'events', 'hitZones', 'io', 'hit', 'physics', 'view', 'tuning'].map(sectionPlace), ['left', 'left', 'left', 'subnav', 'subnav', 'subnav', 'menu', 'right']);
+  assert.deepEqual(leftSections('plant').map((s) => s.id), ['animations', 'events'], 'a plant: no hit zones');
+  assert.deepEqual(subnavSections('tank').map((s) => s.id), ['io', 'hit', 'physics']);
   assert.ok(!rigNav('human', all).some((g) => g.id === 'other'), 'nothing left over');
   // (a person: no layout table, no munitions of his own; an animal the same; a creature fires (the phoenix); a vehicle all; a plant no bones and no hits)
   assert.equal(rigLayoutOf('human').id, 'person');
@@ -37,10 +42,11 @@ test('FEAT-273: the navigation: every section in one group, in the order of what
   assert.equal(rigLayoutOf('something-new').id, RIG_NAV.default);
   for (const k of ['human', 'dog', 'animal']) for (const s of ['layout', 'munitions']) assert.ok(!rigNavIds(k).includes(s), `${k}: no ${s}`);
   assert.ok(rigNavIds('phoenix').includes('munitions'));
-  for (const s of RIG_SECTIONS) assert.ok(rigNavIds('tank').includes(s.id), `a vehicle: ${s.id}`);
+  for (const s of RIG_SECTIONS) if (sectionPlace(s.id) === 'right') assert.ok(rigNavIds('tank').includes(s.id), `a vehicle: ${s.id}`);
   for (const s of ['skeleton', 'hitZones', 'hit']) assert.equal(sectionApplies(s, 'plant'), false, s);
   // (the groups' labels and the references' texts are the file's)
-  assert.deepEqual(rigNav('dragon').map((g) => g.label), ['The item', 'Skeleton & IK', 'Animations & events', 'Hit zones & munitions', 'Test physics', 'Environment', 'View']);
+  assert.deepEqual(rigNav('dragon').map((g) => g.label), ['The item', 'Skeleton & IK']);
+  assert.deepEqual(leftSections('dragon').map((s) => s.label), RIG_NAV.left.sections.map((s) => s.label));
 });
 
 test('FEAT-273: every example agent loads and looks the same in its data (its older looks kept, still drawn); the Rig shows them where they are made', () => {

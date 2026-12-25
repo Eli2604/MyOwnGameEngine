@@ -41,6 +41,7 @@ import { stepRigVfx } from './vfxStage.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
+import { headSculptQuery, readyHead } from './headSculpt.js';
 import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
@@ -289,6 +290,7 @@ const CSS = `
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
 .rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
+.rigst .rigWbLeft .wbOwnBox [data-id="openAnims"]{display:none!important}
 .rigst.ed .rig-strip .transport.transport{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
 .rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]):not([data-section="parts"]) .rig-strip{display:none}
@@ -610,7 +612,10 @@ export function mountRig(root, opts = {}) {
     const actsBox = document.createElement('div');
     actsBox.className = 'actsBox';
     const bottom = document.createElement('div');
-    list.append(top, actsHead, actsBox, bottom);
+    // (FEAT-381: the workbench's left pane: 🎬 Animations, ⚡ Events, 🎯 Hit zones, under what is on the stage)
+    const wbLeft = document.createElement('div');
+    wbLeft.className = 'wbLeftHost';
+    list.append(top, actsHead, actsBox, bottom, wbLeft);
     const acts = {};
     for (const [k, id] of [['dragon', 'dAnims'], ['phoenix', 'pAnims'], ['heli', 'hActs'], ['vehicle', 'vActs']]) {
       acts[k] = $(id);
@@ -620,7 +625,10 @@ export function mountRig(root, opts = {}) {
       actsBox.append(acts[k]);
     }
     statsEl.className = 'info';
-    if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, statsEl);
+    // (FEAT-381: the sub navigation's Import/Export, Physics, Environment: the workbench fills it)
+    const subnav = document.createElement('span');
+    subnav.className = 'rigSubNavHost';
+    if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, subnav, statsEl);
     // the layout rule (docs/engine/editor-and-tools.md): the FPS read-out in the bar, beside the stats;
     // the stage's own tools (the transport, the Force box) in one strip along the bottom, between the docks
     if (opts.toolbar) {
@@ -638,7 +646,7 @@ export function mountRig(root, opts = {}) {
     siTr.dataset.id = 'siTransport';
     strip.append(siTr);
     tabsEl.className = 'rigTabs';
-    ED = { list, props, gui, acts, top, actsHead, bottom, strip, zoneKey: null };
+    ED = { list, props, gui, acts, top, actsHead, bottom, wbLeft, subnav, strip, zoneKey: null };
     // the VFX pane: particle effect shaders, their settings and animation keys (rig/vfxPanel.js)
     if (!globalThis.__rigVfxPanel) {
       try {
@@ -668,6 +676,27 @@ export function mountRig(root, opts = {}) {
         }
         globalThis.__rigWorkbenchPanel = mountRigWorkbenchPanel({
           host: ED.top,
+          // (FEAT-381: its left pane in the outliner, its sub navigation in the top bar's second row)
+          left: ED.wbLeft,
+          subnav: ED.subnav,
+          // (FEAT-381: ＋ New animation, a person's: his clip form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH); made, in the list)
+          newAnimation: () => {
+            if (!(kind === 'human' || kind === 'squad') || standInFor || !selected) return null;
+            openNew({ onMade: (id, length) => globalThis.__rigWorkbenchPanel?.addAnimation({ name: LABELS[id] ?? customLibrary().clips[id]?.label ?? id, target: 'agent', clip: id, length: +length || 1 }) });
+            return true;
+          },
+          openClips: { why: () => ((kind === 'human' || kind === 'squad') && (selected || standInFor) ? null : 'its clips are its acts (the list above)'), open: () => openAnims() },
+          // (FEAT-381: a hit zone's right-click menu: Test physics' tools at it, as a click on it would)
+          zoneWorld: (z) => (bench ? bench.zoneWorld(z).toArray() : null),
+          zoneScreen: (z) => {
+            if (!bench) return null;
+            const p = bench.zoneWorld(z).clone().project(camera), r = renderer.domElement.getBoundingClientRect();
+            return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+          },
+          viewDir: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
+          canSplat: () => !!globalThis.__rigSplat?.fig,
+          canLimp: () => !!bench?.ragdoll?.(),
+          onZonePick: (z) => bench?.setHover?.(z),
           // (FEAT-170: one Rig UI: docked in the properties for every kind, its sections the only ones)
           dock: ED.gui.$children,
           onSection: (sec) => wbSection(sec),
@@ -716,7 +745,7 @@ export function mountRig(root, opts = {}) {
           ragdollOf: () => bench?.ragdoll() ?? null,
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(libraryId(id))?.rig ?? null,
-          ownPane: (sec) => ownPaneFor(sec),
+          ownPane: (sec, it, opt) => ownPaneFor(sec, opt),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
           // (FEAT-175: its skeleton edited: a figure rigged by its own skeleton rebuilt on it; the weights brush)
@@ -1888,6 +1917,8 @@ export function mountRig(root, opts = {}) {
           for (const s of soldiers) s.fig.showAnatomy(m);
         },
         anatomyMode: () => anatomyMode,
+        // (FEAT-383: the 🙂 Head tab's 💾 Save as preset: this browser's 📦 library, then the project's)
+        store: async () => (await import('../editor/modelStore.js')).modelStore(),
       });
     },
   }));
@@ -1923,6 +1954,8 @@ export function mountRig(root, opts = {}) {
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
   registerViewOptions('rig', () => [
+    // (FEAT-381: what was the workbench's View button: what is drawn of the item, Follow, LOD, the ground)
+    ...(globalThis.__rigWorkbenchPanel?.viewMenu?.() ?? []),
     {
       title: 'Overlays',
       items: RIG_OVERLAYS.map(({ key, label, hint }) => ({
@@ -2703,6 +2736,7 @@ export function mountRig(root, opts = {}) {
         }
         customLibrary().clips[id] = c;
         keepCustom();
+        pre.onMade?.(id, c.length);
         // (made from a skill node's card: on that node of his tree, he knows it through it)
         if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
         openClipEdit(id);
@@ -4565,15 +4599,16 @@ export function mountRig(root, opts = {}) {
     if (man) return null;
     return root.querySelector(`section[data-pane="${OWN_PANE[kind] ?? 'vehicle'}"]`);
   }
-  function ownPaneFor(sec) {
-    // (the controls moved out for another section back in their pane first: none left out of the page)
-    ownPanesBack();
+  function ownPaneFor(sec, { keep = false } = {}) {
+    // (the controls moved out for another section back in their pane first: none left out of the page; the left
+    // pane's (keep, FEAT-381) leave the right pane's where they are)
+    if (!keep) ownPanesBack();
     const man = kind === 'human' || kind === 'squad';
     // (a person's: his Clips under Animations, his hit zones under Hit zones, his own sections theirs: FEAT-170)
     const id = man ? (sec === 'animations' ? 'anim' : sec === 'hitZones' ? 'hit' : OWN_SECTION_IDS.includes(sec) ? sec : null) : null;
     const P = man ? id && root.querySelector(`section[data-pane="${id}"]`) : ownPaneEl();
     if (!P) return null;
-    P.__kids = [...P.children];
+    P.__kids = [...new Set([...(keep ? P.__kids ?? [] : []), ...P.children])];
     const box = document.createElement('div');
     box.className = 'wbOwnBox';
     box.style.cssText = 'display:grid;gap:6px;width:100%';
@@ -4731,6 +4766,19 @@ export function mountRig(root, opts = {}) {
         bench.aim(wbAim.at, dragDirection(g.drag ? g.screen : [0, 0], basis()), g.strength);
         bench.setHover(wbAim.z);
       } else if (!wbDown || ev.buttons === 0) bench.setHover(benchPick(ev.clientX, ev.clientY));
+    });
+    // (FEAT-381: a right-click on a hit zone of the figure: Hit it, Push, Splat, Go limp at it: rig/rigWorkbenchPanel.js zoneMenu)
+    let rDown = null;
+    renderer.domElement.addEventListener('pointerdown', (ev) => ev.button === 2 && (rDown = [ev.clientX, ev.clientY]));
+    renderer.domElement.addEventListener('contextmenu', (ev) => {
+      const P = globalThis.__rigWorkbenchPanel;
+      const d = rDown, still = !d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) < 6;
+      rDown = null;
+      if (!P?.zoneMenu || !bench?.T || !still) return;
+      const z = benchPick(ev.clientX, ev.clientY);
+      if (!z) return;
+      ev.preventDefault();
+      P.zoneMenu(z.id, ev.clientX, ev.clientY, { x: ev.clientX, y: ev.clientY });
     });
     renderer.domElement.addEventListener('pointerup', (ev) => {
       const P = testOn();
@@ -5007,7 +5055,7 @@ export function mountRig(root, opts = {}) {
       const box = mk('div', 'list tree');
       box.append(btn('on', 'Its clips in the Clips section, its skills in Skills', () => clickTab('anim'), mk('span', 'n', '1'), nm, mk('span', 'tag', standIn ? standIn.clip : '…')));
       ED.top.append(box);
-      ED.top.append(mk('div', 'tools', btn('add', 'Its clips, as a human’s are, beside it: a card plays it on it', () => openAnims(), '🎬 Clips…')));
+      // (its clips: the left pane's 🎬 Animations, ＋ New animation and 🎬 Open clips…: FEAT-381)
     } else if (man) {
       ED.top.append(mk('h4', '', kind === 'squad' ? 'The team' : 'On the stage'));
       const box = mk('div', 'list tree');
@@ -5021,7 +5069,7 @@ export function mountRig(root, opts = {}) {
         mk(
           'div',
           'tools',
-          btn('add', 'Every clip, in groups as the skill tree is, beside the figure: a card plays it on him', () => $('openAnims').click(), '🎬 Clips…'),
+          // (his clips: the left pane's 🎬 Animations, ＋ New animation and 🎬 Open clips…: FEAT-381)
           btn('', 'His skill tree, over the stage beside him: a skill clicked shows its card (learn it, its animations)', () => $('openTree').click(), '🌳 Skills…'),
           btn('', 'The man selected as a .glb: his skinned body and kit on his skeleton, his clips as animations (sampled at 30 fps as he plays them): for Blender and any glTF reader', () => exportManGlb(), '⤓ .glb'),
         ),
@@ -5037,7 +5085,8 @@ export function mountRig(root, opts = {}) {
     ED.bottom.replaceChildren();
     // (only in the Hit zones section: its own list, not always in the outliner)
     // (a stand-in's zones are its own, in the workbench's Hit zones: not the man's list)
-    if (zs?.options?.length && (!man || (root.dataset.section === 'hit' && !standInFor))) {
+    // (FEAT-381: the workbench docked: its left pane's 🎯 Hit zones are the list)
+    if (zs?.options?.length && !root.classList.contains('wbDocked') && (!man || (root.dataset.section === 'hit' && !standInFor))) {
       ED.bottom.append(mk('h4', '', man || kind === 'dragon' || kind === 'phoenix' ? 'Hit zones' : 'Hit parts'));
       const zl = mk('div', 'list zones');
       for (const op of zs.options)
@@ -5135,6 +5184,24 @@ export function mountRig(root, opts = {}) {
     // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
     // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
     if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
+    // (FEAT-383: ?mode=rig&sculpt=head&head=<preset id>: 📦 Objects › Heads' way in: the selected man wearing that head preset,
+    // in 🗿 sculpt mode on its 🙂 Head tab, framed on his head: rig/headSculpt.js)
+    const HQ = headSculptQuery(qs);
+    if (HQ && (selected ?? soldiers[0])) {
+      selected || select(soldiers[0]);
+      readyHead(HQ.head).then(() => {
+        const m = selected;
+        if (!m || disposed) return;
+        if (HQ.head) {
+          const L = { ...(m.looks ?? {}), face: { ...(m.looks?.face ?? {}), head: HQ.head } };
+          m.looks = L;
+          m.fig.setLooks?.(L);
+        }
+        const S = agentOpts?.openSculpt?.();
+        S?.setTab?.('head');
+        Promise.resolve(S?.ready).then(() => S?.frameFace?.());
+      });
+    }
     // (FEAT-360: ?mode=rig&groomDog=<breed>&wet=0.9: a dog groomed on its stand-in, its fur wet and drying: the wet fur's showcase)
     if (qs.get('groomDog'))
       import('../ai/agents.js').then(async ({ normalizeAgent }) => {

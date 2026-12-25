@@ -21,7 +21,8 @@ const memStorage = () => {
 };
 
 test('FEAT-170: one section order for every kind; a section says when it does not apply', () => {
-  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning', 'munitions', 'layout']);
+  // (FEAT-381: and 📁 Import/Export, the rig file's, in the sub navigation)
+  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning', 'munitions', 'layout', 'io']);
   for (const k of ['human', 'dog', 'animal', 'dragon', 'car', 'tank', 'jet', 'boat', 'ship', 'plant']) {
     for (const s of RIG_SECTION_IDS) assert.equal(typeof sectionApplies(s, k), 'boolean', `${s} ${k}`);
     assert.equal(sectionApplies('view', k), true);
@@ -189,7 +190,9 @@ test('the workbench panel: the same sections, hit zones made and hit, view and e
   assert.equal(P.panel.hidden, true);
   P.show('hitZones');
   assert.equal(P.panel.hidden, false);
-  assert.equal(P.section, 'hitZones');
+  // (FEAT-381: Hit zones is the left pane's: its fold opened and in focus; the right pane keeps its section)
+  assert.equal(P.leftFocus, 'hitZones');
+  assert.ok(P.leftOpen.has('hitZones'));
   // hit zones
   P.addZone({ name: 'Turret', center: [0, 2, 0], size: [1, 0.6, 1], multiplier: 1.5, hp: 100, effect: 'break', amount: 1, linkedPart: 'Turret' });
   assert.equal(listZones(P.curItem().entry).length, 1);
@@ -337,11 +340,14 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // (the fake DOM's selectors read dataset; the panel's attributes are set: found by them)
   const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
   const tabs = () => P.panel.querySelectorAll('*').map((b) => b.getAttribute('data-section')).filter(Boolean);
-  // (FEAT-273: by what rigging is, grouped: the item, skeleton & IK, animations & events, hits & forces, physics, view, wears & looks)
-  assert.deepEqual(tabs(), ['agent', 'skills', 'tuning', 'skeleton', 'body', 'animations', 'events', 'hitZones', 'hit', 'physics', 'view', 'gear', 'looks'], 'his sections in the navigation’s order (a person: no layout, no munitions)');
+  // (FEAT-273, FEAT-381: by what rigging is, grouped: the item, skeleton & IK, wears & looks in the right pane; Animations,
+  // Events, Hit zones the left pane's; Import/Export, Test physics, Environment the sub navigation's; View the top bar's menu)
+  assert.deepEqual(tabs(), ['agent', 'skills', 'tuning', 'skeleton', 'body', 'gear', 'looks'], 'his sections in the navigation’s order (a person: no layout, no munitions)');
   assert.deepEqual(tabs(), rigNavIds('human', [...RIG_SECTIONS, ...ownSections(sectionsFor('human'))]));
   const groups = P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-group')).filter(Boolean);
-  assert.deepEqual(groups, ['item', 'skeleton', 'motion', 'damage', 'test', 'physics', 'view', 'made']);
+  assert.deepEqual(groups, ['item', 'skeleton', 'made']);
+  assert.deepEqual(P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-left')).filter(Boolean), ['animations', 'events', 'hitZones'], 'the left pane (at the panel’s foot when no outliner is given)');
+  assert.deepEqual(P.subnav.querySelectorAll('button').map((b) => b.getAttribute('data-subnav')), ['io', 'hit', 'physics'], 'the sub navigation');
   assert.match(P.panel.textContent, /Wears & looks/);
   assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
   P.openSection('looks');
@@ -368,7 +374,7 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // the dragon: the same sections, none of its own; motion capture says why; its keys on the timeline
   kind = 'dragon';
   P.setItem('dragon', 'dragon');
-  assert.deepEqual(tabs(), ['tuning', 'skeleton', 'animations', 'events', 'hitZones', 'munitions', 'hit', 'physics', 'view'], 'a creature’s layout: no agent’s own, no layout');
+  assert.deepEqual(tabs(), ['tuning', 'munitions', 'skeleton'], 'a creature’s layout: no agent’s own, no layout');
   assert.deepEqual(tabs(), rigNavIds('dragon'));
   P.openNewClip(true, { from: 'record' });
   assert.ok(!byAttr('data-id', 'wbMocapGo'));
@@ -377,13 +383,13 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   P.openKeys('fly');
   byAttr('data-key-clip', 'fly').click();
   assert.deepEqual(calls.keys, ['fly', 'fly']);
-  // a person's own section left open, then a dragon: back to Animations
+  // a person's own section left open, then a dragon: back to its first section (FEAT-381: Tuning, Animations is the left pane's)
   kind = 'human';
   P.setItem('human', 'human');
   P.openSection('gear');
   kind = 'dragon';
   P.setItem('dragon', 'dragon');
-  assert.equal(P.section, 'animations');
+  assert.equal(P.section, 'tuning');
   // a car: its keys are its joints
   kind = 'car';
   P.setItem('car', 'car');

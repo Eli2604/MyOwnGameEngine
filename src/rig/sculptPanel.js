@@ -19,6 +19,9 @@ import { clothTab } from './clothPanel.js';
 import { weatherTab } from './weatherPanel.js';
 import { faceTab } from './facePanel.js';
 import { faceTest } from './faceTest.js';
+import { headTab } from './headSculpt.js';
+import { HeadClothOnFigure } from '../operator/headClothFig.js';
+import { ictHeadReady, ictCoeffs } from '../operator/ictHead.js';
 import { headPointOf, onHead } from './headBrush.js';
 import { dragTurn, dragNeck } from '../sim/neckTurn.js';
 import { brushFace, MAKEUP } from '../sim/faceMakeup.js';
@@ -280,6 +283,8 @@ export function openSculpt(env) {
     if (state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') return void groom?.move(R);
+    // (FEAT-383: the Head tab's strands, when shown)
+    if (state.tab === 'head' && stroke?.strands) return void groom.strands?.move(R);
     // (the Face tab: the body's brushes, on his head)
     if (stroke?.grab) {
       // grab: the move in the plane facing the camera through where it took hold, into the bind pose
@@ -361,11 +366,20 @@ export function openSculpt(env) {
     if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     // (FEAT-355: the Face tab's head dragged (a turn, or up and down: the neck's length) or its brush clicked on his head)
-    if (state.tab === 'face' && (state.headDrag || state.faceBrush) && faceDown(ev, R)) {
+    if ((state.tab === 'face' || state.tab === 'head') && (state.headDrag || state.faceBrush) && faceDown(ev, R)) {
       ev.stopImmediatePropagation();
       ev.preventDefault();
       controls.enabled = false;
       canvas.setPointerCapture?.(ev.pointerId);
+      return;
+    }
+    // (FEAT-383: the Head tab: his hair's strands picked when shown; else the camera turns (no body brush there))
+    if (state.tab === 'head') {
+      if (!groom.strands?.on || !groom.strands.down(R)) return;
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      controls.enabled = false;
+      stroke = { strands: true };
       return;
     }
     if (state.tab === 'groom') {
@@ -415,6 +429,7 @@ export function openSculpt(env) {
     if (faceHold) return void faceUp();
     if (!stroke) return;
     if (stroke.groom) return void ((stroke = null), groom?.up());
+    if (stroke.strands) return void ((stroke = null), groom.strands?.up());
     stroke = null;
     if (S.end()) {
       if (state.showMask) paintMask(null);
@@ -523,6 +538,7 @@ export function openSculpt(env) {
     tabs.append(
       btn('🗿 Body', () => setTab('body'), 'His muscle, fat, skin and brush sculpting', state.tab === 'body', 'tab-body'),
       btn('😀 Face', () => setTab('face'), 'His face: eyes, mouth and lips, teeth, brows, nose, jaw, ears; presets; the brushes on his head', state.tab === 'face', 'tab-face'),
+      btn('🙂 Head', () => setTab('head'), 'His head in one place (FEAT-383): its preset and face shape, lips, teeth, ✎ emotions, jewellery and scars, hair strands, the skin as cloth; 💾 saved as a head preset', state.tab === 'head', 'tab-head'),
       btn('✂ Groom', () => setTab('groom'), 'His hair, beard, brows and body hair: comb, cut, grow, paint', state.tab === 'groom', 'tab-groom'),
       btn('👕 Cloth', () => setTab('cloth'), 'His garments by patterns: panels, seams, material, fit and layers, draped on him', state.tab === 'cloth', 'tab-cloth'),
       btn('🌧 Weather', () => setTab('weather'), 'The weather on him: rain, wind, snow, cold and heat, mud, the water, his effort (rig/weatherPanel.js)', state.tab === 'weather', 'tab-weather'),
@@ -546,6 +562,14 @@ export function openSculpt(env) {
       const gbox = el('div');
       body.append(gbox);
       groom.draw(gbox);
+      readOut();
+      return;
+    }
+    if (state.tab === 'head') {
+      const hbox = el('div');
+      hbox.dataset.id = 'headTab';
+      body.append(hbox);
+      headT.draw(hbox);
       readOut();
       return;
     }
@@ -818,6 +842,38 @@ export function openSculpt(env) {
     headDrag: (m) => (state.headDrag = m || null),
     faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5 } : null),
   });
+  /* ---------- the 🙂 Head tab (rig/headSculpt.js, FEAT-383): the head's tools gathered, saved as a preset ---------- */
+  let headCloth = null, clothRaf = 0, clothT0 = 0;
+  const clothLoop = (t) => {
+    clothRaf = 0;
+    if (!headCloth || closed || state.tab !== 'head') return;
+    const dt = clothT0 ? Math.min(0.05, (t - clothT0) / 1000) : 1 / 60;
+    clothT0 = t;
+    headCloth.update(dt);
+    clothRaf = requestAnimationFrame(clothLoop);
+  };
+  const isWoman = () => normalizeBody({ ...S.body(), ...(bones ?? {}) })?.preset === 'woman';
+  const headT = headTab({
+    face: faceT,
+    strands: groom.strands ?? null,
+    cloth: () => {
+      if (!fig.ictHead && !fig.ictOn) return null;
+      headCloth ??= new HeadClothOnFigure(fig);
+      clothT0 = 0;
+      clothRaf ||= requestAnimationFrame(clothLoop);
+      return headCloth;
+    },
+    looks: looksOf,
+    setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    coeffs: () => {
+      const D = ictHeadReady();
+      return D ? Array.from(ictCoeffs(D, looksOf().face ?? null, { woman: isWoman() })) : null;
+    },
+    woman: isWoman,
+    store: env.store ?? null,
+    save: env.saveToProject ?? null,
+    frame: frameFace,
+  });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });
   // (his clothes by patterns shown on the Cloth tab, or with 👕 Clothes; else the bare body to sculpt)
@@ -840,14 +896,16 @@ export function openSculpt(env) {
     }));
   const setTab = (t) => {
     // (the Face tab: his face framed the first time it opens)
-    if (t === 'face' && state.tab !== 'face' && !state.faceFramed) (state.faceFramed = true), frameFace();
+    if ((t === 'face' || t === 'head') && state.tab !== 'face' && state.tab !== 'head' && !state.faceFramed) (state.faceFramed = true), frameFace();
     state.tab = t;
     showCloth();
     paintCursor(null);
     ring.visible = false;
     groom.showRing(null);
     // (FEAT-374: the strands' overlay hidden off the Groom tab)
-    if (t !== 'groom' && groom.strands?.on) groom.strands.setOn(false);
+    // (FEAT-383: and off the Head tab, which shows them too)
+    if (t !== 'groom' && t !== 'head' && groom.strands?.on) groom.strands.setOn(false);
+    if (t === 'head' && headCloth) (clothT0 = 0), (clothRaf ||= requestAnimationFrame(clothLoop));
     draw();
   };
   showCloth();
@@ -906,6 +964,10 @@ export function openSculpt(env) {
     clearTimeout(commitT);
     groom.close();
     faceT.close();
+    headT.close();
+    cancelAnimationFrame(clothRaf);
+    headCloth?.dispose?.();
+    headCloth = null;
     faceTestT.close();
     wxT?.close();
     wxT = null;
@@ -972,6 +1034,8 @@ export function openSculpt(env) {
     groom,
     /** The Face tab's (rig/facePanel.js): its face, set(face). */
     face: faceT,
+    /** The 🙂 Head tab's (rig/headSculpt.js, FEAT-383): its state, saveAs(newOne). */
+    head: headT,
     /** The Face tab's 🎬 Face test (rig/faceTest.js, FEAT-354): frame, express, say, setHair, gaze, light, quality, fromQuery. */
     faceTest: faceTestT,
     frameFace,
