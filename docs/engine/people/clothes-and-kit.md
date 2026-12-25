@@ -195,7 +195,8 @@ ninja, legionary, phalangite, horse archer, police, riot police, rioter, seaman,
 jester), its `outfit` block what it is made of: cloth garments by patterns on the bare body (`wear`: each its slot,
 its template, its library garment, its colour, `$key` one of the outfit's `colours`; `if` worn only when the figure's
 outfit has that field), the kit's objects (`gear`, `gearIf`: a great helm, plate, a staff, a hat), the drill's props
-(`props`: the scutum, the aspis and sarissa) and what it still lacks (`wants`: library objects not made yet). A new
+(`props`: the scutum, the aspis and sarissa), what it still lacks (`wants`: library objects not made yet) and its
+`look` (the fields it is worn with when asked for by its id alone: `dressFor`, [FEAT-361](#the-pirate-and-the-sailors-kit-feat-361)). A new
 outfit is a new entry, no code. src/people/kit/outfits.js reads them at start (every kit/outfits/ entry of the
 library's index) and `outfitDress(outfit)` turns a figure's outfit into what it wears; operator/rig.js `setOutfit`
 drapes those garments (`wearOutfitCloth`: operator/clothFigure.js `attachCloth`, unless his looks have clothes of
@@ -315,6 +316,49 @@ sailor's shirt and glossy streaks on its front. The causes and what changed:
   too.
 
 Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; faces.html).
+
+### The pirate and the sailor's kit (FEAT-361)
+
+The user's browser check of `faces.html?quality=high&head=ict&dist=2.2&outfit=pirate` (2026-12-25; WP-KITFIX): "&pirate
+results in sailor being drawn?!", the red scarf flickering inside the shirt and hanging down his front like a tie, a
+black bar through his right thigh, the tucked shirt's waist a hard, jagged cut. The causes and what changed:
+- *The outfit by its id alone* (people/kit/outfits.js `dressFor`, an outfit's `look`): faces.html set
+  `{ id: 'pirate' }`, and the pirate's file wears its waistcoat, boots and hat only when the figure's outfit asks for
+  them (`if`), so he wore the shirt, the trousers and his sash, which was the neck scarf's template: the seaman's look.
+  (`&outfit=seaman` found nothing: that outfit's id is `sailor`.) An outfit's file now has a `look`, the fields it is
+  worn with when asked for by its id alone (the pirate: the waistcoat, sea boots, the cocked hat; the villager: the
+  waistcoat and a felt hat; the gentleman: the tricorne); `dressFor(id, seed, o)` gives the seed's choices, then the
+  look, then `o` (a null field leaves the look's off: a crew's `pirateLook` keeps its own). `outfitEntry` also finds
+  an outfit by its folder's name. faces.html dresses `&outfit=` by `dressFor`.
+- *The neckerchief* (sim/clothPattern.js `scarf`): its wrap lay at the collar's own offset, and the layers' push
+  (`layerPush`) goes by the nearest vertex under it, whose plane let the collar's 2.5 cm faces stand out between their
+  vertices through the wrap: the two crossed and flickered. Its 50 cm tail hung down his front to the waist. It is now
+  a neckerchief knotted at the throat: the wrap round the neck over the collar's foot, two short ends (about 14 cm, not
+  simulated), and it is held clear of the faces under it (sim/clothDrape.js `clearOver`: each garment under it by its
+  own nearest face, the most of their pushes, a few passes; `garments.json` `clear.gap`: 4 mm), in the drape and again
+  in the fit round the body as drawn (`fitDrapes`, the ICT neck in it; the drape keeps `clear`).
+- *The sash* (`sash`): the pirate's sash is a band round his waist over the trousers' waistband, knotted at his left
+  hip with two ends hanging there; its band's middle put at the waist of what he wears on his legs (a template's
+  `atWaist`, sim/clothDrape.js `atWaist`), held 4 mm clear of the shirt and the trousers.
+- *The black bar*: the soldier's torch. setOutfit hid it with the rest of his belt, but `holdTorch` put it back on his
+  hip every frame (by `hasTorch`), standing 1.5 cm into the pirate's loose trousers at the thigh as he walked. Under any
+  outfit but the soldier's his belt's kit stays off (`beltOff`).
+- *The waist* (`waistband`; `garments.json` `tuck.hold`, `tuck.ramp`, `tuck.free`, `clear.tucked`): a waistband over the
+  tucked shirt (the seaman's, the villager's and the gentleman's files wear one in the breeches' colour, 4.5 cm, at their
+  waist, 3 mm clear of the shirt); the shirt's tail is held within 3 mm of its offset from his skin from 4 cm under that
+  waist down (a loose shirt hung straight from his shoulder blades had stood 3.7 cm off the small of his back, out over
+  the trousers' seat), free above it, so it stands off a little over the band (bloused); and the trousers are held 2 mm
+  clear of the shirt's faces they cover.
+
+Tests: test/kitFix.test.js (the four outfits each different, the look and a crew's own fields; the kerchief's short
+ends and every garment over the faces under it, in the drape and on the faces page's figure round the ICT neck, posed;
+the shirt held in under the trousers and bloused over the band; nothing hung from his hips or thighs in a thigh's
+capsule or under the trousers over the walk and the run). Not yet seen in a browser (faces.html at dist 2.2, the four
+outfits, front and `&yaw=180`).
+
+**Limits:** the pirate's bandana (a hood on the ICT head), baldric and earring are not in his look (a crew's pirates
+still wear them by their own fields); the trousers' two back panels cross by a few mm at the seat's centre seam; a
+woman's shawl (the villager's `shawl`) is the neckerchief's template.
 
 ## What an agent carries and wears
 

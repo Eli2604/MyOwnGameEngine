@@ -15,7 +15,9 @@
  *       "gear": { "head": "greatHelm", "armour": [...], … }, "gearIf": [{ "if", "gear" }],
  *       "props": { "shield": "scutum", "pike": "pike" },                     the drill's (operator/rig.js drillProps)
  *       "wants": [ids of library objects not made yet],
- *       "choices": { "cloth": { "of": [[r, g, b], …], "shift": 0, "add": 0 }, … } } }
+ *       "choices": { "cloth": { "of": [[r, g, b], …], "shift": 0, "add": 0 }, … },
+ *       "look": { "waistcoat": [r, g, b], "boots": true, "hat": "tricorne", … } } }   what it is worn with when asked
+ *                                                                              for by its id alone (dressFor, FEAT-361)
  *
  *   a choice's pick for a seed k (|k| as an integer): of[((k >> shift) + add) % of.length]
  *
@@ -23,7 +25,9 @@
  *   OUTFITS                  { <entry id>: the entry's outfit block } (filled by loadOutfits)
  *   OUTFIT_OF                { <outfit id: 'knight', 'sailor' …>: <entry id> }
  *   readOutfit(entry)        an entry read and checked → its outfit block (throws with the reason)
- *   dressFor(id, seed, o)    → the figure's outfit for that seed: { id, mix, <choice>: pick, skin, barefoot, …o }
+ *   dressFor(id, seed, o)    → the figure's outfit for that seed: { id, mix, <choice>: pick, …look, skin, barefoot, …o }
+ *                              (id an outfit's entry id, its outfit id or its folder's name: 'kit/outfits/pirate',
+ *                              'sailor', 'seaman')
  *   seamanOutfit(seed, o)    → dressFor('kit/outfits/seaman', seed, o): a seaman's clothes for the bare body
  *                              (the figure's 'sailor' outfit; used by world/transport/sea/voyages.js, render/people.js,
  *                              render/bareFigure.js, render/boatCrew.js)
@@ -56,16 +60,22 @@ export function readOutfit(E) {
     if (!Number.isInteger(c.shift ?? 0) || !Number.isInteger(c.add ?? 0)) throw new Error(`${E.id}: choice ${k}: shift and add are integers`);
   }
   for (const w of O.wear ?? []) if (!w || typeof w.t !== 'string') throw new Error(`${E.id}: a garment it wears has its template (t)`);
+  if (O.look != null && (typeof O.look !== 'object' || Array.isArray(O.look))) throw new Error(`${E.id}: its look is the fields it is worn with`);
   return O;
 }
 
-/** The figure's outfit from outfit `id` for a seed; `o` overrides any field. */
+/**
+ * The figure's outfit from outfit `id` for a seed, worn as its file's look has it (FEAT-361: the pirate asked for by
+ * his id alone had worn the shirt, the trousers and a red scarf, the seaman's look); `o` overrides any field (a null
+ * one leaves the look's off).
+ */
 export function dressFor(id, seed = 0, o = {}) {
-  const O = OUTFITS[id];
+  const O = outfitEntry(id);
   if (!O) throw new Error(`outfit ${id}: not read`);
   const k = Math.abs(seed | 0);
   const out = { id: O.id, mix: O.mix ?? 1 };
   for (const [key, c] of Object.entries(O.choices ?? {})) out[key] = c.of[((k >> (c.shift ?? 0)) + (c.add ?? 0)) % c.of.length];
+  for (const [key, v] of Object.entries(O.look ?? {})) if (key !== '_') out[key] = v;
   out.skin = o.skin ?? O.skin ?? 'medium';
   out.barefoot = !!(o.barefoot ?? O.barefoot);
   return { ...out, ...o };
@@ -98,8 +108,8 @@ function colourOf(v, o, D) {
   return colourHex(o[k] ?? D[k]);
 }
 
-/** The outfit an id names (an outfit id or its entry's id), or null. */
-export const outfitEntry = (id) => OUTFITS[id] ?? OUTFITS[OUTFIT_OF[id]] ?? null;
+/** The outfit an id names (an outfit id, its entry's id or its folder's name: 'seaman'), or null. */
+export const outfitEntry = (id) => OUTFITS[id] ?? OUTFITS[OUTFIT_OF[id]] ?? OUTFITS[OUTFITS_FOLDER + id] ?? null;
 
 /**
  * What a figure's outfit wears (o: { id, cloth, trim, hat, … } as the figure's setOutfit takes it): its cloth garments

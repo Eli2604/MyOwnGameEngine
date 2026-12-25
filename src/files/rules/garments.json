@@ -15,8 +15,18 @@
     "k": 4
   },
   "tuck": {
-    "_": "A garment tucked into what he wears on his legs (FEAT-353; a garment's tuck, sim/clothPattern.js layered, sim/clothDrape.js tuckedPanels): put on before them, its torso panels cut off below (m) under their waist, inside them. The 1780s outfits' shirts (period, gentleman, seaman, pirate: kit/outfits/*/entry.json wear).",
-    "below": 0.15
+    "_": "A garment tucked into what he wears on his legs (FEAT-353; a garment's tuck, sim/clothPattern.js layered, sim/clothDrape.js tuckedPanels): put on before them, its torso panels cut off below (m) under their waist, inside them; held within hold (m) of its offset from his skin from ramp (m) under that waist down (FEAT-361: a loose shirt had stood out through the trousers at the small of his back), eased to free (m) more at the waist. The 1780s outfits' shirts (period, gentleman, seaman, pirate: kit/outfits/*/entry.json wear).",
+    "below": 0.15,
+    "hold": 0.003,
+    "ramp": 0.04,
+    "free": 0.03
+  },
+  "clear": {
+    "_": "FEAT-361: a garment held clear of the faces of the garments under it (sim/clothDrape.js clearOver; in the drape and again in the fit to his body as drawn, fitDrapes): gap (m) by template, its least distance in front of the nearest face under it; tucked (m): the gap of what he wears on his legs over a garment tucked into it (the trousers' centre seams had dipped under the shirt's tail); reach (m): how far it looks for that face (and how far behind it a vertex is still brought out); passes. The neckerchief's wrap had lain in the shirt's collar, whose 2.5 cm faces stood out between their vertices past the layers' push (by the nearest vertex): the two crossed and the scarf flickered (the user's browser check of faces.html?outfit=pirate, 2026-12-25).",
+    "gap": { "scarf": 0.004, "sash": 0.004, "waistband": 0.003 },
+    "tucked": 0.002,
+    "reach": 0.03,
+    "passes": 6
   },
   "weld": {
     "_": "A garment's seams welded (FEAT-353; sim/clothDrape.js panelMesh, weldSeams): borderMax: a panel's border edges longer than this × the grid's cell are split on the outline, so a sparse neckline's chord does not cut into his throat once its seam is welded.",

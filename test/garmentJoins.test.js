@@ -90,9 +90,10 @@ test('the shirt tucked into the breeches: put on first, its tail inside them, un
   assert.equal(C.g.find((g) => g.t === 'shirt').tuck, 1, 'the period outfit tucks its shirt');
   assert.equal(encodeCloth(C).g.find((g) => g.t === 'shirt').tuck, 1, 'kept when saved');
   const gs = layered(C);
-  assert.deepEqual(gs.map((g) => g.t), ['shirt', 'breeches', 'waistcoat', 'boots']);
+  // (and the waistband over the shirt where it goes into them, FEAT-361)
+  assert.deepEqual(gs.map((g) => g.t), ['shirt', 'breeches', 'waistband', 'waistcoat', 'boots']);
   // (untucked: the shirt over them, as before)
-  assert.deepEqual(layered({ g: C.g.map((g) => ({ ...g, tuck: 0 })) }).map((g) => g.t), ['breeches', 'shirt', 'waistcoat', 'boots']);
+  assert.deepEqual(layered({ g: C.g.map((g) => ({ ...g, tuck: 0 })) }).map((g) => g.t), ['breeches', 'shirt', 'waistband', 'waistcoat', 'boots']);
   const D = drapeCloth(C), waist = legsWaist(gs);
   assert.ok(waist > 1.05 && waist < 1.15, `the breeches' waist ${waist}`);
   const sh = D[0], br = D[1];
@@ -104,8 +105,10 @@ test('the shirt tucked into the breeches: put on first, its tail inside them, un
   const tuckedPos = [];
   for (let i = 0; i < sh.n; i++) if (sh.pos[i * 3 + 1] < waist - 0.025) tuckedPos.push(sh.pos[i * 3], sh.pos[i * 3 + 1], sh.pos[i * 3 + 2]);
   const shIn = over(Float32Array.from(tuckedPos), { pos: br.pos, idx: br.idx });
-  // (a few vertices a few mm where the breeches' 2.5 cm triangles cross its own; untucked, the breeches came 1.35 cm through it)
-  assert.ok(shIn.length > 50 && shIn.filter((d) => d > 0.001).length <= 4 && shIn.every((d) => d < 0.005), `the shirt through the breeches: ${shIn.filter((d) => d > 0.001).length}, ${Math.max(...shIn).toFixed(4)} m`);
+  // (a few vertices a few mm where the breeches' 2.5 cm triangles cross its own; untucked, the breeches came 1.35 cm through it;
+  // FEAT-361: the tail held in to his skin, one at the seat's centre seam lies between the two back panels where they
+  // cross, under the one over it: test/kitFix.test.js measures it against every face near it)
+  assert.ok(shIn.length > 50 && shIn.filter((d) => d > 0.001).length <= 4 && shIn.every((d) => d < 0.008), `the shirt through the breeches: ${shIn.filter((d) => d > 0.001).length}, ${Math.max(...shIn).toFixed(4)} m`);
   const band = [];
   for (let i = 0; i < br.n; i++) if (br.pin[i]) band.push(br.pos[i * 3], br.pos[i * 3 + 1], br.pos[i * 3 + 2]);
   const bandOver = over(Float32Array.from(band), { pos: sh.pos, idx: sh.idx }, 0.02);

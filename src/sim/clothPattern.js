@@ -243,14 +243,44 @@ export const CLOTH_TEMPLATES = {
     label: 'Apron', mat: 'canvas', col: '#d8d2c0', layer: 4,
     make: () => ({ panels: [P('apron', 'torso', 0, 0.4, [[-0.2, 0, 0], [0.2, 0, 0], [0.22, 0.66, 0], [-0.22, 0.66, 0]], ['waist', 'sideL', 'hem', 'sideR'], { pin: ['waist'], live: 1, span: Math.PI * 0.75 })], seams: [] }),
   },
+  // (FEAT-361: a neckerchief, knotted at the throat with two short ends, round the neck over the collar's foot; it had
+  // a 50 cm tail hanging down the shirt's front like a tie, to the waist, and its wrap lay in the collar: "the scarf is
+  // flickering due to it being stuck inside the cloth". Held over what is under it by garments.json clear.)
   scarf: {
-    label: 'Scarf', mat: 'wool', col: '#7a2a24', layer: 5,
+    label: 'Neckerchief (knotted at the throat)', mat: 'cotton', col: '#7a2a24', layer: 5,
+    make: () => {
+      const end = P('endL', 'torso', 0.2, 0.02, [[-0.02, 0, 0], [0.02, 0, 0], [0.04, 0.11, 0], [0.006, 0.145, 0], [-0.03, 0.1, 0]], ['top', 'r', 'tipR', 'tipL', 'l'], { pin: ['top'], span: 0.5 });
+      return {
+        panels: [
+          P('wrap', 'neck', 0, 0.05, [[-0.28, 0, 0], [0.28, 0, 0], [0.28, 0.045, 0], [-0.28, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
+          end,
+          mirrorPanel(end, 'endR', -0.2),
+        ],
+        seams: [S('wrap', 'endA', 'wrap', 'endB')],
+      };
+    },
+  },
+  // (FEAT-361: a sash wound round the waist over the trousers' waistband, knotted at the left hip, two ends hanging
+  // there; the pirate's, which was the neck scarf's tail down his front. atWaist: its band's middle put at the waist of
+  // what he wears on his legs, sim/clothDrape.js drapeCloth)
+  sash: {
+    label: 'Sash (round the waist)', mat: 'cotton', col: '#8a1c16', layer: 3, atWaist: 0.41,
     make: () => ({
       panels: [
-        P('wrap', 'neck', 0, 0.02, [[-0.2, 0, 0], [0.2, 0, 0], [0.2, 0.06, 0], [-0.2, 0.06, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
-        P('tail', 'torso', 0.35, 0.04, [[-0.045, 0, 0], [0.045, 0, 0], [0.05, 0.5, 0], [-0.05, 0.5, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], live: 1, span: 0.6 }),
+        P('band', 'torso', -Math.PI / 2, 0.36, [[-0.53, 0, 0], [0.53, 0, 0], [0.53, 0.1, 0], [-0.53, 0.1, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
+        P('tailA', 'torso', Math.PI / 2 - 0.12, 0.46, [[-0.03, 0, 0], [0.03, 0, 0], [0.036, 0.2, 0], [-0.036, 0.2, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], span: 0.6 }),
+        P('tailB', 'torso', Math.PI / 2 + 0.14, 0.46, [[-0.03, 0, 0], [0.03, 0, 0], [0.034, 0.15, 0], [-0.034, 0.15, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], span: 0.6 }),
       ],
-      seams: [S('wrap', 'endA', 'wrap', 'endB')],
+      seams: [S('band', 'endA', 'band', 'endB')],
+    }),
+  },
+  // (FEAT-361: the waistband of a tucked shirt's trousers or breeches, over the shirt where it goes into them: the
+  // shirt's cut there had been a hard, jagged line where the trousers' top started. atWaist as the sash)
+  waistband: {
+    label: 'Waistband (over a tucked shirt)', mat: 'cotton', col: '#4a3c2e', layer: 1, atWaist: 0.4225,
+    make: () => ({
+      panels: [P('band', 'torso', 0, 0.4, [[-0.52, 0, 0], [0.52, 0, 0], [0.52, 0.045, 0], [-0.52, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU })],
+      seams: [S('band', 'endA', 'band', 'endB')],
     }),
   },
   boots: { label: 'Boots (a shell)', mat: 'leather', col: '#2a2420', layer: 2, shell: 'feet', h: 0.24 },
