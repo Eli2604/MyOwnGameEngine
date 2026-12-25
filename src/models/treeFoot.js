@@ -16,8 +16,12 @@ import { MAT } from '../sim/materials.js';
  *   setTreesDown(world, lifted, { stay })   put down on the ground now under each (stay: where
  *                               they were) → [{ owner, dy (m) | removed: true }]
  *   treeFootOf(t)               its trunk's foot [x, y, z] (the lowest end of its lowest trunk segment)
- *   groundUnder(world, x, z)    the first ground under the sky in that column, as 'auto' finds it
- *                               (not a tree's voxels, not water) → y (m) of its top, or null (none)
+ *   groundUnder(world, x, z, r) the first ground under the sky in that column, as 'auto' finds it
+ *                               (not a tree's voxels, not water) → y (m) of its top, or null (none);
+ *                               r: a trunk's radius, the lowest of the columns it covers (footGround)
+ *   footGround(col, cx, cz, r, h, nx, nz)   the ground a trunk of radius r stands on (col(x, z): a
+ *                               column's ground, m, or null): the lowest it covers, TREE_FOOT.maxSink
+ *                               under the middle's at most (a tree at a cliff's edge does not drop down it)
  *
  * Cost: nothing while nothing changes; a brush stroke with trees in its box: one pass over the
  * world's solids and the trees' own voxels.
@@ -25,6 +29,33 @@ import { MAT } from '../sim/materials.js';
 
 // (every per-voxel field of the world, sim/world.js; tint 3 a voxel, finish / thin ones when there)
 const FIELDS = ['mat', 'temp', 'skin', 'fuel', 'moist', 'melt', 'char', 'flags', 'dens', 'owner', 'paint', 'coat', 'crack', 'dE', 'tmax', 'wetSkin', 'skinMelt', 'group', 'vesselTag', 'pickupTag', 'doorTag', 'hrr'];
+
+/** How far a trunk on a slope is set down under its middle's ground, at most (m), FEAT-217. */
+export const TREE_FOOT = { maxSink: 0.75 };
+
+export function footGround(col, cx, cz, r, h, nx = Infinity, nz = Infinity) {
+  const mid = col(cx, cz);
+  const n = Math.ceil(r / h - 1e-6);
+  if (!(n > 0)) return mid;
+  const reach = (r / h + 0.5) ** 2;
+  let low = mid;
+  for (let dz = -n; dz <= n; dz++)
+    for (let dx = -n; dx <= n; dx++) {
+      const x = cx + dx, z = cz + dz;
+      if ((!dx && !dz) || dx * dx + dz * dz > reach || x < 0 || z < 0 || x >= nx || z >= nz) continue;
+      const g = col(x, z);
+      if (g != null && (low == null || g < low)) low = g;
+    }
+  return mid != null && low != null ? Math.max(low, mid - Math.floor(TREE_FOOT.maxSink / h + 1e-6) * h) : low;
+}
+
+/** Its trunk's radius at the foot (m): as it was put down by (models/voxelizer.js placeObject), else its lowest trunk segment's. */
+export function treeFootR(t) {
+  if (t.footR != null) return t.footR;
+  let foot = null;
+  for (const s of t.segs ?? []) if (s.trunk && (!foot || Math.min(s.a[1], s.b[1]) < Math.min(foot.a[1], foot.b[1]))) foot = s;
+  return foot?.r ?? 0;
+}
 
 export function treeFootOf(t) {
   let foot = null;
@@ -42,17 +73,20 @@ export function treeFootOf(t) {
 }
 
 /** The ground's top under the sky at (x, z) (m), as a tree put down with y 'auto' finds it; null: nothing there. */
-export function groundUnder(world, x, z) {
+export function groundUnder(world, x, z, r = 0) {
   const { h, nx, ny, nz, mat, owner } = world;
   const cx = Math.floor(x / h), cz = Math.floor(z / h);
   if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) return null;
   const trees = new Set((world.trees ?? []).map((t) => t.owner));
-  for (let y = ny - 1; y >= 0; y--) {
-    const i = cx + nx * (y + ny * cz);
-    if (!mat[i] || mat[i] === MAT.water || trees.has(owner[i])) continue;
-    return (y + 1) * h;
-  }
-  return null;
+  const col = (px, pz) => {
+    for (let y = ny - 1; y >= 0; y--) {
+      const i = px + nx * (y + ny * pz);
+      if (!mat[i] || mat[i] === MAT.water || trees.has(owner[i])) continue;
+      return (y + 1) * h;
+    }
+    return null;
+  };
+  return footGround(col, cx, cz, r, h, nx, nz);
 }
 
 export function liftTrees(world, [x0, z0, x1, z1], ok = () => true) {
@@ -96,7 +130,7 @@ export function setTreesDown(world, lifted, { stay = false } = {}) {
     const { t, foot } = L;
     let dy = 0;
     if (!stay) {
-      const g = groundUnder(world, foot[0], foot[2]);
+      const g = groundUnder(world, foot[0], foot[2], treeFootR(t));
       if (g == null) {
         gone.add(t.owner);
         out.push({ owner: t.owner, removed: true });
@@ -127,7 +161,8 @@ export function setTreesDown(world, lifted, { stay = false } = {}) {
       const up = (p) => (p ? [p[0], p[1] + m, p[2]] : p);
       // (a new record: what is made once from a tree and kept by it, sim/treeDetail.js's growths, made again for where it stands now)
       const k = world.trees.indexOf(t);
-      const moved = { ...t, segs: t.segs.map((s) => ({ ...s, a: up(s.a), b: up(s.b) })), ...(t.hollow ? { hollow: { ...t.hollow, p: up(t.hollow.p) } } : {}) };
+      // (its crown past the world's top, models/voxelizer.js overTop: moved with it, in voxels)
+      const moved = { ...t, segs: t.segs.map((s) => ({ ...s, a: up(s.a), b: up(s.b) })), ...(t.hollow ? { hollow: { ...t.hollow, p: up(t.hollow.p) } } : {}), ...(t.over ? { over: t.over.map((v, k) => (k % 3 === 1 ? v + dy : v)) } : {}) };
       if (k >= 0) world.trees[k] = moved;
       const o = world.origins?.[t.owner];
       if (o) o[1] += m;

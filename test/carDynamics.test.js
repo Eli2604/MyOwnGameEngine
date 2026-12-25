@@ -6,7 +6,7 @@ import { startEngine, pedals, splitShare } from '../src/sim/carPhysics.js';
 import { surfaceProps, surfaceGrip, onTyres } from '../src/sim/groundContact.js';
 import { roadIceAt } from '../src/sim/roadIce.js';
 import { driveTo } from '../src/ai/carDriver.js';
-import { roadCondition } from '../src/world/life/traffic.js';
+import { roadCondition } from '../src/world/transport/routes/traffic.js';
 import { MAT } from '../src/sim/materials.js';
 
 /**
@@ -14,7 +14,7 @@ import { MAT } from '../src/sim/materials.js';
  * ice making it slippery, uphill is tougher, the weather's impact on steering: high side winds"):
  * sim/groundContact.js (the surfaces, tyres), sim/roadIce.js (frost, black ice, glaze),
  * sim/carPhysics.js (split μ, the air on the body), sim/carWind.js, ai/carDriver.js roadSense,
- * world/life/traffic.js roadCondition.
+ * world/transport/routes/traffic.js roadCondition.
  */
 
 const DT = 1 / 30;

@@ -6,7 +6,8 @@ import { OperatorFigure, BONES, ZONES, showZones, placeZone } from '../src/opera
 import { ARCHETYPES } from '../src/ai/archetypes.js';
 import { DISCIPLINE_KEYS, DISCIPLINES, presetTree } from '../src/ai/skills.js';
 import { animationGroups, clipAllowed, DOG_CLIPS, ANIMAL_CLIPS } from '../src/editor/animations.js';
-import { normalizeAgent, squadFromAgents, UI_KINDS, AGENT_PRESETS, LOOKS, LOOK_GROUPS } from '../src/ai/agents.js';
+import { normalizeAgent, squadFromAgents, UI_KINDS, AGENT_PRESETS, LOOKS } from '../src/ai/agents.js';
+import { RIG_NAV } from '../src/rig/rigWorkbench.js';
 
 // (the UI modules want a document when they load)
 const doc = installFakeDom();
@@ -197,22 +198,14 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.ok(gear.querySelector('[data-id="agentKit"]'), 'the kit in Gear & loadout');
   for (const g of ['weapons', 'shield', 'armour', 'items', 'head', 'worn', 'garments', 'feet', 'tools', 'wand', 'jewellery']) assert.ok(gear.querySelector(`[data-kit-group="${g}"]`), g);
   assert.ok(!gear.querySelector('[data-kit-group="skin"]') && !gear.querySelector('[data-kit-group="limbs"]'), 'no skin or limbs in gear');
-  // Looks: its groups, every look there is (the period garment and the beard too)
+  // Looks (FEAT-273): references only: what he wears (made in 📦 Objects, chosen in Gear & loadout) and his head as set
+  // (made on the head: 😀 Face, ✂ Groom); then the kit's skin and limbs. No loose looks fields.
   const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);
-  // (and Hair & fur: ✂ Groom…, the same for every kind; then the kit's skin and limbs)
-  assert.deepEqual(heads.slice(0, LOOK_GROUPS.length + 1), [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Hair & fur']);
+  assert.deepEqual(heads.slice(0, 2), [RIG_NAV.text.wearsHead, RIG_NAV.text.headHead]);
   assert.ok(looks.querySelector('[data-id="agentKit"]') && looks.querySelector('[data-kit-group="skin"]') && looks.querySelector('[data-kit-group="limbs"]'), 'skin and limbs in Looks');
-  for (const k of Object.keys(LOOKS)) assert.ok(looks.querySelector(`[data-look="${k}"]`), k);
-  const g = looks.querySelector('[data-look="garment"]');
-  assert.deepEqual(g.children.map((o) => o.value), ['none', 'sailor', 'period', 'gentleman', 'pirate'], 'the garments operator/garment.js draws');
-  const chains = looks.querySelector('[data-look="chains"]');
-  chains.checked = true;
-  chains.dispatch('change');
-  assert.equal(calls.looks.at(-1).chains, true, 'shown on him at once');
-  const beard = looks.querySelector('[data-look="beard"]');
-  beard.value = 'full';
-  beard.dispatch('change');
-  assert.equal(calls.looks.at(-1).beard, 'full');
+  for (const k of Object.keys(LOOKS)) assert.equal(looks.querySelector(`[data-look="${k}"]`), null, `${k}: not edited in the Rig`);
+  assert.ok(looks.querySelector('[data-id="rigWears"]') && looks.querySelector('[data-id="rigHead"]'));
+  for (const k of ['head', 'face', ...RIG_NAV.looks.head, 'groom']) assert.ok(looks.querySelector(`[data-head="${k}"]`), k);
   // Body: the skeleton (rig/bodyPanel.js) and Sculpt
   const preset = bodyEl.querySelector('[data-id="bodyPreset"]');
   preset.value = 'tallLean';

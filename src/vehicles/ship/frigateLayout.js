@@ -31,7 +31,7 @@
  *     ratlines    [{ id, mast, side, level, shrouds: [rigging ids], spacing, rungs }]
  *     pins        [{ id, at, rail }]   rails: [{ id, kind, deck, side, pins: [ids] }]
  *     guns        [{ id, deck 'gun'|'upper', level, side 'port'|'starboard', index, at, port,
- *                    axis, muzzle, breech, trunnion, recoil, weight, calibre, shot, length,
+ *                    axis, muzzle, breech, trunnion, recoil, weight, calibre, munition, length,
  *                    crewSpots: [{ role, at, facing }], rack, cartridges, rammer, sponge, tub }]
  *     capstan     { at, deck, bars, barLength, radius, drum: { radius, y0, y1 }, head, pawls }
  *     anchors     [{ id, side, cathead, hawse: { out, in, r }, cable: { path, length, diameter }, anchor }]
@@ -675,7 +675,7 @@ function buildGuns() {
       recoil: G.recoil,
       weight: G.weight,
       calibre: G.calibre,
-      shot: G.shot,
+      munition: G.munition, // (its ball: her rig's munitions, vehicles/ship/cannon.js shotOf)
       length: G.length,
       crewSpots,
       // beside it: a rack of shot on the side between this port and the next, a cartridge box, the rammer and sponge on hooks under the beams over it

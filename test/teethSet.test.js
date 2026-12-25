@@ -121,15 +121,17 @@ test('today’s painted strip from a set: its 20 teeth the front ten a row; miss
   assert.deepEqual(STRIP_SLOTS.slice(10), STRIP_SLOTS.slice(0, 10).map((i) => i + 16));
   assert.deepEqual(stripOfSet(resolveTeethSet(BASE_TEETH)), { missing: [], gold: [], shade: 0, size: 0, gap: 0 });
   // the old presets' teeth, the same from their sets
-  assert.deepEqual(stripOfSet(resolveTeethSet('anatomy/teeth/pirate')), { missing: [2, 5, 11, 16], gold: [7], shade: 0.9, size: 0, gap: 0.45 });
-  assert.deepEqual(stripOfSet(resolveTeethSet('anatomy/teeth/old')), { missing: [3, 12], gold: [], shade: 0.7, size: 0, gap: 0.3 });
+  assert.deepEqual(stripOfSet(resolveTeethSet('anatomy/teeth/pirate')), { missing: [2, 5, 11, 16], gold: [7], shade: 0.87, size: 0, gap: 0.45 });
+  assert.deepEqual(stripOfSet(resolveTeethSet('anatomy/teeth/old')), { missing: [3, 12], gold: [], shade: 0.6, size: 0, gap: 0.3 });
   const stump = { id: 'anatomy/teeth/s', teethSet: { v: 1, from: BASE_TEETH, slots: [{ i: 3, state: 'stump' }, { i: 31, state: 'missing' }, { i: 19, size: 2 }] } };
   const st = stripOfSet(resolveTeethSet(stump.id, over([stump, base])));
   assert.deepEqual(st.missing, [0], 'a stump dark; a molar not on the strip');
   assert.ok(st.size > 0, 'a bigger tooth');
-  assert.equal(shadeOf('#e6e0cc'), 0);
+  // (FEAT-349: 0 the natural off-white, src/files/rules/headShape.json; the old white -1, bleached)
+  assert.equal(shadeOf('#e6e0cc'), -1);
+  assert.equal(shadeOf('#dbd1b8'), 0);
   assert.equal(shadeOf('#b89961'), 1);
-  assert.equal(shadeOf('#ffffff'), 0, 'whiter than white: 0');
+  assert.equal(shadeOf('#ffffff'), -1, 'whiter than white: -1');
   // the shader: a gold tooth by its bit (uFX[12].w), metal; the missing ones dark over it
   const frag = GARMENT_FRAG.slice(GARMENT_FRAG.indexOf('else if(id==22)'));
   assert.ok(frag.includes('uFX[12].w') && frag.includes('sm=gd?'));
@@ -144,7 +146,7 @@ test('a face names a set: kept compact, the presets point at theirs, the sliders
   assert.equal(FACE_PRESETS.aged.face.teeth, 'anatomy/teeth/old');
   for (const k of ['pirate', 'aged']) for (const f of ['teethShade', 'teethGap', 'missing']) assert.equal(FACE_PRESETS[k].face[f], undefined, `${k}: no ${f} of its own`);
   // the preset's uniforms as its old sliders made them (and its gold tooth)
-  const old = faceUniforms({ teethShade: 0.9, teethGap: 0.45, missing: [2, 5, 11, 16] });
+  const old = faceUniforms({ teethShade: 0.87, teethGap: 0.45, missing: [2, 5, 11, 16] });
   const now = faceUniforms(applyFacePreset(null, 'pirate'));
   for (const k of [25, 26, 27, 28]) assert.ok(Math.abs(old[k] - now[k]) < 1e-6, `slot ${k}: ${old[k]} ${now[k]}`);
   assert.equal(now[51], 1 << 7, 'his gold canine');

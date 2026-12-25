@@ -10,7 +10,7 @@ const r = (x) => +x.toFixed(4);
 /** An hour of the harbour's terminal, a fingerprint each minute: the cranes' joints, the carriers' hoists and places, the stats. */
 export function terminalLifts(seconds = 3600) {
   const sim = { world: { events: [] } };
-  const T = attachTerminal(sim, JSON.parse(JSON.stringify(SCENARIOS.portCity.zones.harbour.terminal)));
+  const T = attachTerminal(sim, JSON.parse(JSON.stringify(SCENARIOS.portCity.zones.harbour.terminal)), SCENARIOS.portCity.lands);
   const out = [];
   for (let k = 1; k <= seconds * 10; k++) {
     stepTerminal(sim, 0.1);

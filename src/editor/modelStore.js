@@ -221,9 +221,12 @@ export class ModelStore {
     return e;
   }
 
-  /** The whole library as one JSON file (its files inside). */
-  async exportJson() {
-    const entries = await this.list();
+  /**
+   * The whole library as one JSON file (its files inside). A local-only entry (design.localOnly, FEAT-369: its licence
+   * forbids redistributing it) is left out unless includeLocal.
+   */
+  async exportJson({ includeLocal = false } = {}) {
+    const entries = (await this.list()).filter((e) => includeLocal || !e.design?.localOnly);
     const files = new Map();
     for (const e of entries) for (const f of await this.files(e.id)) files.set(`${e.id}/${f.name}`, f.data);
     return libraryToJson(entries, files);

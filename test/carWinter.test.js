@@ -5,8 +5,9 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { plumeMist, exhaustOf, stepEngineHeat, tailpipe } from '../src/sim/exhaust.js';
 import { carToWorld, startEngine } from '../src/sim/carPhysics.js';
 import {
-  carWinter, stepOneCar, paneClear, sightOf, scrape, pourWater, washer, setWipers, setHeater, setRearHeat, blindSpeed, WINTER_GRID,
+  carWinter, stepOneCar, paneClear, sightOf, scrape, pourWater, setHeater, setRearHeat, blindSpeed, WINTER_GRID,
 } from '../src/sim/carWinter.js';
+import { washer, setWipers, stepWipersOf } from '../src/sim/carWipers.js';
 import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import '../src/render/cars.js';
 
@@ -256,22 +257,22 @@ test('wipers with winter washer fluid clear frost; water sprayed on freezing gla
   const before = paneClear(c, 'ws');
   washer(c, 3);
   setWipers(c, true);
-  for (let t = 0; t < 20; t += 0.05) stepOneCar(c, 0.05, cold);
+  for (let t = 0; t < 20; t += 0.05) (stepOneCar(c, 0.05, cold), stepWipersOf(c, 0.05));
   assert.ok(paneClear(c, 'ws') > before + 0.4, `washer fluid ${before} → ${paneClear(c, 'ws')}`);
   // plain water in the washer: it glazes the screen
   const d = dry(nightCar({ ...NIGHT, Tamb: -8 }, { screenwash: 'water' }));
   washer(d, 3);
   setWipers(d, true);
-  for (let t = 0; t < 20; t += 0.05) stepOneCar(d, 0.05, cold);
+  for (let t = 0; t < 20; t += 0.05) (stepOneCar(d, 0.05, cold), stepWipersOf(d, 0.05));
   setWipers(d, false);
-  for (let t = 0; t < 20; t += 0.05) stepOneCar(d, 0.05, cold);
+  for (let t = 0; t < 20; t += 0.05) (stepOneCar(d, 0.05, cold), stepWipersOf(d, 0.05));
   const ice = d.winter.panes.ws.ice.reduce((s, x) => s + x, 0);
   assert.ok(ice > 5, `glazed ${ice}`);
   assert.ok(paneClear(d, 'ws') < paneClear(c, 'ws'));
   // dry wipers on hard frost barely touch it
   const e = nightCar({ ...NIGHT, Tamb: -8 });
   setWipers(e, true);
-  for (let t = 0; t < 6; t += 0.05) stepOneCar(e, 0.05, cold);
+  for (let t = 0; t < 6; t += 0.05) (stepOneCar(e, 0.05, cold), stepWipersOf(e, 0.05));
   assert.ok(paneClear(e, 'ws') < 0.4);
 });
 

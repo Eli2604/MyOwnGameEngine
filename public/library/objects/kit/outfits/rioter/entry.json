@@ -1,0 +1,96 @@
+{
+ "id": "kit/outfits/rioter",
+ "name": "Outfit: rioter (hooded top, trousers, a scarf over his face)",
+ "tags": [
+  "outfit",
+  "kit",
+  "modern",
+  "civilian"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A rioter (src/world/life/riot.js): his hood up, a scarf over his face. Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "rioter",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/tunic",
+   "head": "kit/headgear/hood",
+   "neck": "kit/garments/scarf",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "wear": [
+   {
+    "slot": "legs",
+    "t": "trousers",
+    "object": "kit/garments/trousers",
+    "mat": "denim",
+    "col": "#2a2e38"
+   },
+   {
+    "slot": "body",
+    "t": "jacket",
+    "object": "kit/garments/tunic",
+    "col": "$cloth"
+   },
+   {
+    "slot": "head",
+    "t": "hood",
+    "object": "kit/headgear/hood",
+    "col": "$cloth"
+   },
+   {
+    "slot": "neck",
+    "t": "scarf",
+    "object": "kit/garments/scarf",
+    "col": "#141416"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Trainers",
+    "col": "#2a2a30",
+    "h": 0.06
+   }
+  ],
+  "gear": {}
+ }
+}

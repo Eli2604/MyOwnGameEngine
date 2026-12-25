@@ -7,7 +7,9 @@
  *                            (models/lightAnim.js)
  *   keyCamera                a film camera's keyframes (models/camera.js; relative to where it stands)
  *   listVfx / setVfx / keyVfx         Rig VFX particle effect shaders (rig/vfx.js): presets,
- *                            settings, and keys over time, in the browser's VFX library
+ *                            settings, and keys over time, in the browser's VFX library; an
+ *                            effect fixed to a bone or a held prop and its light trail (FEAT-365:
+ *                            attach, trail; rig/vfxTrail.js)
  */
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
@@ -20,6 +22,7 @@ import {
   normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader,
   loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary,
 } from '../rig/vfx.js';
+import { VFX_ATTACH_BONES, VFX_PROPS, TRAIL_SPEC, TRAIL_KEYED, TRAIL_FADES, LIGHT_PAINT, normalizeAttach, normalizeTrail, defaultTrail } from '../rig/vfxTrail.js';
 
 export const SCENE_TOOL_LIBRARY = { setVfx: 'vfx', keyVfx: 'vfx' };
 
@@ -66,6 +69,37 @@ function findOfType(T, a, type) {
   return { node: found, id: fid };
 }
 
+/**
+ * FEAT-365: an effect's attach and trail from setVfx's arguments: attach { bone | prop, offset } (null: off the
+ * stage), trail { … } over its trail now (null: none; true: the defaults), lightPaint: true the light-painting
+ * preset's attachment and trail. changed: the summary's list.
+ */
+function stageParts(d, a, changed) {
+  const out = { ...d };
+  if (a.lightPaint) {
+    out.attach = normalizeAttach(LIGHT_PAINT.attach);
+    out.trail = defaultTrail(true);
+    changed.push('light painting (on his right fingertip, its trail kept until cleared, the stage dark)');
+  }
+  if (a.attach !== undefined) {
+    if (a.attach === null || a.attach === false || a.attach?.off) delete out.attach;
+    else {
+      if (a.attach.bone !== undefined && !VFX_ATTACH_BONES.includes(a.attach.bone)) throw new Error(`No bone "${a.attach.bone}" to fix it to: ${VFX_ATTACH_BONES.join(', ')}.`);
+      if (a.attach.prop !== undefined && !VFX_PROPS.includes(a.attach.prop)) throw new Error(`No held prop "${a.attach.prop}": ${VFX_PROPS.join(', ')}.`);
+      const A = normalizeAttach({ ...(out.attach ?? {}), ...a.attach, ...(a.attach.bone && !a.attach.prop ? { prop: undefined } : {}) });
+      if (!A) throw new Error('attach: a bone or a prop.');
+      out.attach = A;
+    }
+    changed.push(out.attach ? `fixed to ${out.attach.prop ? `the ${out.attach.prop}'s tip` : out.attach.bone}` : 'off the stage');
+  }
+  if (a.trail !== undefined) {
+    if (a.trail === null || a.trail === false) delete out.trail;
+    else out.trail = normalizeTrail({ ...(out.trail ?? defaultTrail(false)), ...(a.trail === true ? {} : a.trail) });
+    changed.push(out.trail ? `trail ${out.trail.life > 0 ? `${out.trail.life} s` : 'until cleared'}, ${out.trail.width} m, glow ${out.trail.glow}` : 'no trail');
+  }
+  return normalizeVfx(out, 0);
+}
+
 export const sceneMethods = {
   async listVfx() {
     const lib = ensureVfxLibrary(this.o.storage);
@@ -74,6 +108,10 @@ export const sceneMethods = {
       params: VFX_PARAM_SPEC,
       effects: Object.values(lib.items).map((d) => ({ ...d })),
       shader: 'Each effect is a particle shader (rig/vfx.js vfxShader: vertex + fragment GLSL from its params). The Rig ✨ VFX pane previews it and keys it.',
+      // (FEAT-365: on the Rig's stage fixed to a bone or a held prop's tip, with its light trail)
+      attach: { bones: VFX_ATTACH_BONES, props: Object.fromEntries(VFX_PROPS.map((p) => [p, LIGHT_PAINT.props[p].label])), fingertip: LIGHT_PAINT.fingertip, about: 'attach { bone | prop, offset [x,y,z] m in the bone frame }: the effect on the figure on the Rig stage, following his animation; none: preview only' },
+      trail: { spec: TRAIL_SPEC, fades: TRAIL_FADES, keyed: TRAIL_KEYED, lightPaint: LIGHT_PAINT.trail.lightPaint, about: 'trail { on, life (s, 0 = until cleared), width, glow, opacity, fadePow, colour, colour2, fade, dark }: a light trail of the attachment; keys may hold trail { on, width, glow, opacity, colour, colour2 }' },
+
     };
   },
 };
@@ -232,6 +270,7 @@ export const scenePlans = {
       let d = createVfx(preset, a.name);
       if (!a.name) d = normalizeVfx({ ...d, name: `${d.name} ${Object.keys(lib.items).length + 1}` });
       if (a.params && typeof a.params === 'object') d = normalizeVfx({ ...d, params: { ...d.params, ...a.params } });
+      d = stageParts(d, a, []);
       let key = d.id;
       let n = 1;
       while (lib.items[key]) key = `${d.id}-${++n}`;
@@ -266,7 +305,7 @@ export const scenePlans = {
           d.params[k] = v;
         }
       }
-      d = normalizeVfx(d, 0);
+      d = stageParts(normalizeVfx(d, 0), a, changed);
       d.id = key;
       lib.items[key] = d;
       return { summary: `VFX effect “${d.name}” (${key})${a.rename !== undefined ? ` renamed` : ''}${changed.length ? `: ${changed.join(', ')}` : ''}`, result: { effect: key, def: d } };
@@ -297,9 +336,14 @@ export const scenePlans = {
     for (const k of VFX_PARAM_KEYS) if (a[k] !== undefined) patch[k] = a[k];
     for (const k of Object.keys(patch)) if (!VFX_PARAM_KEYS.includes(k)) throw new Error(`No VFX parameter "${k}": ${VFX_PARAM_KEYS.join(', ')}.`);
     if (a.ease !== undefined) patch.ease = a.ease;
+    if (a.trail !== undefined) {
+      if (!def.trail) throw new Error(`VFX effect "${def.name}" has no light trail (setVfx with trail first).`);
+      for (const k of Object.keys(a.trail ?? {})) if (!TRAIL_KEYED.includes(k)) throw new Error(`A key's trail holds ${TRAIL_KEYED.join(', ')}; not "${k}".`);
+      patch.trail = a.trail;
+    }
     def.keys = addVfxKey(def, t, patch);
     const k = def.keys.find((q) => Math.abs(q.t - t) <= 0.051);
-    const vals = k ? VFX_PARAM_KEYS.filter((f) => k[f] !== undefined).map((f) => `${f} ${typeof k[f] === 'number' ? r2(k[f]) : k[f]}`).join(', ') : '';
+    const vals = (k ? VFX_PARAM_KEYS.filter((f) => k[f] !== undefined).map((f) => `${f} ${typeof k[f] === 'number' ? r2(k[f]) : k[f]}`).join(', ') : '') + (k?.trail ? `; trail ${Object.entries(k.trail).map(([f, v]) => `${f} ${typeof v === 'number' ? r2(v) : v}`).join(', ')}` : '');
     return { summary: `VFX “${def.name}” (${id}) keyed at ${r2(t)} s: ${vals}`, result: { effect: id, key: k, keys: def.keys } };
   },
 };

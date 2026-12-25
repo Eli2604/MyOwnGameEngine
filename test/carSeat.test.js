@@ -8,7 +8,7 @@ import { stepOccupants, boardSequence } from '../src/sim/occupants.js';
 import { wheelPhase } from '../src/sim/carPhysics.js';
 import { BODY } from '../src/rig/suvMesh.js';
 import { steeringWheelFrame } from '../src/render/cars.js';
-import { carSeated, carRest, EnemyRenderer } from '../src/render/enemies.js';
+import { carSeated, carRest, carEntryIK, EnemyRenderer } from '../src/render/enemies.js';
 import { CROWD_FIG } from '../src/render/crowdFigures.js';
 
 /**
@@ -38,11 +38,13 @@ const v = new THREE.Vector3();
 /** The top of his head (the head bone is at the skull's base; a helmet on it): car frame (the car at the origin, yaw 0). */
 const CROWN = 0.26;
 const at = (bone, off = [0, 0, 0]) => F.bones[bone].localToWorld(v.set(...off)).toArray();
-function draw(p, yaw, anim, phase) {
+function draw(p, yaw, anim, phase, ik = null) {
   F.group.position.set(...p);
   F.group.rotation.set(0, yaw, 0);
   if (F.shown !== anim) F.play(anim, { fade: 0 });
   F.setPhase(phase);
+  // (getting in step by step: his hands, feet and hips on the car's points, as render/enemies.js puts them: FEAT-328)
+  F.setIKPose(ik);
   F.update(1 / 30);
   F.group.updateMatrixWorld(true);
 }
@@ -151,7 +153,7 @@ test('getting in, to every seat of the car and the SUV, from either side: round 
           const ph = m.boarding?.phase ?? 'in';
           phases.add(ph);
           if (ph === 'walk') assert.ok(!(Math.abs(m.p[0]) < hl + 0.2 && Math.abs(m.p[2]) < hw + 0.2), `${kind} seat ${k} from ${from}: walking round it, not through it (${m.p.map((x) => x.toFixed(2))})`);
-          draw(m.p, m.yaw, m.anim ?? 'walk', m.anim === 'walk' ? null : m.animPhase ?? null);
+          draw(m.p, m.yaw, m.anim ?? 'walk', m.anim === 'walk' ? null : m.animPhase ?? null, carEntryIK(m));
           const q = at('head', [0, CROWN, 0]);
           // (over the cabin: inside its doors' line)
           if (Math.abs(q[2]) < hw && q[0] > C.x[0] - 0.2 && q[0] < C.x[1] + 0.2) worst = Math.min(worst, C.roof(q[0]) - q[1]);

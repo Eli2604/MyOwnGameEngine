@@ -27,6 +27,9 @@ function gearParams(p) {
   if (p.shot != null && p.shot !== 30000) o.shot = p.shot;
   // (her crew as a group of the 👥 Groups: its men at her stations with their orders, src/ai/crews/crewGroups.js)
   if (p.crewGroup) o.crewGroup = p.crewGroup;
+  // (her fleet, FEAT-193: its id, her place in its line, its group on the first: src/ai/commanders/fleet.js bindSceneFleets)
+  if (p.fleet) (o.fleet = p.fleet), (o.fleetSlot = p.fleetSlot ?? 0);
+  if (p.fleetDef) o.fleetDef = p.fleetDef;
   return o;
 }
 
@@ -36,7 +39,7 @@ export const frigate = primModel('frigate', {
   label: 'Frigate (18th-century Spanish: 36 guns, three masts)',
   // (her flag, sails, looks, course, land, crew, gear and load, and where her boat takes you do not shape her hull: the
   // prop that carries them and her boat's way down the side are made here; at sea (no hull) she lays nothing)
-  free: ['sails', 'boatTo', 'boatLabel', 'seed', 'nation', 'cruise', 'way', 'land', 'landX', 'landZ', 'crewLevel', 'cargo', 'cargoKg', 'cargoSecured', 'powder', 'shot', 'crewGroup'],
+  free: ['sails', 'boatTo', 'boatLabel', 'seed', 'nation', 'cruise', 'way', 'land', 'landX', 'landZ', 'crewLevel', 'cargo', 'cargoKg', 'cargoSecured', 'powder', 'shot', 'crewGroup', 'fleet', 'fleetSlot', 'fleetDef'],
   bare: (p) => p.hull === false,
   pass(out, p) {
     // (a ship at sea: no voxels, only her simulation and drawing: src/vehicles/ship/frigateWorld.js frees her)
@@ -71,6 +74,10 @@ export const frigate = primModel('frigate', {
     powder: { value: 6000, min: 0, max: 20000, step: 100, label: 'Powder in her magazine (kg: under 200 a fire there burns, it does not blow her up)' },
     shot: { value: 30000, min: 0, max: 60000, step: 500, label: 'Round shot in her lockers (kg)' },
     crewGroup: { value: null, list: true, label: 'Her crew as a group (a crew group of the 👥 Groups, its agents with it: placed from the Groups, frigate-crew; none: her fifty as before)' },
+    // (her fleet, FEAT-193: placed from a fleet of the 👥 Groups, ai/groups.js groupVehicles)
+    fleet: { value: '', label: 'Her fleet (its group id: the ships of one fleet sail and fight under its orders, src/ai/commanders/fleet.js)' },
+    fleetSlot: { value: 0, min: 0, max: 31, step: 1, label: 'Her place in her fleet’s line (0: its leader)' },
+    fleetDef: { value: null, list: true, label: 'Her fleet’s group (on its leader: its vessels, squadrons and orders)' },
   },
 });
 

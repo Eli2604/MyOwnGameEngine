@@ -1,0 +1,18 @@
+{
+  "_": "FEAT-261 (WP-GRAV): what moves in a gravity zone moves as a modelled thing, not as voxels (sim/zoneModelled.js). loose: a loose thing (world.loose: a crate, a drum) whose pull differs from the plain 9.81 down by more than freeAt m/s2 is made a rigid body of its file (physics/simPhysics.js knockLoose), weightless (under the gravity file FLOAT_G) given a drift up of drift m/s and a tumble up to spin rad/s. fragments: a voxel knocked loose in a zone (world.debris) and a debris chunk of at most chunkVoxels voxels flying in one are a rigid hull fragment (launchFragment) kept life s, not cubes landing back in the grid. basin: a fountain basin's water surface (render/waterSurface.js basinsOf) lies across the pull: its slope the pull along the ground over the pull down (at least minDown m/s2), at most maxSlope, none weightless (under weightless m/s2: held level, its globes lift out: sim/zoneWater.js); it eases to it over ease s.",
+  "loose": {
+    "freeAt": 1,
+    "drift": 0.25,
+    "spin": 0.4
+  },
+  "fragments": {
+    "life": 120,
+    "chunkVoxels": 400
+  },
+  "basin": {
+    "weightless": 1,
+    "minDown": 1,
+    "maxSlope": 3,
+    "ease": 1.2
+  }
+}

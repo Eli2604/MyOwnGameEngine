@@ -6,7 +6,8 @@
  *                   search by name, tags and materials, a filter by source; Place puts one in the
  *                   world (an 'imported' object: models/imported.js, its params the library id);
  *                   the library out as one JSON file (the files inside) and back in; online sources
- *                   (Poly Haven, Sketchfab) need an account or a key: their place is here, empty.
+ *                   (FEAT-336: Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap searched and
+ *                   imported, Kenney and Quaternius pack zips dropped here: editor/onlineSourcesUi.js).
  *   Object editor   one imported model: a 3D preview to turn about; its scale (a factor, or its
  *                   real height in metres), which way is up and quarter turns, its pivot; what
  *                   holds it in the world (a box, its convex hull, or voxels of a chosen size: shown
@@ -14,7 +15,7 @@
  *                   breaks, conducts); its weight, name and tags. Saved into the library.
  *
  * Pictures are rendered by the editor's one stage (render/stage.js: its studio's light, the world's
- * exposure and grade), queued one a frame, at 128 px, and kept with the entry (editor/modelStore.js:
+ * exposure and grade), queued one a frame, the whole object framed (editor/objectThumb.js), and kept with the entry (editor/modelStore.js:
  * IndexedDB). The object editor's preview is a view of the same stage.
  */
 import * as THREE from 'three';
@@ -31,7 +32,9 @@ import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTR
 import { importedParams } from '../models/imported.js';
 import { el } from '../ui/dom.js';
 import { editorStage } from '../render/stage.js';
+import { thumbOptions } from './objectThumb.js';
 import { fail, askConfirm } from '../ui/dialogs.js';
+import { mountOnlineSources } from './onlineSourcesUi.js';
 
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
 const matLabel = (m) => MATERIALS[MAT[m]]?.label ?? m;
@@ -40,11 +43,13 @@ const matColor = (m) => new THREE.Color(...(MATERIALS[MAT[m]]?.color ?? [0.6, 0.
 /* ---------------- pictures ---------------- */
 
 /**
- * An object's picture (a promise of a data URL), 128 px, from a three-quarter view, on the panels'
- * grey: the editor's stage's (render/stage.js thumb), queued one a frame, lit as the world is.
+ * An object's picture (a promise of a data URL), from a three-quarter view, on the panels' grey, the
+ * whole object framed (FEAT-270: editor/objectThumb.js, the library's pictures' numbers; size: a square
+ * of that many pixels, else theirs): the editor's stage's (render/stage.js thumb), queued one a frame,
+ * lit as the world is. Saved with an object, it is the picture beside its files (scripts/devObjects.mjs).
  */
-export function renderThumb(object, size = 128) {
-  return editorStage().thumb(object, { size });
+export function renderThumb(object, size = null) {
+  return editorStage().thumb(object, thumbOptions({ size }));
 }
 
 /**
@@ -138,7 +143,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
   const S = modelStore();
   const st = { q: '', source: 'all', mine: [], project: projectEntries(groups), status: '' };
   let alive = true;
-  let grid, status;
+  let grid, status, online = null;
   const queue = [];
   const ov = openOverlay({
     title: 'Model library',
@@ -158,6 +163,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
       const pick = el('input', { type: 'file', multiple: true, accept: ACCEPT, hidden: true, onchange: (e) => importFiles([...e.target.files]) });
       const pickLib = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: (e) => importLibrary(e.target.files[0]) });
       status = el('div', { class: 'ml-status' });
+      let sourcesBox;
       grid = el('div', { class: 'ml-grid' });
       body.append(
         el(
@@ -174,21 +180,23 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
         ),
         status,
         grid,
-        el(
-          'div',
-          { class: 'ml-sources' },
-          el('div', { class: 'ov-group' }, 'Online sources'),
-          el('div', { class: 'ml-empty' }, 'None yet.'),
-          el('small', {}, 'Poly Haven and Sketchfab need an account or an API key to browse and download from: a source can be added here once one is given. Until then, download a model there and drop its files here.'),
-        ),
+        (sourcesBox = el('div', { class: 'ml-sources' })),
       );
+      // (🌐 the free asset sources: search, licence gate, import; a pack zip dropped here, FEAT-336)
+      online = mountOnlineSources(sourcesBox, { store: S, renderThumb, onImported: () => reload(), say: (m) => say(m) });
       // files dropped anywhere on it: imported
       body.addEventListener('dragover', (e) => (e.preventDefault(), body.classList.add('drop')));
       body.addEventListener('dragleave', () => body.classList.remove('drop'));
       body.addEventListener('drop', (e) => {
         e.preventDefault();
         body.classList.remove('drop');
-        importFiles([...(e.dataTransfer?.files ?? [])]);
+        const dropped = [...(e.dataTransfer?.files ?? [])];
+        // (FEAT-369: a file downloaded on Fab, CGTrader, Mixamo or Agora while that source is chosen: its local-only import)
+        if (online?.wantsFiles?.()) return void online.dropFiles(dropped);
+        // (a pack zip, Kenney or Quaternius: its models listed in Online sources to pick from)
+        const zip = dropped.find((f) => /\.zip$/i.test(f.name));
+        if (zip && online) return void online.dropZip(zip);
+        importFiles(dropped);
       });
       setTimeout(() => search.focus(), 0);
     },
@@ -218,7 +226,9 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
     const a = el('a', { href: URL.createObjectURL(blob), download: 'model-library.json' });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    say(`Exported ${json.entries.length} model${json.entries.length === 1 ? '' : 's'}.`);
+    // (FEAT-369: local-only models, their licences forbid redistribution, are left out of the file)
+    const local = st.mine.filter((e) => e.design?.localOnly).length;
+    say(`Exported ${json.entries.length} model${json.entries.length === 1 ? '' : 's'}${local ? ` (${local} local-only left out: their licences do not allow sharing)` : ''}.`);
   }
   async function importLibrary(file) {
     if (!file) return;
@@ -250,7 +260,9 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
         : null,
     );
     const sub = mine ? [`${(e.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m`, ...e.tags].filter(Boolean).join(' · ') : `project · ${e.tags.slice(1).join(', ')}`;
-    return el('div', { class: 'ml-card', title: e.about ?? e.name }, img, el('div', { class: 'ml-name' }, e.name), el('small', {}, sub), actions);
+    // (FEAT-369: a local-only import marked: its licence forbids redistribution, so it stays on this machine)
+    const local = e.design?.localOnly ? el('span', { class: 'ml-local', title: `Local-only: ${e.design.license ?? 'its licence'} does not allow redistribution. Kept in this browser (and local-assets/), left out of exports, the project and builds.` }, '🔒 local-only') : null;
+    return el('div', { class: `ml-card${local ? ' ml-islocal' : ''}`, title: e.about ?? e.name }, img, el('div', { class: 'ml-name' }, e.name), local, el('small', {}, sub), actions);
   }
 
   function draw() {
@@ -523,6 +535,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ml-style')) {
   st.id = 'ml-style';
   st.textContent = `
 .ml-body.drop { outline: 2px dashed #e8673a; outline-offset: -8px; }
+.ml-local { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #4a3d1e; color: #f5d98a; justify-self: start; }
 .ml-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .ml-search { flex: 1; min-width: 200px; background: #2a2d33; color: #eee; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 10px; font: inherit; }
 .ml-source { background: #2a2d33; color: #eee; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 7px 8px; font: inherit; }

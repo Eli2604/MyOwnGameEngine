@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 449960
+   "size": 271248
   },
   {
    "name": "figure.glb",
@@ -23,12 +23,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 208132
+   "size": 129932
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 88000
+   "size": 56640
   }
  ],
  "main": "object.glb",
@@ -3494,7 +3494,7 @@
    {
     "file": "lod1.glb",
     "triangles": 5114,
-    "vertices": 2593,
+    "vertices": 3987,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -3507,7 +3507,7 @@
    {
     "file": "lod2.glb",
     "triangles": 1516,
-    "vertices": 784,
+    "vertices": 1883,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -3617,5 +3617,125 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z"
+ "savedAt": "2026-12-23T15:00:00.000Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3,
+ "species": "fox",
+ "coats": {
+  "fox": {
+   "label": "Red fox — fox",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0.05,
+      "lie": 0.7,
+      "root": "#bd571a",
+      "tip": "#aa4e17",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.009,
+      "dens": 1,
+      "clump": 0.04,
+      "curl": 0,
+      "lie": 0.9,
+      "root": "#bd571a",
+      "tip": "#aa4e17",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.012,
+      "dens": 1,
+      "clump": 0.08,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#bd571a",
+      "tip": "#aa4e17",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.05,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.05,
+      "lie": 0.45,
+      "root": "#bd571a",
+      "tip": "#aa4e17",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.007,
+      "dens": 0.9,
+      "clump": 0.03,
+      "curl": 0,
+      "lie": 0.85,
+      "root": "#f0e8db",
+      "tip": "#d8d1c5",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.026,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.05,
+      "lie": 0.55,
+      "root": "#f5f2eb",
+      "tip": "#dddad4",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0.05,
+      "lie": 0.65,
+      "root": "#f0e8db",
+      "tip": "#d8d1c5",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.3,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.4,
+   -1
+  ],
+  "muzzle": [
+   0,
+   0.3,
+   -1
+  ],
+  "mane": [
+   0,
+   -0.8,
+   -0.5
+  ],
+  "pale": [
+   0,
+   -0.5,
+   -1
+  ],
+  "tail": [
+   0,
+   -0.2,
+   -1
+  ]
+ }
 }
