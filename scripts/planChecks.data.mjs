@@ -894,6 +894,15 @@ export const CHECKS = {
     { wp: 'WP-RIG2', title: 'Objects with it: a crate lifted', link: '/?mode=rig',
       steps: ['The soldier: ＋ New clip "Lift" (3 s); **Objects with it** › *Wooden crate*, **＋ Add object**; at 0 s ◆ Key.', '1 s ✊ Grab (hands); 2.5 s ✋ Release; ▶: the crate rides with his hands between 1 and 2.5 s.', '💾 Save human.rig.json, reload: the crate and keys back.'],
       answer: 'Does the crate follow and stay saved?', state: 'waiting' },
+    { wp: 'WP-BENCHOBJ', title: 'The crate moved and its grips set on the stage', link: '/?mode=rig',
+      steps: ['The soldier, the "Lift" clip with the crate (as above). Its row: ✥: the gizmo on the crate; drag it: put there (keyed at the transport\'s time once the clip keys it); ✥ again: turn it; ✥ a third time: off.', 'The grips row: ✥ by L: the left grip ball (orange) with the gizmo, drag it onto the crate\'s handle; R the same (blue); the numbers follow; ↺: back on its sides.'],
+      answer: 'Do the gizmo and the grip balls move the crate and where his hands go?', state: 'waiting' },
+    { wp: 'WP-BENCHOBJ', title: 'His own pick-up clip with the crate, grabbed at his reach', link: '/?mode=rig',
+      steps: ['Make a clip of his own in 🎬 Clips (+ New animation) that bends down to the crate and lifts, his hands pinned (the hand balls keyed).', 'Objects with it › His clip: pick it: the clip takes its length; scrubbing the transport, he goes with it.', 'Without pressing ▶: ✊ At his reach: the grab set at the moment his hands are at the crate (the status says how near), ✋ Release later: ▶: the crate rides with his hands.'],
+      answer: 'Does his own clip play with the crate, and the grab land where his hands reach it?', state: 'waiting' },
+    { wp: 'WP-BENCHOBJ', title: 'A man picks up, carries and puts down a crate in the world', link: '/?scenario=officeMovie',
+      steps: ['With the Lift clip saved in the Rig (kept in this browser), a scene with people.', 'In the console: `const w = fire.sim.world, m = w.enemies[0]; (await import(\'/src/story/objectActions.js\')).spawnObject(w, { spawnObject: \'props/containers/crate\', at: [m.p[0] + 2, m.p[2]] })` (a crate beside him), then `(await import(\'/src/rig/benchPlayWorld.js\')).startObjectPlay(w, m, { object: \'props/containers/crate\' })`.', 'He steps to the crate, bends and lifts it in his hands, carries it as the clip goes, puts it down; it stays there (solid) afterwards.'],
+      answer: 'Does the man pick up, carry and put down the crate in the world?', state: 'waiting' },
   ],
 
   // ---- coats, weapons, boats, kits (WP-GROOMS, WP-ARMS, WP-HULLS, WP-KITS)

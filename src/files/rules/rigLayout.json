@@ -92,7 +92,13 @@
     "gripHeight": 0.6,
     "inset": 0.01,
     "reach": 0.3,
-    "carriers": ["hands", "handR", "handL", "chest", "hips"]
+    "carriers": ["hands", "handR", "handL", "chest", "hips"],
+    "_gizmo": "WP-BENCHOBJ: the stage's gizmo on an object or a grip point (gizmoSize: TransformControls' size); the grip points drawn as balls of ball m radius in their colours (L, R); the grab's moment found by stepping his clip by sampleStep s (the time his hands come nearest its grips, within reachTol m counts as reached); a world play's man stands where the clip's start puts the object on the placed one.",
+    "gizmoSize": 0.6,
+    "ball": 0.03,
+    "ballColours": { "L": "#e8673a", "R": "#3a8fe8" },
+    "sampleStep": 0.05,
+    "reachTol": 0.12
   },
   "text": {
     "layoutNote": "Layout: where things are on it, kept in its rig file: named frames, typed points (🪑 a seat, 🚪 a door, a hatch, a ladder, a crew station, a mount…), walk boxes, spaces (rooms, tanks) and parts placed by a table. The game reads them (a ship's stations and hull, a train's parts, a building's doors and windows); each is drawn on the stage and moved with the gizmo. A seat is drawn as a person sitting in its pose, so you can see who fits where.",
