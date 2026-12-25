@@ -350,6 +350,8 @@ export function ikChain(chain, end, target, iters = 12, maxStep = 0.6) {
  * and held there as the body goes on (the distance covered, v × dt, along its forward: from its body to its head) by
  * the leg's chain reaching it (ikChain); let go as the gait lifts it (or past 40 % of its leg from where the gait has
  * it: turning, stopping). F.footLock false: none (the renderer's far creatures). Its state kept on F (F._fl).
+ * A hoofed beast in its built-in gait says when each hoof is down (F.downOn, F.down[leg]: render/beasts.js poseBeast by
+ * sim/hoofGait.js, FEAT-323): locked from when it lands to when it is lifted, as its print is made, the hoof flat.
  */
 export function footLock(F, v, dt) {
   if (F.footLock === false || !(v > 0)) {
@@ -358,7 +360,8 @@ export function footLock(F, v, dt) {
   }
   const S = (F._fl ??= footLockOf(F));
   if (!S?.feet.length) return 0;
-  S.s += v * dt;
+  // (in its own frame: a big one's, × its size, goes on as far in the world; FEAT-323)
+  S.s += (v * dt) / (F.root.scale.x || 1);
   F.root.updateMatrixWorld(true);
   let n = 0;
   for (const f of S.feet) {
@@ -366,7 +369,10 @@ export function footLock(F, v, dt) {
     F.root.worldToLocal(_fw);
     // (its lowest, let up slowly: a slope, a gait that lifts it)
     f.min = Math.min(f.min + dt * 0.05 * f.len, _fw.y);
-    if (_fw.y > f.min + 0.04 * f.len) {
+    // (down by its gait where it says so: the hoofed in their built-in gaits; else by how low it is)
+    const byGait = !!(F.downOn && F.down);
+    const down = byGait ? !!F.down[f.h.id] : _fw.y <= f.min + 0.04 * f.len;
+    if (!down) {
       f.lock = false;
       continue;
     }
@@ -379,7 +385,15 @@ export function footLock(F, v, dt) {
       f.lock = false;
       continue;
     }
-    ikChain(f.h.chain, f.h.end, F.root.localToWorld(_ft), 4);
+    // (how far short of it the leg is: the body gone on past where it reaches)
+    f.miss = ikChain(f.h.chain, f.h.end, F.root.localToWorld(_ft), 4);
+    // (a hoof down by its gait: flat on the ground as it stands, its rest turn the figure's, not rocked with the leg
+    // above it; its print under it: sim/hoofGait.js soleAtLanding)
+    if (byGait && f.h.end.isBone && f.h.end.parent) {
+      F.root.getWorldQuaternion(_qf);
+      f.h.end.quaternion.copy(f.h.end.parent.getWorldQuaternion(_qp).invert().multiply(_qf));
+      f.h.end.updateMatrixWorld(true);
+    }
     n++;
   }
   return n;
@@ -403,7 +417,7 @@ function footLockOf(F) {
   });
   return { s: 0, fwd, feet };
 }
-const _fw = new THREE.Vector3(), _ft = new THREE.Vector3();
+const _fw = new THREE.Vector3(), _ft = new THREE.Vector3(), _qf = new THREE.Quaternion(), _qp = new THREE.Quaternion();
 
 const LEG_LABEL = RIG.legs;
 /**

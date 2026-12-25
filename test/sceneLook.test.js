@@ -35,7 +35,8 @@ test("a pond's sheet: its edge against the bank seen through (aIWE 1 on the bank
   }
   assert.ok(edge > 20, `${edge} corners on the bank`);
   assert.ok(inner > 20 && innerEdge === 0, 'none in the middle');
-  assert.match(r.material.customProgramCacheKey(), /v8/);
+  // (v9 since FEAT-335 (WP-HORIZON: the one small-water shader), v10 since WP-POND2 (a pond's murk, aIWM); the key carries its chunks' hashes after a |)
+  assert.match(r.material.customProgramCacheKey(), /^inland-water-v10\|/);
   const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
   r.material.onBeforeCompile(sh);
   assert.match(sh.vertexShader, /vIWE = aIWE/);

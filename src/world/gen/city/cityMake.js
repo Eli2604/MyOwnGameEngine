@@ -6,6 +6,7 @@ import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
 import { GYM_SIZE } from '../../../models/climbGym.js';
 import { liftPlaces } from '../../../models/composite.js';
+import { bakeCityZone, unbakeCityZone } from './cityBake.js';
 
 /**
  * The city generator as a tool (FEAT-205 (e) 8, PLAN3 HI): what a scene's city place holds, made again from its seed
@@ -32,7 +33,8 @@ export function cityOfZone(zd, key) {
   if (!streets) throw new Error('cityOfZone: no city streets in the place');
   const p = streets.params;
   const first = zd.objects.find((o) => o.type === 'cityBuilding' && o.params?.doorTo);
-  const keyPrefix = first ? first.params.doorTo.replace(/b\d+$/, '') : 'city-';
+  // (a place's own prefix, `city.insides`: several cities in one scene, the region's, FEAT-272)
+  const keyPrefix = zd.city?.insides ?? (first ? first.params.doorTo.replace(/b\d+$/, '') : 'city-');
   const built = cityPlace({
     seed: p.seed,
     size: [p.width, p.depth],
@@ -77,9 +79,54 @@ export function cityOfZone(zd, key) {
   return { zone, interiors, layout: L };
 }
 
+/**
+ * The city generator run once and its city baked into the scene (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js): the
+ * zone made again as cityOfZone makes it (a baked zone taken back to the streets it was made from first), its streets
+ * then the terrain's routes, its blocks the terrain's areas. → { zone, interiors, layout }, as cityOfZone.
+ */
+export function bakeCity(zd, key) {
+  const { zone, interiors, layout } = cityOfZone(unbakeCityZone(zd), key);
+  return { zone: bakeCityZone(zone, key), interiors, layout };
+}
+
+/**
+ * A city placed in the editor (its city streets object: seed, size, station, centre; no layout of its own) laid out by
+ * the generator once and baked as the Port city is: → { objects, city } — the terrain (its streets and railway as
+ * routes, its blocks as areas), its trees and buildings (each its library file's id), moved to where the streets object
+ * stood (its middle at its x, z), and the place's `city` (its layout, `baked`, `blocks`). Their insides with them
+ * (WP-PORTCITY2, FEAT-269): each building's inside places its children (keys `keyPrefix` and its id: its door a portal
+ * into it, as the Port city's), furnished where its file is read (else by its rooms' kinds as it is built, and written
+ * as the scene is saved: models/citySaved.js); `interiors: false` none.
+ */
+export function bakePlacedCity(node, { h = 1, key = 'city', interiors = true, keyPrefix = `${key}-` } = {}) {
+  const p = node.params ?? {};
+  const w = p.width ?? 400, d = p.depth ?? 400;
+  const built = cityPlace({ seed: p.seed ?? 1, size: [w, d], h, interiors, keyPrefix, ...(p.rail ? { rail: { from: p.rail, name: p.station || undefined } } : {}), ...(p.centreX || p.centreZ ? { centre: [p.centreX, p.centreZ] } : {}) });
+  const L = built.layout;
+  for (const b of L.buildings) b.file = cityBuildingFileId({ kind: b.kind, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, mixed: b.mixed, seed: b.seed % 999999 || 1 });
+  for (const o of built.objects) {
+    if (o.type !== 'cityBuilding') continue;
+    fileOf(o.params);
+    // (its inside's building: its file named, its furniture where the file is read)
+    for (const c of o.children ?? []) for (const q of c.objects ?? []) if (q.type === 'cityBuilding') furnishIfRead(fileOf(q.params));
+  }
+  const st = built.objects.find((o) => o.type === 'cityStreets');
+  st.params = { ...st.params, lights: p.lights ?? true };
+  const zone = bakeCityZone({ objects: built.objects, city: { layout: L, seed: p.seed ?? 1 } }, key);
+  const dx = (node.x ?? w / 2) - w / 2, dz = (node.z ?? d / 2) - d / 2;
+  const objects = zone.objects.map((o) => ({ ...o, x: (o.x ?? 0) + dx, z: (o.z ?? 0) + dz }));
+  return { objects, city: { ...zone.city, ...(dx || dz ? { at: [dx, dz] } : {}) } };
+}
+
 /** A building's params given its file's id. */
 function fileOf(params) {
   params.file = cityBuildingFileId(params);
+  return params;
+}
+
+/** furnish, where its file is read (the page's library, or made in memory); else as it is (furnished by its rooms as it is built). */
+function furnishIfRead(params) {
+  if (buildingRig(params.file)?.plan) furnish(params);
   return params;
 }
 

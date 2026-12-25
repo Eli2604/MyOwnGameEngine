@@ -1,0 +1,81 @@
+{
+  "id": "anatomy/heads/younger",
+  "name": "Head: a younger man",
+  "tags": [
+    "head",
+    "face",
+    "anatomy",
+    "preset",
+    "younger"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: heads",
+  "design": {
+    "from": "headPreset"
+  },
+  "rev": 0,
+  "about": "A head preset (FEAT-248, src/models/headPreset.js): the ICT head's identity modes for a younger man; a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.",
+  "headPreset": {
+    "v": 1,
+    "base": "anatomy/heads/ict-face",
+    "woman": false,
+    "about": "Half the default man's look, younger: fuller cheeks, a smaller brow ridge, a rounder chin, a fuller forehead, a smaller nose.",
+    "fit": 0.949,
+    "c": [
+      0.0812,
+      -0.1871,
+      0.1909,
+      0.7542,
+      -0.8725,
+      0.5623,
+      -0.4303,
+      0.432,
+      0.3738,
+      0.0001,
+      -0.2477,
+      -0.3936,
+      -0.4535,
+      0.4671,
+      -0.2647,
+      -0.1067,
+      0.2634,
+      -0.0121,
+      0.1839,
+      -0.9403,
+      0.0016,
+      0.2634,
+      -0.8992,
+      0.8349,
+      -0.5239,
+      -0.0001,
+      0.359,
+      -0.1815,
+      -0.0012,
+      0.3175,
+      -0.3875,
+      -0.1921
+    ]
+  }
+}

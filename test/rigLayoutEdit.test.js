@@ -117,7 +117,10 @@ test('the workbench’s Layout: the train’s layout shown on the stage, a part 
   const { mountRigWorkbenchPanel } = await import('../src/rig/rigWorkbenchPanel.js');
   const storage = memStorage();
   const shown = [];
-  const P = mountRigWorkbenchPanel({ storage, itemId: 'vehicles/rail/train-car', onLayout: (L, ctx) => shown.push([L, ctx]) });
+  // (its kind as the stage gives it, rig/stage.js kindOfItem: a machine ('parts'). Without it the panel takes a person,
+  // and since FEAT-273 a person has no Layout: docs/engine/editor/rig.md, the Rig workbench's layouts per kind)
+  const kindOf = () => 'parts';
+  const P = mountRigWorkbenchPanel({ storage, itemId: 'vehicles/rail/train-car', kindOf, onLayout: (L, ctx) => shown.push([L, ctx]) });
   P.show('layout');
   assert.equal(P.fileOf().file, 'train');
   assert.ok(findAttr(P.panel, 'data-id', 'wbLayout'));
@@ -154,7 +157,7 @@ test('the workbench’s Layout: the train’s layout shown on the stage, a part 
   assert.deepEqual(file.rigs.emu.layout.parts.at(-1).at, [4, 0, 0], 'saved into its rig file');
   assert.equal(keptRigFile('train', storage).rigs.emu.layout.parts.length, 6, 'kept in this browser');
   // read again: a new workbench on the same storage
-  const Q = mountRigWorkbenchPanel({ storage, itemId: 'vehicles/rail/train-car' });
+  const Q = mountRigWorkbenchPanel({ storage, itemId: 'vehicles/rail/train-car', kindOf });
   Q.show('layout');
   assert.equal(Q.layout().parts.at(-1).id, 'pan2');
   assert.equal(Q.layout().parts.at(-1).repeat.count, 2);

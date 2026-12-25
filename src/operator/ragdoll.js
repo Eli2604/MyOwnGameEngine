@@ -56,6 +56,8 @@ export function applyBones(figure, B, w = 1) {
     }
     bone.updateMatrixWorld(true);
   }
+  // (his live cloth stepped on these bones, not on the clip's under them: operator/clothFigure.js ClothRig.late)
+  figure.cloth?.late?.();
 }
 /** The sim's body bones (sim/bodyRagdoll.js m.body.bones: { bone: { p, q } }) as applyBones takes them. */
 export function simBones(b) {

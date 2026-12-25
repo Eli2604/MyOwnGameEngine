@@ -1,6 +1,6 @@
 import { startRun, stepRun, rigKindOf } from '../../sim/boarding.js';
 import { carToWorld } from '../../sim/carPhysics.js';
-import { setDoor, DOOR_OPEN } from '../../sim/occupants.js';
+import { setDoor, DOOR_OPEN, carRunOpts } from '../../sim/occupants.js';
 import { toWorld as hullToWorld } from '../../sim/buoyancy.js';
 
 /**
@@ -20,13 +20,14 @@ export class PlayerBoard {
     this.look = [0, 0];
     this.done = false;
     const dir = o.dir ?? 'in';
-    this.run = startRun({ kind: o.kind, clip: dir, at: o.at, W: o.W, toWorld: o.toWorld, setPart: o.setPart, from: dir === 'in' ? [walk.pos.x, walk.pos.y, walk.pos.z] : null, by: { player: true } });
+    this.run = startRun({ kind: o.kind, clip: dir, at: o.at, W: o.W, toWorld: o.toWorld, setPart: o.setPart, from: dir === 'in' ? [walk.pos.x, walk.pos.y, walk.pos.z] : null, by: { player: true }, door: o.door, sx: o.sx });
   }
   /** A vehicle of the world as walk.js boards it: the run's options, or null (no clip for it: in at once). */
   static forCar(c, dir = 'in') {
     const s = c.seats?.find((q) => q.drive);
     if (!s || (dir === 'in' && s.who) || c.bk) return null;
-    return { kind: rigKindOf(c) === 'tank' ? 'tank' : rigKindOf(c) ?? 'car', at: s.at, W: c.spec?.W, toWorld: (l) => carToWorld(c, l), setPart: (id, u) => (/^door/.test(id) ? setDoor(c, id, DOOR_OPEN * u) : ((c.rigOpen ??= {})[id] = u)) };
+    // (a shaped car's door is its body's, FEAT-260: the seat's, and you stand at its opening)
+    return { kind: rigKindOf(c) === 'tank' ? 'tank' : rigKindOf(c) ?? 'car', at: s.at, W: c.spec?.W, toWorld: (l) => carToWorld(c, l), setPart: (id, u) => (/^door/.test(id) ? setDoor(c, id, DOOR_OPEN * u) : ((c.rigOpen ??= {})[id] = u)), ...carRunOpts(c, s) };
   }
   static forHeli(spec) {
     const h = spec?.ai;
@@ -55,7 +56,9 @@ export class PlayerBoard {
     // from your eyes: standing, crouched under the frame, sitting
     const low = /Sit|sit|Drive|crouch|Hatch/.test(R.anim ?? '') ? 0.95 : 1.6;
     const cam = this.view.camera;
-    cam.position.set(R.p[0], R.p[1] + low, R.p[2]);
+    // (step by step into a shaped car, FEAT-328: your eyes over your hips as they go down and in, ducked under the frame)
+    if (R.ik?.hips) cam.position.set(R.ik.hips[0], R.ik.hips[1] + 0.68 * Math.cos(Math.max(0, R.ik.lean)), R.ik.hips[2]);
+    else cam.position.set(R.p[0], R.p[1] + low, R.p[2]);
     cam.rotation.set(this.look[1], R.yaw + Math.PI + this.look[0], 0, 'YXZ');
     cam.updateMatrixWorld();
     if (going) return;

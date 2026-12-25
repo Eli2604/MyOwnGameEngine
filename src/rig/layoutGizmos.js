@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { layoutOf, layoutParts, layoutPoints, layoutBoxes, layoutSpaces, frameMatrix, readParts } from './rigLayout.js';
-import { POINT_TYPES } from './rigLayoutEdit.js';
+import { POINT_TYPES, seatSegments } from './rigLayoutEdit.js';
+import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
 
 /**
  * A layout drawn over the model on the Rig's stage (PLAN3 HH, R3): its frames as axes, its points as an icon each (by
- * type), its boxes and spaces as wire boxes, its parts as their placed copies (the library objects' own models when
+ * type; a seat as a person sitting there in its pose, FEAT-381: rig/rigLayoutEdit.js seatSegments), its boxes and spaces as wire boxes, its parts as their placed copies (the library objects' own models when
  * their files are read, a wire box until then). One is picked with a click; the gizmo (three's TransformControls,
  * the Rig's own) moves or turns it; Delete removes it. What changes is the workbench's (rig/rigWorkbenchPanel.js): it
  * is told (onMove, onDelete, onSelect) and draws the layout again.
@@ -39,6 +40,31 @@ function iconSprite(text, colour) {
   s.scale.setScalar(0.35);
   s.renderOrder = 10;
   return s;
+}
+/** FEAT-381: a seat's person, seated in its pose (its limbs as see-through rods and balls, in the point's frame), with its icon over the head. */
+function seatFigure(pose) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: NAV.seat.colour, transparent: true, opacity: 0.55, depthTest: false });
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const S of seatSegments(pose)) {
+    a.fromArray(S.a);
+    b.fromArray(S.b);
+    const len = a.distanceTo(b);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(S.r, 10, 8), mat);
+    ball.position.copy(b);
+    g.add(ball);
+    if (len < 1e-6) continue;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(S.r, S.r, len, 10), mat);
+    rod.position.copy(a).add(b).multiplyScalar(0.5);
+    rod.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    g.add(rod);
+  }
+  g.traverse((m) => ((m.renderOrder = 9), (m.userData.ownGizmo = true)));
+  const icon = iconSprite(POINT_TYPES.seat.icon, COLOURS.point);
+  icon.position.set(0, 1.0, 0);
+  g.add(icon);
+  g.userData.seat = pose ?? 'sit';
+  return g;
 }
 function wireBox(min, max, colour) {
   const b = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
@@ -109,7 +135,7 @@ export function layoutGizmos({ scene, camera, dom, controls = null, onMove = nul
     for (const o of [...group.children]) {
       group.remove(o);
       o.traverse?.((m) => {
-        if (m.isSprite || m.isLineSegments) (m.geometry?.dispose?.(), m.material?.map?.dispose?.(), m.material?.dispose?.());
+        if (m.isSprite || m.isLineSegments || m.userData.ownGizmo) (m.geometry?.dispose?.(), m.material?.map?.dispose?.(), m.material?.dispose?.());
       });
     }
     pickables.length = 0;
@@ -135,7 +161,7 @@ export function layoutGizmos({ scene, camera, dom, controls = null, onMove = nul
         a.renderOrder = 9;
         add(`frame:${name}`, a, frameMatrix(lay, name, ctx));
       }
-      for (const P of layoutPoints(lay, null, ctx)) add(`point:${P.name}`, iconSprite(POINT_TYPES[P.type]?.icon ?? '•', COLOURS.point), P.matrix);
+      for (const P of layoutPoints(lay, null, ctx)) add(`point:${P.name}`, P.type === 'seat' ? seatFigure(P.pose) : iconSprite(POINT_TYPES[P.type]?.icon ?? '•', COLOURS.point), P.matrix);
       for (const B of layoutBoxes(lay, null, ctx)) add(`box:${B.name}`, wireBox(B.min, B.max, COLOURS.box));
       for (const B of layoutSpaces(lay, null, ctx)) add(`space:${B.name}`, wireBox(B.min, B.max, COLOURS.space));
       for (const P of layoutParts(lay, ctx)) {

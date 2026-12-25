@@ -1,0 +1,6 @@
+{
+  "_": "FEAT-298: the ground's sheet of water (sim/rainPuddles.js, sim/runoff.js; drawn by render/rainPuddles.js). Still or creeping (rain, puddles) it steps PUDDLE.hz times a second and is drawn anew every redrawStill s; running (a flood, a sluice's surge: somewhere faster than runningSpeed m/s) it steps hzRunning times a second and is drawn anew at each step (its sub-steps are the same few a second whatever the rate: the cost is the per-step pass over its columns). At 4 steps a second drawn every half second the waterWorks surge jumped a metre at a time.",
+  "hzRunning": 15,
+  "runningSpeed": 0.4,
+  "redrawStill": 0.5
+}

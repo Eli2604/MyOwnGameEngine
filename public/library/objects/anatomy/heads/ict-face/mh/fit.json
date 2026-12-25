@@ -1,0 +1,40 @@
+{
+  "format": "mhBrowsLashesFit",
+  "about": "How MakeHuman's CC0 eyebrows and eyelashes (FEAT-268 (1), LICENSE.txt) are fitted to the ICT head by tools/authoring/mhBrowsLashes.mjs (it writes fitted.json; operator/mhBrowsLashes.js draws them, faces.html brows=mh, lashes=mh). mhUnit: metres per MakeHuman unit (decimetres). The brows: moved with the eyes (the two lash rings' middles onto the ICT lid strips' middles, one scale for both), scale and offset (head-local m) on top, each vertex then laid on the skin lift above it; anchored to the skin's nearest vertex within reach (they follow his brows and his head's identity). The lashes: each eye's ring onto the ICT lid strip of that eye (its middle and width), scale and offset on top; anchored to the lid margin's nearest vertex (the skin within reach of the eye's middle, ahead of it: they blink with the lid). material: alphaTest (the texture's alpha below it not drawn), tint (× the texture's colour), roughness.",
+  "mhUnit": 0.1,
+  "eye": [0.031, 0.017, 0.0765],
+  "brows": {
+    "obj": "eyebrow001.obj",
+    "texture": "eyebrow001.png",
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "lift": 0.0006,
+    "reach": 0.03,
+    "material": { "alphaTest": 0.3, "tint": "#ffffff", "roughness": 0.8 }
+  },
+  "lashes": {
+    "obj": "eyelashes02.obj",
+    "texture": "eyelashes02.png",
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "reach": 0.024,
+    "material": { "alphaTest": 0.3, "tint": "#ffffff", "roughness": 0.7 }
+  },
+  "eyes": {
+    "_": "FEAT-337: MakeHuman's high-poly eyes (tools/authoring/mhEyesTeeth.mjs): each side's eye (its parts of minPart vertices or more: the eyeball and the cornea) moved so the sphere fitted to it has the ICT eyeball's middle and radius times scale; offset (head-local m) on top. material: the texture's tint and roughness.",
+    "obj": "eyes-high-poly.obj",
+    "texture": "eyes-brown.png",
+    "scale": 1,
+    "offset": [0, 0, 0],
+    "minPart": 16,
+    "material": { "tint": "#ffffff", "roughness": 0.15 }
+  },
+  "teeth": {
+    "_": "FEAT-337: MakeHuman's teeth_base, its teeth only (parts of maxPart vertices or fewer; its gums left out, the ICT head's own kept): the set's box onto the ICT teeth's (per axis times scale, plus offset, head-local m); each tooth hung on the ICT tooth vertices of its row. material: the colour (no texture: the face's teeth shade) and roughness.",
+    "obj": "teeth_base.obj",
+    "maxPart": 150,
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "material": { "tint": "#ece6d8", "roughness": 0.35 }
+  }
+}

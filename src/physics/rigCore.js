@@ -1,21 +1,23 @@
 /**
- * The vehicles' and boats' bodies on the rigid-body core from their rig files (FEAT-203, PLAN3 HB: what HB did for the
+ * The vehicles', boats' and props' bodies on the rigid-body core from their rig files (FEAT-203, PLAN3 HB: what HB did for the
  * creatures' ragdolls, for the cores): the shape, the stuff, the damping, the bounce and the mass's spread of a car's
  * chassis (car.rig.json carPlain.core), a helicopter's airframe (heli.rig.json heli.core) and a boat's hull
- * (boats.rig.json defaults.core) are their files', not numbers in physics/carCore.js, heliCore.js and boatCore.js.
+ * (boats.rig.json defaults.core) are their files', not numbers in physics/carCore.js, heliCore.js and boatCore.js; a ball's (ground-props.rig.json
+ * football.core, sim/groundProps.js, WP-RIGID1) too.
  *
  * A rig's `core`:
- *   { shape: 'chassis' | 'compound' | 'hull',
+ *   { shape: 'chassis' | 'compound' | 'hull' | 'sphere',
  *     chassis: inset (m in from its length and width), topShare (× its height), minTop (m over the clearance),
  *              bevelMax (m), bevelShare (× its sides' height), bevelSide (× the bevel across);
  *     compound: parts: [{ box: [hx, hy, hz] | capsule: r, a, b | sphere: r, pos: [x, y, z] }];
+ *     sphere: radius (m; ctx.radius over it), inertiaK (I = k·m·r²: 0.4 a solid ball, 2/3 a thin shell);
  *     hull: stations (along it, + 1), depths (shares of its depth from the keel to the sheer: a ring each);
  *     material (or materials: the ones its spec may name), linearDamping, angularDamping, gravityScale, friction,
  *     restitution, rollingResistance, buoyant, canSleep; mass, centreOfMass, inertiaBox ([L, H, W] m of the box whose
  *     inertia it has), yawInertia { radius (× its length), k }, suspension { hz, zeta } }
  *
  *   coreOfRig(file, rig)            its rig's core (else the file's defaults' core), or null
- *   coreShape(core, ctx)            the shape: ctx { spec, clear } a chassis, { hull } a hull's lines
+ *   coreShape(core, ctx)            the shape: ctx { spec, clear } a chassis, { hull } a hull's lines, { radius } a sphere
  *   coreBodyOptions(core, o)        what new Body(...) takes from it (material, damping, gravity), o over it
  *   coreSurface(core, body)         its bounce, friction, rolling, buoyancy and sleep on the body made
  */
@@ -74,8 +76,9 @@ function partShape(p) {
 export function coreShape(C, ctx = {}) {
   if (C.shape === 'chassis') return new ConvexHull(chassisPoints(C, ctx.spec, ctx.clear));
   if (C.shape === 'hull') return new ConvexHull(hullPoints(C, ctx.hull));
+  if (C.shape === 'sphere') return new Sphere(ctx.radius ?? C.radius);
   if (C.shape === 'compound') return new Compound(C.parts.map((p) => ({ shape: partShape(p), pos: p.pos })));
-  throw new Error(`A core's shape is chassis, hull or compound (not ${JSON.stringify(C.shape)})`);
+  throw new Error(`A core's shape is chassis, hull, sphere or compound (not ${JSON.stringify(C.shape)})`);
 }
 /** What its Body is made with: its stuff (o.material, when the core allows it), damping, gravity. */
 export function coreBodyOptions(C, o = {}) {

@@ -42,12 +42,13 @@ History: [PLAN3 FL](../../plans/history/plan3-fa-fn.md#phase-fl--water-with-weig
   `JET.knock` (180 N) knocks him over (sim/flung.js `fling`, cause 'push'), wet through. A hose of 12 kg/s at
   24 m/s pushes ~290 N.
 - **Waking**: every `WAKE_DT` (0.25 s) the furniture asleep in running sheet water (over 3 cm, over 0.15 m/s) is
-  woken; a car standing in water deeper than 12 cm gets `carWater` (its chassis is not buoyant: the lift of its
-  sealed lower body up to 0.5 m, 85 %; the current's drag on its side or its end) and is woken in a current.
+  woken; a car standing in water (the sheet's or the voxel water's: `carsInWater`) gets `carWater` (its chassis is
+  not buoyant: the lift of its hull's volume under the water, FEAT-26; the current's drag on its side or its end) and
+  is woken when the water would lift half its weight or runs by it. See [the voxel water's own flow](land-water.md#the-voxel-waters-own-flow-feat-26).
 
 ## Containers (a bucket, a water butt, a tipping trough)
 
-A furniture piece whose def has `holds` (models/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
+A furniture piece whose def has `holds` (files/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
 `y0`, a `hinge`): sim/waterForce.js keeps `P.container` = { V m³, kg, held, s (the slosh), pour, caught, rain,
 poured }.
 
@@ -73,7 +74,10 @@ poured }.
 - **Spouts** (`w.spouts`: models/waterWorks.js `spout`, a flume's lip; { p, v, Q, spread, from,
   until, feed }): the stream's arc every 0.5 s (or at once when what it feeds moves) to a container's mouth, an
   overshot wheel's top (`mill.inflow`), a water surface or the ground: the sheet's water there (`pourIntoSheet`,
-  across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open.
+  across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open. A flume (`head`) takes
+  its water from the cistern whose outlet is at its head (`w.cisterns`, sim/cisterns.js: by the outlet's head over its sill,
+  emptying it; refilled by its pipe and a path ending at it; its keeper shuts and opens the outlet) or from the path ending
+  there ([where the water comes from](land-water.md#where-the-water-works-water-comes-from)).
 - **Sluice gates** (`w.sluices`: models/waterWorks.js `sluice`, and a lock's two, `canalLock`): the leaf is wood
   voxels across an opening in the pond's front wall (or across a channel); the sheet stands against it (`reservoirs`: the pond's water laid on the sheet up to its level
   when the world is whole, `fillSheet`). The depths each side (`up`, `down`), the force and the moment are kept;
@@ -130,6 +134,24 @@ boats, swimmers, what floats) has them. The voxels follow a layer at a time: a r
 river's columns are marked (`w.riverCols`) so the run-off's stranded-water pass (sim/openWater.js) leaves a shallow
 race's water alone.
 
+**Its surface along it** (WP-W5, `reachProfile(r, X, T)`; numbers: src/files/rules/waterPaths.json `reach` and
+`manning`): a reach's level is its volume's, and each of its stations stands `X.off` over or under it (their mean,
+by the stations' areas, 0):
+
+- **the slope**: from its foot up, each station higher by S·ds, S = (n·Q)² / (A²·R^(4/3)) (Manning's n by the
+  station's lining, Q the flow there, A and R its section at the reach's level, at least `minDepth` of water
+  reckoned; S no more than `maxSlope`, the whole rise no more than `maxRise` × its mean depth). A reach with no
+  flow through it (a shut gate at its foot, nothing coming in) lies level;
+- **the wave**: a gate let go (shut one step, open the next) starts one on the reach below it (`X.wave`
+  { x, base }): its front runs down at √(g·y) + v (y the reach's depth at its level then, v the flow's speed in);
+  the water let in since (the level over `base`) stands behind the front, the reach ahead still at `base`
+  (`X.front`, m down the reach); at the reach's foot it is spent.
+
+The voxels follow each station's own height (its reach's level and its `off`, rounded to a layer).
+
+Tests: test/pathReaches.test.js (the W3 behaviour), test/waterPathsW5.test.js (the slope by Manning, level when
+still, the wave's front at √(g·y) + v and spent at the foot).
+
 ## Drawn
 
 render/waterForce.js: the round containers' staves, floors and hoops (their furniture boxes `hide`: they are the
@@ -151,12 +173,12 @@ budgets (render/quality.js) are not touched.
 
 ## Limits
 
-- The voxel water has no velocity (a pond's voxels push nothing; a breach floods cellularly): what pushes is the
-  sheet, the rivers and the whirlpools.
+- The voxel water's own velocity is stage 1 of FEAT-26 ([land-water.md](land-water.md#the-voxel-waters-own-flow-feat-26)):
+  a column flow on its voxels, so a breach floods with a front and the flow pushes; not a 3-D flow.
 - The sheet is 2.5-D (a beam or a bridge over a column is its floor).
 - Containers are furniture bodies (no voxel tubs; their hollow's lift not counted).
 - No turbine; a wheel's work drives nothing.
-- A parked car is shoved, not floated off.
+- A parked car floats off on its hull's lift (FEAT-26); its cabin fills over minutes (no doors or windows let it in faster).
 - Hydrostatic pressure on sluice leaves only.
 - A path's reach has one level (no slope along it while held, no wave down it when a gate opens: the levels move
   together, the voxels a layer at a time). A dam of rubble across a path no longer stops the flow below it when

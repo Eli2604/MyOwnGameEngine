@@ -53,6 +53,15 @@ const TYRE = tuned('suv#suv', {}, { group: 'tyre' });
 const ENGINE = tuned('suv#suv', {}, { group: 'engine' });
 const TORQUE = tuned('suv#suv', {}, { group: 'torque' });
 const DRIVE = tuned('suv#suv', {}, { group: 'drive' });
+// (its per-step numbers, FEAT-206 WP-MUN: the starter, the idle governor, the shifts, the converter, traction control,
+// ESP and ABS; live)
+const START = tuned('suv#suv', {}, { group: 'start' });
+const GOV = tuned('suv#suv', {}, { group: 'governor' });
+const SHIFT = tuned('suv#suv', {}, { group: 'shift' });
+const CONV = tuned('suv#suv', {}, { group: 'converter' });
+const TRAC = tuned('suv#suv', {}, { group: 'traction' });
+const ESP = tuned('suv#suv', {}, { group: 'esp' });
+const ABS = tuned('suv#suv', {}, { group: 'abs' });
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const RPM = 60 / (2 * Math.PI);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -239,21 +248,21 @@ function castGround(c, env, i, x, z, ux, uz, R, from) {
 /** The automatic: up past a point that rises with the throttle, down when the revs fall. */
 function shift(c, thr) {
   const S = c.spec, E = S.engine, M = c.md;
-  if (c.mode !== 'D' || c.shiftT > 0 || c.gear < 1 || c.t - (c.shiftAt ?? -9) < 0.6) return;
+  if (c.mode !== 'D' || c.shiftT > 0 || c.gear < 1 || c.t - (c.shiftAt ?? -9) < SHIFT.gap) return;
   const wheelRpm = Math.abs(c.omegaR ?? 0) * RPM;
   const rpmIn = (g) => wheelRpm * S.gears[g - 1] * S.final;
-  const up = E.idle + (E.redline - E.idle) * (0.3 + 0.62 * thr);
-  const down = E.idle + (E.redline - E.idle) * (0.07 + 0.32 * thr);
-  if (c.gear < S.gears.length && rpmIn(c.gear) > up && rpmIn(c.gear + 1) > E.idle * 1.15) {
+  const up = E.idle + (E.redline - E.idle) * (SHIFT.upAt + SHIFT.upThr * thr);
+  const down = E.idle + (E.redline - E.idle) * (SHIFT.downAt + SHIFT.downThr * thr);
+  if (c.gear < S.gears.length && rpmIn(c.gear) > up && rpmIn(c.gear + 1) > E.idle * SHIFT.upIdle) {
     c.gear++;
     c.shiftAt = c.t;
     c.shiftT = S.shiftTime;
     M.lock = false;
     sfx(c, 'shift', { up: true, gear: c.gear, rpm: c.rpm });
-  } else if (c.gear > 1 && rpmIn(c.gear) < down && rpmIn(c.gear - 1) < E.redline * 0.9) {
+  } else if (c.gear > 1 && rpmIn(c.gear) < down && rpmIn(c.gear - 1) < E.redline * SHIFT.downRedline) {
     c.gear--;
     c.shiftAt = c.t;
-    c.shiftT = S.shiftTime * 0.8;
+    c.shiftT = S.shiftTime * SHIFT.downTime;
     M.lock = false;
     sfx(c, 'shift', { up: false, gear: c.gear, rpm: c.rpm });
   }
@@ -270,11 +279,11 @@ export function subStepSuv(c, h, env) {
   // ---- the key, the shifts
   if (c.crank > 0) {
     c.crank -= h;
-    M.we = Math.max(M.we, 250 / RPM);
+    M.we = Math.max(M.we, START.crankRpm / RPM);
     if (c.crank <= 0) {
       if (c.fuel > 0 && !c.dead) {
         c.running = true;
-        M.we = (E.idle * 1.3) / RPM;
+        M.we = (E.idle * START.catch) / RPM;
       } else sfx(c, 'crankFail');
     }
   }
@@ -309,8 +318,8 @@ export function subStepSuv(c, h, env) {
   const pedal = thr;
   const rpm = M.we * RPM;
   if (c.running) {
-    thr = Math.max(thr, clamp((E.idle - rpm) / 200, 0, 0.4));
-    if (rpm > E.redline * 1.01) thr = 0;
+    thr = Math.max(thr, clamp((E.idle - rpm) / GOV.span, 0, GOV.max));
+    if (rpm > E.redline * GOV.limit) thr = 0;
   }
   // ---- each corner: ground, suspension, tyre load
   const zs = M.zs, th = M.th, ph = M.ph;
@@ -386,7 +395,7 @@ export function subStepSuv(c, h, env) {
     }
   }
   const hot = c.coolant != null && c.coolant < 0.3 ? Math.max(0.25, c.coolant / 0.3) : 1;
-  const Te = (c.running ? suvEngineTorque(E, rpm, thr) : c.crank > 0 ? 80 : suvEngineTorque(E, rpm, 0)) * (c.running ? hot : 1);
+  const Te = (c.running ? suvEngineTorque(E, rpm, thr) : c.crank > 0 ? START.crankT : suvEngineTorque(E, rpm, 0)) * (c.running ? hot : 1);
   let To = 0; // at the gearbox's output, through the final drive (N m at the axles)
   let Ilock = 0;
   let Dtc = 0; // −dTo/dω_R: how the converter's torque falls as the rear wheels speed up (taken implicitly: it is stiff in 1st)
@@ -404,30 +413,30 @@ export function subStepSuv(c, h, env) {
     if (Gr === 0) Ti = 0;
     else if (wtf <= we) {
       // driving: the impeller's torque from its speed (and the ratio: at a stall, or turned back, the most)
-      const q = Math.min(sr, 0.985);
-      Ti = (we / S.tc.Ks) ** 2 * Math.max(0.03, 1 - q * q);
+      const q = Math.min(sr, CONV.srMax);
+      Ti = (we / S.tc.Ks) ** 2 * Math.max(CONV.stallMin, 1 - q * q);
     } else Ti = -TORQUE.overrun * (wtf - we); // (over-run: the wheels drive the engine: engine braking)
     const TR = sr < S.tc.coupling ? S.tc.TR0 - ((S.tc.TR0 - 1) * sr) / S.tc.coupling : 1;
     To = Ti * (Ti > 0 ? TR : 1) * Gr * S.eff;
     if (Gr !== 0) {
       let dTi; // dT_i / dω_t
-      if (wtf <= we) dTi = sr > 0 && sr < 0.985 && we > 1 ? (-2 * (we / S.tc.Ks) ** 2 * sr) / we : 0;
+      if (wtf <= we) dTi = sr > 0 && sr < CONV.srMax && we > 1 ? (-2 * (we / S.tc.Ks) ** 2 * sr) / we : 0;
       else dTi = -TORQUE.overrun;
       const dTR = sr < S.tc.coupling && we > 1 ? -(S.tc.TR0 - 1) / S.tc.coupling / we : 0;
       Dtc = Math.max(0, -(dTi * (Ti > 0 ? TR : 1) + (Ti > 0 ? Ti * dTR : 0)) * Gr * Gr * S.eff);
     }
     M.we += ((Te - Ti) / E.inertia) * h;
-    if (!c.running && c.crank <= 0) M.we = Math.max(0, M.we - 300 * h);
+    if (!c.running && c.crank <= 0) M.we = Math.max(0, M.we - CONV.spinDown * h);
     M.we = Math.max(0, M.we);
     // lock up from 2nd once the turbine has caught up
-    if (c.gear >= 1 && c.shiftT <= 0 && sr > 0.9 && we * RPM > 1000 && Math.abs(u) > 4 && !(inp.brake > 0.1)) M.lock = true;
-    if (c.running && M.we * RPM < E.stall * 0.5 && Gr === 0) M.we = E.idle / RPM;
+    if (c.gear >= 1 && c.shiftT <= 0 && sr > CONV.lockSr && we * RPM > CONV.lockRpm && Math.abs(u) > CONV.lockSpeed && !(inp.brake > CONV.lockBrake)) M.lock = true;
+    if (c.running && M.we * RPM < E.stall * CONV.stallShare && Gr === 0) M.we = E.idle / RPM;
   }
-  if (M.lock && (Gr === 0 || Math.abs(wt) * RPM < 950 || c.gear < 1 || inp.brake > 0.1)) M.lock = false;
-  if (c.shiftT > 0) To *= 0.55;
+  if (M.lock && (Gr === 0 || Math.abs(wt) * RPM < CONV.unlockRpm || c.gear < 1 || inp.brake > CONV.lockBrake)) M.lock = false;
+  if (c.shiftT > 0) To *= SHIFT.trim;
   // traction control: the engine's torque trimmed to hold the driven wheels' slip near the tyres' peak
   const sMax = Math.max(M.kap[0], M.kap[1], M.kap[2], M.kap[3]);
-  M.tcCut = clamp((M.tcCut ?? 0) + h * (sMax > 0.1 && pedal > 0 && S.esp ? 25 * (sMax - 0.1) : -2.5), 0, 0.85);
+  M.tcCut = clamp((M.tcCut ?? 0) + h * (sMax > TRAC.slip && pedal > 0 && S.esp ? TRAC.gain * (sMax - TRAC.slip) : -TRAC.release), 0, TRAC.maxCut);
   To *= 1 - M.tcCut;
   // the coupling: more to the front the more the rear slips than the front
   const C = S.coupling;
@@ -440,18 +449,18 @@ export function subStepSuv(c, h, env) {
   const target = [0, 1, 2, 3].map((i) => brake * S.brakeT * (i < 2 ? S.brakeFront / 2 : (1 - S.brakeFront) / 2));
   // ESP: the yaw the steering asks for (with the car's understeer), against what it does
   M.espBrake.fill(0);
-  if (S.esp && Math.abs(u) > 4) {
-    const rRef = (u * Math.tan(c.steer)) / (wb * (1 + 0.0022 * u * u));
+  if (S.esp && Math.abs(u) > ESP.from) {
+    const rRef = (u * Math.tan(c.steer)) / (wb * (1 + ESP.understeer * u * u));
     const muLim = (S.mu * G) / Math.max(Math.abs(u), 1);
     const rT = clamp(rRef, -muLim, muLim);
     const over = Math.abs(r) - Math.abs(rT);
-    if (over > 0.06 && Math.sign(r) === Math.sign(rT || r)) {
+    if (over > ESP.over && Math.sign(r) === Math.sign(rT || r)) {
       // oversteer: brake the outer front (turning left: the right front)
-      M.espBrake[r > 0 ? 1 : 0] = clamp((over - 0.06) / 0.15, 0, 1) * 2600;
-      thr *= 0.5;
-    } else if (over < -0.12 && Math.abs(rT) > 0.05) {
+      M.espBrake[r > 0 ? 1 : 0] = clamp((over - ESP.over) / ESP.overSpan, 0, 1) * ESP.overT;
+      thr *= ESP.cut;
+    } else if (over < -ESP.under && Math.abs(rT) > ESP.turning) {
       // understeer: brake the inner rear
-      M.espBrake[rT > 0 ? 2 : 3] = clamp((-over - 0.12) / 0.2, 0, 1) * 1400;
+      M.espBrake[rT > 0 ? 2 : 3] = clamp((-over - ESP.under) / ESP.underSpan, 0, 1) * ESP.underT;
     }
   }
   // ---- the tyres and the wheels
@@ -489,8 +498,8 @@ export function subStepSuv(c, h, env) {
     {
       const sNow = (M.w[i] * Rr - vLong) / Math.max(avl, 1);
       const Tmax = target[i];
-      if (S.abs && avl > 1.5 && Tmax > 0 && (sNow < -0.11 || M.pB[i] < Tmax)) M.pB[i] = clamp(M.pB[i] + h * (sNow < -0.11 ? -120 * (-0.11 - sNow) * S.brakeT * 0.5 : 6 * S.brakeT * 0.5), 0, Tmax);
-      else M.pB[i] = Math.min(Tmax, M.pB[i] + 14 * h * Math.max(Tmax, 1));
+      if (S.abs && avl > ABS.from && Tmax > 0 && (sNow < -ABS.peak || M.pB[i] < Tmax)) M.pB[i] = clamp(M.pB[i] + h * (sNow < -ABS.peak ? -ABS.release * (-ABS.peak - sNow) * S.brakeT * ABS.scale : ABS.apply * S.brakeT * ABS.scale), 0, Tmax);
+      else M.pB[i] = Math.min(Tmax, M.pB[i] + ABS.rise * h * Math.max(Tmax, 1));
     }
     // the slips, relaxed (implicit: stable at any speed; at a standstill the tyre is a spring)
     M.kap[i] = clamp((M.kap[i] + (h / S.relaxX) * (M.w[i] * Rr - vLong)) / (1 + (h * avl) / S.relaxX), -1.5, 1.5);
@@ -529,7 +538,7 @@ export function subStepSuv(c, h, env) {
     const Di = i >= 2 ? (Dtc * (1 - sF)) / 4 : 0;
     let w = (M.w[i] + ((Td[i] - Fx * Rr + Di * M.w[i]) / Iw) * h) / (1 + (h * Di) / Iw);
     // TC: a driven wheel spinning on its own is braked (the open differential then sends the torque across)
-    const tcB = S.esp && pedal > 0 && M.kap[i] > 0.16 ? clamp((M.kap[i] - 0.16) / 0.2, 0, 1) * 1500 : 0;
+    const tcB = S.esp && pedal > 0 && M.kap[i] > TRAC.brakeSlip ? clamp((M.kap[i] - TRAC.brakeSlip) / TRAC.brakeSpan, 0, 1) * TRAC.brakeT : 0;
     const Tb = M.pB[i] + M.espBrake[i] + tcB + (inp.handbrake && i >= 2 ? S.handT : 0);
     const dw = (h * Tb) / Iw;
     if (Math.abs(w) <= dw) w = 0;

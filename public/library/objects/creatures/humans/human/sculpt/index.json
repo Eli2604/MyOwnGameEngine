@@ -1,0 +1,204 @@
+{
+ "format": "figure-sculpt/1",
+ "parts": {
+  "anat@0.006": {
+   "file": "anat@0.006.glb",
+   "part": "anat",
+   "h": 0.006,
+   "code": "dsnwc2",
+   "v": 64370,
+   "t": 128744,
+   "bytes": 3606312
+  },
+  "anat@0.021": {
+   "file": "anat@0.021.glb",
+   "part": "anat",
+   "h": 0.021,
+   "code": "dsnwc2",
+   "v": 5157,
+   "t": 10320,
+   "bytes": 290368
+  },
+  "carrier@0.006": {
+   "file": "carrier@0.006.glb",
+   "part": "carrier",
+   "h": 0.006,
+   "code": "dsnwc2",
+   "v": 29678,
+   "t": 59596,
+   "bytes": 1783836
+  },
+  "carrier@0.021": {
+   "file": "carrier@0.021.glb",
+   "part": "carrier",
+   "h": 0.021,
+   "code": "dsnwc2",
+   "v": 2257,
+   "t": 4532,
+   "bytes": 137212
+  },
+  "face@0.003": {
+   "file": "face@0.003.glb",
+   "part": "face",
+   "h": 0.003,
+   "code": "yxdni1",
+   "v": 36962,
+   "t": 72444,
+   "bytes": 1914612
+  },
+  "face@0.0095": {
+   "file": "face@0.0095.glb",
+   "part": "face",
+   "h": 0.0095,
+   "code": "yxdni1",
+   "v": 3248,
+   "t": 6496,
+   "bytes": 170280
+  },
+  "faceBare@0.003": {
+   "file": "faceBare@0.003.glb",
+   "part": "faceBare",
+   "h": 0.003,
+   "code": "yxdni1",
+   "v": 31139,
+   "t": 60796,
+   "bytes": 1611816
+  },
+  "faceBare@0.0095": {
+   "file": "faceBare@0.0095.glb",
+   "part": "faceBare",
+   "h": 0.0095,
+   "code": "yxdni1",
+   "v": 2694,
+   "t": 5392,
+   "bytes": 141516
+  },
+  "gun@0.0035": {
+   "file": "gun@0.0035.glb",
+   "part": "gun",
+   "h": 0.0035,
+   "code": "dsnwc2",
+   "v": 31208,
+   "t": 62408,
+   "bytes": 1624156
+  },
+  "gun@0.011": {
+   "file": "gun@0.011.glb",
+   "part": "gun",
+   "h": 0.011,
+   "code": "dsnwc2",
+   "v": 2868,
+   "t": 5728,
+   "bytes": 150480
+  },
+  "hands@0.0035": {
+   "file": "hands@0.0035.glb",
+   "part": "hands",
+   "h": 0.0035,
+   "code": "dsnwc2",
+   "v": 19219,
+   "t": 38480,
+   "bytes": 1078076
+  },
+  "hands@0.011": {
+   "file": "hands@0.011.glb",
+   "part": "hands",
+   "h": 0.011,
+   "code": "dsnwc2",
+   "v": 1891,
+   "t": 3820,
+   "bytes": 107664
+  },
+  "handsBare@0.0024": {
+   "file": "handsBare@0.0024.glb",
+   "part": "handsBare",
+   "h": 0.0024,
+   "code": "dsnwc2",
+   "v": 26107,
+   "t": 52216,
+   "bytes": 1463584
+  },
+  "handsBare@0.009": {
+   "file": "handsBare@0.009.glb",
+   "part": "handsBare",
+   "h": 0.009,
+   "code": "dsnwc2",
+   "v": 1804,
+   "t": 3616,
+   "bytes": 102620
+  },
+  "legs@0.0065": {
+   "file": "legs@0.0065.glb",
+   "part": "legs",
+   "h": 0.0065,
+   "code": "dsnwc2",
+   "v": 35318,
+   "t": 70632,
+   "bytes": 1979344
+  },
+  "legs@0.022": {
+   "file": "legs@0.022.glb",
+   "part": "legs",
+   "h": 0.022,
+   "code": "dsnwc2",
+   "v": 2878,
+   "t": 5748,
+   "bytes": 162656
+  },
+  "mag@0.003": {
+   "file": "mag@0.003.glb",
+   "part": "mag",
+   "h": 0.003,
+   "code": "dsnwc2",
+   "v": 5062,
+   "t": 10120,
+   "bytes": 264596
+  },
+  "mag@0.01": {
+   "file": "mag@0.01.glb",
+   "part": "mag",
+   "h": 0.01,
+   "code": "dsnwc2",
+   "v": 438,
+   "t": 868,
+   "bytes": 24104
+  },
+  "person@0.006": {
+   "file": "person@0.006.glb",
+   "part": "person",
+   "h": 0.006,
+   "code": "dsnwc2",
+   "v": 44635,
+   "t": 89288,
+   "bytes": 2679920
+  },
+  "person@0.021": {
+   "file": "person@0.021.glb",
+   "part": "person",
+   "h": 0.021,
+   "code": "dsnwc2",
+   "v": 3532,
+   "t": 7064,
+   "bytes": 213608
+  },
+  "personBare@0.006": {
+   "file": "personBare@0.006.glb",
+   "part": "personBare",
+   "h": 0.006,
+   "code": "dsnwc2",
+   "v": 40030,
+   "t": 80060,
+   "bytes": 2403524
+  },
+  "personBare@0.021": {
+   "file": "personBare@0.021.glb",
+   "part": "personBare",
+   "h": 0.021,
+   "code": "dsnwc2",
+   "v": 3204,
+   "t": 6404,
+   "bytes": 193916
+  }
+ },
+ "about": "The human figure's sculpted parts (operator/sculpt.js), one .glb per part and spacing: baked by scripts/bakeFigureParts.mjs, read by operator/rig.js sculptParts (files/figureSculpt.js). Not 📦 objects of their own."
+}

@@ -1,0 +1,31 @@
+{
+ "format": "fireSim.homeSetup",
+ "version": 1,
+ "id": "military-camp",
+ "name": "Military camp",
+ "about": "The camp scene's pieces round the rally point: three crew tents and the command tent facing the fire, logs round it, supply stacks (crates, sacks, barrels), a wood pile, a floodlight and two sentry posts of sandbags out on the edge. The group sleeps in the tents, eats round the fire, and its sentries keep the posts.",
+ "fit": { "maxSlope": 0.25, "clear": 0.5, "tries": 12, "step": 1 },
+ "routine": {
+  "sleep": [22, 6],
+  "meals": [[7, 7.75], [12, 12.75], [18.5, 19.25]],
+  "evening": [19.25, 22],
+  "fire": [[6.5, 8], [11.75, 13], [18, 23]],
+  "sentries": 2,
+  "nightWatch": 1,
+  "alarm": 120,
+  "quiet": 90,
+  "wake": { "noise": 45, "sight": 24 }
+ },
+ "items": [
+  { "role": "fire", "object": "props/wood-pile", "at": [0, 0], "face": "none", "radius": 0.8, "fire": [0, 0] },
+  { "role": "seat", "object": "nature/trees/dead-log", "ring": { "r": 2.8, "n": 4, "from": 45, "span": 360 }, "face": "centre", "radius": 1.2, "sit": { "height": 0.55, "spots": [[-0.7, 0], [0.7, 0]] } },
+  { "role": "tent", "object": "props/military/tent-crew", "ring": { "r": 9, "n": 3, "from": 140, "span": 160 }, "face": "centre", "radius": 3, "beds": [[-1.8, -0.4, 0], [-0.6, -0.4, 0], [0.6, -0.4, 0], [1.8, -0.4, 0]] },
+  { "role": "tent", "object": "props/military/tent-command", "polar": [40, 10.5], "face": "centre", "radius": 3.4, "beds": [[-1.5, -1.2, 0], [1.5, -1.2, 0]] },
+  { "role": "stack", "object": "props/village/crate", "polar": [75, 6.4], "face": "centre", "radius": 0.9 },
+  { "role": "stack", "object": "props/village/sacks", "polar": [100, 6.6], "face": "centre", "radius": 1 },
+  { "role": "stack", "object": "props/village/barrel", "polar": [88, 9], "face": "centre", "radius": 1 },
+  { "role": "woodpile", "object": "props/village/woodpile", "polar": [0, 5.5], "face": "centre", "radius": 1.6 },
+  { "role": "light", "object": "props/military/lamp-pole", "polar": [15, 7.5], "face": "centre", "radius": 0.4 },
+  { "role": "post", "object": "props/military/sandbag-wall", "ring": { "r": 14, "n": 2, "from": 0, "span": 360 }, "face": "out", "radius": 1.4, "parts": [{ "object": "props/military/sandbag-wall", "at": [-0.85, -0.2], "turn": 25 }, { "object": "props/military/sandbag-wall", "at": [0.85, -0.2], "turn": -25 }], "post": [0, -0.9] }
+ ]
+}

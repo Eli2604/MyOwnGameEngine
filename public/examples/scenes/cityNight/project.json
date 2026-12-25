@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "cityNight",
+ "title": "Port city – City (at night)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "cityNight.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "cityNight.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "city",
+ "uses": [
+  "portCity"
+ ]
+}

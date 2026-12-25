@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 67280
+   "size": 41448
   },
   {
    "name": "figure.glb",
@@ -24,12 +24,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 41976
+   "size": 27712
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 16160
+   "size": 9668
   }
  ],
  "main": "object.glb",
@@ -1331,7 +1331,7 @@
    {
     "file": "lod1.glb",
     "triangles": 507,
-    "vertices": 539,
+    "vertices": 958,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1344,7 +1344,7 @@
    {
     "file": "lod2.glb",
     "triangles": 150,
-    "vertices": 197,
+    "vertices": 373,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1439,5 +1439,132 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.415Z",
- "notes": "The tawny owl the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
+ "notes": "The tawny owl the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "owl",
+ "coats": {
+  "tawnyOwl": {
+   "label": "Tawny owl — tawnyOwl",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#422612",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#422612",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#422612",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#422612",
+      "tip": "#9e7a4d",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#805c33",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#9e7a4d",
+      "tip": "#9e7a4d",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#805c33",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#8b6c4b",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#bca27c",
+   "bars": 4
+  },
+  "coverts": {
+   "count": 16,
+   "len": 0.154,
+   "width": 0.065,
+   "colour": "#8b6c4b",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.361,
+   "width": 0.129,
+   "colour": "#8b6c4b",
+   "bars": 7
+  },
+  "secondaries": {
+   "count": 11,
+   "len": 0.354,
+   "width": 0.098,
+   "colour": "#8b6c4b",
+   "bars": 7
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.25,
+   "width": 0.019,
+   "colour": "#8b6c4b",
+   "bars": 6
+  }
+ }
 }

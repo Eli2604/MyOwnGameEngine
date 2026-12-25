@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8792
+   "size": 5492
   }
  ],
  "main": "object.glb",
@@ -568,5 +568,7 @@
   }
  ],
  "notes": "A ring through the left nostril (his looks’ piercings: nose), on the head (Nose ring @head (small)); in his looks’ metal.",
- "savedAt": "2026-12-23T18:03:02.466Z"
+ "savedAt": "2026-12-23T18:03:02.466Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

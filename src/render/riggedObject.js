@@ -262,6 +262,9 @@ function posePivots(F, anim, t, len) {
 
 /* ---------------------------------------------------------------- its own skeleton (FEAT-175) */
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+// an axis by name or as a vector ([x, y, z]: a rig file's joint may turn about -x, FEAT-268 (7))
+const _axv = new THREE.Vector3();
+const axisVec = (a) => (Array.isArray(a) ? _axv.fromArray(a).normalize() : AXIS[a] ?? AXIS.y);
 /** Its bones set from values ({ bone: rad about its axis, or m along it; within its limits }); the others at rest unless keep. */
 export function poseJoints(F, values = {}, reset = true) {
   for (const ob of Object.values(F.b)) {
@@ -273,8 +276,8 @@ export function poseJoints(F, values = {}, reset = true) {
     const v0 = values[ob.name];
     if (!J || v0 === undefined) continue;
     const v = Math.min(J.max ?? Infinity, Math.max(J.min ?? -Infinity, +v0 || 0));
-    if (J.type === 'slide') ob.position.copy(ob.userData.rest).addScaledVector(AXIS[J.axis] ?? AXIS.y, v);
-    else ob.quaternion.setFromAxisAngle(AXIS[J.axis] ?? AXIS.y, v);
+    if (J.type === 'slide') ob.position.copy(ob.userData.rest).addScaledVector(axisVec(J.axis), v);
+    else ob.quaternion.setFromAxisAngle(axisVec(J.axis), v);
   }
   F.values = { ...values };
   F.root.updateMatrixWorld(true);
