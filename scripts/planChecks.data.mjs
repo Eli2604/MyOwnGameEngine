@@ -2175,6 +2175,17 @@ export const CHECKS = {
       steps: ['Mid-afternoon, the sun on the water in front of the quay.', 'Look at the quay wall and the frigate\'s hull just above the water: a faint, moving flicker of light thrown up by the water, strongest at the waterline, gone a few metres up.', 'Below the waterline on the hull the net of light rides the swells.', 'Quality medium: the flicker above the water goes, the net under it stays; low: both go.', 'The same link with &gpu=webgpu: the same light.'],
       answer: 'Do the quay wall and the hull show a faint flicker from the water close above it, and the net under it?', state: 'waiting' },
   ],
+  'FEAT-379': [
+    { wp: 'WP-BODYSCULPT', title: 'A female and a male body, bare in shorts', link: '/faces.html?n=2&person=0&body=female&dress=gym&dist=2.4&pitch=-5',
+      steps: ['Two figures bare-chested in shorts (the woman in a vest), seen whole.', 'Then the same with &body=male: his shoulders broader than his hips, his chest, shoulders and arms fuller; hers narrower at the shoulders, wider at the hips, with breasts, a narrower waist and fuller thighs.', 'In the Rig (Agent tab › Body › Design) the ♀ Female and ♂ Male buttons give the same bodies, and his clothes still sit on him.'],
+      answer: 'Do the female and the male body read as a woman\'s and a man\'s, and do the clothes still fit them?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT', title: 'Fatness and muscle shape the build', link: '/faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.9&muscle=0.5',
+      steps: ['A heavy man (fatness 0.9): his belly and love handles out, his chest and arms soft.', 'Then &fatness=0.1&muscle=0.9: lean and muscular, the deltoids, pecs, abs, biceps and quads defined.', 'Then &body=female&fatness=0.9: her fat on the hips, seat, thighs and breasts more than on the belly.'],
+      answer: 'Does fat go where a man\'s and a woman\'s goes, and muscle make the build bigger and more defined?', state: 'waiting' },
+    { wp: 'WP-BODYSCULPT', title: 'The bones and veins through a lean man\'s skin', link: '/faces.html?n=1&body=male&dress=gym&dist=1.1&pitch=-10&fatness=0.05&muscle=0.7&effort=0.8',
+      steps: ['Close on a lean, muscular man\'s bare chest and belly: the collarbones and the hollow above them, the notch at the throat, the lower ribs on his flanks, the hip bones\' points and the groin\'s lines, a few veins on the lower belly and the inner legs.', 'Then &fatness=0.6: all of it gone, the skin smooth.', 'Then on WebGPU (the corner\'s switch): the same relief.'],
+      answer: 'Do the bones and veins show on the lean man, fade as he gets fatter, and look the same on WebGPU?', state: 'waiting' },
+  ],
   'FEAT-372': [
     { wp: 'WP-RIGFAST', title: 'The Rig opens at once', link: '/?mode=rig',
       steps: ['Open the Rig (🦴) on the default soldier: he stands there within about a second, with no "Sculpting torso & kit / legs / head & helmet / carbine" bars (a box of Body, Legs, Head, Hands shows only if it takes longer than 0.3 s).', 'His helmet, armour and carbine are on him as before (they come a moment after his body if at all visibly).', 'Pick an agent without a helmet or a weapon (a civilian): he shows at once and nothing of the soldier\'s kit is drawn on him; give him armour or a rifle in Gear & loadout: it appears on him.', 'For comparison: `/?mode=rig&sculptLive=1` sculpts everything as before (several seconds of bars).'],

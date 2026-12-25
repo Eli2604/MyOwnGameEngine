@@ -27,10 +27,11 @@ test('8 seeds: 8 different faces, both sexes, 3 hair styles or more, the lashes 
   assert.deepEqual([...sexes].sort(), ['man', 'woman'], 'both sexes');
   for (const p of P) {
     if (p.sex === 'woman') {
-      assert.deepEqual(p.body, { preset: 'woman' }, 'a woman\'s body');
+      // (FEAT-379: her body, a woman's skeleton with her fat and muscle (the breasts, hips), drawn by the seed)
+      assert.ok(p.body?.preset === 'woman' && p.body.layers.fat.chest > 1.5 && p.body.layers.fat.hips > 1, 'a woman\'s body');
       assert.equal(p.looks.face.head, 'female');
       assert.equal(p.looks.beard, 'clean');
-    } else assert.equal(p.body, null);
+    } else assert.ok(p.body && p.body.preset === 'average' && p.body.shoulders > 1 && p.body.layers.fat.chest < 1.5, 'a man\'s body (FEAT-379)');
   }
   const hair = new Set(P.map((p) => p.looks.hair));
   assert.ok(hair.size >= 3, `hair styles: ${[...hair].join(', ')}`);

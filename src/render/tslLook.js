@@ -19,6 +19,7 @@ import { MAP_CELLS } from '../sim/clouds.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
 import { PBR_UNIFORMS } from './pbr.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
+import { RELIEF_RULES } from './skinRelief.js';
 
 /**
  * The WebGPU path's look, stage 2 (FEAT-332, AAA roadmap A15 stage 2; docs/engine/rendering/renderer-core.md "The WebGPU
@@ -34,6 +35,7 @@ import { A6_UNIFORM } from '../operator/skinA6.js';
  *   litWith(n, o)                       the shared light: wraps a node material's lighting model (cloud shadow on the
  *                                       directional lights, the probes on the indirect, a skin's wrap, a card's lobes)
  *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n), skinPores(...)   the ports (tslMaterials.js dispatches)
+ *   skinReliefNode(F, p, rg, k)         render/skinRelief.js reliefGLSL: the bones and veins through the skin (FEAT-379)
  */
 
 /* ------------------------------------------------------------- small helpers ------------------------------------------------------------- */
@@ -657,4 +659,34 @@ export function skinPores(s, mask) {
     rough: (s.rough ?? float(0.5)).add(po.mul(PO.rough)),
     normal: normalize(abs(det).mul(N).sub(grad)),
   };
+}
+
+/**
+ * The bones and veins through the skin (FEAT-379; render/skinRelief.js reliefGLSL and reliefAt, the same lines and profile):
+ * F a list of lines (skinRelief.js RELIEF_FEATURES, or the hands' own), p the bind pose's position, rg the region (aG.x), k the
+ * groups' amounts (vec4: bones, ribs, hips, veins) → { h: the height (m), v: the veins' share of it }. Unrolled, each line
+ * gated by its region (a select, no branch).
+ */
+export function skinReliefNode(F, p, rg, k) {
+  const q = vec3(abs(p.x), p.y, p.z).toVar();
+  const side = RELIEF_RULES.side;
+  const K = [k.x, k.y, k.z, k.w];
+  let h = float(0), v = float(0);
+  for (const f of F) {
+    const a = vec3(...f.a), n = vec3(...f.axis);
+    const pa0 = q.sub(a);
+    const s = smoothstep(side[0], side[1], dot(pa0, n));
+    const pa = pa0.sub(n.mul(dot(pa0, n)));
+    const ba0 = [f.b[0] - f.a[0], f.b[1] - f.a[1], f.b[2] - f.a[2]];
+    const db = ba0[0] * f.axis[0] + ba0[1] * f.axis[1] + ba0[2] * f.axis[2];
+    const baA = ba0.map((x, i) => x - f.axis[i] * db), bb = Math.max(baA[0] ** 2 + baA[1] ** 2 + baA[2] ** 2, 1e-8);
+    const ba = vec3(...baA);
+    const t = clamp(dot(pa, ba).div(bb), 0.0, 1.0);
+    const e = pa.sub(ba.mul(t));
+    const on = step(abs(rg.sub(f.region)), 0.5);
+    const x = K[f.group].mul(f.h).mul(exp(dot(e, e).div(-(f.w * f.w)))).mul(s).mul(on);
+    h = h.add(x);
+    if (f.group === 3) v = v.add(x);
+  }
+  return { h, v };
 }
