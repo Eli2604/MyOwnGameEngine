@@ -125,6 +125,12 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   and polled, while the frames go on; meanwhile an opaque mesh is drawn with a plain per-material stand-in (unlit, its
   colour). It waits for every program of a material (a material drawn two ways) and for a disposed one, and starts
   compiles 10 ms a flush. The shadow pass is left alone (its depth programs are small). `ac.stats`, `ac.idle(ms)`.
+  The editor stage's scenes join it by `compileAsync(scene)` (the Rig's always, WP-RIGLOAD: [the Rig](../editor/rig.md#opening-without-the-shader-wait));
+  the shadow pass of a scene not handed to it (a thumbnail on the same stage) is drawn as three does.
+- **The shader error check by the rules** (render/shaderChecks.js, src/files/rules/shaderCompile.json): three's
+  `renderer.debug.checkShaderErrors` on under the dev server and in the tests, off in a built page (the world's view and the
+  editor stage); `?shaderChecks=0|1` for one visit. On D3D11 its info-log read was where the page waited for a program
+  not linked yet; off, three's uniforms read waits the same, so the background compile is what keeps the page going.
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
 

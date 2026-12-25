@@ -234,11 +234,12 @@ function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;attribute vec3 aRest;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL+A6_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=aG.x>3.1&&aG.x<3.5?aRest:position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT+A6_VERT);
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=aG.x>3.1&&aG.x<3.5?aRest:position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=skinWeight.y<-.5?0.:1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT+A6_VERT);
 }
 /**
  * (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part; his
- * skinned meshes only (vSk): what hangs on a bone (his pack, rifle, helmet) is in that bone's frame, not cut)
+ * skinned meshes only (vSk): what hangs on a bone (his pack, rifle, helmet) is in that bone's frame, not cut; drawn as a
+ * rigid skinned mesh (operator/rigidSkin.js: its weight on bone 1 negative, -1) it is not cut either)
  */
 const COVER_FRAG = `uniform vec4 uCov,uCov2,uSkC,uSkC2;varying float vSk;
 void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);

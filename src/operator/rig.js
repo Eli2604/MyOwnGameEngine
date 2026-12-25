@@ -52,6 +52,7 @@ import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears } from './faceTears.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
@@ -6105,8 +6106,11 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
 export const ICT_LOAD = { tried: false, failed: false };
 
 export class OperatorFigure {
-  constructor(A, { zones = true, loadout = 'rifle' } = {}) {
+  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
     this.A = A;
+    // (rigidSkin: his rifle, magazine, carbine, helmet and pack drawn as rigid skinned meshes, sharing his body's skinned
+    // program, not a second copy of it unskinned: operator/rigidSkin.js; the Rig's, WP-RIGLOAD)
+    this.rigidSkin = !!rigidSkin;
     this.loadout = loadout;
     // (unarmed: no weapon at all, fists up: hand-to-hand, ai/melee.js)
     this.weapon = loadout === 'torch' ? 'torch' : loadout === 'unarmed' ? 'fists' : 'primary';
@@ -6164,7 +6168,7 @@ export class OperatorFigure {
     person.add(this.sling);
     this.sling.bind(skel, BIND_I);
     const mk = (geo, key) => {
-      const m = new THREE.Mesh(geo, opMat);
+      const m = this.rigidSkin ? new RigidSkinnedMesh(geo, opMat) : new THREE.Mesh(geo, opMat);
       this.lod.push([m, key, -1]);
       m.castShadow = m.receiveShadow = true;
       return m;

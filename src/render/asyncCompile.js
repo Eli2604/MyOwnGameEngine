@@ -177,8 +177,23 @@ export function installAsyncCompile(renderer, opts = {}) {
   shadowScene.name = 'asyncCompile:shadowPass';
   shadowScene.traverseVisible = (cb) => lastScene?.traverseVisible(cb);
   const orig = renderer.renderBufferDirect;
+  // (the scene being drawn now, for its shadow pass (drawn with no scene, inside render): a scene not held back (a
+  // thumbnail of the shared editor stage drawn after the Rig's scene, WP-RIGLOAD) keeps its shadows' programs compiled as
+  // three does, not held back as the last gated scene's were)
+  const origRender = renderer.render;
+  let drawing = null;
+  if (typeof origRender === 'function')
+    renderer.render = function (scene, camera) {
+      const was = drawing;
+      drawing = scene;
+      try {
+        return origRender.call(this, scene, camera);
+      } finally {
+        drawing = was;
+      }
+    };
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-    if (!scene && lastScene && material && object?.isMesh && !material.isRawShaderMaterial) {
+    if (!scene && lastScene && material && object?.isMesh && !material.isRawShaderMaterial && (!drawing || !drawing.isScene || gate(drawing))) {
       // the shadow pass (no scene; its lights the scene's): the casters' depth programs compiled in
       // the background too (one compiled at once held the page a second or more on D3D); a caster
       // casts no shadow till its program is in
@@ -338,6 +353,7 @@ export function installAsyncCompile(renderer, opts = {}) {
     idle: (ms = 0) => !queued && inflight.every((f) => (f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) || (!f.waited && programsReady(f.material))) && now() - stats.lastNew >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
+      if (typeof origRender === 'function') renderer.render = origRender;
     },
   };
 }
