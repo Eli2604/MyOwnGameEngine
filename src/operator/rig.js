@@ -6641,7 +6641,8 @@ export class OperatorFigure {
     const f = face !== undefined ? face : this.looks?.face ?? null;
     // (seed: his ICT head's own irregular shape by his looks' seed or name, FEAT-290, ictHead.js irregularOf; a figure
     // with neither keeps the plain head, shared with every such figure)
-    const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null };
+    // (age: his looks' age, the head's sagging and the asymmetry's seed, FEAT-349: sim/headShape.js shapeValues)
+    const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null, age: Number.isFinite(this.looks?.age) ? this.looks.age : null };
     // (what the ICT head is built for: his face as shown, the Rig's live one too)
     this.faceNow = f;
     this.faceCtxNow = ctx;

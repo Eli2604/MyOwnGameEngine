@@ -27,6 +27,7 @@
  *   parseIctHead(meta, buffer)   → the data from head.json and head.bin (node tests read the files)
  *   ictCoeffs(D, face, ctx)      → the identity's coefficients for a face (the look + the sliders')
  *   ictShape(D, c)               → the head-local positions for them
+ *   ictHeadShape(D, H, face, ctx) the face's region moves on them (FEAT-349: sim/headShape.js, the sliders no mode carries)
  *   ictWeights(pose, D, out)     → each expression shape's weight for a face pose
  *   ictWeightsFromArkit(bs, D)   → the same from ARKit blendshapes by name (a captured face)
  *   new IctHead(D, { BI, bodyPos }) → .mesh (a SkinnedMesh's geometry and material set by the figure), setFace, pose
@@ -41,6 +42,7 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
 import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
+import { shapeValues, shapeKey, deformHead } from '../sim/headShape.js';
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -311,6 +313,35 @@ export function ictShape(D, c, out = new Float32Array(D.n * 3)) {
     for (let i = 0; i < N; i++) out[i] += w * d[o + i];
   }
   return out;
+}
+
+/** The vertices the region moves take (the skin, the eye sockets, the lashes) and the eyes' (his right's, his left's) and middles, once per data. */
+export function ictShapeSpec(D) {
+  if (D.shapeSpec) return D.shapeSpec;
+  const by = (n) => D.parts.find((p) => p.name === n);
+  const ranges = [[0, skinEndOf(D)]];
+  for (const n of ['socketL', 'socketR', 'lashL', 'lashR', 'lashCards']) if (by(n)) ranges.push([by(n).s, by(n).c]);
+  const eyes = ['eyeR', 'eyeL'].map(by).filter(Boolean).map((p) => [p.s, p.c]);
+  return (D.shapeSpec = { ranges, eyes });
+}
+/**
+ * The face's region moves (FEAT-349, WP-FACESHAPE: src/files/rules/headShape.json, sim/headShape.js: the eyes' opening and
+ * fold, brow ridge, hooked nose, pointed and double chin, ears, sagging (his age's too: ctx.age), the neck's muscles and
+ * Adam's apple, asymmetry by ctx.seed) on head-local positions H as the identity left them: each eyeball's middle (its
+ * box's) and the landmarks where they are on this head. → H.
+ */
+export function ictHeadShape(D, H, face, ctx = {}) {
+  const V = shapeValues(face, ctx);
+  if (!Object.keys(V).length) return H;
+  const S = ictShapeSpec(D), L = D.landmarks ?? ICT_LANDMARKS;
+  const eye = S.eyes.map(([s, c]) => {
+    const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+    for (let i = s; i < s + c; i++) for (let k = 0; k < 3; k++) (a[k] = Math.min(a[k], H[i * 3 + k])), (b[k] = Math.max(b[k], H[i * 3 + k]));
+    return a.map((v, k) => (v + b[k]) / 2);
+  });
+  const at = (i) => [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
+  const anchors = { eye, chin: at(L.chin), noseTip: at(L.noseTip), bridge: at(L.bridge) };
+  return deformHead(H, { ...S, anchors }, V);
 }
 
 /**
@@ -763,7 +794,7 @@ function figureDeltas(D) {
 }
 
 /** What the head is built from for a face: its sliders, the woman's, its head preset and whether that is read yet. */
-export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx)]);
+export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0, irregularOf(ctx), shapeKey(face, ctx)]);
 
 /** The ICT head's aG.x (a head, 2.5..3.5; above 3.1 the ICT's: faceRig.js FACE_VERT fIct). */
 export const ICT_AG = 3.25;
@@ -795,10 +826,12 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     bid = BODY_IDS.get(bodyPos);
   }
   const vr = irregularOf(ctx);
-  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',');
+  // (FEAT-349: his face's region moves, sim/headShape.js, in the key: their values, his age's sagging and his seed's asymmetry)
+  const key = bid + ':' + vr + ':' + Array.from(c, (v) => v.toFixed(4)).join(',') + ':' + shapeKey(face, ctx);
   let R = RESTS.get(key);
   if (!R) {
     const n = D.n, H = ictShape(D, c);
+    ictHeadShape(D, H, face, ctx);
     if (vr) ictIrregular(D, H, vr);
     const P = headToFigure(H, n);
     // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)

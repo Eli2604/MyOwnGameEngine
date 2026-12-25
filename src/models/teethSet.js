@@ -6,7 +6,7 @@
  *   { "teethSet": { "v": 1, "base": "human", "from": "anatomy/teeth/human-adult",
  *       "arch": { "width": 0.037, "depth": 0.03, "bite": 0.002 },   (m: the arch's width, its depth, the overbite;
  *                                                                    a negative bite an underbite)
- *       "gum": { "colour": "#b8606a", "recede": 0 },  "shade": "#e6e0cc",  "wear": 0.1,  "gap": 0,
+ *       "gum": { "colour": "#b8606a", "recede": 0 },  "shade": "#dbd1b8",  "wear": 0.1,  "gap": 0,
  *       "slots": [ { "i": 0, "row": "upper", "class": "molar", "state": "present", "size": 1, "len": 1,
  *                    "tilt": 0, "colour": null, "filling": null, "chip": 0 }, … ] } }
  *
@@ -37,6 +37,7 @@
  * Pure: no three.js, no DOM.
  */
 import { objectPath } from '../objects/libraryIds.js';
+import { teethShadeOf } from '../sim/headShape.js';
 
 export const TEETH_SLOTS = 32;
 export const TEETH_ROWS = ['upper', 'lower'];
@@ -52,8 +53,6 @@ export const BASE_TEETH = `${TEETH_FOLDER}/human-adult`;
 export const HUMAN_ROW = ['molar', 'molar', 'molar', 'premolar', 'premolar', 'canine', 'incisor', 'incisor', 'incisor', 'incisor', 'canine', 'premolar', 'premolar', 'molar', 'molar', 'molar'];
 /** The painted strip (sim/faceSculpt.js, operator/garment.js: 10 a row, his right first): its tooth k → a slot. */
 export const STRIP_SLOTS = Array.from({ length: 20 }, (_, k) => (k < 10 ? k + 3 : k + 9));
-/** The strip's white and stained (sRGB; garment.js's teeth). */
-const WHITE = [0.9, 0.88, 0.8], STAINED = [0.72, 0.6, 0.38];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const SLOT_FIELDS = ['row', 'class', 'state', 'size', 'len', 'tilt', 'colour', 'filling', 'chip'];
@@ -225,7 +224,7 @@ export function resolveTeethSet(id0, get = teethSetEntry) {
       break;
     }
   }
-  const out = { id, name: get(id)?.name ?? id, chain, found: chain.length > 0 && chain[0] === id, base: 'human', arch: { width: 0.037, depth: 0.03, bite: 0.002 }, gum: { colour: '#b8606a', recede: 0 }, shade: '#e6e0cc', wear: 0, gap: 0, slots: Array.from({ length: TEETH_SLOTS }, (_, i) => fullSlot(i)), errors };
+  const out = { id, name: get(id)?.name ?? id, chain, found: chain.length > 0 && chain[0] === id, base: 'human', arch: { width: 0.037, depth: 0.03, bite: 0.002 }, gum: { colour: '#b8606a', recede: 0 }, shade: '#dbd1b8', wear: 0, gap: 0, slots: Array.from({ length: TEETH_SLOTS }, (_, i) => fullSlot(i)), errors };
   const raw = Array.from({ length: TEETH_SLOTS }, () => ({}));
   for (const at of [...chain].reverse()) {
     const T = get(at).teethSet ?? {};
@@ -278,13 +277,10 @@ export function packTeethState(set, out = new Float32Array(TEETH_SLOTS * 4)) {
 }
 
 const lin = (hex) => [16, 8, 0].map((b) => Math.pow(((parseInt(hex.slice(1), 16) >> b) & 255) / 255, 2.2));
-/** A shade as the strip's slider (0 white .. 1 stained): its colour put on the line between them (linear). */
+/** A shade as the strip's slider (-1 bleached .. 0 natural .. 1 stained, FEAT-349: sim/headShape.js teethShadeOf): its colour put on the nearer line (linear). */
 export function shadeOf(hex) {
   if (!HEX.test(hex ?? '')) return 0;
-  const L = lin(hex), W = WHITE.map((x) => x ** 2.2), S = STAINED.map((x) => x ** 2.2);
-  let num = 0, den = 0;
-  for (let c = 0; c < 3; c++) (num += (L[c] - W[c]) * (S[c] - W[c])), (den += (S[c] - W[c]) ** 2);
-  return +clamp(num / den, 0, 1).toFixed(2);
+  return +teethShadeOf(lin(hex).map((c) => Math.pow(c, 1 / 2.2))).toFixed(2) || 0;
 }
 
 /**
