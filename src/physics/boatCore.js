@@ -94,6 +94,7 @@ function hullBodyOf(f, PW) {
     K.body.world?.removeBody(K.body);
     PW.addBody(K.body);
     if (K.joint) PW.addJoint(K.joint);
+    if (K.jointAft) PW.addJoint(K.jointAft);
   }
   K.world = PW;
   return K.body;
@@ -107,14 +108,24 @@ function mooringJoint(f) {
     K.joint.pw?.removeJoint(K.joint);
     K.joint = null;
   }
+  // (its stern line, moored fore and aft: sim/boats.js initBoat)
+  if (K.jointAft && (!m?.aft || K.jointAft.mooring !== m.aft || K.jointAft.pw !== PW)) {
+    K.jointAft.pw?.removeJoint(K.jointAft);
+    K.jointAft = null;
+  }
+  if (m?.aft && !K.jointAft) K.jointAft = ropeJoint(f, m.aft, PW);
   if (!m || K.joint) return;
+  K.joint = ropeJoint(f, m, PW);
+}
+function ropeJoint(f, m, PW) {
+  const K = f.core;
   const stem = toWorld(f.body, m.at);
   const dy = m.anchor[1] - stem[1];
   const J = new DistanceJoint(K.body, null, stem, m.anchor, { rope: true, max: Math.hypot(m.length, dy), collideConnected: true });
   J.mooring = m;
   J.pw = PW;
   PW.addJoint(J);
-  K.joint = J;
+  return J;
 }
 
 /** Before its model's step. */

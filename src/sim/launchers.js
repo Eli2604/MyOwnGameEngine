@@ -5,6 +5,7 @@ import { MAT } from './materials.js';
 import { stepTankCrew } from '../ai/tankCrew.js';
 import { stepProjectile } from './projectiles.js';
 import { tuned } from '../rig/rigTuning.js';
+import { liveFlight } from '../rig/munitions.js';
 
 /** m: a range's danger area round the line of fire (either side of it, and round the point of aim: the burst's fragments). */
 export const RANGE_DANGER = tuned('tank#tank', {}, { group: 'range' }); // (public/examples/rigs/tank.rig.json, PLAN3 HH, FEAT-206 WP-3; live)
@@ -45,19 +46,22 @@ function rangeClear(sim, c, p) {
 export const POD = tuned('rocket-truck#rocketTruck', {}, { group: 'pod' });
 // its numbers: public/examples/rigs/naval-launcher.rig.json, rig navalLauncher's tuning (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
 export const NAVAL = tuned('naval-launcher#navalLauncher');
+// their rounds: the same rig files' munitions (FEAT-243; live: the Rig workbench's Munitions)
+export const ROCKET = liveFlight('rocket-truck#rocketTruck/rocket');
+export const MISSILE = liveFlight('naval-launcher#navalLauncher/missile');
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /**
  * How far a rocket off the pod at elevation el goes before it comes down to dy m below the pod's
- * mouth: its flight as sim/explosions.js stepProjectiles flies it (out of the pod at POD.muzzle,
- * its motor's 60 m/s² for 3 s, gravity).
+ * mouth: its flight as sim/explosions.js stepProjectiles flies it (out of the pod at ROCKET.v0,
+ * its motor's ROCKET.accel m/s² for ROCKET.burn s, gravity).
  */
 export function rocketRange(el, dy = 0) {
   const dt = 0.01;
-  const b = { p: [0, 0, 0], v: [POD.muzzle * Math.cos(el), POD.muzzle * Math.sin(el), 0] };
+  const b = { p: [0, 0, 0], v: [ROCKET.v0 * Math.cos(el), ROCKET.v0 * Math.sin(el), 0] };
   for (let t = 0; t < 30; t += dt) {
-    stepProjectile(b, dt, { thrust: t < 3 ? 60 : 0 }); // (sim/projectiles.js, as the rocket flies)
+    stepProjectile(b, dt, { thrust: t < ROCKET.burn ? ROCKET.accel : 0 }); // (sim/projectiles.js, as the rocket flies)
     if (b.v[1] < 0 && b.p[1] <= -dy) return b.p[0];
   }
   return b.p[0];
@@ -118,7 +122,7 @@ export function stepLaunchers(sim, dt) {
         R.next -= dt;
         if (R.next <= 0 && R.rockets > 0) {
           const L = podLine(c);
-          sim.fireRocket(L.from, L.dir.map((v) => v * POD.muzzle), 1.2e6);
+          sim.fireRocket(L.from, L.dir.map((v) => v * ROCKET.v0), ROCKET.he);
           R.rockets--;
           R.fired = (R.fired ?? 0) + 1;
           R.next = POD.rate;
@@ -161,9 +165,9 @@ export function stepLaunchers(sim, dt) {
     // (out of the canister's mouth, clear of the voxels its rack is drawn in: at coarse voxels they reach past it)
     const out = 3.2 + 1.5 * (w.h ?? 0.25);
     const from = [N.p[0] + N.across[0] * off + dir[0] * out, N.p[1] + 1.2 + dir[1] * out, N.p[2] + N.across[2] * off + dir[2] * out];
-    sim.fireRocket(from, dir.map((v) => v * NAVAL.boost), NAVAL.energy);
+    sim.fireRocket(from, dir.map((v) => v * MISSILE.v0), MISSILE.he);
     const g = w.projectiles[w.projectiles.length - 1];
-    if (g) (g.burn = NAVAL.burn), (g.missile = true);
+    if (g) (g.burn = MISSILE.burn), (g.missile = true);
     N.fired = (N.fired ?? 0) + 1;
     w.events?.push({ type: 'missileLaunch', pos: from.slice(), time: t, name: `a missile out of canister ${k + 1}` });
   }

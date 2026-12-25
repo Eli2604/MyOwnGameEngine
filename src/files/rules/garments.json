@@ -1,0 +1,99 @@
+{
+  "_": "The garments' look (AAA-4, AAA-9; the AAA roadmap's A3, WP-GARMENTS): the mask of his skin under a closed garment at the joins of his body (sim/clothDrape.js coverOfDrapes), the CC0 fabric scans of the material library under each cloth (operator/clothFigure.js clothMaterial; the sets in assets/textures/, fetched by scripts/fetch-textures.mjs), the wrinkles from the cloth's own strain, and the sheer cloths (their openness: the skin and the garment under them seen through). Docs: docs/engine/people/clothes-and-kit.md#on-the-figure.",
+  "skinMask": {
+    "_": "Where two covered runs of his skin meet under the cloth (sim/clothDrape.js coverOfDrapes: each run of bands covered all round, less the margin at its ends), the skin of the join cut away too, so a deep posed crease (a buttock on the thigh in a crouch, the armpit in an aim) cannot come through. hip: the most a leg's covered run may stop under where the trunk's starts (m) for the leg's skin to be cut up to the trunk's top (the trousers' legs fail all round at the crotch, where the legs meet); arm: the furthest from the shoulder an arm's covered run may start (the arm's place: shoulder 0, elbow 1, wrist 2) for the arm's skin to be cut from the shoulder (a sleeve fails all round under the armhole); armpit: how far under the shoulder's joint the trunk must be covered to (m) for that. armGap: the most bands along an arm (0.05 of its place each) still half covered between two covered ones that count as covered (the inside of the elbow, where a sleeve over another layer stands off; the rig file's cover.gap elsewhere). sheer: a cloth at least this open (sheer.cloths open) cuts nothing: his skin is seen through it.",
+    "hip": 0.12,
+    "arm": 0.45,
+    "armpit": 0.14,
+    "armGap": 12,
+    "sheer": 0.15
+  },
+  "over": {
+    "_": "A cloth over a cloth (FEAT-353; sim/clothDrape.js fitDrapes, OVER): where a garment lies off his skin over a garment under it (a shirt's tail over the trousers' seat and thighs, a waistcoat over the shirt), it is skinned as that garment is at its nearest vertex (of the same kind of part: the trunk, the neck and the legs together; each arm its own): its k nearest vertices blended by nearness, fully within near (m) of the nearest, eased to none at reach (m). Skinned by where it was (the trunk), the shirt's tail stayed with his hips while the trousers went with his thighs, and came through it up to 4.7 cm as he stood.",
+    "near": 0.008,
+    "reach": 0.035,
+    "k": 4
+  },
+  "tuck": {
+    "_": "A garment tucked into what he wears on his legs (FEAT-353; a garment's tuck, sim/clothPattern.js layered, sim/clothDrape.js tuckedPanels): put on before them, its torso panels cut off below (m) under their waist, inside them; held within hold (m) of its offset from his skin from ramp (m) under that waist down (FEAT-361: a loose shirt had stood out through the trousers at the small of his back), eased to free (m) more at the waist. The 1780s outfits' shirts (period, gentleman, seaman, pirate: kit/outfits/*/entry.json wear).",
+    "below": 0.15,
+    "hold": 0.003,
+    "ramp": 0.04,
+    "free": 0.03
+  },
+  "clear": {
+    "_": "FEAT-361: a garment held clear of the faces of the garments under it (sim/clothDrape.js clearOver; in the drape and again in the fit to his body as drawn, fitDrapes): gap (m) by template, its least distance in front of the nearest face under it; tucked (m): the gap of what he wears on his legs over a garment tucked into it (the trousers' centre seams had dipped under the shirt's tail); reach (m): how far it looks for that face (and how far behind it a vertex is still brought out); passes. The neckerchief's wrap had lain in the shirt's collar, whose 2.5 cm faces stood out between their vertices past the layers' push (by the nearest vertex): the two crossed and the scarf flickered (the user's browser check of faces.html?outfit=pirate, 2026-12-25). cross: also out of every face it lies behind within reach (its nearest point inside that face), not only the nearest: where the trousers' two back panels cross at the seat's centre seam the nearest was the one under, and the pirate's waistcoat stayed behind the one over it, which came through below his sash. under: the templates whose garment also holds what is under it gap behind its faces (sim/clothDrape.js clearUnder: the shirt's sleeve cap and front stood out between the waistcoat's coarser vertices at its armholes). layer (m): each garment further under held that much deeper behind it than the next over it (the period shirt tucked into the breeches under the waistcoat: both pulled to the same depth, the shirt came through them). pinned: the templates whose band pinned at his waist is not pulled behind (the period waistband pulled in under the waistcoat sank into the tucked shirt below it). floor (m): what is pulled behind kept this far out of his body in the fit (the shirt's neckline pulled in under the waistcoat's had drawn the collar into the ICT neck). stands: by template, the parts of what is under it not pulled behind it (a shirt's collar stands above a waistcoat's neckline; pulled in, it went into the ICT neck). skin (m): and what is under it within that of its faces skinned as it is there (sim/clothDrape.js skinUnder, in the fit to his body): the waistcoat had been skinned as the shirt's nearest few vertices, blended, the shirt by the body's own, and posed the shirt came through at the armholes. edge: what counts as under a face for those two: its nearest point inside the face, or at its edge with the way to it within this cosine of the face's normal (the shirt at the armholes lay under the waistcoat's edge; a sleeve out through the armhole lies beside it). smooth: by template, passes of its skin smoothed along its own edges before what is under it takes it (sim/clothDrape.js smoothSkin): the waistcoat's faces spanned the arm's share from a quarter to nine tenths at the armholes, and a face so skinned bends away from what lies under it as he lowers his arms (linear blend skinning: the share's change across a face times its size times the arm's turn), up to 1.4 cm. over: such a garment's own near and reach in the skinning as the garment under it (over: the waistcoat lies a wool's thickness further out than a shirt over trousers; its hem had followed his hips while the trousers under it followed his thighs). The waistcoat now held clear of the shirt and the trousers too, and the gentleman's coat of the waistcoat (FEAT-361, WP-KITFIX2: the lead's shots after WP-KITFIX; a finer waistcoat grid tried and dropped: the shirt came through elsewhere).",
+    "gap": { "scarf": 0.004, "sash": 0.004, "waistband": 0.003, "waistcoat": 0.004, "periodCoat": 0.004 },
+    "tucked": 0.002,
+    "reach": 0.03,
+    "passes": 6,
+    "cross": true,
+    "under": ["waistcoat", "periodCoat", "sash"],
+    "layer": 0.003,
+    "pinned": ["waistband"],
+    "floor": 0.004,
+    "stands": { "waistcoat": ["neck"] },
+    "skin": 0.015,
+    "edge": 0.8,
+    "smooth": { "waistcoat": 8 },
+    "over": { "near": 0.02, "reach": 0.045 }
+  },
+  "weld": {
+    "_": "A garment's seams welded (FEAT-353; sim/clothDrape.js panelMesh, weldSeams): borderMax: a panel's border edges longer than this × the grid's cell are split on the outline, so a sparse neckline's chord does not cut into his throat once its seam is welded.",
+    "borderMax": 1.2
+  },
+  "neckFit": {
+    "_": "The collar fitted round the ICT head's neck (FEAT-353; operator/clothFigure.js bodyWithNeck): the ICT skin joined into the body the garments are fitted to, from below m under the body's top (its neck foot) to above m over the head's cover.",
+    "below": 0.03,
+    "above": 0.03
+  },
+  "specAA": {
+    "_": "The cloth's highlight widened by how much its bent normal turns within a pixel (operator/clothFigure.js clothMaterial, Kaplanyan and Hoffman's specular anti-aliasing, FEAT-353): roughness² += min(variance × (|dN/dx|² + |dN/dy|²), max); no glossy streaks where its relief is under a pixel.",
+    "variance": 0.25,
+    "max": 0.18
+  },
+  "scans": {
+    "_": "Each fabric's scanned CC0 set (assets/textures/<set>/: albedo.jpg, nh.jpg; the manifest's tile and mean) drawn in the pattern's metres in place of the procedural weave, at the tiers where the material library's detail is on (ultra, high, medium; low and lowest neither): set by fabric (operator/clothFigure.js FABRICS' keys and the sheer cloths'); albedo: how much of the scan's light and dark (its brightness over its mean; the garment keeps its own colour); relief: × the scan's normal's slope; scale: × the scan's real size (a tile in metres); fine: its finest relief (m): its relief, and its light and dark down to a third, fade where the pixel's footprint nears it (FEAT-353: no moiré of its threads); aniso: the textures' anisotropic filtering (the cloth seen across). The procedural fabric stands in where a set is missing (node, ?scans=0, the set still loading).",
+    "albedo": 0.85,
+    "relief": 1.0,
+    "scale": 1.0,
+    "fine": 0.0015,
+    "aniso": 8,
+    "set": {
+      "cotton": "fabricCotton",
+      "denim": "fabricDenim",
+      "wool": "fabricWool",
+      "woolKnit": "fabricKnit",
+      "canvas": "burlap",
+      "nylon": "fabricNylon",
+      "silk": "fabricSilk",
+      "leather": "fabricLeather",
+      "voile": "fabricSheer",
+      "organza": "fabricSilk",
+      "chiffon": "fabricSheer",
+      "gauze": "fabricCotton"
+    }
+  },
+  "wrinkle": {
+    "_": "The wrinkles from the cloth's own strain (each drape vertex's: the pattern's metres to the drape's, the least stretch's direction; sim/clothDrape.js clothStrain, the attribute aStr): ridges across the way it is squeezed, deeper the more it is squeezed (or pulled the other way). squeeze: from how much shorter (0..1) the ridges start, full: at how much they are full; pull: × the stretch past 1 that counts as a squeeze across; wave: the ridges' spacing (m) by the cloth's bend (from waveSoft at bend 0 to waveStiff at bend 1); depth: the ridges' slope at full; warp: how much the ridges wander (× the spacing); liveEvery: how often a simulated garment's strain is taken again from where it lies (s; operator/clothFigure.js liveStrain: the posed creases where the cloth is live).",
+    "squeeze": 0.02,
+    "full": 0.18,
+    "pull": 0.5,
+    "waveSoft": 0.012,
+    "waveStiff": 0.04,
+    "depth": 0.55,
+    "warp": 0.6,
+    "liveEvery": 0.25,
+    "fitted": { "_": "FEAT-361 (WP-KITFIX2): a fitted, lined garment (a waistcoat: its cloth backed and pressed) does not ridge where the drape squeezes it, only folds softly where it bends: by template, × the ridges' depth and × their spacing. The pirate's silk waistcoat had ridged 1.3 cm apart, full depth, over the whole of it, front and back: corrugated plastic in the lead's shots (faces.html?outfit=pirate, 2026-12-25).", "waistcoat": { "depth": 0.3, "wave": 2.5 } }
+  },
+  "sheer": {
+    "_": "The sheer cloths (AAA-4): open, the share of light through the weave seen square on (thicker at a grazing angle: open ^ (1 / cos), less where the cloth lies folded over itself, its layers blended over what is under them); the rest as the cloths of sim/clothPattern.js CLOTH_MATERIALS (stretch, bend, weight kg/m², friction, rough, sheen, thick mm) and the fabric drawn (operator/clothFigure.js FABRICS: weave, period m, relief, streak, stitch m, sheen, sheenRough). grazing: the least cos counted (a cloth seen edge on is opaque past it).",
+    "grazing": 0.12,
+    "cloths": {
+      "voile": { "label": "Voile", "open": 0.45, "stretch": 0.88, "bend": 0.05, "weight": 0.06, "friction": 0.4, "rough": 0.8, "sheen": 0.35, "thick": 0.2, "fabric": { "weave": "plain", "period": 0.0009, "relief": 0.05, "streak": 0.06, "stitch": 0.0028, "sheen": 0.4, "sheenRough": 0.6 } },
+      "organza": { "label": "Organza", "open": 0.55, "stretch": 0.95, "bend": 0.22, "weight": 0.05, "friction": 0.25, "rough": 0.4, "sheen": 0.9, "thick": 0.2, "fabric": { "weave": "plain", "period": 0.0006, "relief": 0.04, "streak": 0.03, "stitch": 0.0026, "sheen": 0.9, "sheenRough": 0.35 } },
+      "chiffon": { "label": "Chiffon", "open": 0.5, "stretch": 0.85, "bend": 0.02, "weight": 0.04, "friction": 0.2, "rough": 0.6, "sheen": 0.6, "thick": 0.15, "fabric": { "weave": "plain", "period": 0.0007, "relief": 0.06, "streak": 0.05, "stitch": 0.0026, "sheen": 0.6, "sheenRough": 0.5 } },
+      "gauze": { "label": "Gauze", "open": 0.65, "stretch": 0.85, "bend": 0.04, "weight": 0.04, "friction": 0.45, "rough": 0.9, "sheen": 0.2, "thick": 0.3, "fabric": { "weave": "plain", "period": 0.0016, "relief": 0.08, "streak": 0.12, "stitch": 0.003, "sheen": 0.2, "sheenRough": 0.7 } }
+    }
+  }
+}

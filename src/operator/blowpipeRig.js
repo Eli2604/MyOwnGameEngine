@@ -1,8 +1,11 @@
 /**
  * The blowpipe on the figure (FEAT-239; its numbers from the blowpipe's rig file through ai/blowpipe.js): carried on his
- * back, taken into both hands by the blowTake clip, raised to his lips through the blowShot clip. The tube as the
- * library's object is (kit/weapons/blowpipe: a bamboo tube along +y from the mouthpiece at its origin, nodes bound, a
- * dark mouthpiece), and a dart in its bore until the puff:
+ * back (from the start when his kit carries it: kit.gear.pipe, the ninja's), taken into both hands by the blowTake clip,
+ * raised to his lips through the blowShot clip. Drawn from its library file (FEAT-240: kit/weapons/blowpipe, a bamboo
+ * tube along +y from the mouthpiece at its origin; render/objectFiles.js, read at once in node, in the background on a
+ * page: the group now, the tube in it when the file comes), no mesh built here. Where it is held: its rig file's hold.*
+ * (ai/blowpipe.js HOLD, lowFrame, backFrame). His cheeks puffed with the shot (fig.face.puff: faceAnim.js, the ICT
+ * head's cheekPuff):
  *
  *   on his back      across it, the muzzle over his right shoulder (the chest's bone)
  *   in his hands     from the moment the right hand closes on it in blowTake (PIPE_GRAB) through blowShot, and
@@ -10,57 +13,72 @@
  *                    held low before him in both hands (the tube from the right hand out through the left), or at
  *                    the lips (pipePhase raise): the mouthpiece at mouthPoint(), the tube level along the aim (+z),
  *                    the right hand PIPE.gripR and the left PIPE.gripL along it (the clip's IK targets: operator/rig.js
- *                    blowShotPose)
+ *                    blowShotPose); between his clips, held low, his hands kept on its grips (operator/kitGear.js
+ *                    reachTo, undone before the next clip as the kit's pose is)
  *
- *   makePipe(o)          the pipe's group (o: { wood, dark: materials }); userData.pipe its state
- *   pipeStep(fig, dt)    each frame after the clip (OperatorFigure.update): where it is
+ *   PIPE_OBJECT          its library id
+ *   makePipe()           the pipe's group (its file's model in it); userData.pipe its state
+ *   pipeStep(fig, dt)    each frame after the clip (OperatorFigure.update): where it is; the cheeks' puff
  *   pipeMuzzle(fig)      the muzzle in the world (a Vector3) or null
  *   PIPE_BACK, PIPE_LOW  its frames on his back (chest bone's) and held low (figure space)
  */
 import * as THREE from 'three';
-import { PIPE, pipeTimes, pipePhase, mouthPoint, PIPE_GRAB } from '../ai/blowpipe.js';
+import { PIPE, pipeTimes, pipePhase, mouthPoint, PIPE_GRAB, lowFrame, backFrame, lowGrips, HOLD } from '../ai/blowpipe.js';
+import { objectModel, wantObjectFile } from '../render/objectFiles.js';
+import { reachTo } from './kitGear.js';
+
+/** The pipe's library object (its file: public/library/objects/kit/weapons/blowpipe/). */
+export const PIPE_OBJECT = 'kit/weapons/blowpipe';
 
 const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** The pipe held low before him (figure space): the mouthpiece by his right hip, the tube up and out to the left. */
-export const PIPE_LOW = (() => {
-  const d = new THREE.Vector3(0.35, 0.25, 0.9).normalize();
-  return { p: new THREE.Vector3(-0.2, 1.0, 0.18), q: new THREE.Quaternion().setFromUnitVectors(UP, d), dir: d };
-})();
+/** The pipe held low before him (figure space; its rig file's hold.lowAt, lowDir): the mouthpiece by his right hip, the tube up and out to the left. */
+export const PIPE_LOW = { p: new THREE.Vector3(), q: new THREE.Quaternion(), dir: new THREE.Vector3() };
+function lowNow() {
+  const F = lowFrame();
+  PIPE_LOW.p.fromArray(F.at);
+  PIPE_LOW.dir.fromArray(F.dir);
+  PIPE_LOW.q.setFromUnitVectors(UP, PIPE_LOW.dir);
+  return PIPE_LOW;
+}
+lowNow();
 /** The pipe at his lips (figure space): the mouthpiece there, the tube level along +z. */
 export function pipeAtLips() {
   const m = mouthPoint();
   return { p: new THREE.Vector3(m[0], m[1], m[2]), q: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(0, 0, 1)) };
 }
 
-/** The pipe's group: the tube, its nodes, the mouthpiece; a dart in the bore. */
-export function makePipe(o) {
+/** The pipe's group: its library file's model (the tube along +y from the mouthpiece), in it now or when the file comes. */
+export function makePipe() {
   const g = new THREE.Group();
   g.userData.kind = 'blowpipe';
-  const L = PIPE.length;
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0125, L, 10, 1, true), o.wood);
-  tube.position.y = L / 2;
-  tube.castShadow = true;
-  g.add(tube);
-  for (let k = 1; k <= 3; k++) {
-    const n = new THREE.Mesh(new THREE.TorusGeometry(0.0125, 0.0025, 4, 10), o.wood);
-    n.rotation.x = Math.PI / 2;
-    n.position.y = (k * L) / 4;
-    g.add(n);
-  }
-  const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.06, 10), o.dark);
-  mouth.position.y = 0.03;
-  g.add(mouth);
-  const S = { tube, at: 'back', blend: 1, fromP: new THREE.Vector3(), fromQ: new THREE.Quaternion(), muzzle: new THREE.Vector3(0, L, 0), raise: 0 };
+  const S = { model: null, at: 'back', blend: 1, fromP: new THREE.Vector3(), fromQ: new THREE.Quaternion(), muzzle: new THREE.Vector3(0, PIPE.length, 0), raise: 0 };
   g.userData.pipe = S;
+  const put = (M) => {
+    if (!M || S.model) return;
+    M.group.traverse((m) => {
+      if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
+    });
+    S.model = M.group;
+    g.add(M.group);
+  };
+  const M = objectModel(PIPE_OBJECT);
+  if (M) put(M);
+  else {
+    g.userData.kitLoading = true;
+    wantObjectFile(PIPE_OBJECT)
+      .then(() => put(objectModel(PIPE_OBJECT)))
+      .catch((e) => console.warn('blowpipe file', e?.message ?? e))
+      .finally(() => (g.userData.kitLoading = false));
+  }
   return g;
 }
 
-/** On his back (the chest bone's frame): across it, the mouthpiece low at his left hip, the muzzle over his right shoulder. */
+/** On his back (the chest bone's frame; its rig file's hold.backAt, backDir): across it, the mouthpiece low at his left hip, the muzzle over his right shoulder. */
 export function pipeBack(chestRest) {
-  const d = new THREE.Vector3(-0.5, 0.86, 0).normalize();
-  return { p: new THREE.Vector3(0.22, 0.72, -0.17).sub(chestRest), q: new THREE.Quaternion().setFromUnitVectors(UP, d) };
+  const F = backFrame();
+  return { p: new THREE.Vector3().fromArray(F.at).sub(chestRest), q: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3().fromArray(F.dir)) };
 }
 
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -73,13 +91,19 @@ export function pipeStep(fig, dt, back) {
   const a = fig.current, t = a?.time ?? 0;
   const T = pipeTimes();
   let held, raise = 0;
-  if (fig.shown === 'blowTake') held = !!a && t >= PIPE_GRAB * T.take;
+  if (fig.shown === 'blowTake') {
+    held = !!a && t >= PIPE_GRAB * T.take;
+    // (taken and no shot after it: held low PIPE.stowAfter s all the same)
+    if (held) fig.pipeHeldUntil = fig.clock + T.stowAfter;
+  }
   else if (fig.shown === 'blowShot' && a) {
     held = true;
     raise = pipePhase(t).raise;
     fig.pipeHeldUntil = fig.clock + T.stowAfter;
   } else held = (fig.pipeHeldUntil ?? -Infinity) > fig.clock;
   if (fig.shown === 'die') held = S.at === 'hand';
+  // (his cheeks blown out with the puff, eased off after: faceAnim.js puff, the ICT head's cheekPuff)
+  if (fig.face) fig.face.puff = fig.shown === 'blowShot' && a ? pipePhase(t).puff : 0;
   const where = held ? 'hand' : 'back';
   if (S.at !== where) {
     const par = held ? fig.group : B.chest;
@@ -93,9 +117,9 @@ export function pipeStep(fig, dt, back) {
   }
   let P, Q;
   if (held) {
-    const A = pipeAtLips();
-    P = _p.lerpVectors(PIPE_LOW.p, A.p, raise);
-    Q = _q.slerpQuaternions(PIPE_LOW.q, A.q, raise);
+    const A = pipeAtLips(), Lo = lowNow();
+    P = _p.lerpVectors(Lo.p, A.p, raise);
+    Q = _q.slerpQuaternions(Lo.q, A.q, raise);
   } else {
     P = _p.copy(back.p);
     Q = _q.copy(back.q);
@@ -111,7 +135,17 @@ export function pipeStep(fig, dt, back) {
     g.quaternion.copy(Q);
   }
   g.updateWorldMatrix(false, false);
+  // (held low between his clips: his hands on it, the right PIPE.gripR and the left PIPE.gripL along it)
+  if (held && fig.shown !== 'blowTake' && fig.shown !== 'blowShot' && fig.shown !== 'die' && fig.detail !== false && !fig.ikPose && B.handR && B.handL) {
+    fig.group.updateMatrixWorld(true);
+    const G = lowGrips();
+    for (const s of ['R', 'L']) {
+      const w = HOLD['wrist' + s];
+      reachTo(fig, s, fig.group.localToWorld(_w.set(G[s][0] + w[0], G[s][1] + w[1], G[s][2] + w[2])), 1);
+    }
+  }
 }
+const _w = new THREE.Vector3();
 
 /** The muzzle in the world, or null (no pipe). */
 export function pipeMuzzle(fig) {

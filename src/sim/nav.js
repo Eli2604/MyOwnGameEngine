@@ -919,7 +919,8 @@ const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
  * floor's height too). The walker's hooks: floorAt(x, z, from) (the floor under (x, z) looked for
  * from `from` down, or null), blocked(x, z, y) (his body does not fit there), stepUp (m), drop (m),
  * keep(x, z, y) (false: not that way: water too deep or too fast), cost(x, y, z) (the extra of a
- * step there: heat, smoke, plants, water). Ends within o.reach (0.6 m) of `to`; else as near as it
+ * step there: heat, smoke, plants, water), cross(x0, z0, x1, z1, y) (true: something thin lies across the
+ * step between two points, a one-voxel sheet that falls between blocked's probes). Ends within o.reach (0.6 m) of `to`; else as near as it
  * got. Returns [[x, y, z]…] from the start, or null (nowhere).
  */
 export function walkLattice(from, to, o) {
@@ -968,6 +969,9 @@ export function walkLattice(from, to, o) {
         // what he stands on is no corner he catches on)
         const yc = Math.max(y, cur.y);
         if (dx && dz && (blocked(cur.x + dx * step, cur.z, yc) || blocked(cur.x, cur.z + dz * step, yc))) continue;
+        // (a thin wall across the step itself, between the points' probes: FEAT-363, a plasterboard on a 0.1 m grid)
+        // (and a diagonal not past its end closer than the straight steps would go: its corner legs looked along too)
+        if (o.cross && (o.cross(cur.x, cur.z, x, z, yc) || (dx && dz && (o.cross(cur.x, cur.z, x, cur.z, yc) || o.cross(cur.x, cur.z, cur.x, z, yc))))) continue;
         if (o.keep && !o.keep(x, z, y)) continue;
         const kk = key(x, z, y);
         if (!nodes.has(kk)) nodes.set(kk, { x, y, z });

@@ -94,6 +94,8 @@ export default {
     hunger: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'The sharks’ hunger (the hungrier, the bolder)' },
     schools: { value: -1, min: -1, max: 30, step: 1, label: 'Fish schools (−1: its kind’s)' },
     fishPerSchool: { value: 40, min: 5, max: 600, step: 1, label: 'Fish in a school (each a boid: sim/fishSchool.js; drawn instanced, how many of them by the quality)' },
+    // (FEAT-281: the reef's two schools of the open water kept to 12 m round where they were put, one in the scene's far corner)
+    schoolRoam: { value: 0, min: 0, max: 100, step: 1, label: 'How far its schools wander from where they start (m; 0: 12)' },
     octopi: { value: -1, min: -1, max: 12, step: 1, label: 'Octopuses (−1: its kind’s)' },
     dolphins: { value: -1, min: -1, max: 6, step: 1, label: 'Dolphin pods (−1: none unless asked)' },
     podSize: { value: 0, min: 0, max: 8, step: 1, label: 'Dolphins in a pod (0: 3–8)' },
@@ -118,6 +120,7 @@ export default {
       sharks: Math.round(pick(p.sharks, K.sharks * Math.min(1, k))),
       schools: Math.round(pick(p.schools, K.schools * k * Math.min(2, area / 36))),
       fishPerSchool: p.fishPerSchool ?? 40,
+      schoolRoam: p.schoolRoam ?? 0,
       bigFish: Math.round(K.bigFish * k * Math.min(2, area / 36)),
       octopi: Math.round(pick(p.octopi, K.octopi * k * Math.min(2, area / 36))),
       jellies: Math.round(K.jellies * k * Math.min(2, area / 36)),

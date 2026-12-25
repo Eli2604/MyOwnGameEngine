@@ -1,0 +1,63 @@
+{
+  "_": "A person's hair styles and beard (FEAT-289, WP-HAIR; operator/hairStrands.js). styles: the hair that hangs, drawn as many fine cards (each a few strands wide) grown from the scalp: groom (sim/groom.js HAIR_STYLES: the scalp's length m, density, clump, curl, lie as a style's base), sex (whom sim/personLooks.js may give it: man, woman or both), and cards: count (the full number, drawn as a prefix by the level of detail), segs (segments a card), width [at the root, at the tip] m, strands (drawn on a card, each tapering and thinning to its tip), lenJitter (each card's length ± this share), layers [pad at the crown, pad further out] m (how far off the skull a card lies: the inner ones close, the outer ones over them), gravity (how fast a card turns down), parting (centre, side: x of it head-local m; back: swept back), fringe (the front's cards: side swept to the side, back swept back), clump (cards drawn in to their lock's guide towards the tip, 0..1) and locks (cards a lock), curl { amp m, wave turns a metre, from (of its length) }, tie (a tied style's tie, head-local m) and below (how far its tail hangs from it). hairline: the scalp's edge (head-local y m by the angle round the head from the front, rad), ears its gap round each ear. collide: the body's capsules (human.rig.json ragdoll parts, each × its scale; pad m kept off them); skullBelow (head-local y m: the ICT head's skin below it, its neck, is not the skull the hair lies over: the body's capsules hold it there); the face's guard (head-local: in front of z, nearer the middle than x, below y the hair is kept to the sides of the face). skin: the cards' bones by height (figure m, bind): the head's above head[0] (all of it above head[1]), the chest's below chest[0] (all below chest[1]), the neck's between. beard (the ICT head's own skin, operator/hairStrands.js ictBeardMask, head-local m): top (the beard's upper edge by |x|: the moustache under the nose, the cheeks, the sideburns), lips (the mouth's ellipse kept clear: its middle, half width and the heights above and below the mouth's line, and clear, the gap round it), ears (z in front of which a sideburn ends where |x| is past x), neck (how far under the jaw line it grows, and behind z none), soft (the edge's width). FEAT-357 (WP-BEARD): edge (the beard's line on the cheeks and the neck: band m, the mask falling off across it, 0.6 of it inside the line; from [|x| m]: the band whole from the second, under the nose the soft width only, the moustache's top crisp; the hair's density × mask^pow and its length × lenMin + (1 − lenMin) × mask, so the line thins out, no hard shell outline), moustache (the moustache style's zone: |x| under x, above the low edge by |x|, soft m), styles (sim/groom.js BEARD_STYLES: each beard's groom base, len m, dens, clump, curl, lie; zone moustache: only the moustache zone grows).",
+  "styles": {
+    "long": {
+      "label": "Long, loose",
+      "sex": "both",
+      "groom": { "len": 0.34, "dens": 0.92, "clump": 0.45, "curl": 0.12, "lie": 0.92 },
+      "cards": { "count": 2600, "segs": 14, "width": [0.0024, 0.0009], "strands": 4, "lenJitter": 0.18, "layers": [0.0015, 0.009], "gravity": 0.5, "parting": { "kind": "centre", "x": 0 }, "fringe": "side", "clump": 0.55, "locks": 7, "curl": { "amp": 0.003, "wave": 9, "from": 0.25 } }
+    },
+    "longWoman": {
+      "label": "Long, side parting",
+      "sex": "woman",
+      "groom": { "len": 0.46, "dens": 0.95, "clump": 0.4, "curl": 0.2, "lie": 0.94 },
+      "cards": { "count": 3000, "segs": 16, "width": [0.0022, 0.0008], "strands": 4, "lenJitter": 0.28, "layers": [0.0015, 0.01], "gravity": 0.45, "parting": { "kind": "side", "x": 0.025 }, "fringe": "side", "clump": 0.5, "locks": 8, "curl": { "amp": 0.006, "wave": 6, "from": 0.35 } }
+    },
+    "bob": {
+      "label": "Bob, chin length",
+      "sex": "woman",
+      "groom": { "len": 0.17, "dens": 0.95, "clump": 0.35, "curl": 0.08, "lie": 0.93 },
+      "cards": { "count": 2400, "segs": 10, "width": [0.0024, 0.0011], "strands": 4, "lenJitter": 0.08, "layers": [0.0015, 0.008], "gravity": 0.55, "parting": { "kind": "side", "x": -0.02 }, "fringe": "side", "clump": 0.35, "locks": 6, "curl": { "amp": 0.002, "wave": 8, "from": 0.4 } }
+    },
+    "curly": {
+      "label": "Curly, to the shoulders",
+      "sex": "both",
+      "groom": { "len": 0.26, "dens": 0.95, "clump": 0.65, "curl": 0.85, "lie": 0.85 },
+      "cards": { "count": 2600, "segs": 22, "width": [0.0026, 0.0012], "strands": 3, "lenJitter": 0.25, "layers": [0.003, 0.022], "gravity": 0.4, "parting": { "kind": "centre", "x": 0 }, "fringe": "side", "clump": 0.75, "locks": 6, "curl": { "amp": 0.011, "wave": 30, "from": 0.08 } }
+    },
+    "ponytail": {
+      "label": "Tied back",
+      "sex": "both",
+      "groom": { "len": 0.3, "dens": 0.92, "clump": 0.5, "curl": 0.08, "lie": 0.95 },
+      "cards": { "count": 1800, "segs": 14, "width": [0.0022, 0.0009], "strands": 4, "lenJitter": 0.15, "layers": [0.001, 0.004], "gravity": 0.6, "parting": { "kind": "back", "x": 0 }, "fringe": "back", "clump": 0.3, "locks": 6, "curl": { "amp": 0.003, "wave": 8, "from": 0.4 }, "tie": [0, 0.03, -0.112], "below": 0.22 }
+    }
+  },
+  "hairline": {
+    "y": [[0, 0.094], [0.55, 0.08], [1.05, 0.055], [1.45, 0.05], [1.9, 0.02], [2.5, -0.045], [3.1416, -0.072]],
+    "soft": 0.008,
+    "ears": { "x": 0.06, "y": [-0.05, 0.05], "z": [-0.065, 0.028] }
+  },
+  "collide": {
+    "parts": { "torso": 1, "upperArmR": 1.15, "upperArmL": 1.15, "head": 0.62 },
+    "pad": 0.008,
+    "skullBelow": -0.09,
+    "face": { "z": 0.035, "x": 0.078, "y": 0.075 }
+  },
+  "skin": { "head": [1.5, 1.57], "chest": [1.47, 1.41] },
+  "beard": {
+    "top": [[0, -0.033], [0.022, -0.035], [0.034, -0.03], [0.05, -0.016], [0.066, 0.006], [0.08, 0.032]],
+    "lips": { "y": -0.056, "x": 0.0275, "up": 0.0095, "down": 0.0125, "clear": 0.0025 },
+    "ears": { "x": 0.058, "z": 0.03 },
+    "neck": { "under": 0.04, "z": -0.015 },
+    "soft": 0.004,
+    "edge": { "band": 0.014, "from": [0.03, 0.045], "pow": 1.6, "lenMin": 0.4 },
+    "moustache": { "x": 0.037, "low": [[0, -0.05], [0.026, -0.054], [0.032, -0.06], [0.037, -0.064]], "soft": 0.003 },
+    "styles": {
+      "clean": { "len": 0, "dens": 0 },
+      "stubble": { "len": 0.0025, "dens": 0.5, "clump": 0, "curl": 0, "lie": 0.3 },
+      "short": { "len": 0.008, "dens": 0.93, "clump": 0.3, "curl": 0.22, "lie": 0.7 },
+      "full": { "len": 0.02, "dens": 0.95, "clump": 0.35, "curl": 0.3, "lie": 0.65 },
+      "moustache": { "len": 0.013, "dens": 0.93, "clump": 0.35, "curl": 0.12, "lie": 0.78, "zone": "moustache" }
+    }
+  }
+}

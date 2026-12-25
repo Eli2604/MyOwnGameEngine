@@ -9,11 +9,19 @@
  * hand back to the anchor under the jaw, the string with it, the limbs bending), hold (aimed), loose (the arrow away
  * from the nock, the string snapping back), recover (the bow lowered).
  *
- *   BOW                    { length, brace, bend, take, nock, draw, hold, loose, recover, stowAfter, arrow } (live)
- *   bowTimes()             { take, shot (the bowDraw clip's length), release (s into it), stowAfter }
+ *   BOW                    { length, brace, bend, take, nock, draw, hold, loose, recover, stowAfter, arrow, anchor, jaw,
+ *                          turnHips, turnChest, turnNeck, turnHead, nod, wristL, wristR } (live; WP-ARMS2: the anchor under
+ *                          the jaw and the side-on turn by the numbers: test/archery.test.js measures the draw hand at it)
+ *   CARRY                  where it is carried and the hands' points about it (the file's carry.*, live): back (the bow's
+ *                          grip on his back, figure space), backUp (its limbs' way there), backHand, lowHand, quiverHand,
+ *                          set (the wrists' and the grip's points of the take, the nock and the stow), quiver (the quiver
+ *                          at his right hip: its mouth, its way up, on the hips' bone)
+ *   bowTimes()             { take, shot (the bowDraw clip's length), release (s into it), stowAfter, stow (the bowStow
+ *                          clip's: the take played back, the bow over his shoulder onto his back) }
  *   bowPhase(t)            the shot at t s into bowDraw: { turn, fetch, nocked, draw, loosed, since, raise } (0..1 each)
  *   ANCHOR, bowGrip()      figure-space points at full draw (+x his left, +z ahead at the target): the nock under his
- *                          jaw, the bow's grip `length` ahead of it on the aim
+ *                          jaw (the file's draw.anchor: anchor() keeps ANCHOR in step with an edit), the bow's grip
+ *                          `length` ahead of it on the aim
  *   nockWorld(m)           the nock at full draw in the world (the man's p and yaw): where the arrow leaves from
  *
  * Pure: no three.js, no DOM.
@@ -21,15 +29,18 @@
 import { gearRigs } from './gearRigs.js';
 import { tuned } from '../rig/rigTuning.js';
 
-const DEF = { length: 0.71, brace: 0.17, bend: 0.1, take: 0.7, nock: 0.55, draw: 0.7, hold: 0.45, loose: 0.08, recover: 0.55, stowAfter: 3, arrow: 0.78 };
+const DEF = { length: 0.71, brace: 0.17, bend: 0.1, take: 0.7, nock: 0.55, draw: 0.7, hold: 0.45, loose: 0.08, recover: 0.55, stowAfter: 3, arrow: 0.78, anchor: [-0.018, 1.495, 0.066], jaw: [-0.012, -0.105, 0.06], turnHips: -1.1, turnChest: -0.1, turnNeck: 0.35, turnHead: 0.43, nod: 0.06, wristL: [0.034, 0.012, -0.0954], wristR: [-0.0265, -0.068, -0.0694] };
+const CARRY_DEF = { back: [0.02, 1.24, -0.21], backUp: [0.55, 0.83, 0], backHand: [0.17, 1.56, -0.1], lowHand: [0.2, 1.02, 0.24], quiverHand: [-0.24, 1.0, -0.06], set: [-0.04, 1.45, 0.47], quiver: [-0.275, 0.83, -0.03], quiverUp: [0.1, 1, 0.25] };
 const REF = gearRigs('weapon').find((r) => r.id === 'bow');
 /** The bow's draw, from its rig file (defaults where it says nothing). */
 export const BOW = REF ? tuned(`${REF.file}#bow`, DEF, { group: 'draw' }) : { ...DEF };
+/** Where it is carried, the hands' points about it (live). */
+export const CARRY = REF ? tuned(`${REF.file}#bow`, CARRY_DEF, { group: 'carry' }) : { ...CARRY_DEF };
 
 /** The clips' times (s). */
 export function bowTimes() {
   const shot = BOW.nock + BOW.draw + BOW.hold + BOW.loose + BOW.recover;
-  return { take: BOW.take, shot, release: BOW.nock + BOW.draw + BOW.hold, stowAfter: BOW.stowAfter };
+  return { take: BOW.take, shot, release: BOW.nock + BOW.draw + BOW.hold, stowAfter: BOW.stowAfter, stow: BOW.take };
 }
 /** When in the take the left hand closes on the bow at his back (a share of it). */
 export const TAKE_GRAB = 0.45;
@@ -72,10 +83,19 @@ export function bowPhase(t) {
   return out;
 }
 
-/** The anchor: the nock at full draw (figure space: under the right of his jaw, on the aim). */
-export const ANCHOR = [-0.04, 1.6, 0.08];
+/** The anchor: the nock at full draw (figure space: under the right of his jaw, on the aim; the file's draw.anchor). */
+export const ANCHOR = BOW.anchor.slice();
+/** ANCHOR in step with the file (an edit in the Rig): → ANCHOR. */
+export function anchor() {
+  const a = BOW.anchor;
+  if (a[0] !== ANCHOR[0] || a[1] !== ANCHOR[1] || a[2] !== ANCHOR[2]) ANCHOR.splice(0, 3, a[0], a[1], a[2]);
+  return ANCHOR;
+}
 /** The bow's grip at full draw: the draw's length ahead of the anchor along the aim (+z). */
-export const bowGrip = () => [ANCHOR[0], ANCHOR[1], ANCHOR[2] + BOW.length];
+export const bowGrip = () => {
+  const A = anchor();
+  return [A[0], A[1], A[2] + BOW.length];
+};
 
 /** A figure-space point of the man in the world (his p, his yaw: +z ahead). */
 export function toWorld(m, q) {
@@ -83,4 +103,4 @@ export function toWorld(m, q) {
   return [m.p[0] + q[0] * c + q[2] * s, m.p[1] + q[1], m.p[2] - q[0] * s + q[2] * c];
 }
 /** The nock at full draw in the world: where the arrow leaves the string. */
-export const nockWorld = (m) => toWorld(m, ANCHOR);
+export const nockWorld = (m) => toWorld(m, anchor());

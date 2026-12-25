@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18832
+   "size": 11316
   },
   {
    "name": "figure.glb",
@@ -24,12 +24,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 13188
+   "size": 8940
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5564
+   "size": 4276
   }
  ],
  "main": "object.glb",
@@ -1068,7 +1068,7 @@
    {
     "file": "lod1.glb",
     "triangles": 164,
-    "vertices": 97,
+    "vertices": 298,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1081,7 +1081,7 @@
    {
     "file": "lod2.glb",
     "triangles": 48,
-    "vertices": 39,
+    "vertices": 109,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1214,5 +1214,132 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.275Z",
- "notes": "The crow, its file its source (FEAT-200): a simple stand-in of the crow at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the crow from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
+ "notes": "The crow, its file its source (FEAT-200): a simple stand-in of the crow at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the crow from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "crow",
+ "coats": {
+  "crow": {
+   "label": "Crow — crow",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#09090b",
+      "tip": "#050506",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#09090b",
+      "tip": "#050506",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#09090b",
+      "tip": "#050506",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#09090b",
+      "tip": "#1a1f38",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#0a0a0d",
+      "tip": "#050506",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#1a1f38",
+      "tip": "#1a1f38",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0a0a0d",
+      "tip": "#050506",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#35353c",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#35353c",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 16,
+   "len": 0.149,
+   "width": 0.053,
+   "colour": "#35353c",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.354,
+   "width": 0.103,
+   "colour": "#35353c",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 11,
+   "len": 0.34,
+   "width": 0.078,
+   "colour": "#35353c",
+   "bars": 0
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.374,
+   "width": 0.015,
+   "colour": "#35353c",
+   "bars": 0
+  }
+ }
 }

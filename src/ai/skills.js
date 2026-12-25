@@ -4,7 +4,7 @@ import { ARCHETYPES } from './archetypes.js';
 /**
  * A human's skill tree: what he has learnt to do.
  *
- * Disciplines (military, kung-fu, capoeira, grappling, kendo, swim, jump, parkour, magic, cloak, equipment, vehicles),
+ * Disciplines (military, kung-fu, capoeira, grappling, kendo, swim, jump, parkour, magic, cloak, equipment, vehicles, tracking, ...),
  * each of nodes; a node unlocks acts (clip and move names: the ones ai/weapons.js, ai/parkour.js,
  * ai/evade.js, ai/melee.js and the rest already use) and may need other nodes first. Its tier
  * (1 basic … 4 master) is what it costs and how experienced it makes him.
@@ -275,6 +275,23 @@ export const DISCIPLINES = {
       triage: { label: 'Triage: the casualties found sorted by how urgent', tier: 2, acts: ['triage'], requires: ['medic'] },
       dogHandling: { label: 'Handling a search dog: sent to search, its indication read, called back', tier: 2, acts: ['commandDog', 'sendDog'], requires: ['searchRubble'] },
       rescueCommand: { label: 'Leading a rescue team: the search split, the way out kept, the radio', tier: 3, acts: ['leadRescue'], requires: ['searchRubble', 'radio'] },
+    },
+  },
+  // tracking (FEAT-338): reading the path another left and following it (sim/tracking.js, the one core every agent
+  // uses: its sign sources, src/files/rules/tracking.json). Each node a source he reads; his proficiency here how far
+  // off and how faint. A man without a tree reads the trodden grass as before; a dog its scent by its own tracking
+  // skill, a beast by its nose. Archetypes: the horse archer (a hunter of the steppe) high, the ninja and the
+  // soldier some (ai/archetypes.js extra).
+  tracking: {
+    label: 'Tracking',
+    icon: '🐾',
+    nodes: {
+      trailTrace: { label: 'Trail trace: trodden grass read and followed', tier: 1, acts: ['readTrail'] },
+      trackTrace: { label: 'Track trace: footprints, paw and hoof prints in mud, sand, soil and snow', tier: 2, acts: ['readTracks'], requires: ['trailTrace'] },
+      bloodTrace: { label: 'Blood trace: the drops of a wounded man followed', tier: 2, acts: ['readBlood'], requires: ['trailTrace'] },
+      brushTrace: { label: 'Brush trace: twigs broken where someone pushed through', tier: 2, acts: ['readBrush'], requires: ['trailTrace'] },
+      castLost: { label: 'Casting round for a lost trail (ahead, to either side, wider)', tier: 3, acts: ['castLost'], requires: ['trackTrace'] },
+      scentTrace: { label: 'Scent trace (a man\'s nose: weak beside a dog\'s)', tier: 4, acts: ['readScent'], requires: ['trackTrace'] },
     },
   },
   // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/vehicles/ship/parts.js)

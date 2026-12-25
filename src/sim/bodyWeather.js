@@ -7,6 +7,8 @@ import { airAt } from './airAt.js';
 import { simRandom } from './rng.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
+import { createLips, lipWeatherStep } from './lipCracks.js';
+import { showerOn, runoff } from './bodyWet.js';
 
 /**
  * The weather on the body, fur and cloth (the sculpting tool's phase 5): per figure, per region of
@@ -139,6 +141,8 @@ export function createBodyWeather(phase = simRandom()) {
     frost: 0,
     heat: 0,
     chill: 0,
+    // (FEAT-373: his lips chapped by the cold, dry, windy air over time, healing indoors; moist when licked: sim/lipCracks.js)
+    lips: createLips(),
     lean: [0, 0],
     wind: [0, 0, 0],
     drip: 0,
@@ -261,6 +265,8 @@ export function stepBodyWeather(st, env, act, dt) {
   // his chill (PLAN3 ET, the goosebumps: render through operator/rig.js): the air as it feels (the wind's chill, wet skin
   // colder), less his warmth; eased over half a minute (a gust of cold, a wet arm at once more)
   st.chill = chillStep(st.chill ?? 0, T, Math.hypot(wind[0], wind[1]), wetSkin(m), st.heat, dt);
+  // (FEAT-373) his lips: chapped out of doors in the cold, dry, windy air, healing indoors (sim/lipCracks.js)
+  lipWeatherStep((st.lips ??= createLips()), env, dt);
   const sweatMake = Math.max(0, st.heat - 0.42) * BW.sweatK * (T < 5 ? 0.5 : 1);
   // snow: settles when it is cold; melts in warmth, sun and his body's heat (skin faster); shaken off running
   const melt = Math.max(0, T - 0.5) * BW.meltK * (1 + (env.sun ?? 0) / 350) + (rain > 0 ? rain * 0.004 * open : 0);
@@ -395,6 +401,10 @@ export function stepBodyWeather(st, env, act, dt) {
   up /= 7;
   const outOfWater = wasIn > 0.3 && lineNow <= 0 ? 25 * Math.min(1, wasIn) : 0;
   st.drip = Math.max(st.drip * Math.exp(-dt / 2.5), up > 0.35 ? (up - 0.35) * 10 + rain * open * 0.4 : 0, outOfWater);
+  // (FEAT-379 stage 2, sim/bodyWet.js: a shower's water from above; the water and the sweat over what the skin holds running
+  // down, dripping off his chin, elbows and fingertips: st.dripAt)
+  if (env.shower > 0) showerOn(st, env.shower, dt);
+  runoff(st, dt);
   st.breath = 0.28 + 0.35 * st.heat;
   // charred (PLAN3 DF, sim/bodyHarm.js): a soot crust where he burnt, through the mud mask's channel
   // (the figure's skin and clothes read it: operator/bodyWeatherFig.js), its colour a burnt black-brown
@@ -573,7 +583,7 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
     const a = Math.min(1, (v - 4) / 10) * (1 - d / 4) * 0.6;
     if (!splash || a > splash.amount) splash = { amount: a, dir: d > 0.1 ? [(cx - p[0]) / d, (cz - p[2]) / d] : null, low: true, mud: mudAt(w, cx, cz) };
   }
-  return { T, RH, sun, rain, snow, wind, gust: Math.min(1, Math.hypot(wind[0], wind[1]) / 14) * 0.6, open, water, puddle, snowDepth, ground, splash };
+  return { indoor: !!o.indoor, T, RH, sun, rain, snow, wind, gust: Math.min(1, Math.hypot(wind[0], wind[1]) / 14) * 0.6, open, water, puddle, snowDepth, ground, splash };
 }
 
 /* ---------- creatures: one value each ---------- */

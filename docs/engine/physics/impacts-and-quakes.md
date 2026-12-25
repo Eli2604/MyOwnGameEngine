@@ -106,6 +106,57 @@ supersonic jet's boom.
 - **Cost**: quiet, every sampler returns at its first line (~40 ns a call); busy (a tank and a rotor)
   ~200 ns a sample; `stepShake` gathers ten times a second, nothing per voxel.
 
+<a id="wing-beats-stir-the-air-feat-364"></a>
+
+### Wing beats stir the air; the air blows over water (FEAT-364)
+
+**Wing beats** (sim/wingWash.js; the numbers in src/files/rules/wingWash.json): a flyer holds its weight W up by
+throwing air down, so by momentum over its wing disc A = π (span/2)² the air under it goes down at
+vh = √(W / 2ρA) when it hovers; flying on at V it meets more air and needs less (Glauert:
+vi² = (√(V⁴ + 4 vh⁴) − V²) / 2); on the downstroke it carries more than its weight (vi × √share, the share its
+lift's now over its weight). The dragon (3 t, an 11 m span) hovering: ~11 m/s, as a helicopter's rotor; a golden
+eagle ~2.3, a pigeon ~2.0, a gull ~1.6, a sparrow ~1.3 m/s.
+
+- **One source a flyer**, gathered every 0.1 s into `w.wingSrc` and taken into the shake field with the rotors
+  (`air: { type: 'wing', R, vi, kH }`): the same wall jet out along the ground, 1.4 vi (R/r), weaker the higher it
+  flies (kH = e^(−alt/2R)), so `airAt` has it and with it the sand, the dust, the falling rain and snow, the grass
+  and the trees. No tremble (its PPV is 0).
+- **The dragons and phoenixes** by their rig files' `flight` block (sim/flyerLift.js `flyerBeat`: their mass, and
+  their lift clip at their own beat's phase: the downstroke 1.9 × the weight, the upstroke a quarter); their span
+  in the rules (`kinds`, × the dragon's k). In the air only: standing they push nothing.
+- **Birds** by their species (sim/animals.js `birdWing`: kg, span, their beat now); a bird beating no faster than
+  3 a second pulses with its downstroke (1 + 0.8 cos 2π phase), a faster one is its mean; taking off × 1.3,
+  landing × 1.25. **A flock** in the air is one source: their weights over their discs' summed area, round their
+  middle (a pigeon flock of 20: R ≈ 1.45 m).
+- **The wake lands behind**: shed at its height, it reaches the ground alt / vi later, so the wash's middle lags
+  the flyer by its speed times that (at most 2.5 s).
+- **Small does nothing**: a flyer whose vi × kH is under 0.6 m/s is no source (a sparrow taking off 30 cm up: ~0.4).
+- **The cloud** (`washDust`): off dry loose ground under a wash whose peak at the ground 1.4 vi kH passes 2 m/s,
+  kg = 0.0006 × πR² × (U − 2) a second (at most 0.15 kg a gathering) into the dust volume (sim/groundDust.js
+  `raiseDust`, its ground's colour), carried out by the wash itself; powder snow (sim/snow.js's field) the same,
+  white, while the air is under +1.5 °C; none off water, mud or ground wet with rain. The dragon taking off 2.5 m
+  over sand: up to 0.15 kg a tenth of a second and the sand moving under it (sim/sand.js reads the air under a wash
+  even where the air grid sleeps); a pigeon flock landing on a dusty square: a few grams; a sparrow: none.
+
+**The air over water** (sim/airOverWater.js): every 0.1 s the air's speed half a metre over the water
+(sim/wind.js `windAt` with its gusts and the field's push) is sampled on a 7 × 7 grid round each wash over water
+(2 to 4 of its radii) and round the eye (24 m), the weather's mean wind taken off (its own ripples are the
+water's wind already). Each sample's disturbance d = (U − 0.8) / (10 − 0.8), clamped to 0..1 (none in still air,
+ripples from Beaufort 1, the water roughened all over by 10 m/s), is summed into a patch: its middle, reach and
+peak, and the way the air blows over it (out every way from its middle: a wash). The air strong over all the
+water round the eye (a gust) is the whole surface. At most four patches go to the water's shaders
+(render/shakeFx.js → `WATER_UNIFORMS` `uWAir`, `uWAirD`: eight uniform vectors, no texture: the sea is at its
+texture units' limit): render/waterOptics.js `wAirRipples`, inside `wShakeRipples`, so the sea, the ponds, the
+rivers and the puddles all show it: fine crests across the air's way, running with it, gathered into cat's
+paws by a slow noise carried downwind, rings running out under a wash. Past 8 m/s spray is lifted (a
+`'wash'` in `w.shake.fx`, render/shakeFx.js `spawnWash`, every 0.3 s a patch; a rotor keeps its own ring above).
+Nothing is sampled where nothing strong blows and no eye looks. test/wingWash.test.js.
+
+**Left**: the air's own grid is not stirred by the wings where it is awake (the field's push is added on read, as
+the rotor's); a bird's wake behind it in cruise (a trailing vortex pair) is not modelled, only its downwash; the
+snow's own drift (sim/snowDrift.js) still reads the weather's wind only, so a wash lifts a cloud of powder but
+moves no drift; the patches' ripples are drawn, not a wave field (no waves that run on after the air has gone).
+
 ## Earthquakes and meteor strikes (sim/quake.js, sim/meteors.js)
 
 Nature's forces start from a Story action (an edge's `action`: story/runner.js), the editor

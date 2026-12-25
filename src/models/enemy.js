@@ -100,6 +100,8 @@ function agentFields(m) {
     archetype: m.archetype ?? 'soldier',
     ...(m.skill ? { skill: m.skill } : {}),
     ...(m.skills ? { skills: m.skills } : {}),
+    // (his own tracking, over his tree's: the Rig's agent panel, sim/tracking.js signSkill)
+    ...(m.tracking ? { tracking: { ...m.tracking } } : {}),
     ...(looks ? { looks } : {}),
     ...(body ? { body } : {}),
     ...(m.anim ? { animAdjust: m.anim } : {}),
