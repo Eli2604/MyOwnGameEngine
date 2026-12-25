@@ -206,6 +206,9 @@ test('FEAT-171 / 175: the workbench opens and saves the item’s rig file, plays
   P.setIK({ end: 'recoil' });
   assert.equal(P.curRig().joints.mg.parent, 'turret');
   assert.equal(P.curRig().joints.gun.max, 0.35);
+  // (FEAT-381: the full bone table folded under ▸ All bones; the bone picker up front)
+  assert.ok(findAttr(P.panel, 'data-id', 'wbBonePick'), 'the bone picker up front');
+  P.skeletonFold('bones', true);
   assert.ok(findAttr(P.panel, 'data-bone', 'mg'), 'the bone drawn');
   const t = await P.saveToFile({ download: false });
   assert.equal(t.rigs.tank.joints.turret.rate, rigOf('tank').joints.turret.rate, 'its own values kept');

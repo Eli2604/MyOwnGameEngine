@@ -16,10 +16,11 @@ const memStorage = () => {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m };
 };
 
-test('FEAT-315: one Test physics group, the Environment apart; its tools are data', () => {
-  const g = (id) => RIG_NAV.groups.find((x) => x.id === id);
-  assert.deepEqual(g('test').sections, ['hit']);
-  assert.deepEqual(g('physics').sections, ['physics']);
+test('FEAT-315 / 381: Test physics and the Environment apart, in the sub navigation; its tools are data', () => {
+  // (FEAT-381: no longer right-pane groups: the sub navigation's ⚛ Physics and 🌍 Environment buttons, rigLayout.json subnav)
+  assert.ok(!RIG_NAV.groups.some((x) => x.sections.includes('hit') || x.sections.includes('physics')), 'not in the right pane’s tabs');
+  assert.deepEqual(RIG_NAV.subnav.sections.map((s) => s.id), ['io', 'hit', 'physics']);
+  assert.deepEqual(RIG_NAV.zoneMenu.items.map((i) => i.tool), ['hit', 'push', 'splat', 'limp'], 'a zone’s right-click menu');
   assert.equal(RIG_SECTIONS.find((s) => s.id === 'hit').label, 'Test physics');
   assert.equal(RIG_SECTIONS.find((s) => s.id === 'physics').label, 'Environment');
   assert.deepEqual(TEST_TOOL_IDS, ['hit', 'push', 'splat', 'limp', 'force']);

@@ -37,13 +37,34 @@ export const RIG_SECTIONS = [
   { id: 'physics', label: 'Environment', note: 'Where it is: gravity, buoyancy, wind, drag, the weather (a push or a hit: Test physics)' },
   { id: 'tuning', label: 'Tuning', note: 'Its rig file’s numbers: each value with its unit, range and note (PLAN3 HH)' },
   { id: 'munitions', label: 'Munitions', note: 'What it fires: its rounds, shells, rockets and missiles (calibre, mass, v0, drag, motor, warhead), edited live (FEAT-243)' },
-  { id: 'layout', label: 'Layout', note: 'Where things are on it: frames, points, boxes, spaces, parts placed by a table (PLAN3 HH)' },
+  { id: 'layout', label: 'Layout', note: NAV.text.layoutNote },
+  { id: 'io', label: 'Import/Export', note: 'Its rig file: load, save, export, import, back to the built-in (FEAT-381: the sub navigation, as the other editors’)' },
 ];
 export const RIG_SECTION_IDS = RIG_SECTIONS.map((s) => s.id);
 
 export const SECTION_CATEGORY = {
-  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', munitions: 'all', layout: 'all',
+  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', munitions: 'all', layout: 'all', io: 'all',
 };
+/**
+ * FEAT-381 (the user's Rig check): where each section sits. The right pane's tabs are rigNav's groups; the left pane
+ * (the outliner) holds the animations, the events and the hit zones; the sub navigation (the bar under the top bar)
+ * Import/Export, Physics (Test physics) and Environment; the View is the top bar's View menu.
+ */
+export const LEFT_IDS = NAV.left.sections.map((s) => s.id);
+export const SUBNAV_IDS = NAV.subnav.sections.map((s) => s.id);
+export const MENU_IDS = NAV.menu.sections.slice();
+/** Where a section sits: 'left' | 'subnav' | 'menu' | 'right'. */
+export const sectionPlace = (id) => (LEFT_IDS.includes(id) ? 'left' : SUBNAV_IDS.includes(id) ? 'subnav' : MENU_IDS.includes(id) ? 'menu' : 'right');
+/** The left pane's sections for an item of this kind (those its layout hides left out): [{ id, label, note }]. */
+export function leftSections(kind) {
+  const hide = new Set(rigLayoutOf(kind).hide);
+  return NAV.left.sections.filter((s) => !hide.has(s.id));
+}
+/** The sub navigation's sections for an item of this kind: [{ id, label, note }]. */
+export function subnavSections(kind) {
+  const hide = new Set(rigLayoutOf(kind).hide);
+  return NAV.subnav.sections.filter((s) => !hide.has(s.id));
+}
 /**
  * FEAT-273: the Rig's navigation by what rigging is (src/files/rules/rigLayout.json): its groups in order (the item;
  * skeleton and IK; animations and events; hits and forces; physics; the view; what it wears and looks like, shown as
@@ -65,7 +86,8 @@ export function sectionApplies(section, kind) {
  * group in a last group of its own).
  */
 export function rigNav(kind, all = RIG_SECTIONS) {
-  const hide = new Set(rigLayoutOf(kind).hide);
+  // (FEAT-381: the left pane's, the sub navigation's and the View menu's sections are not the right pane's tabs)
+  const hide = new Set([...rigLayoutOf(kind).hide, ...LEFT_IDS, ...SUBNAV_IDS, ...MENU_IDS]);
   const by = new Map(all.filter((s) => s && !hide.has(s.id)).map((s) => [s.id, s]));
   const out = [];
   for (const g of NAV.groups) {

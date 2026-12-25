@@ -1,5 +1,5 @@
-// FEAT-314: the Rig's navigation: the rig file's Load, Save, Export and Import in the 🦴 Rig ▾ picker's File section
-// (as 📦 Objects, 👥 Groups and the agents keep theirs), recording under Clips › ＋ New clip, the footprints plain to find.
+// FEAT-314, FEAT-381: the Rig's navigation: the rig file's Load, Save, Export and Import in the sub navigation's
+// 📁 Import/Export (as 📦 Objects keeps its; FEAT-314 had them in the 🦴 Rig ▾ picker's File section), recording under Clips › ＋ New clip, the footprints plain to find.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,17 +27,23 @@ function mount(itemId, kind) {
   return { P, byAttr, rec };
 }
 
-test('FEAT-314: the rig file in the picker’s File section: load, save, export, import (and back to the built-in)', async () => {
+test('FEAT-314 / 381: the rig file in the sub navigation’s Import/Export: load, save, export, import (and back to the built-in)', async () => {
   const { P, byAttr } = mount('dragon', 'dragon');
   const R = rigFileActions(P, { pick: async () => null });
   assert.equal(R.title, 'File · Rig file');
   assert.equal(R.file, 'dragon.rig.json');
   assert.deepEqual(R.items.map((a) => a.id), ['load', 'save', 'export', 'import']);
-  // (the workbench no longer has the buttons: it names the file and says where they are)
+  // (FEAT-381: not in the Animations: the sub navigation's 📁 Import/Export opens its section, the file named, its buttons)
   P.openSection('animations');
-  const row = byAttr('data-id', 'wbRigFile');
-  assert.ok(row && /dragon\.rig\.json/.test(row.textContent) && /Rig ▾ › File/.test(row.textContent));
+  assert.equal(byAttr('data-id', 'wbRigFile'), null, 'not in the Animations');
   assert.ok(!/Load from the file|Save the rig file/.test(P.panel.textContent));
+  const io = P.subnav.querySelectorAll('button').find((b) => b.getAttribute('data-subnav') === 'io');
+  assert.ok(io && /Import\/Export/.test(io.textContent), 'its button in the sub navigation');
+  io.click();
+  assert.equal(P.section, 'io');
+  const row = byAttr('data-id', 'wbRigFile');
+  assert.ok(row && /dragon\.rig\.json/.test(row.textContent));
+  assert.deepEqual(P.panel.querySelectorAll('button').filter((b) => b.getAttribute('data-io')).map((b) => b.getAttribute('data-io')), ['load', 'save', 'export', 'import']);
   // load
   R.items.find((a) => a.id === 'load').run();
   assert.match(P.status, /Loaded dragon\.rig\.json/);
@@ -63,10 +69,12 @@ test('FEAT-314: the rig file in the picker’s File section: load, save, export,
   assert.ok(saved?.rigs);
 });
 
-test('FEAT-314: the editor’s Rig picker builds that section from rigFileActions', () => {
+test('FEAT-381: the rig file left the editor’s 🦴 Rig ▾ picker: the workbench’s Import/Export builds it from rigFileActions', () => {
   const ed = fs.readFileSync(new URL('../src/editor/editor.js', import.meta.url), 'utf8');
-  assert.match(ed, /rigFileActions\(P\)/);
-  assert.match(ed, /'data-kind': 'rigFile'/);
+  assert.doesNotMatch(ed, /rigFileActions\(P\)/);
+  assert.doesNotMatch(ed, /'data-kind': 'rigFile'/);
+  const wb = fs.readFileSync(new URL('../src/rig/rigWorkbenchPanel.js', import.meta.url), 'utf8');
+  assert.match(wb, /rigFileActions\(this/);
 });
 
 test('FEAT-314: Clips › ＋ New clip: blank, a copy of a clip, or recorded from motion capture (no row of its own)', async () => {
