@@ -385,3 +385,34 @@ test('the Rig\'s Hands section: a finger\'s length and thickness, the nails, the
   q('handsReset').click();
   assert.equal(H, null);
 });
+
+test('faces.html\'s sculpted hands (WP-FIX9, ENG-139): each design built once, then frame after frame nothing rebuilt (the mesh, the skin, the rig)', async () => {
+  // (the lead's page: &hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9, and each
+  // parameter alone; faces.html's view is off, so every face is at the close rung)
+  const { DETAIL_COST } = await import('../src/operator/figureDetail.js');
+  const cases = {
+    all: { fingers: { all: { len: 1.2, thick: 0.85 } }, nails: { len: 0.008, shape: 'pointed' }, polish: { colour: '#b0122a', gloss: 0.9 } },
+    fingerLen: { fingers: { all: { len: 1.2, thick: 1 } }, nails: { len: 0 } },
+    nails: { fingers: { all: { len: 1, thick: 1 } }, nails: { len: 0.008, shape: 'pointed' } },
+    polish: { fingers: { all: { len: 1, thick: 1 } }, nails: { len: 0 }, polish: { colour: '#b0122a', gloss: 0.9 } },
+  };
+  people.force = RUNG.CLOSE;
+  try {
+    for (const [name, hands] of Object.entries(cases)) {
+      const fig = figure(hands, 'open');
+      const R = fig.dd?.R, geo = handsMeshOf(fig).geometry;
+      const was = { meshes: HC.HAND_COST.meshes, refused: HC.HAND_COST.refused, skins: DETAIL_COST.skins, bakes: DETAIL_COST.bakes, attach: DETAIL_COST.attach };
+      for (let i = 0; i < 60; i++) (fig.update(1 / 60), fig.group.updateMatrixWorld(true));
+      assert.equal(HC.HAND_COST.meshes, was.meshes, `${name}: no hands' mesh made again`);
+      assert.equal(HC.HAND_COST.refused, was.refused, `${name}: none asked for past the budget`);
+      assert.equal(DETAIL_COST.skins, was.skins, `${name}: no skin worked again`);
+      assert.equal(DETAIL_COST.bakes, was.bakes, `${name}: no whole hand baked again`);
+      assert.equal(DETAIL_COST.attach, was.attach, `${name}: the digit bones not put on again`);
+      assert.equal(fig.dd?.R, R, `${name}: the same rig`);
+      assert.equal(handsMeshOf(fig).geometry, geo, `${name}: the same mesh`);
+      if (name !== 'polish') assert.equal(HC.shapedHands(handsMeshOf(fig).geometry.userData.shapedFrom ?? geo, fig.handSt.h, fig.handSt.key), HC.shapedHands(handsMeshOf(fig).geometry.userData.shapedFrom ?? geo, fig.handSt.h, fig.handSt.key), `${name}: one mesh a design`);
+    }
+  } finally {
+    people.force = null;
+  }
+});

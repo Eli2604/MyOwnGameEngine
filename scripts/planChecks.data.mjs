@@ -1753,6 +1753,12 @@ export const CHECKS = {
     { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',
       steps: ['Open the scene, set the speed to ×40 and note when each frigate beats to quarters and when the first broadside goes (the events list).'],
       answer: 'Do both ships sight each other and fight, the first pass doing damage to a hull?', state: 'waiting' },
+    { wp: 'WP-FIX9', title: 'faces.html with the emotion editor open loads', link: '/faces.html?quality=high&head=ict&dist=0.45&emote=1',
+      steps: ['The page loads and the face moves (the corner\'s FPS readout as without &emote=1, 30 or more).', 'The ✎ Emotions panel is open on the left and the yellow handles sit on the brows, lids, cheeks, mouth corners and jaw.', 'Drag a mouth corner\'s handle up: the smile follows; the page stays smooth.'],
+      answer: 'Does the page load with the handles on the face, smooth, and does a handle drag the face?', state: 'waiting' },
+    { wp: 'WP-FIX9', title: 'faces.html with sculpted hands loads', link: '/faces.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9',
+      steps: ['The page loads and the face moves (FPS as on faces.html without the hand numbers).', 'Each alone too: &fingerLen=1.2, then &nails=8, then &polish=%23b0122a (each with &hands=open).'],
+      answer: 'Do all four links load and run smoothly?', state: 'waiting' },
   ],
   'FEAT-235': [
     { wp: 'WP-W4', title: 'The assistant lays a water path', link: '/',
