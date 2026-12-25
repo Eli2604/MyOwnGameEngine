@@ -336,6 +336,12 @@ export const CHECKS = {
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/faces.html?quality=high&dist=1',
       steps: ['Then `&dist=0.6&pitch=-30` (looking at his hands): the fist\'s fingers curled at three joints each, no spikes or webs, the right index as long as the others, the thumb apart.', 'The hair at `&dist=1` sharp strands (not a blur); at `&dist=3` a little thinner, not a flat slab.'],
       answer: 'Are the hands whole and the hair sharp?', state: 'waiting' },
+    { wp: 'WP-HANDS2', title: 'His own bare hands: whole fingers, nails, an opposable thumb', link: '/faces.html?quality=high&head=ict&dist=0.6&pitch=-30',
+      steps: ['The fists before his chest (the guard he idles in, unarmed): four fingers apart, each bent at three joints, a nail on each; the middle finger the longest, the little one shorter; the thumb laid over the fingers\' middle joints, not through them; no dark plank across them (the glove\'s knuckle pad), no lumps or webs.',
+        'Add `&hands=open`, `&hands=relaxed`, `&hands=point` and `&hands=pinch` (or faceLab.hands(\'open\') in the console): the fingers straight and apart when open, the index out when pointing, the thumb\'s tip to the index\'s in the pinch; no finger through another.',
+        '`&hands=rest&dist=1`: his hands down at his sides; the guard\'s fists were 25-41 cm nearer the camera than his face (what looked oversized).',
+        'Then the bench\'s rig-hands shot: `/?bench=rig-hands&tier=high&mode=rig&nopanel=1&t=0` (Jonas\'s bare right hand).'],
+      answer: 'Are the fingers whole, apart and well shaped, with nails and a thumb that opposes? Should the faces page show the guard by default (now) or the hands at rest?', state: 'waiting' },
   ],
 
   // ---- the 2026-12-24 answers' follow-ups (WP-ANS)

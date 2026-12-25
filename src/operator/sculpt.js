@@ -420,28 +420,96 @@ function gMag(x,y,z){
   U(dd,5);
   U(sdRB(x-magX(-.217),y+.218,z,.035,.008,.017,.004),10);
 }
+// ---------- the hands' digits (FEAT-284, WP-HANDS2) ----------
+// Each digit a chain of three joints and a tip, laid along the path the sculpted grip gives it (a finger round the grip,
+// the right index along the trigger), at a man's proportions: joint to joint, the last to the fingertip (m; the middle
+// finger longest, the little one shortest, each phalanx shorter than the one before: hand-anthropometry means for a man
+// of ~1.78 m). These chains are the digit bones (scripts/rigDigits.mjs writes them into human.rig.json), the gloves'
+// fingers and the bare hand's (gHandBare) alike, so a finger's flesh lies on its own bones.
+var DIGIT_LEN={index:[.040,.025,.021],middle:[.045,.029,.022],ring:[.042,.028,.022],little:[.034,.021,.020]};
+// the bare digits' radii at each joint and the tip (m): a man's finger ~2 cm across at its base, 1.4 cm at the tip
+var DIGIT_R={index:[.0094,.0084,.0074,.0066],middle:[.0096,.0087,.0076,.0068],ring:[.0090,.0081,.0072,.0065],little:[.0080,.0072,.0065,.0059],thumb:[.0118,.0108,.0098,.0088]};
+// (the gloves' radii: the old glove's, the little finger's a little thinner)
+var GLOVE_R={index:[.0105,.0102,.0096,.009],middle:[.0108,.0104,.0098,.009],ring:[.0106,.0102,.0096,.0088],little:[.0098,.0094,.0088,.0082]};
+/** The point s along the polyline Q (past its end: on along its last segment). */
+function alongPath(Q,s){for(var i=0;i<Q.length-1;i++){var l=len(sub(Q[i+1],Q[i]));if(s<=l||i===Q.length-2)return lerp(Q[i],Q[i+1],s/(l||1));s-=l;}return Q[0];}
+/** A finger's chain on its path Q, each bone L[k] long (joint to joint, straight: the next joint where the path is that far from the last). → { joints: [3 points], tip }. */
+function chainOn(Q,L){var s=0,p=alongPath(Q,0),pts=[p];
+  for(var k=0;k<3;k++){var lo=s,hi=s+L[k]*2;for(var it=0;it<40;it++){var m=(lo+hi)/2;if(len(sub(alongPath(Q,m),p))<L[k])lo=m;else hi=m;}
+    s=hi;p=alongPath(Q,s);pts.push(p);}
+  return {joints:pts.slice(0,3),tip:pts[3]};}
 // gloves
-function buildHand(G,aas,pistol,Elocal){
-  var gp=P.gp;var segs=[];
-  aas.forEach(function(aa){
-    segs.push([gp(G,aa,-.016,-.034),gp(G,aa,.022,-.03),.0108,.0104]);
-    segs.push([gp(G,aa,.022,-.03),gp(G,aa,.031,.005),.0104,.0098]);
-    segs.push([gp(G,aa,.031,.005),gp(G,aa,.013,.03),.0098,.009]);
+function buildHand(G,aas,roles,pistol,Elocal){
+  var gp=P.gp;var segs=[];var digits={};
+  var W=gp(G,-.012,-.062,-.034);var n=norm(sub(Elocal,W));
+  aas.forEach(function(aa,i){
+    var role=roles[i];
+    digits[role]=chainOn([gp(G,aa,-.016,-.034),gp(G,aa,.022,-.03),gp(G,aa,.031,.005),gp(G,aa,.013,.03)],DIGIT_LEN[role]);
   });
-  var a0=aas[0];
-  segs.push([gp(G,a0-.02,-.034,.004),gp(G,a0-.026,-.014,.03),.0125,.011]);
-  segs.push([gp(G,a0-.026,-.014,.03),gp(G,a0-.02,.01,.034),.011,.0095]);
-  if(pistol){var sz=-G.s[2];var k0=gp(G,-.046,-.006,-.034);segs.push([k0,[.355,-.024,.031*sz],.0105,.0099]);segs.push([[.355,-.024,.031*sz],[.392,-.026,.029*sz],.0099,.009]);}
+  // (the right index along the trigger: its path the trigger finger's)
+  if(pistol){var sz=-G.s[2];digits.index=chainOn([gp(G,-.046,-.006,-.034),[.355,-.024,.031*sz],[.392,-.026,.029*sz]],DIGIT_LEN.index);}
+  // the thumb: its metacarpal's joint inside the ball of the thumb (between the wrist and its base), then two phalanges
+  var a0=aas[0];var tb=gp(G,a0-.02,-.034,.004),t1=gp(G,a0-.026,-.014,.03),tt=gp(G,a0-.02,.01,.034);
+  // (r: each joint's reach for the skin, the glove's radius: operator/figureDetail.js fineSkin)
+  digits.thumb={joints:[lerp(W,tb,.45),tb,t1],tip:tt,r:[.01375,.0125,.011]};
+  ['index','middle','ring','little'].forEach(function(role){var d=digits[role],R=GLOVE_R[role],p=d.joints.concat([d.tip]);
+    d.r=R.slice(0,3);
+    for(var k=0;k<3;k++)segs.push([p[k],p[k+1],R[k],R[k+1]]);});
+  segs.push([tb,t1,.0125,.011]);
+  segs.push([t1,tt,.011,.0095]);
   var palmF=frame(gp(G,(aas[0]+aas[aas.length-1])/2-.004,-.034,-.017),G.f,mul(G.a,-1),G.s);
   var hl=(aas[aas.length-1]-aas[0])/2+.02;
-  var W=gp(G,-.012,-.062,-.034);var n=norm(sub(Elocal,W));
   var knuck=[gp(G,aas[0]-.008,-.008,-.042),gp(G,aas[aas.length-1]+.006,-.008,-.042)];
-  var all=[].concat.apply([],segs.map(function(s){return [s[0],s[1]];})).concat([W,add(W,mul(n,.07))]);
+  var all=[].concat.apply([],segs.map(function(s){return [s[0],s[1]];})).concat([W,add(W,mul(n,.09))]);
   var c=[0,0,0];all.forEach(function(p){c=add(c,p);});c=mul(c,1/all.length);
   var r=0;all.forEach(function(p){r=Math.max(r,len(sub(p,c)));});
-  return {segs:segs,palmF:palmF,hl:hl,W:W,n:n,knuck:knuck,c:c,r:r+.05};
+  var Hd={segs:segs,digits:digits,palmF:palmF,hl:hl,W:W,n:n,knuck:knuck,c:c,r:r+.05};
+  Hd.bare=bareHandOf(Hd,G);
+  return Hd;
 }
-var HANDS=[buildHand(P.pgM,[-.02,.004,.028],true,P.rl(P.ER)),buildHand(P.fgp,[-.028,-.006,.016,.037],false,P.rl(P.EL))];
+/**
+ * The bare hand's parts (FEAT-284, WP-HANDS2), laid on its digit chains: the palm (the metacarpals fanned from the wrist
+ * to the knuckles, the palm's pad, the ball of the thumb, the heel under the little finger), the wrist, and each digit a
+ * chain of tapered capsules on its own bones with a nail on its last. The digits are joined to the palm, never to each
+ * other (gHandBare), so each finger is whole and apart however it is posed.
+ */
+function bareHandOf(Hd,G){
+  var D=Hd.digits,W=Hd.W,F=['index','middle','ring','little'];
+  var K=F.map(function(f){return D[f].joints[0];});
+  var Kc=mul(add(add(K[0],K[1]),add(K[2],K[3])),.25);
+  var bx=norm(sub(K[3],K[0])),fwd=norm(sub(Kc,W));fwd=norm(sub(fwd,mul(bx,dot(fwd,bx))));
+  var pal=norm(cross(bx,fwd));
+  // (palmar: the side the fingers curl to)
+  var m=D.middle;if(dot(sub(m.tip,Kc),pal)<0)pal=mul(pal,-1);
+  // the curl's axis (the middle finger's): a digit's palmar side is this crossed with its segment
+  var ax=norm(cross(norm(sub(m.joints[1],m.joints[0])),norm(sub(m.joints[2],m.joints[1]))));
+  if(dot(cross(ax,norm(sub(m.joints[1],m.joints[0]))),pal)<0)ax=mul(ax,-1);
+  var meta=K.map(function(k,i){var o=dot(sub(k,Kc),bx);
+    return [add(add(W,mul(fwd,.014)),mul(bx,o*.55)),sub(k,mul(fwd,.003)),i===3?.0094:.0102,i===3?.0086:.0094];});
+  var spread=dot(sub(K[3],K[0]),bx);
+  var pc=add(lerp(add(W,mul(fwd,.02)),sub(Kc,mul(fwd,.012)),.5),mul(pal,.004));
+  var palmL=len(sub(sub(Kc,mul(fwd,.012)),add(W,mul(fwd,.02))))/2;
+  var palmF=frame(pc,bx,fwd,pal);
+  var T=D.thumb;
+  var thenar=[add(T.joints[0],mul(pal,.003)),add(lerp(T.joints[1],K[0],.25),mul(pal,.004)),.0135,.0105];
+  var hypo=[add(add(meta[3][0],mul(pal,.007)),mul(bx,.002)),add(sub(K[3],mul(fwd,.014)),mul(pal,.006)),.0105,.0085];
+  var wrist=[-1,1].map(function(s){return [add(sub(W,mul(fwd,.006)),mul(bx,s*.011)),add(add(W,mul(Hd.n,.07)),mul(bx,s*.012)),.0165,.018];});
+  function chain(role){var d=D[role],R=DIGIT_R[role],p=d.joints.concat([d.tip]);
+    var dl=norm(sub(p[3],p[2]));
+    // (the capsule's end a tip's radius short of the fingertip: its round end is the tip)
+    var q=p.slice(0,3).concat([sub(p[3],mul(dl,R[3]*.9))]);
+    var segs=[];for(var k=0;k<3;k++)segs.push([q[k],q[k+1],R[k],R[k+1]]);
+    // the nail: a plate on the back of the last phalanx (its frame: along it, across it, out of its back)
+    var bk=norm(cross(dl,ax));
+    // (the thumb's back: away from the grip's axis it wraps)
+    if(role==='thumb'){var v=sub(q[2],G.c);v=sub(v,mul(G.a,dot(v,G.a)));bk=norm(sub(v,mul(dl,dot(v,dl))));}
+    var Ld=len(sub(q[3],q[2]));
+    var nail={F:frame(add(add(q[2],mul(dl,Ld*.66)),mul(bk,R[2]*.62)),dl,norm(cross(bk,dl)),bk),hx:Ld*.36+R[3]*.3,hy:R[3]*.7};
+    return {role:role,segs:segs,nail:nail,thumb:role==='thumb'};}
+  var digits=F.concat(['thumb']).map(chain);
+  return {palmF:palmF,palm:[spread/2+.004,palmL,.0085],meta:meta,thenar:thenar,hypo:hypo,wrist:wrist,digits:digits,pal:pal,bx:bx,fwd:fwd,K:K};
+}
+var HANDS=[buildHand(P.pgM,[-.02,.004,.028],['middle','ring','little'],true,P.rl(P.ER)),buildHand(P.fgp,[-.028,-.006,.016,.037],['index','middle','ring','little'],false,P.rl(P.EL))];
 var PGF=frame(P.pg.c,P.pg.f,mul(P.pg.a,-1),P.pg.s);
 function gHand(Hd,x,y,z){
   loc(Hd.palmF,x,y,z);
@@ -605,16 +673,38 @@ var mapAnat=null,mapHandsBare=null;
 /** The bare body's field (m, outside > 0): how far a point of his clothes is from his skin. */
 function skinDepth(x,y,z){mapAnat=mapAnat||mapOf(ANAT_GROUPS,[0,3,4,6,7]);return mapAnat(x,y,z);}
 function anatInit(){mapAnat=mapAnat||mapOf(ANAT_GROUPS,[0,3,4,6,7]);mapHandsBare=mapHandsBare||mapOf(HANDS_BARE,[4,5]);mapHeadSailor=mapHeadSailor||mapOf(HEAD_BARE,[0]);}
-// his bare hands (rifle-local, as the gloves): finer, no cuff, no knuckle pads
+// his bare hands (rifle-local, as the gloves; FEAT-284, WP-HANDS2): the palm's parts blended into one, each digit a chain
+// of capsules on its own bones blended into the palm only (the min of palm-with-each-digit: two digits never melt into
+// each other, however close they lie), a nail on each last phalanx (the finger's skin raised 0.6 mm over its footprint)
 function gHandBare(Hd,x,y,z){
-  loc(Hd.palmF,x,y,z);
-  var d=sdRB(LX,LY,LZ,.016,Hd.hl-.002,.024,.014);
-  for(var i=0;i<Hd.segs.length;i++){var s=Hd.segs[i];d=smin(d,sdCap(x,y,z,s[0],s[1],s[2]*.82,s[3]*.8),.006);}
-  // the knuckles: the bones under the skin
-  for(var k=0;k<2;k++)d=smin(d,sdSph(x-Hd.knuck[k][0],y-Hd.knuck[k][1],z-Hd.knuck[k][2],.0085),.008);
-  d=smin(d,sdCap(x,y,z,Hd.W,add(Hd.W,mul(Hd.n,.09)),.022,.023),.02);
+  var B=Hd.bare,i,k,s;
+  loc(B.palmF,x,y,z);
+  var palm=sdRB(LX,LY,LZ,B.palm[0],B.palm[1],B.palm[2],.0075);
+  for(i=0;i<4;i++){s=B.meta[i];palm=smin(palm,sdCap(x,y,z,s[0],s[1],s[2],s[3]),.012);}
+  // the knuckles: the metacarpals' heads under the skin
+  for(i=0;i<4;i++){var q=B.K[i];palm=smin(palm,sdSph(x-q[0]+B.pal[0]*.002,y-q[1]+B.pal[1]*.002,z-q[2]+B.pal[2]*.002,B.meta[i][3]+.0004),.006);}
+  s=B.thenar;palm=smin(palm,sdCap(x,y,z,s[0],s[1],s[2],s[3]),.012);
+  s=B.hypo;palm=smin(palm,sdCap(x,y,z,s[0],s[1],s[2],s[3]),.01);
+  for(i=0;i<2;i++){s=B.wrist[i];palm=smin(palm,sdCap(x,y,z,s[0],s[1],s[2],s[3]),.014);}
+  var d=1e9;
+  for(i=0;i<B.digits.length;i++){var G=B.digits[i],fd=1e9,last=0;
+    for(k=0;k<2;k++){s=G.segs[k];fd=Math.min(fd,sdCap(x,y,z,s[0],s[1],s[2],s[3]));}
+    s=G.segs[2];last=sdCap(x,y,z,s[0],s[1],s[2],s[3]);
+    // (the nail: a plate 0.8 mm proud over its footprint on the back of the last phalanx, a groove round it in the skin)
+    if(last<.004){loc(G.nail.F,x,y,z);var nm=sdRB(LX,LY,LZ-.02,G.nail.hx,G.nail.hy,.021,.0015),ga=Math.abs(nm);
+      last=Math.min(ga<.0012?last+.0005*(1-ga/.0012):last,Math.max(last-.0008,nm));}
+    fd=Math.min(fd,last);
+    d=Math.min(d,smin(palm,fd,G.thumb?.014:.009));}
+  d+=.0003*(vn(x*400,y*400,z*400)-.5);
   U(d,1);
 }
+/** The box round a bare hand (rifle-local): its parts' ends and radii, a margin round them. */
+function bareHandBox(Hd){var B=Hd.bare,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  function put(p,r){for(var k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]-r);hi[k]=Math.max(hi[k],p[k]+r);}}
+  var caps=B.meta.concat([B.thenar,B.hypo],B.wrist);B.digits.forEach(function(g){caps=caps.concat(g.segs);});
+  caps.forEach(function(s){put(s[0],s[2]);put(s[1],s[3]);});
+  var o=B.palmF.o,e=Math.max(B.palm[0],B.palm[1])+B.palm[2];put(o,e);
+  var m=.012;return [lo[0]-m,lo[1]-m,lo[2]-m,hi[0]+m,hi[1]+m,hi[2]+m];}
 var HANDS_BARE=[null,null,null,null,
   {c:HANDS[0].c,r:HANDS[0].r,f:function(x,y,z){gHandBare(HANDS[0],x,y,z);}},
   {c:HANDS[1].c,r:HANDS[1].r,f:function(x,y,z){gHandBare(HANDS[1],x,y,z);}}];
@@ -667,7 +757,8 @@ var CHUNKS={
   faceBare:{F:P.H,map:mapOf(HEAD_BARE,[0]),uv:uvHead,sailor:1,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
   // the bare body (the sculpt mode's): torso, arms and legs one mesh; his bare hands (rifle-local)
   anat:{map:mapOf(ANAT_GROUPS,[0,3,4,6,7]),uv:uvAnat,lg:ANAT_GROUPS,li:[0,3,4,6,7],anat:1,b:[-.42,-.01,-.37,.42,1.62,.44],h:.0045},
-  handsBare:{F:P.R,map:mapOf(HANDS_BARE,[4,5]),uv:uvNone,lg:HANDS_BARE,li:[4,5],anat:1,b:[-.02,-.29,-.17,1.0,.2,.14],h:.0026},
+  // (in two boxes, one round each hand: fine enough to part the fingers without sculpting the rifle's whole box)
+  handsBare:{F:P.R,map:mapOf(HANDS_BARE,[4,5]),uv:uvNone,lg:HANDS_BARE,li:[4,5],anat:1,b:[-.02,-.29,-.17,1.0,.2,.14],boxes:HANDS.map(bareHandBox),h:.0018},
   carrier:{map:mapOf(BODY_GROUPS,[1]),uv:uvBody,lg:BODY_GROUPS,li:[1],skin:1,b:[-.24,.99,-.21,.24,1.54,.25],h:.0045},
   pack:{map:mapOf(BODY_GROUPS,[2]),uv:uvBody,b:[-.25,.95,-.36,.25,1.58,.2],h:.0045},
   face:{F:P.H,map:mapOf(HEAD_GROUPS,[0,2]),uv:uvHead,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
@@ -681,8 +772,22 @@ var CHUNKS={
 
 // ================= surface nets =================
 function labelG(G,x,y,z){var best=0,bd=1e9;for(var i=0;i<G.length;i++){D=1e9;ID=0;G[i].f(x,y,z);if(D<bd){bd=D;best=i;}}return best;}
-function polygonize(name,prog,hOverride){
-  var C=CHUNKS[name],b=C.b,h=hOverride||C.h,map=C.map;
+/** A chunk sculpted in several boxes (its parts far apart: the two hands), the meshes joined (vertices, then triangles). */
+function polygonizeBoxes(name,prog,hOverride){
+  var C=CHUNKS[name],R=C.boxes.map(function(b,i){var Cb={};for(var k in C)Cb[k]=C[k];Cb.b=b;Cb.boxes=null;
+    return polygonize(name,prog&&function(p){prog((i+p)/C.boxes.length);},hOverride,Cb);});
+  var nv=0,ni=0;R.forEach(function(r){nv+=r.pos.length/3;ni+=r.idx.length;});
+  function cat(key,w,T){if(!R[0][key])return null;var o=new T(nv*w),at=0;R.forEach(function(r){o.set(r[key],at);at+=r.pos.length/3*w;});return o;}
+  var I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),at=0,base=0;
+  R.forEach(function(r){for(var j=0;j<r.idx.length;j++)I[at+j]=r.idx[j]+base;at+=r.idx.length;base+=r.pos.length/3;});
+  var out={lb:cat('lb',1,Uint8Array),ao:cat('ao',1,Float32Array),pos:cat('pos',3,Float32Array),nrm:cat('nrm',3,Float32Array),id:cat('id',1,Float32Array),uv:cat('uv',2,Float32Array),idx:I,
+    evals:R.reduce(function(a,r){return a+r.evals;},0),grid:R.map(function(r){return r.grid;})};
+  var sk=cat('sk',1,Float32Array);if(sk)out.sk=sk;
+  return out;
+}
+function polygonize(name,prog,hOverride,Cx){
+  if(!Cx&&CHUNKS[name].boxes)return polygonizeBoxes(name,prog,hOverride);
+  var C=Cx||CHUNKS[name],b=C.b,h=hOverride||C.h,map=C.map;
   REAL=(name==='face'||name==='faceBare')&&h<=FACE_REAL_H;
   var nx=Math.ceil((b[3]-b[0])/h)+1,ny=Math.ceil((b[4]-b[1])/h)+1,nz=Math.ceil((b[5]-b[2])/h)+1;
   var sxy=nx*ny,N=sxy*nz;var vals=new Float32Array(N);

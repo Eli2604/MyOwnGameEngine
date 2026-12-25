@@ -24,6 +24,9 @@
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
+              before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
+              (faceLab.hands(name) live)
     &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
               default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
               hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
@@ -61,6 +64,12 @@ import { PerfReadout } from './src/ui/perfReadout.js';
 import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
 
 const qs = new URLSearchParams(location.search);
+/** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
+function handsOn(f, name) {
+  if (f.loadout !== 'unarmed') return;
+  f.weapon = name === 'rest' ? 'none' : 'fists';
+  f.handPose = name && name !== 'rest' && name !== 'guard' ? { L: name, R: name } : null;
+}
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
@@ -121,12 +130,18 @@ for (let i = 0; i < n; i++) {
   }
   if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
   if (ET) fig.mhET = new MhEyesTeethOnFigure(fig, ET, etWant);
+  // (his hands, FEAT-284 WP-HANDS2: &hands=guard (none given: unarmed, a boxer's guard, the fists before his chest),
+  // rest (empty-handed: the hands down at his sides, relaxed), or a hand pose held in the guard: fist, relaxed, open, point,
+  // pinch, crimp, grip; lab.hands(name) live)
+  handsOn(fig, qs.get('hands'));
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
+lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
 if (qs.get('head')) await lab.head(qs.get('head'));

@@ -344,7 +344,11 @@ thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in
 - `chains`: `{ handR: { digits: [...], lod: 'close', whole: 'near' } }`: a chain's `whole` is the rung down to which its
   pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
 - `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
-  limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
+  limit), an `oppose` per thumb (rad about the thumb's `axis2`, its root's second axis: the metacarpal swung across
+  the palm, `poseOppose`; FEAT-284: with one hinge the thumb could only fold in its own plane, through the index or the
+  middle finger in a fist and missing the index tip by 4.7 cm in a pinch; the fist now lays it over the fingers' middle
+  joints, the pinch brings its tip to the index's, per side `thumbR` / `thumbL` where the hands' binds differ) or
+  `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
   meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`. The hand at rest is `relaxed`: the
   fingers curled a little more from the index to the little finger, the thumb by the index (FEAT-254).
 - `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque over
@@ -368,6 +372,26 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
 | near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
 | figure, crowd | the skeleton's own bones | nothing |
 
+- **The bare hands** (FEAT-284, WP-HANDS2; operator/sculpt.js `buildHand`, `bareHandOf`, `gHandBare`, chunk
+  `handsBare`; operator/rig.js `sculptedBareHands`): every bare-handed figure (the sailor, the faces page, the Rig's
+  agents without gloves, the crews) wore the soldier's gloves recoloured (`bareHands`, now only a fallback): the
+  fingers melted into each other round the rifle's grip, all four 3.8 / 3.6 / 3.1 cm, the glove's knuckle pad (id 12)
+  a tan plank across them, at the glove's 3.5 mm spacing. Now each digit is a **chain** laid on the path the grip gives
+  it at a man's proportions (`DIGIT_LEN`, joint to joint, the last to the fingertip: index 4.0 / 2.5 / 2.1, middle
+  4.5 / 2.9 / 2.2, ring 4.2 / 2.8 / 2.2, little 3.4 / 2.1 / 2.0 cm; each joint placed where the path is that far from
+  the last, `chainOn`), and those chains are the digit bones (scripts/rigDigits.mjs), the gloves' fingers and the bare
+  hand's alike. The bare hand: the palm (the metacarpals fanned from the wrist to the knuckles, the palm's pad, the ball
+  of the thumb, the heel under the little finger, the knuckles' heads, the wrist) blended into one; each digit tapered
+  capsules on its own bones (`DIGIT_R`: 1.9 cm across at a finger's root, 1.3 at its tip) blended into the palm only
+  (the min of palm-with-each-digit: two digits never melt into each other however close they lie), a nail on each last
+  phalanx (the skin raised 0.8 mm over its footprint, a groove round it). Sculpted in two boxes, one round each hand
+  (`polygonizeBoxes`), at `LOD[lod].handsBare` (full 1.6, game 2.4, far 3.6, low 9 mm: ~47 k triangles at game, the
+  gloves 35 k). Its geometry says `userData.digitsRigid`: past the knuckle a vertex is wholly its segment's bone
+  (behind a joint's pivot the bone before's; the thumb's first knuckle blended, the ball of the thumb round it no sphere
+  on its pivot), the knuckles' blend kept and smoothed, the rigid vertices kept from the smoothing, the webs stretched
+  rather than folded. Its occlusion (baked curled round the grip it was sculpted in) lightened (`BARE_HAND_AO`).
+  The hand bone's pivot is the sculpt's wrist, 4.9 cm from the knuckles (a man's ~8): the palm is short; moving it
+  moves the arms' IK, the sleeves and the rifle's hold (left for its own package).
 - **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
   vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
   out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
@@ -377,8 +401,14 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
   a digit's own past `apart` of its bones), the weights smoothed `smooth` passes over the mesh. The right index's
   joints are placed along its straight trigger finger at the other fingers' proportions (scripts/rigDigits.mjs: 3.7 /
   3.5 / 3.0 cm; they were the sculpt's 6.5 / 1.85 / 1.85). A fist at game lod: the worst 1 % of the hand's edges ×24.5
-  → ×2.0 of their sculpted length, the worst ×73 → under ×9 (test/handFingers.test.js: the digits' proportions, the
-  joints' bends and the stretch at the close and the near rung).
+  → ×2.0 of their sculpted length, the worst ×73 → under ×9 (test/handFingers.test.js: the digits' proportions against
+  a man's, the rig file against the sculpt, skin only on the bare hands, no triangle joining two digits past the web
+  line, a finger's vertices on its own bones, no finger's posed skin inside another digit in a fist, relaxed, open,
+  point or pinch, the thumb's opposition, the hand's size, the joints' bends and the stretch at the close and the near
+  rung).
+- **faces.html** `&hands=guard|rest|<pose>` (`faceLab.hands(name)`): unarmed he idles in a boxer's guard, the fists
+  25-41 cm before his chest at his chin's height: at `dist=1` they are much nearer the camera than his face and look
+  oversized; `rest` stands him empty-handed (the hands down, relaxed), a pose name holds it in the guard.
 - **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
   bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
   the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens the jiggle's lumps over

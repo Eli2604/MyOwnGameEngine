@@ -36,7 +36,7 @@
 import * as THREE from 'three';
 import { BONES, BI, REST, rigLayout, MELEE_CLIP } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces, digitPoints } from '../rig/rigDetail.js';
+import { prepared, poseCurl, poseOppose, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces, digitPoints } from '../rig/rigDetail.js';
 import { compileRigForces, sampleRigForces } from '../sim/rigForces.js';
 import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
@@ -124,7 +124,7 @@ function apartDigits(index, SI, SW, n, H) {
  * mean (along the index's edges, a folded triangle none), so a knuckle's crease is not one edge from all hand to all
  * finger (a fist stretched such an edge 2.4 mm → 2.2 cm). Only vertices on a digit's bones or next to one change.
  */
-function smoothDigitSkin(index, SI, SW, n, H, passes) {
+function smoothDigitSkin(index, SI, SW, n, H, passes, keep = null) {
   if (!index || !(passes > 0)) return;
   const dig = new Set();
   for (const list of Object.values(H)) for (const s of list) dig.add(s.j);
@@ -137,7 +137,7 @@ function smoothDigitSkin(index, SI, SW, n, H, passes) {
     for (const [p, q] of [[a, b], [b, c], [c, a]]) ((nb[p] ??= new Set()).add(q), (nb[q] ??= new Set()).add(p));
   }
   const list = [];
-  for (let i = 0; i < n; i++) if (nb[i]) list.push(i);
+  for (let i = 0; i < n; i++) if (nb[i] && !keep?.[i]) list.push(i);
   for (let pass = 0; pass < passes; pass++) {
     const next = list.map((i) => {
       const m = new Map();
@@ -165,6 +165,11 @@ function fineSkin(g, S) {
   if (!A.skinIndex || !A.position) return per.set(S.R, null), null;
   const pos = A.position.array, si = A.skinIndex.array, sw = A.skinWeight.array, n = A.position.count;
   const { H, T } = S.segs;
+  // (a mesh whose digits are capsule chains on their own bones, each joint a sphere on its pivot (sculpt.js handsBare,
+  // WP-HANDS2): a vertex is wholly its segment's past the knuckle, as a bone's flesh; blended there, the joints pinched
+  // into grooves as the fingers straightened from the grip they were sculpted in)
+  const rigid = !!g.userData?.digitsRigid;
+  const keep = rigid ? new Uint8Array(n) : null;
   const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
   let changed = 0, hand = false, foot = false;
   const w = [];
@@ -186,9 +191,14 @@ function fineSkin(g, S) {
           if (e < bd && d < s.r * DS.fade + DS.pad) (bd = e), (best = s), (bt = t);
         }
         if (best) {
-          const sh = best.k === 0 ? sm01((bt - DS.before) / 0.32) : 0.5 + 0.5 * sm01(bt / 0.25);
+          // (rigid: the thumb's first knuckle too is blended, the ball of the thumb round it no sphere on its pivot; behind a
+          // joint's pivot a vertex is the bone before's)
+          const rig1 = rigid && best.k > 0 && !(best.k === 1 && S.N.digits[best.id]?.kind === 'thumb');
+          const sh = best.k === 0 ? sm01((bt - DS.before) / 0.32) : rig1 ? (bt >= 0 ? 1 : 0) : 0.5 + 0.5 * sm01(bt / 0.25);
           // (wholly the digit's within reach, fading to the hand's out to fade)
-          const r0 = best.r * DS.reach + DS.pad, r1 = best.r * DS.fade + DS.pad, on = 1 - sm01((bd + best.r - r0) / Math.max(1e-6, r1 - r0));
+          const r0 = best.r * DS.reach + DS.pad, r1 = best.r * DS.fade + DS.pad, on = rig1 ? (bd < DS.pad * 0.3 ? 1 : 0) : 1 - sm01((bd + best.r - r0) / Math.max(1e-6, r1 - r0));
+          // (kept from the smoothing: a rigid segment's vertices, a blended one's past its middle)
+          if (rigid && on > 0.999 && (rig1 || bt > 0.5)) keep[i] = 1;
           w.push([best.j, x * sh * on], [best.prev, x * (1 - sh) * on], [b, x * (1 - on)]);
           moved = hand = true;
           continue;
@@ -216,8 +226,9 @@ function fineSkin(g, S) {
   }
   let out = null;
   if (changed) {
-    const idx = apartDigits(g.index, SI, SW, n, H);
-    smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth);
+    // (the bare hand's digits are apart in its sculpt: only the webs at their roots join them, stretched, not cut open)
+    const idx = rigid ? null : apartDigits(g.index, SI, SW, n, H);
+    smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth, keep);
     const f = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(A)) f.setAttribute(k, a);
     f.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
@@ -484,7 +495,8 @@ function meshGripPose(fig, S, s, obj) {
     const curls = {};
     let h = 0;
     for (const [id, r] of Object.entries(sol)) {
-      curls[id] = r.curl;
+      // (a thumb closed on a mesh: no opposition)
+      curls[id] = S.N.digits[id]?.axis2 ? [...r.curl, 0] : r.curl;
       for (const x of r.curl) h = (Math.imul(h, 31) + Math.round(x * 50)) | 0;
     }
     pose = `mesh:${s}:${(h >>> 0).toString(36)}`;
@@ -513,15 +525,23 @@ function targetCurl(S, pose, id) {
     const [name, r] = pose.split(':');
     c = poseCurl(S.R, name, id, r === 'bind' ? { bindGrip: true } : r ? { radius: +r } : {});
     if (!c.length) c = S.N.digits[id].bind.slice();
+    // (a thumb's opposition after its bends: blended with them, poseDigit turns its root by it)
+    if (S.N.digits[id].axis2) c = [...c, r === 'bind' ? 0 : poseOppose(S.R, name, id)];
     M.set(key, c);
   }
   return c;
 }
-/** A digit's bones turned to its curl (each about its axis by how far it is from its sculpted bend). */
+/**
+ * A digit's bones turned to its curl (each about its axis by how far it is from its sculpted bend); a thumb's root then
+ * swung about its axis2 by its opposition (c after the bends: across the palm to the fingers; FEAT-284 WP-HANDS2).
+ */
+const _q2 = new THREE.Quaternion(), _ax2 = new THREE.Vector3();
 function poseDigit(S, id, c) {
   const d = S.N.digits[id];
   _ax.set(d.axis[0], d.axis[1], d.axis[2]);
   d.joints.forEach((j, k) => S.bones[j.name].quaternion.setFromAxisAngle(_ax, c[k] - d.bind[k]));
+  const o = d.axis2 ? c[d.joints.length] ?? 0 : 0;
+  if (o) S.bones[d.joints[0].name].quaternion.premultiply(_q2.setFromAxisAngle(_ax2.set(d.axis2[0], d.axis2[1], d.axis2[2]), o));
 }
 
 /* ---------------------------------------------------------------- the whole hand at the near rung: baked */
@@ -536,7 +556,10 @@ function bakeMatrices(S, poses) {
       let prev = null;
       d.joints.forEach((j, k) => {
         const o = prev ? [j.at[0] - prev[0], j.at[1] - prev[1], j.at[2] - prev[2]] : j.at;
-        W.multiply(_m.makeTranslation(o[0], o[1], o[2])).multiply(_m.makeRotationAxis(_ax, c[k] - d.bind[k]));
+        W.multiply(_m.makeTranslation(o[0], o[1], o[2]));
+        // (a thumb's opposition at its root, before its bend: as poseDigit)
+        if (!k && d.axis2 && c[d.joints.length]) W.multiply(_m.makeRotationAxis(_ax2.set(d.axis2[0], d.axis2[1], d.axis2[2]), c[d.joints.length]));
+        W.multiply(_m.makeRotationAxis(_ax, c[k] - d.bind[k]));
         out[S.index[j.name]] = W.clone().multiply(_m.makeTranslation(-j.at[0], -j.at[1], -j.at[2]));
         prev = j.at;
       });
