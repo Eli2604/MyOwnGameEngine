@@ -15,6 +15,13 @@
     "idleFocus": 6.0
   },
   "mhPupil": 0.36,
+  "pupilRatio": {
+    "_": "FEAT-355 (WP-HEADEDIT): a person's own pupil size, its diameter as a share of the iris's at the base light (pupil.base mm), set in the Face tab or an agent's looks (face.pupilRatio); none: the eye's own (the ICT eye's base: 0.145 of the eye's uv over the iris's edge, skin.json eye.iris 0.425; MakeHuman's texture drawn to the same, its own pupil mhPupil 0.36 remapped). The light and the focus still widen and narrow it about this (operator/eyeLife.js: the uniform's mm x ratio / base). min, max, step: the slider's.",
+    "base": 0.341,
+    "min": 0.15,
+    "max": 0.7,
+    "step": 0.01
+  },
   "light": {
     "_": "The illuminance at the eye (lux) from the scene's lights as the engine sets them (not physical units): lux per unit of a directional light's intensity on the face (by the angle to its front, a little from behind: wrap), of the hemisphere's (the sky half by how much he faces up) and an ambient light's, of the sky's image-based light (environmentIntensity), and per unit of a point or spot light's intensity at 1 m (by 1/d², within its distance). exposureK: the view's exposure counted in (render/view.js exposureAt; the engine's lights are not physical units, so a scene the view draws brighter counts as brighter): lux × exposure^exposureK. scanEvery: frames between looking again for the scene's lights (its top two levels and the light rig's pool). dark: the least illuminance (starlight).",
     "sun": 40000,

@@ -1009,6 +1009,74 @@ from the editor. Its numbers: `src/files/rules/faceTest.json`.
 `src/rig/sculptPanel.js`, `src/rig/stage.js` (`?faceTest`), `src/operator/faceAnim.js` (`setState`'s amount,
 `lifeScaled`), `faces.html`. **Tests:** test/faceTest.test.js.
 
+### The head's settings by editor and agent (FEAT-355)
+
+The user's answers of 2026-12-25 to the head round's questions: each a setting of the person's (his face in his looks, his
+agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default.
+
+- **The head dragged** (the Face tab's Head turn block and the face test): **✋ Turn by dragging**: a drag across the head
+  turns it, up and down nods it (`sim/neckTurn.js dragTurn`: `drag.radPerPx` per pixel, within the neck's limits, the roll
+  kept), writing the Head turn sliders (`faceTab.setTurn`: the same pose a slider sends to `setHeadPose`); **↕ Up/down by
+  dragging**: the head dragged up or down in the plane facing the camera, the Body tab's **neck length** by the metres it
+  moved (`dragNeck`: `drag.neckMetres` 0.13 m, the average man's neck, at a factor of 1; within the slider's range), set as
+  that slider sets it (rig/sculptPanel.js `setDesign`). One source of truth: the drag writes the sliders' values.
+- **Age in years** (`src/files/rules/ageYears.json`, `src/sim/ageYears.js`): the looks keep 0..1 (the grey hair, the
+  wrinkles, the sagging, the teeth's shade read it), every slider and read-out shows years, `from` 18 at 0 to `to` 85 at 1:
+  the Face tab's Skin and age, the Body tab's skin age, the design's age, the Rig's Looks read-out (`38 years`), the
+  assistant's `listLooks`, `getAgent`, `setAgentLooks` and `designBody` (years; an input of 1 or less read as the old
+  share).
+- **The iris per person**: `face.iris` (the Face tab's swatches or any colour, an agent's `setAgentLooks { face: { iris } }`,
+  his file's looks) wins over his seed's person (sim/personLooks.js keeps his face's own); none set, the crowd's seeded
+  palette ([the eyes](eyes.md), eyes.json `iris.seed`: 40 % brown and so on).
+- **The pupil's size per person** (`face.pupilRatio`, eyes.json `pupilRatio`): the pupil's diameter as a share of the iris
+  at the base light, 0.15 .. 0.7; none: the eye's own (the ICT eye's 0.341, MakeHuman's texture drawn to it, its own pupil
+  `mhPupil` 0.36 unchanged). The light and the focus still widen and narrow it: the uniform's pupil is the light's mm ×
+  ratio / 0.341 (operator/eyeLife.js `step`'s `scale`, operator/eyeAim.js at every rung); the read-out's mm is the light's.
+- **His look limits** (`face.turn: { yaw, up, down }`, neckTurn.json `look.person`'s ranges): how far his head and neck
+  turn to what he looks at; none: `look.max` (1.0 rad sideways, 0.45 up, 0.55 down). The Face tab's *How far he turns his
+  head to look* and ✕ The usual; an agent's file; whole-face presets keep them (and his iris and pupil).
+- **The head follows the focus**: what he attends to (operator/faceAnim.js `attendOf`): a point he is told
+  (`e.lookAt`), a person he is told to look at, followed as he moves (`e.lookAtWho`), the camera (`e.lookAtCam`), his aim's
+  target, the one he talks to, where he last saw you, a noise he investigates, **where he walks to** within
+  `look.walk.within` 12 m. render/enemies.js asks it from the head's rung (`look.level`: the near rung's bones too, the
+  close rung's eyes). operator/rig.js `turnHead`: the eyes at once (they lead), the head and neck eased to their share
+  within his own reach (`lookSplit`), and past the neck's reach (the angle beyond `max.yaw / share.yaw` or `max.yaw +
+  body.eyes`, the sooner) the chest and spine turn too, `body.share` of it, at most `body.max`, eased slower
+  (`body.ease`), split `spine` 0.4, `chest` 0.6 (`LookFollow` the same in one pure stepper). The assistant's **lookAt**
+  { who, at (a person or camera) | id (an object) | point, off }: a person in the running world, else the Rig's human
+  (a point or the camera).
+- **Make-up and marks by a brush on the head** (the Make-up and marks group's **🖌 On his head**; makeup.json `brush`,
+  sim/faceMakeup.js `brushFace`, rig/headBrush.js): a click (or paint, a dab every `space` m) on his realistic head is cast
+  onto its surface as drawn (posed, skinned, his expression on it) and taken to the same triangle's place on his head at
+  rest (head-local m, `restPointOf`): a make-up inside its region (`regions`: mascara and the smudge round the eyes,
+  blush on the cheeks' apples, eyeshadow on the upper lid, lipstick on the lips, freckles over the nose and cheeks; mirrored)
+  raised by `step` × the brush's strength, the very value its slider writes; elsewhere nothing (and said why); a
+  **pimple** or a **wart** put there (`face.marks` with its depth `z`: snapped to the skin nearest that place, the side
+  of a cheek or under the jaw, not the front-most as a mark placed by hand from the front is); **⌫ Erase** the
+  hand-placed mark nearest within `erase`. The sliders stay.
+- **The sitter's expressions** (models/portrait.js `PORTRAIT_EXPRESSIONS`): every faceLife.json emotion, read from it
+  (crying, embarrassed, worried, frown, tired, sad and the rest), its label listing them: it cannot drift again.
+- **The face test** (the lead's shot of `?mode=rig&faceTest=1&quality=high&head=ict` with the Rig's Soldier 1):
+  **Up front** framed the whole head and neck (0.3 m tall about the head bone); it now frames the face's middle
+  (faceTest.json `frame.middle`, a point of the head: operator/rig.js `headPoint`) at `half` 0.1 m, so the brow to the
+  chin fills about three quarters of the height. The Rig's overlays (the collision boxes, the hit areas, the bone lines,
+  the IK handles, the selection ring) are hidden while the face is framed (rig/stage.js `setCleanView`, the bench shot's)
+  and put back on ↩ Back or close. The Hairstyle list showed `short` on a figure with no looks at all (drawn with no hair):
+  it shows `none` there now (rig/groomPanel.js `humanBases(looks, fig)`), and a style his looks name but not drawn is made on
+  opening. The jagged edge round the neck's foot: not the cloth (the Face tab draws no garments, only the Cloth and Weather
+  tabs or 👕 Clothes do); the ICT neck's fit to the sculpt mode's bare body (its own neck, the cover's 1 cm × 32-bin profile)
+  is where to look; left for the lead's shot (the Body tab and the Face tab side by side), not changed here.
+
+**Files:** `src/files/rules/ageYears.json`, `src/sim/ageYears.js`, `src/files/rules/neckTurn.json` (`look.body`,
+`look.person`, `look.walk`, `drag`), `src/sim/neckTurn.js`, `src/files/rules/eyes.json` (`pupilRatio`),
+`src/sim/faceSculpt.js` (`pupilRatio`, `turn`, `pupilScaleOf`), `src/operator/eyeLife.js`, `src/operator/eyeAim.js`,
+`src/operator/rig.js` (`turnHead`, `headPoint`), `src/operator/faceAnim.js` (`attendOf`), `src/render/enemies.js`,
+`src/files/rules/makeup.json` (`brush`), `src/sim/faceMakeup.js` (`brushFace`, the marks' `z`), `src/operator/faceMakeup.js`
+(`snapSpots`), `src/rig/headBrush.js`, `src/rig/facePanel.js`, `src/rig/sculptPanel.js`, `src/rig/faceTest.js`,
+`src/files/rules/faceTest.json`, `src/rig/stage.js`, `src/rig/groomPanel.js`, `src/rig/bodyDesignPanel.js`,
+`src/rig/rigReferences.js`, `src/models/portrait.js`, `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
+**Tests:** test/headEdit.test.js, test/assistant.test.js (`lookAt`).
+
 ### Make-up and marks (FEAT-350)
 
 Layers on the face's skin, one table: `src/files/rules/makeup.json` (`src/sim/faceMakeup.js`, the shader's chunks

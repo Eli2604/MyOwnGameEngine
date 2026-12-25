@@ -16,6 +16,7 @@ import { EYE_RULES, EyeLife, lazyOf, eyeAim } from './eyeLife.js';
 import { EYE_ENV } from './eyeShade.js';
 import { faceView } from './faceAnim.js';
 import { LIVE } from '../render/quality.js';
+import { pupilScaleOf } from '../sim/faceSculpt.js';
 
 const L = EYE_RULES.light;
 /** The view's exposure (render/view.js: renderer.toneMappingExposure each frame; 1 elsewhere). */
@@ -103,7 +104,9 @@ export function stepEyes(fig, dt, lv, eyeAt, fwd) {
   if (U.uEyA.value !== E.aim) (U.uEyA.value = E.aim), (U.uEyP.value = E.P);
   if (!fig.face?.eyes) return;
   // (further out only his lazy eye, kept: no light, no focus, nothing eased)
-  if (lv < 2) return void eyeAim(E.verg, lazyOf(fig.looks?.face), EYE_RULES.aim, E.aim);
+  // (FEAT-355: his own pupil's size at every rung: the uniform the eye is drawn with)
+  const scale = pupilScaleOf(fig.faceNow ?? fig.looks?.face);
+  if (lv < 2) return void ((E.P[0] = E.mm * scale), eyeAim(E.verg, lazyOf(fig.looks?.face), EYE_RULES.aim, E.aim));
   const hb = fig.bones?.head;
   let lux = null, focus = null;
   if (hb) {
@@ -117,5 +120,5 @@ export function stepEyes(fig, dt, lv, eyeAt, fwd) {
   const tired = Math.max(fig.eyeTired ?? 0, em * (EYE_RULES.tired.face ?? 1));
   const probe = probeTier();
   if (probe) PROBE.want = faceView.frame;
-  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value });
+  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value, scale });
 }

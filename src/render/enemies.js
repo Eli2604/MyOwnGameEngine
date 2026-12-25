@@ -1,4 +1,5 @@
 import { CUSTOM } from '../ai/customReg.js';
+import { NECK_TURN } from '../sim/neckTurn.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
@@ -1287,7 +1288,8 @@ export class EnemyRenderer {
     if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
-    if (f.faceLevel === 2 && f.face.eyes && !e.dead && !hid) {
+    // (FEAT-355: from the rung the head turns at, neckTurn.json look.level: the near rung's head and neck too, bones only; the eyes close up)
+    if (f.faceLevel >= NECK_TURN.look.level && (f.faceLevel < 2 || f.face.eyes) && !e.dead && !hid) {
       // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)
       const at = attendOf(e, lod.cam, f.face.speaking);
       f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);

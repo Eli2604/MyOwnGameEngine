@@ -121,9 +121,11 @@ export function snapSpots(spots, H, n, out, at = MK_HEAD) {
       const dx = Math.abs(x - S[j].x), dy = Math.abs(y - S[j].y);
       if (dx > s1 || dy > s1) continue;
       const B = best[j];
+      // (FEAT-355: a mark clicked on the head has its depth: the skin nearest it there, not the front-most: a cheek's side, under the jaw)
+      const sc = Number.isFinite(S[j].z) ? -Math.abs(z - S[j].z) - Math.hypot(dx, dy) : z;
       if (dx <= s0 && dy <= s0) {
-        if (z > B[0]) (B[0] = z), (B[1] = i);
-      } else if (z > B[2]) (B[2] = z), (B[3] = i);
+        if (sc > B[0]) (B[0] = sc), (B[1] = i);
+      } else if (sc > B[2]) (B[2] = sc), (B[3] = i);
     }
   }
   out.fill(0, at * 4, (at + SPOT_MAX) * 4);

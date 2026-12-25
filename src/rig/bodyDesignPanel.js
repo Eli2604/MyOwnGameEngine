@@ -3,6 +3,7 @@ import { normalizeBody, POSTURE_FIELDS, POSTURE_KEYS, ASYM_FIELDS, ASYM_KEYS } f
 import { FAT_REGIONS, FAT_KEYS, FAT_RANGE, layersOf } from '../sim/bodyLayers.js';
 import { MUSCLE_GROUPS, MUSCLE_GROUP_KEYS, groupOf, setGroup, buildOf, setBuild, setBodyFat, setFatRegion, setAge, setPosture, DESIGNS, DESIGN_KEYS, designBody, randomBody, LAYER_VIEWS, LAYER_VIEW_KEYS, physicsText, jiggleAmount } from '../sim/bodyDesign.js';
 import { voiceFromBody } from '../audio/voice.js';
+import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 
 /**
  * The Rig's body design (PLAN3 FH; the Agent tab's Body section, rig/bodyPanel.js, and the sculpt mode's Body tab,
@@ -90,7 +91,8 @@ export function mountDesignSection(host, o) {
     box.append(
       slider('Build (all muscle)', buildOf(B), -1, 1, 0.05, (v, done) => put(setBuild(now(), v), done, done), sign, 'Every muscle group together: −1 wasted, 0 the average man, +1 a bodybuilder (their differences kept)', 'designBuild'),
       slider('Body fat', L.fat.total, FAT_RANGE[0], FAT_RANGE[1], 0.01, (v, done) => put(setBodyFat(now(), v), done), (v) => Math.round(v * 100) + ' %', '4 % a lean athlete, 18 % the average man, 45 % obese', 'designFat'),
-      slider('Age (skin, sag)', L.skin.age ?? 0, 0, 1, 0.05, (v, done) => put(setAge(now(), v), done), undefined, 'The skin’s age, and what hangs on him loosening and sagging', 'designAge'),
+      // (FEAT-355: in years, sim/ageYears.js; kept 0..1 in his layers)
+      slider('Age (skin, sag)', yearsOf(L.skin.age ?? 0), AGE_YEARS.from, AGE_YEARS.to, AGE_YEARS.step, (v, done) => put(setAge(now(), +ageOf(v).toFixed(3)), done), (v) => Math.round(v) + ' y', 'The skin’s age in years, and what hangs on him loosening and sagging', 'designAge'),
     );
     box.append(
       fold('muscle', 'Muscle by group (volume · definition)', (d) => {

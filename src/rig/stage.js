@@ -1865,6 +1865,8 @@ export function mountRig(root, opts = {}) {
       return openSculpt({
         renderer, camera, controls, scene, man, host: root,
         reframe: () => resize(),
+        // (FEAT-355: the face test's clean view while his face is framed)
+        cleanView: (on) => setCleanView(on),
         onClose: () => (root.classList.remove('sculpting'), resize()),
         setBody: (B, { live } = {}) => {
           man.body = man.d.body = B;
@@ -1894,6 +1896,26 @@ export function mountRig(root, opts = {}) {
     viewOptionsChanged('rig');
   }
   globalThis.__rigOverlays = { get: () => ({ ...rigOverlays }), set: setOverlay };
+  /**
+   * (FEAT-355) the face test's clean view: while his face is framed close, the Rig's overlays off (the collision boxes, the
+   * bone lines, the IK handles, the hit areas, the selection ring and the gizmos: the bench shot's), the user's View ›
+   * Overlays untouched and put back as it ends.
+   */
+  function setCleanView(on) {
+    benchShot = !!on;
+    if (on) {
+      ring.visible = false;
+      if (ikDrag.object) ikDrag.detach();
+      if (boneDrag.object) boneDrag.detach();
+      if (TR.gizmos) (TR.gizmos.visible = false), (TR.gizmos.mark.visible = false);
+      if (TR.lines) TR.lines.visible = false;
+      bench?.setOverlays(Object.fromEntries(Object.keys(rigOverlays).map((k) => [k, false])));
+      showZones(false);
+    } else {
+      bench?.setOverlays(rigOverlays);
+      showHitZones();
+    }
+  }
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
   registerViewOptions('rig', () => [

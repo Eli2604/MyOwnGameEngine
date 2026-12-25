@@ -142,10 +142,13 @@ export const studioMethods = {
     const TG = await import('../models/tongueSet.js');
     const HP = await import('../objects/headPreset.js');
     const FI = await import('../sim/faceIdentity.js');
+    const AY = await import('../sim/ageYears.js');
+    const NT = await import('../sim/neckTurn.js');
     return {
-      looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
+      // (FEAT-355: age in years: sim/ageYears.js, src/files/rules/ageYears.json)
+      looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, k === 'age' ? { label: 'Age (years: grey, lined, sagging as he ages)', value: AY.yearsOf(f.value), min: AY.AGE_YEARS.from, max: AY.AGE_YEARS.to } : { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
-      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), identity: { use: 'these sliders move the realistic head through its identity modes (src/files/rules/faceIdentity.json; the same mapping the head uses), each mode at most limit standard deviations; the other face sliders are painted and shaped by the shader', limit: FI.FACE_IDENTITY.limit, sliders: Object.fromEntries(FI.identitySliders().map((k) => [k, { modes: FI.sliderModes(k).length, fit: FI.FACE_IDENTITY.sliders[k].fit }])) }, colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), identity: { use: 'these sliders move the realistic head through its identity modes (src/files/rules/faceIdentity.json; the same mapping the head uses), each mode at most limit standard deviations; the other face sliders are painted and shaped by the shader', limit: FI.FACE_IDENTITY.limit, sliders: Object.fromEntries(FI.identitySliders().map((k) => [k, { modes: FI.sliderModes(k).length, fit: FI.FACE_IDENTITY.sliders[k].fit }])) }, colours: F.FACE_COLOURS, irises: F.IRISES, pupilRatio: { use: 'his pupil as a share of the iris (none: the eye\'s own)', min: F.PUPIL_RATIO.min, max: F.PUPIL_RATIO.max, default: F.PUPIL_RATIO.base }, turn: { use: 'his look limits (rad; none: these): { yaw, up, down }', default: NT.NECK_TURN.look.max, range: { yaw: NT.NECK_TURN.look.person.yaw, up: NT.NECK_TURN.look.person.up, down: NT.NECK_TURN.look.person.down } }, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
@@ -164,6 +167,54 @@ export const studioMethods = {
     const people = (w.enemies ?? []).filter((e) => ok(e.p)).map((e) => ({ name: e.name ?? e.id ?? null, ...(e.group ? { group: e.group } : {}), side: e.side ?? null, at: pos(e.p), anim: e.anim ?? null, ...(e.actTask ? { task: e.actTask } : {}), ...(e.dead ? { dead: true } : {}) }));
     const dogs = (w.dogs ?? []).filter((d) => ok(d.p)).map((d) => ({ name: d.name ?? null, breed: d.breed, ...(d.group ? { group: d.group } : {}), order: d.mode ?? null, at: pos(d.p), anim: d.anim ?? null }));
     return { people, dogs, animals: (w.animals ?? []).length };
+  },
+  /**
+   * FEAT-355: someone looks at a person (followed as he moves: e.lookAtWho), a scene object (its middle), a point or the
+   * camera (operator/faceAnim.js attendOf; his eyes first, his head and neck within his reach, his body past it:
+   * operator/rig.js turnHead); off: his own glances again. A person in the running world, else the Rig's human (a point or
+   * the camera).
+   */
+  async lookAt(a = {}) {
+    const w = this.ed.ctx.sim?.world;
+    const people = w?.enemies ?? [];
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const find = (n) => people.find((e) => low(e.name ?? e.id) === low(n)) ?? null;
+    const e = find(a.who);
+    let point = null, whom = null, cam = false, what = null;
+    if (!a.off) {
+      if (Array.isArray(a.point)) (point = a.point.slice(0, 3)), (what = 'the point');
+      else if (Number.isInteger(a.id)) {
+        const o = this.ed.ctx.scene?.objects?.[a.id];
+        if (!o) throw new Error(`No object ${a.id} (getScene).`);
+        const x = +o.x || 0, z = +o.z || 0;
+        point = [x, (typeof o.y === 'number' ? o.y : this.groundY(x, z)) + 0.5, z];
+        what = `object ${a.id} (${o.type})`;
+      } else if (low(a.at) === 'camera') (cam = true), (what = 'the camera');
+      else if (a.at) {
+        whom = find(a.at);
+        if (!whom) throw new Error(`No one called "${a.at}" in the world (listPeople).`);
+        if (whom === e) throw new Error('He cannot look at himself.');
+        what = whom.name ?? a.at;
+      } else throw new Error('Look at what: at (a person or camera), id (an object) or point; or off.');
+    }
+    if (e) {
+      e.lookAt = point;
+      e.lookAtWho = whom;
+      e.lookAtCam = cam;
+      return { who: e.name ?? a.who, at: what, ...(point ? { point: point.map(r2) } : {}), note: a.off ? 'his own glances again' : 'his eyes first, then his head within his reach, his body past it' };
+    }
+    // (the Rig's human: a point or the camera)
+    if (this.ed.mode === 'rig' && this.ed.stage) {
+      const st = await this.ed.stage('rig');
+      const man = st?.selected;
+      if (man?.fig && (!a.who || low(man.name) === low(a.who) || low(this.ed.rigAgent) === low(a.who))) {
+        if (whom) throw new Error('On the Rig’s stage he looks at a point, an object or the camera.');
+        const V = st.camera.position.constructor;
+        man.fig.setLookAt(a.off ? null : cam ? st.camera.position : new V(...point));
+        return { who: man.name, at: what, rig: true };
+      }
+    }
+    throw new Error(`No one called "${a.who}" in the world (listPeople), nor on the Rig’s stage.`);
   },
   groundAt({ points }) {
     return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };
@@ -558,7 +609,12 @@ export const studioPlans = {
       B = D.setFatRegion(B, r, k);
       did.push(`${r} fat ×${k}`);
     }
-    if (a.age !== undefined) (B = D.setAge(B, a.age)), did.push(`age ${a.age}`);
+    // (FEAT-355: in years, sim/ageYears.js; an old script's 0..1 as before)
+    if (a.age !== undefined) {
+      const AY = await import('../sim/ageYears.js');
+      const g = AY.ageInput(a.age);
+      if (g != null) (B = D.setAge(B, g)), did.push(`age ${AY.yearsOf(g)} years`);
+    }
     for (const [k, v] of Object.entries({ ...(a.posture ?? {}), ...(a.asym ?? {}) })) {
       if (!(k in POSTURE_FIELDS || k in ASYM_FIELDS) || !Number.isFinite(v)) {
         left.push(k);
@@ -635,6 +691,13 @@ export const studioPlans = {
     const { normalizeAgent } = await import('../ai/agents.js');
     const { A, i, name } = agentIn(T, a, this);
     const want = clone(a.looks ?? {});
+    // (FEAT-355: his age given in years, sim/ageYears.js; an old script's 0..1 read as before)
+    if (want.age !== undefined) {
+      const { ageInput } = await import('../sim/ageYears.js');
+      const g = ageInput(want.age);
+      if (g == null) delete want.age;
+      else want.age = +g.toFixed(3);
+    }
     const L = clone(A.looks ?? {});
     if (want.groom) {
       const g0 = L.groom ?? { v: 1 };

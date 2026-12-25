@@ -94,9 +94,9 @@ export class EyeLife {
   }
   /**
    * dt s on: lux at his eyes (null: kept), focus (m: what he looks at; null: idleFocus), tired and cryRed 0..1 (where they
-   * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on).
+   * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on), scale (FEAT-355: his pupil's own size over the eye's, 1).
    */
-  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false } = {}) {
+  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false, scale = 1 } = {}) {
     const P = EYES.pupil, A = EYES.aim;
     // (FEAT-352: what is not a number kept out: a NaN here stays in the pupil and the aim for good, and the shader's eye with it)
     const ok = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -111,7 +111,8 @@ export class EyeLife {
     if (!ok(this.verg)) this.verg = 0;
     eyeAim(this.verg, lazy, A, this.aim);
     for (let k = 0; k < 4; k++) if (!ok(this.aim[k])) this.aim[k] = 0;
-    this.P[0] = this.mm;
+    // (FEAT-355: his own pupil's size, sim/faceSculpt.js pupilScaleOf: the shader's pupil drawn at mm × scale; mm itself as the light gives it)
+    this.P[0] = this.mm * (ok(scale) && scale > 0 ? scale : 1);
     this.P[1] = this.tired;
     this.P[2] = clamp(ok(cryRed) ? cryRed : 0, 0, 1);
     this.P[3] = probe ? 1 : 0;

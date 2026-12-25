@@ -35,12 +35,16 @@
  *   faceUniforms(f, ctx)       → Float32Array(FX_N * 4): the shader's uFX ({ woman, age })
  *   faceKey(f, ctx)            a short key (the hair's shells cached by it)
  *   faceTeeth(f)               his teeth on the painted strip: his teeth set's under his sliders
+ *   pupilScaleOf(f)            (FEAT-355) his pupil's ratio (pupilRatio) over the eye's own; his look limits: turn { yaw, up, down }
+ *                              (sim/neckTurn.js normalizeLookMax), both kept by normalizeFace
  */
 import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
 import { tongueSetId } from '../models/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
 import { SHAPE_FIELDS, shapeKey } from './headShape.js';
 import { MAKEUP_FIELDS, MAKEUP_COLOURS, normalizeMakeup } from './faceMakeup.js';
+import { normalizeLookMax } from './neckTurn.js';
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
 
 export const FX_N = 14;
 
@@ -200,8 +204,16 @@ export function normalizeFace(f) {
   }
   // (FEAT-350: the marks' seed and the hand-placed pimples and warts, sim/faceMakeup.js)
   Object.assign(o, normalizeMakeup(f));
+  // (FEAT-355: his own pupil's size (eyes.json pupilRatio) and his own look limits (neckTurn.json look.person))
+  if (Number.isFinite(f.pupilRatio)) o.pupilRatio = +clamp(f.pupilRatio, EYES.pupilRatio.min, EYES.pupilRatio.max).toFixed(3);
+  const tl = normalizeLookMax(f.turn);
+  if (tl) o.turn = tl;
   return Object.keys(o).length ? o : null;
 }
+/** The pupil ratio's rules (eyes.json pupilRatio: base, min, max, step). */
+export const PUPIL_RATIO = EYES.pupilRatio;
+/** His pupil's size ratio (face.pupilRatio) over the eye's own: the scale on the pupil the light gives (1: his eye's own). */
+export const pupilScaleOf = (f) => (Number.isFinite(f?.pupilRatio) ? clamp(f.pupilRatio, EYES.pupilRatio.min, EYES.pupilRatio.max) / EYES.pupilRatio.base : 1);
 
 /** A preset laid over a face (a part: over it; a whole face: in its place, its colours kept). */
 export function applyFacePreset(f, k) {
@@ -209,7 +221,8 @@ export function applyFacePreset(f, k) {
   if (!P) return normalizeFace(f);
   if (P.part) return normalizeFace({ ...(f ?? {}), ...P.face });
   const keep = {};
-  for (const c of Object.keys(FACE_COLOURS)) if (f?.[c]) keep[c] = f[c];
+  // (his colours, and FEAT-355 his pupil's size and his look limits: not the face's shape)
+  for (const c of [...Object.keys(FACE_COLOURS), 'pupilRatio', 'turn']) if (f?.[c] != null) keep[c] = f[c];
   return normalizeFace({ ...keep, ...P.face });
 }
 

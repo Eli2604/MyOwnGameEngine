@@ -17,7 +17,8 @@
  *   MAKEUP_COLOURS                key → label (FACE_COLOURS' shape); MAKEUP_COLOUR_DEFAULTS key → '#rrggbb'
  *   MK_HEAD, SPOT_MAX, MK_N       the uniform's slots: the header, the spots, all
  *   normalizeMakeup(f)            → { markSeed, marks } kept from a face (only what is set)
- *   normalizeMarks(list)          → [{ k: 'pimple' | 'wart', x, y, s }] (hand-placed, in range) or null
+ *   normalizeMarks(list)          → [{ k: 'pimple' | 'wart', x, y, z?, s }] (hand-placed, in range; z where clicked) or null
+ *   BRUSH_TOOLS, inRegion(p, g), brushFace(face, tool, p, o)   (FEAT-355) the brush clicked on the head: make-up, marks, erase
  *   spotsOf(face, ctx)            → [{ k, x, y, r }] the pimples and warts (hand-placed first, then by seed)
  *   makeupUniforms(face, ctx, out) → Float32Array(MK_N × 4): the header (the spots' slots 0: operator/faceMakeup.js)
  *   mascaraOf(face), lashKey(face) the mascara (0..1) and its key for the rest head ('' none)
@@ -78,9 +79,64 @@ export function normalizeMarks(list) {
   for (const m of list) {
     if (!m || !MARK_KINDS[m.k] || !Number.isFinite(m.x) || !Number.isFinite(m.y)) continue;
     if (n[m.k]++ >= MARK_KINDS[m.k].max) continue;
-    out.push({ k: m.k, x: +clamp(m.x, -0.09, 0.09).toFixed(4), y: +clamp(m.y, -0.14, 0.1).toFixed(4), s: +clamp(Number.isFinite(m.s) ? m.s : 0.5, 0, 1).toFixed(2) });
+    // (FEAT-355: z, its depth, where it was clicked on the head: snapped to the skin nearest that place, not the front-most)
+    out.push({ k: m.k, x: +clamp(m.x, -0.09, 0.09).toFixed(4), y: +clamp(m.y, -0.14, 0.1).toFixed(4), ...(Number.isFinite(m.z) ? { z: +clamp(m.z, -0.15, 0.16).toFixed(4) } : {}), s: +clamp(Number.isFinite(m.s) ? m.s : 0.5, 0, 1).toFixed(2) });
   }
   return out.length ? out : null;
+}
+
+/* ---------- FEAT-355 (WP-HEADEDIT): make-up and marks by a brush clicked on the head ---------- */
+
+const BR = MAKEUP.brush;
+/** The brush's tools: each make-up with a region, the two marks, and erase. */
+export const BRUSH_TOOLS = [...Object.keys(BR.regions), ...Object.keys(MARK_KINDS), 'erase'];
+/** Is head-local p ([x, y, z]) inside region g ({ c, r, mirror, pad })? */
+export function inRegion(p, g) {
+  if (!p || !g) return false;
+  const pad = Number.isFinite(g.pad) ? g.pad : 0;
+  const x = g.mirror ? Math.abs(p[0]) : p[0], y = p[1];
+  const rx = g.r[0] * (1 + pad), ry = g.r[1] * (1 + pad);
+  if (![x, y, rx, ry, g.c[0], g.c[1]].every(Number.isFinite) || rx <= 0 || ry <= 0) return false;
+  return ((x - g.c[0]) / rx) ** 2 + ((y - g.c[1]) / ry) ** 2 <= 1;
+}
+/**
+ * The brush clicked (or a dab painted) on his head at p (head-local m, his head at rest: [x, y, z]): a make-up inside its
+ * region raised by step × strength (within its slider's range: the value the slider writes), a pimple or a wart put there
+ * (face.marks, size o.size), erase the hand-placed mark nearest within erase taken away. o: { strength (0..1, 1), size }.
+ * → { face (a new face; the same where nothing changed), done (what it did, or null), why (when not) }.
+ */
+export function brushFace(face, tool, p, o = {}) {
+  const f = { ...(face ?? {}) };
+  if (!Array.isArray(p) || !p.slice(0, 3).every(Number.isFinite)) return { face, done: null, why: 'not on his head' };
+  const s = clamp(Number.isFinite(o.strength) ? o.strength : 1, 0, 1);
+  if (BR.regions[tool]) {
+    if (!inRegion(p, BR.regions[tool])) return { face, done: null, why: `not where ${MAKEUP.fields[tool]?.label ?? tool} goes` };
+    const F = MAKEUP.fields[tool];
+    const v = +clamp((Number.isFinite(f[tool]) ? f[tool] : 0) + BR.step * s, F.min, F.max).toFixed(2);
+    if (v === f[tool]) return { face, done: null, why: `${tool} at its most` };
+    f[tool] = v;
+    return { face: f, done: `${tool} ${v}` };
+  }
+  if (MARK_KINDS[tool]) {
+    const list = normalizeMarks(f.marks) ?? [];
+    if (list.filter((m) => m.k === tool).length >= MARK_KINDS[tool].max) return { face, done: null, why: `${tool}s: at most ${MARK_KINDS[tool].max}` };
+    f.marks = normalizeMarks([...list, { k: tool, x: p[0], y: p[1], z: p[2], s: Number.isFinite(o.size) ? o.size : BR.size }]);
+    return { face: f, done: `${tool} at ${p.map((v) => v.toFixed(3)).join(', ')}` };
+  }
+  if (tool === 'erase') {
+    const list = normalizeMarks(f.marks) ?? [];
+    let best = -1, bd = BR.erase;
+    list.forEach((m, i) => {
+      const d = Math.hypot(m.x - p[0], m.y - p[1], Number.isFinite(m.z) ? m.z - p[2] : 0);
+      if (d <= bd) (bd = d), (best = i);
+    });
+    if (best < 0) return { face, done: null, why: 'no mark there' };
+    const left = list.filter((_, i) => i !== best);
+    if (left.length) f.marks = left;
+    else delete f.marks;
+    return { face: f, done: `${list[best].k} taken away` };
+  }
+  return { face, done: null, why: `no tool "${tool}"` };
 }
 /** What normalizeFace keeps of the marks: the seed their places are drawn from (an integer) and the hand-placed ones. */
 export function normalizeMakeup(f) {
@@ -121,7 +177,7 @@ const radiusOf = (K, s, j) => (K.size[0] + (K.size[1] - K.size[0]) * clamp(s, 0,
 export function spotsOf(face, ctx = {}) {
   const out = [];
   const hand = normalizeMarks(face?.marks) ?? [];
-  for (const m of hand) out.push({ k: m.k, x: m.x, y: m.y, r: +radiusOf(MARK_KINDS[m.k], m.s, 0.5).toFixed(5) });
+  for (const m of hand) out.push({ k: m.k, x: m.x, y: m.y, ...(Number.isFinite(m.z) ? { z: m.z } : {}), r: +radiusOf(MARK_KINDS[m.k], m.s, 0.5).toFixed(5) });
   for (const [k, K, field, sizeK] of [['pimple', PI, 'pimples', 'pimpleSize'], ['wart', WA, 'warts', 'wartSize']]) {
     const want = Math.round(clamp(Number.isFinite(face?.[field]) ? face[field] : 0, 0, 1) * K.max);
     const have = hand.filter((m) => m.k === k).length;
