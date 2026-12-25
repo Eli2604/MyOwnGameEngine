@@ -6,6 +6,7 @@ import { groundTop, surfaceAt } from './groundContact.js';
 import { Body } from '../physics/body.js';
 import { coreOfRig, coreShape, coreBodyOptions, coreSurface } from '../physics/rigCore.js';
 import { sharedWorld, vehicleFilter, vehicleColliderOf, stepVehicles, setMassProps } from '../physics/vehicleCore.js';
+import { softBallOf, softState, softHit, softFoot, softShape } from './softBall.js';
 
 /**
  * Things on the ground that move and leave their traces, as real things in the world (FEAT-258): a cart hitched to a
@@ -36,6 +37,10 @@ import { sharedWorld, vehicleFilter, vehicleColliderOf, stepVehicles, setMassPro
  * do the rest: it rolls, bounces off the ground and walls by the materials, meets debris, cars and loose things; its
  * physics 'legacy' keeps the old point model: slowed by the same resistance, a bounce of prop.bounce, a wall's 0.5); a
  * crate slides only while it is pushed or dragged, and not at all when its friction is more than a man's strength.
+ * The ball is soft too (WP-BALL, sim/softBall.js; its numbers src/files/rules/softBall.json): its shell squashes at a
+ * bounce, a wall, a kick (each a hit at its closing speed) and under the foot of a man standing still by it, and springs
+ * back with a little wobble; its restitution on the core is its squash's. ballSoft(ball) / ballShape(ball, now) for the
+ * drawing.
  * No three.js.
  */
 
@@ -104,9 +109,32 @@ export function kickBall(w, ball, yaw, speed, o = {}) {
   ball.vy = (o.loft ?? 0) * speed;
   ball.kicked = true; // (a core ball's body takes it at its next step)
   ball.stats.kicks++;
+  // (the foot's hit squashes it on its back: closing at about its speed off the foot over 1 + e)
+  const B = ballSoft(ball);
+  softHit(B.st, B.S, [-Math.sin(yaw), -(o.loft ?? 0), -Math.cos(yaw)], speed / (1 + B.S.e), w?.time ?? 0);
   ball.lastBy = o.by ?? null;
   ball.lastT = w?.time ?? 0;
   return true;
+}
+
+/**
+ * A ball's soft shell (WP-BALL, sim/softBall.js): { S (its numbers from its radius and mass), st (its squash now) },
+ * made the first time (not saved with the prop: made again). Its numbers made again when its radius changes.
+ */
+export function ballSoft(ball) {
+  const R = propGround(ball.ref).T.radius ?? 0.11, m = propMass(ball);
+  let B = ball._soft;
+  if (!B) {
+    B = { st: softState(), S: null };
+    Object.defineProperty(ball, '_soft', { value: B, writable: true, configurable: true, enumerable: false });
+  }
+  if (!B.S || B.S.R !== R || B.S.m !== m) B.S = softBallOf(R, m);
+  return B;
+}
+/** Its shape now (sim/softBall.js softShape): its patches, its ring, how far its middle is lowered. */
+export function ballShape(ball, now) {
+  const B = ballSoft(ball);
+  return softShape(B.st, B.S, now, !((ball.y ?? 0) > 0.01));
 }
 /** A crate taken hold of by who (a man; you: 'player') to drag. */
 export function grabProp(w, pr, who) {
@@ -262,6 +290,18 @@ function stepBall(sim, pr, dt, now) {
     kickBall(w, pr, Math.atan2(ux, uz), want, { by: key });
     pr.stats.dribbles = (pr.stats.dribbles ?? 0) + 1;
   }
+  // a man standing still with it at his feet rests a foot on it (its top squashed by the foot's load, eased)
+  const soft = ballSoft(pr), F = soft.S.foot;
+  let foot = 0;
+  if (pr.y <= 0.05 && Math.hypot(pr.v[0], pr.v[1]) < 0.5)
+    for (const { m, key, v } of PEOPLE)
+      if (Math.hypot(v[0], v[1]) < F.still && Math.hypot(pr.p[0] - m.p[0], pr.p[2] - m.p[2]) < F.reach) {
+        foot = F.load;
+        soft.st.footBy = key === 'player' ? 'player' : m.id ?? 'man';
+        break;
+      }
+  if (!foot) soft.st.footBy = null;
+  softFoot(soft.st, soft.S, foot, dt);
   if (ballPhysics(pr, w) === 'core') return stepBallCore(sim, pr, dt, now, R);
   pr.kicked = false;
   const p0 = [pr.p[0], pr.p[2]];
@@ -272,6 +312,7 @@ function stepBall(sim, pr, dt, now) {
     pr.y += pr.vy * dt;
     if (pr.y <= 0) {
       pr.y = 0;
+      softHit(soft.st, soft.S, [0, -1, 0], Math.abs(pr.vy), now);
       pr.vy = Math.abs(pr.vy) > 1 ? -pr.vy * (T.bounce ?? 0.55) : 0;
     }
   }
@@ -288,8 +329,10 @@ function stepBall(sim, pr, dt, now) {
     const nx = pr.p[0] + pr.v[0] * dt, nz = pr.p[2] + pr.v[1] * dt;
     const S1 = surface(w, nx, nz, pr.p[1] + R * 2);
     // (a wall or a step higher than itself: it bounces back off it)
-    if (!S1 || floorOf(S1) - pr.p[1] > R) pr.v = [-pr.v[0] * 0.5, -pr.v[1] * 0.5];
-    else (pr.p[0] = nx), (pr.p[2] = nz);
+    if (!S1 || floorOf(S1) - pr.p[1] > R) {
+      softHit(soft.st, soft.S, [pr.v[0] / sp, 0, pr.v[1] / sp], sp, now);
+      pr.v = [-pr.v[0] * 0.5, -pr.v[1] * 0.5];
+    } else (pr.p[0] = nx), (pr.p[2] = nz);
     sp = Math.hypot(pr.v[0], pr.v[1]);
   }
   settle(w, pr);
@@ -330,6 +373,8 @@ function ballBody(w, pr, R) {
   settle(w, pr);
   const B = new Body(coreBodyOptions(C, { shape: coreShape(C, { radius: R }), position: [pr.p[0], pr.p[1] + R + Math.max(0, pr.y), pr.p[2]], velocity: [pr.v[0], pr.vy, pr.v[1]] }));
   coreSurface(C, B);
+  // its bounce its soft shell's (WP-BALL: the squash's spring and damper; mixed with the ground's as every contact)
+  B.restitution = ballSoft(pr).S.e;
   const k = C.inertiaK ?? 0.4, m = propMass(pr), I = k * m * R * R;
   setMassProps(B, m, [0, 0, 0], [I, 0, 0, 0, I, 0, 0, 0, I]);
   vehicleFilter(B, 'prop');
@@ -368,7 +413,18 @@ function stepBallCore(sim, pr, dt, now, R) {
   const crr = rollingResistance(kind) * (S0?.snow ? 1 + GC.load.snowDepthK * Math.min(1, S0.snow.depth ?? 0) : 1);
   B.rollingResistance = crr * (1 + B._k);
   const p0 = [pr.p[0], pr.p[2]];
+  const v0 = B.vel.slice();
   stepVehicles(w, B._pw, [B], dt, () => {
+    // a hit (the ground, a wall, a body): what its contacts changed of its velocity (gravity's taken off), against
+    // how fast it closed that way: its soft shell squashed on that side (sim/softBall.js; resting: too slow to count)
+    const gy = -G * (B.gravityScale ?? 1) * dt;
+    const J = [B.vel[0] - v0[0], B.vel[1] - v0[1] - gy, B.vel[2] - v0[2]], Jn = Math.hypot(J[0], J[1], J[2]);
+    if (Jn > 1e-6) {
+      const n = [J[0] / Jn, J[1] / Jn, J[2] / Jn];
+      const closing = -(v0[0] * n[0] + v0[1] * n[1] + v0[2] * n[2]);
+      const soft = ballSoft(pr);
+      if (closing >= soft.S.impactMin && Jn > closing * 0.5) softHit(soft.st, soft.S, [-n[0], -n[1], -n[2]], closing, w.time ?? now);
+    }
     pr.p[0] = B.pos[0];
     pr.p[2] = B.pos[2];
     settle(w, pr);

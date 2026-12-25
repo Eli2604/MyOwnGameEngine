@@ -1770,6 +1770,9 @@ export const CHECKS = {
     { wp: 'WP-RIGID1', title: 'The football on the rigid-body core', link: '/?scenario=tracesYard',
       steps: ['Walk to the ball in the mud yard and press E at it: it rolls off the way you look and slows to a stop on the mud, leaving its trail, as before.', 'Shift+E: it flies lofted, lands and bounces a little (lower than before on mud: its bounce is now rubber on mud), then rolls on.', 'Kick it at a wall or at the crate: it comes back off it; walk into it: it is dribbled on ahead of you.'],
       answer: 'Does the ball roll, bounce and come off walls and the crate naturally, as it did?', state: 'waiting' },
+    { wp: 'WP-BALL', title: 'The football squashes and springs back', link: '/?scenario=tracesYard',
+      steps: ['Walk to the ball in the yard and stand still right by it: in a moment your foot rests on it, its top flattened a little (a couple of mm: look close) and it sits a hair lower on the ground. Walk off: it is round again.', 'Shift+E at it: at the kick it is flattened on the side you kicked it from for a frame or two, then wobbles back to round as it flies (flattened, a little stretched, round, in about a quarter of a second).', 'Watch its landing and each bounce: flattened on its underside as it hits (more at the first, harder bounce), then the same little wobble. Kick it at a wall: flattened on the side that hit it.'],
+      answer: 'Does the ball visibly squash at kicks, bounces and under your foot, and spring back with a small, natural wobble (not too much, not too little)?', state: 'waiting' },
   ],
   'FEAT-352': [
     { wp: 'WP-FACEFIX', title: 'One row of lashes on each lid, the lower ones below the eye', link: '/faces.html?quality=high&head=ict&dist=1',

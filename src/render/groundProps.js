@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { objectModel, objectFileReady, wantObjectFile } from './objectFiles.js';
-import { propGround } from '../sim/groundProps.js';
+import { propGround, ballShape, ballSoft } from '../sim/groundProps.js';
+import { deformPoint } from '../sim/softBall.js';
 import { rigOf } from '../rig/rigFiles.js';
 
 /**
@@ -9,7 +10,8 @@ import { rigOf } from '../rig/rigFiles.js';
  * its rig file says (public/examples/rigs/ground-props.rig.json: `draw` — a cart's wheels on their axle's pivot, turned
  * as it rolls; the pieces not drawn; `model.yaw` its object's turn to face along its shafts), where the sim has it:
  * on the packed snow's top or the ground, a ball rolled about the axle across its way (its turn by the way it went),
- * up in the air after a lofted kick. One drawing for the props of one scene object (render/props.js 'groundProp').
+ * up in the air after a lofted kick; a ball's own mesh squashed where its soft shell is (WP-BALL, sim/softBall.js: its patches
+ * flattened, its sides out, its ring after a hit; its middle lowered by its patch on the ground). One drawing for the props of one scene object (render/props.js 'groundProp').
  */
 
 const D2R = Math.PI / 180;
@@ -21,7 +23,8 @@ function lookOf(ref) {
 }
 
 class PropDrawing {
-  constructor(gp) {
+  constructor(gp, world) {
+    this.world = world;
     this.gp = gp;
     this.outer = new THREE.Group();
     this.spinner = new THREE.Group();
@@ -53,6 +56,58 @@ class PropDrawing {
     this.spinner.add(g);
     return this.M;
   }
+  /**
+   * A ball's mesh squashed (WP-BALL): each of its meshes' points moved from its round by the soft shell's shape now
+   * (sim/softBall.js deformPoint: the patches' axes turned into the rolled ball's), its own copy of its geometry made the
+   * first time; put back round when the squash is gone (nothing done at rest).
+   */
+  squash(shape) {
+    const deep = shape.depth > 1e-4;
+    if (!deep && !this.squashed) return;
+    this.meshes ??= this.ballMeshes();
+    const S = ballSoft(this.gp).S;
+    const qi = this.spinner.quaternion.clone().invert();
+    const turn = (u) => { const v = new THREE.Vector3(u[0], u[1], u[2]).applyQuaternion(qi); return [v.x, v.y, v.z]; };
+    const local = { patches: shape.patches.map((q) => ({ ...q, u: turn(q.u) })), ring: shape.ring ? { ...shape.ring, u: turn(shape.ring.u) } : null };
+    const v = new THREE.Vector3();
+    for (const m of this.meshes) {
+      const pos = m.mesh.geometry.attributes.position, a = pos.array, b = m.base;
+      if (!deep) a.set(b);
+      else
+        for (let i = 0; i < b.length; i += 3) {
+          v.set(b[i], b[i + 1], b[i + 2]).applyMatrix4(m.toBall);
+          const p = deformPoint([v.x, v.y, v.z], local, S);
+          v.set(p[0], p[1], p[2]).applyMatrix4(m.fromBall);
+          a[i] = v.x;
+          a[i + 1] = v.y;
+          a[i + 2] = v.z;
+        }
+      pos.needsUpdate = true;
+    }
+    this.squashed = deep;
+  }
+  /** The ball's meshes, each with its own geometry, its points as made and its frame to and from the ball's middle (the spinner's). */
+  ballMeshes() {
+    const out = [];
+    this.M.group.traverse((c) => {
+      if (!c.isMesh || !c.geometry?.attributes?.position) return;
+      c.geometry = c.geometry.clone();
+      // (its points as plain floats: a quantised or interleaved position read out once)
+      const P = c.geometry.attributes.position;
+      if (!(P.array instanceof Float32Array) || P.isInterleavedBufferAttribute || P.normalized) {
+        const f = new Float32Array(P.count * 3);
+        for (let i = 0; i < P.count; i++) (f[i * 3] = P.getX(i)), (f[i * 3 + 1] = P.getY(i)), (f[i * 3 + 2] = P.getZ(i));
+        c.geometry.setAttribute('position', new THREE.BufferAttribute(f, 3));
+      }
+      const toBall = new THREE.Matrix4();
+      for (let o = c; o && o !== this.spinner; o = o.parent) {
+        o.updateMatrix();
+        toBall.premultiply(o.matrix);
+      }
+      out.push({ mesh: c, base: c.geometry.attributes.position.array.slice(), toBall, fromBall: toBall.clone().invert() });
+    });
+    return out;
+  }
   update() {
     const gp = this.gp;
     const M = this.model();
@@ -65,8 +120,10 @@ class PropDrawing {
     if (gp.kind === 'ball') {
       // rolled: about the axle across the way it went, by how far over its radius
       const R = this.P.T.radius ?? 0.11;
-      this.outer.position.set(gp.p[0], y + R, gp.p[2]);
       if (d > 1e-5 && d < 3) this.spinner.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz / d, 0, -dx / d), d / R));
+      const shape = ballShape(gp, this.world?.time ?? 0);
+      this.outer.position.set(gp.p[0], y + R - shape.drop, gp.p[2]);
+      this.squash(shape);
       return;
     }
     this.outer.position.set(gp.p[0], y, gp.p[2]);
@@ -97,7 +154,7 @@ export function groundPropsDrawing(pr, world) {
         if (gp.owner !== pr.owner) continue;
         let D = drawn.get(gp);
         if (!D) {
-          D = new PropDrawing(gp);
+          D = new PropDrawing(gp, world);
           drawn.set(gp, D);
           group.add(D.outer);
         }
@@ -105,7 +162,10 @@ export function groundPropsDrawing(pr, world) {
       }
     },
     dispose() {
-      for (const D of drawn.values()) D.M?.dispose?.();
+      for (const D of drawn.values()) {
+        for (const m of D.meshes ?? []) m.mesh.geometry.dispose();
+        D.M?.dispose?.();
+      }
       drawn.clear();
     },
   };
