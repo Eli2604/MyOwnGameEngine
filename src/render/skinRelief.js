@@ -117,26 +117,43 @@ const v3 = (a) => `vec3(${a.map(g5).join(',')})`;
 export const RELIEF_GLSL_SEG = `float rlSeg(vec3 p,vec3 a,vec3 b,vec3 n,float w){vec3 pa=p-a,ba=b-a;float s=smoothstep(${g5(RULES.side[0])},${g5(RULES.side[1])},dot(pa,n));if(s<=0.)return 0.;pa-=n*dot(pa,n);ba-=n*dot(ba,n);float t=clamp(dot(pa,ba)/max(dot(ba,ba),1e-8),0.,1.);vec3 e=pa-ba*t;return exp(-dot(e,e)/(w*w))*s;}
 `;
 /**
- * A GLSL function `vec2 name(vec3 p, float rg, vec4 k)` → (height m, the veins' height) of a list of lines: unrolled, by
- * region (each region's lines inside its own branch), p mirrored to x ≥ 0; k the groups' amounts.
+ * A GLSL function `vec2 name(vec3 p, float rg, vec4 k)` → (height m, the veins' height) of a list of lines, p mirrored to
+ * x ≥ 0; k the groups' amounts. (WP-BODYFIX: one loop over the lines' constants (name + A, B, N, S: each line's end and
+ * half-width, other end and height, axis and group, the sphere round it), the region's range of them, each skipped where p
+ * is outside its sphere (where its profile is under e^-w² of its height: `cull`): unrolled, its 30 lines
+ * were 30 inlined copies of rlSeg in the figures' one program, and every pixel of the trunk worked out 26 of them. Its
+ * bound uOpN × n/4 (the operator's uniform, 4: a bound the compiler cannot see, so not unrolled.)
  */
 export function reliefGLSL(F, name) {
-  const byRegion = new Map();
-  for (const f of F) {
-    if (!byRegion.has(f.region)) byRegion.set(f.region, []);
-    byRegion.get(f.region).push(f);
-  }
-  const K = ['k.x', 'k.y', 'k.z', 'k.w'];
-  let body = '';
-  for (const [r, L] of byRegion) {
-    const terms = L.map((f) => `${K[f.group]}*${g5(f.h)}*rlSeg(q,${v3(f.a)},${v3(f.b)},${v3(f.axis)},${g5(f.w)})`);
-    const veins = L.map((f, i) => (f.group === 3 ? terms[i] : null)).filter(Boolean);
-    body += ` if(abs(rg-${r}.)<.5){`;
-    body += veins.length ? `float v=${veins.join('+')};` : 'float v=0.;';
-    const rest = terms.filter((_, i) => L[i].group !== 3);
-    body += `return vec2(v${rest.length ? '+' + rest.join('+') : ''},v);}`;
-  }
-  return `vec2 ${name}(vec3 p,float rg,vec4 k){vec3 q=vec3(abs(p.x),p.y,p.z);${body} return vec2(0.);}
+  const L = [...F].sort((a, b) => a.region - b.region);
+  const n = L.length;
+  if (!n) return `vec2 ${name}(vec3 p,float rg,vec4 k){return vec2(0.);}\n`;
+  const C = RULES.cull ?? { reach: 0.25, w: 3 };
+  // (short literals: 4 decimals, no trailing zeros; always a dot)
+  const c4 = (x, d = 4) => { let t = (+x).toFixed(d).replace(/0+$/, '').replace(/^(-?)0\./, '$1.'); if (t.endsWith('.')) t += '0'; return t === '-.0' || t === '.0' ? '0.' : t; };
+  const v4 = (a, w, d = 4) => `vec4(${c4(a[0])},${c4(a[1])},${c4(a[2])},${c4(w, d)})`;
+  const box = (f) => {
+    const lo = [9, 9, 9], hi = [-9, -9, -9], r = C.w * f.w;
+    for (const e of [f.a, f.b])
+      for (const dz of [RULES.side[0], C.reach])
+        for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], e[k] + f.axis[k] * dz - r)), (hi[k] = Math.max(hi[k], e[k] + f.axis[k] * dz + r));
+    const c = lo.map((x, k) => (x + hi[k]) / 2);
+    return { c, r: Math.hypot(hi[0] - c[0], hi[1] - c[1], hi[2] - c[2]) };
+  };
+  const B = L.map(box);
+  const arr = (suffix, fn) => `const vec4 ${name}${suffix}[${n}]=vec4[${n}](${L.map(fn).join(',')});`;
+  let decl = arr('A', (f) => v4(f.a, f.w)) + arr('B', (f) => v4(f.b, f.h, 6)) + arr('N', (f) => v4(f.axis, f.group)) + arr('S', (f, i) => v4(B[i].c, Math.ceil((B[i].r + 0.0002) ** 2 * 1e4) / 1e4));
+  let range = '';
+  const regions = [...new Set(L.map((f) => f.region))];
+  regions.forEach((r, j) => {
+    const i0 = L.findIndex((f) => f.region === r), i1 = L.findLastIndex((f) => f.region === r) + 1;
+    range += `${j ? 'else ' : ''}if(abs(rg-${r}.)<.5){i0=${i0};i1=${i1};}`;
+  });
+  return `${decl}
+vec2 ${name}(vec3 p,float rg,vec4 k){vec3 q=vec3(abs(p.x),p.y,p.z);int i0=0,i1=0;${range}float h=0.,v=0.;
+ for(int i=0;i<uOpN*${Math.ceil(n / 4)};i++){if(i>=i1)break;if(i<i0)continue;vec4 S=${name}S[i];vec3 e=q-S.xyz;if(dot(e,e)>S.w)continue;
+  vec4 a=${name}A[i],b=${name}B[i],ax=${name}N[i];int g=int(ax.w+.5);float kg=k[g];if(kg==0.)continue;float x=kg*b.w*rlSeg(q,a.xyz,b.xyz,ax.xyz,a.w);h+=x;if(g==3)v+=x;}
+ return vec2(h,v);}
 `;
 }
 /** The body's relief in GLSL: `vec2 bodyRelief(vec3 p, float rg, vec4 k)`. */
@@ -144,6 +161,11 @@ export const BODY_RELIEF_GLSL = RELIEF_GLSL_SEG + reliefGLSL(RELIEF_FEATURES, 'b
 /** The veins' tint under the skin at full height (× the skin's colour), and that height (m). */
 export const RELIEF_TINT = RULES.tint;
 export const RELIEF_VEIN_H = RULES.veinH;
+/** (WP-BODYFIX) how much of the bones', veins' and tendons' relief the skin's red light sees (operator/shader.js sN0: the normal its
+ * red is lit by; 0 none, as the pores: each line's side away from the light a saturated red streak). */
+export const RELIEF_RED = RULES.redFollow ?? 1;
+/** (WP-BODYFIX) the relief's, veins' and tendons' heights × this in the skin's bump (operator/skinShader.js skinDetail). */
+export const RELIEF_BUMP = RULES.bump ?? 1;
 
 /* ---------------------------------------------------------------- the hands (FEAT-378 WP-HANDSCULPT) */
 

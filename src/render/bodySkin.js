@@ -61,9 +61,10 @@ void bodyHair(vec3 p){
  vec4 Wr=uWx[wxRegion(p)];float wt=clamp(max(Wr.x,Wr.w*.8),0.,1.);
  float F=${gf(L.freq)}*mix(1.,${gf(L.clumpFreq)},wt);
  vec3 q=p*F;q-=U*dot(q,U)*${gf(L.stretch)}*(1.-cu)*(.6+.4*uBH2.y);
- float a=aF(F);float n=vn(q)*.65+vn(q*2.1+7.3)*.35;
- float s=smoothstep(.55-.3*d,.8-.2*d,n);
- float k=clamp(d*${gf(L.cover)}*mix(${gf(L.far)},s,a)*(1.+.35*wt),0.,1.);
+ // (WP-BODYFIX: the strands' noise only where they are drawn (a > 0: not finer than the pixel); far their tint in patches)
+ float a=aF(F),s=0.;if(a>0.){float n=vn(q)*.65+vn(q*2.1+7.3)*.35;s=smoothstep(.55-.3*d,.8-.2*d,n);}
+ float fp=a<1.?${gf(1 - L.patch.amount)}+${gf(2 * L.patch.amount)}*vQ(p*${gf(L.patch.freq)},${gf(L.patch.freq)}):1.;
+ float k=clamp(d*${gf(L.cover)}*mix(${gf(L.far)}*fp,s,a)*(1.+.35*wt),0.,1.);
  vec3 hc=(uHair.a>0.?uHair.rgb:lin(${v3(L.fallback)}))*${gf(L.dark)}*(1.-.35*wt);
  sc=mix(sc,hc,k);sr=mix(sr,mix(${gf(L.rough)},${gf(L.wetRough)},wt),k*.7);
  sh+=${gf(L.height)}*s*a*d*(1.-.6*wt);sSheen+=hc*${gf(L.sheen)}*d*(1.-wt);

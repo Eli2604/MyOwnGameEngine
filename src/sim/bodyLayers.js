@@ -166,6 +166,8 @@ const win = (x, a, b, c, d) => sm(a, b, x) * (1 - sm(c, d, x));
 /** A bump over [a, b] (its shoulders a quarter of it). */
 const bump = (x, a, b) => win(x, a, a + 0.25 * (b - a), b - 0.25 * (b - a), b);
 const CH = Object.fromEntries(CHANNELS.map((k, i) => [k, i]));
+// (WP-BODYFIX: the pecs' plate, the deltoid's cap off the armpit, the elbow's crease: src/files/rules/bodySculpt.json shape)
+const PEC = SCULPT.shape.pec, DEL = SCULPT.shape.deltoid, CRE = SCULPT.shape.crease, LEAN_CHEST = SCULPT.shape.leanChest, FAT_CHEST = CH['fat:chest'], MUS_CHEST = CH.chest;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const nrm = (a) => {
@@ -227,11 +229,13 @@ export function surfaceWeights(p, n, g, F, out) {
   if (rg === 0) {
     // the pectorals: a fan from the sternum (its lower edge a shelf, rising towards the armpit) to the arm
     const u = ax / 0.165;
-    const yLow = 1.205 + 0.095 * Math.pow(Math.min(u, 1.2), 1.2), yHigh = 1.415 - 0.07 * u * u;
+    const yLow = PEC.low[0] + PEC.low[1] * Math.pow(Math.min(u, 1.2), 1.2) - PEC.low[2] * 4 * Math.max(0, u * (1 - u)), yHigh = PEC.high[0] - PEC.high[1] * u * u;
     const v = (y - yLow) / Math.max(0.03, yHigh - yLow);
-    // (FEAT-379 stage 2: a flatter plate, its lower edge a softer fold: the old dome low on it, sharp below, hung like a breast
-    // on a muscled man)
-    const pv = sm(-0.07, 0.2, v) * (1 - sm(0.72, 1.04, v)) * (0.78 + 0.22 * (1 - Math.max(0, Math.min(1, v))));
+    // (FEAT-379 stage 2: a flatter plate, its lower edge a softer fold. WP-BODYFIX, the lead's shot after it: still two round
+    // masses low on the chest with a crease under each: the plate's lower edge down to under the nipple's line (it had begun
+    // above the nipple's line, the lean man's chest fat taken off under it a trench), even over its height (no fuller
+    // bottom), its lower edge's fade long: src/files/rules/bodySculpt.json shape.pec)
+    const pv = sm(PEC.fadeLow[0], PEC.fadeLow[1], v) * (1 - sm(PEC.fadeHigh[0], PEC.fadeHigh[1], v));
     const pu = (0.35 + 0.65 * sm(0, 0.06, ax)) * (1 - 0.75 * sm(0.75, 1.12, u));
     // (by the facing only to keep it off the back: the nipple's own small normals, read sharply, punched 6 mm pits in the plate)
     out[CH.chest] = pv * pu * sm(-0.75, -0.15, n[2]) * (z > -0.03 ? 1 : 0);
@@ -279,8 +283,10 @@ export function surfaceWeights(p, n, g, F, out) {
       const ten = sm(0.55, 0.65, t) * (1 - sm(0.85, 0.97, t)) * sm(0.6, 0.9, -c) * 0.3;
       out[CH.triceps] = Math.max(lh, lo, ten);
       // the deltoid: a cap over the shoulder (all round but the armpit), narrowing to its insertion
+      // (WP-BODYFIX: off the armpit's front and back folds, shape.deltoid: all round but the armpit, a raised arm's front of
+      // the shoulder folded into itself, the lead's shot's balloon at the deltoid)
       const k = sm(0.1, 0.42, t);
-      out[CH.deltoids] = Math.max(out[CH.deltoids], (1 - sm(0.2, 0.5, t)) * sm(-0.65 + 0.95 * k, -0.15 + 0.95 * k, o));
+      out[CH.deltoids] = Math.max(out[CH.deltoids], DEL.arm * (1 - sm(0.2, 0.5, t)) * sm(DEL.armpit[0] + 0.95 * k, DEL.armpit[1] + 0.95 * k, o));
       out[CH['fat:arms']] = bump(t, 0.05, 1) * (0.4 + 0.6 * sm(0.3, -0.6, c));
     } else if (rg === 1) {
       // the forearm: its muscles full below the elbow (the outer side's the fuller), tapering into the wrist's tendons
@@ -291,6 +297,15 @@ export function surfaceWeights(p, n, g, F, out) {
       out[CH.forearms] = sm(1.0, 1.12, t) * (1 - sm(1.32, 1.8, t)) * (0.7 + 0.3 * sm(-0.5, 0.6, o)) + sm(1.7, 1.85, t) * 0.12;
       out[CH['fat:arms']] = bump(t, 0.95, 1.9) * 0.5;
     } else out[CH.forearms] = 0.1; // (a hand: a little)
+    if (rg === 1) {
+      // (WP-BODYFIX: the inside of the elbow, shape.crease: its muscles thinned there, the bent elbow's upper arm and forearm
+      // not folded into each other (the lead's shot's ragged elbows); the bend's side by the bone the vertex is on)
+      const fore = t >= 1.05, o0 = fore ? A.E : A.S, ax0 = fore ? A.f : A.u;
+      const d = sub(p, o0), r = nrm(sub(d, ax0.map((x) => x * dot(d, ax0))));
+      const bend = fore ? nrm(sub(A.u.map((x) => -x), A.f.map((x) => x * -dot(A.u, A.f)))) : A.b;
+      const cr = CRE.k * win(t, CRE.t[0], CRE.t[1], CRE.t[2], CRE.t[3]) * sm(CRE.c[0], CRE.c[1], dot(r, bend));
+      if (cr > 0) for (const m of [CH.biceps, CH.forearms, CH['fat:arms']]) out[m] *= 1 - cr;
+    }
     out[CH['fat:general']] = rg === 4 ? 0.15 : 0.5;
   } else if (rg === 2) {
     // a leg: nf how far the surface faces forward, nl out from the body
@@ -347,13 +362,16 @@ export function surfaceOffset(w, V) {
     if (m > 0) (upSum += m), (up = Math.max(up, m));
     else (dnSum += m), (dn = Math.min(dn, m));
     if (V.def[i] > 0) {
-      const g = V.def[i] * (s * s * 0.002 - 4 * s * (1 - s) * 0.0024);
+      // (WP-BODYFIX: the pecs' lower edge's groove shallower, shape.pec.groove: drawn in full, a crease under each like a breast's)
+      const g = V.def[i] * (s * s * 0.002 - 4 * s * (1 - s) * 0.0024 * (i === MUS_CHEST ? PEC.groove : 1));
       gHi = Math.max(gHi, g);
       gLo = Math.min(gLo, g);
     }
   }
   let d = up + S.overlap * (upSum - up) + dn + S.overlap * (dnSum - dn) + (gHi + gLo) * S.definition;
-  for (let i = V.nm; i < NCH; i++) if (w[i] > 0) d += w[i] * V.fat[i - V.nm];
+  // (WP-BODYFIX: the chest's fat taken off a lean man evenly over the plate, shape.leanChest: its dome is a breast's, peaked;
+  // taken off by it, a crater under his pecs' plate, the plate a round mass above it)
+  for (let i = V.nm; i < NCH; i++) if (w[i] > 0) d += (i === FAT_CHEST && V.fat[i - V.nm] < 0 ? Math.min(1, w[i] * LEAN_CHEST.flat) * LEAN_CHEST.k : w[i]) * V.fat[i - V.nm];
   return d;
 }
 /**

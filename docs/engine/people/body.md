@@ -411,6 +411,44 @@ bodybuilder's, no shelf; the woman and the fat man.
 **Left:** the arms' own veins on WebGPU (skinShader.js's GLSL veins are not ported); short hair cards for the body hair
 close up (the groom's shells are the sculpt mode's only); the browser checks.
 
+## The lean muscled body fixed (FEAT-379 WP-BODYFIX)
+
+The lead's Edge shot of a lean, muscled man in the gym outfit (`/faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9`)
+still showed one upper arm a balloon, the pecs two round low masses like breasts, red streaks over the collarbones, chest,
+elbow and side, ragged elbows, no body hair and 56 → 34 FPS. The shape numbers are in src/files/rules/bodySculpt.json
+`shape`, the skin's in skinRelief.json and bodyHair.json.
+
+- **The upper arm.** The bake was symmetric on both sides; the left arm in the boxer's guard points at the camera, so its
+  deltoid is seen end on. The arm deltoid's cap also wrapped the armpit's front fold, so the posed shoulder folded through
+  itself (84–172 crossing triangles, none on the average man). sim/bodyLayers.js `surfaceWeights`: the arm's deltoid fades
+  out down the arm (`shape.deltoid.arm`) and off the armpit's front (`shape.deltoid.armpit`). The upper arm's most is now
+  1.8 cm (was 2.2), the shoulder's crossings 2–15.
+- **The pecs.** The lean man's chest fat (negative) made a 1.5 cm trench under the plate, the shelf a breast's crease, and
+  the plate's lower edge sat at 1.25 m. Now the plate's lower edge follows `shape.pec` (higher at the middle, its lower fade
+  soft, no fuller bottom), the chest's groove at `pec.groove`, and a lean chest's fat flattened (`shape.leanChest`, capped
+  and × k). At x 9 cm the plate is now 1.7 cm out at y 1.34 and 1 cm under it (was −1.5 cm): a flat, wide plate.
+- **The red streaks.** The bones', veins' and tendons' relief went only into the bumped normal; the red light under the skin
+  (lit by `sN0`, operator/shader.js) kept the flat normal, so each ridge's side away from the light stayed red while green and
+  blue fell. Now skinDetail adds them to `shM` as well, and `sN0` is bumped by `shM × 1.4 × redFollow` (skinRelief.json).
+  The relief's heights in the bump are × `bump` (0.5): a ridge a few millimetres wide reads softer under the skin. Across the
+  clavicle the red's saturation at a 50° light is 0.57 (flat skin 0.52, before 0.80). The relief's tint stays bluish.
+- **The elbows.** More muscle folded the bent elbow's inside through itself. A crease by the bone frame
+  (`shape.crease`: along the arm `t`, the bend's side `c`) lets the biceps, forearm and arm fat off there.
+- **Body hair.** It reached the figure (a man's arms 0.6, chest 0.41), but at 2.2 m it is the far tint, which darkened the
+  forearm by 13%. bodyHair.json `look.far` is 0.6 (was 0.3), broken up by a patch noise (`look.patch`), and the strands'
+  noise is skipped where they are wholly faded.
+- **The skin program.** Measured with test/helpers/glStandIn.mjs (the active fragment text, a shadowed directional light):
+  before the night 75,683 chars and 0 relief calls; after WP-BODYSCULPT2 85,997 chars with the relief unrolled into 30 calls
+  of `rlSeg`. render/skinRelief.js `reliefGLSL` is now one loop over const tables (the features sorted by region, the region
+  picking its range, a bounding sphere skipping far ones; `uOpN` keeps the loop rolled): 2 calls, 86,423 chars, 6 samplers.
+  The pixel shader no longer evaluates every feature of every region.
+
+**Tests:** test/bodyFix.test.js (the bake per side and the posed arm's area, the shoulder's and elbow's crossings, the pec's
+profile, the red's saturation across the clavicle and the shader's `shM`, the body hair's far darkening, the relief loop and
+its tables against `reliefAt`, the program's size and samplers); test/sculptFigure.test.js's pec edge lower.
+
+**Left:** the browser checks (the lead's shot, FPS and the compile time in Edge).
+
 ## Fat and muscle that jiggle
 
 What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, sim/softBodies.js `jiggle`).

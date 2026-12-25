@@ -39,7 +39,7 @@ void handSkin(vec3 p){
  // (warmth and effort live: the hand's sweat, its muscles' load)
  float sw=uWx[p.x<0.?11:10].w,ef=uVn.w;
  float vk=clamp(uHd.x+${f(RELIEF.hands.veins.warm)}*sw+${f(RELIEF.hands.veins.effort)}*ef,0.,1.2),tk=clamp(uHd.y+${f(RELIEF.hands.tendons.warm)}*sw+${f(RELIEF.hands.tendons.effort)}*ef,0.,1.2);
- if(vk>0.){float v=handVeins(p,W,A,C,Bk,L)*vk;if(v>0.){sh+=.0013*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}}
+ if(vk>0.){float v=handVeins(p,W,A,C,Bk,L)*vk;if(v>0.){sh+=.0013*v;shM+=.0013*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}}
  float te=0.,kb=0.;
  for(int k=0;k<4;k++){vec3 K=r?HK0[k]:HK1[k];
   // the tendon: from the wrist's back (spread a little) to its knuckle, in the plane of the hand
@@ -49,7 +49,7 @@ void handSkin(vec3 p){
   // the knuckle: the metacarpal's head under the skin (lean: a rise; plump: a dimple)
   vec3 qk=p-K;float hb=dot(qk,Bk);vec3 qp=qk-Bk*hb;kb=max(kb,exp(-dot(qp,qp)/(.0062*.0062))*smoothstep(0.,.004,hb));}
  te*=bm;kb*=bm;
- sh+=.0005*te*tk+.0011*kb*uHd.z;
+ sh+=.0005*te*tk+.0011*kb*uHd.z;shM+=.0005*te*tk+.0011*kb*uHd.z;
  sc*=1.+.04*te*tk+.05*kb*max(uHd.z,0.);
 }
 vec3 nlRGB(float g){return vec3(floor(g/65536.),mod(floor(g/256.),256.),mod(g,256.))/255.;}

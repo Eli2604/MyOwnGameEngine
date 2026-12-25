@@ -21,6 +21,7 @@ import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VI
 import { patchShader } from '../render/shaderPatch.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6 } from './skinA6.js';
+import { RELIEF_RED } from '../render/skinRelief.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -39,6 +40,8 @@ const TATTOO_ART = 'for(int i=0;i<4;i++){if(i>=uTatN)break;vec3 tq=(uTatP[i]*vec
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
 // instead of unrolling it: on D3D (ANGLE) the unrolled surface took 45 s to compile, the page frozen)
 const opN = { value: 4 };
+// (WP-BODYFIX: the bones', veins' and tendons' relief (shM) in the red's normal too, as much as src/files/rules/skinRelief.json redFollow; × the bump's 1.4)
+const RED_H = (1.4 * RELIEF_RED).toFixed(4);
 
 /** A material for one figure (each has its own hit flash). */
 export function makeOperatorMaterial() {
@@ -209,7 +212,9 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  * light with its diffuse, where sSSS (skinSurf) says skin, wrapped round the terminator per channel (red the furthest, as
  * light that went under the skin and came out past the shadow's edge: the red bleed at a shadow's edge), its red lit by
  * the normal before the pores' and lines' relief (sN0: the relief blurred out of it as the light under the skin blurs
- * it); and the occlusion's shade warmer on skin (the aomap step). A few instructions a light; every rung, every tier.
+ * it) but with the bones', veins' and tendons' (shM: shapes under the skin, millimetres wide; WP-BODYFIX: left out of the
+ * red's normal, each one's side away from the light drew a saturated red line, the lead's shot's streaks over the collarbones,
+ * the chest, the elbow and the ribs; render/skinRelief.js RELIEF_RED); and the occlusion's shade warmer on skin (the aomap step). A few instructions a light; every rung, every tier.
  */
 export const SKIN_ANCHOR = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
 const SKIN_LIGHT_0 = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
@@ -277,7 +282,7 @@ vec3 camo(vec3 p){
  return c;}
 vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-vec3 sc,sSheen,sEm;float sr,sm,sh;
+vec3 sc,sSheen,sEm;float sr,sm,sh,shM;
 // (AAA-2: how much of the light goes under the skin (skinSurf), the normal before the relief: SKIN_LIGHT)
 float sSSS;vec3 sN0;
 float gFw;
@@ -288,7 +293,7 @@ float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a)
 float vA(vec3 p,float f){return vQ(p*f,f);}
 ${A6_FRAG_FN}${A6.fn}${SKIN_FRAG_FN}
 void surf(){
- int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
+ int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
  gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
@@ -339,5 +344,5 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=normal;normal=bumpN(-vViewPosition,normal,sh*1.4);');
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
 }
