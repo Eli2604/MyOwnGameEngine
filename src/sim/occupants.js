@@ -1,6 +1,7 @@
 import { boardCar, leaveCar, SEAT_DROP } from './cars.js';
 import { carToWorld, startEngine } from './carPhysics.js';
 import { winterPanels, scrape, brushSnow, setHeater, setRearHeat } from './carWinter.js';
+import { setWiperMode } from './carWipers.js';
 import { partsOf } from './suvParts.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
@@ -382,6 +383,7 @@ function stepBoarding(sim, m, dt) {
     const jobs = c.winter && c.params?.clearGlass !== 'none' && c.winter.sight < 0.6 ? clearingJobs(c) : null;
     if (jobs?.length) {
       B.jobs = jobs;
+      B.scraped = true;
       B.phase = 'clear';
       B.t = 0;
     }
@@ -448,6 +450,8 @@ function stepBoarding(sim, m, dt) {
     if (c.kind !== 'suv' && c.parts?.[id]) c.parts[id].latched = true;
   }
   if (c._clearKeep) c.keepRunning = c._clearKeep = false;
+  // (the glass cleared by hand, in at the wheel: a sweep of the wipers for what the scraper left, FEAT-356)
+  if (B.scraped && s.drive) setWiperMode(c, 'once');
   m.anim = s.drive ? 'carDrive' : 'carSit';
   m.animPhase = null;
   m.boarding = null;

@@ -1796,6 +1796,17 @@ export const CHECKS = {
         'The figures, the Rig\'s people and the scanned props (candleholders, statue, chairs) were not touched at all.'],
       answer: 'Does any bench shot differ before and after? Which, and where?', state: 'waiting' },
   ],
+  'FEAT-356': [
+    { wp: 'WP-WIPERS', title: 'The wipers parked, and by the rain', link: '/?scenario=carMirrors&quality=high',
+      steps: ['Look at the cars close up: each has two wipers parked low along the foot of its windscreen (the white van a rear one too; the trucks\' two parked towards each other; the dark SUV of parts shows its wipers only while they run).', 'Settings › Weather › Rain: get into a car (E) and start it: the wipers begin (intermittent in a drizzle, slow, fast as you set more rain; faster as you drive into it): a fast sweep, a short pause at each end, the two arms together.', 'Watch the drops on the windscreen: clear behind the blade, coming back before the next sweep. Press N: off, intermittent, slow, fast, auto in turn; T: one wipe; T held: the washer and three wipes.'],
+      answer: 'Do the wipers look in place parked, move like real ones, and clear the drops behind them?', state: 'waiting' },
+    { wp: 'WP-WIPERS', title: 'The driver in after scraping: a sweep', link: '/?scenario=winterMorning&quality=high',
+      steps: ['Watch the man clear the blue car\'s glass by hand as before.', 'Once he is in at the wheel the wipers sweep once over the scraped windscreen; the snow they push lies at the ends of their sweep.'],
+      answer: 'Does the sweep come once he is in, and does the pushed snow pile at the ends?', state: 'waiting' },
+    { wp: 'WP-WIPERS', title: 'The motorway in the office film: the wipers going', link: '/?scenario=officeMovie&quality=high',
+      steps: ['Play the film to the motorway: through the van\'s windscreen the wipers sweep in the rain, the glass clear behind them and wet ahead.'],
+      answer: 'Do the van\'s wipers sweep the wet glass clear?', state: 'waiting' },
+  ],
   'FEAT-355': [
     { wp: 'WP-HEADEDIT', title: 'The head dragged and turned against the body', link: '/?mode=rig&faceTest=1&quality=high&head=ict',
       steps: ['In the 😀 Face tab press ✋ Turn by dragging and drag on the head: it turns sideways and up and down against the body; the head-turn sliders follow.', 'Press ↕ Up/down by dragging and drag up and down: the neck lengthens and shortens; the Body tab\'s neck slider follows.', 'Do the same from the 🎬 Face test (✋ Turn his head, ↕ Head up/down).'],

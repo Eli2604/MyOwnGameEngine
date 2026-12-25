@@ -24,6 +24,8 @@ front door and press **E** (`player/carDrive.js`): you take the driver's seat an
 | **R** | engine off / on |
 | **mouse** | look round |
 | **E** | get out once it is slow |
+| **N** | the wipers in turn: auto (by the rain), off, intermittent, slow, fast ([the wipers](#the-wipers-feat-356)) |
+| **T** | one wipe; held: the washer and three wipes |
 
 Chase camera; the HUD shows speed, gear, revs and fuel, and what a crash left it (the engine dead and why,
 a wheel bent or broken, the radiator holed, the top speed left: see
@@ -149,8 +151,8 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
   it, at most 12 cm (not a car already driving its lap); falling and blown snow add to it.
 - **Clearing it**: the heater off the coolant (a cold engine blows cold) clears the screen from the vents
   up (its thermostat holds the cabin at its set point, 21 °C or `params.cabinT`, blending in fresh air, 8 °C
-  warmer until the screen is clear); the heated rear window in lines; wipers and washer (winter fluid
-  dissolves frost, plain water glazes); a scraper's ragged patch; warm water poured melts, then glazes
+  warmer until the screen is clear); the heated rear window in lines; the wipers and the washer (winter fluid
+  dissolves frost, plain water glazes: [the wipers](#the-wipers-feat-356)); a scraper's ragged patch; warm water poured melts, then glazes
   over; roof snow slides forward onto the screen on a hard stop, off a warmed roof, or blows off at speed.
 - **Driving half blind** (`sightOf`): an AI driver sees obstacles later, creeps, or waits up to 90 s for
   the heater; a man walking up to a frosted car starts it with the heater on, brushes the snow off and
@@ -175,6 +177,43 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
   - Snow blown at a parked car (`sim/snowDrift.js`) partly lies on it, at most `DRIFT.carMax` (6 cm: the
     wind scours a roof), the rest drifts against its side; a car driving packs its tracks.
   - Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.
+
+### The wipers (FEAT-356)
+
+Each car's wipers are rigged parts of its body (`sim/carWipers.js`): arms and blades on pivots on the scuttle under
+the windscreen, parked low along the glass's foot, and a rear wiper where the body has one (the SUV's upright
+tailgate, the van's rear door; not a saloon's raked rear window or a truck's cab). Where they pivot, how long the
+arm and the blade are (shares of the pane's height, so they fit the car's size), how far each sweeps, which way it
+parks and whether the two arms work in **tandem** (side by side, parked the same way: the sedan, the SUV, the van) or
+**opposed** (from the two ends, parked towards each other: the truck) are each family's `wipers` in
+`public/examples/rigs/shaped-cars.rig.json`; how they run is `src/files/rules/wipers.json`.
+
+- **The motion**: a real wiper's, from park up through its sweep eased like the crank that drives it (fastest
+  mid-sweep), a short pause at the top, back down, a pause at park; the two arms on the one motor at the same share
+  of their sweeps. Intermittent waits longer at park, the longer the lighter the rain. Switched off mid-sweep a
+  blade finishes its sweep and parks; with the ignition off (and no one at the wheel) auto parks them.
+- **The setting** (`c.wipers.set`, a scene's car `params.wipers`): **auto** (the default) by the rain on the
+  glass as a rain sensor sees it (the rain's rate, × (1 + speed / 8 m/s): driving into it; snow counts double):
+  off when dry, intermittent from 0.15 mm/h, slow from 2.5, fast from 7.5, a setting down only below 0.7 × its
+  threshold and none sooner than 3 s after the last change; a splash or spray on a screen it was not wiping
+  (`splashGlass`) gets one sweep. Or manual: **off**, **int**, **slow**, **fast**; **once** sweeps once and goes
+  back. The washer (`washer`) sprays and sweeps three times. The rear wiper (`params.rearWiper`): auto (every
+  6 s while the front ones run), off, on. The driver switches them with N and T
+  ([Driving a car](#driving-a-car)); an agent with the assistant's `setWipers` (a car by its name or id, the one
+  driven by default, else every car); a film with `drive { wipers }` (true, false or a setting).
+- **What they clear**: run in the rain (or with snow, frost or water on the glass) a car gets its glass's state
+  ([the car in winter](#exhaust-and-the-car-in-winter)): the rain wets its panes (more on the windscreen at speed).
+  A blade crossing a cell of the windscreen's grid leaves a third of its water film, smears soft frost and glaze
+  and barely touches hard frost, and pushes its snow along to the end of its sweep, where it piles (past the top
+  of its sweep; along the foot, which the parked blade rides over); snow over 3 cm deep on average stalls them.
+  Behind a blade the glass is clear: each cell's `wipe` is 1 just wiped and falls back to 0 as the rain beads it
+  again (in about 6 s / the rain's mm/h); the drops drawn on the glass (`render/glassRain.js`) are left off
+  where it is high (a car's glass has its own material and a small mask of those cells: `setWipeMask`).
+- **Drawn**: an arm and a blade per wiper on its pivot (`car:wiper:<id>`, `render/carShape.js
+  poseShapedWipers`), parked or sweeping, on every shaped body but at the lowest tier (`carBody` 0); the SUV of
+  parts' while they run (`render/carWinter.js`).
+- **winterMorning**: the driver still clears his glass by hand; once he is in at the wheel the wipers sweep once
+  for what the scraper left.
 
 ## The luxury SUV (models/suv.js, sim/suvDynamics.js)
 
@@ -410,6 +449,10 @@ no tyre made, a look per car). In the dynamics: a tyre's factors read per wheel 
 - **Cars**: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a fixed
   hit; enemies lose sight of you while you drive or row.
 - **The moving city car's wheels** (the traffic's family body) neither spin nor steer.
+- **Wipers**: the cars of the routes' traffic (`render/routeTraffic.js`, drawn instanced) and the moving city
+  car's family body have none; spray from another car or a puddle is not thrown on a windscreen by itself
+  (`splashGlass` is there to call); the blades are flat on flat panes (no curved glass, no lift at speed); the
+  drops drawn on the glass are one tile for every pane, only masked behind the blades.
 - **Ruts** are flat marks (except in snow), laid on the drawn ground's ramps and tilted with it
   (`render/groundMarks.js rampAt`), each cell a soft round spot drawn wider than itself so they run into a
   band; they are not saved with the scene. Ice never breaks under a car. The wheels' spray and the dust
@@ -434,4 +477,5 @@ no tyre made, a look per car). In the dynamics: a tyre's factors read per wheel 
 [CQ](../../plans/history/plan3-ca-cz.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
 [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh),
 [DT](../../plans/history/plan3-do-dz.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene),
-[EU](../../plans/history/plan3-eo-ez.md#phase-eu--tyres-squashed-holed-flat-on-the-rim)
+[EU](../../plans/history/plan3-eo-ez.md#phase-eu--tyres-squashed-holed-flat-on-the-rim),
+[FEAT-356](../../plans/PLAN.md#feat-356)

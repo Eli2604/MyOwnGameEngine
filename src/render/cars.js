@@ -21,7 +21,7 @@ import { ownerCells } from '../sim/carBody.js';
 import { carRot } from '../sim/carPhysics.js';
 import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
-import { buildShapedCar, shapedObjectOf, poseShapedDoors } from './carShape.js';
+import { buildShapedCar, shapedObjectOf, poseShapedDoors, poseShapedWipers } from './carShape.js';
 import { doorOpenness } from '../sim/carDoors.js';
 import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
@@ -425,7 +425,8 @@ export class CarRenderer {
       if (m.pose) m.pose(c);
       // its doors as the sim has them open (FEAT-260: sim/occupants.js setDoor): a shaped body's swung on their
       // hinges (render/carShape.js poseShapedDoors); the plain car's front doors on their file's pivots
-      if (m.shaped) poseShapedDoors(m, c);
+      // (FEAT-356: and its wipers as the sim has them, parked or sweeping, the drops off behind them: poseShapedWipers)
+      if (m.shaped) (poseShapedDoors(m, c), poseShapedWipers(m, c));
       else if (m.doors?.length && !c.parts) for (const n of m.doors) n.rotation.y = (n.userData.side ?? 0) * PLAIN_DOOR_OPEN * doorOpenness(c, `doorF${n.userData.side < 0 ? 'L' : 'R'}`);
       for (const wl of m.wheels) {
         // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
