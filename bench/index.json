@@ -286,6 +286,19 @@
    "renderer": "webgpu",
    "shots": 1,
    "failed": 1
+  },
+  {
+   "dir": "2026-12-25-seaboats",
+   "label": "seaboats",
+   "date": "2026-12-25",
+   "commit": "86c2c694",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
   }
  ]
 }
