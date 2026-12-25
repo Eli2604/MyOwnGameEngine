@@ -1991,6 +1991,7 @@ export class View {
     this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
+    this.snow?.setTier(P.snowLook); // (the lying snow's close layer: its detail, near and far, TIER_SECTIONS.snowLook, FEAT-362)
     this.probeGI?.setTier(P.probeGI); // (the irradiance probes: their spacing, rays, budget, lookup: TIER_SECTIONS.probeGI)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)

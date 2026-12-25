@@ -174,6 +174,9 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
     cushions on its lines (roof, bonnet sloping to its nose, boot; deepest in the middle, rounded off to
     nothing at the edges, ragged where it thins), lit as the ground's snow is (a standard material, its
     shape raised on the CPU when the depth changes by a millimetre).
+  - Its nooks (FEAT-362, AAA-16 (5)): a cushion in the cowl at the windscreen's foot (the snow it caught and
+    the wipers' pile at park) and one packed in each wheel arch of a shaped car (by driving through snow):
+    [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).
   - Snow blown at a parked car (`sim/snowDrift.js`) partly lies on it, at most `DRIFT.carMax` (6 cm: the
     wind scours a roof), the rest drifts against its side; a car driving packs its tracks.
   - Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.

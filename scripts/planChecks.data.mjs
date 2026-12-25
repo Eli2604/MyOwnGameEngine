@@ -1839,6 +1839,17 @@ export const CHECKS = {
         'The figures, the Rig\'s people and the scanned props (candleholders, statue, chairs) were not touched at all.'],
       answer: 'Does any bench shot differ before and after? Which, and where?', state: 'waiting' },
   ],
+  'FEAT-362': [
+    { wp: 'WP-SNOW', title: 'Far snow under a noon sun: not a flat white', link: '/?bench=snow-far&tier=high',
+      steps: ['The bench\'s snow-far shot (skyValley at 13:00, clear) at tier=high, then ultra and low.', 'The far snow on the west hill: shaded by its relief and a calm, large variation in brightness (no flat clipped white); its shade a little blue.', 'Its border with the grass: smooth and ragged, not in steps of squares; no slits along the hill\'s terraces.'],
+      answer: 'Is the far snow varied and not clipped, and is its border with the grass smooth?', state: 'waiting' },
+    { wp: 'WP-SNOW', title: 'The winter yard close to the ground', link: '/?scenario=winterMorning&quality=high',
+      steps: ['Walk out and look down at the snow at your feet (crouch if you can), then a few metres off and across the yard.', 'At your feet: a fine grain, soft lumps and hollows, the wind\'s ripples, single crystals glinting as you move (they stay put, they do not crawl or flicker); farther off the grain fades smoothly, never to a uniform white.', 'The trodden paths and the cars\' tracks: greyer, a little berm beside a print or a rut; the snow by the paved yard and the road greyer; where it is thin the grass and the ground show through in specks. Set quality=ultra: finer crystals; quality=lowest: the old plain look.'],
+      answer: 'Does the snow hold up at your feet and fade naturally with distance, with the trodden and paved parts greyer?', state: 'waiting' },
+    { wp: 'WP-SNOW', title: 'A car in snow: its cowl and wheel arches', link: '/?scenario=winterMorning&quality=high',
+      steps: ['Look at the snowed-in cars: a cushion of snow along the foot of each windscreen, deepest against the glass.', 'Watch the driver scrape the blue car and get in: when the wipers sweep, the snow they push to the foot shows in that cushion.', 'Drive a car through the yard\'s snow for half a minute, stop and look at its wheel arches: snow packed in their tops over the tyres.'],
+      answer: 'Do the windscreen\'s foot and the wheel arches hold snow as they would?', state: 'waiting' },
+  ],
   'FEAT-356': [
     { wp: 'WP-WIPERS', title: 'The wipers parked, and by the rain', link: '/?scenario=carMirrors&quality=high',
       steps: ['Look at the cars close up: each has two wipers parked low along the foot of its windscreen (the white van a rear one too; the trucks\' two parked towards each other; the dark SUV of parts shows its wipers only while they run).', 'Settings › Weather › Rain: get into a car (E) and start it: the wipers begin (intermittent in a drizzle, slow, fast as you set more rain; faster as you drive into it): a fast sweep, a short pause at each end, the two arms together.', 'Watch the drops on the windscreen: clear behind the blade, coming back before the next sweep. Press N: off, intermittent, slow, fast, auto in turn; T: one wipe; T held: the washer and three wipes.'],

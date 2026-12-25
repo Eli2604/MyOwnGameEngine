@@ -1,3 +1,4 @@
+import SNOW_RULES from '../files/rules/snow.json' with { type: 'json' };
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
@@ -228,6 +229,8 @@ export class SnowField {
     // water drips off, onto that cell's ground. Per cell: the cell it drips onto, or -1
     this.eave = new Int32Array(n).fill(-1);
     this.drip = new Float32Array(n); // kg/s dripping off it now
+    // how wet it is (0..1): up while it melts, down while it is frozen (src/files/rules/snow.json wet; drawn coarser, greyer, glossier: render/snow.js, FEAT-362)
+    this.wet = new Float32Array(n);
     this.drips = []; // [{ x, y, z, to (height it falls to), rate (kg/s) }] (drawing)
     this.version = 0; // bumps when it has changed (drawing)
     this.geomVersion = 0; // bumps when what it lies on changed
@@ -570,6 +573,8 @@ export function stepSnow(sim, dt, D) {
   const cap = 1.2 * 1005 * w.ah ** 3; // J/K of an air cell
   const settle = Math.min(1, T / SNOW.settleTime);
   const LF = SNOW.latent;
+  const wetA = S.wet ?? null;
+  const wetUp = SNOW_RULES.wet.up * T, wetDown = SNOW_RULES.wet.down * T;
   let changed = false;
   let dripping = false;
   S.drip.fill(0);
@@ -617,7 +622,10 @@ export function stepSnow(sim, dt, D) {
       rho[j] = m / d;
       changed = true;
     }
-    if (d <= 0) continue;
+    if (d <= 0) {
+      if (wetA) wetA[j] = 0;
+      continue;
+    }
     // heat into it (W/m²): the sun (what its whiteness does not send back; less under a
     // tree), the air over it (or out of it, below freezing), the clear sky it loses heat
     // to, flames' radiation, a hot surface under it
@@ -644,6 +652,7 @@ export function stepSnow(sim, dt, D) {
       const melt = Math.min(m, (q * T) / LF);
       if (melt > 0) {
         m -= melt;
+        if (wetA) wetA[j] = Math.min(1, wetA[j] + wetUp);
         // the air pays for what it melted (no colder than freezing)
         const E = Math.min(melt * LF * Math.min(1, qAir / q) * A, Math.max(0, Ta) * cap * 0.5);
         airQ[a] -= E / dt;
@@ -659,6 +668,11 @@ export function stepSnow(sim, dt, D) {
         } else if (i >= 0) sim.addWater(i, melt * A);
         changed = true;
       }
+    }
+    // (frozen again: it dries, its grain fine again; drawn as it goes)
+    if (wetA && wetA[j] > 0 && !(q > 0.5)) {
+      wetA[j] = Math.max(0, wetA[j] - wetDown);
+      changed = true;
     }
     // it settles: denser, thinner
     let r = rho[j];
