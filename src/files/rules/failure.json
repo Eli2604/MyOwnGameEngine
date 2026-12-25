@@ -20,6 +20,13 @@
     "piecesNote": "a sheet punched through falls as lumps of its voxels and its dust (sim/crush.js throwOut, sim/groundDust.js)",
     "piecesAhead": [2, 2.5],
     "piecesAheadNote": "x the speed of what went through it: a punched sheet's pieces pushed on ahead of it (a car's front, a man's shoulder), not left in its way to fall back into the hole",
+    "tornDecal": {
+      "share": 0.6,
+      "r": 0.45,
+      "inset": 0.25,
+      "tone": 0.78,
+      "note": "the torn edge's decal round a hole punched in a sheet (render/thinVoxels.js tornDecals, drawn by render/blood.js as 'torn': frayed paper and the broken core): on both faces of this share of the cells left round the hole, its radius r x the voxel size, its middle inset x the voxel size back from the drawn edge, its colour the material's x tone"
+    },
     "piecesPassFor": 0.5,
     "piecesPassForNote": "s: a punched sheet's pieces thrown ahead of a vehicle pass through its own voxels this long (sim/vessels.js stepDebris): they were landing on its bonnet as it came through the hole, a wall of their own a metre on that stopped it"
   },
@@ -44,9 +51,31 @@
     "slowFor": 0.5,
     "slowForNote": "s he keeps the speed the wall left him before he is back to his pace"
   },
+  "walk": {
+    "crossFinerThan": 0.2,
+    "crossFinerThanNote": "m: on a grid finer than this a one-voxel sheet can fall between a walker's probes (ai/enemies.js blocked: a body's radius 0.25 m round lattice points 0.4 m apart; ai/squad.js its nav cells' 0.13 m): the guard's planner looks along each step for it (sim/nav.js walkLattice cross), the squad's nav probes its cells' gaps too",
+    "crossHeights": [0.6, 1.4],
+    "crossHeightsNote": "m over the floor a step is looked along for a thin wall (knee and chest)",
+    "squadGapProbe": 0.19,
+    "squadGapProbeNote": "m off a squad nav cell's centre (0.4 m cells, its probes at 0 and 0.13): a probe in each way along the axes, where a 0.1 m sheet can hide between two cells' probes",
+    "stopReach": 0.25,
+    "stopReachNote": "m: a walker looks this far past his step (his body's radius) for a thin wall along his heading: he stops short of it (at a run he shoulders it by the rule) and plans again round it"
+  },
   "studWall": {
     "skin": 0.0125,
-    "note": "m: a building's partition (models/buildingDesign.js studWall: the furnished house's, the office's, the city's inner walls) as two plasterboard skins this thick over its stud gap, each a sheet of the rule"
+    "note": "m: a building's partition (models/buildingDesign.js studWall: the furnished house's, the office's, the city's inner walls) as two plasterboard skins this thick over its stud gap, each a sheet of the rule",
+    "stud": {
+      "spacing": 0.6,
+      "width": 0.045,
+      "depth": 0.125,
+      "maxGap": 0.25,
+      "material": "wood",
+      "note": "its timber studs (models/meshVoxels.js layStuds, laid when the partition is voxelized: nothing of them in the file): one every spacing m along the wall (600 mm centres) in its file's frame, width m along the wall (a 45 mm stud), across the gap between the skins; depth m across the wall where the voxels cannot tell (the skins side by side, or in one cell: its weight goes into them; a 15 cm partition's 125 mm gap); a twin skin looked for within maxGap m (the city's 20 cm walls)"
+    },
+    "shoulder": 0.35,
+    "shoulderNote": "m: a man barging leads with his shoulder: a stud (a thick voxel, a sheet he cannot punch) behind the skin he punched within this width of his line stops him (sim/crush.js bargeThrough); a car's front breaks the studs by their work (ramStructure)",
+    "behind": 0.3,
+    "behindNote": "m behind the skin he punched a stud is looked for (a partition's depth)"
   },
   "bullets": {
     "steelClass": "steel",

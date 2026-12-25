@@ -349,8 +349,9 @@ test('the buildings’ partitions are stud walls: two 12.5 mm plasterboard skins
         t += h * w.dens[i];
       }
       assert.ok(n > 100 && sheet === n, `${type} at ${h} m: every plaster voxel a sheet (${sheet} of ${n})`);
-      // (a skin 12.5 mm; at 25 cm both skins of a 15 cm partition share a cell: 25 mm; the 1.2 cm ceiling in the house)
-      assert.ok(t / n < 0.03, `${type} at ${h} m: ${((t / n) * 1000).toFixed(1)} mm a cell`);
+      // (a skin 12.5 mm; at 25 cm both skins of a 15 cm partition share a cell: 25 mm; the 1.2 cm ceiling in the house;
+      // stage 4: the studs' weight in the skins where the gap has no voxel of its own, models/meshVoxels.js layStuds)
+      assert.ok(t / n < 0.035, `${type} at ${h} m: ${((t / n) * 1000).toFixed(1)} mm a cell`);
     }
 });
 
@@ -423,4 +424,216 @@ test('a round’s hole at its calibre; stopped most of the way through brick, a 
   assert.equal(half.spall.length, 1, 'half a brick: spalled');
   const chip = half.decals.find((d) => d.kind === 'chip' && d.p[0] > 5);
   assert.ok(chip && chip.r > rifle.decals[0].r, `the cone's scar on the far side, wider than the hole (${chip?.r.toFixed(3)} m)`);
+});
+
+// ---- stage 4 (WP-BREAK4)
+
+test('a walking guard plans round a one-voxel sheet his lattice missed and walks round it; a walker stops short of it', () => {
+  const sim = yard(0.0125);
+  const w = sim.world;
+  const n0 = wallCells(w, 'plaster');
+  // (the wall at x 5, z 2..6: his lattice's points fell either side of it, its probes between)
+  const route = sim.ai.path([3.5, 0.1, 4], [7, 0.1, 4]);
+  assert.ok(route && route.length > 2, 'a route');
+  const crosses = route.some((q, k) => k > 0 && (route[k - 1][0] - 5.05) * (q[0] - 5.05) < 0 && Math.min(route[k - 1][2], q[2]) > 2 && Math.max(route[k - 1][2], q[2]) < 6);
+  assert.ok(!crosses, 'not through the wall: round its end');
+  const e = { p: [3.5, 0.1, 4], name: 'Guard', route: route.map((q) => q.slice()) };
+  for (let k = 0; k < 400 && e.route.length; k++) {
+    sim.ai.move(e, 0.05, 1.3);
+    w.time += 0.05;
+    // (planned again where he stands when his step was blocked, as the AI does: e.repath)
+    if (e.repath === 0) (e.route = sim.ai.path(e.p, [7, 0.1, 4]) ?? []), (e.repath = 1);
+    if (Math.hypot(e.p[0] - 7, e.p[2] - 4) < 0.3) break;
+  }
+  assert.ok(Math.hypot(e.p[0] - 7, e.p[2] - 4) < 0.4, `there, round it (${e.p.map((v) => v.toFixed(2))})`);
+  assert.equal(wallCells(w, 'plaster'), n0, 'the wall untouched');
+  // walking straight at it (a route the planner did not make): he stops short of it and plans again
+  const g = { p: [3.5, 0.1, 4.25], name: 'Guard', route: [[7, 0.1, 4.25]] };
+  for (let k = 0; k < 80; k++) (sim.ai.move(g, 0.05, 1.3), (w.time += 0.05));
+  assert.ok(g.p[0] < 5 - 0.2 && g.repath === 0, `stopped short of it (x ${g.p[0].toFixed(2)}), to plan again`);
+});
+
+test('a squad man: his nav sees a one-voxel sheet between its cells\' probes and routes round; walking into one he stops and calls it', async () => {
+  const { SquadAI } = await import('../src/ai/squad.js');
+  // (a 0.1 m sheet at x 10.45..10.55, z 0..14, between the 0.4 m cells' probes; open past z 14)
+  const sheet = (x, y, z) => x >= 10.45 && x < 10.55 && y < 2.5 && z < 14;
+  const world = { enemies: [], events: [], noises: [], ropes: [], time: 0, h: 0.1 };
+  const m = { p: [6, 0, 5], yaw: Math.PI / 2, health: 100, squad: 'R1', unit: 'Alpha', side: 'blue', skill: 'regular' };
+  world.enemies.push(m);
+  const host = {
+    unit: 'Alpha', side: 'blue', world, members: () => world.enemies, solid: (x, y, z) => y < 0 || sheet(x, y, z), floor: () => 0,
+    bounds: [0.5, 0.5, 23.5, 19.5], threat: null, hostiles: () => [], lineOfSight: () => true, visibility: () => 200, rand: () => 0.5,
+    now: () => world.time, era: () => null, peers: () => [], radio: () => {}, shout: () => {}, fire: () => {},
+    sheetAhead: (q, dir, reach) => {
+      const l = Math.hypot(dir[0], dir[1]) || 1;
+      for (let d = 0; d <= reach; d += 0.05) if (sheet(q.p[0] + (dir[0] / l) * d, 1.2, q.p[2] + (dir[1] / l) * d)) return 1;
+      return -1;
+    },
+    barge: () => ({ through: false, sheet: true }),
+  };
+  const s = new SquadAI(host);
+  s.useStrategy = false;
+  s.on = true;
+  s.phase = 'hold';
+  const r = s.route(m.p, [15, 0, 5], m);
+  let a = m.p;
+  for (const b of r) {
+    if ((a[0] - 10.5) * (b[0] - 10.5) <= 0) {
+      const z = a[2] + ((b[2] - a[2]) * (10.5 - a[0])) / (b[0] - a[0] || 1e-9);
+      assert.ok(z > 14, `routed round its end (crossing at z ${z.toFixed(2)})`);
+    }
+    a = b;
+  }
+  // walked straight at it (a way his nav did not give him): stopped short, his way called shut
+  s.follow(m, [[15, 0, 5]], 'walk');
+  for (let k = 0; k < 150; k++) ((world.time += 1 / 30), s.step(1 / 30));
+  assert.ok(m.p[0] < 10.45, `not through it (x ${m.p[0].toFixed(2)})`);
+});
+
+test('timber studs in the stud walls at failure.json\'s spacing: their own voxels in the gap, else the skins over them thicker', () => {
+  const ST = FAILURE.studWall.stud;
+  const office = createSimulation({ noFire: true, world: { size: [28, 10, 18], h: 0.1, ground: 'soil' }, objects: [{ type: 'officeBlock', params: { furnished: false }, x: 14, z: 9, y: 'auto' }] });
+  const w = office.world;
+  const name = (i) => (i >= 0 && w.mat[i] ? MATERIALS[w.mat[i]].name : '');
+  let studs = 0, gaps = 0;
+  const zs = new Map();
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (name(i) !== 'plaster') continue;
+    // (a partition along z: its two skins two cells apart, the gap between)
+    if (name(i - 1) !== '' || name(i + 2) !== 'plaster') continue;
+    gaps++;
+    if (name(i + 1) === ST.material) {
+      studs++;
+      const [x, y, z] = w.coords(i);
+      if (y === 14) zs.set(`${x}`, [...(zs.get(`${x}`) ?? []), z]);
+    }
+  }
+  assert.ok(studs > 200 && Math.abs(studs / gaps - ST.width / w.h / (ST.spacing / w.h) / (ST.width / w.h)) < 0.05, `a stud cell every ${ST.spacing} m (${studs} of ${gaps} gap columns)`);
+  // (along one wall at a height: their cells 0.6 m apart)
+  const run = [...zs.values()].find((v) => v.length > 3).sort((p, q) => p - q);
+  for (let k = 1; k < run.length; k++) assert.ok(Math.abs((run[k] - run[k - 1]) * w.h - ST.spacing) < 0.11 || run[k] - run[k - 1] > 6, `0.6 m apart (${run.join(',')})`);
+  // the furnished house's skins side by side at 10 cm: the stud's weight in the two skins there, still sheets
+  const house = createSimulation({ noFire: true, world: { size: [14, 8, 12], h: 0.1, ground: 'soil' }, objects: [{ type: 'furnishedHouse', params: { furnished: false }, x: 7, z: 6, y: 'auto' }] });
+  const hw = house.world;
+  let thick = 0, all = 0;
+  for (let k = 0; k < hw.solidCount; k++) {
+    const i = hw.solids[k];
+    if (MATERIALS[hw.mat[i]].name !== 'plaster') continue;
+    all++;
+    assert.ok(isSheet(hw, i), 'every skin cell a sheet still');
+    if (hw.dens[i] > 0.2) thick++;
+  }
+  assert.ok(thick > 300 && thick / all < 0.25, `the skins over the studs thicker (${thick} of ${all})`);
+});
+
+test('a man barging a stud wall: through between the studs, stopped by one in his shoulder\'s way; a car\'s front breaks them', () => {
+  const office = () => createSimulation({ noFire: true, world: { size: [28, 10, 18], h: 0.1, ground: 'soil' }, objects: [{ type: 'officeBlock', params: { furnished: false }, x: 14, z: 9, y: 'auto' }] });
+  const sim = office(), w = sim.world;
+  const name = (i) => (i >= 0 && w.mat[i] ? MATERIALS[w.mat[i]].name : '');
+  // a partition along z on the ground floor: its near skin at x, a stud behind it at z0, the next 0.6 m on
+  let pick = null;
+  for (let k = 0; k < w.solidCount && !pick; k++) {
+    const i = w.solids[k];
+    const [x, y, z] = w.coords(i);
+    if (y * w.h < 1.3 || y * w.h > 1.6 || name(i) !== 'plaster' || name(i - 1) !== '' || name(i + 1) !== 'wood' || name(i + 2) !== 'plaster') continue;
+    // (well along the wall: its skins on for a metre either way)
+    let ok = true;
+    for (let d = -10; d <= 10 && ok; d++) ok = name(w.idx(x, y, z + d)) === 'plaster' && name(w.idx(x - 1, y, z + d)) === '' && name(w.idx(x - 5, y, z + d)) === '';
+    if (ok) pick = [x, y, z];
+  }
+  assert.ok(pick, 'a stud wall found');
+  const [x, y, z] = pick;
+  let feet = 0;
+  for (let yy = y; yy > 0; yy--) if (w.mat[w.idx(x - 5, yy, z)]) (feet = (yy + 1) * w.h), (yy = 0);
+  const at = (dz) => {
+    const s = office();
+    const n0 = s.world.events.length;
+    const r = bargeThrough(s, { p: [(x - 5) * w.h, feet, (z + 0.5) * w.h + dz], mass: 80 }, [1, 0], 5);
+    return { r, ev: s.world.events.slice(n0).find((e) => e.type === 'wallBroken') };
+  };
+  const onStud = at(0.05), between = at(0.3);
+  assert.ok(onStud.r.sheet && !onStud.r.through && onStud.r.stud && onStud.r.broke > 0, 'the skin holed, he is stopped by the stud');
+  assert.match(onStud.ev.name, /stud/);
+  assert.ok(between.r.through && !between.r.stud && between.r.v > 4, `between two studs he goes through (${between.r.v.toFixed(2)} m/s)`);
+  // a car's front (2.4 m wide) on it: the skin punched round its outline, the studs behind broken by their work
+  const c = office(), cw = c.world;
+  const studsIn = () => {
+    let n = 0;
+    for (let d = -15; d <= 15; d++) for (let yy = y - 6; yy <= y + 2; yy++) n += MATERIALS[cw.mat[cw.idx(x + 1, yy, z + d)]]?.name === 'wood' && !(cw.flags[cw.idx(x + 1, yy, z + d)] & F_FALLING) ? 1 : 0;
+    return n;
+  };
+  const before = studsIn();
+  const ram = (dx) => ramStructure(c, [(x + dx) * w.h, feet + 0.5, (z + 0.5) * w.h], [1, 0, 0], 60e3, { width: 1.8, height: 0.7, depth: 0.5, speed: 10, outline: { width: 1.8, height: 1.4, up: 0.35 } });
+  const R = ram(-0.5);
+  assert.ok(R.sheet?.through && R.used < 1000, 'the skin punched round its front (a few hundred J)');
+  // (the blow's pieces at the tier's most: the studs met at its next contact, a cell on)
+  const R2 = ram(0.5);
+  assert.ok(studsIn() < before * 0.8, `studs broken (${before} → ${studsIn()})`);
+  assert.ok(R2.used > 20e3, `they take far more than the skin (${(R2.used / 1000).toFixed(0)} kJ)`);
+});
+
+test('floors and ceilings drawn at their thickness at their cell\'s top (nothing under them); on something, a cube', async () => {
+  const { thinCell } = await import('../src/render/thinVoxels.js');
+  const H = createSimulation({ noFire: true, world: { size: [14, 8, 12], h: 0.1, ground: 'soil' }, objects: [{ type: 'furnishedHouse', params: { furnished: false }, x: 7, z: 6, y: 'auto' }] });
+  const w = H.world;
+  let level = 0, top = 0, onSomething = 0, cube = 0;
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (!isSheet(w, i)) continue;
+    const [, y] = w.coords(i);
+    const t = thinCell(w, i);
+    const below = y > 0 ? i - w.nx : -1;
+    if (t?.axis === 1) {
+      level++;
+      // (its top the cell's: where it is walked on)
+      if (Math.abs(t.o[1] + t.s[1] / 2 - 0.5) < 1e-6) top++;
+    } else if (!t && below >= 0 && w.mat[below]) (onSomething++, cube++);
+  }
+  assert.ok(level > 500 && top === level, `level sheets drawn thin, their tops the cells' (${top} of ${level})`);
+  assert.ok(cube > 100, `a sheet on something a cube (${cube})`);
+  // a flake lying on the ground is no slab hung over it
+  const Y = yard(0.0125);
+  const yw = Y.world;
+  const i = yw.voxelAt(2, 0.15, 2);
+  yw.setVoxel(i, yw.mat[yw.voxelAt(5, 1.2, 4)], { density: 0.125 });
+  assert.equal(thinCell(yw, i), null, 'a flake on the ground: a cube as before');
+});
+
+test('the torn edge\'s decals round a punched hole: on both faces of the skin as drawn, short of the hole', async () => {
+  const { thinCell, tornDecals } = await import('../src/render/thinVoxels.js');
+  const sim = yard(0.0125);
+  const w = sim.world;
+  assert.equal(tornDecals(w).length, 0, 'none before a hole');
+  const r = bargeThrough(sim, { p: [4.6, 0.1, 4], mass: 80 }, [1, 0, 0], 5);
+  assert.ok(r.through && w.tornVersion > 0);
+  const D = tornDecals(w);
+  assert.ok(D.length > 20, `${D.length} decals`);
+  assert.ok(D.every((d) => d.kind === 'torn' && Math.abs(Math.abs(d.n[0]) - 1) < 1e-9 && d.r > 0 && d.tone.length === 3));
+  assert.ok(D.some((d) => d.n[0] > 0) && D.some((d) => d.n[0] < 0), 'both faces');
+  // (each on its skin's face as drawn: the slab's x faces)
+  for (const d of D.slice(0, 10)) {
+    const i = w.voxelAt(d.p[0] - d.n[0] * 0.003, d.p[1], d.p[2]);
+    const t = thinCell(w, i);
+    assert.ok(t?.torn, 'over a torn cell');
+    const [cx] = w.coords(i);
+    const face = (cx + 0.5 + t.o[0] + (d.n[0] * t.s[0]) / 2) * w.h;
+    assert.ok(Math.abs(face - d.p[0]) < 1e-6, 'on its face');
+  }
+});
+
+test('the breakWalls scene: a half-brick wall in the rifle\'s line spalls, clear of the walker\'s wall', async () => {
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
+  const S = cloneScene(SCENARIOS.breakWalls);
+  const half = S.objects.find((o) => o.type === 'wall' && o.params.material === 'brick' && o.params.thickness < 0.15);
+  assert.ok(half, 'a half-brick wall in it');
+  const sim = createSimulation(S);
+  const w = sim.world;
+  let spall = 0;
+  for (let k = 0; k < 240; k++) {
+    const n = w.events.length;
+    sim.step(0.05);
+    spall += w.events.slice(n).filter((e) => e.type === 'spall' && Math.abs(e.pos[0] - half.x) < 0.3).length;
+  }
+  assert.ok(spall >= 1, `spalled (${spall})`);
 });

@@ -143,6 +143,8 @@ import { simRandom } from '../sim/rng.js';
 import { FAILURE } from '../sim/failure.js';
 /** m/s from which a man shoulders a thin wall in his way (failure.json body.bargeSpeed); slower he walks as before. */
 const BARGE_SPEED = FAILURE.body.bargeSpeed;
+// (a nav cell's probes for something solid: its centre and a body's width round it)
+const CELL_PROBES = [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]];
 import { tipPace } from '../sim/darts.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
@@ -521,6 +523,10 @@ export class SquadAI {
     // the water over each cell (host.water: ai/swim.js), and the height a swimmer is at there
     const wd = (this.wdepth = this.host.water ? new Float32Array(nx * nz) : null);
     this.wy = wd ? new Float32Array(nx * nz) : null;
+    // (on a fine grid a one-voxel sheet can hide between two cells' probes: a probe more in each way along the axes,
+    // FEAT-363, failure.json walk)
+    const WK = FAILURE.walk, g = WK.squadGapProbe;
+    const probes = (this.host.world?.h ?? 1) < WK.crossFinerThan ? [...CELL_PROBES, [g, 0], [-g, 0], [0, g], [0, -g]] : CELL_PROBES;
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {
         const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs;
@@ -541,7 +547,7 @@ export class SquadAI {
           wd[k] = W?.depth ?? 0;
           this.wy[k] = wd[k] > SWIM_DEPTH ? (W.surface ?? y + wd[k]) - FLOAT_Y : y;
         }
-        outer: for (const [ox, oz] of [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]])
+        outer: for (const [ox, oz] of probes)
           for (const hy of [0.5, 1.0, 1.45])
             if (this.host.solid(x + ox, y + hy, z + oz)) {
               raw[k] = 1;
@@ -1267,8 +1273,11 @@ export class SquadAI {
     // a thin wall across his way at a run (plasterboard, a pane, a 2 cm partition: FEAT-363, sim/crush.js bargeBlocked):
     // shouldered by the one failure rule, through it on (a hole his size, slower a moment), else he stops at it and
     // tries again (the work done counts), his way reported shut when it holds (the squad goes round, ai/blockedWay.js)
-    if (this.host.sheetAhead && sp >= BARGE_SPEED && this.host.sheetAhead(m, [ux, uz], sp * dt + 0.35) >= 0) {
-      const B = this.host.barge(m, [ux, uz], sp);
+    // a walker stops short of one before the point he is making for (his nav missed it: it is reported shut, the squad
+    // goes round)
+    const run = sp >= BARGE_SPEED;
+    if (this.host.sheetAhead && sp > 0.05 && this.host.sheetAhead(m, [ux, uz], run ? sp * dt + 0.35 : Math.min(dist, sp * dt + FAILURE.walk.stopReach)) >= 0) {
+      const B = run ? this.host.barge(m, [ux, uz], sp) : { through: false, sheet: true };
       if (!B?.through) {
         m.moving = false;
         m.speed = 0;
