@@ -47,6 +47,9 @@
               his gaze, the lower teeth with his jaw
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
+  &clothHead=dog&skinStiff=<×>&skinShake=1|loop&skinPull=x,y,z,dx,dy,dz   (FEAT-377) the head's skin as cloth (ui/headClothLab.js):
+              the dog's head preset, the skin's stiffness, a shake at the start (loop: every 3 s), a head-local point held
+              pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
   &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
@@ -85,6 +88,7 @@ import { dressedAs } from './src/ai/archetypes.js';
 import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
 import { loadTeethSet } from './src/models/teethSet.js';
+import { mountHeadCloth } from './src/ui/headClothLab.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -452,6 +456,8 @@ scI.dataset.id = 'faceScar';
 scI.oninput = () => lab.scars(+scI.value < 0 ? null : [{ x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: +scI.value }]);
 scL.append(scI);
 bar.append(scL);
+// (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)
+const headCloth = mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit });
 // (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
 const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
@@ -466,6 +472,7 @@ function tick() {
   applyManual();
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
+  headCloth.update(dt);
   frame();
   renderer.render(scene, camera);
   perf.update(raw, renderer);
