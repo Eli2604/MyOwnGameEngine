@@ -24,6 +24,10 @@
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
+              (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
+              past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
+              faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
     &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
               before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
               (faceLab.hands(name) live)
@@ -156,6 +160,16 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
+lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
+if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some((k) => qs.has(k))) {
+  lab.handLooks({
+    fingers: { all: { len: num('fingerLen', 1), thick: num('fingerThick', 1) } },
+    nails: { len: num('nails', 0) / 1000, shape: qs.get('nailShape') ?? undefined },
+    ...(qs.get('polish') ? { polish: { colour: qs.get('polish'), gloss: num('gloss', 0.85) } } : {}),
+    ...(qs.has('handFat') ? { fat: num('handFat', 0.4) } : {}),
+  });
+}
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */

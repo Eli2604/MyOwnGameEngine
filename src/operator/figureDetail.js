@@ -43,6 +43,7 @@ import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 import { tuned } from '../rig/rigTuning.js';
 import { heldGripRadius, gunGrip } from './heldItems.js';
+import { handState, shapedRig, clearPalm, handsMesh, bareHands } from './handSculpt.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -186,6 +187,8 @@ function fineSkin(g, S) {
   // WP-HANDS2): a vertex is wholly its segment's past the knuckle, as a bone's flesh; blended there, the joints pinched
   // into grooves as the fingers straightened from the grip they were sculpted in)
   const rigid = !!g.userData?.digitsRigid;
+  // (FEAT-378: a long nail's plate, operator/handSculpt.js: wholly its last joint's)
+  const own = g.userData?.digitOwn;
   const keep = rigid ? new Uint8Array(n) : null;
   const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
   let changed = 0, hand = false, foot = false;
@@ -194,6 +197,14 @@ function fineSkin(g, S) {
     _p[0] = pos[i * 3], _p[1] = pos[i * 3 + 1], _p[2] = pos[i * 3 + 2];
     w.length = 0;
     let moved = false;
+    const oj = own?.get(i);
+    if (oj != null && S.index[oj] != null) {
+      for (let k = 0; k < 4; k++) (SI[i * 4 + k] = k ? 0 : S.index[oj]), (SW[i * 4 + k] = k ? 0 : 1);
+      if (keep) keep[i] = 1;
+      changed++;
+      hand = true;
+      continue;
+    }
     for (let k = 0; k < 4; k++) {
       const b = si[i * 4 + k], x = sw[i * 4 + k];
       if (x <= 0) continue;
@@ -568,6 +579,8 @@ function targetCurl(S, pose, id) {
     const [name, r] = pose.split(':');
     c = poseCurl(S.R, name, id, r === 'bind' ? { bindGrip: true } : r ? { radius: +r } : {});
     if (!c.length) c = S.N.digits[id].bind.slice();
+    // (FEAT-378: his long fingers kept off his palm, operator/handSculpt.js)
+    c = clearPalm(S.R, id, c, name);
     // (a thumb's opposition after its bends: blended with them, poseDigit turns its root by it)
     if (S.N.digits[id].axis2) c = [...c, r === 'bind' ? 0 : poseOppose(S.R, name, id)];
     M.set(key, c);
@@ -684,7 +697,10 @@ function onAt(S, rung, C) {
 
 /** His detail this frame (after his pose is final). */
 export function detailStep(fig, dt) {
-  const R = fig.detailRig ?? humanDetailRig();
+  // (FEAT-378: his hands sculpted, operator/handSculpt.js: the digit bones of his fingers, his hands' mesh, the nails' polish)
+  const st = handState(fig);
+  const R0 = fig.detailRig ?? humanDetailRig();
+  const R = shapedRig(R0, bareHands(fig) ? st.h : null);
   if (!R || !fig.bones || !fig.skel) return;
   let S = fig.dd;
   if (!S || S.R !== R) {
@@ -692,6 +708,7 @@ export function detailStep(fig, dt) {
     S = fig.dd = setup(fig, R);
   }
   if (fig.body !== S.fitFor && S.bones) fit(fig, S);
+  handsMesh(fig, S, st, R0);
   const rung = !fig.detail ? RUNG.FIGURE : fig.rung ?? RUNG.NEAR;
   const on = onAt(S, rung, caps());
   if (!on.digits.length && !on.whole.length && !on.muscles.length && !S.attached && !S.wholeOn && !S.musLive) return;

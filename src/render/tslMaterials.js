@@ -14,6 +14,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush } from './tslFace.js';
+import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaCoastFoam } from './tslSea.js';
 
@@ -430,7 +431,9 @@ export function figureSurface(m = null) {
     return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
   }
   if (FU) col = neckBlush(FU, { color: col, tone: liteSkin, skin: skinK });
-  return { ...skinPores({ color: flash(col), rough: materialRoughness }, skinK), skin: skinK };
+  // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
+  const H = FU ? handSurface({ color: col, rough: materialRoughness, vId, vG }) : null;
+  return { ...skinPores(H ? { color: flash(H.color), rough: H.rough, h: H.h } : { color: flash(col), rough: materialRoughness }, skinK), skin: skinK };
 }
 
 /** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */

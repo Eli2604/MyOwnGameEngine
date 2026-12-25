@@ -512,6 +512,56 @@ windowEntry at the game's view has none close: 0 ms. Draw calls and triangles ar
 
 History: [PLAN3 phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
 
+## Hands sculpted
+
+His hands' own shape and nails (FEAT-378, WP-HANDSCULPT), kept in his looks as `looks.hands` (saved in the agent file;
+sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid over the baked bare hands (sculpt.js
+`handsBare`, baked by WP-RIGFAST) after the bake: sculpt.js is not touched, nothing is re-sculpted.
+
+- **Fingers**: each finger's length (×0.8–1.25) and thickness (×0.75–1.4): `fingers.all`, a role (`index`: both hands,
+  mirrored) or one digit by its id (`indexL`); an id over its role over all. The hands' mesh is moved in its bind pose
+  along each digit's chain (operator/handSculpt.js `shapedHands`): each bone longer by the length, the knuckle kept; the
+  flesh round it wider by the thickness, fading in over the first bone's first third; a vertex between two digits (the
+  webs) moved by both, weighed by its distance to each, so nothing tears. The digit bones follow (`shapedRig`: a copy
+  of his rig file's digits with his joints and radii; figureDetail.js `detailStep` plays it), so the hand poses and
+  grips close as before: a grip's curl is worked from the bones' lengths (rig/rigDetail.js `gripCurl`, WP-ARMS2's grip
+  radius), and a pose's curl of a long finger is eased (`clearPalm`) where its flesh would lie deeper in the palm than
+  the sculpt's own finger's (in practice a longer finger's fist lies further out: nothing eased).
+- **Nails**: their length past the nail's end (0–20 mm; 0 trimmed as sculpted) and shape (rounded, square, pointed).
+  Every bare hands' mesh has its nails marked (`markNails`: the uv's x .3 on a nail's footprint, its slot 1..10 in
+  the uv's y); a length adds a plate on each nail past the fingertip in its shape's outline, curved across as the nail
+  is and drooping a little, rigid on the last bone (figureDetail.js `fineSkin` reads its `userData.digitOwn`).
+- **Polish**: `polish: { colour, gloss, nails: { <role | id | L | R>: { colour, gloss } | 'none' } }`: on all nails, a
+  hand or one nail. Drawn by the skin's own program on the nails' marks (operator/handShader.js `nailSurf`; uniform
+  `uNl`): a bare nail pinker over its bed, its free edge pale and glossier than the skin; a polish its colour and gloss.
+  No new material: the hands' skin region of the figure's own.
+- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): his own inflates or thins the hand along its normals (faded
+  out at the wrist); none of his own, the body's fat (`layers.fat.total`) is read as the hand's, for the relief only.
+  What shows through the back of the hand (sim/skinRelief.js `reliefOf`, shared with the body: src/files/rules/
+  skinRelief.json) rises as the fat goes down and with age: the knuckles' bones (a rise lean, a dimple plump), the
+  extensor tendons from the wrist to the knuckles, the veins (the back of the hand's network); live, warmth (the hand's
+  sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
+  uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
+
+One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05), shared by every figure with those hands,
+at most `cache.budget` (24) at once: past it a figure keeps the sculpt's. A design takes ~130 ms in node the first time
+(the main thread). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
+four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
+
+**Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both
+hands or one, its length and thickness; the nails' length and shape; the polish on all nails, a hand or the finger
+picked; the fat or the body's). faces.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
+`faceLab.handLooks({ … })` live.
+
+**WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
+knuckles as a height on the surface's own normal, render/tslLook.js `skinPores` with `surfaceNormalView`). Not yet:
+the gloves (the soldier's) take none of it; the hands' shape is made on the main thread.
+
+**Files:** `src/sim/handShape.js`, `src/sim/skinRelief.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,
+`src/render/tslHand.js`, `src/rig/handsPanel.js`, `src/files/rules/hands.json`, `src/files/rules/skinRelief.json`
+
+**Tests:** test/handSculpt.test.js
+
 ## What a design does in the simulation
 
 `bodyPhysics(B)` → `{ stature, mass, fat, fatKg, leanKg, volume, density, lift, floats, strength, muscleK, carryKg,

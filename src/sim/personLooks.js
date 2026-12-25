@@ -13,6 +13,7 @@ import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup } from './faceMakeup.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
+import { crowdHands } from './handShape.js';
 
 export const PERSON_RULES = RULES;
 
@@ -117,6 +118,9 @@ export function personOf(seed, rules = RULES, o = {}) {
   if (life.freckles) looks.freckles = life.freckles;
   // (FEAT-350: make-up and marks by sex and age, the freckles' density and size where he has them; a stream of its own)
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
+  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, fat, nails and polish; a stream of their own)
+  const hands = crowdHands(rng(variant * 2654435761 + 65537), sex);
+  if (hands) looks.hands = hands;
   return { variant, sex, body: woman ? { preset: 'woman' } : null, looks, life };
 }
 

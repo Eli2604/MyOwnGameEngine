@@ -1,0 +1,6 @@
+{
+  "_": "How much of the bones, the tendons and the veins show through the skin (FEAT-378 hands, FEAT-379 bodies; sim/skinRelief.js reliefOf): each a base plus weights on the fat's leanness (1 - fat, the region's fat 0 lean .. 1 plump), the muscle (0..1), age (0..1), warmth (0..1: heat, a warm room, sweat) and effort (0..1: a muscle's load), clamped to its range. bones below 0: dimples over the bones (a plump hand's knuckles). The shaders add warmth and effort live (effort: uVn, warmth: the region's sweat) with the same weights.",
+  "veins": { "base": -0.1, "lean": 0.85, "muscle": 0.35, "age": 0.35, "warm": 0.35, "effort": 0.45, "range": [0, 1.2] },
+  "tendons": { "base": -0.05, "lean": 0.95, "muscle": 0.2, "age": 0.25, "warm": 0, "effort": 0.3, "range": [0, 1.2] },
+  "bones": { "base": -0.55, "lean": 1.35, "muscle": 0, "age": 0.2, "warm": 0, "effort": 0, "range": [-0.6, 1.2] }
+}
