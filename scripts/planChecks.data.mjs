@@ -1661,6 +1661,17 @@ export const CHECKS = {
       steps: ['The bench\'s teaser-land shot at tier=high, then low and lowest.', 'Along the box\'s south and east edges (the near and right side of the picture) the land carries on into the far land at the same height: no cliff down to a base plane, no step, no gap.'],
       answer: 'Does the land carry on past the edge with no cliff or step?', state: 'waiting' },
   ],
+  'AAA-8': [
+    { wp: 'WP-CROWNS', title: 'The pasture\'s wood: crowns of their own size and shape', link: '/?bench=pasture&tier=high',
+      steps: ['The bench\'s pasture shot at tier=high: the wood behind the meadow.', 'The broadleaf crowns (oaks, maples, planes) of different sizes and shapes, some leaning a little, some broad and some tall; none a round ball on a stick, no flat-bottomed mushrooms.', 'Each crown leafy from where the trunk forks up to its top, in lumps with sky and branches seen between them; its inside and underside darker, its edge lit; looking towards the sun, the leaves glow at the edges.', 'Try tier=ultra, medium and low (change tier= in the link): the same shapes, fewer and bigger leaves far off.'],
+      answer: 'Do the crowns read as varied trees of clumped foliage, not lollipops?', state: 'waiting' },
+    { wp: 'WP-CROWNS', title: 'The teaser\'s forests behind the pond and on the land', link: '/?bench=teaser-pond&tier=high',
+      steps: ['The bench\'s teaser-pond shot at tier=high: the trees behind the pond.', 'They read as trees with crowns down their trunks (the broadleaves from the fork up, the conifers nearly to the ground), not bare trunks with a tuft on top.', 'Then /?bench=teaser-land&tier=high: the two forests from above, the broadleaf crowns lumpy and varied, gaps of shade between them.'],
+      answer: 'Do the trees behind the pond and on the land read as real crowns, not palm-like trunks with a tuft?', state: 'waiting' },
+    { wp: 'WP-CROWNS', title: 'The clumps in the wind, and no pop far off', link: '/?scenario=pasture',
+      steps: ['In the pasture, set the wind to a strong breeze (Weather, ~8 m/s) and walk up to an oak: its clumps move each on its own beat over the whole tree\'s sway, the leaves fluttering.', 'Walk slowly back from a tree until it is 150-300 m off (watch it, not the ground): its leaves thin out and grow bigger in steps, then (once the impostors are baked) the far tree dissolves into its picture with no pop.'],
+      answer: 'Do the clumps sway apart, and does a tree go far off without a pop?', state: 'waiting' },
+  ],
   'AAA-13': [
     { wp: 'WP-AAALOOK1', title: 'The dunes\' dotted lines', link: '/?bench=dunes&tier=high',
       steps: ['The bench\'s new dunes shot (the scene\'s opening view) at tier=high, then medium and low.', 'Look across the dry sand and the dunes for two straight dotted dark lines (seen on 2026-12-10).'],

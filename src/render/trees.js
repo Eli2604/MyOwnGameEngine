@@ -14,8 +14,8 @@ import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } fr
 import { cullDynamic } from './culling.js';
 import { prevTime, withPrevTime } from './velocity.js';
 import { overLeaves } from './treeOver.js';
-import { ImpostorField, impostorKind, impostorKey, ageClassOf, onImpostor } from './impostors.js';
-import { CROWNS, crownOf, twigsOf, twigIndex, nearestTwig, placeOnTwig, cardTint, grassClump, grassTier, crownTier } from './crowns.js';
+import { ImpostorField, impostorKind, impostorKey, ageClassOf, onImpostor, impostorFade } from './impostors.js';
+import { CROWNS, crownOf, twigsOf, twigIndex, nearestTwig, placeOnTwig, cardTint, grassClump, grassTier, crownTier, crownBox, crownShade } from './crowns.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -97,6 +97,20 @@ vGH = gH;
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`;
 
+// the crown's clumps in the wind (AAA-8; src/files/rules/crowns.json light.wind): the cards whose middles share a cell
+// uClumpK.x m across sway together, each cell on its own beat (uClumpK.z rad/s), by up to uClumpK.y m × the wind, more
+// towards the top: the clumps move apart, not the crown as one ball. (By the card's middle as laid out, its
+// instance's place: a card's corners move as one)
+const CLUMP_WIND_GLSL = `
+#ifdef USE_INSTANCING
+{
+  vec3 ccl = floor(instanceMatrix[3].xyz / uClumpK.x);
+  float cph = fract(sin(dot(ccl, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2832;
+  float cw = uClumpK.y * (uWindStr + 0.1) * (0.3 + 0.7 * hr);
+  tp += vec3(sin(uTime * uClumpK.z + cph), 0.35 * sin(uTime * uClumpK.z * 1.37 + cph * 1.7), cos(uTime * uClumpK.z * 0.83 + cph * 2.3)) * cw;
+}
+#endif
+`;
 // trees in the wind (vertex shader, bark and leaf cards alike, so that the leaves stay on their
 // twigs): the whole tree leans with the wind and sways in its gusts, more towards the top;
 // the branches swing on their own, more towards their tips; the leaves flutter. Per tree:
@@ -116,13 +130,14 @@ tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
 ${PUSH_GLSL('tp', false)}
 ${SHAKE_TREE(leaf)}
+${leaf ? CLUMP_WIND_GLSL : ''}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
+const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase, uClumpK;\n' + PUSH_HEAD;
 // (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
-const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uClumpK;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 // a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
 // instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
@@ -302,13 +317,10 @@ const LEAF_TRANS_GLSL = `
 // per kind (shared by its leaf materials; tuned live: fire.view.trees.leafLook): the sun through the
 // leaves, and how far their normals bend out from the crown (a pine's dense crown seen from under it
 // turned to the ground's dark light: less)
-const LEAF_LOOK = {
-  oak: { uLeafTrans: { value: 0.7 }, uLeafBend: { value: 0.6 } },
-  willow: { uLeafTrans: { value: 0.75 }, uLeafBend: { value: 0.55 } },
-  pine: { uLeafTrans: { value: 0.4 }, uLeafBend: { value: 0.2 } },
-  sakura: { uLeafTrans: { value: 0.9 }, uLeafBend: { value: 0.5 } },
-  bamboo: { uLeafTrans: { value: 0.85 }, uLeafBend: { value: 0.45 } },
-};
+// (the numbers: src/files/rules/crowns.json light.families)
+const LEAF_LOOK = Object.fromEntries(Object.entries(CROWNS.light.families).map(([k, v]) => [k, { uLeafTrans: { value: v.trans }, uLeafBend: { value: v.bend } }]));
+// (the clumps' sway, CLUMP_WIND_GLSL: cell, amp, freq)
+const CLUMP_K = { value: [CROWNS.light.wind.cell, CROWNS.light.wind.amp, CROWNS.light.wind.freq] };
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 // snow on the trees (PLAN3 DK): where snow lies on the ground under it (render/snow.js SNOW_MAP, its
@@ -333,7 +345,7 @@ function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   patchShader(leafMat, 'trees:323', (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
+    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;\n' + TREE_SNOW_HEAD)
       .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + withPrevTime(TREE_WIND_GLSL(true)) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
@@ -381,7 +393,7 @@ function leafMaterial(species, U, batched) {
         }`,
       );
   });
-  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v4' : 'leaf-season-dew-wind-v8');
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v5' : 'leaf-season-dew-wind-v9');
   return leafMat;
 }
 
@@ -1086,6 +1098,9 @@ export class TreeRenderer {
     const one = new THREE.Vector3(1, 1, 1);
     // (the crown grown from its branch graph: each card on the twig nearest its leaf voxel, render/crowns.js; FEAT-333)
     const TI = C.cluster < 1 ? twigIndex(twigsOf(t.segs), 1) : null;
+    // (each card's light inside the crown: darker towards its middle and underneath, render/crowns.js crownShade; AAA-8)
+    const box = crownBox(leaves.map((i, j) => centres.get(j) ?? w.center(...w.coords(i))));
+    const ao = new Float32Array(Math.max(1, leaves.length * cards)).fill(1);
     let n = 0;
     for (let j = 0; j < leaves.length; j++) {
       const i = keys ? keys[j] : leaves[j];
@@ -1119,6 +1134,7 @@ export class TreeRenderer {
           sc = this.s.set(bs, bs * 1.15, bs);
         } else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
         this.m.compose(pos, this.q.setFromEuler(e), sc);
+        if (box) ao[n] = crownShade([pos.x, pos.y, pos.z], box);
         leafMesh.setMatrixAt(n++, this.m);
       }
     }
@@ -1130,7 +1146,7 @@ export class TreeRenderer {
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
     // (phase: the trees shaded each on its own beat, not all in the same frame)
-    const it = { t, crown: C, segMesh, leafMesh, segVox, leaves, keys, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
+    const it = { t, crown: C, ao, segMesh, leafMesh, segVox, leaves, keys, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
     this.shade(it);
     return it;
   }
@@ -1325,13 +1341,19 @@ export class TreeRenderer {
     const CR = it.crown;
     const GC = it.clump;
     const tv = [1, 1, 1];
+    const AO = it.ao;
+    let j = 0;
     const tintOf = (q, k) => {
-      if (CR) return cardTint(CR, hash(q, k, 9), hash(q, k, 23));
+      if (CR) {
+        const v = cardTint(CR, hash(q, k, 9), hash(q, k, 23));
+        const a = AO ? AO[j * cards + k] : 1;
+        return a === 1 ? v : [v[0] * a, v[1] * a, v[2] * a];
+      }
       tv[0] = tv[1] = tv[2] = 0.85 + 0.3 * hash(q, k, 9);
       return tv;
     };
     let n = 0;
-    for (let j = 0; j < leaves.length; j++) {
+    for (j = 0; j < leaves.length; j++) {
       const i = leaves[j];
       // (a card set past the world's top: its proxy voxel's state, its own key's look; render/treeOver.js)
       const q = keys ? keys[j] : i;
@@ -1483,12 +1505,20 @@ export class TreeRenderer {
       if (it.grass || !it.foot) continue;
       const d = detail.equivalentDistance(Math.hypot(cam[0] - it.foot[0], cam[1] - it.foot[1], cam[2] - it.foot[2]));
       // (far off, a kind baked for: its impostor, its bark and cards not drawn: TreeBatch.pack; FEAT-333)
-      const imp = this.impostorOf(it, d);
+      // (AAA-8: the impostor dissolves in over its cards past the switch, impostorFade; the cards go once it is whole)
+      const on = this.impostorOf(it, d);
+      it.impOn = on;
+      const fade = on ? impostorFade(d, crownTier()) : 0;
+      const imp = on && fade >= 1;
       if (imp !== !!it.imp) {
         it.imp = imp;
         it.dirty = impCh = true;
       }
-      if (imp) farTrees.push(it.impE);
+      if (on) {
+        if (it.impE.fade !== fade) impCh = true;
+        it.impE.fade = fade;
+        farTrees.push(it.impE);
+      }
       // (in steps of √2: the trees drawn together are packed again only when one changes step)
       // (a tenth either way before it changes step: a camera at a step's edge flickered the crown)
       const f = it.leafF != null && it.leafF >= leafShare(d * 1.1) && it.leafF <= leafShare(d / 1.1) ? it.leafF : leafShare(d);
@@ -1531,7 +1561,7 @@ export class TreeRenderer {
       if (!A) it.impKey = null;
       else it.impE = { key: it.impKey, centre: [it.foot[0], it.foot[1] + H * (A.centreK ?? 0.5), it.foot[2]], size: H * (A.sizeK ?? 1.1), yaw: hash(it.t.owner ?? 0, 5, 9) * Math.PI * 2 };
     }
-    return !!it.impKey && onImpostor(d, crownTier(), !!it.imp);
+    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn);
   }
 
   /** The fine grass (render/grassFur.js) at k × its density (0: off; the tufts all the way in). */

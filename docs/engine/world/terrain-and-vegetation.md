@@ -362,16 +362,87 @@ AAA roadmap A9 ([FEAT-333](../../plans/PLAN.md#feat-333), WP-CROWNS). The number
 
   | Tier | Draws | Triangles | Trees on impostors | Budget |
   |---|---|---|---|---|
-  | ultra | 32 | 1.34 M | 0 | 48 / 1.7 M |
-  | high | 32 | 0.88 M | 0 | 48 / 1.15 M |
-  | medium | 32 | 0.63 M | 0 | 48 / 0.8 M |
-  | low | 21 | 0.25 M (0.30 M without) | 10 of 90 | 32 / 0.28 M |
-  | lowest | 14 | 0.05 M (0.30 M without) | 45 of 90 | 32 / 0.12 M |
+  | ultra | 32 | 1.14 M (1.34 M before AAA-8) | 0 | 48 / 1.7 M |
+  | high | 32 | 0.77 M (0.88 M) | 0 | 48 / 1.15 M |
+  | medium | 32 | 0.56 M (0.63 M) | 0 | 48 / 0.8 M |
+  | low | 21 | 0.27 M (0.27 M without the impostors) | 10 of 90 | 32 / 0.28 M |
+  | lowest | 12 | 0.05 M (0.27 M without) | 45 of 90 | 32 / 0.12 M |
+
+  (On low the impostors save little now: the ten trees past 85 m are still in their fade band, cards and impostor both.)
 
 Tests: test/crowns.test.js.
 
+## Crowns that hold up: size, shape, clumps, levels (AAA-8)
+
+AAA-8 ([PLAN](../../plans/PLAN.md#aaa-8), WP-CROWNS): the broadleaf forest's crowns were one size and shape: a
+band of big round leaf balls at the ends of the limbs, 40–80 % up the tree (a beech of 27 m leafy from 11 to 21 m,
+an oak's crown a flat disc at 6–9 m of 12): lollipops and mushrooms, and trunks with a tuft from afar. The numbers:
+src/files/rules/crowns.json `form` and `light`; the code: models/crownForm.js (plain numbers, no three.js).
+
+- **Each tree its own size** (models/vegetation.js `scatter`, crownForm.js `scatterSize`): a scattered tree's height
+  × 0.84–1.14 and its crown radius × 0.72–1.22 over its age's size (`form.scatter`), by its own seed (the scatter
+  draws nothing more, so the forest stands where it stood). A scene's own trees keep the sizes it gives.
+- **Its own shape and lean** (`shapeOf`, by its seed and its age: its height against its kind's full height): the
+  tree leans up to `lean` rad its own way about its foot (its trunk, limbs and leaves together: `leanPoints`); its
+  crown's middle off the stem by up to `shift` × its radius, mostly the way it leans (grown towards the light); its
+  crown `aspect` × taller or broader, its base `base` × higher or lower. A young tree's crown taller than wide and
+  close; an old one broad, with bigger clumps and more holes (`form.age`). The kinds varied: `form.kinds` (the
+  broadleaves, birch, poplar and the conifers; the conifers only lean, narrow or widen and start their crowns higher
+  or lower; palms, willows, bamboo, ferns, shrubs and the ancient oak as before).
+- **Clumps with sky between them** (`crownClumps`; models/tree.js `clumped`; the clump kinds: oak, maple, plane,
+  beech, apple, fig, kapok, jungle giant, sakura): the crown's envelope (its kind's shape from its crown base to the
+  top) is filled with clumps of foliage on its outer shell (from `shellIn` 0.4 of its radius out), each of radius
+  `size` 0.3 × the crown's (0.6–2.2 m, each × 0.75–1.3), at least `spacing` 1.3 × their radii apart, as many as
+  `cover` × the shell's volume holds (6–44), one near the top, `gap` 12 % (× the age's) left out as holes through
+  the crown. The bole forks a little under the lowest clumps into its limbs (the tree's `branches`); each clump goes
+  to the limb nearest its way round the stem (those over the stem to a leader); each limb reaches `limbReach` 0.72
+  of the way to its clumps' middle, bent once; a branch runs from the limb into each clump, two or three twigs out of
+  it away from the stem, a leaf ball on each twig's end and one at the clump's middle. The leaf cards then stand on
+  those twigs (render/crowns.js `placeOnTwig`, above), so a crown close up is lumps of leaves on visible limbs with
+  the sky and the branches between them, from the fork to the top. (A beech of 27 m: leafy from 8.4 m to the top;
+  rays across an oak, beech, maple or plane crown: 13–32 % through sky, against 0–8 % before for the beech, maple and
+  plane.)
+- **The crown shading itself** (render/crowns.js `crownBox`, `crownShade`; render/trees.js `build`): each leaf card's
+  colour × `light.aoMin` 0.55 at the crown's middle up to 1 from `aoInner` 0.3 of the way out (the crown an
+  ellipsoid round its leaves), and up to `under` 0.22 less on its underside, laid into its colour once when the tree
+  is built (no cost a frame). With the light through the leaves seen against the sun and their normals bent out from
+  the crown's middle (`light.families`: `trans`, `bend` per drawn family; they were in the code): the inside of a
+  crown and its underside in its own shade, its sunny side bright, its edge glowing against the sun.
+- **The clumps in the wind** (render/trees.js `CLUMP_WIND_GLSL`, in the leaf cards' wind before the flutter): the
+  cards whose middles share a cell of `light.wind.cell` 1.4 m sway together, each cell on its own beat
+  (`freq` 1.3 rad/s), by up to `amp` 0.05 m × the wind's strength, more towards the top: the clumps move apart,
+  over the tree's own sway and its branches' (three levels: tree, clump, leaf). The bark does not take the clump's
+  sway (a twig's leaves move a few centimetres off it at most).
+- **Its levels by tier** (render/forestCost.js `crownLevels`): near, every card (render/quality.js `leafNear`); mid,
+  fewer and bigger cards out to the impostor's switch (render/trees.js `leafShare`: down to an eighth); far, the
+  impostor, which now **dissolves in** over the tree's cards from the switch out to `impostor.fade` 0.12 × it
+  further (render/impostors.js `impostorFade`: an even dither, in `fadeSteps` 8 steps; the instance's `aFade`),
+  the cards going only once it is whole: no pop. The impostors' hysteresis as before.
+
+  | Tier | All cards within | Fewer cards | Impostor dissolving in | Draws | Triangles (pasture) | Trees with cards / on impostors |
+  |---|---|---|---|---|---|---|
+  | ultra | 40 m | 40–260 m (down to 1/8) | 260–291 m | 32 | 1.14 M | 90 / 0 |
+  | high | 28 m | 28–190 m | 190–213 m | 32 | 0.77 M | 90 / 0 |
+  | medium | 20 m | 20–130 m | 130–146 m | 32 | 0.56 M | 90 / 0 |
+  | low | 14 m | 14–85 m | 85–95 m | 21 | 0.27 M | 89 / 10 (9 in the band) |
+  | lowest | 10 m | 10–55 m | 55–62 m | 12 | 0.05 M | 45 / 45 |
+
+  A clump-built tree of pasture's has about as many leaf voxels as before (an oak ~4.1 k, against 3.8 k) and a few
+  segments fewer or more (~112–120, against 111–125): its cost per tree as before; the forest's less, its crowns
+  more open. (Pasture's camera, the shadow pass included; render/forestCost.js, an upper bound.)
+
+Tests: test/crownForm.test.js (the kinds' numbers; sizes varied within a forest; shapes and leans by the seed;
+clumps apart with sky between them, the limbs reaching into them and the trunk forking; deterministic per seed; the
+lean; the crown's shade; the levels per tier and the fade; a tree in the band drawn as both), test/crowns.test.js
+(the budget).
+
 ## Limits
 
+- **Crowns that hold up** (AAA-8): checked in node only, not yet seen in a browser (the bench's shots: the lead's).
+  The WebGPU path (render/tslLook.js) has neither the clumps' sway nor the impostor's fade (its trees as on WebGL
+  before). The clump sway moves the cards, not their twigs. The impostors bake one tree (seed 1) a kind and age
+  class, so a far forest is less varied than a near one (each turned by its own yaw). A tree's crown shading is laid
+  in when it is built: a crown thinned by fire or the autumn keeps the shade it had.
 - **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the impostors not baked yet (they need a
   browser: `node scripts/bakeImpostors.mjs`). A tier change reaches the grass when the place is next built. The fine
   blades close by (render/grassFur.js) and the ground cover's tufts (render/groundCover.js) are not varied by clump.

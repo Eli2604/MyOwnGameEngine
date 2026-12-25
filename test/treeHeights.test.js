@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildWorld } from '../src/sim/createSimulation.js';
 import { GROWTH, grownSize, TREE_KINDS } from '../src/models/treeKinds.js';
 import { scatter, VEG_MIXES, FORESTS } from '../src/models/vegetation.js';
+import { scatterSize } from '../src/models/crownForm.js';
 import { expandVegetation, treeRoom } from '../src/models/voxelizer.js';
 import { treeFootOf, groundUnder, footGround, TREE_FOOT } from '../src/models/treeFoot.js';
 import { overLeaves } from '../src/render/treeOver.js';
@@ -34,7 +35,9 @@ test('the scattered trees: each in its species’ range, the old ones near its f
         assert.ok(kinds.some(([n]) => n === k), `${mix}: ${k} is of the mix`);
         const H = t.params.height;
         assert.ok(H <= GROWTH[k].max + 1e-9, `${k} ${H} m within its greatest ${GROWTH[k].max} m`);
-        assert.ok(H >= grownSize(k, lo).height - 0.01 && H <= grownSize(k, hi).height + 0.01, `${k} at ${age} y: ${H} m in its range for those ages`);
+        // (each its own size about its age's, AAA-8: × the scatter's range, src/files/rules/crowns.json form.scatter)
+        const V = scatterSize(k, t.params.seed).height;
+        assert.ok(H >= Math.min(GROWTH[k].max, grownSize(k, lo).height * V) - 0.01 && H <= grownSize(k, hi).height * V + 0.01, `${k} at ${age} y: ${H} m in its range for those ages`);
         tops[k] = Math.max(tops[k] ?? 0, H);
       }
       // an old stand: each of its species near its own full height (not held at one height for all)
