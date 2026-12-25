@@ -17,6 +17,11 @@ import { autoVerdict } from './gpuChoice.js';
  *                                              -> a Promise of { renderer, path, want, from, reason, W, auto }
  *                                                 (o.urlKey: the link's key, 'gpu' unless said: the stage's is 'stagegpu';
  *                                                 auto: Auto's verdict { good, why } when Auto was asked, else null)
+ *   uniformBuffersPerStage(shaders)            -> { vertex, fragment, compute }: the uniform buffers each stage's WGSL declares
+ *   guardUniformLimit(renderer, onSkip)        -> the guard ({ skipped }): a material over the device's uniform buffers a stage
+ *                                                 is not drawn as built (one invalid pipeline drops a whole WebGPU pass) but
+ *                                                 as three's plain node material, named in skipped and to onSkip(msg)
+
  *
  * The WebGPU modules are loaded only when that path is asked for (a dynamic import): the WebGL path loads nothing new.
  * Pure but for openRenderer's renderer (node's tests give it stand-ins).
@@ -89,9 +94,11 @@ export async function openRenderer(canvas, params = {}, o = {}) {
     W = await (o.loadWebGPU ?? defaultLoad)();
     // (the air grid of a big scene in one storage buffer: render/tslAir.js runs the air on this device, so it asks for
     // what the adapter has, as sim/gpu/gpuContext.js does for the air's own device)
+    // (and the adapter's own uniform buffers a stage: 12 is WebGPU's default and most adapters' limit, more where it has more)
     const lim = av.adapter?.limits;
-    const requiredLimits = lim?.maxStorageBufferBindingSize ? { maxStorageBufferBindingSize: lim.maxStorageBufferBindingSize, maxBufferSize: lim.maxBufferSize } : undefined;
-    r = new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, alpha: params.alpha ?? false, ...(requiredLimits ? { requiredLimits } : {}) });
+    const want = { maxStorageBufferBindingSize: lim?.maxStorageBufferBindingSize, maxBufferSize: lim?.maxBufferSize, maxUniformBuffersPerShaderStage: lim?.maxUniformBuffersPerShaderStage };
+    const requiredLimits = Object.fromEntries(Object.entries(want).filter(([, v]) => v));
+    r = new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, alpha: params.alpha ?? false, ...(Object.keys(requiredLimits).length ? { requiredLimits } : {}) });
     await r.init();
   } catch (e) {
     try {
@@ -106,6 +113,65 @@ export async function openRenderer(canvas, params = {}, o = {}) {
     r.dispose?.();
     return gl('WebGPURenderer chose its WebGL2 backend', fresh());
   }
+  guardUniformLimit(r);
   await o.onWebGPU?.(r, W);
   return { renderer: r, path: 'webgpu', want, from, reason: '', W, auto };
+}
+
+/* ------------------------------------------------ the uniform buffers a stage (WP-GPUSWITCH3) ------------------------------------------------ */
+
+/** The uniform buffers each stage's WGSL declares (a node builder's, or { vertexShader, fragmentShader, computeShader }). */
+export function uniformBuffersPerStage(b) {
+  const n = (src) => (typeof src === 'string' ? (src.match(/var<uniform>/g) ?? []).length : 0);
+  return { vertex: n(b?.vertexShader), fragment: n(b?.fragmentShader), compute: n(b?.computeShader) };
+}
+
+/** The device's uniform buffers a stage (maxUniformBuffersPerShaderStage), else the rules' (WebGPU's default). */
+export const uniformLimitOf = (r, rules = RULES) => r?.backend?.device?.limits?.maxUniformBuffersPerShaderStage ?? rules.limits.uniformBuffersPerStage;
+
+/**
+ * Guard a WebGPU renderer against a material with more uniform buffers in a stage than the device allows: WebGPU then
+ * rejects its bind group layout, the pipeline is invalid and the whole pass draws nothing (the black view of
+ * WP-GPUSWITCH3). three's renderer.debug.onNodeBuilderCreated hook: after each material's build its stages are counted, and
+ * one over the limit throws, so three builds that object with a plain NodeMaterial instead (three's own fallback for a
+ * material that fails to build) and reports it; the message (the material, the stage, the count, the limit) is kept in
+ * the guard's skipped and passed to every onSkip. Installed once a renderer (openRenderer does); a second call adds onSkip.
+ */
+export function guardUniformLimit(r, onSkip = null, rules = RULES) {
+  const dbg = r?.debug;
+  if (!dbg) return null;
+  let g = dbg.onNodeBuilderCreated?.uniformGuard;
+  if (!g) {
+    g = { skipped: [], listeners: [] };
+    const prev = dbg.onNodeBuilderCreated ?? null;
+    const check = (b) => {
+      const c = uniformBuffersPerStage(b), limit = uniformLimitOf(r, rules);
+      const over = Object.entries(c).find(([, k]) => k > limit);
+      if (!over) return;
+      const m = b.material, name = m?.name || m?.type || 'a material';
+      const msg = `skipped ${name}${b.object?.name ? ` on ${b.object.name}` : ''}: ${over[1]} uniform buffers in its ${over[0]} stage (the device allows ${limit}); drawn plain`;
+      if (g.skipped.length < (rules.limits.keepSkipped ?? 20)) g.skipped.push(msg);
+      for (const f of g.listeners) f(msg);
+      throw new Error(msg);
+    };
+    const hook = (b, ro) => {
+      prev?.(b, ro);
+      const build = b.build, buildAsync = b.buildAsync;
+      b.build = function (...a) {
+        const out = build.apply(this, a);
+        check(this);
+        return out;
+      };
+      if (buildAsync)
+        b.buildAsync = async function (...a) {
+          const out = await buildAsync.apply(this, a);
+          check(this);
+          return out;
+        };
+    };
+    hook.uniformGuard = g;
+    dbg.onNodeBuilderCreated = hook;
+  }
+  if (onSkip) g.listeners.push(onSkip);
+  return g;
 }

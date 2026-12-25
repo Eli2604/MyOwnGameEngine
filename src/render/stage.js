@@ -9,7 +9,7 @@ import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
-import { openRenderer, gpuWanted } from './gpuPath.js';
+import { openRenderer, gpuWanted, guardUniformLimit } from './gpuPath.js';
 import { stageSetting } from './gpuChoice.js';
 import { isWebGPU, makePMREM, rendererLabel, setWebGPUModule } from './gpuAdapter.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
@@ -405,7 +405,10 @@ class EditorStage {
   }
 }
 
-/** The WebGPU renderer's errors (three's onError) counted into rec.errors ({ n, first: up to 5 messages }), passed on. */
+/**
+ * The WebGPU renderer's errors (three's onError) counted into rec.errors ({ n, first: up to 5 messages }), passed on; with
+ * the materials drawn plain for too many uniform buffers in a stage (gpuPath.js guardUniformLimit: 'skipped …', WP-GPUSWITCH3).
+ */
 export function watchGpuErrors(r, rec) {
   const E = (rec.errors = { n: 0, first: [] });
   const prev = typeof r.onError === 'function' ? r.onError.bind(r) : null;
@@ -414,6 +417,10 @@ export function watchGpuErrors(r, rec) {
     if (E.first.length < 5) E.first.push(`${e?.type ?? 'GPUError'}: ${e?.message ?? e}`);
     prev?.(e);
   };
+  guardUniformLimit(r, (msg) => {
+    E.n++;
+    if (E.first.length < 5) E.first.push(msg);
+  });
   return E;
 }
 

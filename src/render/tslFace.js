@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, materialReference, reference, If, positionView, positionViewDirection, normalView,
+  Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection, normalView,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod,
 } from 'three/tsl';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
@@ -15,6 +15,7 @@ import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
 import { MOUTH_IN } from '../operator/garment.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
+import { matVec4 } from './tslLook.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -56,19 +57,26 @@ const vn = Fn(([x]) => {
   const c = (a, b, d) => h31(i.add(vec3(a, b, d)));
   return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), f.x), mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), mix(mix(c(0, 0, 1), c(1, 0, 1), f.x), mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z);
 }).setLayout({ name: 'tsl_vn', type: 'float', inputs: [{ name: 'x', type: 'vec3' }] });
-/** A plain [x, y, z, w] array uniform of the material (userData.U.<k>), as a vec4. */
-const U4 = (k) => {
-  const r = materialReference(`userData.U.${k}.value`, 'float');
-  return vec4(r.element(0), r.element(1), r.element(2), r.element(3));
-};
-/** An array of n vec4s of the material's (uFX, uTD, uMK: a Float32Array), sent each frame from the uniform's value. */
-export function vec4s(holder, n) {
-  const list = Array.from({ length: n }, () => new THREE.Vector4());
+/** A plain [x, y, z, w] array uniform of the material (userData.U.<k>), as a vec4 in the shared object group (tslLook.js matVec4). */
+const U4 = (k) => matVec4(`userData.U.${k}.value`);
+/**
+ * An array of n vec4s of the material's (uFX, uTD, uMK: a Float32Array), sent each frame from the uniform's value; parts:
+ * several such [holder, n] in one array (one uniform buffer, not one each: WP-GPUSWITCH3, the stage's 12 a stage), each
+ * part's first index in at. → the uniformArray node (its .at the parts' offsets).
+ */
+export function vec4s(holder, n, parts = [[holder, n]]) {
+  const at = [];
+  let total = 0;
+  for (const [, k] of parts) at.push(total), (total += k);
+  const list = Array.from({ length: total }, () => new THREE.Vector4());
   const node = uniformArray(list, 'vec4');
   node.onUpdate(() => {
-    const v = holder?.value;
-    if (v) for (let i = 0; i < n; i++) list[i].set(v[i * 4] ?? 0, v[i * 4 + 1] ?? 0, v[i * 4 + 2] ?? 0, v[i * 4 + 3] ?? 0);
+    parts.forEach(([h, k], j) => {
+      const v = h?.value;
+      if (v) for (let i = 0; i < k; i++) list[at[j] + i].set(v[i * 4] ?? 0, v[i * 4 + 1] ?? 0, v[i * 4 + 2] ?? 0, v[i * 4 + 3] ?? 0);
+    });
   }, 'render');
+  node.at = at;
   return node;
 }
 
@@ -169,8 +177,12 @@ export function faceSurface(U, b) {
   const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
   const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
   const A6 = reference('value', 'vec4', A6_UNIFORM);
-  const FX = vec4s(U.uFX, FX_N), TD = vec4s(U.uTD, TEAR_SLOTS), MK = vec4s(U.uMK, MK_N);
-  const fx = (i) => FX.element(i), mk = (i) => MK.element(i), td = (i) => TD.element(i);
+  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK)
+  const ALL = vec4s(null, 0, [[U.uFX, FX_N], [U.uTD, TEAR_SLOTS], [U.uMK, MK_N]]);
+  const [oFX, oTD, oMK] = ALL.at;
+  const at = (o) => (i) => ALL.element(typeof i === 'number' ? i + o : i.add(o));
+  const fx = at(oFX), td = at(oTD), mk = at(oMK);
+  const TD = { element: td }, MK = { element: mk };
   const { vId, vG } = b;
   const vUV = b.uv ?? varying(attribute('aUV', 'vec2'));
   const rest = attribute('aRest', 'vec3'), pos = attribute('position', 'vec3');

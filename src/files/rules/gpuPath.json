@@ -4,6 +4,11 @@
   "aliases": { "webgl2": "webgl", "gl": "webgl", "wgpu": "webgpu" },
   "default": "webgl",
   "adapter": { "powerPreference": "high-performance" },
+  "limits": {
+    "_": "WebGPU's uniform buffers a shader stage (WP-GPUSWITCH3): maxUniformBuffersPerShaderStage is 12 by default and on most adapters (the renderer asks for the adapter's own). Every material the WebGPU path builds stays within it (its plain uniforms in three's shared object, render and frame groups, its arrays joined; test/webgpuUniformLimit.test.js); one over it is drawn as three's plain node material and named (render/gpuPath.js guardUniformLimit; the stage's errors), not left to blacken the pass. keepSkipped: how many such messages are kept.",
+    "uniformBuffersPerStage": 12,
+    "keepSkipped": 20
+  },
   "pbrContext": {
     "_": "On the WebGPU path the PBR library's layers are baked by a small hidden WebGL2 renderer (render/pbr.js as ever) and read back into texture arrays the node materials sample (pbr.js pbrContext): their size a side, at most, whatever the tier's bake size.",
     "maxSize": 512,

@@ -171,7 +171,26 @@ offers a reload.
   (faces.html's `compileAsync`, a `setRenderTarget` for the camp's monitors) left the renderer's own state unset and
   drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
   it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
-  WebGPU pass). Left: the skin's SSS pass (the node skin's wrapped light) and the blueprint view (drawn plain).
+  WebGPU pass), with the materials the uniform guard drew plain (`skipped <material> on <object>: N uniform buffers in
+  its fragment stage (the device allows 12); drawn plain`, below). Left: the skin's SSS pass (the node skin's wrapped
+  light) and the blueprint view (drawn plain).
+- *The uniform buffers a stage* (WP-GPUSWITCH3): WebGPU allows `maxUniformBuffersPerShaderStage` uniform buffers in a
+  shader stage, 12 by default and on most adapters (gpuPath.json `limits`; `openRenderer` asks for the adapter's own).
+  A material over it gets an invalid bind group layout, its pipeline is invalid, and the whole pass draws nothing:
+  faces.html with `&stagegpu=webgpu` was black on a Radeon 780M because the ICT head's fragment declared 20 (each
+  `materialReference(path, 'float').element(i)` of a plain `[x, y, z, w]` uniform is a uniform buffer of its own in
+  three, as is each `uniformArray`). So on this path: a material's `[x, y, z, w]` array uniforms are read with
+  tslLook.js `matVec4(path)`, a `vec4` uniform in three's shared object group updated each draw from the drawn
+  material (one buffer for all of them); arrays a material reads together are one `uniformArray` (the head's uFX, uTD
+  and uMK: tslFace.js `vec4s(…, parts)`); a shared table two layers read is one node (`sharedArray`: uPbrInfo for
+  the PBR taps and the decals). The head's fragment has 3 now, the voxel surface 10, the library and PBR sets 8
+  (test/webgpuUniformLimit.test.js compiles every material the path builds and holds each stage to the limit). Plain
+  `uniform()`s and non-array `materialReference`s cost nothing here: they join the object, render or frame group's one
+  buffer. And the renderer survives one more: render/gpuPath.js `guardUniformLimit` (installed by `openRenderer`) wraps
+  each node builder through three's `renderer.debug.onNodeBuilderCreated` hook, counts each stage's `var<uniform>`
+  after the build and, over the device's limit, throws, so three builds that object with a plain `NodeMaterial` (its
+  own fallback for a material that fails to build) and the rest of the pass draws; the message names the material,
+  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`).
   `S.gpu` / `stageGpu()`: `{ path, want, from, reason, auto, surface, label }`. `openRenderer` loads `three/webgpu` only when that path is asked for, awaits `init()` and falls
 back to WebGL2 where the browser has no `navigator.gpu`, no adapter, the init fails, or three picks its own WebGL2
 backend (our GL code wants three's `WebGLRenderer` then); after a failed init the canvas is replaced by a copy (a
