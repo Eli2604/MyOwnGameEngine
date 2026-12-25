@@ -332,3 +332,42 @@ test('the breakThrough scene: the guard on his running patrol shoulders through 
   assert.ok(far > 13, `on past the wall (x ${far.toFixed(1)})`);
   assert.ok(g.p[0] < 12, 'and back through it');
 });
+
+// ---- stage 3 (WP-BREAK3)
+
+test('the buildings’ partitions are stud walls: two 12.5 mm plasterboard skins, each a sheet of the rule (furnished house, office)', () => {
+  for (const [type, size] of [['furnishedHouse', [14, 8, 12]], ['officeBlock', [28, 10, 18]]])
+    for (const h of [0.1, 0.25]) {
+      const sim = createSimulation({ noFire: true, world: { size, h, ground: 'soil' }, objects: [{ type, params: { furnished: false }, x: size[0] / 2, z: size[2] / 2, y: 'auto' }] });
+      const w = sim.world;
+      let n = 0, sheet = 0, t = 0;
+      for (let k = 0; k < w.solidCount; k++) {
+        const i = w.solids[k];
+        if (MATERIALS[w.mat[i]].name !== 'plaster') continue;
+        n++;
+        if (isSheet(w, i)) sheet++;
+        t += h * w.dens[i];
+      }
+      assert.ok(n > 100 && sheet === n, `${type} at ${h} m: every plaster voxel a sheet (${sheet} of ${n})`);
+      // (a skin 12.5 mm; at 25 cm both skins of a 15 cm partition share a cell: 25 mm; the 1.2 cm ceiling in the house)
+      assert.ok(t / n < 0.03, `${type} at ${h} m: ${((t / n) * 1000).toFixed(1)} mm a cell`);
+    }
+});
+
+test('a car through plasterboard goes on: the hole’s pieces and its foot do not stop it a metre in (10 and 25 cm grids)', () => {
+  for (const h of [0.1, 0.25]) {
+    const sim = createSimulation({ weather: { windSpeed: 0 }, noFire: true, world: { size: [50, 5, 14], h, ground: 'soil' },
+      objects: [{ type: 'car', params: {}, x: 8, z: 7, rotation: 0 }, { type: 'wall', params: { length: 6, height: 2.4, thickness: 0.0125, material: 'plaster' }, x: 30, z: 7, y: 'auto', rotation: 90 }] });
+    sim.step(sim.dt);
+    const D = deriveWeather(sim.weather), c = sim.world.cars[0];
+    for (let t = 0; t < 6; t += 1 / 60) {
+      c.player = true;
+      if (!c.running) startEngine(c);
+      setMode(c, 'D');
+      c.input = { throttle: 1, brake: 0, steer: 0 };
+      sim.motionStep(1 / 60, D);
+      sim.world.time += 1 / 60;
+    }
+    assert.ok(c.x > 40, `at ${h} m: on through the plasterboard (x ${c.x.toFixed(1)}; the wall at 30)`);
+  }
+});

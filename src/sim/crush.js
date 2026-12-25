@@ -131,7 +131,7 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
   if (isSheet(w, cand[0][1])) {
     // (the rammer's whole front against a sheet: its outline's cells of the sheet's layer, its rim)
     const O = outline && !(Math.abs(n[1] ?? 0) > 2 * Math.hypot(n[0], n[2])) ? outline : null;
-    const FO = O ? faceCells(sim, [p[0], p[1] + (O.up ?? 0), p[2]], n, (ow = (O.width ?? width) + 2 * (O.margin ?? 0)), (oh = (O.height ?? height) + 2 * (O.margin ?? 0)), depth, skip) : null;
+    const FO = O ? faceCells(sim, [p[0], p[1] + (O.up ?? 0), p[2]], n, (ow = (O.width ?? width) + 2 * (O.margin ?? 0)), (oh = (O.height ?? height) + 2 * (O.margin ?? 0)), depth, skip, true) : null;
     sheet = sheetOf(w, FO ?? F, ow, oh, cand[0]);
     if (!FO) (ow = width), (oh = height);
   }
@@ -181,7 +181,7 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
 }
 
 /** The voxels of what is built in a contact's face (width across n, height, up to depth into it), nearest first. */
-function faceCells(sim, p, n, width, height, depth, skip) {
+function faceCells(sim, p, n, width, height, depth, skip, foot = false) {
   const w = sim.world;
   const h = w.h;
   const l0 = Math.hypot(n[0], n[2]), l = l0 || 1;
@@ -197,7 +197,9 @@ function faceCells(sim, p, n, width, height, depth, skip) {
     if (!rammable(M) && !rammableAt(w, i)) return;
     if (skip?.has(w.owner[i])) return;
     const [x, y, z] = w.coords(i);
-    if (y <= 1) return;
+    // (the row on the ground is left, but not a sheet's foot under a rammer's whole front (foot): a plasterboard's
+    // bottom row left standing was a kerb half a metre high on a 25 cm grid that stopped the car through it, FEAT-363)
+    if (y < 1 || (y === 1 && !(foot && isSheet(w, i)))) return;
     const c = w.center(x, y, z);
     const d = [c[0] - p[0], c[1] - p[1], c[2] - p[2]];
     const a = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], b = d[0] * s[0] + d[2] * s[2], e = d[1] * u[1] + d[2] * u[2];

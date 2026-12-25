@@ -19,7 +19,9 @@
     "bandNote": "m: the band round a hole's rim that breaks up when a sheet is punched through (its energy: tensile x its kind's workStrain x rim x thickness x band); the brittle kind's, the others by their kind (kinds)",
     "piecesNote": "a sheet punched through falls as lumps of its voxels and its dust (sim/crush.js throwOut, sim/groundDust.js)",
     "piecesAhead": [2, 2.5],
-    "piecesAheadNote": "x the speed of what went through it: a punched sheet's pieces pushed on ahead of it (a car's front, a man's shoulder), not left in its way to fall back into the hole"
+    "piecesAheadNote": "x the speed of what went through it: a punched sheet's pieces pushed on ahead of it (a car's front, a man's shoulder), not left in its way to fall back into the hole",
+    "piecesPassFor": 0.5,
+    "piecesPassForNote": "s: a punched sheet's pieces thrown ahead of a vehicle pass through its own voxels this long (sim/vessels.js stepDebris): they were landing on its bonnet as it came through the hole, a wall of their own a metre on that stopped it"
   },
   "cloth": {
     "fibreDensity": 1400,
