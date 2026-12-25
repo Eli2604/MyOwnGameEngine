@@ -5,7 +5,8 @@ import { EMOTION_VOICES, EMOTION_SPEECH_KEYS, resolveSpeech, speakLine } from '.
 import { humanBases } from './groomPanel.js';
 import { QUALITY_LEVELS, LIVE, applyLive, presetOf, levelOf } from '../render/quality.js';
 import { TONGUE_MOTIONS } from '../models/tongueSet.js';
-import { FACE_GROUPS } from '../sim/faceSculpt.js';
+import { FACE_GROUPS, FACE_FIELDS } from '../sim/faceSculpt.js';
+import { emotionEditor } from './emotionEditor.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { createBodyWeather } from '../sim/bodyWeather.js';
 import { applyBodyWeather, clearBodyWeather } from '../operator/bodyWeatherFig.js';
@@ -13,6 +14,7 @@ import { wetHead, dryHead } from '../sim/headWet.js';
 import { createLips, lipWeatherStep } from '../sim/lipCracks.js';
 import { applyLips } from '../operator/faceMakeup.js';
 import { jewelPickers, scarEditor } from './headJewelPanel.js';
+import { onEmotionChange } from '../sim/faceEmotions.js';
 
 /**
  * The face test (FEAT-354, WP-FACESTUDIO; the user, 2026-12-25: "at the character in the editor … get the camera up front
@@ -51,6 +53,8 @@ export { FACE_TEST };
 const R = FACE_TEST;
 /** Every expression the face has (faceLife.json emotions), in its order: the face test's buttons and faces.html's. */
 export const FACE_TEST_EXPRESSIONS = Object.keys(EXPRESSIONS);
+// (FEAT-375: an emotion added or taken away, sim/faceEmotions.js: the list kept in step, the table's order)
+onEmotionChange(() => FACE_TEST_EXPRESSIONS.splice(0, FACE_TEST_EXPRESSIONS.length, ...Object.keys(EXPRESSIONS)));
 /** The hair rows offered (the Groom tab's bases: [key, label, options | 'colour', current]). */
 export const FACE_TEST_HAIR = (looks, fig = null) => humanBases(looks, fig);
 /** The speech emotion (audio/speechLines.js EMOTION_VOICES key) an expression speaks with. */
@@ -97,7 +101,7 @@ export function faceTest(env) {
   const state = { clean: false, hairChecked: false, framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '',
     lamp: { on: false, around: R.lamp.around.start, height: R.lamp.height.start, strength: R.lamp.strength.start, kelvin: R.lamp.kelvin.start },
     wet: { v: 0, dries: true, speed: R.wet.speed.start } };
-  let lampL = null, lampH = null, wst = null;
+  let lampL = null, lampH = null, wst = null, emo = null;
   let box = null, fill = null, lightsWas = null, liveWas = null, playT = null, readT = null, rafId = null, frames = 0, fpsAt = 0, fps = 0;
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
@@ -351,10 +355,19 @@ export function faceTest(env) {
       rangeRow('Amount', { value: state.amount, min: R.amount.min, max: R.amount.max, step: R.amount.step, show: (v) => v.toFixed(2), rowId: 'ftAmount' }, (v) => express(state.expr, v)),
       row(btn('Hold', () => ((state.play = false), mark()), 'The expression held until another', !state.play, 'ftHold'), btn(`Play once (${R.play.hold} s)`, () => ((state.play = true), mark()), 'The expression shown, then calm again', state.play, 'ftPlay')));
     const ex = row();
-    for (const e of FACE_TEST_EXPRESSIONS) {
-      ex.append(btn(e, () => express(e), `His face: ${e}`, state.expr === e, 'ft-expr-' + e));
-    }
+    const exprButtons = () => ex.replaceChildren(...FACE_TEST_EXPRESSIONS.map((e) => btn(e, () => express(e), `His face: ${e}`, state.expr === e, 'ft-expr-' + e)));
+    exprButtons();
     D.append(ex);
+    // (FEAT-375, WP-EMOTE: ✎ Emotions: a new emotion by name, the face's control points as an overlay on the stage, dragged:
+    // the emotion edited, or his face's parts at rest; rig/emotionEditor.js; with the stage's canvas only)
+    if (env.canvas && fig.headPoint) {
+      emo?.close();
+      emo = emotionEditor({
+        figs: () => [fig], camera, canvas: env.canvas, fields: FACE_FIELDS, express: (n) => express(n), current: () => state.expr,
+        face: () => env.looks?.()?.face ?? {}, setFace: (F) => env.setLook?.('face', { ...(env.looks?.()?.face ?? {}), ...F }), changed: exprButtons,
+      });
+      D.append(lab('✎ Emotions: new, tweaked, the face\'s points dragged'), emo.panel());
+    }
     // speech
     const pick = el('select');
     pick.dataset.id = 'ftLine';
@@ -491,6 +504,8 @@ export function faceTest(env) {
     if (liveWas) Object.assign(LIVE, liveWas), (liveWas = null), (state.quality = '');
     if (state.gaze.on || state.gaze.cam) gaze({ on: false, cam: false });
     if (state.expr !== 'calm' || state.amount !== 1) (state.amount = 1), express('calm', 1);
+    emo?.close();
+    emo = null;
     box = null;
   }
 

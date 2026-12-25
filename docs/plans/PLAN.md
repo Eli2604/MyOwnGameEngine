@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 472 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 474 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -2322,6 +2322,18 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Then &fatness=0.6: all of it gone, the skin smooth.
    - Then on WebGPU (the corner's switch): the same relief.
    - **Answer:** Do the bones and veins show on the lean man, fade as he gets fatter, and look the same on WebGPU?
+473. <a id="check-feat-375-1"></a>**A new emotion made by dragging the face's points** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/faces.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/faces.html?quality=high&head=ict&dist=0.45&emote=1)
+   - ✎ Emotions is open, yellow handles on his face: the inner and outer brows, the upper lids, the cheeks, the mouth's corners, the upper lip, the chin and the jaw's sides.
+   - Type awe in the name box and press ＋ New: awe is in the list and among the buttons along the top, his face still as before.
+   - Drag an inner brow up, a lid up, the chin down: his brows rise, his eyes widen, his mouth opens as you drag; the handles stay on the parts they move. Turn the view (drag the background) and drag again from the side.
+   - Press calm, then awe: the face goes back to awe. Reload: awe is still there (kept in this browser).
+   - ⇩ Export: a faceEmotions.json with awe in it is handed over.
+   - **Answer:** Can you make a new emotion by dragging the face's points, and does it come back by name?
+474. <a id="check-feat-375-2"></a>**The face's points moved at rest, a built-in tweaked** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/faces.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest](http://localhost:5174/faces.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest)
+   - Move points is on: the handles are blue. Drag a mouth corner up and out, a brow up: his mouth is wider with its corners higher and his brows higher, in every expression.
+   - Press Pose, drag joy's corners further up: the smile grows; joy (tweaked) in the list; ↺ Revert: joy as before.
+   - In the Rig (↗ In the editor), 😀 Face, 🎬 Face test, ✎ Emotions: the same handles over the man on the stage.
+   - **Answer:** Do the blue handles move his face's parts and the yellow ones the emotion, in faces.html and the Rig?
 
 ## The round in progress
 
@@ -2498,7 +2510,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **160 · WP-HANDSCULPT · hands sculpted** ([FEAT-378](#feat-378); P0 · M): each finger's length and thickness, the nails' length and colour, the hand's fat showing more or less of its bones, tendons and veins. **Started 2026-12-25.** **Done on its branch** (2026-12-25): looks.hands (fingers, nails, polish, fat) over the baked hands, the digit bones with them, the relief shared with WP-BODYSCULPT (render/skinRelief.js, one module, one rules file); [left](#feat-378): the shots and the user's checks.
 - **161 · WP-BODYSCULPT · bodies sculpted, stage 1** ([FEAT-379](#feat-379); P0 · L): a female and a male body preset; fat and muscle shaping the build, the bones and veins showing more or less through the skin (body hair and wet skin in stage 2). **Started 2026-12-25.** **Done on its branch** (2026-12-25): the female and the male body (proportions, fat and muscle) in the Rig, faces.html and a person's looks; fatness and muscle as two settings shaping the build; the bones and veins through the skin (render/skinRelief.js, shared with the hands) on both paths.
 - **162 · WP-HAIRSTRAND · hair strands edited** ([FEAT-374](#feat-374); P0 · M): grab and lengthen strands or clumps, change a guide's polyline, thickness and cross-section, the guides drawn as an overlay on the head to pick and tweak; saved with the groom. **Started 2026-12-25.**
-- **163 · WP-EMOTE · emotions edited** ([FEAT-375](#feat-375); P0 · M): add a new emotion as a named pose of the face's controls, move the face's control locations (brows, lids, cheeks, mouth corners, jaw) by dragging handles drawn as an overlay; saved in the face's file and used by people and the assistant like the built-in ones. **Started 2026-12-25.**
+- **163 · WP-EMOTE · emotions edited** ([FEAT-375](#feat-375); P0 · M): add a new emotion as a named pose of the face's controls, move the face's control locations (brows, lids, cheeks, mouth corners, jaw) by dragging handles drawn as an overlay; saved in the face's file and used by people and the assistant like the built-in ones. **Started 2026-12-25.** **Done on its branch** (2026-12-25): ＋ New and tweaks in faceLife.json's one table from src/files/rules/faceEmotions.json (sim/faceEmotions.js), taken by name everywhere (the assistant's listEmotions, defineEmotion); the face's handles as an overlay (ui/faceOverlay.js), Pose or Move points, in faces.html's ✎ Emotions and the Rig's 🎬 Face test (rig/emotionEditor.js); [left](#feat-375): the shots, the handles tuned.
 - **164 · WP-HEADCLOTH · head skin like cloth, a dog head** ([FEAT-377](#feat-377); P0 · M): pull the head's skin at a spot and see it stretch and settle by its stiffness; a dog head preset with a dark nose whose lips and jowls swing when he shakes his head. **Started 2026-12-25.**
 
 ## How a round runs

@@ -30,6 +30,7 @@ import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { transportMethods, transportPlans } from './assistantTransport.js';
 import { waterMethods, waterPlans } from './assistantWater.js';
 import { groundMethods } from './assistantGround.js';
+import { emotionMethods } from './assistantEmotions.js';
 import { cityTrafficMethods, cityTrafficPlans } from './assistantCityTraffic.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
@@ -1243,6 +1244,8 @@ Object.assign(AssistantApi.prototype, waterMethods);
 Object.assign(AssistantApi.prototype.plans, waterPlans);
 // the Rig's View › Ground (FEAT-258: editor/assistantGround.js): done when called
 Object.assign(AssistantApi.prototype, groundMethods);
+// the face's emotions (FEAT-375: editor/assistantEmotions.js): done when called, kept in this browser
+Object.assign(AssistantApi.prototype, emotionMethods);
 // (a road's traffic density, the city's flow distance and buses' hours, FEAT-247: editor/assistantCityTraffic.js)
 Object.assign(AssistantApi.prototype, cityTrafficMethods);
 Object.assign(AssistantApi.prototype.plans, cityTrafficPlans);

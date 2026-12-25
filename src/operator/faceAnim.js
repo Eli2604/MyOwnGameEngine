@@ -33,6 +33,8 @@ import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
+// (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
+import { EMOTION_KEYS, onEmotionChange } from '../sim/faceEmotions.js';
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
@@ -176,7 +178,7 @@ export function mouthAt(track, t, out = {}) {
 
 /** Expressions: a pose each (faceRig.js: lid < 0 wide-eyed; close up the lips' press and funnel, FEAT-233 T3: 0 left out). */
 export const EXPRESSIONS = Object.fromEntries(Object.entries(LIFE.emotions).map(([k, e]) => [k, { ...e.pose }]));
-const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel', 'lookY'];
+const EKEYS = EMOTION_KEYS;
 for (const n in EXPRESSIONS) EXPRESSIONS[n] = Object.fromEntries(EKEYS.map((k) => [k, EXPRESSIONS[n][k] ?? 0]));
 
 /**
@@ -212,6 +214,15 @@ export function expressionOf(s = {}) {
  * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1. FEAT-347: tears, red, blush (crying, sad, embarrassed).
  */
 export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 }]));
+// (FEAT-375: an emotion added, changed or taken away by sim/faceEmotions.js: the tables kept in step, a pose changed in place so
+// a face showing it follows at once)
+onEmotionChange((n, e) => {
+  if (!e) return void (delete EXPRESSIONS[n], delete FACE_LIFE[n]);
+  const P = (EXPRESSIONS[n] ??= {});
+  for (const k of EKEYS) P[k] = e.pose?.[k] ?? 0;
+  if (e.life) FACE_LIFE[n] = { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 };
+  else delete FACE_LIFE[n];
+});
 /** (FEAT-354) an expression's life at an amount (setState's): each value × a, one shared copy (a = 1: the table's own). */
 const _lifeA = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
 export function lifeScaled(FL, a = 1) {
@@ -715,7 +726,7 @@ export class FaceAnim {
     const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' && this.expr !== 'asleep' ? this.vocalExpr : null;
     if (this.vocalExpr && !VE) this.vocalExpr = null;
     const ex = VE ? VE.expr : this.expr;
-    const E = EXPRESSIONS[ex], C = this.cur;
+    const E = EXPRESSIONS[ex] ?? EXPRESSIONS.calm, C = this.cur;
     const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
     // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
     const amt = VE ? 1 : this.amount;

@@ -46,6 +46,7 @@ import { LOGIC_TOOLS, LOGIC_TOOL_NAMES } from '../logic/logicTools.js';
 import { TRANSPORT_TOOLS, TRANSPORT_TOOL_NAMES } from './assistantTransport.js';
 import { WATER_TOOLS, WATER_TOOL_NAMES } from './assistantWater.js';
 import { GROUND_TOOLS, GROUND_TOOL_NAMES } from './assistantGround.js';
+import { EMOTION_TOOLS, EMOTION_TOOL_NAMES } from './assistantEmotions.js';
 import { CITY_TRAFFIC_TOOLS, CITY_TRAFFIC_TOOL_NAMES } from './assistantCityTraffic.js';
 import { FACE_SPOT_KEYS, GROOM_SPOT_KEYS } from './assistantAuthoring.js';
 import { LOOK_KINDS, PATTERNS } from '../render/materialLibrary.js';
@@ -284,6 +285,8 @@ export const TOOLS = [
   ...WATER_TOOLS,
   // ---------------------------------------------------------------- the Rig's View › Ground (FEAT-258: editor/assistantGround.js)
   ...GROUND_TOOLS,
+  // ---------------------------------------------------------------- the face's emotions (FEAT-375: editor/assistantEmotions.js)
+  ...EMOTION_TOOLS,
   ...CITY_TRAFFIC_TOOLS,
 ];
 
@@ -398,6 +401,8 @@ export const TOOL_GROUPS = {
   transport: { about: 'routes (road, railway, sea, air) with stations, lines and timetables, departures; a road’s traffic density; the city’s cars as flow and its buses’ hours', tools: [...TRANSPORT_TOOL_NAMES, ...CITY_TRAFFIC_TOOL_NAMES] },
   // (FEAT-258: editor/assistantGround.js)
   ground: { about: 'the Rig’s View › Ground: the soil (snow, mud, sand, …) under its item and its depth, its traces', tools: GROUND_TOOL_NAMES },
+  // (FEAT-375: editor/assistantEmotions.js)
+  emotions: { about: 'the face’s emotions (expressions) by name: list them, make a new one, tweak or put back a built-in one', tools: EMOTION_TOOL_NAMES },
   scripts: { about: 'scripts: their steps (beats, cues, actions), events, dialogue; play one, fire an event', tools: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'] },
 };
 
@@ -445,6 +450,7 @@ const GROUP_WORDS = {
   movie: /\b(movie|film\b|films|(?<!(was|got|been|is|get) )shots?\b|(?<!(security|cctv|surveillance) )cameras?\b|record(ing)?\b(?! of)|video|cinemat|footage|orbit\b|dolly|frame (the|this|that|it)\b)/i,
   transport: /\b(traffic\b|(side )?streets?\b.{0,30}\b(busy|quiet|density|cars)|cars? (as|becomes?|run as) flow\b|bus(es)?\b|coach(es)?\b|trams?\b|trains?\b(?! (the|him|her|them|his|their|my|your|a|an)\b)|metro|subway|ferr(y|ies)|railways?|rail ?lines?|timetables?|schedules?|departures?|(bus|tram|train|metro|ferry|rail|air|sea|shipping) (lines?|routes?|stops?)|(?<!(battle|gun|action|work|crew|lookout|first.aid|police|fire) )stations?\b|airports?|flights?\b|commut)/i,
   ground: /\b(soils?\b|view ?› ?ground|ground view|(snow|mud|sand)(?: is| as)? (deep|depth)|depth of (the )?(snow|mud|sand)|(snow|mud|sand|dust|wet ground) under (the|him|her|it|his|its)\b|footprints?|hoof ?prints?|traces? (in|on) the|ruts?\b|tyre (marks|tracks)|tire (marks|tracks))/i,
+  emotions: /\b(emotions?\b|(facial |face )?expressions?\b(?! (for|of) the (rule|condition))|smirk|frown(s|ing)?\b|grin(s|ning)?\b)/i,
   logic: /\b(game (logic|rules?)|logic\b|rules?\b(?! of thumb)|visual script|scripting|javascript|hot.?reload)/i,
   scripts: /\b(scripts?|cues?\b|(?<!(pull|pulls|pulled|squeeze) the )triggers?\b|events?\b|dialog|conversations?|(?<![a-z0-9]-)(?<![0-9] )stor(y|ies)\b(?![- ]?(house|building|tower|high))|beats?\b(?! (the|him|her|them|up))|steps?\b(?! (up|down|to|forward|back|north|south|east|west|away|aside|of))|repl(y|ies))/i,
 };
