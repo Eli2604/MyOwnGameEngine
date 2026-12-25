@@ -1,4 +1,5 @@
 import { resolveImpact } from './ballistics.js';
+import { sheetAnswer } from './failure.js';
 
 /**
  * Forces from a rig's animation (FEAT-201, PLAN3 GV `rigForces`): where an animation pushes on something, the
@@ -292,10 +293,7 @@ export function contactRim(c, k = 1) {
  * (N/m) against the sheet's strength (N/m: sim/lines.js CLOTHS strength, a skin's tear). → { tears, q (N/m),
  * strength, over (q / strength) }. (sim/rigForceSinks.js rigTear lands it on a net's own threads.)
  */
-export function answerSheet(F, rim, strength) {
-  const q = F / Math.max(1e-6, rim);
-  return { tears: q > strength, q, strength, over: q / Math.max(1e-9, strength) };
-}
+export const answerSheet = sheetAnswer; // (the one failure rule's, sim/failure.js)
 
 /** Does a contact's pressure (Pa) break into a stuff (its ballistic class)? → { crush, strength, over (pressure / strength) }. */
 export function answerSolid(pressure, cls) {

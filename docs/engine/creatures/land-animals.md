@@ -33,6 +33,9 @@ Every creature's body is a file beside its library object; no code builds them. 
   horse's 32 cm), so their legs swung ahead of the mesh's and the points out of their reach stayed with the chest
   and hips: walking, it looked like two deer drawn over each other (FEAT-215, fixed 2026-12-23: the rigs moved onto
   their meshes, `rigOffMesh` checks it).
+- **Fitted beasts that walk as their own kind** (FEAT-215, WP-BEASTFIT, 2026-12-25; see
+  [below](#fitted-beasts-moving-as-their-own-kind)): the fit's feet under the legs, not an elephant's trunk tip; a
+  placed boar or elephant moving as a boar or an elephant, not as the sheep or cow its rig was `like`.
 - **Sculpt prims** (apes and monkeys; see [Water-shy animals, apes, sculpted monkeys](#water-shy-animals-apes-sculpted-monkeys)).
 
 Loading: a page asks for the figures of every species in its world at once and draws each when its figure has come
@@ -46,10 +49,44 @@ strides and swings, the tail's wag), `parted` (cats and small ones), `bird` (win
 (apes' and monkeys' duty, reach, head turn); phoenix.rig.json (its head); giant-spider.rig.json (the spider's gait).
 The posing stays code, driven each frame by the sim.
 
+### Fitted beasts moving as their own kind
+
+The fit (objects/rigFit.js `fitQuadruped`) finds a four-legged mesh's feet among its points near the ground. Those
+points are taken in pieces (touching cells of a grid seen from above, 2 % of its length: `feetOnly`), and a piece
+under a fifth of the biggest's points is not a foot: an elephant's trunk tip resting on the ground (about 50 points to
+a sole's 600), a tail's or an ear's. Each foot is then the middle of its sole's extent, not the mean of its points (an
+elephant's sole is densest at its toes, which pulled the mean 17-20 cm ahead of its leg), and the chest and hips stand
+over the feet's middles. Before, the elephant's fore feet were fitted ahead of its legs, and the backs of its fore
+legs went with its chest: about 1.3 % of its edges tore walking. The other animals' fits move by under 1 cm (the
+rabbit's hind feet 2.5 cm); the elephant's rig was fitted again (rev 3 kept).
+
+A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar** or an **elephant** as well as a horse, deer,
+cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
+own kind (objects/creatures.js `creatureLike`: a goat still moves as a sheep). The Objects pane's *Creature motion*
+and the assistant's `rigModel` offer them too. Their gaits are their own numbers in the rig file
+(`animals.rig.json` hoofed, grouped by species, read through sim/hoofGait.js `gaitValue`; every other species
+uses the shared ones):
+
+- **The elephant**: a short stride for its height (0.85 shoulder heights walking, 1.1 at its amble), its legs swinging
+  little and folding little (`walkFold` 0.35, `ambleFold` 0.45: pillars), a foot down two thirds of the stride.
+  It walks up to 3.5 m/s and **ambles** above that: smooth, its body dipping a little twice a stride
+  (`ambleBob`, `ambleNod`), with no bound and no rocking. Before, the amble was drawn as a gallop: its body
+  bounced 13 cm, which tore its shoulders' skin.
+- **The boar**: a short quick trot (1.1 shoulder heights against a sheep's 1.55: about 40 % more strides a second
+  at the same speed), its legs folding less, and its head carried low on the move (`boar.moveHead`: the neck and
+  the head pitched down, except in a charge).
+
+These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders). A
+fitted elephant has no trunk bones of its own: its trunk moves with its head and is not posed by the trunk's inverse
+kinematics.
+
 **Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
 entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
 whole, all in the index; `checkSculptPrims` for sculpt figures; `rigOffMesh`: a four-legged rig on its object's mesh,
-not shifted off it). test/beastRigFrame.test.js: the placed deer and the other beasts walk with their skin whole.
+not shifted off it). test/beastRigFrame.test.js: the placed deer and the other beasts walk with their skin whole
+(under 0.7 % of edges stretched past twice their length, the elephant included). The elephant's feet are under its
+legs (within 5 cm of each leg's column at the shin) and its trunk tip is not a foot. The boar's and the elephant's
+gaits differ from a sheep's and a cow's (stride, cadence, head height, knee fold, the body's bounce).
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
@@ -84,7 +121,16 @@ covers everything (`SCENT_SMOKE`). Where the trail is lost the dog casts round a
 it up beyond: across a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
 (`smellRange`'s `air`; gustiness measured in `w.scentAir`).
 
-**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`.
+Since FEAT-338 this scent logic is the tracking core's (`sim/tracking.js`), and any agent can use it. Its numbers are in
+`src/files/rules/tracking.json` (`scent`, `cast`), with the same values as before. A dog's *tracking* skill is its
+scent skill there. Men read scent through the skill tree's Tracking discipline, weakly. See
+[senses-and-intel.md](../people/senses-and-intel.md#tracking-following-anothers-path). The beasts' scent in the air
+(`sim/animals.js` `smellRange`) is the core's `airReach` × the species' nose.
+
+Its gaits' speeds (walk 1.4, trot 3.6, gallop 9 m/s) and the speeds its legs change gait at are the dog's rig file's
+(`animals.rig.json` `dog`: `speed.*`, `walkFrom`, `trotFrom`, `gallopFrom`; `sim/dogs.js` `GAITS`, FEAT-305).
+
+**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`, `?scenario=petYard`.
 **Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
 History: [PLAN3 phase BZ](../../plans/history/plan3-ba-bz.md#phase-bz--the-dogs-scent-what-fades-it)
 
@@ -153,7 +199,8 @@ forest's rainforest by the river, adders on warm stones, buzzards over the mount
 
 The hoofed animals and the fox (models/animal.js kinds `ungulate` and `fox`): red deer (the first of a herd a stag
 with antlers, *Males*), wild boar (a tusker), the red fox, horses (bay, chestnut, dapple grey, black; *Saddled*),
-cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns).
+cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns), goats (Saanen,
+chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goats)).
 
 - **Bodies** (render/beasts.js): skin over a skeleton. The torso and neck one surface lofted through cross-sections
   (width, depth over and under its line, squareness) from the buttock along the back to the withers and up the crest;
@@ -163,7 +210,9 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   (a deer's pale rump patch and belly and darker neck; a horse's black points, mane and tail, blaze and socks; a
   Hereford's white face; a fox's white bib, black stockings and white brush tip; a sheep's face), a Holstein's patches
   and a dapple grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a boar,
-  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). The plain parts are one more draw: hooves,
+  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). A bare hide (an elephant's: its groom in its
+  library entry all shorter than the hoofed rig's `bareBelow`, rigs/animals.rig.json) has no shells at any distance, only
+  the hide itself (FEAT-322, render/beasts.js `coatIsBare`); near the camera guard-hair cards over the shells, by region from the species' coat in its library entry (FEAT-334, [the guard-hair cards](../people/hair-and-faces.md#grooming-hair-and-a-creatures-coat)), and none on a bare hide; the shells by the kind's groom in its entry (each region's length, density, tip and the way it lies: [fur](fur.md#each-kinds-groom), WP-FUR). The plain parts are one more draw: hooves,
   eyes, noses (nostrils, a cow's wet nose, a boar's disc), antlers (beam and tines), horns, a ram's spiral, tusks, a
   horse's saddle cloth, saddle, girth, stirrups, bridle, bit and reins.
 - **Look**: a physical coat with a sheen (short hair catching the light along it), a bump from the muscle's swell, the
@@ -203,14 +252,63 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   fire close spooks it (rears and bolts a moment), and one who has not learnt to ride (Skills › Vehicles › Riding a
   horse) may be thrown. A man rides only if he has learnt to (`mayRideHorse`).
 
+- **On a slope or a bank** (AAA-23 stage 1): near ones (their nearest level) have each hoof put on the ground under
+  it, the body (pelvis and chest) pitched up or down the slope by the fore and hind feet's ground and lowered to it,
+  the head kept up by half of that, each leg reaching its hoof (rig/beastGround.js; numbers src/files/rules/groundIK.json
+  `beasts`; [the animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)).
+  Stage 2: each leg joint within its range (the horse's rig file's ragdoll hinges and cones, the others the horse's;
+  a leg that must be shorter folded as its gait folds it first); the dogs (within 25 m of the eye), cats, big cats,
+  rabbits and squirrels (their nearest level) with their paws on the ground too, each leg of two parts bent in its
+  own plane within `parted.joints` (rig/beastGround.js `groundParted`).
+
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
 **Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
-`ai/riding.js`, `player/horseRide.js`.
+`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)
+
+### Goats
+
+WP-GOAT (AAA-10): a herd of goats, *Animal › Species › goat* (the first a billy, the rest nannies; *Males*). Their
+numbers are in `src/files/rules/goat.json`: the species (0.7 m at the withers, 55 kg, its gaits, senses and herd; it
+jumps up 1.5 m and leaps down off a height as a cat does), its breeds' coats and its days in the herd.
+
+- **Breeds** (by seed, or *Coat*): Saanen (white, a pink nose), chamoisée (bay with a black dorsal stripe, belly, legs
+  and face), Toggenburg (fawn, white stripes down the face, a white muzzle and white socks), black. Their markings are
+  the coat's `marks` in the rules file, laid on its hide by place when its body was made.
+- **Body**: its figure `public/library/objects/creatures/animals/goat/figure.glb`, a variant each breed and sex,
+  drawn as the other hoofed beasts are (render/beasts.js). It was made by
+  `scripts/creatureFigures/makeGoat.mjs` from `scripts/creatureFigures/bodies/goat.body.json`, with the hoofed beasts'
+  old lofting builder from git. The body is lean and deep-bellied, with slim legs and cloven hooves, a long straight
+  face and lateral ears. Its eyes are amber with a level slit pupil, and its tail is carried up. Both sexes have short
+  ridged horns swept back (a billy's longer). The beard is long hair on its jaw (a billy's longer), stirring as it
+  moves and chewing with the jaw.
+- **Coat** ([fur](fur.md#each-kinds-groom)): coarse guard hair in locks. Each coat's groom is in its library entry:
+  3.5 cm on the trunk, longest along the spine (the mane region, 4.5 cm) and in the skirt under the belly; short on
+  the legs and the face. The tail's hair is carried up (groomFlow). The guard-hair cards and the shells read it.
+- **Its days** (sim/herds.js `goatAct`): it grazes, but browses as much. To browse it walks up to a shrub's or a
+  tree's lowest twig in reach (`browseSpot`: within 8 m), faces it and puts its head up into it, chewing. For a twig
+  out of reach it rears up on its hind legs, its fore legs folded and its hind feet where they stood (`a.rear`). It
+  climbs onto something higher near it (`climbSpot`: a rock, a wall's top, a ledge, 0.35–3 m up within 9 m), leaping
+  up what is in the way, and stands up there to look out a while; it leaps down when the herd moves on. Frightened, the
+  herd flees together as the others do.
+- **Poses**: the browse and the rear are the hoofed rig's tuning (`public/examples/rigs/animals.rig.json` hoofed:
+  `browse`, `browseUp`, `browseRear`, `browseLift`, `browseBack`, `browseFore`, `browseHind`; its graze `graze.goat`).
+- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on the sheep's gait,
+  pieces, hit zones, its coats and groomFlow), made once by `scripts/creatureFigures/goatObject.mjs`. Its feet for
+  its prints are in `src/files/rules/beastTracks.json` (`scripts/beastFeet.mjs`).
+
+**Use:** *Pasture*: five goats by the two boulders at the wood's west end. They browse the wood's edge and climb the
+boulders.
+**Files:** `src/files/rules/goat.json`, `models/animal.js`, `sim/herds.js`, `render/beasts.js`,
+`scripts/creatureFigures/makeGoat.mjs`, `scripts/creatureFigures/goatObject.mjs`. **Tests:** `test/goat.test.js`.
+**Limits:** a goat's breed is its coat (no mixed coats, no polled or long-haired breeds). Its groom is its breed's (a
+billy's coat no longer than a nanny's). It browses twigs, not the leaves of a crown it cannot reach, and does not
+rear against a trunk. Climbing finds a top by looking round, not by a path up a cliff: it leaps up only what is at
+most its jump at a time.
 
 ## Elephants and eagles
 
@@ -453,3 +551,22 @@ school and its bait ball: `hunt=1`).
 `render/creatureSculpt.worker.js`, `scripts/creatureFigures/`.
 History: [PLAN3 phase BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-animals-apes-schools-of-fish),
 [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures)
+
+## Riders seated as the world is made
+
+Riders are linked to their mounts and placed in their saddles and howdahs when the simulation is made (sim/mounts.js
+`seatRiders`), so the Edit world (not stepped) shows them riding (FEAT-297). A ridden mount is drawn as far as its rider.
+
+## Riders astride
+
+A man in a saddle sits astride it (FEAT-321): his hip joints' middle over the saddle, his feet in its stirrups down
+either side by the horse's girth, his knees bent out round its barrel, clear of its body (its ragdoll's capsules in
+rigs/horse.rig.json). The seat is the mount's rig's tuning, group *seat* (rigs/horse.rig.json: `seat.hips`,
+`seat.stirrup` across and ahead at size 1 and its height under his hips, `seat.knee` the knee's way, `seat.thigh`
+the stand-ins' thighs, `seat.clear` the tests' least gap); sim/mounts.js `astrideOn` gives it in the world, and
+render/enemies.js puts his figure on it by IK over his riding clip (`mountIK`: in Play and in the Edit world alike).
+His stand-ins sit astride too: the far crowd's figure with its legs apart round the barrel (render/crowdFigures.js,
+add's `splay`) and the plain guard, not seated with their legs through the horse. An elephant has no saddle in its
+rig: its king and archers stand in the howdah, over its back. A rider is drawn at the rungs a walker is at the same
+distance (render/people.js): his full sculpt close up, his low figure farther off, never the far crowd (a rider has
+no far form). Tests: test/rideAstride.test.js.

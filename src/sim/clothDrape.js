@@ -36,12 +36,15 @@
  *   drapeGarment(g, opts) → D: { pos, nrm, idx, uv, panel, si, sw, live, depth, edges, rest, …, stats }
  *   drapeCloth(cloth, opts) → [D…] in layer order (each over the ones under it)
  *   panelMesh(panel, h, ease) / placePanel(panel, M, ease) / bodyDistance(p, grow)
+ *   coverOfDrapes([{ g, D }], o) → what his garments cover of his skin all round (FEAT-257: cut away under them)
+ *   clothStrain(D, o) → each vertex's squeeze and its way in the pattern (AAA-4: the wrinkles' normal)
  *   LiveCloth(D, { all }), clothLod(tier, dist, near), BONE_NAMES, bodyCapsules(L)
  */
 import { SC } from '../operator/sculpt.js';
 import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
-import { CLOTH_MATERIALS, outlineOf, layered, garmentKey } from './clothPattern.js';
+import { CLOTH_MATERIALS, CLOTH_TEMPLATES, outlineOf, layered, garmentKey, onLegs } from './clothPattern.js';
 import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
+import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -296,7 +299,7 @@ function frameAt(part, s) {
  * border vertex is on, −1 inside), tOf (Float32), corner (the vertex at each outline corner),
  * onEdge: [[vertex, t]…] per edge sorted by t (its corners at 0 and 1) }.
  */
-export function panelMesh(panel, h = 0.025, ease = 0) {
+export function panelMesh(panel, h = 0.025, ease = 0, split = true) {
   const k = 1 + ease;
   // the outline, finely (its points about h/3 apart)
   const seg = Math.max(4, Math.ceil((Math.max(...panel.pts.map((q, i) => Math.hypot(panel.pts[(i + 1) % panel.pts.length][0] - q[0], panel.pts[(i + 1) % panel.pts.length][1] - q[1]))) * 3) / h));
@@ -454,15 +457,92 @@ export function panelMesh(panel, h = 0.025, ease = 0) {
       tOf[corner[c]] = 0;
     }
   }
+  // (FEAT-353) the border no coarser than the grid: an outline edge's two border vertices more than BORDER_MAX h apart
+  // split on the outline (a front's neckline had 5.4 cm between two across his throat, its chord 5-10 mm into his neck,
+  // and the collar sewn onto it went in with it)
+  const R = split ? splitBorder({ uv, I, m, edgeOf, tOf, corner, kc, O, k, h }) : { uv, I, m, edgeOf, tOf };
   const onEdge = Array.from({ length: kc }, () => []);
-  for (let i = 0; i < m; i++) if (edgeOf[i] >= 0 && !corner.includes(i)) onEdge[edgeOf[i]].push([i, tOf[i]]);
+  for (let i = 0; i < R.m; i++) if (R.edgeOf[i] >= 0 && !corner.includes(i)) onEdge[R.edgeOf[i]].push([i, R.tOf[i]]);
   for (let e = 0; e < kc; e++) {
     if (corner[e] >= 0) onEdge[e].push([corner[e], 0]);
     const nx = corner[(e + 1) % kc];
     if (nx >= 0) onEdge[e].push([nx, 1]);
     onEdge[e].sort((a, b) => a[1] - b[1]);
   }
-  return { uv, idx: I, n: m, edgeOf, tOf, corner, onEdge };
+  return { uv: R.uv, idx: R.I, n: R.m, edgeOf: R.edgeOf, tOf: R.tOf, corner, onEdge };
+}
+/** (panelMesh's) the most a border edge may be, × the grid's h, before it is split on the outline. */
+const BORDER_MAX = GARMENT_RULES.weld.borderMax;
+/**
+ * A panel mesh's border edges longer than BORDER_MAX h split on the outline (a vertex at the middle of their t, the
+ * triangle on it in two), until none is. → { uv, I, m, edgeOf, tOf } (new arrays where it split, else the same).
+ */
+function splitBorder({ uv, I, m, edgeOf, tOf, corner, kc, O, k, h }) {
+  // (an outline edge's t of a vertex: its own, or 0 / 1 where it is that edge's corner; -1 not on it)
+  const tOn = (i, e) => (corner[e] === i ? 0 : corner[(e + 1) % kc] === i ? 1 : E[i] === e ? T[i] : -1);
+  // (the outline's point at (e, t), its u scaled by k)
+  const at = (e, t) => {
+    let pi = -1;
+    const no = O.pts.length;
+    for (let i = 0; i < no; i++) {
+      if (O.edge[i] !== e) continue;
+      const j = (i + 1) % no, tj = O.edge[j] === e ? O.t[j] : 1;
+      if (t >= O.t[i] && t <= tj) {
+        const f = (t - O.t[i]) / (tj - O.t[i] || 1);
+        return [(O.pts[i][0] + (O.pts[j][0] - O.pts[i][0]) * f) * k, O.pts[i][1] + (O.pts[j][1] - O.pts[i][1]) * f];
+      }
+      pi = i;
+    }
+    return pi >= 0 ? [O.pts[pi][0] * k, O.pts[pi][1]] : null;
+  };
+  const U = Array.from(uv), E = Array.from(edgeOf), T = Array.from(tOf), X = Array.from(I);
+  let n = m, split = 0;
+  for (let pass = 0; pass < 6; pass++) {
+    const ec = new Map();
+    for (let t = 0; t < X.length; t += 3)
+      for (let q = 0; q < 3; q++) {
+        const a = X[t + q], b = X[t + ((q + 1) % 3)];
+        const kk = a < b ? a * 1e6 + b : b * 1e6 + a;
+        const L = ec.get(kk);
+        if (L) L.push(t);
+        else ec.set(kk, [t]);
+      }
+    let any = false;
+    const tris = [];
+    for (let t = 0; t < X.length; t += 3) tris.push([X[t], X[t + 1], X[t + 2]]);
+    const cut = new Map();
+    for (const [kk, L] of ec) {
+      // (one edge of a triangle a pass)
+      if (L.length !== 1 || cut.has(L[0] / 3)) continue;
+      const a = Math.floor(kk / 1e6), b = kk % 1e6;
+      if (Math.hypot(U[a * 2] - U[b * 2], U[a * 2 + 1] - U[b * 2 + 1]) <= BORDER_MAX * h) continue;
+      let e = -1;
+      for (const c of [E[a], E[b], ...[...Array(kc).keys()].filter((q) => corner[q] === a || corner[q] === b || corner[(q + 1) % kc] === a || corner[(q + 1) % kc] === b)])
+        if (c >= 0 && tOn(a, c) >= 0 && tOn(b, c) >= 0) e = c;
+      if (e < 0) continue;
+      const tm = (tOn(a, e) + tOn(b, e)) / 2, p = at(e, tm);
+      if (!p) continue;
+      U.push(p[0], p[1]);
+      E.push(e);
+      T.push(tm);
+      cut.set(L[0] / 3, [a, b, n++]);
+      any = true;
+      split++;
+    }
+    if (!any) break;
+    X.length = 0;
+    tris.forEach((tr, ti) => {
+      const c = cut.get(ti);
+      if (!c) return X.push(...tr);
+      const [a, b, v] = c;
+      // (the triangle's own winding kept: a→b in it becomes a→v→b)
+      const q = tr.indexOf(a), r = tr.indexOf(b), o = tr[3 - q - r];
+      if ((q + 1) % 3 === r) X.push(a, v, o, v, b, o);
+      else X.push(b, v, o, v, a, o);
+    });
+  }
+  if (!split) return { uv, I, m, edgeOf, tOf };
+  return { uv: Float32Array.from(U), I: Uint32Array.from(X), m: n, edgeOf: Int16Array.from(E), tOf: Float32Array.from(T) };
 }
 
 /** A panel's rows: its width (u, ×k) at v (for its radius when placed). */
@@ -589,6 +669,478 @@ export function weightsAt(p, part, live = false) {
   return L.map(([b, x]) => [BI[b], x / s]);
 }
 
+/* ---------- the seams welded (FEAT-353) ---------- */
+/**
+ * A seam's two edges are separate vertices (each panel its own grid): the drape draws them together, but the shoulder
+ * seams were held (pinned) before they had closed, the body pushed each side out along its own normal after, and each
+ * side was skinned by where it was (the collar by the neck, the shirt's front by the chest; the seat's two halves by
+ * their own thighs), so the seams stood 1-1.8 cm open at the shoulders and parted further as he moved: his skin showed
+ * through the slit (the user's browser check, 2026-12-25). Welded: of each pair of sewn edges one side (seamTakes: the
+ * greater of its panel and index) takes its place on the other side's edge and that edge's skin; the other side keeps its
+ * place and takes half the first side's skin, so the two move as one whatever the pose.
+ *   SM: the seams (v, j0, j1, f: v drawn onto j0..j1 at f), panel: each vertex's panel.
+ */
+const seamKey = (panel, i) => panel[i] * 16777216 + i;
+/** Whether seam entry s's vertex takes its place and skin from the other edge (one side of each pair of edges). */
+export function seamTakes(SM, panel, s) {
+  const k = seamKey(panel, SM[s]);
+  return k > seamKey(panel, SM[s + 1]) && k > seamKey(panel, SM[s + 2]);
+}
+/** (the entries of each side: the taking side's in the order of its key, so what it takes from is final first) */
+function seamSides(SM, panel) {
+  const take = [], keep = [];
+  for (let s = 0; s < (SM?.length ?? 0); s += 4) (seamTakes(SM, panel, s) ? take : keep).push(s);
+  take.sort((a, b) => seamKey(panel, SM[a]) - seamKey(panel, SM[b]));
+  return { take, keep };
+}
+/** The seams drawn onto each other (passes, half the way each; a pinned vertex not moved). */
+function closeSeams(pos, SM, pin, passes) {
+  for (let pass = 0; pass < passes; pass++)
+    for (let s = 0; s < SM.length; s += 4) {
+      const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
+      if (pin[v / 3]) continue;
+      for (let q = 0; q < 3; q++) {
+        const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
+        const d = (t - pos[v + q]) * 0.5;
+        pos[v + q] += d;
+        if (!pin[j0 / 3]) pos[j0 + q] -= d * (1 - f);
+        if (!pin[j1 / 3]) pos[j1 + q] -= d * f;
+      }
+    }
+}
+/** The taking side of every seam put exactly on the other side's edge (pos changed in place). → the widest gap closed (m). */
+export function weldSeams(SM, panel, pos) {
+  if (!SM?.length) return 0;
+  const { take, keep } = seamSides(SM, panel);
+  let worst = 0;
+  const snap = (s, k = 1) => {
+    const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
+    let d2 = 0;
+    for (let q = 0; q < 3; q++) {
+      const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
+      d2 += (t - pos[v + q]) ** 2;
+      pos[v + q] += (t - pos[v + q]) * k;
+    }
+    return Math.sqrt(d2);
+  };
+  for (const s of take) worst = Math.max(worst, snap(s));
+  // (the kept side's vertices between the taking side's drawn onto its edge too, half way, and the taking side put back
+  // on it: the two edges one line, not a polyline and the chords across it)
+  for (let pass = 0; pass < 4; pass++) {
+    for (const s of keep) snap(s, 0.5);
+    for (const s of take) snap(s);
+  }
+  return worst;
+}
+/** The skin of both sides of every seam made one (si, sw: 4 a vertex, changed in place): the kept side half the other's, the taking side the kept side's along its edge. */
+export function weldSeamSkin(SM, panel, si, sw, passes = 6) {
+  if (!SM?.length) return;
+  const { take, keep } = seamSides(SM, panel);
+  const W = new Map();
+  const add = (i, k) => {
+    for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * k);
+  };
+  const put = (i) => {
+    const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const s = top.reduce((a, x) => a + x[1], 0) || 1;
+    for (let q = 0; q < 4; q++) (si[i * 4 + q] = top[q]?.[0] ?? 0), (sw[i * 4 + q] = top[q] ? top[q][1] / s : 0);
+  };
+  const si0 = si.slice(), sw0 = sw.slice();
+  const add0 = (i, k) => {
+    for (let q = 0; q < 4; q++) if (sw0[i * 4 + q] > 0) W.set(si0[i * 4 + q], (W.get(si0[i * 4 + q]) ?? 0) + sw0[i * 4 + q] * k);
+  };
+  for (const s of keep) {
+    W.clear();
+    const f = SM[s + 3];
+    add0(SM[s], 0.5);
+    add0(SM[s + 1], 0.5 * (1 - f));
+    add0(SM[s + 2], 0.5 * f);
+    put(SM[s]);
+  }
+  const takeAll = () => {
+    for (const s of take) {
+      W.clear();
+      const f = SM[s + 3];
+      add(SM[s + 1], 1 - f);
+      add(SM[s + 2], f);
+      put(SM[s]);
+    }
+  };
+  takeAll();
+  // (where the skin changes fast along a seam (an armhole from the chest to the upper arm) the kept side's vertices
+  // between the taking side's drawn to its line too, half way a pass: the two sides move as one line)
+  for (let pass = 0; pass < passes; pass++) {
+    for (const s of keep) {
+      W.clear();
+      const f = SM[s + 3];
+      add(SM[s], 0.5);
+      add(SM[s + 1], 0.5 * (1 - f));
+      add(SM[s + 2], 0.5 * f);
+      put(SM[s]);
+    }
+    takeAll();
+  }
+}
+
+/* ---------- tucked in (FEAT-353) ---------- */
+/**
+ * A shirt tucked into his breeches (src/files/rules/garments.json tuck): put on before them (clothPattern.js layered),
+ * its tail cut short TUCK.below under their waist, inside them. Worn over them, its tail hung 28 cm over the seat and
+ * the thighs, skinned with his hips while the breeches went with his thighs, and they came through it ("the pants
+ * going through the white shirt"); tucked, the two lie on his skin together and are skinned alike.
+ */
+export const TUCK = GARMENT_RULES.tuck;
+/** The waist of what he wears on his legs (bind pose y, m: the highest top of its leg panels), null: nothing. */
+export function legsWaist(gs) {
+  let y = null;
+  for (const g of gs)
+    if (!g.tuck && !g.shell && onLegs(g))
+      for (const p of g.panels) {
+        if (p.part !== 'legL' && p.part !== 'legR') continue;
+        const v0 = Math.min(...p.pts.map((q) => q[1]));
+        const w = frameAt(p.part, p.y + v0).o[1];
+        if (y == null || w > y) y = w;
+      }
+  return y;
+}
+/** A garment's torso panels cut off at height y (bind pose, m): their outline's points below it brought up to it. */
+export function tuckedPanels(g, y) {
+  const vAt = (p) => {
+    // (the torso's frame runs down from his neck: the first place along it at or under y)
+    for (let v = 0; v < 1.4; v += 0.005) if (frameAt('torso', p.y + v).o[1] <= y) return v;
+    return 1.4;
+  };
+  return {
+    ...g,
+    panels: g.panels.map((p) => {
+      if (p.part !== 'torso') return p;
+      const vm = vAt(p);
+      return p.pts.some((q) => q[1] > vm) ? { ...p, pts: p.pts.map((q) => (q[1] > vm ? [q[0], vm, q[2]] : q)) } : p;
+    }),
+  };
+}
+
+/**
+ * A band round his waist (a template's atWaist: the place down his torso of its band's middle, FEAT-361: the sash, the
+ * waistband over a tucked shirt) with its torso panels moved so that middle is at y, the waist of what he wears on his
+ * legs (legsWaist); as it is when he wears nothing there.
+ */
+export function atWaist(g, y) {
+  const s0 = CLOTH_TEMPLATES[g?.t]?.atWaist;
+  if (s0 == null || y == null || g.shell) return g;
+  let s = 0;
+  while (s < 1.4 && frameAt('torso', s).o[1] > y) s += 0.0025;
+  const dy = Math.round((s - s0) * 1000) / 1000;
+  return dy ? { ...g, panels: g.panels.map((p) => (p.part === 'torso' ? { ...p, y: p.y + dy } : p)) } : g;
+}
+/**
+ * The cloth held clear of the garments under it by their faces (FEAT-361; garments.json clear: a neckerchief over the
+ * collar, a sash and a waistband over the shirt and the trousers): each vertex's nearest point on the triangles under it
+ * (within reach), and where it lies nearer than gap in front of that face (or up to reach behind it) it is put gap out
+ * along the face's normal; each garment under it by its own nearest face (a shirt bloused out over the trousers at his
+ * back: the trousers' face the nearest, the shirt's further out), the most of their pushes; a few passes. The layers' push (layerPush) goes by the nearest vertex under it, whose plane
+ * left a coarse collar's faces between its vertices through the scarf, which flickered as the two crossed.
+ * unders: [{ pos, nrm, idx, n }]. o: { passes, cross (garments.json clear.cross: every face it lies behind, not only the
+ * nearest), out (n × 3: each vertex's outward way, the body's normal under it: a face's front is the side it faces;
+ * else its vertices' normals say, which a crumpled fold turns in) }. → how many vertices it moved.
+ */
+export function clearOver(unders, pos, n, gap, o = {}) {
+  if (!unders?.length || !(gap > 0)) return 0;
+  const passes = o.passes ?? CLEAR_RULE.passes, cross = o.cross ?? CLEAR_RULE.cross, out = o.out ?? null;
+  const H = CLEAR_RULE.reach, reach = CLEAR_RULE.reach, cell = new Map();
+  const C = (v) => Math.floor(v / H) + 512;
+  // (each face in every cell its box touches)
+  for (const [u, D] of unders.entries()) {
+    if (!D?.idx) continue;
+    const P = D.pos, I = D.idx;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const lo = [0, 1, 2].map((q) => C(Math.min(P[a + q], P[b + q], P[c + q]))), hi = [0, 1, 2].map((q) => C(Math.max(P[a + q], P[b + q], P[c + q])));
+      for (let x = lo[0]; x <= hi[0]; x++)
+        for (let y = lo[1]; y <= hi[1]; y++)
+          for (let z = lo[2]; z <= hi[2]; z++) {
+            const k = x * 1048576 + y * 1024 + z;
+            let L = cell.get(k);
+            if (!L) cell.set(k, (L = []));
+            L.push(u, t);
+          }
+    }
+  }
+  if (!cell.size) return 0;
+  const U = unders.length, bc = [0, 0, 0], moved = new Uint8Array(n);
+  const best = new Float64Array(U), bt = new Int32Array(U), bb = new Float64Array(U * 3);
+  for (let pass = 0; pass < passes; pass++)
+    for (let i = 0; i < n; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+      best.fill(reach * reach);
+      bt.fill(-1);
+      let k = 0, kx = 0, ky = 0, kz = 0;
+      // (the push out of one face: its normal turned the way its vertices' (outward) normals are, and how far in front
+      // of it the vertex lies; the most of them kept)
+      const push = (D, t, b0, b1, b2) => {
+        const P = D.pos, N = D.nrm, I = D.idx, A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3;
+        const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const l = Math.hypot(nx, ny, nz);
+        if (!(l > 1e-12)) return;
+        // (its front: the way out from his body where that is known (the loose trousers' crumpled seat had faces turned in,
+        // whose fronts faced his body: the waistcoat over them was pushed in, not out), else its vertices' normals)
+        const ox = out ? out[i * 3] : 0, oy = out ? out[i * 3 + 1] : 0, oz = out ? out[i * 3 + 2] : 0;
+        const facing = ox || oy || oz ? nx * ox + ny * oy + nz * oz : nx * (N[A] + N[B] + N[C]) + ny * (N[A + 1] + N[B + 1] + N[C + 1]) + nz * (N[A + 2] + N[B + 2] + N[C + 2]);
+        const sg = facing < 0 ? -1 / l : 1 / l;
+        (nx *= sg), (ny *= sg), (nz *= sg);
+        const qx = P[A] * b0 + P[B] * b1 + P[C] * b2, qy = P[A + 1] * b0 + P[B + 1] * b1 + P[C + 1] * b2, qz = P[A + 2] * b0 + P[B + 2] * b1 + P[C + 2] * b2;
+        const sd = (x - qx) * nx + (y - qy) * ny + (z - qz) * nz;
+        if (sd >= gap || sd < -reach || gap - sd <= k) return;
+        (k = gap - sd), (kx = nx), (ky = ny), (kz = nz);
+      };
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++)
+          for (let c = -1; c <= 1; c++) {
+            const L = cell.get((cx + a + 512) * 1048576 + (cy + b + 512) * 1024 + (cz + c + 512));
+            if (L)
+              for (let q = 0; q < L.length; q += 2) {
+                const u = L[q], D = unders[u], t = L[q + 1], I = D.idx;
+                const d = closestOnTri(x, y, z, D.pos, I[t] * 3, I[t + 1] * 3, I[t + 2] * 3, bc);
+                if (d < best[u]) (best[u] = d), (bt[u] = t), (bb[u * 3] = bc[0]), (bb[u * 3 + 1] = bc[1]), (bb[u * 3 + 2] = bc[2]);
+                // (a face it is behind, over it within reach and not only its nearest: where a garment's two panels cross
+                // (the trousers' back panels at the seat's centre seam), the nearest face was the one under, and the
+                // waistcoat stayed behind the one over it, which came through: FEAT-361, WP-KITFIX2)
+                if (cross && d < reach * reach && bc[0] > 0 && bc[1] > 0 && bc[2] > 0) push(D, t, bc[0], bc[1], bc[2]);
+              }
+          }
+      for (let u = 0; u < U; u++) if (bt[u] >= 0) push(unders[u], bt[u], bb[u * 3], bb[u * 3 + 1], bb[u * 3 + 2]);
+      if (!(k > 0)) continue;
+      pos[i * 3] += kx * k;
+      pos[i * 3 + 1] += ky * k;
+      pos[i * 3 + 2] += kz * k;
+      moved[i] = 1;
+    }
+  let m = 0;
+  for (let i = 0; i < n; i++) m += moved[i];
+  return m;
+}
+/**
+ * The other way round (FEAT-361, WP-KITFIX2): the garments under one held behind its faces. clearOver moves the cloth
+ * over by the faces under it, but a vertex of what is under it can still stand out between the coarser cloth's
+ * vertices (the shirt's sleeve cap and its front at the waistcoat's armholes came through it in patches, front and
+ * back): each vertex of each garment under it whose nearest point on a face of it is inside that face (not at its
+ * edge: a sleeve out through its armhole is not under it), and lies in front of it or less than gap behind it, is put
+ * gap behind it along the face's normal (the most of its faces' pulls; a few passes). over: { pos, idx, n, nrm };
+ * out: over's vertices' outward ways (the body's normals: a face's front the side it faces), else its nrm.
+ * → how many vertices it moved.
+ */
+/**
+ * A garment's border (its open edges: each used by one face): { edge (a set of a*n+b, a < b), vert (its vertices) }.
+ */
+function borderOf(idx, n) {
+  const cnt = new Map();
+  for (let t = 0; t < idx.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = Math.min(idx[t + k], idx[t + ((k + 1) % 3)]), b = Math.max(idx[t + k], idx[t + ((k + 1) % 3)]);
+      cnt.set(a * n + b, (cnt.get(a * n + b) ?? 0) + 1);
+    }
+  const edge = new Set(), vert = new Uint8Array(n);
+  for (const [k, c] of cnt) if (c === 1) edge.add(k), (vert[Math.floor(k / n)] = 1), (vert[k % n] = 1);
+  return { edge, vert };
+}
+/**
+ * Whether a point lies under a face of a garment (or over it): its nearest point inside the face, or on an edge or a
+ * vertex the face shares with the next (no border there), or at the garment's border with the way to it near the face's
+ * normal (garments.json clear.edge: the least cosine; the shirt at the waistcoat's armholes lay under its edge), not
+ * beside it (a sleeve out through the armhole). bc: the nearest point's barycentrics on face t; sd: its height over it.
+ */
+function covers(Bd, I, n, t, bc, sd, d2) {
+  if (bc[0] > 0 && bc[1] > 0 && bc[2] > 0) return true;
+  const on = [0, 1, 2].filter((c) => bc[c] > 0).map((c) => I[t + c]);
+  const inner = on.length === 2 ? !Bd.edge.has(Math.min(on[0], on[1]) * n + Math.max(on[0], on[1])) : on.length === 1 ? !Bd.vert[on[0]] : false;
+  return inner || sd * sd >= CLEAR_RULE.edge * CLEAR_RULE.edge * d2;
+}
+/**
+ * What is under a garment held gap (m) behind its faces (FEAT-361, WP-KITFIX2; garments.json clear.under): each vertex
+ * of the garments under it (in their layer order, the outermost last) that its faces cover and that lies less than its
+ * depth behind them is pulled back to it; each garment further under by clear.layer (m) more than the next over it, so
+ * the shirt stays behind the breeches it is tucked into. over: { pos, idx, n, nrm }; o.out: its faces' way out by
+ * vertex. → how many vertices it moved.
+ */
+export function clearUnder(over, unders, gap, o = {}) {
+  if (!over?.idx || !unders?.length || !(gap > 0)) return 0;
+  const passes = o.passes ?? 2, reach = CLEAR_RULE.reach, H = reach, P = over.pos, I = over.idx, N = o.out ?? over.nrm;
+  const on = over.n ?? P.length / 3, Bd = borderOf(I, on);
+  const cell = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  // (each face's front normal and its cells)
+  const FN = new Float64Array(I.length);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz);
+    if (!(l > 1e-12)) continue;
+    const f = N ? nx * (N[a] + N[b] + N[c]) + ny * (N[a + 1] + N[b + 1] + N[c + 1]) + nz * (N[a + 2] + N[b + 2] + N[c + 2]) : 1;
+    const sg = f < 0 ? -1 / l : 1 / l;
+    (FN[t] = nx * sg), (FN[t + 1] = ny * sg), (FN[t + 2] = nz * sg);
+    const lo = [0, 1, 2].map((q) => Math.floor(Math.min(P[a + q], P[b + q], P[c + q]) / H)), hi = [0, 1, 2].map((q) => Math.floor(Math.max(P[a + q], P[b + q], P[c + q]) / H));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const k = key(x, y, z);
+      let L = cell.get(k);
+      if (!L) cell.set(k, (L = []));
+      L.push(t);
+    }
+  }
+  if (!cell.size) return 0;
+  const bc = [0, 0, 0];
+  let m = 0;
+  for (let u = 0; u < unders.length; u++) {
+    const U = unders[u];
+    if (!U?.pos) continue;
+    // (its depth: a layer step more for each garment between it and the one over them all, a shell (the boots) not one)
+    let rank = 0;
+    for (let v = u + 1; v < unders.length; v++) if (unders[v]?.pos && !unders[v].shell) rank++;
+    const depth = gap + (CLEAR_RULE.layer ?? 0) * rank;
+    const Q = U.pos, n = U.n ?? Q.length / 3, moved = new Uint8Array(n);
+    // (not its parts that stand out of the garment over it: a collar above a waistcoat's neckline, garments.json clear.stands)
+    const PP = U.panelParts, stands = PP && U.panel ? new Set(CLEAR_RULE.stands?.[over.t] ?? []) : null;
+    const K = new Float32Array(n), KD = new Float32Array(n * 3), SM = U.seams ?? [], band = (CLEAR_RULE.pinned ?? []).includes(U.t);
+    for (let pass = 0; pass < passes; pass++) {
+      K.fill(0);
+      for (let i = 0; i < n; i++) {
+        // (nor a band pinned at his waist, garments.json clear.pinned: a waistband pulled in sank into the tucked shirt below it)
+        if ((stands?.size && stands.has(PP[U.panel[i]])) || (band && U.pin?.[i])) continue;
+        const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2];
+        const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+        let k = 0, kx = 0, ky = 0, kz = 0;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+          const L = cell.get(key(cx + a, cy + b, cz + c));
+          if (L)
+            for (const t of L) {
+              const d = closestOnTri(x, y, z, P, I[t] * 3, I[t + 1] * 3, I[t + 2] * 3, bc);
+              if (d >= reach * reach) continue;
+              const A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3;
+              const qx = P[A] * bc[0] + P[B] * bc[1] + P[C] * bc[2], qy = P[A + 1] * bc[0] + P[B + 1] * bc[1] + P[C + 1] * bc[2], qz = P[A + 2] * bc[0] + P[B + 2] * bc[1] + P[C + 2] * bc[2];
+              const sd = (x - qx) * FN[t] + (y - qy) * FN[t + 1] + (z - qz) * FN[t + 2];
+              if (!covers(Bd, I, on, t, bc, sd, d)) continue;
+              if (sd <= -depth || sd > reach || sd + depth <= k) continue;
+              (k = sd + depth), (kx = FN[t]), (ky = FN[t + 1]), (kz = FN[t + 2]);
+            }
+        }
+        // (not into his body: in the fit, kept clear.floor (m) out of it; the shirt's neckline pulled in under the
+        // waistcoat's had drawn its collar into the ICT neck)
+        if (k > 0 && o.body) {
+          const b = o.body(x - kx * k, y - ky * k, z - kz * k), fl = CLEAR_RULE.floor ?? 0;
+          if (b != null && b < fl) k -= fl - b;
+        }
+        if (k > 0) (K[i] = k), (KD[i * 3] = kx), (KD[i * 3 + 1] = ky), (KD[i * 3 + 2] = kz);
+      }
+      // (a seam's two sides pulled as the one pulled less: the shirt's body pulled in at the armhole and not its sleeve
+      // had parted their seam 3.3 cm)
+      for (let r = 0; r < 2; r++)
+        for (let q = 0; q < SM.length; q += 4) {
+          const v = SM[q], j = SM[q + 3] < 0.5 ? SM[q + 1] : SM[q + 2], w = SM[q + 3] < 0.5 ? SM[q + 2] : SM[q + 1];
+          const lo = Math.min(K[v], K[j], K[w]);
+          for (const i of [v, j, w]) if (K[i] > lo) K[i] = lo;
+        }
+      for (let i = 0; i < n; i++) {
+        if (!(K[i] > 0)) continue;
+        for (let c = 0; c < 3; c++) Q[i * 3 + c] -= KD[i * 3 + c] * K[i];
+        moved[i] = 1;
+      }
+    }
+    for (let i = 0; i < n; i++) m += moved[i];
+  }
+  return m;
+}
+/**
+ * What is under a garment skinned as it is there (FEAT-361, WP-KITFIX2): each vertex of the garments under it whose
+ * nearest point on its faces is inside a face and within near (m) of it takes the skin at that point (its three
+ * vertices' weights by the point's barycentrics, the four largest). The waistcoat over the shirt was skinned as the
+ * shirt's nearest few vertices, blended, while the shirt there kept the body's own (the arm's share rising fast at the
+ * armholes): posed, the shirt came 1-1.4 cm through the waistcoat's front at the armholes. Under it, the two now move
+ * as one. over: { pos, idx, n, si, sw, part }; unders: [{ pos, n, si, sw, part }] (changed in place; part: partKinds). → how many vertices it skinned.
+ */
+export function skinUnder(over, unders, near) {
+  if (!over?.idx || !over.si || !unders?.length || !(near > 0)) return 0;
+  const P = over.pos, I = over.idx, H = Math.max(near, 0.01), cell = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  const on = over.n ?? P.length / 3, Bd = borderOf(I, on);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const lo = [0, 1, 2].map((q) => Math.floor(Math.min(P[a + q], P[b + q], P[c + q]) / H)), hi = [0, 1, 2].map((q) => Math.floor(Math.max(P[a + q], P[b + q], P[c + q]) / H));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const k = key(x, y, z);
+      let L = cell.get(k);
+      if (!L) cell.set(k, (L = []));
+      L.push(t);
+    }
+  }
+  const bc = [0, 0, 0], bb = [0, 0, 0], W = new Map();
+  let m = 0;
+  for (const U of unders) {
+    if (!U?.si || !U.sw) continue;
+    const Q = U.pos, n = U.n ?? Q.length / 3;
+    for (let i = 0; i < n; i++) {
+      const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2];
+      const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+      let best = near * near, bt = -1;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+        const L = cell.get(key(cx + a, cy + b, cz + c));
+        if (L)
+          for (const t of L) {
+            const d = closestOnTri(x, y, z, P, I[t] * 3, I[t + 1] * 3, I[t + 2] * 3, bc);
+            if (d < best) (best = d), (bt = t), (bb[0] = bc[0]), (bb[1] = bc[1]), (bb[2] = bc[2]);
+          }
+      }
+      // (under its face (or its edge): beside it (a sleeve out through the armhole) what is under it keeps its own; and of
+      // the same part (the trunk, each arm): a sleeve in the armpit under the waistcoat's side keeps the arm's)
+      if (bt < 0 || (over.part && U.part && over.part[I[bt]] !== U.part[i])) continue;
+      {
+        const A = I[bt] * 3, B = I[bt + 1] * 3, C = I[bt + 2] * 3;
+        const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+        const qx = P[A] * bb[0] + P[B] * bb[1] + P[C] * bb[2], qy = P[A + 1] * bb[0] + P[B + 1] * bb[1] + P[C + 1] * bb[2], qz = P[A + 2] * bb[0] + P[B + 2] * bb[1] + P[C + 2] * bb[2];
+        if (!covers(Bd, I, on, bt, bb, ((x - qx) * nx + (y - qy) * ny + (z - qz) * nz) / l, best)) continue;
+      }
+      W.clear();
+      for (let c = 0; c < 3; c++) {
+        const j = I[bt + c] * 4;
+        for (let q = 0; q < 4; q++) if (over.sw[j + q] > 0) W.set(over.si[j + q], (W.get(over.si[j + q]) ?? 0) + over.sw[j + q] * bb[c]);
+      }
+      const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const s = top.reduce((a, t) => a + t[1], 0) || 1;
+      for (let q = 0; q < 4; q++) (U.si[i * 4 + q] = top[q]?.[0] ?? 0), (U.sw[i * 4 + q] = top[q] ? top[q][1] / s : 0);
+      m++;
+    }
+  }
+  return m;
+}
+/**
+ * A garment's skin smoothed along its edges (passes of each vertex's weights averaged with its neighbours', half and
+ * half; the four largest kept): its faces then span little of a bone's share, so they bend as what is under them does.
+ */
+export function smoothSkin(E, n, si, sw, passes) {
+  const nb = Array.from({ length: n }, () => []);
+  for (let e = 0; e < E.length; e += 2) nb[E[e]].push(E[e + 1]), nb[E[e + 1]].push(E[e]);
+  const W = new Map();
+  for (let p = 0; p < passes; p++) {
+    const si2 = si.slice(), sw2 = sw.slice();
+    for (let i = 0; i < n; i++) {
+      if (!nb[i].length) continue;
+      W.clear();
+      for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * 0.5);
+      const f = 0.5 / nb[i].length;
+      for (const j of nb[i]) for (let q = 0; q < 4; q++) if (sw[j * 4 + q] > 0) W.set(si[j * 4 + q], (W.get(si[j * 4 + q]) ?? 0) + sw[j * 4 + q] * f);
+      const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const t = top.reduce((a, x) => a + x[1], 0) || 1;
+      for (let q = 0; q < 4; q++) (si2[i * 4 + q] = top[q]?.[0] ?? 0), (sw2[i * 4 + q] = top[q] ? top[q][1] / t : 0);
+    }
+    si.set(si2);
+    sw.set(sw2);
+  }
+}
+/** (garments.json clear: each template's gap over the garments under it, by their faces; reach and passes) */
+export const CLEAR_RULE = GARMENT_RULES.clear;
+const CLEAR = CLEAR_RULE.gap;
+/** (garments.json clear.under: the templates that also hold what is under them behind them and skin it as them) */
+const HOLDS = { has: (t) => (CLEAR_RULE.under ?? []).includes(t) };
 /* ---------- the drape ---------- */
 const DEF = { h: 0.025, steps: 70, iters: 12, gravity: -9.8, dt: 1 / 60 };
 /** The layers' offsets: each garment's off (m) out from the skin (half its thickness + those under it + a gap each). */
@@ -612,13 +1164,18 @@ export function layerOffsets(gs) {
 export function drapeGarment(g, opts = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (g.shell) return shellDrape(g, opts);
+  const g0 = g;
+  if (g.tuck && opts.tuckTo != null) g = tuckedPanels(g, opts.tuckTo);
   const O = { ...DEF, ...opts };
   const mat = CLOTH_MATERIALS[g.mat] ?? CLOTH_MATERIALS.cotton;
   const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
   const off = O.off ?? (g.thick ?? mat.thick) / 2000 + 0.004;
   const ease = g.ease ?? 0;
   // every panel cut and placed
-  const meshes = g.panels.map((p) => panelMesh(p, O.h, ease));
+  // (O.weld false: as it was draped before FEAT-353, its seams neither held closed nor welded, its border as the grid
+  // gave it: what the library's kit garments were baked from, test/kitWornGarments.test.js)
+  const weld = O.weld !== false;
+  const meshes = g.panels.map((p) => panelMesh(p, O.h, ease, weld));
   const base = [];
   let n = 0, nt = 0;
   for (const M of meshes) (base.push(n), (n += M.n), (nt += M.idx.length));
@@ -671,6 +1228,12 @@ export function drapeGarment(g, opts = {}) {
     const p = getP(i);
     const d = dist(p, nrm) - off;
     for (let q = 0; q < 3; q++) pinAt[i * 3 + q] = pos[i * 3 + q] - nrm[q] * d;
+  }
+  // (over what is tucked into it: a waistband held over the shirt's tail, FEAT-353)
+  if (O.under?.length && pin.some((x) => x)) {
+    const P = pinAt.slice(), push = layerPush(O.under, P, new Uint8Array(n), (g.thick ?? mat.thick) / 2000 + 0.003);
+    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) if (pin[i]) push(i);
+    for (let i = 0; i < n; i++) if (pin[i]) for (let q = 0; q < 3; q++) pos[i * 3 + q] = pinAt[i * 3 + q] = P[i * 3 + q];
   }
   // live: the panels marked live, from where they hang (a pinned top) or from the waist down
   meshes.forEach((M, pi) => {
@@ -744,13 +1307,28 @@ export function drapeGarment(g, opts = {}) {
   const fr = mat.friction;
   const gdt = O.gravity * O.dt * O.dt * (0.8 + 0.4 * Math.min(1, mat.weight));
   const kit = O.kit;
+  // (the carrier holds in what is on his trunk: not a sleeve hanging against his side, FEAT-257: it pulled the smock's
+  // sleeves into his chest and left his arms bare)
+  const onTrunk = g.panels.map((P) => P.part === 'torso' || P.part === 'neck');
+  // (a tucked garment held in to his skin under the waist of what he wears on his legs, FEAT-361: a loose shirt hung
+  // straight from his shoulder blades stood 3.7 cm off the small of his back there, out through the trousers at his
+  // seat; within tuck.hold of its offset from ramp under the waist, free over it)
+  const tuckY = g !== g0 ? opts.tuckTo + TUCK.below : null;
+  const tuckCap = (p, d) => {
+    const f = (tuckY - p[1]) / TUCK.ramp;
+    return f > 0 ? Math.max(0, d - TUCK.hold - (1 - Math.min(1, f)) * TUCK.free) : 0;
+  };
   const touch = new Uint8Array(n);
   // the garments under it (simple): out over their nearest vertex's face, by its own thickness
   const under = layerPush(O.under, pos, pin, (g.thick ?? mat.thick) / 2000 + 0.003);
   const lockStep = Math.floor(O.steps * 0.4);
   for (let step = 0; step < O.steps; step++) {
     const ramp = Math.min(1, (step + 1) / (O.steps * 0.35));
-    if (step === lockStep) for (const i of hold) (pin[i] = 1), pinAt.set(pos.subarray(i * 3, i * 3 + 3), i * 3);
+    if (step === lockStep) {
+      // (the shoulder seams closed before they are held: held open, they stayed 1-1.8 cm apart, FEAT-353)
+      if (hold.length && weld) closeSeams(pos, SM, pin, 8);
+      for (const i of hold) (pin[i] = 1), pinAt.set(pos.subarray(i * 3, i * 3 + 3), i * 3);
+    }
     for (let i = 0; i < n; i++) {
       if (pin[i]) {
         for (let q = 0; q < 3; q++) pos[i * 3 + q] = prev[i * 3 + q] = pinAt[i * 3 + q];
@@ -837,12 +1415,15 @@ export function drapeGarment(g, opts = {}) {
             pos[o] -= (vx - vn * nrm[0]) * k;
             pos[o + 1] -= (vy - vn * nrm[1]) * k;
             pos[o + 2] -= (vz - vn * nrm[2]) * k;
-          } else if (kit && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) {
+          } else if (kit && onTrunk[panel[i]] && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) {
             // (only where the skin under it is his trunk's: not a forearm held across his belly)
             // under the plate carrier: held within its cap of the skin
             const o = i * 3;
             const dd = d + off - kit.cap;
             for (let q = 0; q < 3; q++) pos[o + q] -= nrm[q] * dd;
+          } else if (tuckY != null && onTrunk[panel[i]] && p[1] < tuckY) {
+            const dd = tuckCap(p, d);
+            if (dd > 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * dd;
           }
         }
       }
@@ -866,18 +1447,7 @@ export function drapeGarment(g, opts = {}) {
   // (strain limited: no edge left over 8 % longer than cut)
   limitStrain(pos, E, ER, pin, 1.08, 6);
   // the seams closed: drawn fully onto each other a few times more (no slit left at a shoulder), then each pair's ends put together
-  for (let pass = 0; pass < 8; pass++)
-    for (let s = 0; s < SM.length; s += 4) {
-      const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
-      if (pin[v / 3]) continue;
-      for (let q = 0; q < 3; q++) {
-        const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
-        const d = (t - pos[v + q]) * 0.5;
-        pos[v + q] += d;
-        if (!pin[j0 / 3]) pos[j0 + q] -= d * (1 - f);
-        if (!pin[j1 / 3]) pos[j1 + q] -= d * f;
-      }
-    }
+  closeSeams(pos, SM, pin, 8);
   for (let s = 0; s < SM.length; s += 4) {
     const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
     if (f > 0.02 && f < 0.98) continue;
@@ -894,9 +1464,39 @@ export function drapeGarment(g, opts = {}) {
       const p = getP(i);
       const d = dist(p, nrm) - off;
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
-      else if (kit && pass < 3 && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
+      else if (tuckY != null && onTrunk[panel[i]] && p[1] < tuckY) {
+        const dd = tuckCap(p, d);
+        if (dd > 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * dd;
+      } else if (kit && pass < 3 && onTrunk[panel[i]] && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
     }
-  return finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
+  // (the seams welded: each pair's one side on the other's edge, FEAT-353; out of the body again where that took it in)
+  // (the last a push: a seam welded across his throat's curve went a few mm into it; closed to a mm or two)
+  for (let pass = 0; pass < (weld ? 4 : 0); pass++) {
+    weldSeams(SM, panel, pos);
+    for (let i = 0; i < n; i++) {
+      const d = dist(getP(i), nrm) - off;
+      if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
+    }
+  }
+  // (held clear of the faces under it: a neckerchief over the collar, a sash over the shirt, FEAT-361)
+  let out = null;
+  if (O.clear > 0 && O.under?.length) {
+    // (its way out: the body's normal under each vertex, so a fold of what is under it turned in still has its front out)
+    out = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      dist(getP(i), nrm);
+      (out[i * 3] = nrm[0]), (out[i * 3 + 1] = nrm[1]), (out[i * 3 + 2] = nrm[2]);
+    }
+    clearOver(O.under, pos, n, O.clear, { out });
+    // (its seams shut again: one side of a seam moved and not the other had held them apart, FEAT-361)
+    if (weld) weldSeams(SM, panel, pos);
+  }
+  const D = finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
+  // (and that way out kept for holding what is under it behind it, drapeCloth: its own normals turned in at its fronts)
+  if (out) D.out = out;
+  // (a tucked garment's drape is its own garment's: cut short for the breeches it went into)
+  if (g !== g0) D.key = garmentKey(g0);
+  return D;
 }
 
 /**
@@ -1016,14 +1616,9 @@ function finish(g, O, D) {
     const W = weightsAt(p, part === 'hands' ? (p[0] < 0 ? 'armR' : 'armL') : part, D.live[i] > 0);
     W.forEach(([b, w], k) => ((si[i * 4 + k] = b), (sw[i * 4 + k] = w)));
   }
-  // (a seam's two ends where they meet skinned alike: they never part as he moves)
-  for (let s = 0; s < (D.SM?.length ?? 0); s += 4) {
-    const f = D.SM[s + 3];
-    if (f > 0.02 && f < 0.98) continue;
-    const v = D.SM[s], j = f <= 0.02 ? D.SM[s + 1] : D.SM[s + 2];
-    const a = Math.min(v, j), b = Math.max(v, j);
-    for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
-  }
+  // (a seam's two sides skinned as one along its whole length: they never part as he moves; FEAT-353, its ends only
+  // before: the collar's and the shirt's, the seat's two halves, came apart)
+  weldSeamSkin(D.SM, D.panel, si, sw);
   // the measures: stretch (the mean of the edges' length over their rest), the worst into the body, the seams' worst gap
   let st = 0, stMax = 0;
   for (let e = 0; e < D.ER.length; e++) {
@@ -1051,6 +1646,8 @@ function finish(g, O, D) {
     idx,
     uv: D.uv,
     panel: D.panel,
+    // (each panel's part: what a cloth over it may be skinned as, FEAT-353)
+    panelParts: g.shell ? null : g.panels.map((p) => p.part),
     si,
     sw,
     live: D.live,
@@ -1063,6 +1660,11 @@ function finish(g, O, D) {
     seams: D.SM,
     n,
     off: D.off,
+    // (its gap over the faces under it, FEAT-361: kept by the fit, fitDrapes)
+    clear: O.clear ?? 0,
+    // (its template: the fit's own rules by it, garments.json clear.smooth)
+    t: g.t ?? null,
+    shell: g.shell ?? null,
     stats: { verts: n, tris: idx.length / 3, stretch: D.ER.length ? st / D.ER.length : 1, stretchMax: stMax, seamGap: gap, minDepth: pen, meanDepth: rad / Math.max(1, n), ms: Math.round(t1 - D.t0) },
   };
 }
@@ -1070,12 +1672,16 @@ function finish(g, O, D) {
 /* ---------- shells: boots ---------- */
 /**
  * Boots as shells: a tube swept down each leg from the shaft's top (h over the ankle) to the toe,
- * its rings drawn in onto the bare foot (the field) and stood off it by the leather; a sole under it.
+ * its rings drawn in onto the bare foot (the field, grown by his build: opts.L or opts.grow) and stood off it by the
+ * leather; a sole under it. Its place (uv) in metres round the ring and down the sweep, as a pattern's (the leather's
+ * grain at its real size); its edges kept, so the fit to the body as drawn (fitDrapes) takes it as well (AAA-4: the
+ * boots in the Rig, on his sculpted feet).
  */
 function shellDrape(g, opts = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const off = (g.thick ?? 2.5) / 1000 + 0.003;
   if (g.shell !== 'feet') return null;
+  const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
   const NA = 20, pos = [], idx = [], uv = [];
   const rings = [];
   for (const sx of [-1, 1]) {
@@ -1084,12 +1690,15 @@ function shellDrape(g, opts = {}) {
     const R = [0.075, 0.065, 0.075, 0.07, 0.07, 0.05];
     const r0 = pos.length / 3;
     const NS = 14;
+    let down = 0, prev = null;
     for (let s = 0; s <= NS; s++) {
       const f = (s / NS) * (path.length - 1);
       const i = Math.min(path.length - 2, Math.floor(f)), u = f - i;
       const c = [0, 1, 2].map((k) => path[i][k] + (path[i + 1][k] - path[i][k]) * u);
       const T = nrmz(sub(path[i + 1], path[i]));
       const rr = R[i] + (R[i + 1] - R[i]) * u;
+      if (prev) down += Math.hypot(c[0] - prev[0], c[1] - prev[1], c[2] - prev[2]);
+      prev = c;
       let Z = Math.abs(T[1]) > 0.7 ? [0, 0, 1] : [0, 1, 0];
       Z = nrmz(sub(Z, T.map((q) => q * dot(Z, T))));
       const X = nrmz(cross(T, Z));
@@ -1100,18 +1709,27 @@ function shellDrape(g, opts = {}) {
         let lo = 0, hi = rr;
         const at = (r) => [c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r];
         const extra = (p) => (p[1] < 0.06 && dir[1] < -0.3 ? 0.012 : 0);
-        if (bodyDistance(at(hi)) - off - extra(at(hi)) < 0) hi = rr * 1.6;
+        if (bodyDistance(at(hi), grow) - off - extra(at(hi)) < 0) hi = rr * 1.6;
         for (let k = 0; k < 18; k++) {
           const m = (lo + hi) / 2;
-          if (bodyDistance(at(m)) - off - extra(at(m)) < 0) lo = m;
+          if (bodyDistance(at(m), grow) - off - extra(at(m)) < 0) lo = m;
           else hi = m;
         }
         const p = at(Math.max(hi, 0.01));
         if (p[1] < 0.004) p[1] = 0.004;
         pos.push(...p);
-        uv.push(a / NA, s / NS);
+        uv.push((a / NA) * TAU * rr, down);
       }
       rings.push(s);
+    }
+    // (round each ring by its own length as it lies on him: the leather neither squeezed nor pulled, no wrinkles of its making)
+    for (let s = 0; s <= NS; s++) {
+      let u = 0;
+      for (let a = 1; a < NA; a++) {
+        const i = r0 + s * NA + a, j = i - 1;
+        u += Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+        uv[i * 2] = u;
+      }
     }
     for (let s = 0; s < NS; s++)
       for (let a = 0; a < NA; a++) {
@@ -1122,12 +1740,21 @@ function shellDrape(g, opts = {}) {
     const tc = pos.length / 3;
     const last = path[path.length - 1];
     pos.push(last[0], last[1], last[2] + 0.012);
-    uv.push(0.5, 1);
+    uv.push(0.5 * TAU * R[R.length - 1], down + 0.012);
     for (let a = 0; a < NA; a++) idx.push(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA));
   }
   const n = pos.length / 3;
   const P = Float32Array.from(pos), I = Uint32Array.from(idx);
-  return finish(g, { ...DEF, ...opts }, { pos: P, uv: Float32Array.from(uv), idx: I, panel: new Uint8Array(n), live: new Float32Array(n), pin: new Uint8Array(n), E: new Uint32Array(0), ER: new Float32Array(0), Bn: new Uint32Array(0), BR: new Float32Array(0), SM: new Float64Array(0), n, off, grow: null, dist: null, t0 });
+  // (its edges at their own lengths: the fit's push spreads along them)
+  const ek = new Set(), edges = [];
+  for (let t = 0; t < I.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = Math.min(I[t + k], I[t + ((k + 1) % 3)]), b = Math.max(I[t + k], I[t + ((k + 1) % 3)]);
+      if (!ek.has(a * n + b)) ek.add(a * n + b), edges.push(a, b);
+    }
+  const E = Uint32Array.from(edges), ER = new Float32Array(E.length / 2);
+  for (let e = 0; e < ER.length; e++) ER[e] = Math.hypot(P[E[e * 2] * 3] - P[E[e * 2 + 1] * 3], P[E[e * 2] * 3 + 1] - P[E[e * 2 + 1] * 3 + 1], P[E[e * 2] * 3 + 2] - P[E[e * 2 + 1] * 3 + 2]);
+  return finish(g, { ...DEF, ...opts }, { pos: P, uv: Float32Array.from(uv), idx: I, panel: new Uint8Array(n), live: new Float32Array(n), pin: new Uint8Array(n), E, ER, Bn: new Uint32Array(0), BR: new Float32Array(0), SM: new Float64Array(0), n, off, grow: null, dist: null, t0 });
 }
 
 /**
@@ -1137,12 +1764,25 @@ function shellDrape(g, opts = {}) {
  */
 export function drapeCloth(cloth, opts = {}) {
   const gs = layered(cloth);
-  const offs = layerOffsets(gs);
+  // (each garment's offset by its layer, a tucked one's too: put on first, it is not pressed to his skin, FEAT-353)
+  const plain = layered({ g: (cloth?.g ?? []).map((g) => (g.tuck ? { ...g, tuck: 0, of: g } : g)) });
+  const po = layerOffsets(plain), offOf = new Map(plain.map((g, i) => [g.of ?? g, po[i]]));
+  const offs = gs.map((g) => offOf.get(g));
   const cap = kitCap(gs);
+  const waist = legsWaist(gs);
+  const tucked = gs.some((g) => g.tuck);
   const done = [];
   return gs.map((g, i) => {
     const kit = opts.kit && !g.shell && g.layer <= 3 ? { y0: 1.0, y1: 1.46, cap } : null;
-    const D = drapeGarment(g, { ...opts, off: offs[i], kit, under: g.shell ? null : done.slice() });
+    const tuckTo = g.tuck && waist != null ? waist - TUCK.below : null;
+    // (a band round his waist, a sash or a waistband: put where what he wears on his legs has its waist, FEAT-361)
+    const gw = atWaist(g, waist);
+    // (what a shirt is tucked into held over it by its faces too: the trousers' centre seams dipped under it, FEAT-361)
+    const clear = CLEAR[g.t] ?? (tucked && !g.tuck && !g.shell && onLegs(g) ? CLEAR_RULE.tucked : 0);
+    const D = drapeGarment(gw, { ...opts, off: offs[i], kit, tuckTo, clear, under: g.shell ? null : done.slice() });
+    if (D && gw !== g) D.key = garmentKey(g);
+    // (and what is under it held behind its faces: the shirt had come through the waistcoat between its vertices)
+    if (D && clear > 0 && !g.shell && HOLDS.has(g.t)) clearUnder(D, done, clear, { out: D.out });
     if (D && !g.shell) done.push(D);
     return D;
   });
@@ -1272,18 +1912,94 @@ function closestOnTri(x, y, z, P, a, b, c, bc) {
 /** (how the fit spreads a push to the cloth round it: a share per edge, a few edges out, to what is within `near` of its offset; how near its own offset over the skin (a jacket's further out than a shirt's, so the layers move together) the body's skin is taken whole, and by where it is let go) */
 export const FIT = { spread: 0.55, passes: 4, near: 0.015, skinIn: 0.006, skinOut: 0.024 };
 /**
+ * A cloth over a cloth (FEAT-353; src/files/rules/garments.json over): where a garment lies off his skin over a garment
+ * under it (a shirt's tail over the trousers' seat and thighs, a waistcoat's skirt over the shirt), it is skinned as that
+ * garment is there, eased from full within over.near of its nearest vertex to none at over.reach: skinned by where it was
+ * (the trunk), the shirt's tail stayed with his hips while the trousers went with his thighs, and they came through it up
+ * to 4.7 cm as he stood (the user's browser check, 2026-12-25: "the pants going through the white shirt").
+ */
+export const OVER = GARMENT_RULES.over;
+/** Each vertex's kind of part, for what it may be skinned as: 0 the trunk, the neck and the legs (together); 1 the left arm, 2 the right. */
+function partKinds(D) {
+  const out = new Uint8Array(D.n);
+  const P = D.panelParts;
+  if (!P || !D.panel) return out;
+  for (let i = 0; i < D.n; i++) {
+    const p = P[D.panel[i]];
+    out[i] = p === 'armL' ? 1 : p === 'armR' ? 2 : 0;
+  }
+  return out;
+}
+/**
+ * For each vertex of pos (n, its part kinds) the skin of the garments under it there (of the same kind): their nearest
+ * few vertices' (OVER.k), blended by nearness (one vertex's alone jumped from the thigh's to the hips' across a cell).
+ * → { w (its share: 1 within OVER.near of the nearest, none at OVER.reach), si, sw (4 a vertex) } or null.
+ */
+function underSkin(unders, pos, n, kind, OV = OVER) {
+  if (!unders?.length) return null;
+  const H = OV.reach, K = OV.k ?? 4, cell = new Map();
+  const key = (x, y, z) => (Math.floor(x / H) + 512) * 1048576 + (Math.floor(y / H) + 512) * 1024 + (Math.floor(z / H) + 512);
+  for (const L of unders) {
+    if (!L?.si || !L.part) continue;
+    for (let i = 0; i < L.n; i++) {
+      const k = key(L.pos[i * 3], L.pos[i * 3 + 1], L.pos[i * 3 + 2]);
+      let C = cell.get(k);
+      if (!C) cell.set(k, (C = []));
+      C.push(L, i);
+    }
+  }
+  if (!cell.size) return null;
+  const w = new Float32Array(n), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+  const bd = new Float64Array(K), bL = new Array(K), bv = new Int32Array(K);
+  const W = new Map();
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+    bd.fill(H * H);
+    bv.fill(-1);
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++) {
+          const C = cell.get((cx + a + 512) * 1048576 + (cy + b + 512) * 1024 + (cz + c + 512));
+          if (!C) continue;
+          for (let q = 0; q < C.length; q += 2) {
+            const L = C[q], v = C[q + 1];
+            if (L.part[v] !== kind[i]) continue;
+            const d = (L.pos[v * 3] - x) ** 2 + (L.pos[v * 3 + 1] - y) ** 2 + (L.pos[v * 3 + 2] - z) ** 2;
+            if (d >= bd[K - 1]) continue;
+            let m = K - 1;
+            while (m > 0 && bd[m - 1] > d) (bd[m] = bd[m - 1]), (bL[m] = bL[m - 1]), (bv[m] = bv[m - 1]), m--;
+            (bd[m] = d), (bL[m] = L), (bv[m] = v);
+          }
+        }
+    if (bv[0] < 0) continue;
+    W.clear();
+    for (let m = 0; m < K; m++) {
+      if (bv[m] < 0) break;
+      const L = bL[m], v = bv[m], f = 1 / (Math.sqrt(bd[m]) + 0.004);
+      for (let q = 0; q < 4; q++) if (L.sw[v * 4 + q] > 0) W.set(L.si[v * 4 + q], (W.get(L.si[v * 4 + q]) ?? 0) + L.sw[v * 4 + q] * f);
+    }
+    const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const s = top.reduce((a, t) => a + t[1], 0) || 1;
+    for (let q = 0; q < 4; q++) (si[i * 4 + q] = top[q]?.[0] ?? 0), (sw[i * 4 + q] = top[q] ? top[q][1] / s : 0);
+    w[i] = 1 - sm01((Math.sqrt(bd[0]) - OV.near) / Math.max(1e-6, OV.reach - OV.near));
+  }
+  return { w, si, sw };
+}
+/**
  * A man's drapes (drapeCloth's, in layer order) fitted to his sculpted body (bodyIndex): each garment's cloth pushed
  * out to its offset from the body's actual surface where it was nearer (the push spread smoothly to the cloth round
  * it; each garment fitted after the ones under it and kept over them), and the cloth near the skin skinned as the
  * skin under it is (its weights the body's at the nearest point, blended to the drape's own by distance and by how
  * live it is), so the two move alike in every pose and under any build's bone maps. → new drapes (the inputs
- * untouched; shells and gloves as they were), each with fit: { pushed, maxPush (m), skinned (vertices) }.
+ * untouched; shells and gloves as they were), each with fit: { pushed, maxPush (m), skinned (vertices) } and near: {
+ * n, has, tri, bar (each vertex's nearest point of the body: its triangle and barycentrics), sd (m out from it), off }.
  */
 export function fitDrapes(Ds, B, maps = null) {
   if (!B?.n) return Ds;
-  const done = [];
+  const done = [], fitted = [];
   const Q = { a: 0, b: 0, c: 0, u: 0, v: 0, w: 0, n: [0, 0, 0], sd: 0 };
-  return Ds.map((D) => {
+  const R = Ds.map((D) => {
     if (!D || !D.edges?.length) return D;
     const n = D.n, pos = maps ? mapPoints(D.pos, D.si, D.sw, maps) : D.pos.slice(), off = D.off ?? 0.006;
     const has = new Uint8Array(n), sd = new Float32Array(n), r = new Float32Array(n);
@@ -1321,48 +2037,87 @@ export function fitDrapes(Ds, B, maps = null) {
     }
     // over the garments under it (fitted already): out over their nearest vertex's face by the layers' spacing
     const prev = done.length ? done[done.length - 1].off ?? 0 : 0;
-    const push = layerPush(done, pos, D.pin ?? new Uint8Array(n), Math.max(0.003, off - prev));
+    // (a shell (the boots) against his body only: not over the garments, not under the next; as drapeCloth lays it)
+    // (a pinned waistband too, over a shirt tucked into it: FEAT-353)
+    const push = D.shell ? null : layerPush(done, pos, new Uint8Array(n), Math.max(0.003, off - prev));
     if (push) for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) push(i);
-    // skinned as the skin under it where it lies on him (at its offset: the shirt and the jacket over it alike)
+    // (held clear of the faces of what is under it as fitted, FEAT-361: the neckerchief over the collar round the ICT neck)
+    // (its way out its own faces' (finish turned each panel's faces out), not the body's nearest point's: under the arm
+    // that was the arm's, turned in towards his side)
+    const own = D.clear > 0 ? faceNormals(pos, D.idx, n) : null;
+    const cleared = D.clear > 0 ? clearOver(done, pos, n, D.clear, { out: own }) : 0;
+    if (cleared && D.seams?.length && D.panel) weldSeams(D.seams, D.panel, pos);
+    // (and what is under it held behind its faces, as fitted: the shirt through the waistcoat round the ICT neck's fit)
+    const holds = D.clear > 0 && HOLDS.has(D.t);
+    const behind = holds ? clearUnder({ pos, idx: D.idx, n, t: D.t, nrm: faceNormals(pos, D.idx, n) }, done, D.clear, { body: (x, y, z, full) => (nearestBody(B, x, y, z, Q) ? (full ? Q : Q.sd) : null) }) : 0;
+    // skinned as the skin under it where it lies on him (at its offset: the shirt and the jacket over it alike); where
+    // it lies off him over a garment under it (a shirt's tail over the trousers, FEAT-353), as that garment there
     const si = D.si.slice(), sw = D.sw.slice();
-    let skinned = 0;
+    const part = D.shell ? null : partKinds(D);
+    // (a garment held clear of what is under it (the waistcoat, the sash) skinned as it further out: its own clear.over;
+    // the waistcoat's hem had followed his hips and the trousers under it his thighs, and came through it, FEAT-361)
+    const U = part ? underSkin(done, pos, n, part, D.clear > 0 && CLEAR_RULE.over ? { ...OVER, ...CLEAR_RULE.over } : OVER) : null;
+    let skinned = 0, overUnder = 0;
     if (B.si && B.sw) {
       const W = new Map();
       const add = (b, w) => w > 0 && W.set(b, (W.get(b) ?? 0) + w);
       for (let i = 0; i < n; i++) {
-        if (!has[i]) continue;
         const t = Math.max(0, Math.min(1, (sd[i] - off - FIT.skinIn) / (FIT.skinOut - FIT.skinIn)));
-        const wb = (1 - t * t * (3 - 2 * t)) * (1 - (D.live?.[i] ?? 0));
-        if (wb <= 0.001) continue;
+        const still = 1 - (D.live?.[i] ?? 0);
+        // (over a garment under it, as that garment first: the skin's weights change fast where the seat meets the thigh,
+        // and the two cloths' nearest points of it were the hips' and the thigh's)
+        const wu = U ? U.w[i] * still : 0;
+        const wb = has[i] ? (1 - t * t * (3 - 2 * t)) * still * (1 - wu) : 0;
+        if (wb <= 0.001 && wu <= 0.001) continue;
         W.clear();
-        for (let k = 0; k < 4; k++) add(D.si[i * 4 + k], D.sw[i * 4 + k] * (1 - wb));
-        for (let c = 0; c < 3; c++) {
-          const j = tri[i * 3 + c] * 4, f = bar[i * 3 + c] * wb;
-          if (f > 0) for (let k = 0; k < 4; k++) add(B.si[j + k], B.sw[j + k] * f);
+        for (let k = 0; k < 4; k++) add(D.si[i * 4 + k], D.sw[i * 4 + k] * (1 - wb - wu));
+        if (wb > 0.001)
+          for (let c = 0; c < 3; c++) {
+            const j = tri[i * 3 + c] * 4, f = bar[i * 3 + c] * wb;
+            if (f > 0) for (let k = 0; k < 4; k++) add(B.si[j + k], B.sw[j + k] * f);
+          }
+        if (wu > 0.001) {
+          for (let k = 0; k < 4; k++) add(U.si[i * 4 + k], U.sw[i * 4 + k] * wu);
+          overUnder++;
         }
         const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
         const s = top.reduce((a, x) => a + x[1], 0) || 1;
         for (let k = 0; k < 4; k++) (si[i * 4 + k] = top[k]?.[0] ?? 0), (sw[i * 4 + k] = top[k] ? top[k][1] / s : 0);
-        skinned++;
-      }
-      const SM = D.seams;
-      // (a seam's two ends where they meet skinned alike, as finish has them)
-      for (let s = 0; s < (SM?.length ?? 0); s += 4) {
-        const f = SM[s + 3];
-        if (f > 0.02 && f < 0.98) continue;
-        const v = SM[s], j = f <= 0.02 ? SM[s + 1] : SM[s + 2];
-        const a = Math.min(v, j), b = Math.max(v, j);
-        for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
+        if (wb > 0.001) skinned++;
       }
     }
-    // (the garments under the next one as fitted, in the space it is fitted in)
-    done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, D.idx, n), off });
+    // (a seam's two sides skinned as one along its whole length, as finish has them; FEAT-353)
+    if (D.seams?.length && D.panel) weldSeamSkin(D.seams, D.panel, si, sw);
+    // (its skin smoothed along its own edges where the garment says: the waistcoat's faces had spanned the arm's share
+    // from a quarter to nine tenths at the armholes, and posed a face so skinned bends away from what lies under it)
+    const smooth = CLEAR_RULE.smooth?.[D.t] ?? 0;
+    if (smooth > 0 && D.edges?.length) {
+      smoothSkin(D.edges, n, si, sw, smooth);
+      if (D.seams?.length && D.panel) weldSeamSkin(D.seams, D.panel, si, sw);
+    }
+    // (what is under it, where it covers it, skinned as it is: posed, the two move as one; FEAT-361)
+    const under = holds && CLEAR_RULE.skin > 0 ? skinUnder({ pos, idx: D.idx, n, si, sw, part }, done, CLEAR_RULE.skin) : 0;
+    // (and their seams welded again: a seam's two sides under it and beside it had parted as he stood, the shirt's)
+    if (under) for (const W of done) if (W.seams?.length && W.panel) weldSeamSkin(W.seams, W.panel, W.si, W.sw);
+    // (the garments under the next one as fitted, in the space it is fitted in: their skin and parts for the one over them)
+    if (!D.shell) done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, D.idx, n), idx: D.idx, off, si, sw, part, seams: D.seams, panel: D.panel, panelParts: D.panelParts, edges: D.edges });
+    const mine = D.shell ? null : done[done.length - 1];
     // back to the bind pose: where its new skin carries it to the place it was fitted to
     const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
     const depth = D.depth.slice();
     for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
-    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, fit: { pushed, maxPush, skinned } };
+    // (where each vertex lies over his body: the soft skin under it, FEAT-24: operator/jiggleShader.js clothSoftAttrs)
+    const near = { n, has, tri, bar, sd, off };
+    const F = { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, near, fit: { pushed, maxPush, skinned, overUnder, cleared, behind, under } };
+    if (mine) fitted.push([F, mine]);
+    return F;
   });
+  // (a garment held behind the ones fitted over it (clearUnder) moved after it was fitted: its bind pose from where it is)
+  for (const [F, M] of fitted) {
+    F.pos = maps ? unmapPoints(M.pos, F.si, F.sw, maps) : M.pos;
+    F.nrm = faceNormals(F.pos, F.idx, F.n);
+  }
+  return R;
 }
 /**
  * The bind pose's points as a build's bone maps place them at rest (maps: per bone of BONE_NAMES a linear map M (9,
@@ -1570,12 +2325,14 @@ export class LiveCloth {
     pos.set(skinned);
     if (!pts.length) return pos;
     const x = N.x, px = N.px, home = N.home;
+    const press = o.press ?? -Infinity;
     for (let q = 0; q < pts.length; q++) {
       const v3 = pts[q] * 3, q3 = q * 3;
       home[q3] = skinned[v3];
       home[q3 + 1] = skinned[v3 + 1];
       home[q3 + 2] = skinned[v3 + 2];
-      if (!(L[pts[q]] > 0)) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
+      // (and, lying, what is under him: pressed to the ground by his weight, held where his skin carries it; o.press: the height)
+      if (!(L[pts[q]] > 0) || home[q3 + 1] < press) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
     }
     // the wind where he is (sheltered by him: a share of it), its gusts, a flutter across the cloth
     const t = this.t;
@@ -1593,6 +2350,8 @@ export class LiveCloth {
       return out;
     };
     env.g = -(o.g ?? -9.8);
+    // (the ground under him where he lies (a ragdoll on it: ClothRig.late): his cloak spreads on it, not through it)
+    env.floor = o.floor ?? -Infinity;
     N.wetNow = (o.wet ?? 0) * 0.6;
     N.sub = Math.max(2, Math.min(6, Math.round(iters * sub * 0.6)));
     N.asleep = false;
@@ -1705,3 +2464,179 @@ export class LiveCloth {
 }
 /** The share of the wind a man's clothes feel on their faces (he shelters them; the old solver's gentle pull kept). */
 const LIVE_WIND = 0.3;
+
+/* ---------- what his garments cover all round (FEAT-257) ---------- */
+/**
+ * What his garments cover of his bare skin all round, in his bind pose: the shader cuts his skin away there
+ * (operator/shader.js coverCut, uSkC), so no foot comes through a boot nor a knee through his trousers however the
+ * coarser cloth's flat triangles lie over the finer body. From each drape's still vertices only (the live ones move;
+ * the caller leaves out a garment a blade has cut): each 2 cm band of his legs and trunk (by height) and of his arms
+ * (by their place, shoulder 0, elbow 1, wrist 2, as the body's own aG) is covered where cloth lies at every bearing
+ * round it (all but one of o.bearings); the longest such run, less o.margin inside its ends; his feet below his
+ * boots' tops less the margin. Both sides must be covered (the lesser of the two).
+ *   list: [{ g (normalized garment), D (its drape) }]; o: { margin (m), bearings, band (m), armBand (of the arm's place) }
+ *   → { legs: [y0, y1], arms: [t0, t1], trunk: [y0, y1], feet: y } (a span with y0 ≥ y1, or feet 0: nothing there)
+ */
+const SAMPLE = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]];
+export function coverOfDrapes(list, o = {}) {
+  const margin = o.margin ?? 0.03, NB = o.bearings ?? 12, band = o.band ?? 0.02, armBand = o.armBand ?? 0.05;
+  const NY = Math.ceil(1.6 / band), NA = Math.ceil(2.2 / armBand);
+  const bins = { legL: new Uint16Array(NY), legR: new Uint16Array(NY), trunk: new Uint16Array(NY), armL: new Uint16Array(NA), armR: new Uint16Array(NA) };
+  let feet = 0;
+  const mark = (B, k, a) => {
+    if (k < 0 || k >= B.length) return;
+    const b = ((Math.floor(((a + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+    B[k] |= 1 << b;
+  };
+  for (const { g, D } of list) {
+    if (!D) continue;
+    if (g.shell === 'feet') {
+      feet = Math.max(feet, 0.1 + (g.h ?? 0.24) - margin);
+      continue;
+    }
+    if (g.shell) continue;
+    // (a sheer cloth hides nothing: his skin is seen through it; AAA-4)
+    if ((CLOTH_MATERIALS[g.mat]?.open ?? 0) >= (o.join?.sheer ?? 0.15)) continue;
+    // (each still triangle sampled at its corners, its edges' middles and its middle: the cloth's 2.5 cm grid is
+    // coarser than the bands)
+    const I = D.idx, Pp = D.pos;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2];
+      if (D.live?.[a] > 0 || D.live?.[b] > 0 || D.live?.[c] > 0) continue;
+      const part = g.panels[D.panel[a]]?.part;
+      for (const w of SAMPLE) {
+        const p = [0, 1, 2].map((k) => Pp[a * 3 + k] * w[0] + Pp[b * 3 + k] * w[1] + Pp[c * 3 + k] * w[2]);
+      const ky = Math.floor(p[1] / band);
+      if (part === 'torso' || part === 'legL' || part === 'legR') mark(bins.trunk, ky, Math.atan2(p[2], p[0]));
+      if (part === 'legL' || part === 'legR') {
+        const L = LEG[part === 'legL' ? 1 : 0];
+        const s = p[1] >= L.knee[1] ? clamp((L.hip[1] - p[1]) / (L.hip[1] - L.knee[1]), 0, 1) : clamp((L.knee[1] - p[1]) / (L.knee[1] - L.ank[1]), 0, 1);
+        const a = p[1] >= L.knee[1] ? L.hip : L.knee, b = p[1] >= L.knee[1] ? L.knee : L.ank;
+        mark(bins[part], ky, Math.atan2(p[2] - (a[2] + (b[2] - a[2]) * s), p[0] - (a[0] + (b[0] - a[0]) * s)));
+      } else if (part === 'armL' || part === 'armR') {
+        const A = ARM[part === 'armL' ? 1 : 0], C = SC.ARMS[part === 'armL' ? 1 : 0].C ?? A.W;
+        const u = segParam(p, A.S, A.E), v = segParam(p, A.E, C);
+        const fore = v.d < u.d, a0 = fore ? A.E : A.S, a1 = fore ? C : A.E, tt = fore ? 1 + v.t : u.t;
+        const ax = nrmz(sub(a1, a0)), tc = clamp(fore ? v.t : u.t, 0, 1);
+        const r = sub(p, [a0[0] + (a1[0] - a0[0]) * tc, a0[1] + (a1[1] - a0[1]) * tc, a0[2] + (a1[2] - a0[2]) * tc]);
+        const X = nrmz(cross(ax, Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), Y = cross(ax, X);
+        mark(bins[part], Math.floor(tt / armBand), Math.atan2(dot(r, Y), dot(r, X)));
+      }
+      }
+    }
+  }
+  const count = (m) => {
+    let c = 0;
+    for (let b = 0; b < NB; b++) if (m & (1 << b)) c++;
+    return c;
+  };
+  // (a short stretch between two covered ones, still half round, counts: the inside of his bent elbow in the bind
+  // pose, where the cloth's bearings round the arm's two bones cross; o.gap bands at most)
+  const gap = o.gap ?? 8;
+  // (an arm's bend is longer in its bands: a sleeve over a lower layer stands off the inside of the elbow further; the
+  // joins' armGap, src/files/rules/garments.json skinMask)
+  const armGap = o.join?.armGap ?? gap;
+  const filled = (B, gap) => {
+    const F = Array.from(B, (m) => count(m) >= NB - 1);
+    for (let k = 0; k < F.length; k++) {
+      if (F[k] || !k || !F[k - 1]) continue;
+      let e = k;
+      while (e < F.length && !F[e] && e - k < gap) e++;
+      if (e < F.length && F[e] && [...B.slice(k, e)].every((m) => count(m) >= NB / 2)) for (let j = k; j < e; j++) F[j] = true;
+    }
+    return F;
+  };
+  // the longest run of bands covered all round, in the units of its band, less the margin (in those units: mU)
+  const run = (B0, unit, mU, g = gap) => {
+    const B = filled(B0, g);
+    let best = [0, 0], s = -1;
+    for (let k = 0; k <= B.length; k++) {
+      if (k < B.length && B[k]) {
+        if (s < 0) s = k;
+      } else if (s >= 0) {
+        if (k - s > best[1] - best[0]) best = [s, k];
+        s = -1;
+      }
+    }
+    return best[1] > best[0] ? [best[0] * unit + mU, best[1] * unit - mU] : [0, 0];
+  };
+  const both = (a, b) => [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
+  const legs = both(run(bins.legL, band, margin), run(bins.legR, band, margin));
+  // (an arm's place: its upper arm ~0.29 m to one, its forearm ~0.27)
+  const arms = both(run(bins.armL, armBand, margin / 0.28, armGap), run(bins.armR, armBand, margin / 0.28, armGap));
+  const trunk = run(bins.trunk, band, margin);
+  const ok = (s) => (s[1] > s[0] ? s : [0, 0]);
+  return joinCover({ legs: ok(legs), arms: ok(arms), trunk: ok(trunk), feet }, o.join);
+}
+/**
+ * The joins of his body under one cloth (AAA-9, A3; src/files/rules/garments.json skinMask): a covered run stops short
+ * where two limbs meet (the trousers' legs fail all round at the crotch, a sleeve under the armhole) and the margin takes
+ * a little more, so the skin of the join was left: in a deep posed crease (a buttock on the thigh in a crouch, the
+ * armpit in an aim) it came through the cloth. Where the trunk is covered over the join: the leg's skin cut up to the
+ * trunk's top (its run stopping at most J.hip under the trunk's start), the arm's from the shoulder (its run starting
+ * by J.arm of the arm's place, the trunk covered to J.armpit under the shoulder's joint). Nothing per frame: the spans
+ * the shader already reads (operator/shader.js coverCut, uSkC).
+ *   C: coverOfDrapes' { legs, arms, trunk, feet }; J: { hip (m), arm (the arm's place), armpit (m) } or null → C
+ */
+export function joinCover(C, J) {
+  if (!J) return C;
+  const has = (s) => s[1] > s[0];
+  if (!has(C.trunk)) return C;
+  const out = { ...C };
+  if (has(C.legs) && C.trunk[0] <= C.legs[1] + J.hip) out.legs = [C.legs[0], Math.max(C.legs[1], C.trunk[1])];
+  const pit = Math.min(ARM[0].S[1], ARM[1].S[1]) - J.armpit;
+  if (has(C.arms) && C.arms[0] <= J.arm && C.trunk[1] >= pit) out.arms = [-1, C.arms[1]];
+  return out;
+}
+
+/* ---------- the cloth's own strain (AAA-4, A3) ---------- */
+/** The eigenvalues of the symmetric [[a, b], [b, c]] (lmin ≤ lmax) and lmin's unit eigenvector (x, y). */
+export function eigSym2(a, b, c) {
+  const h = (a + c) / 2, r = Math.hypot((a - c) / 2, b);
+  const lmin = h - r, lmax = h + r;
+  if (Math.abs(b) < 1e-12) return a <= c ? { lmin, lmax, x: 1, y: 0 } : { lmin, lmax, x: 0, y: 1 };
+  const l = Math.hypot(b, lmin - a);
+  return { lmin, lmax, x: b / l, y: (lmin - a) / l };
+}
+/**
+ * How the drape squeezes or pulls its cloth at each vertex (the wrinkles' normal: operator/clothFigure.js aStr): each
+ * triangle's map from the pattern (D.uv, m) to the drape (D.pos) as its metric C = FᵀF, summed by area at its corners;
+ * at each vertex the least stretch (√ of C's least eigenvalue) and its way in the pattern. The ridges run across that
+ * way: their depth 0..1 from the squeeze (1 − the least stretch, from o.squeeze to o.full) or the pull the other way
+ * (the most stretch past 1, × o.pull: a pulled cloth narrows across into ridges along the pull).
+ *   D: a drape; o: { squeeze, full, pull } (src/files/rules/garments.json wrinkle) → Float32Array n × 3: depth, cos 2θ, sin 2θ
+ *   (θ the squeeze's way from the pattern's x: doubled, so it blends over a triangle whichever way it points)
+ */
+export function clothStrain(D, o = {}) {
+  const n = D.n ?? D.pos.length / 3, out = new Float32Array(n * 3);
+  const uv = D.uv, P = D.pos, I = D.idx;
+  if (!uv || !I) return out;
+  const M = new Float64Array(n * 4);
+  for (let t = 0; t + 2 < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    const u1 = uv[b * 2] - uv[a * 2], v1 = uv[b * 2 + 1] - uv[a * 2 + 1], u2 = uv[c * 2] - uv[a * 2], v2 = uv[c * 2 + 1] - uv[a * 2 + 1];
+    const det = u1 * v2 - u2 * v1;
+    if (Math.abs(det) < 1e-12) continue;
+    // F = [e1 e2] · inverse([u1 u2; v1 v2]): its columns the drape's way along the pattern's x and y
+    const Fx = [0, 0, 0], Fy = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      const e1 = P[b * 3 + k] - P[a * 3 + k], e2 = P[c * 3 + k] - P[a * 3 + k];
+      Fx[k] = (e1 * v2 - e2 * v1) / det;
+      Fy[k] = (-e1 * u2 + e2 * u1) / det;
+    }
+    const w = Math.abs(det) / 2;
+    const cxx = dot(Fx, Fx) * w, cxy = dot(Fx, Fy) * w, cyy = dot(Fy, Fy) * w;
+    for (const v of [a, b, c]) (M[v * 4] += cxx), (M[v * 4 + 1] += cxy), (M[v * 4 + 2] += cyy), (M[v * 4 + 3] += w);
+  }
+  const s0 = o.squeeze ?? 0.02, s1 = o.full ?? 0.18, pull = o.pull ?? 0.5;
+  for (let v = 0; v < n; v++) {
+    const w = M[v * 4 + 3];
+    if (!(w > 0)) continue;
+    const E = eigSym2(M[v * 4] / w, M[v * 4 + 1] / w, M[v * 4 + 2] / w);
+    const sq = Math.max(1 - Math.sqrt(Math.max(0, E.lmin)), (Math.sqrt(Math.max(0, E.lmax)) - 1) * pull);
+    out[v * 3] = sm01((sq - s0) / Math.max(1e-6, s1 - s0));
+    out[v * 3 + 1] = E.x * E.x - E.y * E.y;
+    out[v * 3 + 2] = 2 * E.x * E.y;
+  }
+  return out;
+}

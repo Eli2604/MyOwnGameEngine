@@ -30,6 +30,7 @@ import { STYLE_IDS, STYLES } from '../cinema/filmStyles.js';
 import { MOVES, SUBJECTS } from '../cinema/rig.js';
 import { EASE_NAMES } from '../cinema/keyframes.js';
 import { FRAMING_NAMES } from '../cinema/aim.js';
+import { TONE_CURVES } from '../render/toneCurve.js';
 import { PATH_ENDS, PATH_TIMINGS } from '../cinema/path.js';
 
 const lens = (spec) => ({ ...spec, group: 'Lens' });
@@ -71,6 +72,8 @@ export default {
     bloom: fx({ value: 0.4, min: 0, max: 2, step: 0.05, label: 'Bloom / glare' }),
     streaks: fx({ value: 0, min: 0, max: 1, step: 0.05, label: 'Streaks (anamorphic flare)' }),
     shake: fx({ value: 0, min: 0, max: 1, step: 0.01, label: 'Handheld shake' }),
+    // the tone curve while it is looked through (render/toneCurve.js, FEAT-371; default: the game's, ACES unless set)
+    tone: fx({ value: 'default', options: ['default', ...TONE_CURVES], label: 'Tone curve (default: the game’s; AgX, PBR Neutral)' }),
     // the film looks (PLAN3 EL: cinema/filmStyles.js; a look in the Movie panel lays these over)
     style: fx({ value: 'none', options: ['none', ...STYLE_IDS], label: `Style pass (${Object.values(STYLES).map((s) => s.name.toLowerCase()).slice(0, 6).join(', ')}…)` }),
     styleAmount: fx({ value: 1, min: 0, max: 1, step: 0.05, label: 'Style amount' }),

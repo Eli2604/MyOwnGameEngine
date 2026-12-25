@@ -1,7 +1,7 @@
 import { rng } from '../gen/city/layout.js';
 import { buildingIn, entranceFor } from '../gen/city/indoor.js';
 import { nearestEdge } from '../gen/city/streets.js';
-import { sendCar, lanePointNear } from './traffic.js';
+import { sendCar, lanePointNear } from '../transport/routes/traffic.js';
 import { alarm, posNow, clockText } from './life.js';
 import { policeCall, launchUnit, toStation } from './police.js';
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, agentPos, cityFrame } from './crowd.js';

@@ -103,13 +103,31 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
 ### The outliner
 
 The outliner is a tree (`ui/tree.js` `mountTree`): 🌍 World first (its properties), then ⛰ World & ground,
-🧍 People, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
+🧍 People, 🐾 Animals, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
 ⌂ Places & rooms, 📦 Imported, then the objects by the palette's headings (`editor.js` `OUTLINER_CATS`,
 `outlinerCategory`). Three or more of one kind in a branch get their own branch (*Window ×12*); what is inside an
 object stays under it. Its headings (Places, the notes) fold too.
 
+A creature or a person is listed by its species and its own name, with its icon (FEAT-294, `editor/objectNames.js`
+`objectNames`): *🦌 Red deer* (×7: how many), *🐎 Horse 1*, *🐎 Horse 2* (the same name twice or more numbered in the
+list's order), *🐎 Bella* (renamed; its species beside it), a dog by its name and breed (*🐕 Rex*, Belgian Malinois),
+a soldier by the Rig's agent he is, a squad by its unit (*🪖 Squad Alpha*). The same name is the right-click menu's
+title and the selection's title in the properties. **The kind filter** under the list's tools (All kinds, 🐾 Animals,
+🧍 People, 🚗 Vehicles, 🏠 Buildings & places, 🌳 Nature & ground, 💡 Lights & cameras, ▦ Other; `objectKind`) shows
+only the objects of one kind, an object kept with what is in it; it is the editor's, not the scene's.
+
+**▶ Gaits & moves** (a selected animal or dog, at the top of its properties; `editor/creatureGaits.js`): its gaits
+(walk, trot, canter, gallop; a rabbit's hop, a mouse's scurry, an elephant's amble: the ones its body's rig in
+`public/examples/rigs/animals.rig.json` has phases or strides for, `hoofed`, `parted`, `dog`, each at the speed
+the species goes at in it, a dog's at its rig's `speed.*`), then *Idle (standing)* and its acts (graze, alert, lie
+down, rear; a dog's sit, sniff, bark), then any clip of its own made in the Rig's 🦴 Keys. Click one: its creatures
+play it in place, the world not running (`startPreview`: each one's `anim` and `speed`, and its own clock,
+`a.preview`, that `render/animals.js` and `render/dogs.js` pose it by). **Speed (× its own)** plays it faster or
+slower. **■ Stop** gives each one back what it had (its pose); selecting another object, a rebuild or another mode
+stops it too. Nothing in the scene changes: no undo step, nothing to save.
+
 **Right-click an object** (`ui/contextMenu.js`): ✎ Rename… (its name in the outliner, `ob.label`, kept in the scene;
-empty gives its kind's name back; one undo step), Duplicate, ⌖ Focus (the view turned to it, close: its box),
+empty gives its kind's name back; one undo step), Duplicate, 🙂 Face (an agent's: his face framed as the Rig's face test's Up front frames it, from his front; ↩ Back from the face puts the camera back; FEAT-360, [the editor as the face lab](../people/hair-and-faces.md#the-editor-as-the-face-lab-feat-360)), ⌖ Focus (all of it in the view, the camera outside it at the distance that fits its bounding sphere into the field of view, looking at its middle: its bounds now as drawn, a frigate's drawn frame where she sails with her masts and yards (not voxels left at her berth, nor her origin), a kraken's body and arms deep or risen, a person or creature where it went; all of it under the sea (a kraken lurking): the camera under the sea too, level with it, and the water's murk thinned while it is focused so all of it shows (FEAT-310); then followed as it moves, a ship as she sails, the angle and distance you take with the mouse kept, till another object is picked or you leave Edit world; `editor/focusFrame.js`, numbers in `src/files/rules/focus.json`, FEAT-266), 🌿 Ivy brush on it, 🪨 Boulders brush on it (only where brushed, kept with that copy: [Objects › Coatings](objects-editor.md#coatings), FEAT-326), 🖌 Paint on it (brushes)… (the object brushes, [Terrain tools](terrain-tools.md)),
 ⇥ Into the one above / ⇤ Out (what it is in: the outliner's grouping), Delete. There is no hide / show: an object is
 voxels in the sim (FEAT-70).
 
@@ -213,6 +231,13 @@ module).
   the outliner (`body.outlinerOff`).
 - **▦ View** in the top bar (`editor/topBar.js` `drawView`): the active module's panes, a tick on each shown (a click
   hides or shows it; one not on the screen in this mode says so), **Hide all panes** (Tab) and **Reset layout**.
+- **▦ View → Renderer** (every module; `editor/gpuMenu.js`, WP-GPUSWITCH): for **the world's view** and for **the
+  editor's stage** (the Rig, Objects, Groups, the pictures), WebGL2 (the default) or WebGPU, remembered in the browser
+  (`fireSim.editorGpu`), each titled with the path drawing now (`WebGPU · <gpu>`, or WebGL2 and why WebGPU was not
+  taken). A change is taken at the next load: **↻ Reload to apply** opens the page again in the editor's mode
+  (`?mode=…`, the link's `?gpu=` / `?stagegpu=` dropped). The world's choice holds on a page opened in an editor mode;
+  opened to play, the game's Graphics › Renderer draws (said there). faces.html has its own switch in its corner.
+  The rules: [the WebGPU path](../rendering/renderer-core.md#the-webgpu-path).
 - **Tab** hides every pane of the module; Tab again brings back the ones that were open (`paneKey`, from `editor.js`
   `key`). Not while typing in a field, not with Shift/Ctrl/Alt, not in Play, and not when the module has no pane on
   the screen.

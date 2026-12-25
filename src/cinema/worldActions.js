@@ -8,7 +8,7 @@
  * (sim/gas.js: let in at vents, carried by the air simulation; a man with a mask in his kit pulls it on).
  *
  * Actions (a: the action's data; points in the place's frame; who: one of the film's cast):
- *   drive     { car, all?, empty?, set?: {…}, brake?, engine?, after?: {…}, wipers?, to?: [x, y|null, z|null], speed, direct, radius }
+ *   drive     { car, all?, empty?, set?: {…}, brake?, engine?, after?: {…}, wipers? (true, false, auto, int, slow, fast, once), to?: [x, y|null, z|null], speed, direct, radius }
  *   car       { car, washer?: s, mark?: 'kind' (its wipers on or off), arrived?: 'kind' (where it stopped) }
  *   ground    { wet }                         the roads' surface wet through (sim/groundContact.js)
  *   surveil   {}                              the place's cameras and cabinets made (sim/surveil.js)
@@ -43,19 +43,37 @@
  *             the weather moved along the beat (u: how far through it, k: u × rate, at most 1), every s
  *   black     { clear } | { after, toEnd }      the beat's held blacks cleared, or one from s after now to s past its end
  *   drop      { who }                          a made person out of the film
- *   handOver  { place, p | from: Spot, toward?: Spot, drop?, … }   the game begins there (facing toward)
+ *   handOver  { place, p | from: Spot, toward?: Spot, drop?, yaw?, … }   the game begins there (facing toward, or yaw)
+ * The place's magic and what is in it (FEAT-244: what were the spell hall's acts; any film may use them):
+ *   adopt     { named: { id: name }, loose?: [ids], side? }   the cast taken from the world by their names (a man
+ *                                              already the film's kept; another world: all taken again); loose: left
+ *                                              to the zones of magic (director.magic); side: theirs from now on
+ *   restore   {}                               the place put back as it was the first time a film did this (its weather,
+ *                                              voxels, bodies, men, zones: cinema/hallReset.js; another world: taken anew)
+ *   cast      { who, spell, at?: Spot, r?, self?, to?, power?, dir?, mark? }   he casts a spell (ai/magic.js castSpell):
+ *                                              at a point (aimed at it), round himself, a way; I.casts keeps each
+ *   grab      { who, spell, person | furniture, at?: Spot, aimUp?, mark? }   he takes hold of a man or a piece of
+ *                                              furniture by telekinesis (ai/telekinesis.js), held aimUp m over where it was
+ *   fling     { who, at: Spot, speed, mark? }  what he holds by telekinesis thrown at a point
+ *   toss      { kinds: [furniture kinds], v, spread, drift, mark? }   those pieces thrown up at v m/s, spread apart
+ *   shoot     { from: Spot, dir, weapon, range, mark? }   a round with no shooter (sim/wounds.js shoot; through a fluid wall too)
+ *   throwStone{ from: Spot, v, mark? }          a stone thrown (sim/explosions.js: it lands with a knock)
  * Conditions: { place }, { jumped }, { rewound }, { alive }, { car, is: 'arrived' }, { world, min },
  *   { clock, over } (s of the film since), { clock, beat: true, at | over } (s into the beat: at its time + at, or more than over),
  *   { where: who, over: [x|null, y|null, z|null], standing }.
  * Spots: { spot: 'agent', unit, role, roped }, { spot: 'flare' } (the last signal flare), { spot: 'ground', x, z, y }
- *   (the ground's top there, y if none: a number or a Spot's), { spot: 'cast', of } (where one of the cast stands).
+ *   (the ground's top there, y if none: a number or a Spot's), { spot: 'cast', of } (where one of the cast stands),
+ *   { spot: 'floor', x, z, from, up } (the floor there: the lowest ground in a small cross round it, water too, looked
+ *   for down from the height from; up m over it), { spot: 'furniture', of: kind } (a piece's body), { spot: 'middle',
+ *   of: [ids] } (the middle of those of the cast).
  * Shots: { cctv: 'Car park', look, … } a security camera's picture (black while it has no power: sim/surveil.js).
  */
 import { registerFilmActions, runActions, spotPoint } from './filmScript.js';
 import { driveTo } from '../ai/carDriver.js';
-import { setWipers, washer, glassInRain } from '../sim/carWinter.js';
+import { setWiperMode, washer, glassInRain, wiperStatus } from '../sim/carWipers.js';
 import { startEngine, carToWorld } from '../sim/carPhysics.js';
 import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
+import { exitSequence } from '../sim/occupants.js';
 import { Helicopter, HeliAI } from '../ai/helicopter.js';
 import { startRope } from '../ai/rope.js';
 import { entryWindows } from '../ai/windowEntry.js';
@@ -71,6 +89,9 @@ import { breakPiece, pushPiece } from '../sim/furniture.js';
 import { shoot } from '../sim/wounds.js';
 import { marksOf } from '../sim/groundContact.js';
 import { groundY } from './filmDirector.js';
+import { groundAt } from '../sim/ground.js';
+import { grab as tkGrab, grabPerson, release as tkRelease } from '../ai/telekinesis.js';
+import { snapshotHall, restoreHall } from './hallReset.js';
 
 const ids = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 const pt = (I, v) => (v && typeof v === 'object' && !Array.isArray(v) && v.spot ? spotPoint(I, v) : I.point ? I.point(v) : v?.slice?.() ?? null);
@@ -82,7 +103,14 @@ const carsNamed = (I, name) => (I.w.cars ?? []).filter((c) => c.params?.film ===
 function drive(I, a) {
   for (const c of a.all ? carsNamed(I, a.car) : [I.car(a.car)]) {
     if (!c) continue;
-    if (a.empty) for (const s of c.seats) if (s.who) leaveCar(c, s.who);
+    if (a.empty)
+      for (const s of c.seats)
+        if (s.who) {
+          const m = s.who;
+          leaveCar(c, m);
+          if (m.inCar === c) m.inCar = null;
+          m.alighting = null;
+        }
     if (a.set) Object.assign(c, a.set);
     if (a.brake) c.input = { throttle: 0, brake: 1, steer: 0, handbrake: true };
     if (a.engine) startEngine(c);
@@ -93,16 +121,16 @@ function drive(I, a) {
       if (a.radius != null) o.radius = a.radius;
       driveTo(c, [a.to[0] ?? c.x, a.to[1] ?? 0, a.to[2] ?? c.z], o);
     }
-    if (a.wipers != null) setWipers(c, a.wipers);
+    if (a.wipers != null) setWiperMode(c, a.wipers); // (true: slow, false: off, or auto, int, slow, fast, once)
   }
 }
 function car(I, a) {
   const c = I.car(a.car);
   if (a.washer) washer(c, a.washer);
-  if (a.mark) I.mark(a.mark, { on: !!c?.winter?.wipers });
+  if (a.mark) I.mark(a.mark, { on: !!c && wiperStatus(c).running });
   if (a.arrived) I.mark(a.arrived, { at: [c.x, c.z].map((v) => +v.toFixed(1)) });
-  // (a step: the rain on its glass and the wipers, the place's heat held: the film steps them, sim/carWinter.js)
-  if (a.rainGlass && c) glassInRain(c, I.stepDt, I.sim().weather.rain ?? 0);
+  // (its glass's state made: the world's step wets it in the rain and runs the wipers, sim/carWipers.js)
+  if (a.rainGlass && c) glassInRain(c);
 }
 
 // ------------------------------------------------------------------ the cast taken from the world
@@ -159,14 +187,33 @@ function stations(I, a, hooks, B) {
     }
   }
 }
+/**
+ * Into its seats in that order, seated as any man in a car is (sim/cars.js boardCar; m.inCar: drawn in his seat, the
+ * driver's hands on the wheel, render/enemies.js carSeated). (Before, he had the seat's weight and clip but not
+ * inCar: drawn as a squad's man standing where the seat was.)
+ */
 function embark(I, a) {
   const c = I.car(a.vehicle);
-  ids(a.who).forEach((id, i) => boardCar(c, I.man(id), i));
+  ids(a.who).forEach((id, i) => {
+    const m = I.man(id);
+    if (m && boardCar(c, m, i) >= 0) m.inCar = c;
+  });
   placeAboard(c);
 }
+/**
+ * Out of it by his door (sim/occupants.js exitSequence: the door pushed open, his legs out, he ducks under the frame
+ * and stands beside it, the door pushed shut; the car's getting-out clip, rig/rigParts.js car.getOut); the film's
+ * walk for him waits till he is out (cinema/filmDirector.js busy). A car still moving, or a world that does not
+ * step its people: put beside it at `at` (its frame), the clip played `dur` s.
+ */
 function disembark(I, a) {
   const c = I.car(a.vehicle);
   const m = I.man(a.who);
+  if (!c || !m) return;
+  if (!c.bk && Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5 && exitSequence(c, m, { done: () => I.mark(`out:${a.who}`, { again: true }) })) {
+    m.aboard = null;
+    return;
+  }
   leaveCar(c, m);
   m.aboard = null;
   m.inCar = null;
@@ -673,13 +720,177 @@ function cctvShot(S) {
   };
 }
 
+// ------------------------------------------------------------------ the place's magic (FEAT-244)
+
+/**
+ * The floor at x, z: down from the height from to the first solid (water too), the lowest of a few spots round it
+ * (a step aside: not up a dummy's post), up m over it.
+ */
+export function floorAt(w, x, z, from, up = 0) {
+  const o = { from, through: 'none', liquid: true, sea: false, ice: false, bodies: false };
+  const col = (px, pz) => groundAt(w, px, pz, o)?.y ?? 0;
+  let lo = col(x, z);
+  for (const [dx, dz] of FLOOR_CROSS) lo = Math.min(lo, col(x + dx, z + dz));
+  return lo + up;
+}
+/** Where floorAt looks round a point (m). */
+const FLOOR_CROSS = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]];
+
+/** The middle of points (each coordinate's share added in order), up m over it; null for none. */
+export function middleOf(points, up = 0) {
+  if (points.length === 0) {
+    return null;
+  }
+
+  const c = [0, 0, 0];
+  for (const p of points) {
+    c[0] += p[0] / points.length;
+    c[1] += p[1] / points.length;
+    c[2] += p[2] / points.length;
+  }
+  c[1] += up;
+
+  return c;
+}
+
+/** A piece of the place's furniture by its kind: its rigid body. */
+export function furnitureBody(I, kind) {
+  const f = (I.w.furniture ?? []).find((x) => x.kind === kind);
+  return f?.body ?? (I.sim().rigid?.physics?.bodies ?? []).find((b) => b.userData?.furniture?.kind === kind) ?? null;
+}
+
+/** The cast taken from the world by their names (another world than the one they were taken from: all taken again). */
+function adoptNamed(I, a) {
+  const w = I.w;
+  if (I.namedWorld !== w) {
+    for (const id of [...I.cast.keys()]) I.release(id);
+    I.namedWorld = w;
+  }
+  for (const [id, name] of Object.entries(a.named)) {
+    if (I.cast.get(id)?.e) continue;
+    const e = (w.enemies ?? []).find((x) => x.name === name);
+    if (!e) continue;
+    const c = I.adopt(id, e);
+    c.loose = (a.loose ?? []).includes(id);
+    if (a.side) e.side = a.side;
+  }
+}
+/** The place as it was the first time a film did this (its snapshot then; another world: a new one). */
+function restore(I) {
+  const sim = I.sim();
+  if (I.restoreWorld !== I.w) {
+    I.restoreSnap = null;
+    I.restoreWorld = I.w;
+  }
+  if (!I.restoreSnap) I.restoreSnap = snapshotHall(sim, sim.magicHost?.().weather?.() ?? sim.weather);
+  restoreHall(sim, I.restoreSnap, { weather: (patch) => I.weather(patch) });
+}
+/** He turns to a point (his aim with it). */
+function aimAt(I, who, m, p) {
+  const d = [p[0] - m.p[0], p[1] - (m.p[1] + 1.5), p[2] - m.p[2]];
+  const L = Math.hypot(...d) || 1;
+  for (let k = 0; k < 3; k++) d[k] /= L;
+  m.yaw = Math.atan2(d[0], d[2]);
+  m.aimDir = d;
+  const c = I.cast.get(who);
+  if (c) c.face = null;
+  return d;
+}
+/** What came of a cast: kept on I.casts, marked. */
+function castDone(I, spell, res, mark) {
+  (I.casts ??= []).push({ spell, beat: I.beat?.id ?? null, t: +I.t.toFixed(2), ok: !!res?.ok, why: res?.why ?? '' });
+  if (mark) I.mark(mark, { again: true, ok: !!res?.ok, why: res?.why ?? '' });
+  if (!res?.ok) console.warn(`film: ${spell} not cast: ${res?.why}`);
+  return res;
+}
+/** He casts a spell (ai/magic.js castSpell through the sim): at a point, round himself, a way. */
+function cast(I, a) {
+  const m = I.man(a.who);
+  const sim = I.sim();
+  if (!m || !sim) return { ok: false, why: 'no caster' };
+  m.focus = FULL_FOCUS;
+  const o = {};
+  if (a.self) o.self = true;
+  if (a.to) o.to = a.to;
+  if (a.power) o.power = a.power;
+  if (a.dir) o.dir = a.dir.slice();
+  const p = a.at ? pt(I, a.at) : null;
+  if (p) {
+    o.at = p;
+    if (a.r) o.r = a.r;
+    aimAt(I, a.who, m, p);
+  } else if (o.dir) m.yaw = Math.atan2(o.dir[0], o.dir[2]);
+  const res = sim.castSpell ? sim.castSpell(m, a.spell, o) : { ok: false, why: 'no castSpell' };
+  return castDone(I, a.spell, res, a.mark);
+}
+/** A caster's focus as a film has him cast (he never runs short). */
+const FULL_FOCUS = 100;
+/** How long his casting pose lasts (s): taking hold, throwing. */
+const CAST_POSE = { grab: 0.8, fling: 0.6 };
+/** He takes hold of a man or a piece of furniture by telekinesis (ai/telekinesis.js). */
+function grab(I, a) {
+  const m = I.man(a.who);
+  if (!m || !I.sim()) return { ok: false, why: 'no caster' };
+  m.focus = FULL_FOCUS;
+  const now = I.w.time ?? 0;
+  const p = a.at ? pt(I, a.at) : null;
+  if (p) aimAt(I, a.who, m, p);
+  const res = a.person ? grabPerson(m, I.man(a.person), { now }) : tkGrab(m, furnitureBody(I, a.furniture));
+  if (res.ok) {
+    // (a thing held up in front of him, over the heads; a man held where he is aimed at)
+    if (p && !a.person && a.aimUp) aimAt(I, a.who, m, [p[0], p[1] + a.aimUp, p[2]]);
+    m.anim = 'castSpell';
+    m.casting = { spell: a.spell, t0: now, dur: CAST_POSE.grab, dir: m.aimDir.slice() };
+    (I.w.events ??= []).push({ type: 'spell', name: a.spell, pos: [m.p[0], m.p[1] + 1.5, m.p[2]], time: now, by: m.name });
+  }
+  return castDone(I, a.spell, res, a.mark);
+}
+/** What he holds by telekinesis thrown at a point. */
+function fling(I, a) {
+  const m = I.man(a.who);
+  if (!m?.tk) return null;
+  const p = a.at ? pt(I, a.at) : null;
+  if (p) aimAt(I, a.who, m, p);
+  m.anim = 'castSpell';
+  m.casting = { spell: 'telekinesis', t0: I.w.time ?? 0, dur: CAST_POSE.fling, dir: m.aimDir.slice() };
+  const out = tkRelease(m, { throw: a.speed });
+  if (a.mark) I.mark(a.mark, { again: true });
+  return out;
+}
+/** Pieces of furniture thrown up at v m/s, spread apart along x, drifting along z. */
+function toss(I, a) {
+  a.kinds.forEach((k, j) => {
+    const b = furnitureBody(I, k);
+    if (!b) return;
+    b.wake?.();
+    b.applyImpulse([(j - 1) * (a.spread ?? 0) * b.mass, a.v * b.mass, (a.drift ?? 0) * b.mass]);
+  });
+  if (a.mark) I.mark(a.mark, { again: true });
+}
+
 registerFilmActions(
   {
     drive,
     car,
     ground: (I, a) => void (a.wet != null && (marksOf(I.w).rainWet = a.wet)),
     surveil: (I) => initSurveil(I.sim()),
-    adopt,
+    adopt: (I, a) => (a.named ? adoptNamed(I, a) : adopt(I, a)),
+    restore,
+    cast,
+    grab,
+    fling,
+    toss,
+    shoot: (I, a) => {
+      const sim = I.sim();
+      if (!sim) return null;
+      const out = shoot(sim, pt(I, a.from), a.dir, { weapon: a.weapon, range: a.range });
+      if (a.mark) I.mark(a.mark, { again: true, through: !!out?.through });
+      return out;
+    },
+    throwStone: (I, a) => {
+      (I.w.projectiles ??= []).push({ type: 'stone', p: pt(I, a.from), v: a.v.slice(), age: 0 });
+      if (a.mark) I.mark(a.mark, { again: true });
+    },
     stations,
     embark,
     disembark,
@@ -710,7 +921,11 @@ registerFilmActions(
       if (a.maskIn != null) m.maskAt = I.w.time + a.maskIn;
     },
     set: (I, a) => {
-      for (const id of ids(a.who)) Object.assign(I.man(id), a.fields);
+      // (a copy of its fields each time: a {} of the data never shared with the man)
+      for (const id of ids(a.who)) {
+        const m = I.man(id);
+        if (m) Object.assign(m, structuredClone(a.fields));
+      }
     },
     push,
     knock,
@@ -788,6 +1003,9 @@ registerFilmActions(
       const y = typeof s.y === 'number' ? s.y : pt(I, s.y)?.[1] ?? 0;
       return [s.x, groundY(I.w, s.x, s.z, y), s.z];
     },
+    floor: (I, s) => [s.x, floorAt(I.w, s.x, s.z, s.from, s.up ?? 0), s.z],
+    furniture: (I, s) => furnitureBody(I, s.of)?.pos.slice() ?? null,
+    middle: (I, s) => middleOf(s.of.map((id) => I.man(id)).filter(Boolean).map((e) => e.p)),
     cast: (I, s) => {
       const c = I.cast.get(s.of);
       if (!c) return null;

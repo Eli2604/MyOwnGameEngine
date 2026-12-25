@@ -5,7 +5,8 @@ import { MATERIALS } from '../sim/materials.js';
 import { cullStatic } from './culling.js';
 
 // what stands on the ground, not the ground: the fog bank lies under the trees, not on their crowns
-const TREE_MAT = Uint8Array.from(MATERIALS, (m) => (['bark', 'oak', 'willow', 'pine', 'leaves', 'needles', 'twigs', 'deadWood'].includes(m.name) ? 1 : 0));
+/** The tree stuffs (a column's top under a crown is the ground under it): also render/view.js fogGroundY. */
+export const TREE_MAT = Uint8Array.from(MATERIALS, (m) => (['bark', 'oak', 'willow', 'pine', 'leaves', 'needles', 'twigs', 'deadWood'].includes(m.name) ? 1 : 0));
 
 /**
  * Weather zones as seen (models/weatherZone.js): a fog zone's bank lying over its ground and,

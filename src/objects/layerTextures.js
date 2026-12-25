@@ -25,7 +25,8 @@ const bakes = new Map(); // key → Promise of a bake
 const texs = new Map(); // key → { map, normal, packed }
 const order = [];
 const KEEP = 16;
-const world = () => globalThis.window?.fire?.view?.renderer ?? null;
+// (the renderer that bakes the world's PBR layers: the view's own, or on the WebGPU path its hidden WebGL2 baker; FEAT-332)
+const world = () => globalThis.window?.fire?.view?.pbrRenderer ?? globalThis.window?.fire?.view?.renderer ?? null;
 
 /** The full bake's size: the quality's texture size (render/quality.js tex), 512 at least, 2048 at most. */
 export function bakeSize() {

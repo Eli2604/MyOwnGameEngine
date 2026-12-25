@@ -1,0 +1,22 @@
+{
+  "format": "farFace",
+  "v": 1,
+  "about": "The far-face bake (FEAT-337, scripts/farFaceBake.mjs from src/files/rules/farFace.json): each head preset's ICT head from the front, head-local window box [x0, x1, y0, y1] (m) over size² pixels, on the neutral skin `skin`.",
+  "size": 64,
+  "box": [
+    -0.1,
+    0.1,
+    -0.15,
+    0.13
+  ],
+  "skin": "#c8987a",
+  "heads": {
+    "default": "default.png",
+    "male": "male.png",
+    "female": "female.png",
+    "older": "older.png",
+    "younger": "younger.png",
+    "broader": "broader.png",
+    "leaner": "leaner.png"
+  }
+}

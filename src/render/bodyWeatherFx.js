@@ -3,6 +3,7 @@ import { BW, createBodyWeather, tickDue, stepBodyWeather, sampleEnv, activityOf,
 import { applyBodyWeather, windOnFigure } from '../operator/bodyWeatherFig.js';
 import { setCreatureWeather } from './furShade.js';
 import { BodyDrips } from './bodyDrips.js';
+import { drainTears } from '../operator/faceTears.js';
 import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
@@ -50,7 +51,7 @@ export class BodyWeatherFx {
 
   /**
    * dt s; sim (its weather); o: { world, cam [x, y, z] (the root's frame), enemies (render/enemies.js:
-   * its figure pool), dogs, animals (their renderers' figures), scale (points' pixel scale), light }.
+   * its figure pool), dogs, animals, apes, monkeys (their renderers' figures), scale (points' pixel scale), light }.
    */
   update(dt, sim, o = {}) {
     const t0 = performance.now();
@@ -88,6 +89,8 @@ export class BodyWeatherFx {
       if (cam) TL.push({ fig: f, st, d: Math.hypot(e.p[0] - cam[0], e.p[1] + 1.2 - cam[1], e.p[2] - cam[2]), env: st.env, act: st.act, splats: e.splats, ground: e.p[1], always: !!e.closeUp });
       if (applyBodyWeather(f, st)) S.applied++;
       windOnFigure(f, st, dt, this.t);
+      // (FEAT-347: the tears that fell off his chin or jaw, operator/faceTears.js)
+      if (f.tearOut?.length) drainTears(f, this.drips, this.parent, e.p[1]);
       if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
         S.near++;
         this.dripsOff(f, st, e.p, dt);
@@ -136,6 +139,9 @@ export class BodyWeatherFx {
     };
     creatures(w.dogs, o.dogs?.figs, (d) => 0.55 * (d.size ?? 1));
     creatures(w.animals, o.animals?.figs, (a) => 0.7 * (a.size ?? 1));
+    // (the apes and monkeys: their one value, close up their coats' own maps, FEAT-243)
+    creatures(w.apes, o.apes?.figs, (a) => 0.9 * (a.size ?? 1));
+    creatures(w.monkeys, o.monkeys?.figs, (a) => 0.35 * (a.size ?? 1));
     if (an) setCreatureWeather(aw / an, as / an);
     S.traces = this.traces.update(dt, TL, { drips: this.drips, parent: this.parent });
     S.coats = this.coats.update(dt, CL, { drips: this.drips, parent: this.parent });

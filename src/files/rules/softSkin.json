@@ -1,0 +1,31 @@
+{
+  "_": "The soft skin under the clothes by patterns (FEAT-24, WP-JIGGLE): the garments following the jiggle of the fat and muscle under them, a waistband pressing the flesh in with the bulge above and below it, and the seat and thighs flattened on a seat. Code: sim/softSkin.js (the numbers), operator/jiggleShader.js (the vertex stage's part, the body's and the cloth's), operator/clothFigure.js (each garment's weights from the body's surface under it), operator/rig.js pressStep. Docs: docs/engine/people/clothes-and-kit.md#the-soft-skin-under-them and docs/engine/people/body.md#body-design.",
+  "follow": {
+    "_": "How a garment fitted to his body (operator/clothFigure.js fittedFor) moves with the lumps under it (each vertex the two lumps of the body's surface nearest it, by the body's own weights). reach: how far out over its own offset from his skin a garment still follows, fading to nothing (m); soft: the share of the lump's way a cloth with no bend follows along his skin, stiff: a cloth of bend 1 (leather; between by its bend: sim/clothPattern.js CLOTH_MATERIALS); out: the share of the way out of his skin always followed, whatever the cloth (nothing of the flesh through it); press: the share of the press (a band, a seat) the cloth on the skin takes. underCloth: how far a lump swings under garments that follow it (was 0.25 when they did not); underLive: under a garment simulated live close up (its plain mesh does not follow).",
+    "reach": 0.05,
+    "soft": 1.0,
+    "stiff": 0.55,
+    "out": 1.0,
+    "press": 1.0,
+    "underCloth": 1.0,
+    "underLive": 0.25
+  },
+  "band": {
+    "_": "A tight waistband pressing his flesh in (sim/softSkin.js bandOf, pressValues): the garments that have one and how tight (0..1), its half-height (m) under the garment's top edge (the band's middle that far under it). depth: how far in it presses per metre of the soft tissue at his belly (jiggleSpec's t: his fat and the loose part of his muscle), at most max (m); bulge: the flesh pushed out above and below it, × the depth; reach: how far the bulge reaches past the band's edge (m); edge: the band's soft edge (m).",
+    "garments": { "trousers": 1.0, "cargo": 0.8, "breeches": 1.0, "skirt": 0.8, "apron": 0.4 },
+    "half": 0.018,
+    "depth": 0.22,
+    "max": 0.012,
+    "bulge": 0.7,
+    "reach": 0.035,
+    "edge": 0.006
+  },
+  "sit": {
+    "_": "Sitting on a seat (operator/rig.js pressStep: a clip whose name matches clips): his buttocks and the backs of his thighs flattened onto it, by the soft tissue there (jiggleSpec's buttocks and thighs t): depth × it, at most max (m), in along the skin's normal; side: the flesh pushed out at the sides, × the depth; ease: the time the press takes to come and go (s).",
+    "clips": "sit|Sit|eatGround|carDrive",
+    "depth": 0.45,
+    "max": 0.03,
+    "side": 0.45,
+    "ease": 0.25
+  }
+}

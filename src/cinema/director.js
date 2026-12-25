@@ -135,6 +135,8 @@ export function lookSettings(P, E, lv, { widthPx = 1920, dt = 1 / 60, clock = 0,
     motionMode: P.motionBlur ?? 'auto',
     flare: { amount: Math.max(0, +P.flare || 0), anamorphic: (P.flareKind && P.flareKind !== 'lens' ? P.flareKind : L.kind === 'anamorphic' ? 'anamorphic' : 'spherical') === 'anamorphic', lights: [] },
     style: styleSettings(P, tier, move),
+    // (the tone curve while it is drawn: render/view.js applyTone; 'default' or none: the game's)
+    tone: typeof P.tone === 'string' && P.tone !== 'default' ? P.tone : null,
     tier,
     time: clock,
     final: {

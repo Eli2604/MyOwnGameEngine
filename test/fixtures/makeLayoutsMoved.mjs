@@ -10,6 +10,9 @@ const canon = (v) =>
   JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'number' ? (Number.isFinite(x) ? Math.round(x * 1e9) / 1e9 + 0 : String(x)) : typeof x === 'function' ? undefined : x)));
 const hash = (v) => createHash('sha256').update(JSON.stringify(canon(v))).digest('hex').slice(0, 16);
 const BIG = 3000; // a part bigger than this (as JSON) kept as its hash
+/** A list's fields one by one: each field's values over the list (in order) as a hash, so a changed field is named. */
+export const fieldHashes = (list) => Object.fromEntries([...new Set(list.flatMap((o) => Object.keys(o)))].map((k) => [k, hash(list.map((o) => o[k]))]));
+
 
 export async function snapshot() {
   const F = await import('../../src/vehicles/ship/frigateLayout.js');
