@@ -16,7 +16,7 @@ import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
-import { airReach } from './tracking.js';
+import { airReach, trackStep, readSigns, scentTick, TRACKING } from './tracking.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -106,6 +106,8 @@ export function stepAnimals(sim, dt) {
   const w = sim.world;
   if (!w.animals?.length) return;
   const eyes = eyesOf(sim);
+  // (the scent people leave, for a big cat on the hunt to follow: once a step, the dogs' too; sim/tracking.js)
+  if (w.animals.some((a) => a.hunts && !a.dead)) scentTick(sim, dt);
   // (their feet after the mounted have moved too: a hoof's print where it is drawn, sim/hoofGait.js)
   const stepped = [];
   for (const a of w.animals) {
@@ -760,16 +762,39 @@ function huntThink(sim, a, S, dt) {
     m = a.prey && !a.prey.dead ? a.prey : null;
   }
   if (!m) {
+    // (one it senses within BEAST.pick m, or one whose scent lies under its nose: it does not know where the rest are,
+    // FEAT-338 WP-TRACK2; looked for five times a second)
+    if (now - (a.pickT ?? -1e9) < BEAST.think && now >= (a.pickT ?? -1e9)) return false;
+    a.pickT = now;
     let best = null;
     for (const p of people(sim)) {
       if ((a.spared?.get(preyKey(p)) ?? -1) > now || inDeepWater(sim, p)) continue; // (one it gave up on a while; a man swimming)
       const d = Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]);
-      if (d < 90 && (!best || d < best.d)) best = { m: p, d };
+      if (d >= BEAST.pick || (best && d >= best.d)) continue;
+      const how = knows(sim, a, S, p, d) ? 'sense' : onScent(sim, a, S, p) ? 'scent' : null;
+      if (how) best = { m: p, d, how };
     }
     if (!best) return false;
     m = a.prey = best.m;
     a.huntPhase = 'stalk';
+    a.knows = best.how === 'sense';
+    a.knowT = now;
+    a.preyT = a.knows ? now : -1e9;
+    a.preyAt = a.knows ? m.p.slice() : null;
+    a.trailing = null;
   }
+  // does it know where he is now (it senses him, or did a moment ago)? else on his scent from where it last had him
+  if (a.knowT == null || now - a.knowT >= BEAST.think || now < a.knowT) {
+    a.knowT = now;
+    a.knows = knows(sim, a, S, m);
+    if (a.knows) {
+      a.preyT = now;
+      a.preyAt = m.p.slice();
+      if (a.trailing) (w.events ??= []).push({ type: 'scentFound', pos: a.p.slice(), time: now, name: a.species, after: now - a.trailing.t0 });
+      a.trailing = null;
+    }
+  }
+  if (!a.knows && a.huntPhase !== 'bite' && !a.leap && now - (a.preyT ?? -1e9) > BEAST.memory) return trailPrey(sim, a, S, m, dt);
   const size = a.size ?? 1;
   const dx = m.p[0] - a.p[0], dz = m.p[2] - a.p[2];
   const dist = Math.hypot(dx, dz) || 1e-3;
@@ -834,6 +859,73 @@ export function playerNow(sim) {
 }
 /** Who a prey is, kept from one step to the next (you: 'player'). */
 export const preyKey = (m) => (m.isPlayer ? 'player' : m);
+
+/** A big cat's hunt by scent (tracking.json beasts). */
+const BEAST = TRACKING.beasts;
+
+/**
+ * Does a big cat sense him now: hears him close (BEAST.hear m × its hearing), smells him in the air (the tracking core's
+ * cone downwind of him, swung and torn by gusts: w.scentAir), or sees him (its eyes' reach, a clear line)?
+ */
+export function knows(sim, a, S, m, d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2])) {
+  if (d < BEAST.hear * (S.hear ?? 1)) return true;
+  const w = sim.world;
+  const air = w.scentAir ? { gust: w.scentAir.gust, t: w.time ?? 0 } : null;
+  if (d < Math.min(1, S.nose ?? 0.5) * airReach(a, m, windOf(sim), air)) return true;
+  return d < S.sight && !!sim.ai?.sees?.([a.p[0], a.p[1] + S.shoulder * 1.1, a.p[2]], [m.p[0], m.p[1] + 1.2, m.p[2]], S.sight);
+}
+/** Is his scent on the ground under its nose (fresh enough for its species' nose: the dogs' crumbs, sim/tracking.js)? */
+export function onScent(sim, a, S, m) {
+  return readSigns(sim, a, { sources: ['scent'], target: m, nose: S.nose }).length > 0;
+}
+
+/**
+ * On his scent (FEAT-338, WP-TRACK2): it has lost sight, sound and the air's scent of him; it goes to where it last had
+ * him, then follows his crumbs on the ground (the tracking core's trackStep, its species' nose; no casting round) nose
+ * down at a slow trot. Lost (washed out by rain, scattered by a strong wind, too old, into water, under smoke) for
+ * BEAST.giveUp s: it gives up on him for BEAST.spare s (w.events scentLost). true while it hunts him.
+ */
+function trailPrey(sim, a, S, m, dt) {
+  const w = sim.world, now = w.time ?? 0;
+  let T = a.trailing;
+  if (!T) {
+    T = a.trailing = { t0: now, phase: a.preyAt ? 'last' : 'nose', goal: null, lostT: null };
+    a.track = { target: m };
+  }
+  const speed = S.gaits.trot * BEAST.trot * (a.size ?? 1);
+  if (T.phase === 'last') {
+    if (Math.hypot(a.preyAt[0] - a.p[0], a.preyAt[2] - a.p[2]) > 1) {
+      move(sim, a, a.preyAt, speed, dt, S);
+      a.anim = 'move';
+      return true;
+    }
+    T.phase = 'nose';
+  }
+  if (!T.goal || Math.hypot(T.goal[0] - a.p[0], T.goal[2] - a.p[2]) < BEAST.arrive) {
+    const r = trackStep(sim, a, { sources: ['scent'], target: m, nose: S.nose });
+    if (r.state === 'on') {
+      T.goal = r.goal.slice();
+      T.lostT = null;
+    } else {
+      T.goal = null;
+      T.lostT ??= now;
+      if (now - T.lostT > BEAST.giveUp) {
+        (w.events ??= []).push({ type: 'scentLost', pos: a.p.slice(), time: now, name: a.species, after: now - T.t0 });
+        (a.spared ??= new Map()).set(preyKey(m), now + BEAST.spare);
+        a.prey = null;
+        a.trailing = null;
+        a.huntPhase = null;
+        a.lostScent = { t: now, p: a.p.slice() };
+        return false;
+      }
+    }
+  }
+  if (T.goal) {
+    move(sim, a, T.goal, speed, dt, S);
+    a.anim = 'move';
+  } else a.anim = 'stand'; // (nose to the ground where it lost him, casting its head round)
+  return true;
+}
 
 /** Is he in water too deep to stand in (swimming)? A big cat does not go in after him. */
 function inDeepWater(sim, m) {

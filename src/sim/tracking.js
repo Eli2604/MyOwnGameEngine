@@ -6,6 +6,7 @@ import { mudAt } from './mud.js';
 import { groundMaterial } from './impact.js';
 import { weatherWind } from './wind.js';
 import { findTrail, followTrail } from './trails.js';
+import { groundSignStrength } from './groundSigns.js';
 
 /**
  * The tracking core (FEAT-338, the user: "The scent logic we built for dogs needs to be generalized to any agent can
@@ -23,6 +24,9 @@ import { findTrail, followTrail } from './trails.js';
  *   trail   trodden grass (w.trails, sim/trails.js findTrail / followTrail).
  *   blood   drops from a wound on the floor (w.decals kind 'blood', their maker: sim/wounds.js).
  *   brush   twigs broken where someone pushed through the undergrowth (w.twigSigns: sim/undergrowth.js).
+ *   bent    grass bent the way he went where it stands tall; leaves  leaves on the ground kicked over; splash  mud
+ *           thrown up by a hurrying step (w.groundSigns: sim/groundSigns.js, WP-TRACK2), read by the Trail, Brush and
+ *           Track trace nodes.
  *
  * Who reads what (signSkill(m, source): 0 can't, 1 a master): a man with a skill tree by the Tracking discipline's
  * nodes (ai/skills.js: Trail trace, Track trace, Blood trace, Brush trace, Casting for a lost trail, Scent trace), his
@@ -227,6 +231,9 @@ export function layScent(sim, dt = 0) {
   // rain on the trails: seconds of fading added to every crumb laid before it
   const rain = Math.max(0, Math.min(1, sim.weather?.rain ?? 0));
   if (rain > 0) w.scentWash = (w.scentWash ?? 0) + rain * SCENT_RAIN * dt;
+  // a strong wind: the trails dried and scattered (none under SC.wind.from: the dogs' as before)
+  const U = Math.hypot(...windOf(sim));
+  if (U > SC.wind.from) w.scentWash = (w.scentWash ?? 0) + (U - SC.wind.from) * SC.wind.k * dt;
   for (const m of scentPeople(sim)) {
     const key = m.isPlayer ? 'player' : m;
     let L = S.get(key);
@@ -238,6 +245,18 @@ export function layScent(sim, dt = 0) {
     }
     while (L.length && now - L[0].t > SCENT_LIFE) L.shift();
   }
+}
+
+/**
+ * The scent people leave and the air's gustiness, once a step whoever asks first (the dogs, sim/dogs.js; the beasts on
+ * the hunt, sim/animals.js): layScent and scentAir.
+ */
+export function scentTick(sim, dt) {
+  const w = sim.world, now = w.time ?? 0;
+  if (w.scentTickT === now && dt > 0) return;
+  w.scentTickT = now;
+  layScent(sim, dt);
+  scentAir(sim, dt);
 }
 
 /** The wind over the ground ([x, z] m/s). */
@@ -413,13 +432,20 @@ export function signsNear(sim, source, p, r) {
       const strength = 1 - (now - s.t) / B.life;
       if (strength > 0) out.push({ source, p: s.p, t: s.t, dir: null, strength, who: s.who ?? null });
     }
+  } else if (source === 'bent' || source === 'leaves' || source === 'splash') {
+    // (sim/groundSigns.js: bent grass, disturbed leaves, mud splashes; worn by their age, the rain, a strong wind)
+    for (const s of w.groundSigns ?? []) {
+      if (s.kind !== source || !near(s.p)) continue;
+      const strength = groundSignStrength(w, s, now);
+      if (strength > 0) out.push({ source, p: s.p, t: s.t, dir: s.dir ?? null, strength, who: s.who ?? null });
+    }
   }
   return out;
 }
 
 /** Are there any signs in this world to read (quick: before a man looks for them)? */
 export function hasSigns(w) {
-  return !!(w.trails?.active.size || w.groundMarks?.prints?.length || w.scent?.size || w.twigSigns?.length || w.decals?.length);
+  return !!(w.trails?.active.size || w.groundMarks?.prints?.length || w.scent?.size || w.twigSigns?.length || w.decals?.length || w.groundSigns?.length);
 }
 
 /** Does a sign's maker count for this reader: the one it is after (o.target), else not ignored (o.ignore), else of a side hostile to it. */

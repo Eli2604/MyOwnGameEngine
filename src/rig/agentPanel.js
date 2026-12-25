@@ -1,4 +1,4 @@
-import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset } from '../ai/agents.js';
+import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset, TRACK_KEYS, normalizeTracking } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -456,6 +456,32 @@ export function mountAgentPanel(el, o) {
     } else if (A.kind === 'animal' && SPECIES[A.animal.species].bite) {
       head(to, 'Skills');
       to.append(field('Hunts (stalks a man)', inp('checkbox', A.animal.hunts, (v) => ((A.animal.hunts = v), touch()))));
+    }
+    if (A.kind === 'human' || A.kind === 'dog' || A.kind === 'animal' || A.kind === 'creature') drawTracking(to);
+  }
+  /**
+   * Its own tracking (WP-TRACK2; sim/tracking.js signSkill): how well it reads each sign source (and casts round for a
+   * lost trail), over what its kind or its skill tree's Tracking gives it. 'auto': its kind's or tree's.
+   */
+  function drawTracking(to) {
+    head(to, 'Tracking (its own, over its tree\'s or kind\'s)');
+    const LV = [['auto', 'auto'], ['0', '0 (not)'], ['0.25', '0.25'], ['0.5', '0.5'], ['0.75', '0.75'], ['1', '1 (a master)']];
+    for (const k of TRACK_KEYS) {
+      const v = A.tracking?.[k];
+      const s = sel(LV, v == null ? 'auto' : String(v), (x) => {
+        const t = { ...(A.tracking ?? {}) };
+        if (x === 'auto') delete t[k];
+        else t[k] = +x;
+        // (a new copy: the one saved last is the library's own object, and a change in place would look unchanged to touch)
+        const trk = normalizeTracking(t);
+        A = { ...A };
+        if (trk) A.tracking = trk;
+        else delete A.tracking;
+        touch();
+      });
+      s.dataset.id = 'trk_' + k;
+      if (v != null && !LV.some(([q]) => q === String(v))) s.add(new Option(String(v), String(v), true, true));
+      to.append(field(k === 'cast' ? 'Casts for a lost trail' : k[0].toUpperCase() + k.slice(1), s));
     }
   }
   function draw() {

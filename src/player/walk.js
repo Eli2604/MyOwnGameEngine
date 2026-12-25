@@ -3,6 +3,7 @@ import { playerVoice } from '../audio/voice.js';
 import { focusState, startFocus, stopFocus, stepFocus } from '../sim/focus.js';
 import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
+import { laySigns } from '../sim/groundSigns.js';
 import { tread, hasGrass } from '../sim/trails.js';
 import { wade } from '../sim/wading.js';
 import { surgeAt } from '../sim/waveSpray.js';
@@ -3327,6 +3328,8 @@ export class Walkthrough {
       const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
       this.feetPrev = [this.pos.x, this.pos.z];
       if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', src: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot, traction: playerGroundLoad(w).traction });
+      // (the small signs of your way a tracker reads: bent grass, kicked leaves, mud splashes, sim/groundSigns.js)
+      if (df < 2) laySigns(w, (this.signSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, df / dt, 'player');
     }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];

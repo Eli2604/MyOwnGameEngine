@@ -13,6 +13,7 @@ import { normalizeVoice } from '../audio/voice.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
+import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -126,6 +127,15 @@ export function companionSpec(c, lib = []) {
   const N = A.animal;
   return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}) };
 }
+/** The sources an agent's own tracking may set (the tracking core's, and cast: casting round for a lost trail). */
+export const TRACK_KEYS = [...TRACKING.sources, 'cast'];
+/** An agent's own tracking ({ source: 0..1 }, only the sources known; numbers clamped), or null: none set. */
+export function normalizeTracking(t) {
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  const o = {};
+  for (const k of TRACK_KEYS) if (typeof t[k] === 'number' && Number.isFinite(t[k])) o[k] = Math.max(0, Math.min(1, Math.round(t[k] * 100) / 100));
+  return Object.keys(o).length ? o : null;
+}
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
@@ -198,6 +208,11 @@ export function normalizeAgent(a = {}) {
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   // (the clips added to his skill tree's nodes, his own: { node: [clip ids] })
   o.nodeClips = cleanNodeClips(a.nodeClips);
+  // (its own tracking, over its kind's or its skill tree's: { scent, tracks, ... cast } 0..1 each, sim/tracking.js signSkill;
+  // the Rig's agent panel, WP-TRACK2; none: no key)
+  const trk = normalizeTracking(a.tracking);
+  if (trk) o.tracking = trk;
+  else delete o.tracking;
   // (a human's objects of the 📦 Objects library carried: objects/carryProps.js; none: no key)
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
@@ -302,7 +317,7 @@ export function agentToMan(a, animSets = null, lib = []) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
   const comp = A.kind === 'human' ? companionSpec(A.companion, lib) : null;
-  return { ...(comp ? { companion: comp } : {}), name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
+  return { ...(comp ? { companion: comp } : {}), name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), ...(A.tracking ? { tracking: { ...A.tracking } } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */
