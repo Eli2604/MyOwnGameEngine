@@ -5,7 +5,7 @@
  *  - the AI's drivers (ai/carDriver.js: planRouteNet) to route along the waypoints;
  *  - the Terrain editor's Route and Railway tools (their waypoint features: lanes, height,
  *    station, roundabout, crossing, streetlight, waypoints, showcase object);
- *  - the city (world/life/life.js: routeNetFromCityLayout; world/life/traffic.js routes over it);
+ *  - the city (world/life/life.js: routeNetFromCityLayout; world/transport/routes/traffic.js routes over it);
  *  - the HUD's mini map (ui/routeMinimap.js: minimapModel draws it).
  *
  * Pure (no three.js, no DOM).
@@ -26,7 +26,7 @@
  *   showcase       a named showcase object at its first waypoint
  */
 import { normalizeRoute, decodeLayer } from './terrainLayer.js';
-import { stopPlace } from '../world/transport/routes.js';
+import { stopPlace } from '../world/transport/routes/routes.js';
 
 const hyp = Math.hypot;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -152,7 +152,7 @@ export function routeNet(routes = [], o = {}) {
   };
   for (const route of R) {
     const P = route.points;
-    // (a sea or an air route is no way for the cars: world/transport/routes.js, its services run it)
+    // (a sea or an air route is no way for the cars: world/transport/routes/routes.js, its services run it)
     if (P.length < 2 || route.kind === 'sea' || route.kind === 'air') continue;
     const N = P.map(([x, z]) => findNode(x, z, route.height));
     for (const n of N) if (!n.routes.includes(route.id)) n.routes.push(route.id);
@@ -165,7 +165,7 @@ export function routeNet(routes = [], o = {}) {
       for (const n of [N[0], N[N.length - 1]]) markStation(route, n);
     }
     // (its stations placed on it, FEAT-238 RT1: a bus or tram stop drawn as a bus stop, a railway or metro station as a
-    // train station, at the node of the route nearest each; world/transport/routes.js)
+    // train station, at the node of the route nearest each; world/transport/routes/routes.js)
     for (const q of route.mode === 'road' || route.mode === 'rail' ? route.stops ?? [] : []) {
       const at = stopPlace(route, q);
       let n = N[0];

@@ -1,0 +1,6545 @@
+{
+ "mat:wood": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.6,
+    1,
+    0.72,
+    0
+   ],
+   "uMatUnder": [
+    0.3931,
+    0.233,
+    0.1065,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 4,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 0.9,
+   "uPbrScale": 1,
+   "uPbrTint": "f0e0cc",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:wood:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "785433",
+  "roughness": 0.72,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.6,
+    1,
+    0.72,
+    1
+   ],
+   "uMatUnder": [
+    0.3931,
+    0.233,
+    0.1065,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:woodDark": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.62,
+    0
+   ],
+   "uMatUnder": [
+    0.214,
+    0.1065,
+    0.0397,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 5,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 0.775,
+   "uPbrScale": 1,
+   "uPbrTint": "a4988f",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:woodDark:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "422b1a",
+  "roughness": 0.62,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.62,
+    1
+   ],
+   "uMatUnder": [
+    0.214,
+    0.1065,
+    0.0397,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:woodPale": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.6,
+    1,
+    0.66,
+    0
+   ],
+   "uMatUnder": [
+    0.6383,
+    0.448,
+    0.233,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 4,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 0.825,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:woodPale:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "b38f61",
+  "roughness": 0.66,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.6,
+    1,
+    0.66,
+    1
+   ],
+   "uMatUnder": [
+    0.6383,
+    0.448,
+    0.233,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:varnish": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.1,
+    1,
+    0.32,
+    0
+   ],
+   "uMatUnder": [
+    0.3185,
+    0.1706,
+    0.0732,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 4,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 0.4,
+   "uPbrScale": 1,
+   "uPbrTint": "cfaf99",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:varnish:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "664024",
+  "roughness": 0.32,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.1,
+    1,
+    0.32,
+    1
+   ],
+   "uMatUnder": [
+    0.3185,
+    0.1706,
+    0.0732,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:steel": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.35,
+    0
+   ],
+   "uMatUnder": [
+    0.5225,
+    0.5382,
+    0.5542,
+    1
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 18,
+   "uPbrMetal": 1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1.0606,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:steel:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "9ea1a6",
+  "roughness": 0.35,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.35,
+    1
+   ],
+   "uMatUnder": [
+    0.5225,
+    0.5382,
+    0.5542,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:iron": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.6,
+    0
+   ],
+   "uMatUnder": [
+    0.2633,
+    0.2633,
+    0.2738,
+    1
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 32,
+   "uPbrMetal": 0.55,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:iron:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "3d3d40",
+  "roughness": 0.6,
+  "metalness": 0.55,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.6,
+    1
+   ],
+   "uMatUnder": [
+    0.2633,
+    0.2633,
+    0.2738,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:gunmetal": {
+  "type": "MeshStandardMaterial",
+  "color": "2b2e30",
+  "roughness": 0.45,
+  "metalness": 0.6,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.45,
+    1
+   ],
+   "uMatUnder": [
+    0.3185,
+    0.3303,
+    0.3424,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:gunmetal:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "2b2e30",
+  "roughness": 0.45,
+  "metalness": 0.6,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.45,
+    1
+   ],
+   "uMatUnder": [
+    0.3185,
+    0.3303,
+    0.3424,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:rust": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.86,
+    0
+   ],
+   "uMatUnder": [
+    0.0732,
+    0.0684,
+    0.0684,
+    0.8
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 17,
+   "uPbrMetal": 0.2,
+   "uPbrNrm": 1,
+   "uPbrRough": 1.4333,
+   "uPbrScale": 1,
+   "uPbrTint": "ffc26c",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:rust:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "6b381c",
+  "roughness": 0.86,
+  "metalness": 0.2,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.86,
+    1
+   ],
+   "uMatUnder": [
+    0.0732,
+    0.0684,
+    0.0684,
+    0.8
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:brass": {
+  "type": "MeshStandardMaterial",
+  "color": "dbb366",
+  "roughness": 0.3,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.3,
+    1
+   ],
+   "uMatUnder": [
+    0.89,
+    0.6383,
+    0.2633,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:brass:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "dbb366",
+  "roughness": 0.3,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.3,
+    1
+   ],
+   "uMatUnder": [
+    0.89,
+    0.6383,
+    0.2633,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:bronze": {
+  "type": "MeshStandardMaterial",
+  "color": "a87547",
+  "roughness": 0.38,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.7
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    0.6921,
+    0.3672,
+    0.1329,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:bronze:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "a87547",
+  "roughness": 0.38,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.7
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    0.6921,
+    0.3672,
+    0.1329,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:copper": {
+  "type": "MeshStandardMaterial",
+  "color": "ed9e80",
+  "roughness": 0.3,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.3,
+    1
+   ],
+   "uMatUnder": [
+    0.9551,
+    0.477,
+    0.3185,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:copper:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "ed9e80",
+  "roughness": 0.3,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.3,
+    1
+   ],
+   "uMatUnder": [
+    0.9551,
+    0.477,
+    0.3185,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:gold": {
+  "type": "MeshStandardMaterial",
+  "color": "ffcc6b",
+  "roughness": 0.22,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.22,
+    1
+   ],
+   "uMatUnder": [
+    1.35,
+    0.8152,
+    0.1989,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:gold:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "ffcc6b",
+  "roughness": 0.22,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.22,
+    1
+   ],
+   "uMatUnder": [
+    1.35,
+    0.8152,
+    0.1989,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:silver": {
+  "type": "MeshStandardMaterial",
+  "color": "f5f2eb",
+  "roughness": 0.2,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.2,
+    1
+   ],
+   "uMatUnder": [
+    1.2304,
+    1.2015,
+    1.1172,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:silver:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "f5f2eb",
+  "roughness": 0.2,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.2,
+    1
+   ],
+   "uMatUnder": [
+    1.2304,
+    1.2015,
+    1.1172,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:pewter": {
+  "type": "MeshStandardMaterial",
+  "color": "a8a8a3",
+  "roughness": 0.42,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.42,
+    1
+   ],
+   "uMatUnder": [
+    0.5307,
+    0.5307,
+    0.4958,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:pewter:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "a8a8a3",
+  "roughness": 0.42,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.42,
+    1
+   ],
+   "uMatUnder": [
+    0.5307,
+    0.5307,
+    0.4958,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:aluminium": {
+  "type": "MeshStandardMaterial",
+  "color": "e6e8eb",
+  "roughness": 0.38,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.4
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    1.063,
+    1.0899,
+    1.1172,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:aluminium:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "e6e8eb",
+  "roughness": 0.38,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.4
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    1.063,
+    1.0899,
+    1.1172,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:chrome": {
+  "type": "MeshStandardMaterial",
+  "color": "cccfd1",
+  "roughness": 0.07,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.07,
+    1
+   ],
+   "uMatUnder": [
+    0.8152,
+    0.8382,
+    0.8617,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:chrome:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "cccfd1",
+  "roughness": 0.07,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.07,
+    1
+   ],
+   "uMatUnder": [
+    0.8152,
+    0.8382,
+    0.8617,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:stone": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.86,
+    0
+   ],
+   "uMatUnder": [
+    0.3697,
+    0.3279,
+    0.2646,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 0,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1.0118,
+   "uPbrScale": 1,
+   "uPbrTint": "e0e2e8",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:stone:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "8f877a",
+  "roughness": 0.86,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.86,
+    1
+   ],
+   "uMatUnder": [
+    0.3697,
+    0.3279,
+    0.2646,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:rock": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.45,
+    1,
+    0.9,
+    0
+   ],
+   "uMatUnder": [
+    0.2646,
+    0.2415,
+    0.1989,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 21,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:rock:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "7a756b",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.45,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.2646,
+    0.2415,
+    0.1989,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:brick": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.55,
+    1,
+    0.88,
+    0
+   ],
+   "uMatUnder": [
+    0.3554,
+    0.0989,
+    0.0536,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 2,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 0.9778,
+   "uPbrScale": 1,
+   "uPbrTint": "fbffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:brick:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "8c4d38",
+  "roughness": 0.88,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.55,
+    1,
+    0.88,
+    1
+   ],
+   "uMatUnder": [
+    0.3554,
+    0.0989,
+    0.0536,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:concrete": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.9,
+    0
+   ],
+   "uMatUnder": [
+    0.3843,
+    0.3697,
+    0.3279,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 22,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "f3f2f2",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:concrete:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "918f87",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.3843,
+    0.3697,
+    0.3279,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:plaster": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.4,
+    1,
+    0.9,
+    0
+   ],
+   "uMatUnder": [
+    0.8617,
+    0.8152,
+    0.6846,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 3,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "f9fcff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:plaster:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "d1ccbd",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.4,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.8617,
+    0.8152,
+    0.6846,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:terracotta": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.8,
+    0
+   ],
+   "uMatUnder": [
+    0.5307,
+    0.1523,
+    0.0634,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 26,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1.3333,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:terracotta:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "a85e3d",
+  "roughness": 0.8,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.8,
+    1
+   ],
+   "uMatUnder": [
+    0.5307,
+    0.1523,
+    0.0634,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:ceramic": {
+  "type": "MeshStandardMaterial",
+  "color": "dbd6cc",
+  "roughness": 0.14,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.2
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.14,
+    1
+   ],
+   "uMatUnder": [
+    0.9593,
+    0.9097,
+    0.8152,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:ceramic:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "dbd6cc",
+  "roughness": 0.14,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.2
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.14,
+    1
+   ],
+   "uMatUnder": [
+    0.9593,
+    0.9097,
+    0.8152,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:glass": {
+  "type": "MeshStandardMaterial",
+  "color": "dbe6eb",
+  "roughness": 0.04,
+  "metalness": 0,
+  "transparent": true,
+  "opacity": 0.25,
+  "side": 0,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.04,
+    0
+   ],
+   "uMatUnder": [
+    0.9593,
+    1.063,
+    1.1172,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:glass:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "dbe6eb",
+  "roughness": 0.04,
+  "metalness": 0,
+  "transparent": true,
+  "opacity": 0.25,
+  "side": 0,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.04,
+    0
+   ],
+   "uMatUnder": [
+    0.9593,
+    1.063,
+    1.1172,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:mirror": {
+  "type": "MeshStandardMaterial",
+  "color": "e6ebed",
+  "roughness": 0.03,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.05
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.03,
+    0
+   ],
+   "uMatUnder": [
+    1.063,
+    1.1172,
+    1.1449,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:mirror:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "e6ebed",
+  "roughness": 0.03,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.05
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.03,
+    0
+   ],
+   "uMatUnder": [
+    1.063,
+    1.1172,
+    1.1449,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:plastic": {
+  "type": "MeshStandardMaterial",
+  "color": "808080",
+  "roughness": 0.42,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.42,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.289,
+    0.289,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:plastic:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "808080",
+  "roughness": 0.42,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.42,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.289,
+    0.289,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:plasticMatte": {
+  "type": "MeshStandardMaterial",
+  "color": "808080",
+  "roughness": 0.72,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.35
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.72,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.289,
+    0.289,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:plasticMatte:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "808080",
+  "roughness": 0.72,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.35
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.72,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.289,
+    0.289,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:rubber": {
+  "type": "MeshStandardMaterial",
+  "color": "121212",
+  "roughness": 0.88,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.4
+   ],
+   "uMatB": [
+    0.1,
+    1,
+    0.88,
+    1
+   ],
+   "uMatUnder": [
+    0.0081,
+    0.0081,
+    0.0081,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:rubber:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "121212",
+  "roughness": 0.88,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.4
+   ],
+   "uMatB": [
+    0.1,
+    1,
+    0.88,
+    1
+   ],
+   "uMatUnder": [
+    0.0081,
+    0.0081,
+    0.0081,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:paint": {
+  "type": "MeshStandardMaterial",
+  "color": "999999",
+  "roughness": 0.45,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.35
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.45,
+    1
+   ],
+   "uMatUnder": [
+    0.3424,
+    0.3547,
+    0.3672,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:paint:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "999999",
+  "roughness": 0.45,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.35
+   ],
+   "uMatB": [
+    0.05,
+    1,
+    0.45,
+    1
+   ],
+   "uMatUnder": [
+    0.3424,
+    0.3547,
+    0.3672,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:carPaint": {
+  "type": "MeshPhysicalMaterial",
+  "color": "808080",
+  "roughness": 0.38,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": 0,
+  "clearcoat": 1,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    0.3424,
+    0.3547,
+    0.3672,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:carPaint:plain": {
+  "type": "MeshPhysicalMaterial",
+  "color": "808080",
+  "roughness": 0.38,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": 0,
+  "clearcoat": 1,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.38,
+    1
+   ],
+   "uMatUnder": [
+    0.3424,
+    0.3547,
+    0.3672,
+    1
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:screen": {
+  "type": "MeshStandardMaterial",
+  "color": "08090a",
+  "roughness": 0.15,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.15,
+    0
+   ],
+   "uMatUnder": [
+    0.0031,
+    0.0037,
+    0.0042,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:screen:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "08090a",
+  "roughness": 0.15,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0,
+    1,
+    0.15,
+    0
+   ],
+   "uMatUnder": [
+    0.0031,
+    0.0037,
+    0.0042,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:fabric": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.9,
+    1,
+    0.95,
+    0
+   ],
+   "uMatUnder": [
+    0.289,
+    0.2415,
+    0.1794,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 20,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "d6d7d7",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:fabric:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "807566",
+  "roughness": 0.95,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.9,
+    1,
+    0.95,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.2415,
+    0.1794,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:canvas": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.9,
+    1,
+    0.92,
+    0
+   ],
+   "uMatUnder": [
+    0.6048,
+    0.4958,
+    0.3146,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 30,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:canvas:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "b3a385",
+  "roughness": 0.92,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.9,
+    1,
+    0.92,
+    1
+   ],
+   "uMatUnder": [
+    0.6048,
+    0.4958,
+    0.3146,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:leather": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.55,
+    0
+   ],
+   "uMatUnder": [
+    0.214,
+    0.0946,
+    0.0331,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 29,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "e5e2e2",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:leather:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "52301c",
+  "roughness": 0.55,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.5,
+    1,
+    0.55,
+    1
+   ],
+   "uMatUnder": [
+    0.214,
+    0.0946,
+    0.0331,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:rope": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.8,
+    1,
+    0.92,
+    0
+   ],
+   "uMatUnder": [
+    0.4622,
+    0.3146,
+    0.1438,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 27,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1.0222,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:rope:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "9e855c",
+  "roughness": 0.92,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.8,
+    1,
+    0.92,
+    1
+   ],
+   "uMatUnder": [
+    0.4622,
+    0.3146,
+    0.1438,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:straw": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232",
+   "mat"
+  ],
+  "key": "pbr|scaled|false|pbr:1232:1wxr8sgh9,mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.7,
+    1,
+    0.9,
+    0
+   ],
+   "uMatUnder": [
+    0.6846,
+    0.43,
+    0.1128,
+    0
+   ]
+  },
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 31,
+   "uPbrMetal": 0,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "shader": null
+ },
+ "mat:straw:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "bd9952",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.7,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.6846,
+    0.43,
+    0.1128,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:paper": {
+  "type": "MeshStandardMaterial",
+  "color": "dbd9cc",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0.8,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.9593,
+    0.9343,
+    0.8152,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:paper:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "dbd9cc",
+  "roughness": 0.9,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "uMatB": [
+    0.8,
+    1,
+    0.9,
+    1
+   ],
+   "uMatUnder": [
+    0.9593,
+    0.9343,
+    0.8152,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:bone": {
+  "type": "MeshStandardMaterial",
+  "color": "d1c4a3",
+  "roughness": 0.55,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.55,
+    1
+   ],
+   "uMatUnder": [
+    0.8617,
+    0.7482,
+    0.4958,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:bone:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "d1c4a3",
+  "roughness": 0.55,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.55,
+    1
+   ],
+   "uMatUnder": [
+    0.8617,
+    0.7482,
+    0.4958,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:organic": {
+  "type": "MeshStandardMaterial",
+  "color": "805933",
+  "roughness": 0.6,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.6,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.1357,
+    0.0447,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:organic:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "805933",
+  "roughness": 0.6,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.6,
+    1
+   ],
+   "uMatUnder": [
+    0.289,
+    0.1357,
+    0.0447,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:foliage": {
+  "type": "MeshStandardMaterial",
+  "color": "38521f",
+  "roughness": 0.7,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.2,
+    1,
+    0.7,
+    1
+   ],
+   "uMatUnder": [
+    0.0536,
+    0.1128,
+    0.0181,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:foliage:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "38521f",
+  "roughness": 0.7,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "uMatB": [
+    0.2,
+    1,
+    0.7,
+    1
+   ],
+   "uMatUnder": [
+    0.0536,
+    0.1128,
+    0.0181,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:soot": {
+  "type": "MeshStandardMaterial",
+  "color": "0a0908",
+  "roughness": 0.95,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.95,
+    1
+   ],
+   "uMatUnder": [
+    0.0042,
+    0.0037,
+    0.0031,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "mat:soot:plain": {
+  "type": "MeshStandardMaterial",
+  "color": "0a0908",
+  "roughness": 0.95,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "mat"
+  ],
+  "key": "|mat:4kfelvxt",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0.5
+   ],
+   "uMatB": [
+    0.3,
+    1,
+    0.95,
+    1
+   ],
+   "uMatUnder": [
+    0.0042,
+    0.0037,
+    0.0031,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ },
+ "pbr:stoneAshlar": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 0,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:stoneAshlar:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 0,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:stoneRubble": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 1,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:stoneRubble:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 1,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:brick": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 2,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:brick:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 2,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:plaster": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 3,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:plaster:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 3,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:timberPlanks": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 4,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:timberPlanks:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 4,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:timberBeam": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 5,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:timberBeam:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 5,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:bark": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 6,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:bark:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 6,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:soil": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 7,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:soil:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 7,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:grass": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 8,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:grass:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 8,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:sand": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 9,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:sand:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 9,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:wetSand": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 10,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:wetSand:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 10,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:gravel": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 11,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:gravel:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 11,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:cobbles": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 12,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:cobbles:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 12,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:moss": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 13,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:moss:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 13,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:thatch": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 14,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:thatch:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 14,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:roofTiles": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 15,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:roofTiles:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 15,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:shingles": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 16,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:shingles:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 16,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:iron": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 17,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:iron:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 17,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:steel": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 18,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:steel:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 18,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:glass": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": true,
+  "opacity": 0.3,
+  "side": 0,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 19,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:glass:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": true,
+  "opacity": 0.3,
+  "side": 0,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 19,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:cloth": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 20,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:cloth:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 20,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:rock": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 21,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:rock:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 21,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:concrete": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 22,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:concrete:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 22,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:waterEdge": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 23,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:waterEdge:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 23,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:char": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 24,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:char:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 24,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:ash": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 25,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:ash:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 25,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:clay": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 26,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:clay:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 26,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:rope": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 27,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:rope:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 27,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:net": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": 0.12,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 28,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:net:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": 0.12,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 28,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:leather": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 29,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:leather:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 29,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:burlap": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 30,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:burlap:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 30,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:straw": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 31,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:straw:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 31,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:wroughtIron": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 32,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:wroughtIron:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 32,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:algae": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 33,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:algae:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 33,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:leafLitter": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 34,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:leafLitter:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 34,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:needleLitter": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 35,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:needleLitter:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 35,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:barkPine": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 36,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:barkPine:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 36,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:asphalt": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 37,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:asphalt:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 37,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:paving": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 38,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:paving:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 38,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:nonSkid": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 39,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:nonSkid:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 39,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:paintedSteel": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 40,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:paintedSteel:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 40,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:floorTiles": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|world|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 41,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 1,
+   "uPbrTint": "ffffff",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "pbr:floorTiles:object": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 1,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "pbr:1232"
+  ],
+  "key": "pbr|object|false|pbr:1232:1wxr8sgh9",
+  "mat": {},
+  "pbr": {
+   "uPbrCut": -1,
+   "uPbrGroundY": -1000000,
+   "uPbrLayer": 41,
+   "uPbrMetal": -1,
+   "uPbrNrm": 1,
+   "uPbrRough": 1,
+   "uPbrScale": 0.5,
+   "uPbrTint": "7a4a2a",
+   "uPbrWeather": [
+    1,
+    1,
+    1
+   ]
+  },
+  "shader": null
+ },
+ "terrain": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 1,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": true,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "worldSurface:116"
+  ],
+  "key": "worldSurface6|worldSurface:116:15h2yixt0",
+  "mat": {},
+  "pbr": {},
+  "shader": null
+ },
+ "sea": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 0.07,
+  "metalness": 0,
+  "transparent": true,
+  "opacity": 1,
+  "side": 2,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "ocean:805"
+  ],
+  "key": "ocean-v8|ocean:805:136uqqcj1s",
+  "mat": {},
+  "pbr": {},
+  "shader": null
+ },
+ "sky": {
+  "type": "ShaderMaterial",
+  "color": null,
+  "roughness": null,
+  "metalness": null,
+  "transparent": false,
+  "opacity": 1,
+  "side": 1,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [],
+  "key": "onBeforeCompile( /* shaderobject, renderer */ ) {}",
+  "mat": {},
+  "pbr": {},
+  "shader": {
+   "uniforms": [
+    "uCloudAmbBot",
+    "uCloudAmbTop",
+    "uCloudBase",
+    "uCloudCover",
+    "uCloudDark",
+    "uCloudDens",
+    "uCloudDrift",
+    "uCloudEdge",
+    "uCloudFlash",
+    "uCloudGlow",
+    "uCloudHaze",
+    "uCloudHeap",
+    "uCloudInvRes",
+    "uCloudLift",
+    "uCloudLight",
+    "uCloudLightDir",
+    "uCloudMap",
+    "uCloudMarchDir",
+    "uCloudMerge",
+    "uCloudRange",
+    "uCloudScale",
+    "uCloudScale2",
+    "uCloudSoft",
+    "uCloudSun",
+    "uCloudTex",
+    "uCloudTexel",
+    "uCloudThick",
+    "uCloudVol",
+    "uEcl",
+    "uEclMoon",
+    "uFlash",
+    "uGal",
+    "uGlow",
+    "uGlowK",
+    "uHorizon",
+    "uMilky",
+    "uMilkyOct",
+    "uRainLean",
+    "uRainShaft",
+    "uSkyLut",
+    "uSkyLutK",
+    "uSkyLutPeak",
+    "uSkyLutSun",
+    "uSunCol",
+    "uSunDir",
+    "uSunDisc",
+    "uSunR",
+    "uUnder",
+    "uZenith"
+   ],
+   "vertex": 167,
+   "fragment": 12827
+  }
+ },
+ "moon": {
+  "type": "ShaderMaterial",
+  "color": null,
+  "roughness": null,
+  "metalness": null,
+  "transparent": true,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": false,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [],
+  "key": "onBeforeCompile( /* shaderobject, renderer */ ) {}",
+  "mat": {},
+  "pbr": {},
+  "shader": {
+   "uniforms": [
+    "uAlpha",
+    "uLight",
+    "uShadow",
+    "uTint"
+   ],
+   "vertex": 132,
+   "fragment": 4739
+  }
+ },
+ "figure": {
+  "type": "MeshPhysicalMaterial",
+  "color": "ffffff",
+  "roughness": 0.8,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": 1,
+  "clearcoat": 0,
+  "patches": [
+   "shader:39"
+  ],
+  "key": "operator-v24|shader:39:11suekct",
+  "mat": {},
+  "pbr": {},
+  "shader": null
+ },
+ "figureLite": {
+  "type": "MeshStandardMaterial",
+  "color": "ffffff",
+  "roughness": 0.85,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 0,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": null,
+  "clearcoat": null,
+  "patches": [
+   "shader:lite"
+  ],
+  "key": "operator-lite-7|shader:lite:5plp3kx",
+  "mat": {},
+  "pbr": {},
+  "shader": null
+ },
+ "cloth": {
+  "type": "MeshPhysicalMaterial",
+  "color": "884422",
+  "roughness": 0.85,
+  "metalness": 0,
+  "transparent": false,
+  "opacity": 1,
+  "side": 2,
+  "depthWrite": true,
+  "vertexColors": false,
+  "sheen": 0.288,
+  "clearcoat": 0,
+  "patches": [
+   "mat",
+   "clothFigure:157"
+  ],
+  "key": "cloth-v6|mat:4kfelvxt,clothFigure:157:1hrbe3a5op",
+  "mat": {
+   "uMatA": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uMatB": [
+    0.9,
+    0,
+    0.85,
+    0
+   ],
+   "uMatUnder": [
+    0.3324,
+    0.078,
+    0.0216,
+    0
+   ]
+  },
+  "pbr": {},
+  "shader": null
+ }
+}

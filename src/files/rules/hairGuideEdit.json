@@ -1,0 +1,17 @@
+{
+  "_": "Hair strands edited by hand (FEAT-374, WP-HAIRSTRAND; sim/hairGuideEdits.js, operator/hairGuideOverlay.js, rig/strandEditTab.js): a groom's guide strands (the locks' guides of operator/hairStrands.js strandArrays, the styles that hang as strands) moved, lengthened, made thicker or thinner and given another cross-section, kept with the groom (its `guides`: an edit a guide, found again by its root). match: m (head-local) an edit's root finds its guide within (the nearest pairs first, a guide one edit: the same guides grown again find their own exactly, those grown on another head, the ICT or the sculpted, the nearest). len: [min, max] × the guide's length. width: [min, max] × its cards' width. offMax: m a point is moved at most (head-local). digits: the decimals an edit's numbers are kept to (m: 0.1 mm). sections: a guide's cross-section, its cards turned about the lock's line: turn (rad, the cards' first turn), alternate (every other card of the lock turned by turn: crossed cards, a round lock; else every card), twist (turns along the length, root to tip: a ribbon), widthK (× the width). drag: tail (the points after the grabbed one follow it whole: 1, or not at all: 0), head (how the points between the root and the grabbed one follow: the power of their share, 1 linear, 2 softer); the Lengthen mode: the guide as much longer as its tip is pulled out along its line. clump: radius [min, max, default] m (the guides whose roots are within it edited with the picked one, each by the falloff's weight to the edge: 1 at the middle .. edgeW at the edge), edgeW. pick: angle (rad from the eye a guide's point is picked within), minPx (the pointer's pixels it may be off at least). overlay: colours (#rrggbb: the guides, the picked one, its clump, its points, an edited guide), opacity, point (px of a guide's points), frontOnly (only the guides whose roots face the camera: the back of the head left out), frontDot (how far round: the cosine).",
+  "match": 0.012,
+  "len": [0.3, 3],
+  "width": [0.25, 4],
+  "offMax": 0.3,
+  "digits": 4,
+  "sections": {
+    "flat": { "label": "Flat", "turn": 0, "alternate": false, "twist": 0, "widthK": 1 },
+    "round": { "label": "Round", "turn": 1.5708, "alternate": true, "twist": 0, "widthK": 0.7 },
+    "ribbon": { "label": "Ribbon", "turn": 0, "alternate": false, "twist": 1.5, "widthK": 1.4 }
+  },
+  "drag": { "tail": 1, "head": 1.6 },
+  "clump": { "radius": [0, 0.05, 0.012], "edgeW": 0.25 },
+  "pick": { "angle": 0.03, "minPx": 8 },
+  "overlay": { "guide": "#6fc3ff", "picked": "#ffd257", "clump": "#ff9a5a", "points": "#ffffff", "edited": "#9be37a", "opacity": 0.8, "point": 7, "frontOnly": true, "frontDot": -0.15 }
+}

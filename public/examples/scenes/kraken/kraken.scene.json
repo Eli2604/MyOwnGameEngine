@@ -5,7 +5,7 @@
  "name": "The kraken: a gigantic octopus takes a frigate, crushes her and drags her under",
  "description": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle breaking the surface, its eyes on her), throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes down and takes her with it. Every arm is a chain with its own weight, drag and muscle; where it breaks the surface or slaps down there is spray, rings and white water. A lookout who sights it reports a monster and the captain bears away (src/ai/commanders/battle.js). A small place (only the sea), so it builds in seconds. src/sim/kraken.js, src/render/kraken.js, src/models/kraken.js.",
  "start": {
-  "as": "environment"
+  "as": "movie"
  },
  "scene": {
   "name": "The kraken: a gigantic octopus takes a frigate, crushes her and drags her under",
@@ -106,6 +106,500 @@
     "z": 440,
     "y": 7.5
    }
-  ]
+  ],
+  "film": {
+   "hooks": "kraken",
+   "skipLabel": "Skip the film ▸▸ (Esc)",
+   "director": {
+    "ships": {
+     "ours": {
+      "nation": "britain"
+     }
+    },
+    "seed": 1
+   },
+   "look": {
+    "letterbox": "2.39:1",
+    "grain": 0.1,
+    "vignette": 0.3,
+    "bloom": 0.4,
+    "fstop": 5.6,
+    "dof": true,
+    "flare": 0.2
+   },
+   "marks": [
+    {
+     "event": "kraken",
+     "match": {
+      "kind": true
+     },
+     "mark": "kraken:{kind}"
+    },
+    {
+     "event": "seaBattle",
+     "match": {
+      "name": "flees from"
+     },
+     "mark": "flees"
+    },
+    {
+     "event": "seaBattle",
+     "match": {
+      "name": "abandon ship"
+     },
+     "mark": "abandon"
+    }
+   ],
+   "handOver": [
+    {
+     "act": "if",
+     "cond": {
+      "not": {
+       "saw": "kraken:surfaced"
+      }
+     },
+     "do": [
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "attack": "ours",
+       "side": "port"
+      }
+     ]
+    },
+    {
+     "act": "handOver",
+     "walk": false
+    }
+   ],
+   "beats": [
+    {
+     "id": "cruise",
+     "title": "A frigate in a fresh breeze",
+     "dur": 60,
+     "fadeIn": 2,
+     "enter": [
+      {
+       "act": "vessel",
+       "vessel": "ours",
+       "cruise": 90
+      },
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "hold": true
+      }
+     ],
+     "cues": [
+      {
+       "at": 1,
+       "do": [
+        {
+         "act": "caption",
+         "text": "The open sea, a fresh breeze: a frigate cruising"
+        }
+       ]
+      },
+      {
+       "at": 1.8,
+       "label": "the kraken rises",
+       "do": [
+        {
+         "act": "creature",
+         "kind": "kraken",
+         "attack": "ours",
+         "side": "port"
+        }
+       ]
+      },
+      {
+       "at": 7,
+       "do": [
+        {
+         "act": "caption",
+         "text": null
+        }
+       ]
+      }
+     ],
+     "until": {
+      "after": "kraken:surfaced",
+      "wait": 0.5
+     },
+     "shots": [
+      {
+       "at": 0,
+       "name": "a frigate in a fresh breeze",
+       "cam": "follow",
+       "subject": "ours",
+       "radius": 90,
+       "height": 22,
+       "lag": 1,
+       "lens": {
+        "focal": 35
+       }
+      },
+      {
+       "at": 7,
+       "name": "under her lee",
+       "cam": "static",
+       "fix": true,
+       "pos": {
+        "spot": "aboard",
+        "vessel": "ours",
+        "at": [
+         10,
+         6,
+         70
+        ]
+       },
+       "look": {
+        "spot": "aboard",
+        "vessel": "ours",
+        "at": [
+         0,
+         12,
+         0
+        ]
+       },
+       "lookLag": 0.5,
+       "lens": {
+        "focal": 40
+       }
+      },
+      {
+       "at": 12,
+       "name": "something under the sea",
+       "cam": "ship",
+       "on": "ours",
+       "pos": [
+        -8,
+        8.5,
+        4
+       ],
+       "look": {
+        "spot": "aboard",
+        "vessel": "ours",
+        "at": [
+         10,
+         0,
+         60
+        ]
+       },
+       "lookLag": 0.5,
+       "lens": {
+        "focal": 45
+       }
+      }
+     ]
+    },
+    {
+     "id": "rises",
+     "title": "It rises",
+     "dur": 60,
+     "enter": [
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "attack": "ours",
+       "side": "port"
+      }
+     ],
+     "cues": [
+      {
+       "at": {
+        "after": "flees",
+        "wait": 0.3
+       },
+       "do": [
+        {
+         "act": "say",
+         "who": "captain",
+         "name": "The captain",
+         "text": "Monster to larboard! Hard a-starboard, bear away, bear away!"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "flees",
+        "wait": 5
+       },
+       "do": [
+        {
+         "act": "say",
+         "text": null
+        }
+       ]
+      }
+     ],
+     "until": {
+      "after": "kraken:seized",
+      "wait": 2
+     },
+     "shots": [
+      {
+       "at": 0,
+       "name": "it rises",
+       "cam": "static",
+       "fix": true,
+       "pos": {
+        "spot": "aboard",
+        "vessel": "ours",
+        "at": [
+         -60,
+         8,
+         95
+        ]
+       },
+       "look": {
+        "spot": "near",
+        "of": "kraken",
+        "or": {
+         "spot": "near",
+         "of": "ours"
+        }
+       },
+       "lookLag": 0.6,
+       "lens": {
+        "focal": 28
+       }
+      },
+      {
+       "at": 5,
+       "name": "from her deck",
+       "cam": "ship",
+       "on": "ours",
+       "pos": [
+        -14,
+        8.2,
+        -3
+       ],
+       "look": {
+        "spot": "near",
+        "of": "kraken",
+        "or": {
+         "spot": "near",
+         "of": "ours"
+        }
+       },
+       "lookLag": 0.5,
+       "lens": {
+        "focal": 32
+       }
+      }
+     ]
+    },
+    {
+     "id": "arms",
+     "title": "Its arms round her",
+     "dur": 60,
+     "enter": [
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "attack": "ours",
+       "side": "port"
+      }
+     ],
+     "cues": [],
+     "until": {
+      "after": "abandon",
+      "wait": 1
+     },
+     "shots": [
+      {
+       "at": 0,
+       "name": "its arms round her",
+       "cam": "static",
+       "fix": true,
+       "pos": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         20,
+         12,
+         -85
+        ]
+       },
+       "look": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         0,
+         0,
+         0
+        ]
+       },
+       "lookLag": 0.5,
+       "lens": {
+        "focal": 35
+       }
+      },
+      {
+       "at": 10,
+       "name": "up her masts",
+       "cam": "ship",
+       "on": "ours",
+       "pos": [
+        -16,
+        7.5,
+        -2
+       ],
+       "look": [
+        4,
+        34,
+        0
+       ],
+       "lens": {
+        "focal": 24
+       }
+      },
+      {
+       "at": 18,
+       "name": "the whole of it",
+       "cam": "follow",
+       "subject": "ours",
+       "radius": 95,
+       "height": 30,
+       "lag": 1,
+       "lens": {
+        "focal": 30
+       }
+      }
+     ]
+    },
+    {
+     "id": "crew",
+     "title": "Abandon ship",
+     "dur": 50,
+     "enter": [
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "attack": "ours",
+       "side": "port"
+      }
+     ],
+     "cues": [
+      {
+       "at": 0.5,
+       "do": [
+        {
+         "act": "say",
+         "who": "captain",
+         "name": "The captain",
+         "text": "Abandon ship! Into the boat, lads, and pull clear of it!"
+        }
+       ]
+      },
+      {
+       "at": 6,
+       "do": [
+        {
+         "act": "say",
+         "text": null
+        }
+       ]
+      }
+     ],
+     "until": {
+      "after": "kraken:draggedUnder",
+      "wait": 2
+     },
+     "shots": [
+      {
+       "at": 0,
+       "name": "abandon ship",
+       "cam": "static",
+       "fix": true,
+       "pos": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         -40,
+         -2,
+         -60
+        ]
+       },
+       "look": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         0,
+         -5,
+         0
+        ]
+       },
+       "lookLag": 0.4,
+       "lens": {
+        "focal": 35
+       }
+      },
+      {
+       "at": 12,
+       "name": "the boat pulls clear",
+       "cam": "follow",
+       "subject": "ours",
+       "radius": 70,
+       "height": 12,
+       "lag": 1,
+       "lens": {
+        "focal": 32
+       }
+      }
+     ]
+    },
+    {
+     "id": "under",
+     "title": "Dragged under",
+     "dur": 40,
+     "fadeOut": 3,
+     "enter": [
+      {
+       "act": "creature",
+       "kind": "kraken",
+       "attack": "ours",
+       "side": "port"
+      }
+     ],
+     "cues": [],
+     "until": {
+      "after": "kraken:submerged",
+      "wait": 4
+     },
+     "shots": [
+      {
+       "at": 0,
+       "name": "dragged under",
+       "cam": "static",
+       "fix": true,
+       "pos": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         -70,
+         4,
+         -60
+        ]
+       },
+       "look": {
+        "spot": "near",
+        "of": "ours",
+        "add": [
+         0,
+         -8,
+         0
+        ]
+       },
+       "lookLag": 0.5,
+       "lens": {
+        "focal": 40
+       }
+      }
+     ]
+    }
+   ]
+  }
  }
 }

@@ -8,16 +8,21 @@ passengers. The railway ([rail.md](../vehicles/rail.md)) and the boats' voyages
 ([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)) are two users of the same schedule and keep-to-time
 code; a bus, a tram or a metro on a drawn route runs on the service itself.
 
-Code (no three.js, no DOM): `src/world/transport/routes.js` (the route record, its stops, geometry along it, snapping),
-`src/world/transport/schedule.js` (lines and schedules), `src/world/transport/service.js` (the runtime),
-`src/world/transport/routing.js` (what the routing pane and the assistant read: the network, timetables, the
-time–distance graph, the preview of a time of day, departure boards, live counts; RT4).
+Code (no three.js, no DOM): `src/world/transport/routes/routes.js` (the route record, its stops, geometry along it, snapping),
+`src/world/transport/routes/schedule.js` (lines and schedules), `src/world/transport/routes/service.js` (the runtime),
+`src/world/transport/routes/routing.js` (what the routing pane and the assistant read: the network, timetables, the
+time–distance graph, the preview of a time of day, departure boards, live counts; RT4),
+`src/world/transport/routes/network.js` (the way over the route network between two routes), `ferryVoyages.js` (a boat
+line sailed by the voyages' boats) and `boards.js` (departure boards as signs) (WP-TR2), `ferryAfloat.js` (the 40 m
+ferry afloat on a ferry line, FEAT-250 WP-FERRY), `voyageLine.js` (a line the voyages' boats sail, seen from the
+service: its passengers aboard them, a late boat's expected time on the boards; WP-SEASTOP) and
+`src/world/transport/sea/seaStops.js` (a stop's moor point and heading on a drawn sea route, WP-SEASTOP).
 
 ## The route record
 
 One record for every kind, kept in its terrain's brush layer (`models/terrainLayer.js` `D.routes`, in the terrain's
 frame; saved with the scene, undone and redone with it). `normalizeRoute` gives the terrain's fields, then
-`world/transport/routes.js` `normalizeTransport` the transport ones:
+`world/transport/routes/routes.js` `normalizeTransport` the transport ones:
 
 ```js
 { id, name, kind,            // kind: road | path | railway | river (a canal) | sea | air
@@ -71,10 +76,26 @@ mode's own (a bus stop asked for on a railway: a railway station). The panel lis
 change its platforms and dwell, remove it. The route's own panel (⛙ Route, 🛤 Railway) names its stations. A road or
 rail route's stations are drawn by `render/routeProps.js` (a bus shelter, a station platform with its named sign).
 
+**On a sea route** (WP-SEASTOP, `world/transport/sea/seaStops.js`; its numbers `src/files/rules/seaStops.json`): a
+click up to `reach` (40) m beyond the route's half width is a stop on it (a quay is often well off the line the
+boats sail). Its **moor point** is the water nearest the click deep enough for the route's vessel (`snapToWater`, as
+the ⛴ Sea route tool snaps its points: a click on the quay comes off it into the water alongside; a click in open
+water is kept), kept as the stop's place relative to its route (`s`, `lat`: `stopPlace` gives it back, and it moves
+with the route and its terrain). Its **heading** (`heading`, rad as a route's, kept on a sea route's stop only) is the
+way the boat lies there: along the shore when there is one within `shore` (30) m of the moor point (square to the
+land's side, the way nearer the route's), else along the route. The panel shows a sea stop's moor point and edits
+its heading (°) and how far off the line it is. The service's station is its moor point (a sea line's leg runs from
+it out to the route, along it and in to the next one's), the voyages' stop is there with the boat's yaw from its
+heading, and the 40 m ferry's berth is looked for from it, along its heading.
+
 ## Lines and schedules
 
-A **line** (`world/transport/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
-with it and undone and redone with it; an old scene has none.
+A **line** (`world/transport/routes/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
+with it and undone and redone with it; an old scene has none. **The first day by the calendar** (WP-TR2): with no
+`firstWeekday` of its own (null) a scene's weekdays and weekends are the calendar's for the world's year (the sky's
+`year`: `calendarFirstWeekday(year)`, 1 January 2026 a Thursday; `firstWeekdayOf(T, year)`), in the service, the
+routing pane's table and preview, the assistant's boards and a ferry voyage's timetable; a number 0 (Monday) … 6 is
+the scene's own.
 
 ```js
 { id, name, mode,                          // rail | road | sea | air
@@ -83,7 +104,7 @@ with it and undone and redone with it; an old scene has none.
   pattern,                                 // 'there-and-back' (from both ends at the times), 'loop', 'one-way'
   schedules: [                             // its departures from its first station (and its last, there-and-back)
     { days, every, first, last },          // every `every` minutes from first to last ('hh:mm', '24:30' past midnight)
-    { days, times: ['hh:mm', …] } ],       // or a list; days: daily | weekday | weekend (firstWeekday: the year's first day)
+    { days, times: ['hh:mm', …] } ],       // or a list; days: daily | weekday | weekend (by the calendar, above)
   fleet,                                   // its vehicles (0: as many as the timetable needs)
   demand }                                 // passengers an hour arriving at each station (0: none)
 ```
@@ -98,11 +119,11 @@ at its time; one in late leaves as soon as its least dwell is over.
 
 ## The service
 
-`world/transport/service.js` runs a scene's lines: `makeService({ routes, transport, t })` (t: the clock, seconds since
+`world/transport/routes/service.js` runs a scene's lines: `makeService({ routes, transport, t })` (t: the clock, seconds since
 the year's first midnight), `stepService(svc, dt)`. For each day it lays out the trips of each line (a there-and-back
 line: from both ends at each scheduled time); a trip is given a vehicle of its line standing at its first station, or a
 new one (up to its fleet); the vehicle runs each leg along the route between the two stations' places (a loop route:
-on round; stations on two routes: straight from one to the other), speeding up and braking at its mode's rates, stands
+on round; stations on two routes: along the routes that join them, below), speeding up and braking at its mode's rates, stands
 its dwell at each station and leaves at its time; late, it runs up to 12 % faster until it is back on time. Each
 leg's scheduled run is its time at cruise with the time to speed up and slow down, plus 6 % recovery, rounded up to the
 half minute. Passengers arrive at each station (the line's `demand`), each for another station of the line, board the
@@ -112,15 +133,33 @@ next vehicle going their way while it has room and leave it at theirs.
   `boardAt(svc, stationId)`: a departure board (line, time, expected, destination); `holdVehicle(svc, id, s)`: a
   vehicle stopped where it is (a red signal, a blocked road); `svc.log`: departures and arrivals with how late;
   `svc.stats`: trips, boarded, alighted, wait, greatest load, greatest lateness.
+- **The way between two routes** (WP-TR2, `network.js`): a leg between stations on two routes runs over the network of
+  the line's mode (a tram also the rail routes): the routes joined where their lines cross (a junction on each, a link of
+  no length) and where a route's end lies within 12 m of another's line (a road drawn up to another: linked by the
+  gap); Dijkstra from the first station along its route to a junction, on through the network, along the last route to
+  the station (`routeNetwork(routes, { mode })`, `networkWay(net, a, b)`). Routes that never meet: straight across, as
+  before. The leg's length (and so its scheduled run) is the way's.
+- **A sea line's legs** (WP-SEASTOP): from a station's moor point along the route both stand on to the next one's (on
+  two routes the way of the routes that join them, else straight across); in a world with a sea (`stepTransit` gives
+  `makeService` the world's depth from its voxels, `depthAt`, and its box) whatever of it crosses land or water too
+  shallow for the line's vessel (its draught: a ferry's its rig's, a boat's or a ship's `seaStops.json draught`) is the
+  sea planner's way round (`drawnRoute.js seaRoutePath`): **where the user drew no way between two stops, the planner
+  fills it in**, and the leg's run is the way's. The ways are kept with the world's transit (`T.seaWays`) while it
+  lasts; a leg with an end outside the world's box (a region's line from place to place) is not planned.
 - **In Play**: `models/voxelizer.js` gives a world whose scene has lines its `world.transit` (its routes in the world's
   frame: `models/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
-  at most ten minutes a step, begun again when the clock is set back, or when the routing pane's preview was showing);
+  at most ten minutes a step, begun again when the clock is set back or jumps on more than half an hour (the time pane,
+  below), or when the routing pane's preview was showing; begun **warm**: `warmService` makes it two hours before the
+  clock and runs it up to it, so what is under way stands on its route where the timetable has it; clock.json `service`);
   `render/transit.js` draws each vehicle on the ground, on the sea or at an air route's height, from the library where
-  its kind has an object (`TRANSIT_LOOKS`): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
+  its kind has an object (`TRANSIT_LOOKS`; a ferry line the voyages' boats run is theirs, below): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
   `render/carBodies.js`, instanced, its paint the line's colour, scaled to the kind's size); a train or a metro is the
   Port city railway's unit (`render/railTrain.js buildTrain`, 3 or 4 cars by the kind's length, each car on the line
-  behind the one before, round the curves); a tram, a ferry, a boat, a ship, a plane and a helicopter (no library
-  object yet), and any kind while its files are read, are a plain body of the kind's length in the line's colour.
+  behind the one before, round the curves); a tram is three sections of the library's tram (`vehicles/rail/tram`), each on
+  the line behind the one before; a ferry the library's ferry (`ships/ships/ferry`), its keel its draught under the sea
+  (WP-TR2: their numbers in `public/examples/rigs/transit.rig.json`, rigs `tram` and `ferry`; the objects made by
+  `tools/authoring/makeTransitFiles.mjs`, own geometry); a boat, a ship, a plane and a helicopter (no library object
+  yet), and any kind while its files are read, are a plain body of the kind's length in the line's colour.
 
 ### Its users: the railway, the voyages, the city's bus
 
@@ -128,12 +167,87 @@ next vehicle going their way while it has room and leave it at theirs.
   (`rail/timetable.js RAIL_SCHEDULES`: the same departures and slots as before), its slots `depAt` and `slotAt` this
   model's, and a unit in at a terminus leaves by `keepToTime`. Its own route, signals, dynamics and riders stay its own.
 - **The boats' voyages** ([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)): a voyage may carry a
-  `timetable` (`{ schedules, firstWeekday }`): a ferry leaves its first stop at its times by the clock and keeps to
-  them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's `stay` its dwell. A voyage with
-  none goes round as before. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
+  `timetable` (`{ schedules, firstWeekday, ends, group }`): a ferry leaves its first stop (or each of its `ends`) at its
+  times by the clock and keeps to them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's
+  `stay` its dwell. A voyage with none goes round as before.
+- **The 40 m ferry afloat** (FEAT-250, WP-FERRY, `ferryAfloat.js`): a line of mode `sea` whose vehicle is a `ferry` (a
+  sea line's by default) is run by the service (its timetable, passengers, boards, the time pane), and in the place that
+  runs each of its ferries on that place's water is a float (`sim/buoyancy.js`, `sim/boats.js`), its numbers the ferry
+  rig's (`public/examples/rigs/transit.rig.json`, rig `ferry`): its hull a ship's (`shipHull`) of the ferry's `length`
+  and `width`, `afloat.depth` deep, its run aft `afloat.run`; its weight that of the sea it displaces at its `draught`
+  (it floats there), its centre of mass `afloat.kg` over the keel; its engines `afloat.motorPower` kW (their thrust at
+  the stern, turned to steer); its hull's lift against leeway `afloat.keel`. Its berth at a station is alongside the
+  station's quay: the quay's face found either side of the station's place on its route (solid at the waterline within
+  `afloat.quay` m), the berth its half beam and `afloat.fender` off it. Leaving, its thrusters take it `afloat.clear` m
+  off the berth (to turn round for a way astern, half its length and a fender, and round away from the quay); under
+  way its master steers for the point of its way ahead (`afloat.lookahead` m, or `afloat.lead` s of its way, or farther
+  when it is off its way: it closes it at `afloat.intercept`° at most), at its `cruise` (its best `afloat.speed` when it
+  would be late), slowing as it could stop at `afloat.brake` to come alongside at `afloat.slow`; within `afloat.dock` m
+  of the berth (or held up near it `afloat.held` s) its lines are made fast and bring it in (`afloat.warp`): the
+  service's arrival. The service's vehicle follows it (`v.afloat`: its way along the leg its hull's, its place and
+  heading the ferry's: the boards, the time pane's follow), and `serviceVehicles` gives its float's `pose`:
+  `render/transit.js` draws the library's ferry (ships/ships/ferry) there, heaving, rolling and pitching (`render/floats.js`
+  leaves a float with `drawnBy` to it). Out of the place's water (`afloat.edge` m inside its edge), or the clock faster than
+  the simulation (over `afloat.rate`: the time pane's 10× and on), the service's arithmetic as before; back in, afloat
+  where that has it. A line that gives no `fleet` has `fleet.thereAndBack` ferries (2) there and back, `fleet.loop` (1)
+  on a loop. The region's F1 Coast Ferry is sailed so between the Port City and Saltmere harbours
+  (`test/ferryAfloat.test.js`).
+- **A boat line sailed by the voyages' boats** (WP-TR2, `ferryVoyages.js`): in a world built from a scene (not a
+  world of places, whose voyages are its file's), each line of mode `sea` whose vehicle is a `boat` (a ferry line is the
+  40 m ferry's, above) with departures is given boats of the voyages
+  (`models/voxelizer.js` puts their specs in `world.voyageSpecs`, `world.transit.voyageLines` names the lines): its stops
+  the line's stations where they stand on their routes (a port or pier a pier, a landing stage a stage, a beach, an
+  anchorage), its way the drawn sea route they are on (there and back, or round on a loop line), else the sea planner's;
+  stations on several routes (WP-SEASTOP): each leg along the sea route both its ends stand on, the planner's where none
+  was drawn between them (the spec's `route.via`, `drawnRoute.js planViaRoute`);
+  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `models/rowBoat.js`); its timetable the line's, kept
+  at both ends of a there-and-back line, each boat leaving the end it is at at the next time no other boat of the line
+  has taken there (one in late takes the slot it missed if no other boat has, up to `seaStops.json late` (an hour)
+  after it, and leaves as soon as it can, as a late train does). **Its passengers** (WP-SEASTOP, `voyageLine.js`): at
+  each stop a boat comes to those for that station get off, and while it lies there those waiting for the line get
+  on, going to a station it calls at before it is back at this one, as many as the line's vehicle has places
+  (`voyageRiders`, each step from `stepTransit`; the service's stats and log count them, `serviceVehicles` gives each
+  boat's `load`). **Its boards** (`voyageExpected`): a trip from one of the line's ends is the boat's that will be there
+  for it (the one lying there with that slot, else the line's boats in the order they can be there: coming in and
+  their stay, `voyageEta`), so a late boat's trip shows its expected time (`+n min`) as a late train's does, and stays
+  on the board till it has gone; at the trip's further stations, by when its boat comes to them. **A bigger boat**
+  (WP-SEASTOP): a boat line asking more places than the launch has (its vehicle's capacity over `launch.places`, 12)
+  is a ferry's: the 40 m ferry sails it afloat (`ferryAfloat.js isFerryLine`; the service's vehicle drawn as the
+  library's ferry, its `look`); a line of ferries is the 40 m ferry's as before. A there-and-back line has two boats, one at each end (its `fleet` if given), a loop or one-way line
+  one. The service lays the line's trips out for the boards, runs no vehicle of its own on it (`makeService({
+  voyageLines })`) and shows the voyages' boats in their place (`svc.voyageBoats`: `serviceVehicles` with `voyage`
+  set; `render/voyages.js` draws them). The routing pane's preview in the editor (no voyages there) runs the line on the
+  service's arithmetic, drawn as the library ferry. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
   cruise.)
-- **The city's bus** (`world/life/traffic.js`): `world/transport/cityBus.js timetableBus(c, { every, t0 })` gives a bus
-  departures from each of its stops; at a stop it keeps to them by `keepToTime` (with none, its 20 s as before).
+- **The city's bus** (`world/transport/routes/traffic.js`): `world/transport/routes/cityBus.js timetableBus(c, { every, t0,
+  first, last })` gives a bus departures from each of its stops (its first and last of a day: none at night); at a stop it
+  keeps to them by `keepToTime` (with none, its 20 s as before). A city's scene data sets it (WP-TR2): `city.buses: {
+  every, first, last }` (`busTimetableOf`; `true` as before: no timetable); **the Port city's buses run hourly**, 06:00 to
+  23:00 from each bus's first stop (public/examples/scenes/portCity: `zones.city.city.buses`, `zones.city2.city.buses`).
+  A resident's choice of the bus counts the wait for its next departure (`busEta(c, st, t)`, `nextBusAt`).
+
+## The time pane (FEAT-301)
+
+In Play and Edit world: **K** (not while walking: the walk's own K), the **⏱ button** at the foot of the view (it shows
+the clock; a laptop's F-keys want Fn), or the Play panel's *⏱ Time pane* (src/ui/timePane.js; its numbers
+src/files/rules/clock.json). It shows the scene's clock (the sky's, sim/sky.js: date, time of day, its speed) and:
+
+- **Speed**: ⏸, 1×, 10×, 60×, 600× real time (`speeds`). The simulation keeps its own rate (Play's time scale); the
+  sky's `timeSpeed` is set to the speed over it (sim/clockControl.js `setClockSpeed`: the settings put at the moment
+  shown, the clock running from there). Every schedule reads that clock: the service (`stepTransit`, its legs in
+  half-second sub-steps), a city's life (world/life/life.js stepCity: at a fast clock in sub-steps of at most 5 clock
+  seconds, at most 6 a step, `city`), the travellers (by the service's clock), and, once the pane has set a speed, the
+  weather's drift too. A scene with life opens at real time unless its file names a speed (`life`: sim/clockControl.js
+  `lifeClock`; the sky's default 60× had its people and cars run, FEAT-319), and a city begun or jumped is run up to the
+  clock from `city.warm` s before it (life.js `warmCity`).
+- **Jump to** a time of day (hh:mm: today, or tomorrow if it has gone by), or **⏭ Next departure**.
+- **The coming departures** (world/transport/routes/departures.js `comingDepartures`: the active place's service's
+  trips from the clock on, the next 8: time, line, its kind's icon, from → to). A click jumps to `lead` (60) s before it
+  (`departureJump`; the service begun again, warm, when that is more than half an hour on) and the camera follows its
+  vehicle (`tripVehicle`): behind and over it at first, then kept as you orbit, till its trip is run (*Stop following*).
+
+`test/timePane.test.js`: the clock's speed and jumps; in the region a jump to a flight two hours on begins the service
+again and the flight departs; a service begun warm has its vehicles under way.
 
 ## The routing pane
 
@@ -159,8 +273,14 @@ floating pane (module `scene`, id `routing`; open in Edit world, the Terrain mod
   line.
 - **Road traffic** (WP-RT3's, through a hook: `routing.js registerRoadTraffic({ read, write, counts })`): `read(scene,
   routeId)` → `{ density: [24 vehicles an hour], mix: { car: share, … } }` shown as a road's curve (the hour of the time
-  of day lit) and its mix; `counts(world)` → `{ avgSpeed, queues: [{ route, name, length }] }` in Play; `write` for the
-  curve's editor. Until the traffic registers it the pane says so.
+  of day lit) and its mix; `counts(world)` → `{ avgSpeed, vehicles, queues: [{ route, name, length }] }` in Play (the
+  routes' traffic and the city's own streets', `city-<edge>`); `write(scene, routeId, { density, mix, limit, scale, on,
+  reset }, { world })`. Until the traffic registers it the pane says so.
+- **A road's density slider** (WP-TRAFFIC2): every road has the defaults unless its setting says none; under the
+  road's curve a slider × its curve (0 to 3, step 0.05; 0: none), a *traffic* checkbox (off: none, its curve and
+  scale kept) and *defaults* (not set again). Each change is one undo step of the scene (the editor's snapshot) and
+  live at once (in Play the running traffic's spawn rate on that road; its vehicles on it drive on). The same two
+  controls are in the road's properties in Terrain › Polyline › Routes in this terrain.
 
 ## Departure boards
 
@@ -170,6 +290,14 @@ expected time is the service's (`boardAt`) or later by how far behind its timeta
 at a signal shows late before it comes in). `stationBoards(svc, t, n)` gives every station's board with its place
 (`{ station, name, kind, x, z, heading, rows }`, the world's frame): the data for a sign in the world (a station's
 display, a bus stop's board). The routing pane shows a picked station's board, live in Play.
+
+**Signs in the world** (WP-TR2, `boards.js`, drawn by `render/transit.js`): while a service runs (Play, or the pane's
+preview) each station but an airport gets the library's departure board (`props/signs/departure-board`: two posts, a
+housing, a screen each side) beside its route, `setback` m out on the side its stop stands (a sea route's twice as far,
+on the quay; past the route's half width) and `along` m on, its screens facing across the route (`boardPlaces`). Every
+`refresh` s its screens are drawn again from `stationBoards`: the station's name and the clock, then its next `rows`
+departures (time, line, where to, on time / +n min in red) (`boardText`, `paintBoard`, a canvas each side). Its numbers
+are the rig `departureBoard` of `transit.rig.json`.
 
 ## The assistant's tools
 
@@ -207,17 +335,35 @@ layout: { length, width,          // the runway (m)
           gateSpacing, exits,     // the gates along the apron (their number: the stop's platforms), the runway's exits
           heading,                // the runway's direction (rad, atan2(dz, dx) as the routes'; null: its route's there)
           elev,                   // the field's height (m)
-          custom }                // or a layout of its own in the airport's frame (u along its heading, v to its left):
-                                  // { runways, taxi: { nodes, edges }, gates: [{ id, at, node }], ends, exits }
+          custom,                 // or a layout of its own in the airport's frame (u along its heading, v to its left):
+                                  // { runways, taxi: { nodes, edges }, gates: [{ id, at, node }], ends, exits,
+                                  //   apron?, terminal? (their footprints, [[u, v], …]) }
+          object }                // a placed 📦 airport's library id (its buildings are that object: no terminal box)
 ```
 
 Without one it is laid out by the rules file's defaults. `airportLayout(stop, route)` gives it in the route's frame: its
 runways (each with its two ends' holding points and its exits along it), its taxi graph, its gates (where each stands,
 nose in, and where its pushback ends), its apron and its terminal.
 
+**A procedural airport converted into objects** (FEAT-269, WP-CITY; `src/world/gen/airport/airportConvert.js`, its
+numbers `src/files/rules/airports.json`'s `convert`): the ⛰ Terrain panel's **✈ Convert the airport into objects**
+(editor/cityBakeTools.js) makes each procedural airport on the place's terrains the scene's own, one undo step. Its
+layout becomes its `custom` (as its parameters laid it out, its heading fixed: its flights fly it as before) and its
+`object` the terminal; its apron, taxiways and runways are painted on the terrain as paved ground (paving, asphalt);
+the library's **terminal** (`buildings/airport/terminal`: 140 × 36 m, three doors, twelve check-in desks, security,
+a shopping mall of eight shops with a food court on the mezzanine, six gates) and **parking tower**
+(`buildings/airport/parking-tower`: five decks and their ramps) are placed on its landside, turned with its runway,
+each marked `airport: <stop id>`; a landside road with a bus stop and a rail link with a station, both named
+"<name> Airport", are added as routes of the terrain. Their walkable floors, doors, gates, desks and shops are named
+points, boxes and spaces in their entries (`layout`), made by `tools/authoring/makeAirportBuildings.mjs`
+(`scene` converts the airfield's). An airport beyond its terrain's edge (the airfield's Eastholm) stays as it is.
+
 **The aircraft** (`air/aircraft.js aircraftOf(kind)`): a flight line's vehicle kind is a library aircraft whose numbers
-are its rig file's tuning (the rules file names them): `plane` → `jet.rig.json`'s `flight.*` (pushback, taxi, rotate,
-takeoffAccel, climbRate, climbSpeed, cruise, descentRate, approach, landingDecel), `helicopter` → `heli.rig.json`'s
+are its rig file's tuning (the rules file names them): `plane` → the library's **airliner** (`vehicles/air/airliner`,
+WP-AIR2: a regional twinjet, 31.7 m long, 26 m across, ~76 seats; own geometry, made by
+`tools/authoring/makeAirportFiles.mjs`), its numbers `airliner.rig.json`'s `flight.*` (pushback, taxi, rotate,
+takeoffAccel, climbRate, climbSpeed, cruise, descentRate, approach, landingDecel: both its rolls, ~870 m and ~900 m,
+fit the airfield's 1000 m runway) and its size and seats (length, span, height, capacity), `helicopter` → `heli.rig.json`'s
 `heli.*` (cruise, climb, sink, vAccel, decel, hoverAlt), flown `vtol`: straight up from its gate to its hover height,
 straight down onto the other, no runway, no taxiing.
 
@@ -232,6 +378,17 @@ go-around: climb-out over the runway, a circuit to the right back to the fix, an
 The climb, cruise and descent are one horizontal way with a profile laid over it (`air/profile.js`): a route too short
 for its height flies a lower top. A plan is a list of legs, contiguous in time and place; `poseAt(plan, t)` gives the
 place, heading, pitch, speed, phase and whether it is on the ground.
+
+**The runway's end by the wind** (WP-AIR2, `air/windRunway.js`, `air/flights.js runwayEndOf`): an airport takes off
+and lands on one end of its runway (of its runways) at a time, the one with the most headwind from the world's weather
+(`windSpeed`, `windDir`: the way it blows; `stepTransit` gives the service `svc.wind` each step, `makeService({ wind })`
+in a test). It keeps that end till the wind is behind it by more than the rules' `runway.tailwind` (2.5 m/s, ~5 kt;
+another runway is taken when its headwind is more than the one in use's by twice that), so a wind across the runway or
+one veering a little does not make it flap; under `runway.calm` (1 m/s) the end in use is kept, and before any wind
+each flight takes the end toward its way (as before). A change is logged (`runwayEnd`: the station, the runway, its
+way, the headwind). A take-off into the wind away from its way climbs out 2 km and turns out to the side its way is on;
+a flight coming in from ahead of the end in use flies a **downwind leg** 4 km beside the runway to the approach fix; one
+whose end changed while it flew rounds the field to the new end's fix (the phase `circuit`).
 
 **One aircraft on a runway at a time** (`air/runwayScheduler.js`): each take-off and landing books the runway for its
 line-up and roll (a landing: from short final to its exit), kept `separation` s from the others. A take-off is booked
@@ -249,10 +406,40 @@ the taxiway); in at its gate it is the service's again (`arrive`: its passengers
 phase), `ground` and `gate`; `svc.log` has `takeoff`, `holdShort`, `holding`, `goAround` and `landed`; `svc.air` its
 airports, the runways' bookings and the gates.
 
-**Drawn** (`render/airports.js`): each airport on the ground (its runway with threshold bars and centre line, its
-taxiways, apron, stands and terminal), each air route a dashed line at its height, each flight its library aircraft
-(the rules file's object for its kind, its coarsest level) turned and pitched; farther than 3 km an arrow icon of a
+**A placed airport** (WP-AIR2): the 📦 library's **Regional airport** (`buildings/airport/regional-airport`, Buildings ›
+Airport; own geometry, `tools/authoring/makeAirportFiles.mjs`) is an airport to drop into any scene: its mesh is its
+terminal (a glass front to the apron), a jet bridge at each of its five stands and its control tower; its entry's
+`airport` is its layout in its own frame (`custom` as above: a 2200 × 45 m runway 320 m to the right of the stands, its
+parallel taxiway with three exits and a holding point at each end, the apron's taxilane, five stands, the apron's and
+the terminal's footprints). Placed (Edit world › + Add › From 📦 Objects, or the assistant's `placeObject`), its params
+carry that layout (`models/imported.js importedParams`) and its station's id (`airport.station`, made unique in the
+scene: `models/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
+its own (`placed: true`, two points along its runway's way) with one stop of kind airport, its layout turned and moved
+with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant's `makeLine`, the service and the
+drawing see it as any airport: a flight line names it and another airport (a flight between stations on two routes goes
+straight, at the higher of their routes' heights, 900 m when neither has one).
+
+**Drawn** (`render/airports.js`): each airport on the ground (its runway with its markings, its
+taxiways, apron, stands and terminal: in layers, apron, stands, taxiways, runway, paint, each a mesh of its
+own drawn over the one below by its polygon offset, the taxiways rounded where they join and carried across to the
+runway's centre line at its exits and holding points; WP-AIR2 fixed the blotches where taxiway lines met: millimetres of
+height between the edges and the surfaces the depth buffer could not tell apart from afar; a placed airport's terminal is
+its object, not a box), each air route a dashed line at its height, each flight its library aircraft
+(the rules file's object for its kind, at its rung of its ladder) turned and pitched; farther than 3 km an arrow icon of a
 constant size pointing its way (the far LOD of the routes' traffic). `render/transit.js` leaves the flights to it.
+
+**Close up** (FEAT-302, WP-CLOSE): the paved layers are the material library's scanned CC0 sets at their real size (`render/pbr.js`
+material; Poly Haven, `assets/textures/`): the runway and taxiways asphalt, the apron and stands concrete; which layer, its
+tint and size in `src/files/rules/pavedGround.json` (`airport.surfaces`). The paint over them, one mesh of the library's
+paint: a taxiway's yellow centre line and a lead-in to each stand, a runway's threshold stripes (eight at each end), its
+aiming points, its dashed centre line and side stripes (`runwayPaint`; the numbers `airport.runway`). Asphalt and concrete
+are hex-tiled on the tiers that hex-tile the ground (pbr.js hex 2: medium and low too), so an apron or a runway does not
+repeat from afar. Each flight is drawn at its rung of its object's ladder (`render/lod.js` by its size on the screen: the
+full mesh close up, the middle level further off, the coarsest far away): the airliner, and the detailed helicopter
+(`vehicles/air/helicopter-detailed`, the world's own). An airport laid out by its parameters stands the library's
+terminal (`airport.terminal`) on its footprint. A terrain road gets its markings (`render/routeProps.js` roadMarks: a
+dashed centre line, edge lines; `road`). What the airfield draws with no library object is listed in the file's
+`noObject` (test/airfieldClose.test.js).
 
 **In the editor**: 🚏 Station with the kind Airport has an **Airport layout** folder (runway length, gate spacing,
 runway heading, field height) for the next one, and a placed airport's **Its layout** folder; a flight is made in
@@ -260,7 +447,9 @@ Lines and timetables with the vehicle Plane or Helicopter.
 
 **The example**: `airfield` (public/examples/scenes/airfield): Westfield, a small airfield in the scene (a 1000 m runway,
 four gates), Eastholm 24 km down the coast airway at 1500 m; WE 101 and WE 201 (jets, every 30 minutes from 08:00 and
-08:10, there and back) and WE 7 (a helicopter, hourly from 08:05) share Westfield's runway.
+08:10, there and back) and WE 7 (a helicopter, hourly from 08:05) share Westfield's runway. The big one: `region`
+([region.md](region.md)): three converted airports on one airway, with railways, bus lines, roads and a ferry between
+their cities, run across its places, and travellers in and out of the terminals.
 
 ## Tests
 
@@ -273,23 +462,58 @@ a road, a railway, an air and a sea route with stations, making lines, its error
 `test/transportService.test.js` (schedules and day kinds, the railway's timetable as a schedule, a bus every 10 minutes
 in its slots, a late bus recovering, a train and a ferry by the same code, passengers, the scene's lines saved and
 loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable);
+`test/transportServices.test.js` (WP-TR2: the first day by the calendar, the way over the network between two roads
+that cross, a road drawn up to another, two that never meet and round a loop; the city's bus hourly from the Port
+city's file; a boat line's two boats leaving their ends on the hour off stage, no slot taken twice; the service with a
+voyage-run line; the boards' places and text; the tram, the ferry and the board from the library and the rig file);
+`test/ferryAfloat.test.js` (FEAT-250, WP-FERRY: the ferry's hull, draught and engines from its rig file, its draught
+edited there; a ferry line the 40 m ferry's, a boat line the launch's; the region's F1 at Port City leaving its berth
+on time afloat, followed by the time pane, the other docking alongside the quay on time; at Saltmere docking, the
+other turning round off its berth and away west, at Port City on time; the clock at 10×: the arithmetic);
+`test/seaStops.test.js` (WP-SEASTOP: a sea stop's moor point alongside the quay clicked and its heading along the
+shore, kept relative to its route and saved; the 🚏 Station tool on a sea route; the service's legs planned round an
+island between two harbours, the drawn leg followed, kept, not planned out of the world's box; a moor point off the
+line; the voyages' legs along each drawn route and planned between; a boat line too big for the launch the 40 m
+ferry's; the line's passengers on and off the voyages' boats; a late boat's expected time on the boards and its
+departure for the slot it missed at that time);
 `test/airports.test.js` (the local model's helpers, an airport's layout, a flight A → B through all its phases, a
 helicopter, the runway's bookings, a timetabled flight on time to a free gate with its passengers, two flights on one
 runway kept apart, a late landing going around or holding, an airport and an air line saved and loaded, the airfield
-example run).
+example run); `test/airportsWind.test.js` (WP-AIR2: the end into the wind, kept with a wind across it or veering, changed
+past the margin, no flapping in a gusty crosswind; a flight off into the wind turning out and in on a downwind leg; the
+wind backing while it flies and its circuit to the new end; the world's weather on the service);
+`test/airportObjects.test.js` (the airliner, its numbers its rig file's, its rolls on a 1000 m runway; the regional
+airport placed, turned, two of them, its station's id stamped; a flight from it to an airport on a drawn route; the
+ground in layers, no notch at any join); `test/airportConvert.test.js` (WP-CITY: the airfield's Westfield converted,
+converting again the same objects and stops, flown where it was, its runway and apron paved, nothing converted twice; the
+terminal's and parking tower's named points).
 
 ## Limits
 
-- Between stations on two different routes a vehicle goes straight from one to the other: the way over the route
-  network between them is still to do. Vehicles of the service do not see each other (no queue behind a bus at a stop, no
+- Between stations on two routes that never meet (no crossing, no end within 12 m of the other) a vehicle still goes
+  straight across. A junction is a point: no turning radius, no lights or give-way for the service's vehicles. Vehicles
+  of the service do not see each other (no queue behind a bus at a stop, no
   block signals): the railway's own trains keep theirs.
-- No tram and no ferry in the library: those kinds are drawn as plain bodies. The boards are data; no sign in the world
-  draws them yet. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).
-- Airports (WP-RT5): one runway in a layout laid out by parameters (a layout of its own may have more); both ends of
-  it used, the end chosen by the flight's way (no wind). The aircraft on the taxiways do not see each other (only the
-  runway and the gates are taken one at a time). A runway shorter than an aircraft's take-off roll is not refused: it
-  lifts off past its end. The plane kind flies the fighter jet's numbers and object (the library has no airliner). A
-  layout as a 📦 library object (placed, its runways and stands its pieces) is not done: a layout is the stop's
-  parameters or its `custom` graph. The airports are drawn flat at their place's ground height; the terminal is a
-  box. The aircraft are not seen by the simulation (no collisions, no wake, no sound); a flight held by `holdVehicle`
+- A ferry line is sailed by the 40 m ferry afloat only in the place that runs and while the clock runs at about the
+  simulation's speed; elsewhere it is the service's arithmetic (drawn at its draught, no waves). Its people are not
+  drawn or walked (a master in the wheelhouse); it has no voxels (it does not burn or break, and nobody walks its deck);
+  two ferries do not see each other (one coming in to a berth the other still lies at waits off it only by its
+  timetable). Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
+  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js`
+  boats are 7 m at most; a line asking more places is the 40 m ferry's, afloat). The line's passengers aboard the
+  voyages' boats are counted, not drawn in the boat nor walked aboard; a late boat's expected time is reckoned at its
+  cruise (on the water it may go slower or faster). A boat line sailed by the 40 m ferry keeps the boat's timetable
+  speed (2 m/s): the ferry comes in early and waits. A sea line's legs are planned only in a world with a sea and
+  inside its box (not in the editor's preview: straight across there). A one-way ferry line sails back to its first station through its
+  stops. A tram's sections are drawn on the leg's line; standing, straight back. The boards are drawn near and far (no
+  distance cut) and only while a service runs. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).
+- Airports (WP-RT5, WP-AIR2): one runway in a layout laid out by parameters (a layout of its own may have more); its end
+  chosen by the world's mean wind (not its gusts), the same for take-offs and landings at an airport. The aircraft on the
+  taxiways do not see each other (only the runway and the gates are taken one at a time). A runway shorter than an
+  aircraft's take-off roll is not refused: it lifts off past its end. One airliner (a regional jet: on a long route it
+  flies as it would on a short one); a flight line has no choice of type beyond plane or helicopter. The placed
+  airport's runway, taxiways and apron are drawn ground marks from its entry, not pieces of its mesh (its mesh is its
+  buildings: a 2.2 km object would be voxelized whole); its layout is the one in its file (not edited per placement),
+  and its stands are sized for the airliner. The airports are drawn flat at their place's ground height; a parametric
+  airport's terminal is a box. The aircraft are not seen by the simulation (no collisions, no wake, no sound); a flight held by `holdVehicle`
   in the air stops there.

@@ -40,6 +40,8 @@ import { PhysicsWorld } from './world.js';
 import { VoxelGridCollider } from './voxelCollider.js';
 import { m3inverse, m3mulv, vadd, mat3FromQuat, qmul, qconj } from './math.js';
 import { MATERIALS } from '../sim/materials.js';
+import { isSheet } from '../sim/failure.js';
+import { F_BROKEN } from '../sim/world.js';
 
 const F_LIQUID = 1;
 const ENV = typeof process !== 'undefined' ? process.env?.VEHICLE_PHYSICS : undefined;
@@ -81,7 +83,8 @@ export function vehicleCollider(w, { edges = true, maxCorners = 24000, beds = tr
     solid: (x, y, z) => {
       const i = x + nx * y + nxy * z;
       const m = w.mat[i];
-      return m !== 0 && !SOFT_M[m] && !(w.flags[i] & F_LIQUID) && !(owners.size && owners.has(w.owner[i]));
+      // (a broken sheet's piece lying about, a flake of plasterboard, a splinter, a shard: driven over, FEAT-363)
+      return m !== 0 && !SOFT_M[m] && !(w.flags[i] & F_LIQUID) && !(owners.size && owners.has(w.owner[i])) && !(w.flags[i] & F_BROKEN && isSheet(w, i));
     },
     material: (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? MATERIALS.findIndex((m) => m.name === 'concrete') : w.mat[x + nx * y + nxy * z]),
   });

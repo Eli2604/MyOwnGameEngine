@@ -8,6 +8,28 @@
       "label": "Naval missile launcher",
       "object": null,
       "driver": "sim/launchers.js",
+      "munitions": {
+        "missile": {
+          "label": "Anti-ship missile",
+          "kind": "missile",
+          "calibre": 0.34,
+          "mass": 670,
+          "length": 4.6,
+          "v0": 45,
+          "motor": {
+            "accel": 60,
+            "burn": 6
+          },
+          "warhead": {
+            "type": "he",
+            "fuse": "impact"
+          },
+          "game": {
+            "he": 2200000
+          },
+          "note": "Out of its canister at v0 on its booster, its motor then for motor.burn s (sim/explosions.js: a rocket's thrust, motor.accel m/s²), its warhead game.he (J). sim/launchers.js reads it (flightSpec)."
+        }
+      },
       "tuning": {
         "canisters": {
           "value": 4,
@@ -19,24 +41,6 @@
           "unit": "°",
           "min": 0,
           "note": "Their angle up"
-        },
-        "boost": {
-          "value": 45,
-          "unit": "m/s",
-          "min": 0,
-          "note": "A missile out of its canister (the booster)"
-        },
-        "burn": {
-          "value": 6,
-          "unit": "s",
-          "min": 0,
-          "note": "Its motor's burn"
-        },
-        "energy": {
-          "value": 2200000,
-          "unit": "J",
-          "min": 0,
-          "note": "Its warhead"
         }
       },
       "animations": [],

@@ -1,0 +1,78 @@
+{
+ "id": "kit/outfits/soldier",
+ "name": "Outfit: soldier (smock, cargo trousers, boots, gloves)",
+ "tags": [
+  "outfit",
+  "kit",
+  "military",
+  "modern"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "The soldier's clothes (ai/archetypes.js SCULPTS.soldier: his sculpt's); the loadout (helmet, carrier, pack) is his kit's, not the outfit's. The painted soldier's camouflage on his far meshes, recoloured by `cloth`. Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "soldier",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body1": "kit/garments/tunic",
+   "feet": "kit/garments/boots",
+   "hands": "kit/garments/gloves"
+  },
+  "colours": {},
+  "wear": [
+   {
+    "slot": "legs",
+    "object": "kit/garments/trousers",
+    "t": "cargo"
+   },
+   {
+    "slot": "body1",
+    "object": "kit/garments/tunic",
+    "t": "smock"
+   },
+   {
+    "slot": "feet",
+    "object": "kit/garments/boots",
+    "t": "boots"
+   },
+   {
+    "slot": "hands",
+    "object": "kit/garments/gloves",
+    "t": "gloves",
+    "col": "#3a3a30"
+   }
+  ],
+  "gear": {},
+  "sculpted": true
+ }
+}

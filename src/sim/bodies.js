@@ -317,7 +317,11 @@ export function stepBodies(sim, dt, prev = null) {
     b.anchor = !!(down || e.seated || e.anchor || e.held || (e.gymId != null && !e.moving) || (e.guardCtl && !e.moving));
     b.free = freeFor(e);
     b.src = e;
-    b.moved = null;
+    // (pushed up a step, onto it: a gym's walker off a mat's edge shoved back onto it stood 0.34 m in it, FEAT-306)
+    b.moved = floorAt ? () => {
+      const fy = floorAt(e.p[0], e.p[2], e.p[1] + 0.5);
+      if (fy != null && fy > e.p[1]) e.p[1] = fy;
+    } : null;
     list.push(b);
   });
   // the player (player/walk.js puts himself in: ai.player.moveBy moves him, if he may go there)

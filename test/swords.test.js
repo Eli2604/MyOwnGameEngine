@@ -5,6 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { PRIMARY, fullKit } from '../src/ai/loadout.js';
 import { archetypeKit } from '../src/ai/archetypes.js';
 import { OperatorFigure } from '../src/operator/rig.js';
+import { seed } from './seed.js';
 
 const run = (sim, t) => {
   const end = sim.world.time + t;
@@ -30,6 +31,9 @@ test('swords: the knight carries a longsword, the samurai a katana; as weapons t
 });
 
 test('a knight closes in on a soldier and cuts him: wounds where the plates are not', () => {
+  // (seeded: the simulation's stream is seeded from Math.random at load, src/sim/rng.js; the fight
+  // played out differently each run, now and then with no cut in its 12 s)
+  seed(1);
   const sim = duel('knight', 'soldier');
   const w = sim.world;
   // (the soldiers do not shoot here: an old rifle with no rounds, so the knights get to them)

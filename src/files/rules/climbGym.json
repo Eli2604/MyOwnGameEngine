@@ -1,0 +1,17 @@
+{
+  "_": "The climbing gym's people (sim/climbGym.js, FEAT-306): whom they dress as, how a fall on a rope goes, how they keep off the props and out of each other's way, the belayer's hands on the rope. Its day (hours, crowd, times, drinks) is its rig file's tuning: public/examples/rigs/climb-gym.rig.json.",
+  "agent": "climber",
+  "_agent": "The agent the members dress as to climb (public/examples/agents/: his gear, climbing shoes, a chalk bag, a harness on the ropes; no soldier's headset, scarf or boots); their clothes, face and hair their own",
+  "tries": 3,
+  "_tries": "Falls on a rope (top rope, lead, auto-belay) before he gives up on the route (\"Take!\") and is lowered off",
+  "ropeRest": [4, 9],
+  "_ropeRest": "s: hanging on the rope after a fall, resting, before he tries again (from, to)",
+  "lower": 0.8,
+  "_lower": "m/s: how fast the belayer lowers him, paying out rope (the auto-belay too)",
+  "propPad": 0.3,
+  "_propPad": "m: how far a walker keeps off the props (benches, tables and their chairs, the desk, the counters, lockers, the training frame, the chalk buckets): his paths round their boxes",
+  "personal": 0.75,
+  "_personal": "m: the least room between two standing still off the walls (the one not at his task's place steps aside)",
+  "belay": { "device": [0.17, 0.95], "guide": [0.22, 0.42], "brake": [0.08, 0.2], "stroke": 0.4, "side": 0.07 },
+  "_belay": "m: the belayer's hands on the rope: the device on his belay loop (forward of his hips, its height), his guide hand up the climber's strand (near, far: over a stroke), his brake hand down the slack strand (near, far), a stroke of rope taken in or paid out, his brake hand that far to his right"
+}

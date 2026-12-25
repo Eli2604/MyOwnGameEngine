@@ -168,7 +168,13 @@ test('far off as the crowd: a robe stays a robe (its hood, its skirts to the gro
   const mage = figureLook(farDressOf({ id: 1, archetype: 'magician' }));
   assert.ok(mage.flags & FIG_FLAG.coat, 'the robe\'s skirts');
   assert.ok(mage.flags & FIG_FLAG.hood, 'the hood');
-  assert.deepEqual(mage.legs, mage.cloth, 'the robe to the ground: no trousers showing');
+  // (coloured by his garments since FEAT-300, garmentLook, docs/engine/people/city-and-crowds.md: the cloak over his trunk,
+  // the robe's colour to the ground, not the trousers' under it)
+  const md = farDressOf({ id: 1, archetype: 'magician' }).looks.cloth.g;
+  const col = (t) => figureLook({ looks: { cloth: { g: [{ t: 'shirt', col: md.find((g) => g.t === t).col }] } } }).cloth;
+  assert.deepEqual(mage.legs, col('dress'), 'the robe to the ground: no trousers showing');
+  assert.notDeepEqual(mage.legs, col('trousers'));
+  assert.deepEqual(mage.cloth, col('cloak'), 'his cloak over his trunk');
   const knight = figureLook(farDressOf({ id: 2, archetype: 'knight' }));
   assert.deepEqual(knight.head, knight.legs, 'the helm and the greaves in plate');
   const civ = figureLook(farDressOf({ id: 3, loadout: 'unarmed' }, { enemies: [], ambient: 18 }));

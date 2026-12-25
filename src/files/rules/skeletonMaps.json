@@ -1,0 +1,64 @@
+{
+  "format": "fireSim.skeletonMaps",
+  "version": 1,
+  "note": "A downloaded skeleton's bones taken as our human rig's (rig/skeletonMotion.js, FEAT-369): per skeleton its name prefix (a regular expression, without case: Mixamo's 'mixamorig:' as exported, 'mixamorig1:', or 'mixamorig' once three's FBXLoader has taken the ':' out) and its bones by name (the prefix removed) → our rig's bone (src/operator/rig.js BONES; toeL/toeR are points only). roleOfBone: our bone → the point the retarget takes (rig/bvhImport.js: the joint where that bone starts). required: the points every map must find. A skeleton is told by its prefix and minShare of its names. licence/localOnly: what a clip from it is (src/files/rules/assetSources.json localOnly; the user's decision 2026-12-25). A skeleton not listed here: its joints found by name (src/files/rules/bvhNames.json).",
+  "sampleFps": 30,
+  "minShare": 0.8,
+  "skeletons": {
+    "mixamo": {
+      "label": "Mixamo (Adobe)",
+      "prefix": "^mixamorig\\d*:?",
+      "licence": "Mixamo",
+      "localOnly": true,
+      "bones": {
+        "Hips": "hips",
+        "Spine": "spine",
+        "Spine2": "chest",
+        "Neck": "neck",
+        "Head": "head",
+        "LeftArm": "upperArmL",
+        "LeftForeArm": "foreArmL",
+        "LeftHand": "handL",
+        "LeftUpLeg": "thighL",
+        "LeftLeg": "shinL",
+        "LeftFoot": "footL",
+        "LeftToeBase": "toeL",
+        "RightArm": "upperArmR",
+        "RightForeArm": "foreArmR",
+        "RightHand": "handR",
+        "RightUpLeg": "thighR",
+        "RightLeg": "shinR",
+        "RightFoot": "footR",
+        "RightToeBase": "toeR"
+      }
+    },
+    "agora": {
+      "label": "Agora community rigs (Omega, Alpha, Beta…)",
+      "prefix": null,
+      "licence": "Agora",
+      "localOnly": true,
+      "bones": {},
+      "note": "Not confirmed: Agora's rigs are Maya and Blender scenes (no account was used, no rig opened), so their bone names are not known here. An FBX exported from one is read by name (bvhNames.json); add its names to bones (and a prefix) once one is seen. A clip from it is made local-only in the Rig's form (its licence: personal, non-commercial)."
+    }
+  },
+  "roleOfBone": {
+    "hips": "hips",
+    "neck": "neck",
+    "head": "head",
+    "upperArmL": "shoulderL",
+    "foreArmL": "elbowL",
+    "handL": "wristL",
+    "thighL": "hipL",
+    "shinL": "kneeL",
+    "footL": "ankleL",
+    "toeL": "toeL",
+    "upperArmR": "shoulderR",
+    "foreArmR": "elbowR",
+    "handR": "wristR",
+    "thighR": "hipR",
+    "shinR": "kneeR",
+    "footR": "ankleR",
+    "toeR": "toeR"
+  },
+  "required": ["hips", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "wristL", "wristR", "hipL", "hipR", "kneeL", "kneeR", "ankleL", "ankleR"]
+}

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { particlesFor } from './particles.js';
 import { RigPointLight } from './lightRig.js';
+import { tornDecals } from './thinVoxels.js';
 
 /**
  * Marks on surfaces and shots in the air: blood splatter on walls and floors
@@ -45,6 +46,27 @@ export function splatTexture(kind) {
       ctx.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr);
     }
     ctx.fill();
+  } else if (kind === 'torn') {
+    // a torn edge (FEAT-363 stage 4): a sheet's paper face torn back from the hole in frayed tongues, the broken core
+    // under it, fibres standing out (render/thinVoxels.js tornDecals)
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    for (let k = 0; k < 22; k++) {
+      const a = (k / 22) * Math.PI * 2;
+      const rr = (k % 2 ? 22 : 34) + r() * 22;
+      ctx.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr);
+    }
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 18; k++) {
+      const a = r() * Math.PI * 2, r0 = 30 + r() * 16, r1 = r0 + 6 + r() * 14;
+      ctx.lineWidth = 0.6 + r() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0);
+      ctx.lineTo(64 + Math.cos(a + (r() - 0.5) * 0.3) * r1, 64 + Math.sin(a + (r() - 0.5) * 0.3) * r1);
+      ctx.stroke();
+    }
   } else if (kind === 'crack') {
     // a starred crack (PLAN3 DM: hail on a tile, a chip in a pane): thin rays out from a small
     // crushed middle, forking, a ring or two across them
@@ -130,7 +152,7 @@ export class BloodRenderer {
     scene.add(this.group);
     this.meshes = {};
     const plane = new THREE.PlaneGeometry(1, 1);
-    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch', 'crack', 'scrape', 'dent']) {
+    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch', 'crack', 'scrape', 'dent', 'torn']) {
       const tex = splatTexture(kind === 'arrow' || kind === 'scorch' ? 'hole' : kind);
       const mat = new THREE.MeshStandardMaterial({
         map: tex, alphaMap: tex, transparent: true, depthWrite: false, roughness: kind === 'blood' ? 0.35 : 0.95,
@@ -169,18 +191,23 @@ export class BloodRenderer {
   setWorld(world) {
     this.world = world;
     this.version = -1;
+    this.tornVersion = -1;
+    this.torn = null;
   }
 
   update(time) {
     const w = this.world;
     if (!w) return;
     // decals: rebuilt when there are new ones, recoloured as blood dries
-    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0, crack: 0, scrape: 0, dent: 0 };
+    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0, crack: 0, scrape: 0, dent: 0, torn: 0 };
     const n = new THREE.Vector3();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();
-    const rebuild = this.version !== (w.decalVersion ?? 0);
-    for (const d of w.decals ?? []) {
+    // (the torn edges round holes punched in sheets: worked out again as they change, render/thinVoxels.js)
+    const tornNow = this.tornVersion !== (w.tornVersion ?? 0);
+    if (tornNow) (this.torn = tornDecals(w)), (this.tornVersion = w.tornVersion ?? 0);
+    const rebuild = this.version !== (w.decalVersion ?? 0) || tornNow;
+    for (const d of this.torn?.length ? [...(w.decals ?? []), ...this.torn] : w.decals ?? []) {
       const m = this.meshes[d.kind] ?? this.meshes.hole;
       const k = counts[d.kind in counts ? d.kind : 'hole']++;
       if (k >= MAX) continue;

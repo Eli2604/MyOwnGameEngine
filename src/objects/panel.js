@@ -44,6 +44,9 @@ import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
+// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, models/coatings.js)
+import { drawCoatings, coatDab, coatBrushOf, coatLayer } from './coatingPanel.js';
+import { coatingsFromRegions } from '../models/coatings.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
@@ -57,7 +60,7 @@ import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, obj
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
-import { objectLooks } from './objectLooks.js';
+import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -69,6 +72,9 @@ import { WIND_MODES as WIND_LABELS } from './wind.js';
 import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, BODY_TYPES, BODY_TAGS, BODY_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName, physicsTags } from './partPhysics.js';
 import { describeRig } from './rigFit.js';
 import { PART_USES, PART_USE_KEYS, useOfPart } from './partPhysics.js';
+import { FORCE_RULES, FORCE_TYPES, PUSH_DIRS, PUSH_DIR_LABELS, pushOfClick } from './forceElements.js';
+import { headPresetId } from './headPreset.js';
+import { foldHeadings } from '../ui/tree.js';
 import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObject, describePrep, groupOfRig, USE_MAKES } from './rigPrep.js';
 import { keepRigFile, rigFileText, RIG_FILE_EXT, rigsOfObject } from '../rig/rigFiles.js';
 import { normalizeMotion, MOTION_MODELS, motionFields, autoMotion, motionFromRig, mappedInRig } from './motionMap.js';
@@ -112,6 +118,30 @@ const btn = (text, fn, title = '', cls = '', id = '') => {
   b.addEventListener('click', fn);
   return b;
 };
+/**
+ * The way from a library object to sculpting it (FEAT-383): a head preset (📦 anatomy/heads/…, objects/headPreset.js)
+ * opens the Rig in sculpt mode on that head (?mode=rig&sculpt=head&head=<id>: the Rig's Head tab, WP-RIGPANES); a
+ * body or hand preset the same (?mode=rig&sculpt=body|hands&preset=<id>) once their folders exist (anatomy/bodies/,
+ * anatomy/hands/: none yet). → { kind, label, title, url } or null (nothing to sculpt there).
+ */
+export const SCULPT_PRESETS = [
+  { folder: 'anatomy/heads/', sculpt: 'head', param: 'head', what: 'head' },
+  { folder: 'anatomy/bodies/', sculpt: 'body', param: 'preset', what: 'body' },
+  { folder: 'anatomy/hands/', sculpt: 'hands', param: 'preset', what: 'hand' },
+];
+export function sculptLinkOf(entry) {
+  const id = String(entry?.id ?? '');
+  const S = SCULPT_PRESETS.find((p) => id.startsWith(p.folder));
+  if (!S) return null;
+  if (S.sculpt === 'head' && !headPresetId(id) && !entry?.headPreset) return null;
+  const q = new URLSearchParams({ mode: 'rig', sculpt: S.sculpt, [S.param]: id });
+  return {
+    kind: S.sculpt,
+    label: `🗿 Sculpt this ${S.what}`,
+    title: `Opens the 🦴 Rig in sculpt mode on a figure with this ${S.what} (${id}): its ${S.sculpt === 'head' ? 'Head tab with the head’s tools (its shape, lips, teeth, emotions, hair strands, skin)' : 'sculpt tools'}; saved back as this preset or a new one`,
+    url: `?${q.toString()}`,
+  };
+}
 function field(label, input) {
   const r = mk('label', 'gf');
   r.append(mk('span', null, label), input);
@@ -187,10 +217,11 @@ export function mountObjectsPanel(root, o = {}) {
   const browse = { query: '', category: 'all', whole: false };
   const selection = { region: null, hitZone: null };
   const librarySelection = new Set();
-  // (a force test on a part: which way, how hard, and where it acts: the whole part, or a point on it)
-  const forceTest = { dir: '+x', strength: 100, where: 'region', point: null, radius: 0.3, pick: false };
-  const FORCE_DIRS = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
-  const forceDir = () => FORCE_DIRS[forceTest.dir] ?? [1, 0, 0];
+  // (Physics › Push it, FEAT-382: armed, a click on the object pushes it there at once; which way, how hard, around the
+  // click or the whole part clicked; the last push, to push again)
+  const forceTest = { dir: 'view', strength: FORCE_RULES.push.strength, where: 'point', radius: FORCE_RULES.push.radius, armed: false, last: null };
+  const forceDir = () => PUSH_DIRS[forceTest.dir] ?? pushOfClick({ dir: 'view', viewDir: o.viewDir?.() }).direction;
+  let forceGizmo = 'rotate';
   // (the outliner's rows, marked in place when a region or a hit zone is picked: no rebuild, no jump)
   const regionBtns = [];
   const zoneBtns = [];
@@ -376,6 +407,8 @@ export function mountObjectsPanel(root, o = {}) {
     D.dirty = false;
     // (its levels being made again: saved after, with them)
     if (lodJob) await lodJob;
+    // (its coatings into its entry, from their layers: what the world reads, FEAT-309)
+    if (doc.mesh?.regions) doc.entry = normalizeEntry({ ...doc.entry, coatings: coatingsFromRegions(doc.mesh.regions) });
     // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
     const { layers: _old, ...design } = doc.entry.design ?? {};
     const layers = doc.sculpt?.layersJSON();
@@ -457,7 +490,7 @@ export function mountObjectsPanel(root, o = {}) {
       const tools = mk('div', 'tools');
       tools.append(
         btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object from a primitive or import', '', 'objNavNew'),
-        btn('Import', () => section('io'), 'Import a model, photo or point cloud', '', 'objNavImport'),
+        btn('Import', () => openImport(), 'Import a model, photo or point cloud (a dialog)', '', 'objNavImport'),
       );
       list.append(tools);
       return;
@@ -466,7 +499,7 @@ export function mountObjectsPanel(root, o = {}) {
     const navTools = mk('div', 'tools');
     navTools.append(
       btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object', '', 'objNavNew'),
-      btn('Import', () => section('io'), 'Import files or create from a photo/cloud', '', 'objNavImport'),
+      btn('Import', () => openImport(), 'Import files or create from a photo/cloud (a dialog)', '', 'objNavImport'),
       btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
     );
     list.append(navTools);
@@ -476,6 +509,14 @@ export function mountObjectsPanel(root, o = {}) {
       const row = mk('div', 'row');
       row.title = LK.kind === 'look' ? 'Its looks (its entry’s looks): shown here, and placed in it' : 'Its variants (drawn from its figure): shown here, and placed as it';
       row.append(mk('span', null, LK.kind === 'look' ? 'Look' : 'Variant'), select(LK.list.map((l) => [l.key, l.label]), D.look ?? LK.default, (v) => setLook(v), 'objLook'));
+      list.append(row);
+    }
+    // (a creature's coats, its species' groom presets, as its looks: shown here tinted, placed as the animal in it; FEAT-275)
+    const CT = objectCoats(E);
+    if (CT) {
+      const row = mk('div', 'row');
+      row.title = 'Its coats (its entry’s coats: each a groom preset of its species, edited in the Rig: Groom, Save as species preset): shown here, and placed as the animal in it';
+      row.append(mk('span', null, 'Coat'), select(CT.list.map((l) => [l.key, l.label]), D.coat ?? CT.default, (v) => setCoat(v), 'objCoat'));
       list.append(row);
     }
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
@@ -745,7 +786,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.loading) return to.append(mk('p', 'hint', 'Reading its mesh…')), false;
     to.append(mk('p', 'hint', D.error ?? 'Its mesh is not in this browser.'));
     const r = mk('div', 'row');
-    r.append(btn('Import its files again…', () => section('io'), 'Import/Export: its 3D files', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
+    r.append(btn('Import its files again…', () => openImport(), 'Import: its 3D files (a dialog)', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
     to.append(r);
     return false;
   };
@@ -758,8 +799,8 @@ export function mountObjectsPanel(root, o = {}) {
           label: `Add ${PRIMITIVES[k].toLowerCase()}`,
           action: () => D.entry ? addShape(k) : create({ from: k }),
         })),
-        { label: 'Import a 3D file', action: () => section('io') },
-        { label: 'Create from photo / point cloud', action: () => section('io') },
+        { label: 'Import a 3D file', action: () => openImport() },
+        { label: 'Create from photo / point cloud', action: () => openImport() },
       ],
     });
   }
@@ -840,7 +881,7 @@ export function mountObjectsPanel(root, o = {}) {
       { label: 'Remove region', danger: true, action: () => removeRegion(brush.region) },
     ] : [
       { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
-      { label: 'Import…', action: () => section('io') },
+      { label: 'Import…', action: () => openImport() },
       { label: 'Add region', action: () => addRegionTool() },
       { label: 'Add hit zone', action: () => addHitZoneTool() },
       '-',
@@ -903,7 +944,7 @@ export function mountObjectsPanel(root, o = {}) {
         { label: 'Edit hit zone', action: () => section('physics') },
         { label: 'Move hit zone', action: () => o.hitZoneTool?.('translate') },
         { label: 'Scale hit zone', action: () => o.hitZoneTool?.('scale') },
-        { label: 'Apply a force…', action: () => (section('physics'), say('Set where and how hard in Physics, then Apply the force.')) },
+        { label: 'Push it (a click on the object)…', action: () => (section('physics'), armPush(true)) },
         '-',
         { label: 'Remove hit zone', danger: true, action: () => removeHitZone(id) },
       ],
@@ -1960,6 +2001,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(brush.kind === 'paint' ? '🖌 Painting: drag on the object' : '🖌 Paint the ★ region', () => ((brush.kind = 'paint'), draw()), 'Its faces under the brush become the region picked', brush.kind === 'paint' ? 'on' : '', 'objPaint'));
     to.append(slider('Radius (m)', brush.radius, 0.005, 1, 0.005, (v) => (brush.radius = v), 'objPaintRadius'));
     to.append(btn('Fill all with the ★ region', () => fillRegion(), '', '', 'objFill'));
+    drawCoatings(to, layerCtx);
     drawMaterialLayers(to, layerCtx);
     drawBrowser(to);
   }
@@ -2075,6 +2117,7 @@ export function mountObjectsPanel(root, o = {}) {
       await saveMeta({ name: n });
       o.onObject?.(D.entry);
     });
+    to.append(foldHead('Name and tags', 'name'));
     to.append(field('Name', name));
     const tags = mk('input');
     tags.type = 'text';
@@ -2089,10 +2132,10 @@ export function mountObjectsPanel(root, o = {}) {
     cat.dataset.id = 'objCategory';
     cat.addEventListener('change', () => saveMeta({ category: cat.value.trim() || null }));
     to.append(field('Heading (picker)', cat));
-    to.append(mk('div', 'lab', 'Object type'));
+    to.append(foldHead('Object type', 'type'));
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
     to.append(field('What it is', select(Object.entries(OBJECT_KINDS).map(([k, v]) => [k, v.label]), kind, (v) => saveMeta({ kind: v }).then(draw), 'objKind')));
-    to.append(mk('div', 'lab', 'Physics'));
+    to.append(foldHead('Collision and weight', 'collision'));
     to.append(field('Collision', select(Object.entries(COLLISION_MODES), E.collision.mode, (v) => saveMeta({ collision: { ...E.collision, mode: v } }), 'objCollision')));
     to.append(field('Voxel size (m)', num(E.collision.cell, 0.005, 1, 0.005, (v) => saveMeta({ collision: { ...E.collision, cell: v } }), 'objCell')));
     to.append(field('Weight (kg, 0: solid)', num(E.kg ?? 0, 0, 1e6, 0.5, (v) => saveMeta({ kg: v > 0 ? v : null }), 'objKg')));
@@ -2104,6 +2147,14 @@ export function mountObjectsPanel(root, o = {}) {
     } else {
       drawMotion(to, E);
     }
+    // (FEAT-382: Push it, Splat it and the force elements each a group of their own, every group folding, remembered)
+    drawPushIt(to);
+    if (o.splatTool) {
+      to.append(foldHead('💦 Splat it (a test in the view)', 'splat'));
+      to.append(o.splatTool.section());
+    }
+    if (o.forceField) drawForces(to);
+    foldHeadings(to, 'objects.physics', { heading: '.lab' });
   }
   function defaultHitZone(n) {
     const B = D.mesh ? meshBounds(D.mesh) : null;
@@ -2153,14 +2204,7 @@ export function mountObjectsPanel(root, o = {}) {
     linked.placeholder = 'Submodel or region name';
     linked.addEventListener('change', () => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, linkedPart: linked.value }) : z), 'Hit zone linked part changed.'));
     box.append(field('Linked submodel / region', linked));
-    const forceRow = mk('div', 'obj-force');
-    forceRow.append(mk('div', 'sub', 'Push it (a test in the view)'));
-    forceRow.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), 'objZoneForceStrength')));
-    forceRow.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), 'objZoneDir')));
-    forceRow.append(
-      btn('Apply force', () => o.testForce?.({ kind: 'hitZone', id: zone.id, direction: forceDir(), strength: forceTest.strength }), 'Push the zone’s mesh (or its linked region) and show the result', '', 'objZoneForce'),
-    );
-    box.append(forceRow);
+    box.append(mk('p', 'hint', 'Push it on this zone: Physics › 👆 Push it (below).'));
     to.append(box);
   }
   /**
@@ -2246,40 +2290,102 @@ export function mountObjectsPanel(root, o = {}) {
         else delete r.tags;
       }, `${r.name}: tags ${tagIn.value || 'none'}.`));
       box.append(field('Tags', tagIn));
-      box.append(drawForceTest(k));
       to.append(box);
     });
-    // (the whole object: water, mud, a fluid or snow thrown at it and watched: objects/splatTool.js, FEAT-197)
-    if (o.splatTool) to.append(o.splatTool.section());
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
   }
-  /** A force test on one part (Physics): where it acts, which way, how hard; pushed for a moment, then put back. */
-  function drawForceTest(k) {
-    const B = mk('div', 'obj-force');
-    B.append(mk('div', 'sub', 'Push it (a test in the view)'));
-    B.append(mk('p', 'hint', 'Wind, pressure or an agent on this part: pushed for a moment to show the result, then the mesh is put back.'));
-    B.append(field('Where', select([['region', 'The whole part'], ['point', 'Around a point on it']], forceTest.where, (v) => ((forceTest.where = v), draw()), `objForceWhere-${k}`)));
-    if (forceTest.where === 'point') {
-      B.append(field('Radius (m)', num(forceTest.radius, 0.01, 10, 0.01, (v) => (forceTest.radius = v), `objForceRadius-${k}`)));
-      B.append(field('Point', btn(
-        forceTest.pick ? 'Click the model…' : forceTest.point ? `${forceTest.point.map((v) => v.toFixed(2)).join(', ')} · pick again` : 'Pick it on the model',
-        () => ((forceTest.pick = !forceTest.pick), draw()),
-        'Click the model in the view: the force acts around that point',
-        forceTest.pick ? 'on' : '',
-        `objForcePick-${k}`,
-      )));
+  /** A group's heading in Physics (folds what follows it, ui/tree.js foldHeadings; its id kept across names). */
+  function foldHead(text, id) {
+    const h = mk('div', 'lab', text);
+    h.dataset.fold = id;
+    return h;
+  }
+  /**
+   * 👆 Push it (FEAT-382): armed, a click on the object pushes it there at once and shows the impact (an arrow, a
+   * ring, the dent); a drag from the point sets the way and how hard. The numbers set a click's push.
+   */
+  function drawPushIt(to) {
+    to.append(foldHead('👆 Push it (a test in the view)', 'push'));
+    const B = mk('div', 'obj-force obj-push');
+    const armB = btn(forceTest.armed ? '👆 Click to push: on' : '👆 Click to push: off', () => armPush(!forceTest.armed), 'On: a click on the object pushes it there at once (wind, a hand, a hit), the arrow and the dent show it; drag from the point to set the way and how hard. Off: clicks turn the view again', `toggle${forceTest.armed ? ' on' : ''}`, 'objPushArm');
+    armB.setAttribute('aria-pressed', String(forceTest.armed));
+    B.append(armB);
+    B.append(field('Where', select([['point', 'Around where you click'], ['region', 'The whole part you click']], forceTest.where, (v) => ((forceTest.where = v), draw()), 'objForceWhere')));
+    if (forceTest.where === 'point') B.append(field('Radius (m)', num(forceTest.radius, 0.01, 10, 0.01, (v) => (forceTest.radius = v), 'objForceRadius')));
+    B.append(field('Way (a click)', select(Object.keys(PUSH_DIRS).map((d) => [d, PUSH_DIR_LABELS[d]]), forceTest.dir, (v) => (forceTest.dir = v), 'objForceDir')));
+    B.append(field('Force (N, a click)', num(forceTest.strength, FORCE_RULES.push.minN, FORCE_RULES.push.maxN, 10, (v) => (forceTest.strength = v), 'objForceStrength')));
+    const row = mk('div', 'row');
+    if (forceTest.last) row.append(btn('↻ Push again', () => o.testForce?.(forceTest.last), 'The last push once more, as it was', '', 'objPushAgain'));
+    if (selection.hitZone) row.append(btn('◎ Push the selected hit zone', () => o.testForce?.({ kind: 'hitZone', id: selection.hitZone, direction: forceDir(), strength: forceTest.strength }), 'Push the zone’s mesh (or its linked region) with the way and force set here', '', 'objZoneForce'));
+    if (row.children.length) B.append(row);
+    B.append(mk('p', 'hint', `A click pushes with the way and force set here; a drag from the point pushes along the drag, harder the longer it is (${FORCE_RULES.push.dragNPerMetre} N a metre). The mesh is pushed for a moment, then put back.`));
+    to.append(B);
+  }
+  /** Push it armed or not (the Splat's click to throw then off: one click tool at a time). */
+  function armPush(on) {
+    forceTest.armed = !!on;
+    if (forceTest.armed && o.splatTool?.wants?.()) o.splatTool.arm(false);
+    say(forceTest.armed ? 'Click to push: on. Click the object in the view to push it there; drag from it to set the way.' : 'Click to push: off.');
+    if (active === 'physics') drawProps();
+    return forceTest.armed;
+  }
+  /** A click's (or a drag's) push on the stage's hit h ({ p, region }): → the push for testForce. */
+  function pushOf(h, { drag = null, viewDir = null } = {}) {
+    if (!h) return null;
+    const base = drag ?? pushOfClick({ dir: forceTest.dir, strength: forceTest.strength, viewDir });
+    const P = forceTest.where === 'region'
+      ? { kind: 'region', region: h.region ?? 0, point: null, direction: base.direction, strength: base.strength }
+      : { kind: 'region', region: null, point: h.p.slice(), radius: forceTest.radius, direction: base.direction, strength: base.strength };
+    const first = !forceTest.last;
+    forceTest.last = P;
+    const part = D.mesh?.regions?.[h.region ?? 0]?.name ?? 'it';
+    say(`Pushed: ${Math.round(base.strength)} N ${drag ? 'along the drag' : forceTest.dir === 'view' ? 'into the surface' : forceTest.dir}, ${forceTest.where === 'region' ? `the whole of ${part}` : `around the click on ${part} (${forceTest.radius} m)`}.`);
+    if (first && active === 'physics') drawProps();
+    return P;
+  }
+  /**
+   * 🌬 Forces in the view (FEAT-382): a wind, a fan, a blast, a gravity well placed as an element in the view (the
+   * stage's objects/forceStage.js): its arrow turned and its size set with the gizmo there, a click on it on or off.
+   */
+  function drawForces(to) {
+    const F = o.forceField;
+    to.append(foldHead('🌬 Forces in the view', 'forces'));
+    const B = mk('div', 'obj-force obj-forces');
+    const add = mk('div', 'row');
+    for (const [k, T] of Object.entries(FORCE_TYPES))
+      add.append(btn(`＋ ${T.icon} ${T.label}`, () => {
+        const E = F.add(k);
+        say(`${T.icon} ${T.label} placed beside it, on (${E.id}): turn its arrow and size it with the gizmo; click it to turn it off.`);
+        drawProps();
+      }, `Place a ${T.label.toLowerCase()} in the view beside the object, its arrow aimed at it`, '', `objForceAdd-${k}`));
+    B.append(add);
+    const L = F.list();
+    const sel = F.selected?.();
+    for (const E of L) {
+      const T = FORCE_TYPES[E.type];
+      const r = mk('div', 'frow');
+      r.dataset.force = E.id;
+      const name = btn('', () => (F.select(E.id), drawProps()), 'Select it: the gizmo on it in the view', `fname${sel === E.id ? ' on' : ''}`, `objForceSel-${E.id}`);
+      const dot = mk('span', 'fdot');
+      dot.style.background = E.on ? T.colour : FORCE_RULES.field.offColour;
+      name.append(dot, mk('span', null, `${T.icon} ${E.id} · ×${E.size.toFixed(2)}`));
+      r.append(
+        name,
+        btn(E.on ? 'On' : 'Off', () => (F.toggle(E.id), drawProps()), E.on ? 'On: it pushes the object (its colour). Click to turn it off (grey); a click on it in the view does the same' : 'Off: it does nothing (grey). Click to turn it on', E.on ? 'on' : '', `objForceOn-${E.id}`),
+        btn('✕', () => (F.remove(E.id), drawProps()), 'Take it out of the view', '', `objForceDel-${E.id}`),
+      );
+      B.append(r);
     }
-    B.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), `objForceDir-${k}`)));
-    B.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), `objForceStrength-${k}`)));
-    B.append(btn('Apply the force', () => {
-      if (forceTest.where === 'point' && !forceTest.point) return say('Pick the point on the model first (Point › Pick it on the model).');
-      o.testForce?.({
-        kind: 'region', region: k, direction: forceDir(), strength: forceTest.strength,
-        point: forceTest.where === 'point' ? forceTest.point : null, radius: forceTest.radius,
-      });
-      say(`Force ${forceTest.strength} N, ${forceTest.dir}, on ${D.mesh.regions[k].name}${forceTest.where === 'point' ? ` around its picked point (${forceTest.radius} m)` : ''}.`);
-    }, 'Push this part with the force set here, then put the mesh back', 'big', `objRegionForce-${k}`));
-    return B;
+    if (L.length) {
+      const g = mk('div', 'row');
+      for (const [m, l, t] of [['rotate', '⟳ Turn', 'Turn its arrow (its way) with the gizmo'], ['scale', '⤢ Size', 'Size it with the gizmo: bigger is stronger'], ['translate', '✥ Move', 'Move it with the gizmo']])
+        g.append(btn(l, () => ((forceGizmo = F.mode(m)), drawProps()), t, forceGizmo === m ? 'on' : '', `objForceGizmo-${m}`));
+      B.append(field('Gizmo', g));
+    }
+    B.append(mk('p', 'hint', L.length
+      ? 'A click on an element in the view turns it on (its colour) or off (grey); the object is pushed by those on while Physics is open. Kept for this session (with each object), not saved with the object.'
+      : 'Add a force: it stands beside the object with its arrow; turn and size it in the view. Kept for this session, not saved with the object.'));
+    to.append(B);
   }
   /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
   function assignPicked(k) {
@@ -2323,6 +2429,8 @@ export function mountObjectsPanel(root, o = {}) {
           ['deer', 'Deer'],
           ['cattle', 'Cattle'],
           ['sheep', 'Sheep'],
+          ['boar', 'Wild boar (short quick trot, head low)'],
+          ['elephant', 'Elephant (slow walk and amble, legs straight)'],
         ], motion.like, (v) => (motion.like = v), 'objRigLike'));
         if (kind === 'vehicle') f('Vehicle kind', select([
           ['vehicle', 'Car or motorcycle'],
@@ -2472,12 +2580,35 @@ export function mountObjectsPanel(root, o = {}) {
     else to.append(mk('p', 'hint', 'No part mapped yet: Auto-suggest, pick faces in Edit and give them to a part, or set a part’s physics.'));
     if (M?.rigFile || file) to.append(mk('p', 'hint', `Its skeleton: ${M?.rigFile ?? `${file.file}#${file.id}`} (its rig file; edited in the Rig’s Skeleton & IK).`));
   }
+  /**
+   * Import as a dialog (FEAT-256: not the properties view): 3D files, a point cloud or scan, a photo to 3D, in a
+   * compact overlay of its own; a file picked and read, it closes (a photo stays: its preview and what to make of it).
+   */
+  let importDlg = null;
+  function openImport() {
+    if (importDlg) return importDlg;
+    importDlg = openOverlay({ title: 'Import', subtitle: '3D files, a scan or point cloud, a photo to 3D', compact: true, section: null, mount: (body) => (importBody = body), onClose: () => ((importDlg = null), (importBody = null)) });
+    drawImportDlg();
+    return importDlg;
+  }
+  let importBody = null;
+  function drawImportDlg() {
+    if (!importBody) return;
+    importBody.replaceChildren();
+    const panel = mk('div', 'panel');
+    drawImport(panel, () => importDlg?.close());
+    importBody.append(panel);
+  }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));
-    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => importFiles(F), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
+    to.append(btn('⤒ Import…', () => openImport(), '3D files, a scan or point cloud, a photo to 3D: in a dialog', '', 'objIoImport'));
+    drawExport(to);
+  }
+  function drawImport(to, done = () => {}) {
+    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => (done(), importFiles(F)), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
-    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => importCloud(F[0]), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
+    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => (done(), importCloud(F[0])), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
     to.append(mk('div', 'sub', 'A photo to 3D (this machine, or a rented GPU server when allowed)'));
     to.append(field('Make', select(Object.entries(PHOTO_MODES), photo.mode, (v) => ((photo.mode = v), draw()), 'objPhotoMode')));
     const relief = photo.mode === 'relief' || photo.mode === 'slab';
@@ -2506,6 +2637,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (photo.preview) to.append(photo.preview);
     if (photo.img && !photo.busy) to.append(btn(`Make it: ${PHOTO_MODES[photo.mode].toLowerCase()}`, () => (full ? makeModelFromPhoto() : makeFromPhoto()), '', 'big', 'objPhotoGo'));
     if (photo.busy) to.append(btn('■ Stop', () => photo.busy.abort(), 'Stop waiting for the model (the server finishes the job it is on)', '', 'objGenStop'));
+  }
+  function drawExport(to) {
     to.append(mk('div', 'lab', 'Export this object'));
     const ex = mk('div', 'row');
     ex.append(btn('GLB', () => exportAs('glb'), 'glTF binary (its regions as materials, its photo)', '', 'objExportGlb'), btn('OBJ', () => exportAs('obj'), 'Wavefront OBJ (and its .mtl)', '', 'objExportObj'), btn('STL', () => exportAs('stl'), 'STL (triangles: for printing)', '', 'objExportStl'));
@@ -2922,10 +3055,19 @@ export function mountObjectsPanel(root, o = {}) {
     if (active === 'place') draw();
     return D.look;
   }
+  /** One of a creature's coats shown (objects/objectLooks.js objectCoats; null or its first: as it is), and placed in it (FEAT-275). */
+  function setCoat(key) {
+    const CT = objectCoats(D.entry);
+    D.coat = CT && key && key !== CT.default && CT.list.some((l) => l.key === key) ? key : null;
+    o.onCoat?.(D.entry, D.coat);
+    drawList();
+    if (active === 'place') draw();
+    return D.coat;
+  }
   function drawPlace(to) {
     if (!D.entry) return void need(to);
-    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : null;
-    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
+    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : D.coat ? objectCoats(D.entry)?.list.find((l) => l.key === D.coat)?.label : null;
+    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
     to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));
@@ -2954,12 +3096,18 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
+    // (a head preset (or a body or hand one) selected: the way to sculpt it, at the top — FEAT-383)
+    const sculpt = sculptLinkOf(D.entry);
+    if (sculpt) {
+      panel.append(btn(sculpt.label, () => (o.openSculpt ?? ((u) => globalThis.location?.assign?.(u)))(sculpt.url, sculpt), sculpt.title, 'big', 'objSculptPreset'));
+    }
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }
   function draw() {
     drawProps();
     drawList();
+    drawImportDlg();
   }
 
   draw();
@@ -2990,18 +3138,28 @@ export function mountObjectsPanel(root, o = {}) {
     assignLook,
     layerDab,
     layerCtx,
+    coatDab: (B, h) => coatDab(D, B, h, say),
+    /** The coating brush of a kind picked, in Materials (an object's menu in Edit world: 🌿 Ivy, 🪨 Boulders). */
+    startCoating: (kind) => {
+      if (!D?.mesh) return false;
+      section('materials');
+      brush.kind = coatBrushOf(kind);
+      if (!D.mesh.uv && !D.mesh.regions[brush.region]?.layers?.some((l) => l.coat?.kind === kind)) layerCtx.unwrapFirst(coatLayer(kind, 1), brush.region);
+      else draw();
+      say(`${kind === 'ivy' ? '🌿 Ivy' : '🪨 Boulders'}: drag on the object to paint it (Materials › Coatings).`);
+      return true;
+    },
     store,
     photo,
     explodeValue: () => explodeK,
     forceDir,
-    forcePick: () => forceTest.pick,
-    /** The force's point picked on the model (the stage's click): its place in the object's frame. */
-    setForcePoint: (p) => {
-      forceTest.point = p ? [p[0], p[1], p[2]] : null;
-      forceTest.pick = false;
-      drawProps();
-      return forceTest.point;
-    },
+    /** Physics › Push it armed (FEAT-382): the stage gives it the left button on the object. */
+    pushArmed: () => forceTest.armed && active === 'physics',
+    armPush,
+    pushOf,
+    pushState: () => ({ ...forceTest }),
+    /** The force elements changed (a click in the view): the group drawn again. */
+    forcesChanged: () => (active === 'physics' ? drawProps() : null),
     select: open,
     section,
     create,
@@ -3010,6 +3168,8 @@ export function mountObjectsPanel(root, o = {}) {
     doc: () => D,
     look: () => D.look ?? null,
     setLook,
+    coat: () => D.coat ?? null,
+    setCoat,
     crease: () => creaseOf(D.entry),
     setCrease,
     updateHitZone,
@@ -3041,6 +3201,8 @@ export function mountObjectsPanel(root, o = {}) {
     lodWork: () => lodJob,
     importFiles,
     importCloud,
+    /** Import as a dialog (FEAT-256). */
+    openImport,
     modelFromPhoto,
     rigPerson,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
@@ -3066,7 +3228,9 @@ export function openNewObject({ onCreate, host = null } = {}) {
   const S = { name: '' };
   return openOverlay({
     title: 'New object',
-    subtitle: 'Name the object. Create it, then choose a primitive or import through the tool menu.',
+    subtitle: 'Its name; then a primitive or Import from the tool menu.',
+    // (FEAT-256: small, sized to what it holds)
+    compact: true,
     host,
     section: null,
     mount: (body, close) => {
