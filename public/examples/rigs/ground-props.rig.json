@@ -47,6 +47,16 @@
           "ball": { "shape": "disc", "across": 0, "along": 0, "size": [0.02], "rolling": true }
         }
       },
+      "core": {
+        "note": "WP-RIGID1 (ENG-16 stage 1): the ball as a body on the rigid-body core (physics/rigCore.js; one body in the world's one PhysicsWorld, physics/vehicleCore.js sharedWorld): a sphere of its radius (prop.radius), a thin shell's inertia (k·m·r², k 2/3), rubber (its bounce mixed with the ground's, √(e·e)); no air drag (as the old model). Its rolling resistance each step the surface's (sim/contactImage.js rollingResistance, as before), scaled for the core's rolling torque. Without it (or a ball's physics 'legacy') the old point model.",
+        "shape": "sphere",
+        "radius": 0.11,
+        "inertiaK": 0.6667,
+        "material": "rubber",
+        "linearDamping": 0,
+        "angularDamping": 0,
+        "canSleep": true
+      },
       "tuning": {
         "prop.radius": { "value": 0.11, "unit": "m", "min": 0.03, "max": 0.5, "step": 0.005, "note": "Its radius (its roll drawn, how near a foot is to it)" },
         "prop.reach": { "value": 0.5, "unit": "m", "min": 0.1, "max": 1.5, "step": 0.05, "note": "How near his feet a man walking into it touches it on" },
@@ -55,6 +65,7 @@
         "prop.kickHard": { "value": 16, "unit": "m/s", "min": 1, "max": 40, "step": 0.5, "note": "A hard kick (Shift E)" },
         "prop.loft": { "value": 0.25, "min": 0, "max": 1, "step": 0.05, "note": "A hard kick's lift (its upward speed by its speed)" },
         "prop.rest": { "value": 0.08, "unit": "m/s", "min": 0, "max": 1, "step": 0.01, "note": "Slower than this it is at rest" },
+        "prop.airborne": { "value": 0.02, "unit": "m", "min": 0, "max": 0.2, "step": 0.005, "note": "On the core: higher than this over its ground it is in the air (no trace drawn)" },
         "prop.again": { "value": 0.25, "unit": "s", "min": 0, "max": 2, "step": 0.05, "note": "A touch at most this often by the same man" },
         "prop.bounce": { "value": 0.55, "min": 0, "max": 0.95, "step": 0.05, "note": "Its bounce off the ground after a lofted kick (of its downward speed)" }
       },

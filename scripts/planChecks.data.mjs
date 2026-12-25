@@ -1625,4 +1625,9 @@ export const CHECKS = {
       steps: ['On the bench\'s close face (ultra): the inner corner between the eye and the nose is pinkish and wet, a little glossy, the lid margins wet; the cornea shows a sharp highlight of the key light.', 'In the Rig set his face state to "tired": over a few seconds the whites redden toward their edges, veins show on them, the lid rims redden; the lids hang a little.', 'In the world on High or Ultra, walk close to a person (a face filling a third of the screen) in a street: his eyes mirror the street and the sky behind you, not a studio; on Medium the sky only.'],
       answer: 'Do the tired eyes, the inner corner and the cornea\'s reflection of the scene look right?', state: 'waiting' },
   ],
+  'ENG-16': [
+    { wp: 'WP-RIGID1', title: 'The football on the rigid-body core', link: '/?scenario=tracesYard',
+      steps: ['Walk to the ball in the mud yard and press E at it: it rolls off the way you look and slows to a stop on the mud, leaving its trail, as before.', 'Shift+E: it flies lofted, lands and bounces a little (lower than before on mud: its bounce is now rubber on mud), then rolls on.', 'Kick it at a wall or at the crate: it comes back off it; walk into it: it is dribbled on ahead of you.'],
+      answer: 'Does the ball roll, bounce and come off walls and the crate naturally, as it did?', state: 'waiting' },
+  ],
 };
