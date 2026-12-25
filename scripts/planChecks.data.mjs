@@ -2104,4 +2104,18 @@ export const CHECKS = {
       steps: ['The Agent tab\'s 💍 Jewellery and accessories: Rings has a Where list (each finger\'s two segments, either hand): pick Ring finger, left (by the knuckle) and Signet ring, then Index finger, right (middle) and Stacked pair: both on (zoom in on the hands, close up), each round its finger\'s segment, not floating off it or sunk in it; the kit\'s old Ring is in the same list.', 'Bend the fingers (a grip or a fist in the hand pose, or pick up a carbine): each ring bends with its finger and stays on its segment.', 'Necklaces: Pendant on a chain hangs round the neck\'s base with its stone on the chest; Choker sits higher round the throat; Torc in bronze; the kit\'s Necklace still there. Bracelets with Where right: Cuff on the right wrist by the hand; Arm bands: Upper-arm band round the left upper arm. A shirt or jacket with long sleeves may hide the bracelets and the arm band.', 'Ask the assistant: give an agent a plain band on his left ring finger, a signet ring on his right little finger, a silver chain and stacked bangles on his right wrist (setAgentLooks with ring-band@ringL1, ring-signet@littleR1, neck-chain:silver, wrist-bangles@wristR): on him in the Rig. In a crowd (Port City\'s park) some people wear rings, necklaces and bracelets.'],
       answer: 'Do the rings sit on and bend with the fingers, and the necklaces, bracelets and arm bands sit where they belong?', state: 'waiting' },
   ],
+  'AAA-24': [
+    { wp: 'WP-FOG', title: 'A misty dawn in the forest: shafts through the trees', link: '/?scene=riverPatrol&quality=high',
+      steps: ['The great forest at dawn (RIVER_DAWN: a little fog, damp air): stand among the trees and look toward the low sun.', 'A soft mist lies low over the ground and thins with height; where the sun comes between the trunks and the crowns its light shows as shafts in the mist, the mist in the trees\' shadow darker.', 'Look away from the sun: the mist is even and dim. Far off the land fades as before (no edge where the near mist ends). Graphics › Volumetric fog off: the shafts and the low mist gone, the far fog the same.'],
+      answer: 'Do the shafts show through the trees, the mist lie low, and the far view look as before?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'A fire-lit hall: smoke and glow over the fire', link: '/?scenario=feast&quality=high&time=20:30',
+      steps: ['The feast hall at night with its fireplace burning.', 'Over the fire a faint smoke column, lit orange from below; the air round the fire and the lamps glows a little.', 'At medium the same, coarser; at low none (as before).'],
+      answer: 'Is there a soft lit haze over the fire and round the lamps, not a grey wall?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'Specular occlusion: creases and eaves do not shine', link: '/?scenario=portCity&quality=high',
+      steps: ['A street after rain (Weather › Rain on, then off): look at a wet metal or glossy surface in a corner, under an eave or a balcony, and at a crease in a car\'s body.', 'The reflection there is dark where the AO is (the sky not mirrored deep in the corner); the open surface reflects as before.', 'At medium (no AO) as before.'],
+      answer: 'Do corners and the underside of eaves stop shining, the open surfaces as before?', state: 'waiting' },
+    { wp: 'WP-FOG', title: 'On WebGPU: the fog marched each pixel', link: '/?scene=riverPatrol&quality=high&gpu=webgpu',
+      steps: ['The same dawn on the WebGPU renderer.', 'The low mist and its glow toward the sun are there (no shafts yet on this path: no shadow map); no flicker once the camera stops.'],
+      answer: 'Is the mist there on WebGPU, steady, with no hard banding?', state: 'waiting' },
+  ],
 };
