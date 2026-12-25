@@ -27,6 +27,7 @@ import { armFrames, surfaceValues, skinDetail, layersKey, MAX_SCARS } from '../s
 import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptDoc, SculptSession, makePart, anchorsOf, smoothDirs } from '../sim/bodySculpt.js';
 import { workers } from '../ui/workers.js';
 import { reliefAmounts, RELIEF_GROUPS } from '../render/skinRelief.js';
+import { bodyHairOfBody, setBodyHair } from '../sim/bodyHair.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
@@ -239,6 +240,11 @@ function applySkin(fig, B) {
   // set on him (reliefOn); his arms' and neck's veins too, unless his layers give them)
   const R = B?.layers ? reliefAmounts(B.layers, fig.reliefLive ?? {}) : null;
   if (U.uSkR) RELIEF_GROUPS.forEach((g, i) => (U.uSkR.value[i] = R ? R[g] : 0));
+  // (FEAT-379 stage 2: his body hair by his sex, age and its growth, sim/bodyHair.js; drawn by render/bodySkin.js)
+  if (U.uBH) {
+    const H = bodyHairOfBody(B, fig.looks?.age);
+    for (let i = 0; i < 4; i++) (U.uBH.value[i] = H[i]), (U.uBH2.value[i] = H[4 + i]);
+  }
   v[0] = B?.layers ? (B.layers.skin?.veins == null ? Math.max(S.veins, R.veins) : S.veins) : 0;
   v[1] = B?.layers ? S.tendons : 0;
   v[2] = S.age;
@@ -259,6 +265,16 @@ function applySkin(fig, B) {
 export function reliefOn(fig, { effort = 0, heat = 0 } = {}) {
   fig.reliefLive = effort || heat ? { effort, heat } : null;
   return applySkin(fig, fig.flesh?.B ?? fig.body ?? null);
+}
+/**
+ * His body hair's growth set (0..1; null: his sex's own; FEAT-379 stage 2): kept with his body (its layers' skin), so it is
+ * saved with it; his meshes' bake is the same (the growth is the skin's, not the shape's).
+ */
+export function bodyHairOn(fig, growth) {
+  const B = setBodyHair(fig.body ?? null, growth);
+  if (fig.setBody) fig.setBody(B);
+  else applySkin(fig, B);
+  return B;
 }
 /** The sculpt view: his clothes drawn as his skin (the body sculpted bare), or back; on 2: his skin drawn as the muscle under it (the Body section's muscle view, PLAN3 FH). */
 export function skinView(fig, on) {

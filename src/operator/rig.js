@@ -8752,6 +8752,11 @@ export class OperatorFigure {
     if (!U) return;
     const map = { uGOn: G.on, uGShirt: G.shirt, uGWaist: G.waist, uGCoat: G.coat, uGFace: G.facing, uGLegs: G.legs, uGStock: G.stock, uGTrim: G.trim, uGSash: G.sash, uGStripe: G.stripe, uGShoe: G.shoe };
     for (const [k, v] of Object.entries(map)) if (U[k]) U[k].value = v.slice();
+    // (FEAT-379 stage 2, the lead's shot of stage 1: his outfit's painted clothes are the old clothed meshes'; on the bare body
+    // under garments by patterns (operator/clothFigure.js bareOn) they are off, else they painted his bare arms and legs as the
+    // outfit's sleeves and breeches under a gym's bare chest. Kept to put back when he is dressed in his old meshes again)
+    this.garmentOn = G.on.slice();
+    if (this.cloth?.bare && U.uGOn) U.uGOn.value[0] = 0;
   }
 
   /**
