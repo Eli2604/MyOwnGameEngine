@@ -2337,6 +2337,8 @@ export function mountObjectsPanel(root, o = {}) {
           ['deer', 'Deer'],
           ['cattle', 'Cattle'],
           ['sheep', 'Sheep'],
+          ['boar', 'Wild boar (short quick trot, head low)'],
+          ['elephant', 'Elephant (slow walk and amble, legs straight)'],
         ], motion.like, (v) => (motion.like = v), 'objRigLike'));
         if (kind === 'vehicle') f('Vehicle kind', select([
           ['vehicle', 'Car or motorcycle'],

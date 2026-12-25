@@ -10,7 +10,9 @@ import * as THREE from 'three';
 import { readGlbMesh } from '../src/render/fileModels.js';
 import { buildFittedBeast } from '../src/render/fittedBeast.js';
 import { poseBeast, BEAST_SPECIES, beastObjectId } from '../src/render/beasts.js';
-import { normalizeRig, rigWeights, turnY, RIG_BONES } from '../src/objects/rigFit.js';
+import { normalizeRig, rigWeights, turnY, RIG_BONES, fitQuadruped, feetOnly } from '../src/objects/rigFit.js';
+import { gaitValue } from '../src/sim/hoofGait.js';
+import { creatureLike } from '../src/objects/creatures.js';
 import { rigOffMesh } from '../src/objects/fileCheck.js';
 
 const LIB = new URL('../public/library/objects/', import.meta.url);
@@ -124,11 +126,97 @@ test('the other beasts placed from the library walk whole too (horse, cattle, sh
       F.root.updateMatrixWorld(true);
       F.skeleton.update();
       const s = torn(mesh, index);
-      // (the elephant: its fit's front feet are ahead of its legs, the trunk's tip on the ground pulling them (objects/rigFit.js
-      // fitQuadruped), so its fore legs' backs still go with its chest: 1.3 %, 1.8 % before; the others 0.1–0.4 %, 1–2.5 % before)
-      // (the cattle at a trot: 0.60 % from its float file, right at the old 0.6 % line; 0.64 % from the model pipeline's quantised one,
-      // FEAT-330, its points within 0.04 mm: a few points at a bone's border going the other way. The line now 0.7 %: WP-FIX5)
-      assert.ok(s < (sp === 'elephant' ? 0.016 : 0.007), `${sp} at ${speed} m/s: ${(s * 100).toFixed(2)} % of its edges torn`);
+      // (the elephant: its fit's front feet were ahead of its legs, the trunk's tip on the ground counted as a foot, so its fore
+      // legs' backs went with its chest: 1.3 %; now its feet under its legs (WP-BEASTFIT) and moving as an elephant: 0.1–0.2 %.
+      // The others 0.1–0.4 %, 1–2.5 % before. The cattle at a trot: 0.60 % from its float file, right at the old 0.6 % line;
+      // 0.64 % from the model pipeline's quantised one, FEAT-330, its points within 0.04 mm: a few points at a bone's border
+      // going the other way. The line now 0.7 %: WP-FIX5)
+      assert.ok(s < 0.007, `${sp} at ${speed} m/s: ${(s * 100).toFixed(2)} % of its edges torn`);
     }
+  }
+});
+
+// WP-BEASTFIT (FEAT-215's left): the elephant's fitted feet under its legs, and a placed boar and elephant moving as themselves.
+test('the elephant’s fitted feet are under its legs, its trunk’s tip not a foot (objects/rigFit.js fitQuadruped, feetOnly)', () => {
+  const id = beastObjectId('elephant');
+  const E = entryOf(id);
+  const pos = meshOf(id, E).pos;
+  const R = normalizeRig(E.rig);
+  const P = turnY(pos, R.yaw);
+  const n = P.length / 3;
+  // (each leg's column of the mesh at its shin, a fifth to two fifths of its belly's height: its extent's middle seen from above)
+  for (const L of ['LF', 'RF', 'LH', 'RH']) {
+    const f = R.bones[L + '3'];
+    const xs = [], zs = [];
+    for (let k = 0; k < n; k++) {
+      const y = P[k * 3 + 1];
+      if (y < 0.2 * R.belly || y > 0.4 * R.belly) continue;
+      if (Math.hypot(P[k * 3] - f[0], P[k * 3 + 2] - f[2]) < 0.12 * R.length) xs.push(P[k * 3]), zs.push(P[k * 3 + 2]);
+    }
+    assert.ok(xs.length > 20, `${L}: its leg's points (${xs.length})`);
+    const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
+    const dx = f[0] - mid(xs), dz = f[2] - mid(zs);
+    assert.ok(Math.hypot(dx, dz) < 0.05, `${L}: its foot ${(dz * 100).toFixed(1)} cm ahead of its leg, ${(dx * 100).toFixed(1)} cm aside`);
+  }
+  // (the fit kept is the fit made now; the trunk's tip, the low points well ahead of the fore feet, is not of its feet)
+  const fit = fitQuadruped(pos, { forward: R.forward, like: R.like });
+  for (const b of RIG_BONES) assert.ok(Math.hypot(...fit.bones[b].map((v, c) => v - R.bones[b][c])) < 0.01, `${b}: as fitted`);
+  let y0 = Infinity, y1 = -Infinity;
+  for (let k = 0; k < n; k++) (y0 = Math.min(y0, P[k * 3 + 1])), (y1 = Math.max(y1, P[k * 3 + 1]));
+  const low = [];
+  for (let k = 0; k < n; k++) if (P[k * 3 + 1] < y0 + 0.08 * (y1 - y0)) low.push(k);
+  const feet = new Set(feetOnly(low, (k) => P[k * 3], (k) => P[k * 3 + 2], R.length));
+  const tip = low.filter((k) => P[k * 3 + 2] > R.bones.LF3[2] + 0.4);
+  assert.ok(tip.length > 10, `the trunk's tip on the ground (${tip.length} points)`);
+  assert.equal(tip.filter((k) => feet.has(k)).length, 0, 'none of the trunk’s tip a foot');
+  assert.ok(feet.size > 0.9 * (low.length - tip.length), 'its soles kept');
+});
+
+/**
+ * A fitted beast moving at v for 4 s: its cadence (strides a second), its stride and its head's height (× its shoulder), its
+ * body's rise and fall (× shoulder) and most pitch (rad: a canter's rocking), its fore knees' most fold (rad).
+ */
+function gaitOfFitted(id, species, v) {
+  const E = entryOf(id);
+  const rig = normalizeRig(E.rig);
+  const F = buildFittedBeast(E, species, 1, { seed: 0.3 }, { skin: false });
+  F.phase = 0;
+  const dt = 1 / 60, N = 240;
+  let head = 0, lo = Infinity, hi = -Infinity, knee = 0, rock = 0, cycles = 0, last = 0;
+  const p = new THREE.Vector3();
+  for (let i = 0; i < N; i++) {
+    poseBeast(F, { species, anim: 'move', speed: v, seed: 0.3 }, i * dt, dt);
+    if (F.phase < last) cycles++;
+    last = F.phase;
+    F.root.updateMatrixWorld(true);
+    head += p.setFromMatrixPosition(F.b.head.matrixWorld).y / N;
+    const by = p.setFromMatrixPosition(F.b.body.matrixWorld).y;
+    (lo = Math.min(lo, by)), (hi = Math.max(hi, by));
+    rock = Math.max(rock, Math.abs(F.b.body.rotation.x));
+    knee = Math.max(knee, Math.abs(F.b.LF2.rotation.x), Math.abs(F.b.RF2.rotation.x));
+  }
+  return { cadence: (cycles + F.phase) / (N * dt), head: head / rig.shoulder, bob: (hi - lo) / rig.shoulder, rock, knee, stride: v / ((cycles + F.phase) / (N * dt)) / rig.shoulder };
+}
+
+test('a placed boar and elephant move as themselves, not as a sheep and a cow (rigs/animals.rig.json hoofed: boar.*, elephant.*)', () => {
+  // (their library objects' rigs and the like a creature made an object gets)
+  assert.equal(entryOf(beastObjectId('boar')).rig.like, 'boar');
+  assert.equal(entryOf(beastObjectId('elephant')).rig.like, 'elephant');
+  assert.equal(normalizeRig(entryOf(beastObjectId('elephant')).rig).like, 'elephant');
+  assert.deepEqual(['sp:boar', 'sp:elephant', 'sp:goat'].map(creatureLike), ['boar', 'elephant', 'sheep']);
+  // the boar's short quick trot, its head low: at 2.6 m/s (a trot for both) more strides a second, each shorter, its head lower
+  const boar = gaitOfFitted(beastObjectId('boar'), 'boar', 2.6), asSheep = gaitOfFitted(beastObjectId('boar'), 'sheep', 2.6);
+  assert.ok(gaitValue('boar', 'trotStride') < gaitValue('sheep', 'trotStride'));
+  assert.ok(boar.stride < 0.85 * asSheep.stride, `its stride ${boar.stride.toFixed(2)} vs a sheep's ${asSheep.stride.toFixed(2)} shoulders`);
+  assert.ok(boar.cadence > 1.2 * asSheep.cadence, `its cadence ${boar.cadence.toFixed(2)} vs ${asSheep.cadence.toFixed(2)} strides/s`);
+  assert.ok(boar.head < asSheep.head - 0.04, `its head ${boar.head.toFixed(3)} vs ${asSheep.head.toFixed(3)} shoulders up`);
+  // the elephant: a walk at 3 m/s (a cow trots), an amble at 5 (a cow canters): its legs straighter, its body steadier, its strides shorter
+  for (const v of [3, 5]) {
+    const el = gaitOfFitted(beastObjectId('elephant'), 'elephant', v), asCow = gaitOfFitted(beastObjectId('elephant'), 'cattle', v);
+    assert.ok(el.knee < 0.6 * asCow.knee, `${v} m/s: its knees fold ${el.knee.toFixed(2)} vs a cow's ${asCow.knee.toFixed(2)} rad`);
+    // (a cow's trot bounces its body, its canter rocks it; an elephant's walk and amble barely)
+    assert.ok(el.bob + el.rock < 0.6 * (asCow.bob + asCow.rock), `${v} m/s: its body rises and falls ${el.bob.toFixed(3)} vs ${asCow.bob.toFixed(3)} shoulders, pitches ${el.rock.toFixed(3)} vs ${asCow.rock.toFixed(3)} rad`);
+    assert.ok(el.stride < 0.9 * asCow.stride, `${v} m/s: its stride ${el.stride.toFixed(2)} vs ${asCow.stride.toFixed(2)} shoulders`);
+    assert.ok(Math.abs(el.cadence - asCow.cadence) > 0.05 * asCow.cadence, `${v} m/s: its cadence ${el.cadence.toFixed(2)} vs ${asCow.cadence.toFixed(2)}`);
   }
 });

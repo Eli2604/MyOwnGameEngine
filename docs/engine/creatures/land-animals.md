@@ -33,6 +33,9 @@ Every creature's body is a file beside its library object; no code builds them. 
   horse's 32 cm), so their legs swung ahead of the mesh's and the points out of their reach stayed with the chest
   and hips: walking, it looked like two deer drawn over each other (FEAT-215, fixed 2026-12-23: the rigs moved onto
   their meshes, `rigOffMesh` checks it).
+- **Fitted beasts that walk as their own kind** (FEAT-215, WP-BEASTFIT, 2026-12-25; see
+  [below](#fitted-beasts-moving-as-their-own-kind)): the fit's feet under the legs, not an elephant's trunk tip; a
+  placed boar or elephant moving as a boar or an elephant, not as the sheep or cow its rig was `like`.
 - **Sculpt prims** (apes and monkeys; see [Water-shy animals, apes, sculpted monkeys](#water-shy-animals-apes-sculpted-monkeys)).
 
 Loading: a page asks for the figures of every species in its world at once and draws each when its figure has come
@@ -46,10 +49,44 @@ strides and swings, the tail's wag), `parted` (cats and small ones), `bird` (win
 (apes' and monkeys' duty, reach, head turn); phoenix.rig.json (its head); giant-spider.rig.json (the spider's gait).
 The posing stays code, driven each frame by the sim.
 
+### Fitted beasts moving as their own kind
+
+The fit (objects/rigFit.js `fitQuadruped`) finds a four-legged mesh's feet among its points near the ground. Those
+points are taken in pieces (touching cells of a grid seen from above, 2 % of its length: `feetOnly`), and a piece
+under a fifth of the biggest's points is not a foot: an elephant's trunk tip resting on the ground (about 50 points to
+a sole's 600), a tail's or an ear's. Each foot is then the middle of its sole's extent, not the mean of its points (an
+elephant's sole is densest at its toes, which pulled the mean 17-20 cm ahead of its leg), and the chest and hips stand
+over the feet's middles. Before, the elephant's fore feet were fitted ahead of its legs, and the backs of its fore
+legs went with its chest: about 1.3 % of its edges tore walking. The other animals' fits move by under 1 cm (the
+rabbit's hind feet 2.5 cm); the elephant's rig was fitted again (rev 3 kept).
+
+A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar** or an **elephant** as well as a horse, deer,
+cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
+own kind (objects/creatures.js `creatureLike`: a goat still moves as a sheep). The Objects pane's *Creature motion*
+and the assistant's `rigModel` offer them too. Their gaits are their own numbers in the rig file
+(`animals.rig.json` hoofed, grouped by species, read through sim/hoofGait.js `gaitValue`; every other species
+uses the shared ones):
+
+- **The elephant**: a short stride for its height (0.85 shoulder heights walking, 1.1 at its amble), its legs swinging
+  little and folding little (`walkFold` 0.35, `ambleFold` 0.45: pillars), a foot down two thirds of the stride.
+  It walks up to 3.5 m/s and **ambles** above that: smooth, its body dipping a little twice a stride
+  (`ambleBob`, `ambleNod`), with no bound and no rocking. Before, the amble was drawn as a gallop: its body
+  bounced 13 cm, which tore its shoulders' skin.
+- **The boar**: a short quick trot (1.1 shoulder heights against a sheep's 1.55: about 40 % more strides a second
+  at the same speed), its legs folding less, and its head carried low on the move (`boar.moveHead`: the neck and
+  the head pitched down, except in a charge).
+
+These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders). A
+fitted elephant has no trunk bones of its own: its trunk moves with its head and is not posed by the trunk's inverse
+kinematics.
+
 **Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
 entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
 whole, all in the index; `checkSculptPrims` for sculpt figures; `rigOffMesh`: a four-legged rig on its object's mesh,
-not shifted off it). test/beastRigFrame.test.js: the placed deer and the other beasts walk with their skin whole.
+not shifted off it). test/beastRigFrame.test.js: the placed deer and the other beasts walk with their skin whole
+(under 0.7 % of edges stretched past twice their length, the elephant included). The elephant's feet are under its
+legs (within 5 cm of each leg's column at the shin) and its trunk tip is not a foot. The boar's and the elephant's
+gaits differ from a sheep's and a cow's (stride, cadence, head height, knee fold, the body's bounce).
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.

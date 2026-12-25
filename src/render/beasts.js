@@ -11,7 +11,7 @@ import { tuned } from '../rig/rigTuning.js';
 import { groomBare, resolveGroom } from '../sim/groom.js';
 import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
 import { furShadow, furShellDepth } from './furShadow.js';
-import { gaitNums, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
+import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -588,7 +588,7 @@ export function poseBeast(F, a, t, dt) {
   // (its stride's phase the simulation's where it keeps one, so its prints are made where and when its hooves land:
   // sim/hoofGait.js, FEAT-323; else its own, moved on by its speed)
   if (Number.isFinite(a.gaitPh)) F.phase = a.gaitPh;
-  else if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
+  else if (moving) F.phase = (F.phase + (v * dt) / (gaitValue(sp, `${gait}Stride`) * s * (a.size ?? 1))) % 1;
   const ph = TAU * F.phase;
   const seed = a.seed ?? 0;
   const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar' || sp === 'goat';
@@ -610,7 +610,7 @@ export function poseBeast(F, a, t, dt) {
   b.earL.rotation.z = 0.3 * flick;
   b.earR.rotation.z = -0.3 * Math.max(0, Math.sin(t * 0.6 + seed * 7)) ** 8;
   if (moving) {
-    const gn = GAIT_NAMES.includes(gait) ? gait : 'walk', G = gaitNums(gn);
+    const gn = GAIT_NAMES.includes(gait) ? gait : 'walk', G = gaitNums(gn, sp);
     // (each hoof on the ground or not by its gait: its foot held there from when it lands, rig/beastClips.js footLock)
     const down = hoofFeetOf(sp) ? (F.down ??= {}) : null;
     for (const id of LEGS) {
@@ -625,6 +625,11 @@ export function poseBeast(F, a, t, dt) {
     } else if (gait === 'trot') {
       b.body.position.y += 0.018 * s * Math.sin(2 * ph);
       b.tail0.rotation.x += 0.2;
+    } else if (gait === 'amble') {
+      // (an elephant's fast walk, FEAT-215: smooth, no moment in the air, no bound: its body bobbing a little twice a
+      // stride, its head nodding; the rig file's ambleBob (× shoulder), ambleNod (rad))
+      b.body.position.y -= (HT.ambleBob ?? 0) * s * Math.abs(Math.cos(2 * ph));
+      b.neck.rotation.x += (HT.ambleNod ?? 0) * Math.sin(2 * ph);
     } else if (gait === 'canter') {
       b.body.rotation.x = 0.07 * Math.sin(ph);
       b.neck.rotation.x += -0.12 * Math.sin(ph + 0.6);
@@ -640,6 +645,9 @@ export function poseBeast(F, a, t, dt) {
       b.tail0.rotation.x += sp === 'fox' ? 0.9 : 0.55;
       b.earL.rotation.x = b.earR.rotation.x = -0.6;
     }
+    // (its head carried as its kind carries it on the move: a boar's low; the rig file's <species>.moveHead: the neck, the head)
+    const mh = kindGait(sp).moveHead;
+    if (mh && anim !== 'charge') (b.neck.rotation.x += mh[0] ?? 0), (b.head.rotation.x += mh[1] ?? 0);
     if (a.fear) {
       if (sp === 'deer') b.tail0.rotation.x += 1.1;
       if (sp === 'boar') b.tail0.rotation.x += 1.6;
@@ -846,12 +854,13 @@ export function poseBeast(F, a, t, dt) {
       }
   }
   if (sp === 'elephant') {
+    // (a rigged object moving as an elephant has no trunk of its own in its rig (objects/rigFit.js): its trunk with its head)
     // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
     const wide = anim === 'alert' || anim === 'trumpet' || anim === 'charge' || anim === 'look';
     const flap = wide ? 0.75 + 0.08 * Math.sin(t * 3) : a.fear && moving ? -0.15 : 0.18 + 0.22 * Math.max(0, Math.sin(t * 1.2 + seed * 4)) ** 2;
     b.earL.rotation.set(0, flap, 0);
     b.earR.rotation.set(0, -flap, 0);
-    poseTrunk(F, a, anim, t);
+    if (F.T.trunkTip) poseTrunk(F, a, anim, t);
   }
   // a knight's lance and shield: on his horse's frame while he rides it; the lance upright, couched (level) in a charge
   const armed = !!a.rider && a.tack === 'barding';
