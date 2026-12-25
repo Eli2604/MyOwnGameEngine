@@ -184,7 +184,7 @@ bronze brazier's way, grown to shapes).
 - **The water works'**: public/library/objects/props/water/ (📦 Objects › Props › Water works): `spout`, `hose-jet`,
   `sluice-gate` (its leaf, posts and latch), `reservoir` (a scene's own pond: walls, floor, yard, flume),
   `water-wheel` (piers, hidden axle, an overshot one's flume on trestles; the wheel itself drawn), `mill-race` (a
-  wheel's own race), `tipping-trough`, `weir`, `lock`, `culvert`; written by `git e0001b44:scripts/makeWaterStructures.mjs`
+  wheel's own race), `tipping-trough`, `weir`, `lock`, `culvert` (and, since, `flume` and `cistern`: FEAT-325, made as layouts by hand); written by `git e0001b44:scripts/makeWaterStructures.mjs`
   (`--check`) from the old builders' shapes: the waterWorks scene's voxels the same, voxel for voxel
   (test/waterStructures.test.js).
 

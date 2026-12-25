@@ -876,6 +876,11 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const B = boxOf([r.min[0], 0, r.min[1]], [r.max[0], 0, r.max[1]]);
     (world.reservoirsPending ??= []).push({ min: [B.min[0], B.min[2]], max: [B.max[0], B.max[2]], level: oy + r.level, owner: ownerIndex });
   }
+  // (a cistern: its box, floor, outlet and inlet in the world, sim/cisterns.js; FEAT-325)
+  for (const c of built.cisterns ?? []) {
+    const B = boxOf([c.min[0], 0, c.min[1]], [c.max[0], 0, c.max[1]]);
+    (world.cisterns ??= []).push({ ...c, cistern: true, owner: ownerIndex, min: [B.min[0], B.min[2]], max: [B.max[0], B.max[2]], floor: oy + c.floor, top: oy + c.top, sill: oy + c.sill, outlet: toWorld(...c.outlet), inlet: toWorld(...c.inlet), shut: false, depth: 0, Qout: 0 });
+  }
   for (const lo of built.loose ?? []) {
     const p = toWorld(...lo.p);
     if (lo.onWater) p[1] = (waterSurfaceAt(world, p[0], p[2]) ?? p[1]) + (lo.half ?? 0.3) * 0.3;

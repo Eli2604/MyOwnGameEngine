@@ -157,7 +157,7 @@ test('the waterWorks scene rebuilt on water paths: its wheels on its races, its 
   assert.deepEqual(w.mills.map((m) => [m.kind, m.path]), [['undershot', 'head-race'], ['overshot', 'tail-race']]);
   assert.deepEqual(w.sluices.map((g) => [g.label, g.latch, !!g.reclose]), [['sluice gate', 25000, true]], 'the flushing gate of its pond');
   assert.equal(w.reservoirsPending?.length ?? w.reservoirs?.length, 1, 'its pond');
-  assert.deepEqual(w.spouts.map((s) => s.kind).sort(), ['flume', 'flume', 'pipe', 'pipe', 'pump'], 'the overshot\'s flume, the pond\'s, the pump and the pipes');
+  assert.deepEqual(w.spouts.map((s) => s.kind).sort(), ['flume', 'flume', 'flume', 'pipe', 'pipe', 'pump'], 'the overshot\'s flume, the pond\'s, the cistern\'s (FEAT-325, WP-WATER3), the pump and the pipes');
   assert.equal(w.waterJets.length, 2, 'the two hoses');
   run(sim, 12, 1 / 30);
   const [u, o] = w.mills;

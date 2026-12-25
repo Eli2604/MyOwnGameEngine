@@ -110,7 +110,7 @@ export class VoxelRenderer {
       const z = (r - y) / ny;
       if (z >= cutZ) continue;
       if (y === 0 && !this.showGround) continue;
-      if (flags[i] & F_HIDDEN) continue; // drawn by its own mesh
+      if (flags[i] & F_HIDDEN || w.drawnApart?.[i]) continue; // drawn by its own mesh (a path's lining: render/pathLinings.js)
       const edge = z === cutZ - 1 || x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1;
       let exposed;
       if (top) {

@@ -404,7 +404,7 @@ export class WorldSurface {
     const i = x + w.nx * (y + w.ny * z);
     const m = w.mat[i];
     if (m === MAT.water && y >= (this.waterTop()?.[x + w.nx * z] ?? w.ny)) return 0;
-    return m && !(w.flags[i] & F_HIDDEN) ? (w.flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
+    return m && !(w.flags[i] & F_HIDDEN) && !w.drawnApart?.[i] ? (w.flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
   }
 
   /**
@@ -419,6 +419,8 @@ export class WorldSurface {
     const { nx, ny, nz, mat, flags } = w;
     let hsh = (2166136261 ^ this.cutZ) >>> 0;
     const top = this.waterTop(), water = MAT.water;
+    // (voxels drawn apart by a mesh of their own, the render's alone: a water path's lining, render/pathLinings.js)
+    const apart = w.drawnApart;
     const xa = Math.max(0, ch.x * C - 5), xb = Math.min(nx - 1, ch.x * C + C + 5);
     const ya = Math.max(0, ch.y * C - 5), yb = Math.min(ny - 1, ch.y * C + C + 5);
     const za = Math.max(0, ch.z * C - 5), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 5));
@@ -426,7 +428,7 @@ export class WorldSurface {
       for (let y = ya; y <= yb; y++) {
         let i = xa + nx * (y + ny * z);
         for (let x = xa; x <= xb; x++, i++) {
-          const m = mat[i] && !(flags[i] & F_HIDDEN) && !(mat[i] === water && top && y >= top[x + nx * z]) ? mat[i] : 0;
+          const m = mat[i] && !(flags[i] & F_HIDDEN) && !(apart && apart[i]) && !(mat[i] === water && top && y >= top[x + nx * z]) ? mat[i] : 0;
           hsh = Math.imul(hsh ^ m, 16777619);
         }
       }
@@ -697,6 +699,7 @@ export class WorldSurface {
     const { nx, ny, nz, mat, flags } = w;
     const zEnd = Math.min(nz, this.cutZ ?? nz);
     const top = this.waterTop(), water = MAT.water;
+    const apart = w.drawnApart;
     let k = 0;
     for (let z = o[2]; z < o[2] + n[2]; z++, yield)
       for (let y = o[1]; y < o[1] + n[1]; y++) {
@@ -711,7 +714,7 @@ export class WorldSurface {
           else {
             const i = row + x;
             const m = mat[i];
-            data[k] = m && !(flags[i] & F_HIDDEN) && !(m === water && top && y >= top[x + nx * z]) ? (flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
+            data[k] = m && !(flags[i] & F_HIDDEN) && !(apart && apart[i]) && !(m === water && top && y >= top[x + nx * z]) ? (flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
           }
         }
       }

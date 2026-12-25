@@ -397,6 +397,8 @@ Every water in the waterWorks scene is a thing you can see and edit (FEAT-325):
 | The pond | Only its flume: the feed race's water carried over its back wall, up to the flume's flow (1600 l/s); shut while the flushing gate is open | Add › Water › Flume |
 | The pump, the pipes | Their own flow (a spout: flow, speed, from, until) | Add › Water › Spout |
 | The hoses | Their own flow (a hose jet: flow, speed, from, until) | Add › Water › Hose jet |
+| The cistern by the pumps (1.1 m of water) | Its pipe from a spring (20 l/s) and a water path ending at its back wall, if any | Add › Water › Cistern |
+| The water butt by the cistern | The cistern's flume (40 l/s at most, what the outlet passes by its head) | Add › Water › Flume |
 
 A **flume** (props/water/flume, models/waterWorks.js `flume`) is a timber trough on trestles: its head (x = 0) at the
 end of a water path, its lip `length` m on, its floor `height` m up. It takes the water of the path whose last station
@@ -407,10 +409,32 @@ stream into its pond from nothing visible) is still read for old scenes; the wat
 test/waterSources.test.js: the pond gains water only from its flume, what the race brings up to the flume's flow; the
 wheels take theirs from the head race and the leat.
 
-The stone and timber linings of the paths are the terrain's voxels (ashlar, oak; 0.25 m) and still show as cubes close
-by: the smooth ground (render/worldSurface.js) smooths only earth, grass and sand. A smooth mesh of their own was not
-cheap (the masonry's dual contouring keeps its corners by design; a lining would need its own mesher along the path's
-stations): left (FEAT-335).
+A **cistern** (props/water/cistern, models/waterWorks.js `cistern`, sim/cisterns.js; FEAT-325) is a stone tank on a
+plinth whose water is the shallow-water sheet's over its floor (laid to its `depth` at its first step), drawn as the
+sheet's water: its level is what it holds. A flume whose head is within its entry's `reach` (1.5 m) of its outlet (the
+timber stub through its front wall, +x) and `rise` (1.2 m) of its height takes its water from it (`cisternAt`, before
+`pathEndingAt`): the outlet passes Q = cd·A·√(2·g·(d − sill)) (`outletFlow`; cd 0.62, A 0.06 m², the entry's `cistern`
+block), the flume carries that up to its own flow, and what it carries is taken out of the sheet over the floor
+(`drawFrom`, never below the sill): it empties, its flow falling with its head, dry at the sill. It is refilled by its
+pipe (`refill`, l/s) and by a water path ending at its inlet (its back wall's top), poured over its floor. Its keeper
+(`keeper`, `low`, `high`) shuts the outlet when its water is down to low and opens it again at high: the waterWorks
+scene's runs its flume into a water butt for about two and a half minutes, stops, fills again for about two, and goes
+again. test/cisterns.test.js.
+
+The **linings** of the paths (stone, timber) are drawn as a mesh of their own (render/pathLinings.js `PathLinings`,
+made with the waterworks' renderer, render/waterworks.js; FEAT-325): along the path's stations (sim/river.js's, in the
+world) its bed at the bed, its walls up to the water's level plus the bank height, its copings out over
+`coping` (0.57) of the bank band (the share the terrain paints as masonry or planking), and a skirt from each
+coping's edge `skirt.out` m out and down to `skirt.sink` m under the ground there (the first solid not drawn apart:
+the smooth ground beside it). A closed end (a spring's) has a wall across the water and the coping round it; an end
+at a flume's head is open. Its voxels (the terrain's own in its band and `margin` past it, from `below` layers under
+the bed up: the ashlar or oak and the earth under them, never water, never another object's) are drawn apart:
+`world.drawnApart`, a mask the render alone reads (render/worldSurface.js, render/voxels.js leave them out); the
+simulation, the sheet's water, the physics and the snow keep them as they are (F_HIDDEN, which they read, is not
+used). Materials: render/materials.js `stone` and `wood` (the lining's colour, uv in metres). Numbers:
+src/files/rules/waterPaths.json `lining`. Left: an open end's round cap (a half width past the last station) is still
+the voxels; with the water not seen through (the lowest tiers) the voxel water's sides show along the walls.
+test/pathLinings.test.js.
 
 ## The one small-water shader
 
