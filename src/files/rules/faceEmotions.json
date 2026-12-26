@@ -14,6 +14,25 @@
     "funnel": [0, 1],
     "lookY": [-0.5, 0.5]
   },
+  "sided": {
+    "_": "WP-EMOTE2 (FEAT-375): one side's own share of a channel, over the channel both sides have: a pose's <channel>L (his left) and <channel>R (his right), added on that side only (a smirk: cornerL; one brow raised: browInL, browOutL). Only the channels whose ICT shapes come in pairs (faceLife.json pose rows with sides: browInnerUp, browOuterUp, browDown, mouthSmile, mouthFrown, mouthStretch, mouthUpperUp, noseSneer, eyeSquint, cheekSquint, mouthPress, eyeBlink, eyeWide); the ICT head's shapes only (operator/faceShapes.js: eased with the emotion's share of the face, ew; the lid's share under a blink fades with it). range: a side's least and most (the channel and its side summed, each shape then clamped 0..1).",
+    "channels": ["browIn", "browOut", "corner", "wide", "lipUp", "squint", "press", "lid"],
+    "range": [-2, 2]
+  },
+  "life": {
+    "_": "WP-EMOTE2: an emotion's life (faceAnim.js FACE_LIFE: the nostrils' flare, the flush, tears, the eyes reddened, the blush), each one's least and most; ease: how fast the face goes to it (1/s, the share of the way covered each second: faceAnim.js FaceAnim.update), an emotion's own ease, else of's for its name, else default; range its least and most.",
+    "flare": [0, 1],
+    "flush": [-1, 1],
+    "tears": [0, 1],
+    "red": [0, 1],
+    "blush": [0, 1],
+    "ease": { "default": 5, "of": { "pain": 11, "fear": 11, "shout": 11, "surprise": 11 }, "range": [0.5, 30] }
+  },
+  "shapeNames": {
+    "_": "WP-EMOTE2: the ICT head's shapes an emotion's own shapes can add (the editor's ＋ Shape; public/library/objects/anatomy/heads/ict-face/head.json exprs): a pair's name moves both sides, _L or _R one (his left, his right).",
+    "names": ["browDown", "browInnerUp", "browOuterUp", "cheekPuff", "cheekRaiser", "cheekSquint", "eyeSquint", "eyeWide", "jawForward", "jawLeft", "jawRight", "mouthClose", "mouthDimple", "mouthFrown", "mouthFunnel", "mouthLeft", "mouthLowerDown", "mouthPress", "mouthPucker", "mouthRight", "mouthRollLower", "mouthRollUpper", "mouthShrugLower", "mouthShrugUpper", "mouthSmile", "mouthStretch", "mouthUpperUp", "noseSneer"],
+    "sided": ["browDown", "browInnerUp", "browOuterUp", "cheekPuff", "cheekRaiser", "cheekSquint", "eyeSquint", "eyeWide", "mouthDimple", "mouthFrown", "mouthLowerDown", "mouthPress", "mouthSmile", "mouthStretch", "mouthUpperUp", "noseSneer"]
+  },
   "handles": {
     "browIn": { "label": "Brow, inner end", "at": [0.016, 0.041, 0.097], "mirror": true, "pose": { "y": ["browIn", 100] }, "rest": { "y": ["browHeight", 80], "x": ["browGap", 80] } },
     "browOut": { "label": "Brow, outer end", "at": [0.046, 0.039, 0.083], "mirror": true, "pose": { "y": ["browOut", 100] }, "rest": { "y": ["browHeight", 80] } },
@@ -24,5 +43,8 @@
     "jaw": { "label": "Chin (the jaw open)", "at": [0, -0.088, 0.088], "pose": { "y": ["jaw", -40] }, "rest": { "y": ["chin", 60] } },
     "jawSide": { "label": "Jaw's side", "at": [0.052, -0.072, 0.058], "mirror": true, "pose": { "y": ["jaw", -40] }, "rest": { "x": ["jaw", 60] } }
   },
-  "emotions": {}
+  "emotions": {
+    "smirk": { "about": "WP-EMOTE2: one corner of the mouth up (his left), its cheek a little raised, the lips pressed.", "pose": { "corner": 0.05, "cornerL": 0.6, "wideL": 0.25, "squintL": 0.3, "lid": 0.1, "press": 0.15 }, "shapes": { "mouthDimple_L": 0.3, "cheekRaiser_L": 0.2 }, "voice": "neutral" },
+    "skeptical": { "about": "WP-EMOTE2: one brow raised (his left), the other drawn down, that eye narrowed.", "pose": { "browIn": -0.1, "browInL": 0.5, "browOutL": 0.9, "browInR": -0.35, "browOutR": -0.2, "squintR": 0.3, "lidR": 0.15, "corner": -0.05, "press": 0.2 }, "shapes": {}, "voice": "cautious" }
+  }
 }

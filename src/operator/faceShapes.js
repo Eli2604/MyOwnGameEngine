@@ -8,13 +8,17 @@
  *    the two visemes the mouth is between (mouthAt's va, vb, u) crossfaded;
  *  - emotions: the same for each expression by its share of the face now (FaceAnim.ew, eased as the expression is);
  *  - the blink: its own shapes at its height (FaceAnim.blinkV) besides the lids';
- *  - the puff (FEAT-240: a blowpipe's): the table's puff.shapes (cheekPuff) by FaceAnim.puff.
+ *  - the puff (FEAT-240: a blowpipe's): the table's puff.shapes (cheekPuff) by FaceAnim.puff;
+ *  - the sides (WP-EMOTE2, FEAT-375): an emotion's own share of a channel on one side (its pose's browInL, cornerR, …:
+ *    sim/faceEmotions.js SIDED_KEYS) added to that side's paired rows only, by its share of the face (sidedOf).
  *
+ *   sidedOf(F, L)                   → { browIn: [l, r], … } of the emotions shown, or null (none has a side)
  *   poseChannels(F, L)              → { jaw, lidL, lidR, wide, browIn, … } of a face pose
  *   faceShapeWeights(F, names, L, out) → each named shape's weight (Float32Array by names: an ICT head's D.exprs' names)
  *   shapeIndex(names)               → { name: index } (cached per names array)
  */
 import { LIFE } from './faceAnim.js';
+import { SIDE_KEYS } from '../sim/faceEmotions.js';
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 
@@ -48,6 +52,33 @@ export function shapeIndex(names) {
 }
 
 const CH = {};
+const DS = Object.fromEntries(SIDE_KEYS.map((k) => [k, [0, 0]]));
+/**
+ * (WP-EMOTE2, FEAT-375) each sided channel's own share on his left and his right ([l, r]) now: the emotions' <k>L, <k>R
+ * (sim/faceEmotions.js SIDED_KEYS) by each one's share of the face (F.ew, eased as the expression is and scaled by its
+ * amount); the lid's under a blink fading with it (F.blinkV). null when none has a side (the pose rows as they were) or a
+ * captured face is on (F.cap: the capture's own sides).
+ */
+export function sidedOf(F, L = LIFE) {
+  if (!F?.ew || F.cap) return null;
+  let any = false;
+  for (const k in DS) DS[k][0] = DS[k][1] = 0;
+  for (const e in F.ew) {
+    const P = L.emotions[e]?.pose, w = F.ew[e];
+    if (!P || !w) continue;
+    for (const k of SIDE_KEYS) {
+      const l = P[k + 'L'], r = P[k + 'R'];
+      if (l) (DS[k][0] += l * w), (any = true);
+      if (r) (DS[k][1] += r * w), (any = true);
+    }
+  }
+  if (!any) return null;
+  const b = 1 - Math.max(0, Math.min(1, F.blinkV || 0));
+  DS.lid[0] *= b;
+  DS.lid[1] *= b;
+  return DS;
+}
+
 /**
  * Each shape's weight for a face (F: faceAnim.js FaceAnim, or a bare pose { A, B, G, T, R }; with FaceAnim's mouth (va, vb,
  * u, on), ew and blinkV the speech's, the emotions' and the blink's own shapes too). names: the shapes' names in order
@@ -65,13 +96,15 @@ export function faceShapeWeights(F, names, L = LIFE, out = new Float32Array(name
     }
   };
   const C = poseChannels(F, L, CH);
+  const D = sidedOf(F, L);
   for (const row of L.pose) {
     for (const side of row.sides ? ['_L', '_R'] : ['']) {
       let v;
       if (row.min) v = Math.min(...row.min.map((k) => C[k]));
       else {
         v = row.bias ?? 0;
-        for (const k in row.terms) v += row.terms[k] * (k === 'lid' ? C[side === '_R' ? 'lidR' : 'lidL'] : C[k]);
+        const s = side === '_R' ? 1 : 0;
+        for (const k in row.terms) v += row.terms[k] * ((k === 'lid' ? C[s ? 'lidR' : 'lidL'] : C[k]) + (D && side && D[k] ? D[k][s] : 0));
       }
       add(row.shape + side, v);
     }
