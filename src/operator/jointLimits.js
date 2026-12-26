@@ -54,6 +54,8 @@ export function jointLimits() {
     wallClear: T.wallClear ?? 0.07,
     // (a climber's hips moved at most this far (m) to land a foot his leg cannot reach within the hip's range: operator/rig.js landFeet)
     hipShift: T.hipShift ?? 0.15,
+    // (a climber's shoulder drawn out at most this far (m) towards a hold his arm and grip fall short of: operator/rig.js gripOn)
+    shoulderReach: T.shoulderReach ?? 0.09,
   };
   return LIM;
 }
