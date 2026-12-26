@@ -28,6 +28,7 @@ import { MAKEUP, MK_N, MK_HEAD, MK_SCAR, MK_LIP, SPOT_MAX, makeupUniforms, spots
 import { LIPS, lipUniform } from '../sim/lipCracks.js';
 import { FACE_SCARS, SCAR_MAX, normalizeFaceScars, normalizeFaceMoles, molesAsScars, bodyScarsOnFace, snapScars } from '../sim/faceScars.js';
 import { SC } from './sculpt.js';
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 
 export const MAKEUP_UNIFORM = 'uMK';
 export { MK_N, MK_HEAD, MK_SCAR, MK_LIP, SPOT_MAX };
@@ -111,13 +112,15 @@ export const MK_LIPS = `
  * with dry flakes; moist (licked, balm) glossier. uMK[MK_LIP]: lines, chapped, moist; the pattern by the freckles' seed (uMK[4].z).
  */
 const LP = LIPS, LS2 = LP.stretch, LL = LP.lines, LC = LP.cracks, LCH = LP.chapped, LF2 = LP.flakes;
+// (FEAT-373, WP-LIPS3: on the ICT head how far across its lip a point is from its outline, vG.y: face.json ictLips.outline across)
+const ICT_ACROSS = FACE_RULES.ictLips.outline.across;
 export const MK_LIP_TEX = `
  // (FEAT-373) the lips' lines and cracks, opening as they stretch; chapped in the cold (uMK[${MK_LIP}]: lines, chapped, moist)
  if(cr>0.&&lip>0.&&(uMK[${MK_LIP}].x>0.||uMK[${MK_LIP}].y>0.)){vec4 LM=uMK[${MK_LIP}];float lch=LM.y,lmo=LM.z;
   float lst=clamp(${f(LS2.jaw)}*max(uFA.x,0.)+${f(LS2.wide)}*max(uFA.w,0.)+${f(LS2.pucker)}*max(-uFA.w,0.)+${f(LS2.smile)}*max(uFB.z,0.)+${f(LS2.pout)}*max(uFT.z,0.),0.,1.);
   float lop=clamp(${f(LC.open.rest)}+${f(LC.open.stretch)}*lst+${f(LC.open.chapped)}*lch,0.,1.);
   float lla=aF(${f(LL.freq)}),lca=aF(${f(LL.freq * 0.5)});
-  if(lca>0.){float ay=abs(lq.y);
+  if(lca>0.){float ay=vG.x>3.1?clamp(1.+vG.y/${f(ICT_ACROSS)},0.,1.):abs(lq.y);
    float lu=h.x*${f(LL.freq)}*(1.+${f(LL.border)}*ay)+${f(LL.wave)}*vn(vec3(h.x*260.,lyy*700.,uMK[4].z*37.));float fu=abs(fract(lu)-.5);
    vec3 sd=vec3(floor(lu),step(0.,lyy),uMK[4].z*91.);float r1=h31(sd+3.),r2=h31(sd+11.),r3=h31(sd+17.);
    float ln=(1.-smoothstep(0.,${f(LL.width)},fu))*(1.-smoothstep(.75,1.,ay))*lla*(.5+.5*r2);

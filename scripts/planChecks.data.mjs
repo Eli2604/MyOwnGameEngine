@@ -2461,6 +2461,9 @@ export const CHECKS = {
     { wp: 'WP-MOUTH', title: 'Chapped in the cold, healing indoors', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&cold=2',
       steps: ['Two hours out at -8 °C, dry and windy: his lips paler, rougher, more and deeper cracks, dry flakes on them.', 'In the console: faceLab.cold(2, { indoor: true }): they heal, most of the chapping gone.', 'faceLab.lick(): for a minute they are glossy, then dry again.', 'In the Rig\'s 😀 Face tab, 🎬 Face test, 👄 Lips: 🥶 An hour in the cold twice, 🏠 An hour indoors; the mouth group\'s Lip balm keeps the weather off them.'],
       answer: 'Do his lips look chapped after the cold, heal indoors and shine for a moment when licked?', state: 'waiting' },
+    { wp: 'WP-LIPS3', title: 'The lipstick and the chapping on the lips\' own outline', link: '/faces.html?quality=high&head=ict&dist=0.28&cy=-0.035&lipstick=0.85&lipstickColor=a0182a&chapped=0.7',
+      steps: ['Close on his mouth: the lipstick fills the lips to their own border, the cupid\'s bow\'s two peaks on the upper lip and the lower lip down to its edge, not an oval round the mouth; the border soft but clear, none on the philtrum or the chin.', 'The cracks and flakes of the chapping on the same lips, out to the lower lip\'s border.', 'Press joy (a smile), then shout (jaw open): the colour stays on the lips as they move.', 'The same link with &stagegpu=webgpu: the same outline.'],
+      answer: 'Does the colour follow the lips\' own shape (where would you move the border: the upper lip\'s higher or lower, the lower lip\'s)?', state: 'waiting' },
   ],
   'FEAT-374': [
     { wp: 'WP-HAIRSTRAND', title: 'The guide strands over his head, picked and dragged', link: '/faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150',

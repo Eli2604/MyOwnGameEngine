@@ -41,6 +41,9 @@ import { glslVec } from '../render/shaderPatch.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
+/** (FEAT-373, WP-LIPS3) The lips' mask on the ICT head from its own outline (vG.y: operator/ictHead.js ictLipLoops; face.json ictLips.outline soft). */
+const ICT_LIP_SOFT = (+FACE_RULES.ictLips.outline.soft).toFixed(4).replace(/0+$/, '');
+export const ICT_LIP_GLSL = `vG.x>3.1?1.-smoothstep(-${ICT_LIP_SOFT},${ICT_LIP_SOFT},vG.y):`;
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
 const linA = (c) => c.map(lin1);
@@ -331,7 +334,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // the lips (sculpt.js: their volume): the upper's red over its roll, the lower's fuller; fine upright creases on them
  // (as sculpted, sim/faceSculpt.js: wider, each lip fuller, the cupid's bow's peaks; their own colour)
  float lyy=h.y+.0528;lyy-=step(0.,lyy)*.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(h.x/.0025)));
- vec2 lq=vec2(h.x*(vG.x>3.1?${ICT_LIP_K}:1.)/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
+ vec2 lq=vec2(h.x*(vG.x>3.1?${ICT_LIP_K}:1.)/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=${ICT_LIP_GLSL}step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));

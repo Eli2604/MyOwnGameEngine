@@ -14,7 +14,7 @@ import { FACE_SCARS, SCAR_MAX } from '../sim/faceScars.js';
 import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
 import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
-import { MOUTH_IN } from '../operator/garment.js';
+import { MOUTH_IN, ICT_LIP_GLSL } from '../operator/garment.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
@@ -92,7 +92,7 @@ export const FACE_GLSL_NUMBERS = {
   pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
   neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
-  lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
+  lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=' + ICT_LIP_GLSL + 'step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
   lipColour: { glsl: 't*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);' },
   lipLine: { glsl: 'float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));' },
   rim: { glsl: 'float rim=exp(-sq((de-.0115)/.0035))*step(.05,h.z);sc=mix(sc,sc*vec3(1.12,.7,.7),uFL.w*.55*rim);' },
@@ -120,6 +120,8 @@ export const skinRoughNode = (p) => vn(p.mul(FACE_GLSL_NUMBERS.skinRough.freq)).
 /* ------------------------------------------------------------------ the skin ------------------------------------------------------------------ */
 
 const HF = SC.P.H;
+/** (FEAT-373, WP-LIPS3) The ICT head's lips' outline (face.json ictLips.outline: soft, across). */
+const LO = FACE_RULES.ictLips.outline;
 const BL = FACE_RULES.blush;
 const lumOf = (t) => dot(t, vec3(0.2126, 0.7152, 0.0722));
 /** The head-local point (garment.js headL): HO, HX, HY, HZ the sculpt's head frame. */
@@ -213,7 +215,7 @@ const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
  * the cracks opening with the stretch (the face's pose: uFA, uFB, uFT) and the chapping (mk(MK_LIP): lines, chapped, moist),
  * chapped paler, rougher, flaking, moist glossier; the pattern by the freckles' seed (mk(4).z). Within the face's If.
  */
-function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
+function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG }) {
   const L = LIPS, S = L.stretch, LL = L.lines, C = L.cracks, CH = L.chapped, F = L.flakes;
   const FA = U4('uFA'), FB = U4('uFB'), FT = U4('uFT'), LM = mk(MK_LIP), seed = mk(4).z;
   If(cr.greaterThan(0).and(lip.greaterThan(0)).and(LM.x.greaterThan(0).or(LM.y.greaterThan(0))), () => {
@@ -221,7 +223,8 @@ function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
     const lst = clamp(max(FA.x, 0).mul(S.jaw).add(max(FA.w, 0).mul(S.wide)).add(max(FA.w.negate(), 0).mul(S.pucker)).add(max(FB.z, 0).mul(S.smile)).add(max(FT.z, 0).mul(S.pout)), 0.0, 1.0);
     const lop = clamp(lst.mul(C.open.stretch).add(lch.mul(C.open.chapped)).add(C.open.rest), 0.0, 1.0);
     const lla = aF(LL.freq), lca = aF(LL.freq * 0.5);
-    const ay = abs(lq.y);
+    // (WP-LIPS3: on the ICT head how far across its lip from its outline, vG.y; face.json ictLips.outline across)
+    const ay = select(ict, clamp(vG.y.div(LO.across).add(1), 0.0, 1.0), abs(lq.y));
     const lu = h.x.mul(LL.freq).mul(ay.mul(LL.border).add(1)).add(vn(vec3(h.x.mul(260), lyy.mul(700), seed.mul(37))).mul(LL.wave));
     const fu = abs(fract(lu).sub(0.5));
     const sd = vec3(floor(lu), step(0, lyy), seed.mul(91));
@@ -333,7 +336,10 @@ export function faceSurface(U, b) {
         h.x.mul(select(ict, float(FACE_RULES.ictLips.widthK), float(1))).div(fx(4).x.mul(0.16).add(1).mul(0.0215)),
         lyy.div(select(lyy.greaterThan(0), fx(4).y.mul(0.3).add(1).mul(0.0064), fx(4).z.mul(0.3).add(1).mul(0.0082))),
       );
-      const lip = step(0.07, h.z).mul(one.sub(smoothstep(0.8, 1.0, length(lq)))).toVar('tsl_lip');
+      // (FEAT-373, WP-LIPS3: on the ICT head its own lips' outline, each vertex's loops past their border in aG.y: operator/ictHead.js
+      // ictLipLoops, garment.js ICT_LIP_GLSL; the sculpted head's the ellipse round the mouth)
+      const lipO = one.sub(smoothstep(-LO.soft, LO.soft, vG.y)).toVar('tsl_lipOutline');
+      const lip = select(ict, lipO, step(0.07, h.z).mul(one.sub(smoothstep(0.8, 1.0, length(lq))))).toVar('tsl_lip');
       const lipC = select(fx(5).w.greaterThan(0.5), fx(5).xyz, t.mul(mix(vec3(0.84, 0.52, 0.52), vec3(0.7, 0.43, 0.43), FACE2.y)));
       sc.assign(mix(sc, lipC.mul(mix(0.86, 1.0, step(h.y, -0.0528))), lip));
       const ml = lip.mul(one.sub(smoothstep(0.0004, 0.0011, abs(h.y.add(0.0528).add(one.sub(cos(h.x.mul(70))).mul(0.0018))))));
@@ -343,7 +349,7 @@ export function faceSurface(U, b) {
       sc.assign(mix(sc, mk(3).xyz.mul(mix(LS.upper, 1.0, step(h.y, -0.0528))), ls.mul(LS.opacity)));
       sr.assign(mix(sr, mix(LS.rough[0], LS.rough[1], mk(2).w), ls));
       // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
-      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh });
+      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG });
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
       sr.subAssign(smoothstep(N.tZone.y[0], N.tZone.y[1], h.y).mul(step(N.tZone.z[0], h.z)).add(e2(vec2(h.x, h.y.add(N.tZone.nose[0])).div(vec2(N.tZone.nose[1], N.tZone.nose[2]))).mul(step(N.tZone.z[1], h.z))).mul(N.tZone.k));
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
