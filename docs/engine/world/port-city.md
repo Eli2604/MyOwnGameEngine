@@ -47,6 +47,19 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   coast's voxel for voxel, its colours too (test/coastBake.test.js, against the place on its coast land again:
   `unbakeCoastZone`). The land drawn round the places is still the coast's function (`LANDS.portCoast`): an edit of a
   terrain is not drawn past its place's edge.
+- **The coast's roads as road routes** (FEAT-269, WP-PORTDECK: src/world/gen/port/coastBake.js `coastRoads`,
+  `roadCoastZone`; run by `node tools/authoring/makePortFiles.mjs roads`, and after `terrain`; run again it changes
+  nothing): the highway's two carriageways are road routes on its terrain, one way each (`oneway`: eastbound on the
+  south side, westbound on the north, each two lanes between its edge lines, the coast's cross-section `hw`), from the
+  harbour's gate road to the city's edge; the harbour's access road is one, two way (four lanes in its 12.4 m), from
+  the yard's middle lane out through the gate to the highway. They are kept in the terrain's layer as the city's
+  streets are (in the terrain's frame), the ground untouched (the height map is what it is: the route lays no ground,
+  as a sea route does not), their lines the ground's own (`painted`: render/routeProps.js draws no markings over them).
+  So the routing pane, the AI's route network (models/routeNet.js `worldRouteNet`) and the traffic
+  (world/transport/routes/flow.js: the highway's flow one way a carriageway) see them; their names, lanes and traffic
+  (on, the highway at 100 km/h, the access road at 50) are src/files/rules/coastRoads.json's. A car planned along a
+  route it is already on starts part way along its edge, not back at the node behind it (models/routeNet.js
+  `planRouteNet`). test/portDeck.test.js. Not routes yet: the slip roads and the crossroad on its bridge.
 - **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
   `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
@@ -70,9 +83,12 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   float as well as its voxels (models/imported.js: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
   waves): her hull a ship's of her size, her weight that of the water she displaces at her draught, put over the middle
   of it so she lies on an even keel (`vesselSpec`); moored (no helm, no drift) she lies where she was put, rising,
-  rolling and pitching there (a few centimetres in the harbour's breeze). Her voxels (walked on, hit, burnt) stay as she
-  was built (`hullStays`: they are not the bottom under her; where the world has no floor under her keel,
-  `deepWater` m of it); her drawing goes with the float (a prop with `follow: 'float'`). Her gangway (the 📦
+  rolling and pitching there (a few centimetres in the harbour's breeze). Her drawing goes with the float (a prop with
+  `follow: 'float'`); her voxels (walked on, hit, burnt) are her float's own (WP-PORTDECK: models/imported.js tags them
+  `float: 0`), a moving body (sim/movingBody.js) restamped where she is once she has moved half a voxel, as a boat's
+  are, and anchored (held by her float, not by what is under them: before, some 4 000 of them, her cell guides and
+  the tops of her accommodation, settled apart at load); they are not the bottom under her (where the world has no
+  floor under her keel, `deepWater` m of it). Her gangway (the 📦
   `ships/parts/gangway`: 7 m of aluminium walkway, its treads, stanchions and handrails, a roller under its foot; its
   numbers `gangway` and its hinge, a pivot of its rig, in its entry; `vessel.gangway` names it, the point of her its
   head is at and her side) is hinged on her deck: its foot finds the quay (the first solid ground it reaches lowered
@@ -80,8 +96,13 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   on the quay (`stepGangways`, a world step of the 'ships' slot); a walk body (sim/walkBodies.js: its deck, its rails)
   walked from the quay up onto her deck, drawn in its pose. The numbers: src/files/rules/shipAfloat.json (the water
   under her, her centre of mass and run when her entry gives none, her topsides to the wind, how the gangway's foot
-  looks for the quay). test/portShipAfloat.test.js. Left: the boxes the terminal works on her deck (render/terminal.js)
-  are drawn in the harbour's frame (they do not rise and fall with her); her voxels do not move with her drawing.
+  looks for the quay). test/portShipAfloat.test.js.
+- **Her deck's boxes ride with her** (WP-PORTDECK): the boxes the terminal works on her deck (render/terminal.js) are
+  drawn where her float has taken them: their places on the deck as she was built carried by how she has moved since
+  (sim/shipAfloat.js `floatMotion`, `carried`: her heave, roll and pitch), turned with her; the terminal finds her as
+  the library ship afloat under its stowage (world/transport/port/terminal.js `terminalShipFloat`, `boxPose`); the
+  yard's, the apron's and the cranes' boxes are where the terminal put them. test/portDeck.test.js. Left: a crane's
+  spreader is lowered to her deck as built (the few centimetres she has moved not followed).
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond

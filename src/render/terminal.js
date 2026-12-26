@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { FT40, CH, CW } from '../models/port.js';
 import { fileModel, pieceGeometry } from './fileModels.js';
-import { TERMINAL, swayOf } from '../world/transport/port/terminal.js';
+import { TERMINAL, swayOf, terminalShipMotion, boxPose } from '../world/transport/port/terminal.js';
 import { mat } from './materials.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 
@@ -26,7 +26,8 @@ function machinePose(rig) {
  *  - the boxes: one instanced box, the container's 📦 object (props/containers/container-40, FEAT-243: its file's
  *    Container piece; till it is read a ribbed steel box) in each line's colour (its looks), on the ship's deck, in the
  *    working blocks, on the apron, on a spreader; the cranes' spreaders their file's Spreader piece (the hoist joint's
- *    pieces in cranes.rig.json), the carriers' plain boxes.
+ *    pieces in cranes.rig.json), the carriers' plain boxes. The boxes on the ship's deck ride with her when she is
+ *    afloat (sim/shipAfloat.js: her heave, roll and pitch; terminal.js boxPose; WP-PORTDECK).
  *
  * Each machine is posed by its rig file's joints (public/examples/rigs/cranes.rig.json: a crane's gantry, trolley
  * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/world/transport/port/terminal.js); its
@@ -190,11 +191,19 @@ export class TerminalRenderer {
     this.spreaders.count = sp;
     this.ropes.count = ro;
     let n = 0;
+    // (the ship at the berth afloat: her deck's boxes carried by how she has moved)
+    const M = terminalShipMotion(T, this.world);
+    const BP = (this._bp ??= { p: [0, 0, 0], R: [1, 0, 0, 0, 1, 0, 0, 0, 1] });
     for (const b of T.boxes) {
       if (n >= MAXBOX) break;
       const k = this.boxScale ?? 0;
       // (the file's box at its own size; a plain one scaled to a 40 ft box till it is read)
-      this.put(this.boxes, n, b.x, b.y, b.z, b.yaw, k ? 1 : FT40, k ? 1 : CH, k ? 1 : CW);
+      if (M && b.at?.k === 'ship') {
+        const { p, R } = boxPose(b, M, BP);
+        this._m.set(R[0], R[1], R[2], p[0], R[3], R[4], R[5], p[1], R[6], R[7], R[8], p[2], 0, 0, 0, 1);
+        if (!k) this._m.scale(this._s.set(FT40, CH, CW));
+        this.boxes.setMatrixAt(n, this._m);
+      } else this.put(this.boxes, n, b.x, b.y, b.z, b.yaw, k ? 1 : FT40, k ? 1 : CH, k ? 1 : CW);
       this.boxes.setColorAt(n, this._c.set(b.color));
       n++;
     }

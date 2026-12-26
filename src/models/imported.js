@@ -186,6 +186,9 @@ export default {
     // in its pose; her gangway rigged down to the quay, walked (sim/shipAfloat.js, render/floatPoses.js; FEAT-269)
     const afloat = k === 1 && floatsAsShip(E) ? vesselFloat(E, E.vessel.gangway?.object ? getEntry(E.vessel.gangway.object) : null) : null;
     const gw = afloat?.gangway;
+    // (her voxels her float's own: a moving body restamped where she is as she rises and rolls, as a boat's are; held by
+    // her float, not by what is under them: anchored, as a car's are; WP-PORTDECK)
+    if (afloat) for (const q of prims) (q.float = 0), (q.anchored = true);
     return {
       prims: coat.prims.length ? [...prims, ...coat.prims] : prims,
       ...(coat.climbRocks.length ? { climbRocks: coat.climbRocks } : {}),

@@ -30,7 +30,10 @@
  *   node tools/authoring/makePortFiles.mjs terrain    the Port city's harbour, highway and railway: their coast land
  *                                                    (models/portCoast.js portLand) baked into a terrain each, voxel
  *                                                    for voxel (src/world/gen/port/coastBake.js; FEAT-269); a place
- *                                                    baked already is left as it is
+ *                                                    baked already is left as it is; then its roads (below)
+ *   node tools/authoring/makePortFiles.mjs roads      the highway's carriageways and the harbour's access road as road
+ *                                                    routes on their baked terrains (coastBake.js roadCoastZone;
+ *                                                    WP-PORTDECK); run again it changes nothing
  */
 import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
 import { shipStowage, FT40, CH, LINE_LOOKS } from '../../src/models/port.js';
@@ -278,7 +281,7 @@ const PORT_VOXELS = new Set(['containerShip', 'railWagons', 'lightMast']);
 async function writeTerrains() {
   const { createSimulation } = await import('../../src/sim/createSimulation.js');
   const { registerEntries, normalizeEntry } = await import('../../src/models/modelLibrary.js');
-  const { bakeCoastZone, isBakedCoast } = await import('../../src/world/gen/port/coastBake.js');
+  const { bakeCoastZone, isBakedCoast, roadCoastZone } = await import('../../src/world/gen/port/coastBake.js');
   const { writeSceneFile } = await import('./makeCity.mjs');
   const { diskScene } = await import('../../src/editor/sceneKeys.js');
   const F = JSON.parse(await readFile(`${ROOT}/public/examples/scenes/portCity/portCity.scene.json`, 'utf8'));
@@ -295,15 +298,39 @@ async function writeTerrains() {
     F.scene.zones[key] = bakeCoastZone(zd, sim.world);
     done.push(key);
   }
+  roadZones(F, roadCoastZone);
   await writeSceneFile('portCity', F);
   console.log(`portCity: ${done.length ? done.join(', ') + ' baked into terrains' : 'nothing to bake'}`);
 }
 const COAST_PLACES = ['harbour', 'highway', 'railway'];
+/** The coast places' roads as road routes on their terrains (coastBake.js roadCoastZone): → the places changed. */
+function roadZones(F, roadCoastZone) {
+  const done = [];
+  for (const key of COAST_PLACES) {
+    const zd = F.scene.zones[key];
+    if (!zd) continue;
+    const z2 = roadCoastZone(zd, key);
+    if (JSON.stringify(z2) !== JSON.stringify(zd)) (F.scene.zones[key] = z2), done.push(key);
+  }
+  return done;
+}
+async function writeRoads() {
+  const { roadCoastZone } = await import('../../src/world/gen/port/coastBake.js');
+  const { writeSceneFile } = await import('./makeCity.mjs');
+  const F = JSON.parse(await readFile(`${ROOT}/public/examples/scenes/portCity/portCity.scene.json`, 'utf8'));
+  const done = roadZones(F, roadCoastZone);
+  await writeSceneFile('portCity', F);
+  console.log(`portCity: ${done.length ? 'the roads of ' + done.join(', ') + ' laid as routes' : 'no roads to lay'}`);
+}
 
 // (run as a script; imported (the tests: portObjects) it does nothing)
 const MAIN = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (MAIN && process.argv.includes('terrain')) {
   await writeTerrains();
+  process.exit(0);
+}
+if (MAIN && process.argv.includes('roads')) {
+  await writeRoads();
   process.exit(0);
 }
 if (MAIN && process.argv.includes('scene')) {

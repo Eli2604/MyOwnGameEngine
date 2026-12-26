@@ -5,6 +5,7 @@ import { tuningOf } from '../../../rig/rigTuning.js';
 import { compileRigForces, rigTrack, answerMotor, G } from '../../../sim/rigForces.js';
 import { alongPath } from '../../gen/city/streets.js';
 import { createDispatch } from '../../../ai/dispatch.js';
+import { floatMotion, carried, shipFloatAt } from '../../../sim/shipAfloat.js';
 import DISPATCH_RULES from '../../../files/rules/dispatch.json' with { type: 'json' };
 
 /**
@@ -21,12 +22,14 @@ import DISPATCH_RULES from '../../../files/rules/dispatch.json' with { type: 'js
  *   attachTerminal(sim, def, lands)   world.terminal from the place's `terminal` (the Port city's file; its blocks name
  *                              the scene's lands[def.land] stack blocks)
  *   stepTerminal(sim, dt)      each step (sim/simulation.js), at real time (sub-steps of 0.1 s)
+ *   terminalShipMotion(T, w)   how the ship at the berth has moved since she was built (her float), or null
+ *   boxPose(b, M)              where a box is now: { p, R } (on her deck carried by M)
  *
  * The scheduler: a ship at the berth is a *call* (a vessel of a line, def.vessels: her name, her moves); each
  * crane works the bays in its reach, its share of the call's discharge first (the highest stack of
  * its bays first), then its share of the load (the lowest stack first); the call done, she sails
- * and, after a pause (def.call.pause; def.call.perBay moves each way a bay), the next vessel is alongside (the hull stays: the place's voxels; only the
- * boxes on her deck are the terminal's, drawn by render/terminal.js). The dispatch (FEAT-194: ai/dispatch.js, its
+ * and, after a pause (def.call.pause; def.call.perBay moves each way a bay), the next vessel is alongside (the hull stays: the place's ship; only the
+ * boxes on her deck are the terminal's, drawn by render/terminal.js; with her when she is afloat: boxPose, WP-PORTDECK). The dispatch (FEAT-194: ai/dispatch.js, its
  * numbers src/files/rules/dispatch.json `terminal`) holds the jobs and the places: a crane's discharge move, then the
  * carrier's import job that waits for it (the box set down under the crane: to the free carrier nearest in time, a stack
  * in the yard reserved for it); a crane's load move waits for the carrier's export job (a box fetched from a stack to the
@@ -233,6 +236,48 @@ export function attachTerminal(sim, def, lands = null) {
 }
 
 /* ------------------------------------------------------------------ where a box is drawn */
+
+/**
+ * The ship at the berth afloat (FEAT-269, WP-PORTDECK): the library ship (sim/shipAfloat.js) whose hull, as built, is
+ * under her stowage's middle, looked up again when the world's floats change; null when the hull is the place's voxels.
+ */
+export function terminalShipFloat(T, w) {
+  const v = w?.floatsVersion ?? 0;
+  if (T.shipFloat === undefined || T.shipFloatOf !== w || T.shipFloatV !== v) {
+    const S = T.L.ship;
+    T.shipFloat = shipFloatAt(w, (S.bays[0] + S.bays.at(-1)) / 2, (S.rows[0] + S.rows.at(-1)) / 2);
+    T.shipFloatOf = w;
+    T.shipFloatV = v;
+  }
+  return T.shipFloat;
+}
+/** How the ship at the berth has moved since she was built (sim/shipAfloat.js floatMotion), or null (a hull that stays). */
+export const terminalShipMotion = (T, w) => floatMotion(terminalShipFloat(T, w));
+/**
+ * Where a box is now: on her deck it rides with her (its place on the deck as she was built carried by how she has
+ * moved: heave, roll, pitch; M from terminalShipMotion), anywhere else where the terminal put it. → out: { p, R } (R:
+ * its turn, row-major 3×3).
+ */
+export function boxPose(b, M, out = { p: [0, 0, 0], R: [1, 0, 0, 0, 1, 0, 0, 0, 1] }) {
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+  const R = out.R;
+  if (M && b.at?.k === 'ship') {
+    carried(M, [b.x, b.y, b.z], out.p);
+    // (her turn after its own: M.R · Ry(yaw))
+    const m = M.R;
+    for (let i = 0; i < 3; i++) {
+      R[3 * i] = m[3 * i] * c - m[3 * i + 2] * s;
+      R[3 * i + 1] = m[3 * i + 1];
+      R[3 * i + 2] = m[3 * i] * s + m[3 * i + 2] * c;
+    }
+  } else {
+    out.p[0] = b.x;
+    out.p[1] = b.y;
+    out.p[2] = b.z;
+    R[0] = c, R[1] = 0, R[2] = s, R[3] = 0, R[4] = 1, R[5] = 0, R[6] = -s, R[7] = 0, R[8] = c;
+  }
+  return out;
+}
 
 function placeBox(T, b) {
   const L = T.L, a = b.at;
