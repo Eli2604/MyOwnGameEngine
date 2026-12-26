@@ -171,11 +171,17 @@ test('a beard on the ICT head (FEAT-357): cards and strands at the tier\'s level
     // the head as drawn moves (the jaw, the lips): the cards follow it
     const P = C.drawn.getAttribute('position'), B = C.B, c = 5, a = B.tri[c * 3];
     const before = C.mesh.geometry.getAttribute('position').array.slice(c * B.userData.perV * 3, c * B.userData.perV * 3 + 3);
-    for (const v of [B.tri[c * 3], B.tri[c * 3 + 1], B.tri[c * 3 + 2]]) P.array[v * 3 + 1] -= 0.01;
+    // (the root's height on its triangle of the skin as drawn: WP-FIX12, the skin as cloth, FEAT-377 WP-HEADCLOTH2, moves the
+    // drawn skin too, pulling the push back a little in the frame; the root follows the skin as drawn, wherever that is)
+    const tv = [B.tri[c * 3], B.tri[c * 3 + 1], B.tri[c * 3 + 2]], skinY = () => tv.reduce((s, v, k) => s + B.bary[c * 3 + k] * P.array[v * 3 + 1], 0);
+    const skin0 = skinY();
+    for (const v of tv) P.array[v * 3 + 1] -= 0.01;
     P.needsUpdate = true;
     f.update(1 / 60);
     const after = C.mesh.geometry.getAttribute('position').array.slice(c * B.userData.perV * 3, c * B.userData.perV * 3 + 3);
-    assert.ok(Math.abs(after[1] - before[1] + 0.01) < 1e-4, `its root went down with the skin (${(after[1] - before[1]).toFixed(4)})`);
+    const dSkin = skinY() - skin0;
+    assert.ok(dSkin < -0.008, `the skin pushed down (${dSkin.toFixed(4)})`);
+    assert.ok(Math.abs(after[1] - before[1] - dSkin) < 1e-4, `its root went down with the skin (${(after[1] - before[1]).toFixed(4)}, the skin ${dSkin.toFixed(4)})`);
     assert.ok(a < P.count);
     tier('medium');
     f.hair.lodNow = null;

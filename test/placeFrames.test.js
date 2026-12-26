@@ -65,7 +65,11 @@ test('a man’s hair made in a worker: none drawn meanwhile, one task a face and
     assert.equal(sent, 1, 'the shells, once for the two men');
     for (const x of [f, g]) {
       assert.deepEqual(arrays(x.hair.shells[0].geometry), shells0, 'the shells as made here');
-      for (const m of x.hair.meshes) assert.ok(m.isSkinnedMesh && m.skeleton === x.skel && m.parent);
+      // (WP-HAIR3: a mesh whose geometry has chains is skinned to his bones and the chains' after them; WP-FIX12: as made here)
+      const bound = (m, fig) => m.isSkinnedMesh && m.parent && (m.skeleton === fig.skel || (m.skeleton.bones.length > fig.skel.bones.length && fig.skel.bones.every((b, i) => m.skeleton.bones[i] === b && m.skeleton.boneInverses[i] === fig.skel.boneInverses[i])));
+      const kinds = (fig) => fig.hair.meshes.map((m) => [m.userData.hair, m.skeleton === fig.skel, m.skeleton.bones.length, m.geometry.userData.chains?.key ?? null].join(':'));
+      for (const m of x.hair.meshes) assert.ok(bound(m, x), `${m.userData.hair} on his skeleton`);
+      assert.deepEqual(kinds(x), kinds(f0), 'the same meshes, bound as made here');
     }
     assert.equal(f.hair.shells[0].geometry, g.hair.shells[0].geometry, 'shared by both');
     // a third man: at once, from the cache
