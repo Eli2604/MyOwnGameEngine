@@ -278,6 +278,7 @@ export class LightRig {
       }
     }
     this.dropped = 0;
+    this.cands = cands; // (every light asked for this frame, given a slot or not: the irradiance probes' near lights, render/probeGI.js)
     this.give(this.point, cands.point, this.budget.point, this.budget.pointShadows);
     this.give(this.spot, cands.spot, this.budget.spot, this.budget.spotShadows);
   }

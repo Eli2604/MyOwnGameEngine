@@ -19,8 +19,12 @@ import {
   columnTops,
   PROBE_FLOATS,
   INVALID_BIAS,
+  BOX_OPEN,
+  packBox,
+  unpackBox,
+  relocate,
 } from '../src/render/probeTrace.js';
-import { PROBE_GI, PROBE_TIERS, PROBE_GI_INSTALLED, PROBE_GI_PARS, PROBE_GI_APPLY, ProbeGI, installProbeGI, lookupWeights, atlasSize, atlasTexel, writeHeader, writeProbe, envMoved, probeEnv, seeThroughWeights } from '../src/render/probeGI.js';
+import { PROBE_GI, PROBE_TIERS, PROBE_PAGES, PROBE_GI_INSTALLED, PROBE_GI_PARS, PROBE_GI_APPLY, ProbeGI, installProbeGI, lookupWeights, atlasSize, atlasTexel, writeHeader, writeProbe, envMoved, probeEnv, seeThroughWeights, gatherLights, sameLights } from '../src/render/probeGI.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { MAT } from '../src/sim/materials.js';
 
@@ -225,10 +229,11 @@ test("the probes in the page (no worker): a budget a frame, the texture's header
   gi.dispose();
 });
 
-test('the atlas: four pages with their padding, the header last', () => {
+test('the atlas: five pages with their padding, the header last', () => {
   const res = [5, 3, 4];
-  assert.deepEqual(atlasSize(res), [5, 3, 4 * 6 + 1]);
-  const data = new Uint16Array(5 * 3 * 25 * 4);
+  assert.equal(PROBE_PAGES, 5);
+  assert.deepEqual(atlasSize(res), [5, 3, 5 * 6 + 1]);
+  const data = new Uint16Array(5 * 3 * 31 * 4);
   const sh = new Float32Array(PROBE_FLOATS).map((_, k) => k + 1);
   sh[12] = 2; // (a visibility's first harmonic: at most 3.55)
   writeProbe(data, res, 2 + 5 * (1 + 3 * 0), sh, 0, 1); // (x 2, y 1, z 0)
@@ -237,11 +242,15 @@ test('the atlas: four pages with their padding, the header last', () => {
   assert.equal(at(2, 1, 0, 0), 1, 'and its padding');
   assert.equal(at(2, 1, 6 + 1, 0), 5, 'G page');
   assert.equal(at(2, 1, 18 + 1, 0), 2, 'the visibility');
+  assert.equal(at(2, 1, 24 + 1, 0), 17, 'the free box (exact: a packed box is an integer under 1024)');
+  assert.equal(at(2, 1, 24 + 1, 3), 20, 'the local share');
   writeProbe(data, res, 2 + 5 * 1, sh, 0, 0);
   assert.equal(at(2, 1, 18 + 1, 0), 2 + INVALID_BIAS, 'inside a solid: flagged');
-  writeHeader(data, res, new Float32Array(12).fill(0.5), { on: true, weighted: true, strength: 1, specOcc: 0.8, factor: [0.1, 2], normalOffset: 0.5 });
-  assert.deepEqual([0, 1, 2, 3].map((c) => at(3, 0, 24, c)), [1, 1, 1, THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(0.8))]);
-  assert.equal(at(4, 0, 24, 1), 2);
+  writeHeader(data, res, new Float32Array(12).fill(0.5), { on: true, weighted: true, strength: 1, specOcc: 0.8, factor: [0.1, 2], normalOffset: 0.5, leak: 4 });
+  assert.deepEqual([0, 1, 2, 3].map((c) => at(3, 0, 30, c)), [1, 1, 1, THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(0.8))]);
+  assert.equal(at(4, 0, 30, 1), 2);
+  assert.equal(at(4, 0, 30, 3), 4, 'the leak ramp');
+  for (let v = 0; v <= BOX_OPEN; v++) assert.equal(THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(v)), v);
 });
 
 test("the light the probes are traced with: over the sky's luminance (a brighter sky alone traces nothing again)", () => {
@@ -270,7 +279,7 @@ test('the tier table: off on the lowest, finer and more a tier up; the numbers i
   // the costs held: the texture at most ~6 MB (half floats), the worker's grid at most 2 M cells
   for (const L of QUALITY_LEVELS) {
     const T = PROBE_TIERS[L];
-    assert.ok(T.maxProbes * (PROBE_GI.tiers[L].on ? 1 : 0) * 4 * 8 * 1.2 <= 6.5e6, L);
+    assert.ok(T.maxProbes * (PROBE_GI.tiers[L].on ? 1 : 0) * PROBE_PAGES * 8 * 1.2 <= 6.5e6, L);
   }
   assert.ok(PROBE_GI.trace.maxCells <= 2e6);
 });
@@ -336,4 +345,174 @@ test("the voxels' see-through weights: leaves and water let light through, stone
   assert.equal(w[0], 0);
   assert.ok(w[MAT.leaves] < 0.5 && w[MAT.water] < 0.5);
   assert.equal(w[MAT.stone ?? 1], 1);
+});
+
+// WP-GI2: the fire's light and the glowing voxels as a bounce, probes moved out of solids, the free box against leaks
+const NIGHT = { sun: [0, 0, 0], sunDir: [0.3, -0.5, 0.3], sky: [0.9, 1, 1.2], ground: [0.2, 0.2, 0.2] };
+function optFor(G, open, sp = [2, 2, 2]) {
+  return { reachCells: 40 / G.cs, sunCells: 24 / G.cs, stop: 0.03, openUnder: 0.3, invalid: 0.5, reloc: sp.map((s) => (0.5 * s * PROBE_GI.trace.relocate) / G.cs), sp, boxCells: sp.map((s) => Math.ceil((1.5 * s) / G.cs) + 1), open, maxShare: PROBE_GI.lights.maxShare, nl: 0 };
+}
+const campfire = (x, y, z, I = 40) => Float32Array.from([x, y, z, I, I * 0.55, I * 0.25, 24, 1.6, 0, 0, 0, 0, -2, 0, 0, 0]);
+
+test("a campfire in the house lights the probes round it by its bounce off the walls: orange, its share raising the shader's ceiling", () => {
+  const G = grid(field());
+  const dirs = fibonacciSphere(64);
+  const open = openSH(dirs, NIGHT);
+  const out = new Float32Array(PROBE_FLOATS);
+  const ratio = (n) => [0, 4, 8].map((o) => shIrradiance(out, o, ...n) / shIrradiance(open, o, ...n));
+  const opt = optFor(G, open);
+  assert.equal(traceProbe(G, 13, 2, 19, dirs, NIGHT, opt, out), true);
+  const dark = ratio([1, 0, 0]);
+  assert.equal(out[19], 0, 'no light near: no share');
+  // the fire 3 m off: what faces away from it (+x: the fire is at x 16) takes the walls' bounce
+  const lit = { ...opt, lights: campfire(16, 1.5, 16), near: Int32Array.of(0), nl: 1 };
+  traceProbe(G, 13, 2, 19, dirs, NIGHT, lit, out);
+  const side = ratio([-1, 0, 0]);
+  assert.ok(side[0] > dark[0] * 4, `the bounce: ${side} vs ${dark}`);
+  assert.ok(side[0] > side[1] && side[1] > side[2], 'orange');
+  assert.ok(out[19] > PROBE_GI.look.factor[1] && out[19] <= PROBE_GI.lights.maxShare, `its share ${out[19]}`);
+  // a wall between: the fire outside the house does not light the probe inside (its shadow rays)
+  traceProbe(G, 13, 2, 19, dirs, NIGHT, { ...lit, lights: campfire(16, 1.5, 4) }, out);
+  assert.ok(out[19] < 0.5, `behind the wall ${out[19]}`);
+  // the shader: the ceiling raised by the share, page 5 fetched on both lookups
+  assert.match(PROBE_GI_PARS, /clamp\( e \/ e0, vec3\( hq\.x \), vec3\( hq\.y \+ lc \) \)/);
+  assert.match(PROBE_GI_PARS, /texelFetch\( atlas, a \+ ivec3\( 0, 0, 4 \* page \), 0 \)/);
+  assert.match(PROBE_GI_PARS, /zb \+ 4\.0 \* pz/);
+});
+
+test('the tracer: a light that came, moved or changed dirties only the probes in its reach; the flicker does not; a probe near lights costs more', () => {
+  const w = field();
+  const G = grid(w);
+  const probes = planProbes(w.size, 2, 1e6);
+  const T = new ProbeTracer();
+  T.setup(probes, { rays: 16, reach: 24, sunReach: 12 }, { ...PROBE_GI.trace, lights: PROBE_GI.lights });
+  T.setGrid(G);
+  T.setEnv(NIGHT);
+  while (T.ndirty) T.tick(4096, [16, 2, 16]);
+  const P = probes.res[0] * probes.res[1] * probes.res[2];
+  const L = campfire(16, 1.5, 16, 4);
+  L[6] = 2;
+  const k = T.setLights(L);
+  assert.ok(k > 0 && k < P / 2, `${k} of ${P}`);
+  while (T.ndirty) T.tick(4096, [16, 2, 16]);
+  const flick = L.slice();
+  for (const c of [3, 4, 5]) flick[c] *= 0.86;
+  assert.equal(T.setLights(flick), 0, 'the flicker: nothing');
+  assert.ok(sameLights(L, flick) && !sameLights(L, campfire(20, 1.5, 16, 4)));
+  const moved = flick.slice();
+  moved[0] += 2;
+  assert.ok(T.setLights(moved) > 0, 'moved 2 m');
+  // the cost: probes near the light take 1 + cost each of the budget
+  const r = T.tick(20, [16, 2, 16]);
+  assert.ok(r.idx.length < 20 && r.idx.length >= 20 / (1 + PROBE_GI.lights.cost * PROBE_GI.lights.perProbe), `${r.idx.length}`);
+  assert.equal(r.sh.length, r.idx.length * PROBE_FLOATS);
+});
+
+test('the glowing cells: their light in the probes, the probes near a change traced again', () => {
+  const w = field();
+  const G = grid(w);
+  const probes = planProbes(w.size, 2, 1e6);
+  const T = new ProbeTracer();
+  T.setup(probes, { rays: 64, reach: 24, sunReach: 12 }, { ...PROBE_GI.trace, lights: PROBE_GI.lights });
+  T.setGrid(G);
+  T.setEnv(NIGHT);
+  while (T.ndirty) T.tick(4096, [16, 2, 16]);
+  // the floor round (16, 1, 16) glowing (lava): the cells of the grass's top under it
+  const cells = [];
+  for (let x = 28; x < 36; x++) for (let z = 28; z < 36; z++) cells.push(x + G.cx * (1 + G.cy * z));
+  const rgb = new Float32Array(cells.length * 3).map((_, i) => [3, 0.9, 0.2][i % 3]);
+  const k = T.setEmit(Int32Array.from(cells), rgb, 4);
+  assert.ok(k > 0 && k < probes.res[0] * probes.res[1] * probes.res[2] / 3, `${k}`);
+  const out = new Float32Array(PROBE_FLOATS);
+  const open = openSH(T.dirs, NIGHT);
+  traceProbe(G, 17, 3, 17, T.dirs, NIGHT, T.opt, out);
+  const down = [0, 4, 8].map((o) => shIrradiance(out, o, 0, -1, 0) / shIrradiance(open, o, 0, -1, 0));
+  assert.ok(down[0] > 5 && down[0] > down[2], `the glow from below ${down}`);
+  assert.ok(out[19] > 1);
+  assert.equal(T.setEmit(Int32Array.from(cells), rgb, 4), 0, 'the same glow: nothing');
+});
+
+test('a probe inside a solid moved to the nearest free point of its cell; one deep inside still flagged', () => {
+  const G = grid(field());
+  const dirs = fibonacciSphere(32);
+  const open = openSH(dirs, ENV);
+  const out = new Float32Array(PROBE_FLOATS);
+  const opt = optFor(G, open);
+  // the stone block spans x 2..5 m: 0.3 m in from its face the probe is moved out (to the free cell's centre, 1.75 m)
+  assert.equal(traceProbe(G, 2.3, 2.1, 26.6, dirs, ENV, opt, out), true);
+  near(shIrradiance(out, 12, -1, 0, 0) / Math.PI, 0.9, 0.3, 'it sees out to -x');
+  assert.deepEqual(relocate(G, 2.3 / G.cs, 2.1 / G.cs, 26.6 / G.cs, opt.reloc, 127.5), [3.5, 4.5, 53.5]);
+  // its free box towards + ends at the block's face, before its cell's centre
+  const [, b] = unpackBox(out[16]);
+  near(b, (2 - 2.3) / 2, 0.07);
+  // in the middle (1.5 m in) none within its cell: flagged as before
+  assert.equal(traceProbe(G, 3.5, 2, 26.5, dirs, ENV, opt, out), false);
+  assert.equal(out[12], INVALID_BIAS);
+});
+
+test("the free box against leaks: a point inside the house does not take the light of the probe beyond its wall", () => {
+  const G = grid(field());
+  const dirs = fibonacciSphere(16);
+  const open = openSH(dirs, ENV);
+  const out = new Float32Array(PROBE_FLOATS);
+  const opt = optFor(G, open);
+  const box = new Map();
+  // the east wall stands at x 21.5..22 m: the probe at 21 (inside) sees 0.25 spacings to +x, the one at 23 half a spacing to -x
+  for (const x of [21, 23]) {
+    traceProbe(G, x, 3, 17, dirs, ENV, opt, out);
+    box.set(x, [out[16], out[17], out[18]]);
+  }
+  near(unpackBox(box.get(21)[0])[1], 0.25, 1e-6);
+  near(unpackBox(box.get(23)[0])[0], 0.5, 1e-6);
+  assert.equal(packBox(5, 5), BOX_OPEN);
+  // the floor inside by the wall, facing up: the probes at x 21 and 23 m (index 10, 11) weigh in
+  const sp = [2, 2, 2], res = [16, 6, 16];
+  const boxAt = (i) => box.get(2 * (i % 16) + 1) ?? null;
+  const p = [21.4, 1, 17];
+  const plain = lookupWeights(p, [0, 1, 0], sp, res, () => true, 0.5);
+  const tested = lookupWeights(p, [0, 1, 0], sp, res, () => true, 0.5, boxAt, PROBE_GI.look.leak);
+  const outside = (W) => W.idx.reduce((a, i, k) => a + (i % 16 === 11 ? W.w[k] : 0), 0);
+  assert.ok(outside(plain) > 0.15, `without: ${outside(plain)}`);
+  assert.ok(outside(tested) < 1e-3, `with the free box: ${outside(tested)}`);
+  // the GLSL does the same
+  assert.match(PROBE_GI_PARS, /w \*= max\( 1e-4, 1\.0 - hq\.w \* max\( max\( over\.x, over\.y \), over\.z \) \);/);
+});
+
+test("the near lights from the light rig's candidates: the fire and a lamp in, a muzzle flash out, the strongest first", () => {
+  const o = new THREE.Vector3(10, 0, 0);
+  const fire = { s: { kind: 'point', color: new THREE.Color(1, 0.55, 0.25), intensity: 6, decay: 1.6, distance: 0 }, p: new THREE.Vector3(26, 1.5, 16) };
+  const flash = { s: { kind: 'point', color: new THREE.Color(1, 1, 1), now: 50, intensity: 50, ttl: 0.1, fade: true }, p: new THREE.Vector3(20, 1, 10) };
+  const lamp = { s: { kind: 'spot', color: new THREE.Color(1, 1, 1), intensity: 20, decay: 2, distance: 12, angle: 0.6, penumbra: 0.3, dir: [0, -1, 0] }, p: new THREE.Vector3(20, 5, 5) };
+  const far = { s: { kind: 'point', color: new THREE.Color(1, 1, 1), intensity: 2, decay: 2, distance: 5 }, p: new THREE.Vector3(500, 1, 5) };
+  const L = gatherLights({ point: [fire, flash, far], spot: [lamp] }, o, [32, 12, 32], 2);
+  assert.equal(L.length, 32);
+  // (the lamp the stronger: first)
+  assert.deepEqual([...L.slice(16, 19)], [16, 1.5, 16], 'the fire, world-local');
+  near(L[16 + 3], 12, 1e-5, 'its light × k');
+  assert.equal(L[16 + 6], PROBE_GI.lights.maxReach);
+  assert.equal(L[16 + 12], -2, 'a point light');
+  assert.deepEqual([...L.slice(0, 3)], [10, 5, 5]);
+  assert.equal(L[6], 12, "the lamp's reach: its cutoff");
+  near(L[10], -1, 1e-6, 'pointing down');
+  assert.ok(L[12] < L[13], 'its cone');
+});
+
+test('the page scans the glowing voxels into cells and sends them to the tracer', () => {
+  const scene = new THREE.Scene();
+  const gi = new ProbeGI(scene, { worker: false });
+  gi.setTier({ ...PROBE_TIERS.high, budget: 64, rays: 16 });
+  const w = field();
+  w.temp = new Float32Array(w.mat.length).fill(15);
+  w.skin = new Float32Array(w.mat.length);
+  w.char = new Float32Array(w.mat.length);
+  w.flags = new Uint8Array(w.mat.length);
+  for (let x = 30; x < 34; x++) for (let z = 30; z < 34; z++) w.temp[x + w.nx * (1 + w.ny * z)] = 1000;
+  gi.setWorld(w);
+  const sun = new THREE.DirectionalLight(0xffffff, 0);
+  const hemi = new THREE.HemisphereLight(0x223355, 0x111111, 0.2);
+  const view = { sun, hemi, camera: new THREE.PerspectiveCamera(), root: null };
+  for (let k = 0; k < 4; k++) gi.update(view);
+  assert.ok(gi.stats.glowCells > 0, `glow cells ${gi.stats.glowCells}`);
+  assert.ok(gi.tracer.emitOn && gi.tracer.emitVal.size === gi.stats.glowCells);
+  gi.dispose();
 });

@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/probeGI.json' with { type: 'json' };
 import { MATERIALS } from '../sim/materials.js';
-import { ProbeTracer, TraceGridBuilder, traceCellVoxels, planProbes, openSH, fibonacciSphere, dilateInvalid, PROBE_FLOATS, INVALID_BIAS } from './probeTrace.js';
+import { F_LIQUID } from '../sim/world.js';
+import { blackbody } from './colors.js';
+import { GLOW_EPS, GLOW_OX } from './heatColor.js';
+import { ProbeTracer, TraceGridBuilder, traceCellVoxels, planProbes, openSH, fibonacciSphere, dilateInvalid, sameLight, PROBE_FLOATS, INVALID_BIAS, BOX_OPEN } from './probeTrace.js';
 
 /**
  * Voxel irradiance probes (FEAT-343, the AAA roadmap's A4; docs/engine/rendering/probe-gi.md). A grid of probes over the
@@ -18,28 +21,33 @@ import { ProbeTracer, TraceGridBuilder, traceCellVoxels, planProbes, openSH, fib
  *    (specular occlusion). The library's materials, the PBR sets, the voxels and the smooth surface, the figures, the
  *    cloth, the foliage and the sea all read it so, untouched (they keep three's lights chunks: test/irradianceProbes).
  *  - the lookup: the point moved out along the normal by half a probe spacing; on high and ultra the eight probes round
- *    it fetched one by one, weighted by trilinear × how much they face the point × not inside a solid (no light through
- *    walls); on medium and low three's hardware trilinear over the probes (those in a solid filled from their
- *    neighbours). Outside the grid's box the old ambient (faded over a cell).
+ *    it fetched one by one, weighted by trilinear × how much they face the point × not inside a solid × inside the
+ *    probe's free box (a point beyond a wall from the probe: no light through walls); on medium and low three's
+ *    hardware trilinear over the probes (those in a solid filled from their neighbours). Outside the grid's box the old
+ *    ambient (faded over a cell).
+ *  - the fire's light, the lamps and the glowing voxels (WP-GI2): their bounce is in the probes' harmonics; the factor's
+ *    ceiling is raised by the probe's local share (page 5's w), so a campfire's bounce is not cut at the sky's ceiling.
  *
- * The texture (RGBA16F, W = res.x, H = res.y, D = 4 (res.z + 2) + 1): four pages along z, each with a padding slice at
+ * The texture (RGBA16F, W = res.x, H = res.y, D = 5 (res.z + 2) + 1): five pages along z, each with a padding slice at
  * either end (three's own atlas layout): R, G, B (4 harmonics each), the visibility (its first harmonic + INVALID_BIAS
- * for a probe inside a solid); the last slice a header row: texels 0..2 the open sky's R, G, B harmonics, 3 (on,
- * weighted, strength, specOcc), 4 (factor min, max, normal offset, 0). A probe not traced yet holds the open sky's
- * harmonics: the old ambient until it is.
+ * for a probe inside a solid), the free box (x, y, z packed: probeTrace.js packBox) and the local light's share (w);
+ * the last slice a header row: texels 0..2 the open sky's R, G, B harmonics, 3 (on, weighted, strength, specOcc),
+ * 4 (factor min, max, normal offset, leak ramp). A probe not traced yet holds the open sky's harmonics: the old
+ * ambient until it is.
  *
  * The WebGPU path (?gpu=webgpu): the grid is kept out of the scene (three's node lights would take it for a light) and read by
  * the node materials (render/tslLook.js probeGI: the trilinear lookup on every tier; FEAT-332 stage 2).
  */
 export const PROBE_GI = RULES;
-export const PROBE_PAGES = 4;
+export const PROBE_PAGES = 5;
 export const PROBE_TIERS = Object.fromEntries(Object.entries(RULES.tiers).filter(([k]) => k !== '_'));
 
 export const PROBE_GI_PARS = /* glsl */ `
 #if NUM_LIGHT_PROBE_GRIDS > 0
 
 // FEAT-343 (AAA A4): the voxel irradiance probes (render/probeGI.js), in place of three's additive grid. The atlas: pages
-// along z (R, G, B: L1 harmonics; the visibility, its first + 8 inside a solid), each nz + 2 slices; the header last.
+// along z (R, G, B: L1 harmonics; the visibility, its first + 8 inside a solid; the free box packed, the local light's
+// share), each nz + 2 slices; the header last.
 uniform highp sampler3D probesSH[ NUM_LIGHT_PROBE_GRIDS ];
 uniform vec3 probesMin[ NUM_LIGHT_PROBE_GRIDS ];
 uniform vec3 probesMax[ NUM_LIGHT_PROBE_GRIDS ];
@@ -71,6 +79,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 	vec4 g = vec4( 0.0 );
 	vec4 b = vec4( 0.0 );
 	vec4 v = vec4( 0.0 );
+	float lc = 0.0;
 	bool weighted = hp.y > 0.5;
 	if ( weighted ) {
 
@@ -97,6 +106,12 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 				pv.x -= 8.0;
 
 			}
+			vec4 pb = texelFetch( atlas, a + ivec3( 0, 0, 4 * page ), 0 );
+			vec3 bl = floor( pb.xyz / 32.0 );
+			vec3 dq = ( q - bmin ) / sp - 0.5 - vec3( ip );
+			vec3 over = max( abs( dq ) - mix( bl, pb.xyz - 32.0 * bl, step( 0.0, dq ) ) * 0.0625 + 0.5, 0.0 );
+			w *= max( 1e-4, 1.0 - hq.w * max( max( over.x, over.y ), over.z ) );
+			lc += w * pb.w;
 			r += w * texelFetch( atlas, a, 0 );
 			g += w * texelFetch( atlas, a + ivec3( 0, 0, page ), 0 );
 			b += w * texelFetch( atlas, a + ivec3( 0, 0, 2 * page ), 0 );
@@ -109,6 +124,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 		g *= iw;
 		b *= iw;
 		v *= iw;
+		lc *= iw;
 
 	} else {
 
@@ -119,6 +135,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 		r = texture( atlas, vec3( uvw.xy, zb / depth ) );
 		g = texture( atlas, vec3( uvw.xy, ( zb + pz ) / depth ) );
 		b = texture( atlas, vec3( uvw.xy, ( zb + 2.0 * pz ) / depth ) );
+		lc = texture( atlas, vec3( uvw.xy, ( zb + 4.0 * pz ) / depth ) ).w;
 
 	}
 	vec4 hr = texelFetch( atlas, ivec3( 0, 0, hz ), 0 );
@@ -126,7 +143,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 	vec4 hb = texelFetch( atlas, ivec3( 2, 0, hz ), 0 );
 	vec3 e = max( vec3( probeGIE( r, wn ), probeGIE( g, wn ), probeGIE( b, wn ) ), vec3( 0.0 ) );
 	vec3 e0 = max( vec3( probeGIE( hr, wn ), probeGIE( hg, wn ), probeGIE( hb, wn ) ), vec3( 1e-3 ) );
-	vec3 fac = clamp( e / e0, vec3( hq.x ), vec3( hq.y ) );
+	vec3 fac = clamp( e / e0, vec3( hq.x ), vec3( hq.y + lc ) );
 	float so = 1.0;
 	if ( weighted ) {
 
@@ -236,8 +253,8 @@ export function writeProbe(data, res, i, sh, o, valid) {
   }
 }
 
-/** The header row (the last slice): the open sky's harmonics (12), the switches and the look's numbers. */
-export function writeHeader(data, res, open, { on = false, weighted = false, strength = 1, specOcc = 0, factor = [0.12, 3], normalOffset = 0.5 } = {}) {
+/** The header row (the last slice): the open sky's harmonics (12), the switches and the look's numbers (leak: the free box's ramp, 0 off). */
+export function writeHeader(data, res, open, { on = false, weighted = false, strength = 1, specOcc = 0, factor = [0.12, 3], normalOffset = 0.5, leak = 0 } = {}) {
   const D = atlasSize(res)[2];
   const h = THREE.DataUtils.toHalfFloat;
   const set = (x, a) => {
@@ -248,7 +265,7 @@ export function writeHeader(data, res, open, { on = false, weighted = false, str
   set(1, open ? [open[4], open[5], open[6], open[7]] : [1, 0, 0, 0]);
   set(2, open ? [open[8], open[9], open[10], open[11]] : [1, 0, 0, 0]);
   set(3, [on ? 1 : 0, weighted ? 1 : 0, strength, specOcc]);
-  set(4, [factor[0], factor[1], normalOffset, 0]);
+  set(4, [factor[0], factor[1], normalOffset, leak]);
 }
 
 /** A 3D texture for the atlas of res (RGBA16F, linear, clamped). */
@@ -269,10 +286,10 @@ export function makeAtlas(res) {
 
 /**
  * The weighted lookup's eight probes and their weights (the GLSL's loop in PROBE_GI_PARS, for the tests): the point p
- * (world-local m) on the unit normal n, the grid's spacing sp and res; validAt(i) false for a probe inside a solid.
- * Returns { idx, w } (w summing to 1).
+ * (world-local m) on the unit normal n, the grid's spacing sp and res; validAt(i) false for a probe inside a solid;
+ * boxAt(i) a probe's free box ([x, y, z] packed; null: open), leak the ramp. Returns { idx, w } (w summing to 1).
  */
-export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset = RULES.look.normalOffset) {
+export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset = RULES.look.normalOffset, boxAt = () => null, leak = RULES.look.leak) {
   const q = [0, 1, 2].map((a) => p[a] + n[a] * sp[a] * normalOffset);
   const gc = q.map((v, a) => Math.min(res[a] - 1, Math.max(0, v / sp[a] - 0.5)));
   const i0 = gc.map((v, a) => Math.min(Math.floor(v), Math.max(res[a] - 2, 0)));
@@ -289,6 +306,16 @@ export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset 
     wt *= bf * bf + 0.05;
     const i = ip[0] + res[0] * (ip[1] + res[1] * ip[2]);
     if (!validAt(i)) wt *= 1e-4;
+    const box = boxAt(i);
+    if (box) {
+      let over = 0;
+      for (let a = 0; a < 3; a++) {
+        const dq = q[a] / sp[a] - 0.5 - ip[a];
+        const bl = Math.floor(box[a] / 32);
+        over = Math.max(over, Math.abs(dq) - (dq >= 0 ? box[a] - 32 * bl : bl) / 16 + 0.5);
+      }
+      wt *= Math.max(1e-4, 1 - leak * over);
+    }
     idx.push(i);
     w.push(wt);
     sum += wt;
@@ -315,6 +342,7 @@ export function probeEnv(sun, hemi, out = { sun: [0, 0, 0], sunDir: [0, 1, 0], s
   const ground = hemi ? [hemi.groundColor.r * hi, hemi.groundColor.g * hi, hemi.groundColor.b * hi] : [0.2, 0.2, 0.2];
   const si = sun ? Math.max(0, sun.intensity) : 0;
   const k = 1 / Math.max(1e-4, lum(sky));
+  out.k = k; // (the near lights and the glowing voxels are put in the same units: × k)
   const sc = sun ? [sun.color.r, sun.color.g, sun.color.b] : [0, 0, 0];
   for (let c = 0; c < 3; c++) {
     out.sky[c] = sky[c] * k;
@@ -343,6 +371,56 @@ export function seeThroughWeights(rules = RULES.trace) {
   });
   w[0] = 0;
   return w;
+}
+
+/**
+ * The near lights for the probes from the light rig's candidates of the frame (render/lightRig.js: every stand-in
+ * drawn and every one-off, given a slot or not): the strongest rules lights.max within the world's box (o its corner,
+ * size m) and their reach, a flash (fading, or lasting less than lights.minTtl s) left out. 16 numbers each (as
+ * probeTrace.js lightHit), world-local, × k (the sky's units).
+ */
+export function gatherLights(cands, o, size, k, R = RULES.lights) {
+  const list = [];
+  for (const c of [...(cands?.point ?? []), ...(cands?.spot ?? [])]) {
+    const s = c.s;
+    if (s.fade || (s.ttl > 0 && s.ttl < R.minTtl)) continue;
+    const I = (s.now ?? s.intensity) * k;
+    const col = s.color;
+    const peak = I * Math.max(col.r, col.g, col.b);
+    if (!(peak > R.minE)) continue;
+    const decay = s.decay ?? 2;
+    const cut = s.distance ?? s.range ?? 0;
+    const reach = Math.min(R.maxReach, cut > 0 ? cut : Infinity, (peak / R.minE) ** (1 / Math.max(0.5, decay)));
+    const p = [c.p.x - o.x, c.p.y - o.y, c.p.z - o.z];
+    if (p.some((v, a) => v < -reach || v > size[a] + reach)) continue;
+    const L = new Float32Array(16);
+    L.set(p, 0);
+    L.set([col.r * I, col.g * I, col.b * I, reach, decay, cut], 3);
+    L[12] = -2;
+    if (s.kind === 'spot') {
+      const d = s.target?.matrixWorld ? [s.target.matrixWorld.elements[12] - c.p.x, s.target.matrixWorld.elements[13] - c.p.y, s.target.matrixWorld.elements[14] - c.p.z] : s.dir ? [s.dir[0] ?? s.dir.x, s.dir[1] ?? s.dir.y, s.dir[2] ?? s.dir.z] : [0, -1, 0];
+      const dl = Math.hypot(...d) || 1;
+      const co = Math.cos(s.angle ?? 0.5);
+      L.set([d[0] / dl, d[1] / dl, d[2] / dl, co, Math.max(co + 1e-3, Math.cos((s.angle ?? 0.5) * (1 - (s.penumbra ?? 0))))], 9);
+    }
+    list.push([peak, L]);
+  }
+  list.sort((a, b) => b[0] - a[0]);
+  const out = new Float32Array(16 * Math.min(R.max, list.length));
+  for (let j = 0; j < out.length / 16; j++) out.set(list[j][1], 16 * j);
+  return out;
+}
+
+/** Whether two light lists are the same for the probes (each light of either has its match in the other: probeTrace.js sameLight). */
+export function sameLights(A, B, R = RULES.lights) {
+  if (A.length !== B.length) return false;
+  for (const [X, Y] of [[A, B], [B, A]])
+    for (let a = 0; a < X.length; a += 16) {
+      let ok = false;
+      for (let b = 0; b < Y.length && !ok; b += 16) ok = sameLight(X, a, Y, b, R);
+      if (!ok) return false;
+    }
+  return true;
 }
 
 const colorOf = (id) => MATERIALS[id]?.color ?? [0.5, 0.5, 0.5];
@@ -403,7 +481,7 @@ export class ProbeGI {
     const L = RULES.look;
     const T = this.tier ?? {};
     const on = !this.off && !!T.on && !!this.probes && !!this.filled && !this.stats.failed;
-    writeHeader(this.data, this.res, this.open, { on, weighted: !!T.weighted, strength: L.strength, specOcc: T.specOcc ?? 0, factor: L.factor, normalOffset: L.normalOffset });
+    writeHeader(this.data, this.res, this.open, { on, weighted: !!T.weighted, strength: L.strength, specOcc: T.specOcc ?? 0, factor: L.factor, normalOffset: L.normalOffset, leak: L.leak ?? 0 });
     this.grid.texture.needsUpdate = true;
   }
 
@@ -416,6 +494,11 @@ export class ProbeGI {
     this.lastEnv = null;
     this.filled = false;
     this.open = null;
+    this.sentLights = new Float32Array(0);
+    this.lightsAt = -Infinity;
+    this.emitScan = null;
+    this.emitAt = -Infinity;
+    this.sentEmit = new Map();
     const w = this.world;
     if (this.off || !w || !this.tier?.on || !w.size || !w.nx) {
       this.probes = null;
@@ -435,7 +518,7 @@ export class ProbeGI {
     this.f = traceCellVoxels([w.nx, w.ny, w.nz], w.h, Math.min(...this.probes.spacing), RULES.trace.div, RULES.trace.maxCells);
     this.stats.probes = P;
     this.stats.bytes = this.data.byteLength;
-    const setup = { type: 'setup', probes: { res, spacing: this.probes.spacing }, tier: { rays: T.rays, reach: T.reach, sunReach: T.sunReach }, rules: RULES.trace };
+    const setup = { type: 'setup', probes: { res, spacing: this.probes.spacing }, tier: { rays: T.rays, reach: T.reach, sunReach: T.sunReach }, rules: { ...RULES.trace, lights: RULES.lights } };
     if (this.useWorker) {
       if (!this.worker) {
         try {
@@ -469,6 +552,7 @@ export class ProbeGI {
     const one = new Float32Array(PROBE_FLOATS);
     one.set(this.open, 0);
     one[12] = 4 * Math.PI * 0.282095; // (the visibility of a probe that sees the whole sky)
+    one[16] = one[17] = one[18] = BOX_OPEN; // (its free box open: the leak test passes it)
     for (let i = 0; i < P; i++) this.sh.set(one, i * PROBE_FLOATS);
     // (every texel of each page the same: its four halves made once, the padding slices with them)
     const half = Uint16Array.from(one, (v) => THREE.DataUtils.toHalfFloat(v));
@@ -561,6 +645,18 @@ export class ProbeGI {
         this.gridSent = true;
       }
     }
+    // the near lights (the fire, the torches, the lamps: the light rig's) and the glowing voxels, in the sky's units
+    if (this.gridSent && t - this.lightsAt >= RULES.lights.everyS * 1000) {
+      this.lightsAt = t;
+      const L = gatherLights(view.lightRig?.cands, o, w.size, env.k ?? 1);
+      if (!sameLights(L, this.sentLights)) {
+        this.sentLights = L;
+        this.stats.lights = L.length / 16;
+        if (this.worker) this.worker.postMessage({ type: 'lights', L });
+        else this.tracer.setLights(L);
+      }
+    }
+    if (this.gridSent) this.scanEmit(w, t, env.k ?? 1);
     // a batch: the tier's budget a frame since the last (one in flight; at most four frames' worth)
     if (this.gridSent && !this.inflight) {
       const frames = Math.max(1, Math.min(4, this.frames - (this.tickFrame ?? this.frames - 1)));
@@ -583,6 +679,71 @@ export class ProbeGI {
       this.uploadAt = t;
       this.stats.uploads++;
     }
+  }
+
+  /**
+   * The glowing voxels (hot: lava, embers, a red-hot beam) gathered into the trace grid's cells, a slice of the world's
+   * solids a frame (rules emit.slice), a pass every emit.everyS s; the cells whose glow changed sent to the tracer.
+   * A voxel's glow as the voxels' shader has it (render/voxels.js shadeVoxel: blackbody × the material's emissivity).
+   */
+  scanEmit(w, t, k) {
+    const E = RULES.emit;
+    if (!w.temp || !w.solids) return;
+    if (!this.emitScan) {
+      if (t - this.emitAt < E.everyS * 1000) return;
+      this.emitScan = { k: 0, acc: new Map() };
+    }
+    const S = this.emitScan, f = this.f, { nx, ny, mat, temp, skin, char, flags, solids } = w;
+    const cx = Math.ceil(w.nx / f), cy = Math.ceil(w.ny / f);
+    const end = w.solidCount ?? solids.length;
+    const stop = Math.min(end, S.k + E.slice);
+    const bb = (this._bb ??= [0, 0, 0]), bc = (this._bc ??= [0, 0, 0]);
+    for (let q = S.k; q < stop; q++) {
+      const i = solids[q];
+      const T = skin && skin[i] > temp[i] ? skin[i] : temp[i];
+      if (!(T > E.minT)) continue;
+      const m = mat[i];
+      if (!m) continue;
+      blackbody(T, bb);
+      // (lava open to the air: crusted over but for its cracks, as the voxels' shader draws it)
+      if (flags && flags[i] & F_LIQUID && MATERIALS[m]?.crust && !mat[i + nx]) {
+        blackbody(Math.min(T, 560 + (T - 1100) * 0.8), bc);
+        for (let c = 0; c < 3; c++) bb[c] = bb[c] * E.crack + bc[c] * (1 - E.crack);
+      }
+      const g = GLOW_EPS[m] + GLOW_OX[m] * (char ? char[i] : 0);
+      const x = i % nx, r = (i - x) / nx, y = r % ny, z = (r - y) / ny;
+      const c = ((x / f) | 0) + cx * (((y / f) | 0) + cy * ((z / f) | 0));
+      const a = S.acc.get(c) ?? [0, 0, 0];
+      for (let ch = 0; ch < 3; ch++) a[ch] += bb[ch] * g;
+      S.acc.set(c, a);
+    }
+    S.k = stop;
+    if (stop < end) return;
+    // (a cell's radiance: its glowing voxels over a face of it, in the sky's units)
+    this.emitScan = null;
+    this.emitAt = t;
+    const area = f * f;
+    const now = new Map();
+    for (const [c, a] of S.acc) {
+      const e = a.map((v) => (Math.min(v / area, E.maxGlow) * k));
+      if (e[0] + e[1] + e[2] > E.minE) now.set(c, e);
+    }
+    let changed = now.size !== this.sentEmit.size;
+    for (const [c, e] of now) {
+      if (changed) break;
+      const p = this.sentEmit.get(c);
+      const a = e[0] + e[1] + e[2], b = p ? p[0] + p[1] + p[2] : 0;
+      if (!p || Math.abs(a - b) > E.step * Math.max(a, b)) changed = true;
+    }
+    if (!changed) return;
+    this.sentEmit = now;
+    this.stats.glowCells = now.size;
+    const cells = Int32Array.from(now.keys());
+    const rgb = new Float32Array(cells.length * 3);
+    let j = 0;
+    for (const e of now.values()) rgb.set(e, 3 * j++);
+    if (this.worker) this.worker.postMessage({ type: 'emit', cells, rgb, reach: E.reach, step: E.step }, [cells.buffer, rgb.buffer]);
+    else this.tracer.setEmit(cells, rgb, E.reach, E.step);
   }
 
   dispose() {

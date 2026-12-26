@@ -1677,6 +1677,12 @@ export const CHECKS = {
     { wp: 'WP-GI', title: 'The sun moving and a wall knocked down', link: '/?bench=teaser-house&tier=high',
       steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
+    { wp: 'WP-GI2', title: 'A fire at night lights the room round it, not only what faces it', link: '/?bench=feast-fire&tier=high',
+      steps: ['The bench\'s feast-fire (the hall\'s fireplace at 20:30) at tier=high, then ultra and medium; give the probes a few seconds.', 'The walls and the faces turned away from the fire take a warm orange glow off the lit walls (before: the night\'s flat blue ambient there); the far corners stay dark.', 'A campfire outdoors at night (/?scenario=carrier&zone=camp&time=23:00&tier=high, the camp\'s fire lit): the ground and the tents round it warm on their shaded sides too; nothing washed out orange or flashing as the fire flickers.'],
+      answer: 'Does the fire\'s bounce read (warm on the shaded sides, fading with distance), anything too bright, blotchy or flickering?', state: 'waiting' },
+    { wp: 'WP-GI2', title: 'No outdoor light through thin walls', link: '/?bench=teaser-hall&tier=high',
+      steps: ['The bench\'s teaser-hall and teaser-door at tier=high and ultra: the floor along the inside of the walls as dark as the room\'s middle (before: a lighter strip along the walls where the probe outside leaked in).', 'Medium and low: as before (their trilinear lookup has no leak test).', 'A probe half in a wall or the ground no longer leaves a dark or a bright spot by it.'],
+      answer: 'Any light strip along the inside of a wall left, or a dark seam on a floor where none should be?', state: 'waiting' },
   ],
   'FEAT-346': [
     { wp: 'WP-AAALOOK1', title: 'Feet on the ground, re-aimed at the team', link: '/?bench=teaser-feet&tier=high',

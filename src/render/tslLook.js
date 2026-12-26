@@ -270,9 +270,8 @@ export function setProbeGrid(grid) {
   PG.atlas.value = grid?.texture ?? null;
 }
 const fromHalf = THREE.DataUtils.fromHalfFloat;
-/** The header row of the atlas (probeGI.js writeHeader), read on the CPU: the switches and the open sky. */
-export function probeHeader(data, res) {
-  const D = 4 * (res[2] + 2) + 1;
+/** The header row of the atlas (probeGI.js writeHeader), read on the CPU: the switches and the open sky (D: the atlas's depth, five pages). */
+export function probeHeader(data, res, D = 5 * (res[2] + 2) + 1) {
   const at = (x) => {
     const t = (x + res[0] * res[1] * (D - 1)) * 4;
     return [0, 1, 2, 3].map((c) => fromHalf(data[t + c]));
@@ -285,7 +284,7 @@ function probeUpdate() {
   if (!t?.image?.data) return;
   PG.atlas.value = t;
   const res = [g.resolution.x, g.resolution.y, g.resolution.z];
-  const H = probeHeader(t.image.data, res);
+  const H = probeHeader(t.image.data, res, t.image.depth);
   PG.min.value.copy(g.boundingBox.min);
   PG.max.value.copy(g.boundingBox.max);
   PG.res.value.set(res[0], res[1], res[2]);
