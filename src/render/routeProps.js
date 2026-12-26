@@ -238,7 +238,7 @@ export class RouteProps {
     const pos = [];
     const deg = (id) => net.nodes?.[id]?.degree ?? net.nodes?.find((n) => n.id === id)?.degree ?? 0;
     for (const E of net.edges ?? []) {
-      if (E.kind !== 'road' || E.underground) continue;
+      if (E.kind !== 'road' || E.underground || E.painted) continue; // (painted: its lines the ground's own)
       // (stopped short of a junction of three ways or more: the widest road's half there)
       const trim = (id) => (deg(id) >= 3 ? E.width / 2 + 1 : 0);
       for (const { a, b, w } of roadMarkStrips(E, R, trim(E.a), trim(E.b))) {

@@ -123,6 +123,10 @@ export function normalizeRoute(r = {}, k = 0) {
     streetlight: ROUTE_LIGHTS.includes(r.streetlight) ? r.streetlight : 'none',
     waypoints: bool(r.waypoints),
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
+    // (one way along its points whatever its lanes, a dual carriageway's half; its markings the ground's own, not drawn
+    // over it: the Port city's coast roads, src/world/gen/port/coastBake.js coastRoads; kept only when set)
+    ...(bool(r.oneway) ? { oneway: true } : {}),
+    ...(bool(r.painted) ? { painted: true } : {}),
     ...normalizeTransport({ ...r, points: pts }, kind),
     // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/transport/routes/flowSpec.js reads it)
     // (false kept as none: a road with no traffic set has the defaults, WP-TRAFFIC2)

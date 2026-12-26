@@ -716,6 +716,9 @@ export const CHECKS = {
     { wp: 'WP-PORTCITY2', title: 'The city following its edits; a baked city\'s insides', link: '/?scenario=city&mode=edit',
       steps: ['⛰ Terrain: move one block\'s area a few metres: its buildings move with it.', '🚆 Routing: drag a junction point of a street: the residents and cars go by the new line after the scene rebuilds.', 'In a world of places (?scenario=portCity&mode=edit, the railway place): add a small *City streets* object, **🏙 Bake city into the scene**; Play, walk up to a building\'s door: it opens into its inside (floors, rooms, furniture). (In a scene of one world the doors lead in once it is saved and opened again.)'],
       answer: 'Does the city follow, and does a baked city have its insides?', state: 'waiting' },
+    { wp: 'WP-PORTDECK', title: 'The ship\'s deck boxes ride with her; the highway\'s traffic', link: '/?scenario=portCity&deploy=harbour',
+      steps: ['On the quay under the cranes: the boxes on the container ship\'s deck rise, fall and roll with her (watch a box\'s bottom against her hatch covers for a minute: no gap opening, no box sinking into her).', 'The cranes still take boxes off her deck and put them on.', 'On ?scenario=highway: cars and trucks drive both carriageways, eastbound on the south one, westbound on the north one, in their lanes, no extra lines drawn over the asphalt\'s own; 🚆 Routing lists Highway (eastbound) and (westbound). On ?scenario=harbour the access road through the gate has traffic too.'],
+      answer: 'Do her deck\'s boxes stay on her, and does the traffic drive the highway and the access road?', state: 'waiting' },
   ],
   'FEAT-272': [
     { wp: 'WP-REGION', title: 'The region opens', link: '/?scenario=region',

@@ -1,0 +1,5 @@
+{
+ "highway": { "name": "Highway", "lanes": 2, "surface": "asphalt", "streetlight": "none", "traffic": { "on": true, "limit": 100 } },
+ "access": { "name": "Harbour access road", "from": 182, "width": 12.4, "lanes": 4, "surface": "asphalt", "streetlight": "none", "traffic": { "on": true, "limit": 50 } },
+ "note": "the Port city's coast roads as road routes on their places' terrains (src/world/gen/port/coastBake.js coastRoads; FEAT-269, WP-PORTDECK): the highway's two carriageways, one way each (`oneway`), `lanes` lanes between its edge lines (their places the coast's cross-section, models/portCoast.js HW), from the harbour's gate road to the city's edge; the harbour's access road from the yard's middle lane (world x `from`) out through the gate to the highway, two way, `width` m between its edge lines and `lanes` lanes; their lines the ground's own (`painted`: not drawn over it); each one's traffic (world/transport/routes/flowSpec.js: on, its limit in km/h)"
+}

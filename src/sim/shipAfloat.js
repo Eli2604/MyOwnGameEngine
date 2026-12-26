@@ -1,5 +1,5 @@
 import RULES from '../files/rules/shipAfloat.json' with { type: 'json' };
-import { bodyFromSpec, hydro, equilibrium, toWorld, G as GRAV } from './buoyancy.js';
+import { bodyFromSpec, hydro, equilibrium, toWorld, rot, G as GRAV } from './buoyancy.js';
 import { MAT } from './materials.js';
 import { onWorldStep } from './worldSteps.js';
 
@@ -13,9 +13,12 @@ import { onWorldStep } from './worldSteps.js';
  *    displaces upright at her draught (so she floats at it, as the 40 m ferry does: src/world/transport/routes/
  *    ferryAfloat.js); her topsides to the wind;
  *  - moored: no helm and no drift, she lies where she was put, rising and falling, rolling and pitching on the water
- *    there; her voxels (what is walked on, hit, burnt) stay as she was built, her drawing goes with the float
- *    (render/floatPoses.js; `hullStays`: the bottom under her is not her own voxels; where the world has no floor
- *    under her keel, `deepWater` m of water);
+ *    there; her drawing goes with the float (render/floatPoses.js); her voxels (what is walked on, hit, burnt) are
+ *    her float's own (models/imported.js tags them `float: 0`), a moving body restamped where she is once she has
+ *    moved half a voxel, as a boat's are (sim/buoyancy.js stampFloat; WP-PORTDECK); the bottom under her is not her
+ *    own voxels (`hullStays`: where the world has no floor under her keel, `deepWater` m of water);
+ *  - what rides on her deck (the terminal's boxes: world/transport/port/terminal.js shipBoxPose) goes with her: a
+ *    point of her as she was built (world) carried by how she has moved since (floatMotion, carried);
  *  - her gangway rigged (her entry's vessel.gangway: the gangway object, its head at her named point, the side it goes
  *    down): hinged at its head on her deck, its foot on a roller on the quay. Its foot finds the quay (the first solid
  *    ground the gangway reaches, lowered from its head out over her side); each step its head goes where her deck is
@@ -29,6 +32,9 @@ import { onWorldStep } from './worldSteps.js';
  *                                 its deck, z across): its deck and its rails
  *   rigGangway(w, f)            → its foot on the quay: { quay (y), reach } or null (nothing within its reach: it hangs)
  *   stepGangways(sim)           → each moored ship's gangway after her float's step (registered: sim/worldSteps.js 'ships')
+ *   floatMotion(f)              → how she has moved from where she was built: { R, from, to } (q now = to + R·(q − from)), or null
+ *   carried(M, q)               → a point of her as built (world) where it is now
+ *   shipFloatAt(w, x, z)        → the library ship afloat (drawn as a prop) whose hull, as built, is over (x, z), or null
  */
 export const SHIP_AFLOAT = RULES;
 
@@ -68,7 +74,7 @@ export function vesselFloat(E, GE = null) {
   const f = {
     model: 'ship', drawnBy: 'prop', label: E.name ?? 'ship', spec, physics: 'legacy', seamanship: false,
     params: { kind: 'ship', length: V.length, beam: V.beam, depth: V.depth, material: 'steel' },
-    moor: { moored: true }, hullStays: true, deep: RULES.deepWater,
+    moor: { moored: true }, hullStays: true, deep: RULES.deepWater, anchored: true,
     // (her design waterline amidships: her keel her draught under it, at her origin)
     at: [0, V.draft, 0], yaw: 0,
   };
@@ -158,3 +164,37 @@ export function stepGangways(sim) {
   }
 }
 onWorldStep('ships', 'gangways', (sim) => stepGangways(sim));
+
+/** floatMotion: see the head of the file. As built: her keel amidships her draught under her design waterline (f.at), level, at her heading. */
+export function floatMotion(f) {
+  const P = f?.body?.pose;
+  if (!P || !f.at) return null;
+  const R0 = rot(f.yaw ?? 0, 0, 0);
+  const k = f.spec?.keelY ?? 0;
+  const from = [f.at[0] + R0[1] * k, f.at[1] + R0[4] * k, f.at[2] + R0[7] * k];
+  const R = P.R, M = new Array(9);
+  // (R · R0ᵀ: from her frame as built to her frame now)
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[3 * i + j] = R[3 * i] * R0[3 * j] + R[3 * i + 1] * R0[3 * j + 1] + R[3 * i + 2] * R0[3 * j + 2];
+  return { R: M, from, to: P.p };
+}
+
+/** carried: see the head of the file. */
+export function carried(M, q, out = [0, 0, 0]) {
+  const dx = q[0] - M.from[0], dy = q[1] - M.from[1], dz = q[2] - M.from[2], R = M.R;
+  out[0] = M.to[0] + R[0] * dx + R[1] * dy + R[2] * dz;
+  out[1] = M.to[1] + R[3] * dx + R[4] * dy + R[5] * dz;
+  out[2] = M.to[2] + R[6] * dx + R[7] * dy + R[8] * dz;
+  return out;
+}
+
+/** shipFloatAt: see the head of the file. */
+export function shipFloatAt(w, x, z) {
+  for (const f of w?.floats ?? []) {
+    if (f.drawnBy !== 'prop' || !f.at || !f.params?.length) continue;
+    const c = Math.cos(f.yaw ?? 0), s = Math.sin(f.yaw ?? 0), dx = x - f.at[0], dz = z - f.at[2];
+    // (her frame's x along her, z across: the heading's inverse)
+    const lx = c * dx - s * dz, lz = s * dx + c * dz;
+    if (Math.abs(lx) <= f.params.length / 2 && Math.abs(lz) <= f.params.beam / 2) return f;
+  }
+  return null;
+}

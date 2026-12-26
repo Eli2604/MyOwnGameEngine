@@ -1469,7 +1469,8 @@ export function initFloat(sim, f) {
     };
     const cells = f.own?.length ? f.own : f.voxels;
     const hullSet = new Set(f.voxels ?? []);
-    f.mb = makeMovingBody(w, cells, local, { pose: { p: keel, R: R0 }, owner: w.owner[cells[0]], tags: (k, i) => (hullSet.has(i) ? 1 : 0), seal: (k, i) => hullSet.has(i) });
+    // (anchored: held by the float, not by what is under them, a library ship's steel: sim/shipAfloat.js)
+    f.mb = makeMovingBody(w, cells, local, { pose: { p: keel, R: R0 }, owner: w.owner[cells[0]], anchor: !!f.anchored, tags: (k, i) => (hullSet.has(i) ? 1 : 0), seal: (k, i) => hullSet.has(i) });
     f.n0 = hullSet.size;
   }
   b.pose = framePose(b);
