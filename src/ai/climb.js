@@ -1,6 +1,6 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
-import { GRIPS, gripFor, flagOptions, footEdges, supportOf } from './climbTech.js';
+import { GRIPS, gripFor, flagOptions, footEdges, supportOf, footFrame } from './climbTech.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { tuningOf } from '../rig/rigTuning.js';
 
@@ -367,9 +367,12 @@ export function footTech(contacts, com, F) {
  * kneeEase): a foot no nearer his hip than his knee bent to kneeEase short of its most (legMin, m: the hip to the ankle,
  * as a share of the leg: × BODY.leg), a hand no nearer his shoulder than his elbow bent as far as it goes (armMin, ×
  * BODY.arm); a foot within footCone (rad) of the line down his body from his hip (a high step: the knee up, the foot
- * under it), a heel or toe hook within hookCone. Read once (none: the plan's worker is given it, climbJoints(set)).
+ * under it), a heel or toe hook within hookCone; and the drawn leg's reach to the ankle (legReach, × BODY.leg; the ankle
+ * drawn footLand m inside it: WP-CLIMB3). Read once (none: the plan's worker is given it, climbJoints(set)).
  */
 let JOINTS = null;
+/** The furthest a foot's ankle is from the point of its toes on the hold (ai/climbTech.js footFrame: 0.13 m back, 0.065 up), m. */
+const ANKLE_OFF = 0.15;
 const KNEE_ROOM = false;
 export function climbJoints(set = null) {
   if (set) return (JOINTS = set);
@@ -398,6 +401,10 @@ export function climbJoints(set = null) {
     thigh: len(sub(R.limbs.legL.knee, R.limbs.legL.root)) / (len(sub(R.limbs.legL.knee, R.limbs.legL.root)) + len(sub(R.limbs.legL.end, R.limbs.legL.knee))),
     hipTwist: Math.max(R.parts.thighL.joint.twist ?? 0, (T.hip?.[1] ?? 0) * D),
     wallClear: T.wallClear ?? 0.07,
+    // (his drawn leg's reach, the hip to the ankle straight, as a share of his hip's height over his soles (BODY.leg: the
+    // planner's leg reaches the hold, the drawn one its ankle); a foot's ankle drawn this far inside it, m: WP-CLIMB3)
+    legReach: (len(sub(R.limbs.legL.knee, R.limbs.legL.root)) + len(sub(R.limbs.legL.end, R.limbs.legL.knee))) / (R.limbs.legL.root[1] || 1),
+    footLand: T.footLand ?? 0.01,
   });
 }
 
@@ -463,6 +470,10 @@ export function bodyPosition(contacts, F, opts = {}) {
         // (and room for the knee: bent forward towards the face, turned out no further than the hip turns, it stays out
         // of the face; else his hips must come out further, or the foot go elsewhere)
         if (JL && KNEE_ROOM && !hook && kneeIn(hip, k.p, dl) > 0) return false;
+        // (and his drawn leg reaches its ankle, back and up from the toes on the hold (ai/climbTech.js footFrame): the leg
+        // reaches the hold, the drawn one, straight, only its ankle; else the foot is drawn short of its hold: WP-CLIMB3)
+        // (the ankle is at most ANKLE_OFF from the hold: none nearer than that is worked out)
+        if (JL?.legReach && dl + ANKLE_OFF > JL.legReach * BD.leg && len(sub(footFrame(tech[k.limb] ?? (k.hold ? 'toe' : 'smear'), 'inside', k.p, F, k.limb, k.hold ?? null).ankle, hip)) > JL.legReach * BD.leg) return false;
       }
     }
     return true;

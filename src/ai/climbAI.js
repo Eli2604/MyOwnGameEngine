@@ -546,6 +546,8 @@ function stepRope(m, dt) {
         C.fall = null;
         C.from = null;
         C.swing = null;
+        // (a rest he came off in ends with the fall: its shaken hand not put back on the hold it left, WP-CLIMB3)
+        C.rest = C.restNext = null;
         C.moveT = 1.2;
         m.climbFall = null;
         // (his route read again from where he is back on: FEAT-306, shown again)
@@ -612,6 +614,7 @@ export function poseOf(m, dt = 0) {
   const pts = {};
   for (const l of LIMBS) pts[l] = cl.limbs[l] ? (cl.limbs[l].hold?.p ?? cl.limbs[l].p) : null;
   let com = cl.com, up = b.up ?? F.U;
+  let air = null; // (the foot on its way through the air, not yet on its hold)
   if (C.from && C.moveDur) {
     C.moveE = Math.min(1, (C.moveE ?? 0) + dt / C.moveDur);
     const t = C.moveE;
@@ -656,6 +659,7 @@ export function poseOf(m, dt = 0) {
       to = add(to, mul([sideX(C.from.limb) * 0.05, 0.035, 0], miss));
     }
     if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * el + F.N[i] * Math.sin(Math.PI * el) * 0.1);
+    if (foot && el < 1) air = C.from.limb;
     // (a foot taken off to flag for this reach: eased out to the flag in the weight shift)
     if (C.from.flag && b.flag?.limb === C.from.flag.limb && t < 0.45) {
       const k = smooth(t / 0.45);
@@ -668,7 +672,14 @@ export function poseOf(m, dt = 0) {
   }
   // (a foot that comes up before his hips do, or a hand in close: his hips no nearer it than his knee (his elbow) lets
   // them be, eased on towards where they go after the move, else straight away from it: FEAT-267, ai/climb.js climbJoints)
-  if (!b.hang) com = kneeRoom(jointRoom(com, up, pts, cl, b.tech), pts, cl, b.tech);
+  let inner = null; // (how far in to the face his hips may be drawn back for a foot: where they were before kneeRoom)
+  if (!b.hang) {
+    // (feet on under an overhang, his core holds his hips in: no further out than CLEAR.overhang, a move from a hang too)
+    if (F.t > 0.05 && outOf(F, com) > CLEAR.overhang[1]) com = add(com, mul(F.N, CLEAR.overhang[1] - outOf(F, com)));
+    com = jointRoom(com, up, pts, cl, b.tech);
+    inner = outOf(F, com);
+    com = kneeRoom(com, pts, cl, b.tech);
+  }
   // hanging, feet off: a swing under his hands, damped, kept clear of the rock
   const hands = ['handL', 'handR'].map((l) => pts[l]).filter(Boolean);
   if (b.hang && hands.length) {
@@ -707,6 +718,17 @@ export function poseOf(m, dt = 0) {
   C.drawn = { com, up };
   if (C.flagEase && !C.from) C.flagEase = null;
   C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null, flagAt: C.flagEase });
+  // (a foot on its hold whose ankle his drawn leg does not reach: his hips drawn towards it; a foot in the air drawn in
+  // within his leg: WP-CLIMB3)
+  if (!b.hang) {
+    const c2 = legRoom(com, up, pts, C.pose, W, cl, air, inner);
+    if (c2 !== com) {
+      com = c2;
+      C.drawn = { com, up };
+      C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null, flagAt: C.flagEase });
+    }
+  }
+  legIn(com, up, pts, C.pose, W, cl, air);
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
   return C.pose;
@@ -779,6 +801,82 @@ export function climbPose(cl, W, com, up, pts, o = {}) {
   };
 }
 
+/** His hip joint (local) on side l for his hips at com, his torso along up, his pelvis turned by twist about it. */
+function hipAt(com, up, l, D, twist = 0) {
+  const x = unit(sub([1, 0, 0], mul(up, up[0])));
+  const y = [up[1] * x[2] - up[2] * x[1], up[2] * x[0] - up[0] * x[2], up[0] * x[1] - up[1] * x[0]];
+  const k = sideX(l) * D.hipW;
+  return add(com, add(mul(x, k * Math.cos(twist)), mul(y, k * Math.sin(twist))));
+}
+/**
+ * His hips (com, local) drawn towards each foot on its hold whose ankle (the pose's, back and up from the toes on the
+ * hold) lies past his drawn leg's reach from its hip (ai/climb.js climbJoints legReach, less footLand): back in towards
+ * the face no further than inner (m out: where they were before kneeRoom took them out for his knees), no hand
+ * further from its shoulder than the planner's reach (D.arm and reachOk's 4 cm; one already past it no further than it
+ * was), under an overhang no further out than CLEAR.overhang: the planner's leg reaches the hold, the drawn leg only the ankle (WP-CLIMB3). A foot in the air (air, a flag,
+ * hanging) moves no hips (legIn draws it in). Straight towards the feet first, then a search across the face.
+ */
+function legRoom(com, up, pts, P, W, cl, air, inner = null) {
+  const J = climbJoints();
+  if (!J?.legReach) return com;
+  const D = cl.dims ?? BODY, F = cl.F;
+  const R = J.legReach * D.leg - J.footLand;
+  const tw = P.twist ?? 0;
+  const ank = [];
+  for (const [l, s] of [['footL', 'L'], ['footR', 'R']]) if (pts[l] && l !== air && P.feet[s]) ank.push([l, W.toLocal(P.feet[s])]);
+  if (!ank.length) return com;
+  const shoulder = (c, l) => add(add(c, mul(up, D.shoulderUp)), [sideX(l) * D.shoulderW, 0, 0]);
+  const hands = ['handL', 'handR'].filter((l) => pts[l]).map((l) => [l, Math.max(len(sub(pts[l], shoulder(com, l))) + 1e-3, D.arm + 0.04)]);
+  const handsOk = (c) => hands.every(([l, d]) => len(sub(pts[l], shoulder(c, l))) <= d);
+  const lo = Math.min(inner ?? Infinity, outOf(F, com));
+  const over = (c) => ank.reduce((t, [l, a]) => t + Math.max(0, len(sub(a, hipAt(c, up, l, D, tw))) - R), 0);
+  // (under an overhang no further out than his core holds his hips, CLEAR.overhang, or than they were)
+  const hi = F.t > 0.05 ? Math.max(CLEAR.overhang[1], outOf(F, com)) : Infinity;
+  const ok = (c) => outOf(F, c) >= lo - 1e-6 && outOf(F, c) <= hi + 1e-6 && handsOk(c);
+  let c = com, e = over(c);
+  if (e <= 1e-4) return com;
+  // (straight towards the feet, back in towards the face no nearer than lo)
+  for (let i = 0; i < 4 && e > 1e-4; i++) {
+    let v = [0, 0, 0];
+    for (const [l, a] of ank) {
+      const h = hipAt(c, up, l, D, tw), d = len(sub(a, h)) - R;
+      if (d > 0) v = add(v, mul(unit(sub(a, h)), d + 1e-3));
+    }
+    const o = outOf(F, add(c, v));
+    if (o < lo) v = add(v, mul(F.N, lo - o));
+    else if (o > hi) v = add(v, mul(F.N, hi - o));
+    let k = 1;
+    while (k > 0.06 && !(ok(add(c, mul(v, k))) && over(add(c, mul(v, k))) < e - 1e-5)) k /= 2;
+    if (k <= 0.06) break;
+    c = add(c, mul(v, k));
+    e = over(c);
+  }
+  // (else a search across the face, up and down it, in and out, his hands held: the least that brings the feet on)
+  const dirs = [[1, 0, 0], [-1, 0, 0], F.U, mul(F.U, -1), F.N, mul(F.N, -1)];
+  for (let st = 0.08; st > 0.004 && e > 1e-4; st /= 2)
+    for (let n = 0, moved = true; moved && n < 8 && e > 1e-4; n++) {
+      moved = false;
+      for (const dv of dirs) {
+        const c2 = add(c, mul(dv, st));
+        if (!ok(c2)) continue;
+        const e2 = over(c2);
+        if (e2 < e - 1e-5) (c = c2), (e = e2), (moved = true);
+      }
+    }
+  return c;
+}
+/** A foot in the air (on its way, a flag, hanging) drawn in along the line to its hip to within his drawn leg (P.feet, world). */
+function legIn(com, up, pts, P, W, cl, air) {
+  const J = climbJoints();
+  if (!J?.legReach) return;
+  const D = cl.dims ?? BODY;
+  const R = J.legReach * D.leg - J.footLand;
+  for (const [l, s] of [['footL', 'L'], ['footR', 'R']]) {
+    if (!P.feet[s] || (pts[l] && l !== air)) continue;
+    const a = W.toLocal(P.feet[s]), h = hipAt(com, up, l, D, P.twist ?? 0), d = len(sub(a, h));
+    if (d > R) P.feet[s] = W.toWorld(add(h, mul(sub(a, h), R / d)));
+  }
+}
 /** His hips (com, local) moved, if they must, so no foot is nearer its hip and no hand its shoulder than the joints let it be. */
 function jointRoom(com, up, pts, cl, tech = {}) {
   const J = climbJoints();
