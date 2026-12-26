@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
 import { LIVE } from './quality.js';
 import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
+import { DOM, DOM_PASS_U } from './hairOpacity.js';
 
 /**
  * The hair's and the coats' shadow pools (FEAT-346, AAA A12; docs/engine/rendering/shadows.md; numbers:
@@ -16,7 +17,9 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
  *
  *   cardShadow(mesh)             the mesh marked as a card (its castShadow by the tier now and on each switch)
  *   setCardShadows(on, scene?)   the tier's switch (render/view.js setQuality): every marked mesh under scene
- *   hairCardDepth(U)             the hair cards' depth material (U: their material's uniforms: uCardW, uFlow)
+ *   hairCardDepth(U)             the hair cards' depth material (U: their material's uniforms: uCardW, uFlow); its uDomMode
+ *                                (render/hairOpacity.js, a uniform: no program of its own) also draws the hair's deep
+ *                                opacity map: 1 the first depth, 2 the opacity summed into its slices
  *   coatCardDepth(strands)       the coats' cards' depth material (strands a card)
  */
 export const CARDS = SHADOW_RULES.cards;
@@ -47,28 +50,48 @@ export function cardShadow(mesh) {
 const DITHER = /* glsl */ `
 float cardIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
 
-/** The hair cards' depth: the lock's width and the wind's bend as the colour pass (hairCardMaterial.js), the opacity dithered. */
+/**
+ * The hair cards' depth: the lock's width and the wind's bend as the colour pass (hairCardMaterial.js), the opacity dithered.
+ * By its uDomMode (render/hairOpacity.js) the deep opacity map's two passes: 1 the first depth (what has at least
+ * dom.minOpacity), 2 the opacity (a flyaway's dom.flyOpacity) into the slices behind the first depth (RGB) and the first
+ * depth (A), added up by the map's blending.
+ */
 export function hairCardDepth(U) {
   const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
   m.name = 'hairCardDepth';
   patchShader(m, 'cards:hairDepth', (sh) => {
     sh.uniforms.uCardW = U.uCardW;
     sh.uniforms.uFlow = U.uFlow;
+    Object.assign(sh.uniforms, DOM_PASS_U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uCardW;\nuniform vec3 uFlow;\nattribute vec3 aSide;\nattribute vec4 aCard;\nattribute vec4 aLay;\nvarying vec3 vCardS;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += aSide * (aCard.y - 0.5) * uCardW;\nvCardS = vec3(aCard.x, aCard.y, aLay.z);')
       .replace('#include <project_vertex>', 'transformed += uFlow * aCard.x * aCard.x * min(1.0, aCard.w * 4.0) * 1.2;\n#include <project_vertex>');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vCardS;${DITHER}`).replace(
-      '#include <clipping_planes_fragment>',
-      `#include <clipping_planes_fragment>
-// (the cap whole; a card at its opacity, across its lock thinner at the edges, fading towards the tip)
-if (vCardS.z < 0.5) {
-  float a = ${CARDS.hairOpacity.toFixed(3)} * (1.0 - smoothstep(${(1 - CARDS.tipFade).toFixed(3)}, 1.0, vCardS.x)) * sqrt(max(0.0, 1.0 - abs(vCardS.y * 2.0 - 1.0)));
-  if (a <= cardIgn(gl_FragCoord.xy)) discard;
-}`,
-    );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vCardS;\nuniform float uDomMode;\nuniform sampler2D uDomFirst;\nuniform vec2 uDomPx;\nuniform vec4 uHcDomB;${DITHER}`)
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+// (the cap whole; a card at its opacity, across its lock thinner at the edges, fading towards the tip; the deep opacity
+// map's passes: a flyaway at its own, nothing dithered, the faintest left out)
+float hcA = vCardS.z > 1.5 && uDomMode > 0.5 ? ${DOM.flyOpacity.toFixed(3)} : 1.0;
+if (vCardS.z < 0.5) hcA = ${CARDS.hairOpacity.toFixed(3)} * (1.0 - smoothstep(${(1 - CARDS.tipFade).toFixed(3)}, 1.0, vCardS.x)) * sqrt(max(0.0, 1.0 - abs(vCardS.y * 2.0 - 1.0)));
+if (uDomMode < 0.5) {
+  if (vCardS.z < 0.5 && hcA <= cardIgn(gl_FragCoord.xy)) discard;
+} else if (hcA < ${DOM.minOpacity.toFixed(3)}) discard;`,
+      )
+      // (the opacity pass: RGB this fragment's opacity in each slice ending behind it, A the first depth here)
+      .replace(
+        /}\s*$/,
+        `  if (uDomMode > 1.5) {
+    float hcD0 = textureLod(uDomFirst, gl_FragCoord.xy * uDomPx, 0.0).r;
+    gl_FragColor = vec4(hcA * step(vec3(fragCoordZ - hcD0), uHcDomB.xyz), hcD0);
+  }
+}
+`,
+      );
   });
-  m.customProgramCacheKey = () => 'hair-card-depth-v1';
+  m.customProgramCacheKey = () => 'hair-card-depth-v2';
   return m;
 }
 

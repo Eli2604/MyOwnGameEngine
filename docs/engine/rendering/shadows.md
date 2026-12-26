@@ -1,7 +1,7 @@
-# Shadows: the sun's cascades, PCSS, contact shadows, the hair's and coats' pools
+# Shadows: the sun's cascades, PCSS, contact shadows, the hair's and coats' pools, the hair's deep opacity map
 
 FEAT-346, the AAA roadmap's [A12](../../plans/history/AAA-plan.md#112-shadows). Code: render/shadowCascades.js,
-render/contactShadows.js, render/cardShadows.js, render/view.js (`fitShadows`, `setQuality`). Numbers:
+render/contactShadows.js, render/cardShadows.js, render/hairOpacity.js, render/view.js (`fitShadows`, `setQuality`). Numbers:
 src/files/rules/shadows.json (its `tiers` are `TIER_SECTIONS.cascades` in render/quality.js). Tests:
 test/shadowCascades.test.js. The sun's own map, as it was, is in [lighting-and-frame.md](lighting-and-frame.md).
 
@@ -86,6 +86,61 @@ neck and shoulders under long hair and the body's shade under a coat, in the sun
 cascades (`cards`: high and ultra); there a texel is about 3-5 mm. Below them the sun's map is too coarse, and the
 cards stay out of the shadow pass (`castShadow`, no compile). On the Rig's stage the cards follow the tier's
 `LIVE.cascades.cards` and cast into the studio's key light. The feathers' cards already cast on high and ultra.
+The beard's cards (FEAT-357) cast the same pool on the neck since WP-HAIRSHADOW (they share the hair's depth material).
+
+## The hair's deep opacity map (WP-HAIRSHADOW)
+
+render/hairOpacity.js, on high and ultra (the tiers' `dom`: a 256² map on high, 512² on ultra; numbers in
+src/files/rules/shadows.json `dom`). Before it, the hair cards shaded themselves by a guess: the card's layer and the
+strand behind the atlas's front one (hairCards.json `self`, operator/hairCardMaterial.js). Now the hair near the camera
+is drawn from the sun into one small target, twice (Yuksel and Keyser's deep opacity maps):
+
+1. **The first depth**: where the sun first meets the hair, in a depth texture (what has at least `minOpacity`).
+2. **The opacity**: each fragment adds its opacity (the cards' `hairOpacity`, thinner across the lock and towards the
+   tip; a flyaway's `flyOpacity`; the scalp cap whole) into the RGB slices whose end lies behind it. The slices end at
+   `slices` (1.2, 4 and 10 cm) behind that first hair, so RGB is the opacity in front of each end. A holds the first
+   depth (its blending is the minimum; the cleared 1 is no hair).
+
+The fit: the heads of hair (the casters: `hairDomCaster`, the clump cards and the beard's cards) under the scene drawn,
+shown, within `range` (4 m) of the camera, nearest first, at most `figures` (2) in one sphere of at most `maxRadius`
+(0.9 m; else the nearest alone). Each head's sphere is its geometry's carried by its head bone. The sun's box is that
+sphere with `pad` round it, its depth its width. Nothing else is drawn into it: the brows never.
+
+**The passes reuse the cards' own depth material** (render/cardShadows.js `hairCardDepth`, the one the shadow pass
+draws). A shared uniform switches it: `uDomMode` 0 the shadow pass as before, 1 the first depth, 2 the opacity. The
+material's state (blending, depth and colour writes) is set for each pass and put back. The program these passes draw
+(no lights, into the map's target) is one variant of that material, compiled in the background first (three's
+`compileAsync`); the map stays off until it is in.
+
+**The lookup**: the cards' shader (operator/hairCardMaterial.js `hcDomOpacity`) reads the map once a fragment, by its
+place in the sun's box (a varying from the vertex stage). The opacity in front of the point is piecewise linear from 0 at
+the first hair through the slices' ends, the last's beyond (`opacityIn` is the same in JS, tested), from `bias` (4 mm)
+behind the first hair. The sun's light (the directional light whose way is the map's) is let through by
+exp(-`k` × that opacity) × the strand behind the atlas's front one (as before), in place of the layer's guess. It fades
+out over the map's last `edge` of its width and outside its depth, back to the guess. The brows (single strands whose
+share of the highlights is below 1) are not shaded by it. The other lights keep the guess. So the hair darkens inside
+and under its top layer, the side turned away from the sun under the hair over it, a fringe in the shade of the hair
+above.
+
+**Where it is drawn**: the game's view (render/view.js `fitShadows`, the sun, when its shadow is on) and the editor's
+stage (render/stage.js `hairDomFor`, the key; faces.html, the Rig) before the frame. Its tier `dom`. Off (medium and
+below, no sun, no hair within reach): no target, no pass, nothing compiled. The cards' shader skips the read by its
+uniform (`uHcDom.x` 0), with no define and no program of its own.
+
+**Programs and size** (counted by test/helpers/glStandIn.mjs, the skinned hair card under the ultra lights):
+
+- **The hair card program** grows by about 1.7 k characters: 26.9 → 27.1 k in the vertex stage, 96.0 → 97.5 k in the
+  fragment stage (+1.4 %). It takes one more sampler (`uHcDomMap`) and one vec3 varying. test/shadowCascades.test.js
+  keeps every stage within 16 samplers.
+- **The depth material** grows by 0.5 k (13.1 → 13.6 k fragment).
+- **One new program**: that depth material without lights (≈ 29 k characters both stages), on high and ultra only, once
+  for every head of hair. No new program family per hair kind. The Rig's figure count (test/rigPrograms.test.js, 9) is
+  unchanged: it counts the figure's own materials.
+
+**Per-frame cost** (estimates): two draws of each head of hair in the map (the clump cards, ~740-1110 cards, and the
+beard's) into 256² (high) or 512² (ultra). GPU about 0.05-0.15 ms. CPU: two renderer calls a mesh, one sphere a mesh, no
+scene walk (≈0.05 ms). Memory: 256² × (RGBA half + 32-bit depth + RGBA8 colour) ≈ 0.9 MB on high, 3.5 MB on ultra. In
+the cards' shader: one bilinear read and a few ALU a fragment where it is on.
 
 ## Costs (estimates; not yet measured on the bench)
 
@@ -94,6 +149,8 @@ cards stay out of the shadow pass (`castShadow`, no compile). On the Rig's stage
 | ultra | 3 × 2048² (a 6144×2048 atlas) | +48 MB | +0.4-1 ms GPU (the casters within ~32 m); the far map every 2nd frame saves about half of its cost | PCSS on the nearest: 6 taps lit, 20 in a penumbra; 5 on the others (10 in a blend) | 12 steps, full size: +0.3-0.6 ms at 1440p | about +1-2 ms on a discrete GPU |
 | high | 2 × 2048² (a 4096×2048 atlas) | +32 MB | +0.3-0.7 ms; the far map every 3rd frame | as ultra, two cascades | 8 steps, half size: +0.1-0.3 ms at 1080p | about +0.6-1.3 ms |
 | medium, low, lowest | none (no light made, programs as before) | 0 | 0 | 0 | 0 | 0 |
+
+The hair's deep opacity map adds about 0.05-0.15 ms GPU and ≈0.05 ms CPU on high and ultra (see its section).
 
 CPU: one scene walk a near cascade a frame for the shadow pass (+0.1-0.3 ms each, mostly the casters near the camera;
 the meshes with `frustumCulled` false are drawn into every tile).
@@ -104,8 +161,11 @@ the meshes with `frustumCulled` false are drawn into every tile).
   the WebGPU path's SSSNode, A15). A face turned away from the sun can be darkened a little at contacts.
 - **A tier with more cascades than built** needs a reload (the light pool's rule). A tier with fewer, but not none,
   keeps the built count.
-- **PCSS on the other near cascades** and on the far map; hair self-shadow by a deep opacity map (the cards' own
-  `uHcSelf` term stays); the brows cast none.
+- **PCSS on the other near cascades** and on the far map; the brows cast none.
+- **The deep opacity map on the skin**: the neck's and shoulders' shade under the hair and the beard is the cards'
+  shadow pool (the near cascade), not the map. The map shades the cards alone, for the sun alone (the rig's lights keep
+  the guess). Not on the WebGPU path (render/tslLook.js keeps the guess). The far figures keep the guess. Tuning of
+  `k`, `slices` and the sizes on the bench.
 - **The near cascades on the WebGPU path** (the node renderer's `CSMShadowNode`, A15).
 - **Atlas past the GPU's texture size**: three shrinks the tiles' width only (not square). The tiers stay within
   8192 (6144 on ultra).

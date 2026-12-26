@@ -10,6 +10,8 @@ import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
+import { HairOpacityMap } from './hairOpacity.js';
+import { LIVE } from './quality.js';
 import { openRenderer, gpuWanted, guardUniformLimit } from './gpuPath.js';
 import { guardVertexBuffers } from './gpuVertexBuffers.js';
 import { stageSetting } from './gpuChoice.js';
@@ -292,6 +294,15 @@ class EditorStage {
     r.setRenderTarget(null);
   }
 
+  /** (WP-HAIRSHADOW) the hair's deep opacity map for this draw: from the key, round the hair near camera; off without the key's shadow. */
+  hairDomFor(scene, camera) {
+    const k = this.key;
+    const on = camera.isPerspectiveCamera && k.castShadow && k.intensity > 0 && LIVE.cascades?.dom?.on;
+    if (!on && !this.hairDom) return;
+    this.hairDom ??= this.life.own(new HairOpacityMap());
+    const d = k.getWorldPosition((this._hdP ??= new THREE.Vector3())).sub(k.target.getWorldPosition((this._hdT ??= new THREE.Vector3()))).normalize();
+    this.hairDom.update(this.renderer, { scene, camera, sunDir: d, tier: on ? LIVE.cascades.dom : null });
+  }
   /** Draws scene by camera into the stage's canvas for view v and copies it into v's canvas (its drawing-buffer size). */
   draw(v, scene, camera) {
     const r = this.renderer;
@@ -305,6 +316,8 @@ class EditorStage {
     if (!camera.parent) camera.updateMatrixWorld();
     this.rig.nextFrame();
     this.rig.update();
+    // (FEAT-346, WP-HAIRSHADOW: the hair's deep opacity map from the key, the tier's dom: high and ultra; render/hairOpacity.js)
+    if (!this.webgpu) this.hairDomFor(scene, camera);
     r.setRenderTarget(null);
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);

@@ -1700,6 +1700,9 @@ export const CHECKS = {
     { wp: 'WP-SHADOWS', title: 'Hair and coats in the sun', link: '/?bench=rig-face&tier=high',
       steps: ['The bench\'s rig-face (Ines, long hair) at tier=high and ultra: under her hair on the neck and shoulders a soft darker pool where the hair shades the key light.', 'The coats shot (/?bench=coats&tier=high): the wolves\' bodies a little darker under their coats in the sun; no speckled or noisy shadow from the cards.', 'Medium: the cards cast nothing (as before).'],
       answer: 'Do the hair and the coats cast a soft believable shade, with no noise or dots?', state: 'waiting' },
+    { wp: 'WP-HAIRSHADOW', title: 'Hair that shades itself in the sun', link: '/faces.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high',
+      steps: ['faces.html with long hair at quality=high, then quality=ultra and quality=medium (change quality= in the link); turn him with the mouse so the key light comes from above and the side.', 'High and ultra: the hair darker inside its locks and under its top layer, the side away from the light and the hair under the crown in shade; the top layer still bright, with its highlights; no blocks, stripes or a hard edge in the hair where the shading stops.', 'With &hair=beard: the beard a little darker inside, a soft shade under it on the neck. The brows unchanged.', 'Medium: the hair as before (the old, flatter shading).'],
+      answer: 'Does the long hair (and the beard) look deeper and shaded inside on high and ultra, with no blocky or striped artefacts?', state: 'waiting', note: 'The map holds the two nearest heads of hair within 4 m; further off the hair keeps the old shading.' },
   ],
   'FEAT-24': [
     { wp: 'WP-JIGGLE', title: 'The shirt moving with his belly', link: '/?mode=rig',

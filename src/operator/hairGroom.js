@@ -14,6 +14,7 @@ import { rigFile } from '../rig/rigFiles.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
+import { hairDomCaster } from '../render/hairOpacity.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -680,6 +681,8 @@ export class HairRig {
     // (FEAT-346, AAA A12: its opacity shadow, the pool on the neck and shoulders, on the tiers with the near cascades: render/cardShadows.js)
     m.customDepthMaterial = this.clumpDepth ??= hairCardDepth(mat.userData.hair);
     cardShadow(m);
+    // (WP-HAIRSHADOW: drawn into the hair's deep opacity map on high and ultra, render/hairOpacity.js)
+    hairDomCaster(m);
     m.userData.hair = 'clump';
     m.userData.src = g;
     const U = mat.userData.hair;
@@ -790,8 +793,11 @@ export class HairRig {
     const mat = (this.clumpMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
     const m = new THREE.SkinnedMesh(g, mat);
     m.frustumCulled = false;
-    m.castShadow = false;
     m.receiveShadow = true;
+    // (WP-HAIRSHADOW: the beard's shadow pool on the neck as the hair's, render/cardShadows.js, and in the deep opacity map)
+    m.customDepthMaterial = this.clumpDepth ??= hairCardDepth(mat.userData.hair);
+    cardShadow(m);
+    hairDomCaster(m);
     m.userData.hair = 'beardCards';
     m.visible = false;
     const U = mat.userData.hair;
