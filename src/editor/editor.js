@@ -2134,6 +2134,8 @@ export class Editor {
         // (FEAT-360: an agent's face framed as the Rig's face test frames it (🎥 Up front); ↩ the camera back)
         { label: '🙂 Face', disabled: !peopleOf(this.ctx.sim?.world, i, e.end).length, title: 'The camera up front to his face, framed as the Rig\'s face test frames it (↩ Back from the face: the camera where it was)', action: () => this.focusFace() },
         ...(this.faceWas ? [{ label: '↩ Back from the face', title: 'The camera where it was before 🙂 Face', action: () => this.faceBack() }] : []),
+        // (FEAT-338, WP-TRACK2: set on someone's signs in the running world, editor/trackMenu.js)
+        ...(peopleOf(this.ctx.sim?.world, i, e.end).length ? [{ label: '🐾 Track…', title: 'He tracks you, another person, a dog or a beast in the running world: on their signs (scent, prints, grass, blood…) by his Tracking, to their end or to them', action: () => import('./trackMenu.js').then((M) => M.trackMenu(this, ev, i)) }] : []),
         // (FEAT-316, WP-PROPPLAY: a Rig clip keyed with objects played by him on the placed ones, editor/benchPlayMenu.js)
         ...(peopleOf(this.ctx.sim?.world, i, e.end).length ? [{ label: '🎬 Play clip with its objects…', title: 'A 🦴 Rig clip keyed with 📦 objects (a pick-up of a crate) played by him in the world on the placed ones: he walks there, picks it up, carries it and puts it down, his own AI held off meanwhile', action: () => import('./benchPlayMenu.js').then((M) => M.benchPlayMenu(this, ev, i)) }] : []),
         '-',

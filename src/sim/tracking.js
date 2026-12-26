@@ -139,6 +139,20 @@ export function scentPeople(sim) {
 }
 
 /**
+ * The beasts that leave scent (FEAT-338, WP-TRACK2): the kinds a big cat hunts (tracking.json beasts.prey.kinds), alive,
+ * not ridden nor in a cart's shafts, while a big cat that hunts is in the world (none: none, as before).
+ */
+export function scentBeasts(sim) {
+  const A = sim.world.animals;
+  if (!A?.length) return [];
+  const K = RULES.beasts.prey.kinds;
+  let hunter = false;
+  for (const a of A) if (a.hunts && !a.dead) (hunter = true);
+  if (!hunter) return [];
+  return A.filter((a) => K[a.species] && !a.dead && !a.rider && !a.drive && !a.aloft);
+}
+
+/**
  * The ground at p for a scent: 'water' (running: a current), 'still' (standing water over a
  * paddle), 'mud', 'flowers' (wildflowers or a planted bed within a step: w.flowers, w.scentMasks),
  * 'tar' (pitch underfoot, a tarred road: w.tarAt), else 'plain'.
@@ -234,7 +248,7 @@ export function layScent(sim, dt = 0) {
   // a strong wind: the trails dried and scattered (none under SC.wind.from: the dogs' as before)
   const U = Math.hypot(...windOf(sim));
   if (U > SC.wind.from) w.scentWash = (w.scentWash ?? 0) + (U - SC.wind.from) * SC.wind.k * dt;
-  for (const m of scentPeople(sim)) {
+  for (const m of [...scentPeople(sim), ...scentBeasts(sim)]) {
     const key = m.isPlayer ? 'player' : m;
     let L = S.get(key);
     if (!L) S.set(key, (L = []));
@@ -298,7 +312,8 @@ export function smellRange(at, man, wind = [0, 0], air = null, skill = signSkill
 }
 
 /** The side a reader is on, and a sign's maker's ('player': you). */
-const sideOfMaker = (who) => (who === 'player' ? PLAYER_SIDE : sideOf(who));
+// (a beast's: nobody's side, its signs followed only by one after it: a big cat on its prey, WP-TRACK2)
+const sideOfMaker = (who) => (who === 'player' ? PLAYER_SIDE : who?.species ? 'neutral' : sideOf(who));
 
 /**
  * The freshest scent a nose's reach ahead of it, of anyone it is after: the next step along the trail (the dog's,
@@ -311,7 +326,7 @@ export function scentAhead(sim, d, skill = signSkill(d, 'scent')) {
   const side = d.side ?? sideOf(d);
   for (const [key, L] of w.scent ?? []) {
     const who = key === 'player' ? sim.ai?.player : key;
-    if (!who || who === d || who === d.handler || !hostile(side, key === 'player' ? PLAYER_SIDE : sideOf(key))) continue;
+    if (!who || who === d || who === d.handler || !hostile(side, sideOfMaker(key))) continue;
     if (d.trackTarget && d.trackTarget !== who && !(key === 'player' && d.trackTarget?.isPlayer)) continue;
     // the crumbs within its nose's reach; on to the freshest of them, a little past the one it is at
     // (not back along what it has already followed: d.trailT; nor a crumb too faint for it: faded

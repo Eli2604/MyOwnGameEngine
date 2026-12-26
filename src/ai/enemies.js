@@ -2,7 +2,7 @@ import { stepRound, lookMaxOf } from '../sim/neckTurn.js';
 import { passable, plantCost } from '../sim/undergrowth.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { findSigns, followSigns, readable, hasSigns } from '../sim/tracking.js';
-import { trackOrderStep } from './tracker.js';
+import { trackOrderStep, sceneTrackStep } from './tracker.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'bubbles']);
@@ -574,6 +574,8 @@ export class EnemyAI {
         }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
       // his own tracking order (WP-TRACK2, ai/tracker.js): on the signs he was set on till they end or he finds whom he is after
+      // (the scene's, models/enemy.js Tracking: whom, after how long; taken up when his signs are near)
+      if (e.trackSpec && !e.trackOrder) sceneTrackStep(this, e);
       if (e.trackOrder && e.state !== 'flee' && trackOrderStep(this, e, dt, seesPlayer && (e.trackOrder.target == null || e.trackOrder.target === 'player' || !!e.trackOrder.target?.isPlayer))) continue;
       // a guard's team in action (a threat, or something to look into): the squad AI has him
       if (e.guard) {

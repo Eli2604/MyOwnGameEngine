@@ -9,7 +9,7 @@ import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
 import {
   SCENT_GROUND, SCENT_RAIN, SCENT_SMOKE, GUST, groundKind, scentStrength, smokeAt, scentTick, scentPeople as people,
-  windOf, smellRange as noseRange, scentAhead as noseAhead, castAhead as castOnRings, dryWay as dryWayFor, CAST,
+  windOf, smellRange as noseRange, scentAhead as noseAhead, castAhead as castOnRings, dryWay as dryWayFor, CAST, signSkill,
 } from './tracking.js';
 
 // (the scent and how it fades, the wind's cone and the cast for a lost trail are the tracking core's since FEAT-338:
@@ -73,7 +73,8 @@ export function dogFoot(d) {
 /** The deepest water a dog casting round (search, a lost scent) goes into (m): a stream's edge, not a river. */
 const WADE = CAST.wade;
 /** Its scent skill (0..1): its tracking. */
-const noseSkill = (d) => d.skills?.tracking ?? 0.5;
+// (its tracking for scent: its own override if it has one, d.tracking from its agent file (WP-TRACK2), else its tracking skill)
+const noseSkill = (d) => (typeof d.tracking?.scent === 'number' ? signSkill(d, 'scent') : d.skills?.tracking ?? 0.5);
 
 /** Every step: the scent people leave; each dog's senses, orders, moves and acts. */
 export function stepDogs(sim, dt) {
@@ -344,7 +345,7 @@ function castGoal(sim, d, c, r0, r1) {
 }
 
 /** The next spot of its cast for a lost trail (d.lost: where, which way it was going): sim/tracking.js castAhead. */
-const castAhead = (sim, d) => castOnRings(sim, d, d.p);
+const castAhead = (sim, d) => (d.tracking?.cast === 0 ? null : castOnRings(sim, d, d.p)); // (an override of cast 0: it does not)
 /** The ground from p to g above water a dog would have to swim: sim/tracking.js dryWay. */
 const dryWay = (sim, p, g) => dryWayFor(sim, p, g, WADE);
 

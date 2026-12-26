@@ -1,5 +1,5 @@
 import RULES from '../files/rules/tracking.json' with { type: 'json' };
-import { trackStep, readable } from '../sim/tracking.js';
+import { trackStep, readable, readSigns } from '../sim/tracking.js';
 
 /**
  * A lone agent's own tracking order (FEAT-338, WP-TRACK2): a man outside a squad (a guard, a scout, a hunter; a squad's
@@ -18,6 +18,17 @@ import { trackStep, readable } from '../sim/tracking.js';
  *                     `giveUp` s without them; none: no signs where he took them up.
  *
  * e.trackOrder: { target, from, sources, run, t0, phase ('go' to from | 'on'), goal, lostT, who, nextT }.
+ *
+ * Ordered from outside (WP-TRACK2 follow-up): the scene (the Enemies object's Tracking fields: e.trackSpec, run by
+ * sceneTrackStep), the assistant (trackOrder) and the editor's outliner (🐾 Track…) all through startTrack:
+ *
+ *   trackTarget(w, who, player)          whom 'player' / 'you' / a name means in the world: 'player', a man, a dog or a
+ *                     beast by its name (case aside), or null.
+ *   trackFrom(sim, e, target)            where he takes up the signs: the nearest of the target's he reads within
+ *                     `seek` m (tracking.json order), or null: none.
+ *   startTrack(sim, e, { target, run, from }) → { ok, why?, from }   set him on (from: trackFrom's else where he stands).
+ *   sceneTrackStep(host, e)              the scene's order (e.trackSpec { who, after, run }): after `after` s, set on
+ *                     the signs of whom it names; none yet, again every `retry` s.
  */
 const O = RULES.order;
 
@@ -27,6 +38,45 @@ export function orderTrack(e, { target = null, from = null, sources = null, run 
   e.track = { target: target ?? undefined };
   e.trackResult = null;
   return true;
+}
+
+export function trackTarget(w, who, player = null) {
+  const s = String(who ?? '').trim().toLowerCase();
+  if (!s) return null;
+  if (s === 'player' || s === 'you' || s === 'me') return 'player';
+  const named = (x) => !x.dead && String(x.name ?? x.id ?? '').trim().toLowerCase() === s;
+  return (w?.enemies ?? []).find(named) ?? (w?.dogs ?? []).find(named) ?? (w?.animals ?? []).find(named) ?? (player && named(player) ? 'player' : null);
+}
+
+export function trackFrom(sim, e, target) {
+  if (!target) return null;
+  let best = null, bd = Infinity;
+  for (const g of readSigns(sim, e, { r: O.seek, target })) {
+    const d = flat(g.p, e.p);
+    if (d < bd) (bd = d), (best = g);
+  }
+  return best ? best.p.slice() : null;
+}
+
+export function startTrack(sim, e, { target = null, run = false, from } = {}) {
+  if (!e || e.dead) return { ok: false, why: 'no one' };
+  if (!readable(e).length) return { ok: false, why: 'he reads no signs (his skill tree has no Tracking, nor his own tracking)' };
+  const at = from !== undefined ? from : trackFrom(sim, e, target);
+  orderTrack(e, { target, from: at, run }, sim.world.time ?? 0);
+  return { ok: true, from: at };
+}
+
+export function sceneTrackStep(host, e) {
+  const S = e.trackSpec;
+  const w = host.world, now = w.time ?? 0;
+  S.t0 ??= now;
+  if (now - S.t0 < (S.after ?? 0) || now < (S.nextT ?? -Infinity)) return;
+  const target = trackTarget(w, S.who, host.player);
+  if (!target || target === e) return void (e.trackSpec = null); // (no one of that name: the order dropped)
+  const from = trackFrom(host.sim, e, target);
+  if (!from) return void (S.nextT = now + O.retry); // (none of his signs near yet)
+  e.trackSpec = null;
+  startTrack(host.sim, e, { target, run: !!S.run, from });
 }
 
 export function cancelTrack(e) {

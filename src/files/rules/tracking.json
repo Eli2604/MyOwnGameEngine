@@ -184,7 +184,12 @@
   "arrive": 0.5,
   "giveUp": 30,
   "found": 4,
-  "think": 0.25
+  "think": 0.25,
+  "seek": 60,
+  "retry": 5,
+  "scene": {
+   "_": "A tracking order from the scene (the Enemies object's Tracking fields: whom, after how long, at a run; ai/tracker.js sceneTrackStep), from the assistant (trackOrder) or the editor's outliner (🐾 Track…): he takes up the signs of the one he is after nearest him within `seek` m (readSigns at his skill); none there yet (the scene's order), he looks again every `retry` s."
+  }
  },
  "beasts": {
   "_": "A big cat on the hunt (sim/animals.js huntThink) knows where its prey is only while it senses him (its eyes, its nose in the air, its ears within `hear` m × its species' hearing) or for `memory` s after; then it goes to where it last had him and follows his scent on the ground (the dogs' crumbs) at × `trot` of its trot, nose down. It picks up the trail of anyone within `pick` m of it whose scent lies under its nose. Lost more than `giveUp` s (washed out by rain, scattered by the wind, too old, into water), it gives up on him for `spare` s.",
@@ -195,6 +200,12 @@
   "giveUp": 15,
   "spare": 120,
   "pick": 90,
-  "think": 0.2
+  "think": 0.2,
+  "prey": {
+   "_": "The beasts a big cat hunts besides men (FEAT-338, WP-TRACK2: by species; elephants and the small beasts left alone), each by how much it would rather have it: it takes the one with the least distance ÷ this (a man `man`). The hunted kinds lay a scent on the ground as men do while a big cat that hunts is in the world (the dogs' crumbs, its numbers: tracking.json scent); a herd sees a big cat charging within its fleeing distance × `alarm` and runs. Its bite on a beast: the species' bite a second off its health.",
+   "man": 1,
+   "alarm": 1.3,
+   "kinds": { "deer": 1.5, "boar": 0.8, "goat": 1.3, "sheep": 1.3, "horse": 1.1, "cattle": 0.9 }
+  }
  }
 }

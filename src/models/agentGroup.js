@@ -97,7 +97,7 @@ export function expandGroup(p) {
     const B = BREEDS[breed];
     const D = m.agent?.dog ?? {};
     const size = D.size ?? 1;
-    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, group: name });
+    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, group: name, ...(m.agent?.tracking ? { tracking: { ...m.agent.tracking } } : {}) });
   }
   // the animals: one herd or flock (sim/animals.js: the animals of one object, of a species), in the formation
   const An = L.filter((q) => q.as === 'animal');
@@ -116,6 +116,8 @@ export function expandGroup(p) {
       a.group = name;
       // (a place in the world as its home: its outline, linked when the world is built, ai/placeAreas.js)
       if (place) a.place = place;
+      // (its agent's own tracking override, WP-TRACK2: sim/tracking.js signSkill)
+      if (m.agent?.tracking) a.tracking = { ...m.agent.tracking };
       if (m.agent?.animal) Object.assign(a, { size: m.agent.animal.size ?? a.size, ...(m.agent.animal.coat && m.agent.animal.coat !== 'auto' ? { coat: m.agent.animal.coat } : {}), hunts: !!m.agent.animal.hunts && S.kind === 'feline' && sp !== 'cat' });
       // (the group's own behaviour kept with it: a flock's weights, how long a herd grazes before it moves on)
       a.groupBehaviour = { mode: primaryModeOf(G.behaviour), layers: G.behaviour.layers, rigs: G.behaviour.rigs, cues: G.behaviour.cues, flock: G.behaviour.flock, graze: G.behaviour.graze, follow: G.behaviour.follow, flee: G.behaviour.flee };

@@ -268,6 +268,30 @@ export const studioMethods = {
     }
     return { cars: pick.map((c) => ({ car: nameOf(c), ...wiperStatus(c) })) };
   },
+  /**
+   * FEAT-338 (WP-TRACK2 follow-up): a person in the running world set on someone's signs (ai/tracker.js startTrack: from
+   * the nearest of them he reads, by his Tracking, to the end or to him); off: called off. whom: player / you, or a
+   * person's, dog's or animal's name.
+   */
+  async trackOrder(a = {}) {
+    const sim = this.ed.ctx.sim, w = sim?.world;
+    if (!w) throw new Error('No world running: play (▶) first.');
+    const T = await import('../ai/tracker.js');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const e = (w.enemies ?? []).find((p) => !p.dead && low(p.name ?? p.id) === low(a.who));
+    if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
+    if (a.off) {
+      T.cancelTrack(e);
+      e.trackSpec = null;
+      return { who: e.name ?? a.who, off: true };
+    }
+    const target = T.trackTarget(w, a.whom ?? 'player', sim.ai?.player);
+    if (!target) throw new Error(`No one called "${a.whom}" to track (listPeople; or player).`);
+    if (target === e) throw new Error('He cannot track himself.');
+    const r = T.startTrack(sim, e, { target, run: !!a.run });
+    if (!r.ok) throw new Error(`${e.name ?? a.who} cannot track: ${r.why}.`);
+    return { who: e.name ?? a.who, whom: target === 'player' ? 'player' : target.name ?? a.whom, run: !!a.run, from: r.from ? r.from.map(r2) : null, note: r.from ? 'on the nearest of the signs he reads' : 'none of the signs he reads near him: he looks where he stands and ends at once if there are none' };
+  },
   groundAt({ points }) {
     return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };
   },

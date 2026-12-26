@@ -258,5 +258,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ WP-WIPERS, FEAT-356: setWipers in world, a car's wipers: about 176, → 48329)
   // (+ the emotions group, WP-EMOTE, FEAT-375: listEmotions, defineEmotion, about 300, 48487 → 48795: a new group raises it)
   // (+ WP-PROPPLAY, FEAT-316: playBenchClip in world, a person plays a Rig clip with its objects: about 189, → 48984)
-  assert.ok(mcpToolTokens(TOOLS) < 49050,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ WP-TRACK2, FEAT-338: trackOrder in world, someone set on another's signs: about 164, → 49148)
+  assert.ok(mcpToolTokens(TOOLS) < 49220,`all ${mcpToolTokens(TOOLS)}`);
 });
