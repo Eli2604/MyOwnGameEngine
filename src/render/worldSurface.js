@@ -6,7 +6,7 @@ import { F_HIDDEN, F_GROUND } from '../sim/world.js';
 import { MAT, MATERIALS } from '../sim/materials.js';
 import { RAMPED_M } from '../sim/groundRamp.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP, LAID_GROUND } from './mesher.js';
+import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP, LAID_GROUND, coarseThinCell } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant, TINT_OF_MAT } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
@@ -408,6 +408,12 @@ export class WorldSurface {
     return w.dens && w.dens[i] < 1 ? thinCode(w, i) : 0;
   }
 
+  /** Coarse sample (X, Y, Z)'s slab: its 2³ fine samples' as one (render/mesher.js coarseThinCell; 0 a whole cube). */
+  coarseThinAt(X, Y, Z) {
+    const at = (k) => [2 * X + (k & 1), 2 * Y + ((k >> 1) & 1), 2 * Z + ((k >> 2) & 1)];
+    return coarseThinCell((k) => this.sampleAt(...at(k)) !== 0, (k) => this.thinAt(...at(k)));
+  }
+
   /** The material id at voxel (x, y, z) as the surface sees it (0: empty). */
   sampleAt(x, y, z) {
     const w = this.world;
@@ -698,8 +704,10 @@ export class WorldSurface {
     void sample;
     const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
     const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
-    yield* this.gatherFineSteps(fine, fo, fn);
-    return { box, step: s, h: w.h, sub: { o, n, data: fine, fine: fn }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
+    // (and the fine samples' slabs, made one per coarse sample in the worker: render/mesher.js coarseThin; WP-STUDS3)
+    const thin = w.dens ? new Uint8Array(fine.length) : null;
+    const nThin = yield* this.gatherFineSteps(fine, fo, fn, thin);
+    return { box, step: s, h: w.h, sub: { o, n, data: fine, fine: fn, ...(nThin ? { thin } : {}) }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
   }
 
   /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */
@@ -708,14 +716,14 @@ export class WorldSurface {
     while (!it.next().done);
   }
 
-  /** gatherFine in steps: a slab of z a step. thin (optional): each solid sample's slab (render/thinVoxels.js thinCode). */
+  /** gatherFine in steps: a slab of z a step. thin (optional): each solid sample's slab (render/thinVoxels.js thinCode). → how many thin. */
   *gatherFineSteps(data, o, n, thin = null) {
     const w = this.world;
     const { nx, ny, nz, mat, flags, dens } = w;
     const zEnd = Math.min(nz, this.cutZ ?? nz);
     const top = this.waterTop(), water = MAT.water;
     const apart = w.drawnApart;
-    let k = 0;
+    let k = 0, nThin = 0;
     for (let z = o[2]; z < o[2] + n[2]; z++, yield)
       for (let y = o[1]; y < o[1] + n[1]; y++) {
         // (rows inside the world: straight from its arrays; the rest as sampleAt says)
@@ -730,10 +738,11 @@ export class WorldSurface {
             const i = row + x;
             const m = mat[i];
             data[k] = m && !(flags[i] & F_HIDDEN) && !(apart && apart[i]) && !(m === water && top && y >= top[x + nx * z]) ? (flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
-            if (thin && data[k] && dens && dens[i] < 1) thin[k] = thinCode(w, i);
+            if (thin && data[k] && dens && dens[i] < 1 && (thin[k] = thinCode(w, i))) nThin++;
           }
         }
       }
+    return nThin;
   }
 
   /**
@@ -770,7 +779,8 @@ export class WorldSurface {
     const { sample, box, s } = this.chunkSampler(ch);
     const t0 = performance.now();
     // (a fine chunk's sheets drawn at their thickness: render/thinVoxels.js thinCode; WP-STUDS2)
-    const thinAt = s === 1 && this.world.dens ? (x, y, z) => this.thinAt(x, y, z) : null;
+    // (a coarse one's: its 2³ fine samples' slabs as one, render/mesher.js coarseThinCell; WP-STUDS3)
+    const thinAt = !this.world.dens ? null : s === 1 ? (x, y, z) => this.thinAt(x, y, z) : (X, Y, Z) => this.coarseThinAt(X, Y, Z);
     const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s, ramp: this.ramp, thinAt });
     this.stats.lastChunkMs = performance.now() - t0;
     this.finishChunk(ch, m, m ? expandMesh(m) : null, s);
