@@ -536,12 +536,13 @@ export class RigBench {
   hit(result, forceKey = 'bullet', aim = null) {
     const z = result.zone;
     const at = this.zoneWorld(z);
-    const own = this.T?.hit?.(z.id, forceKey, result) ?? null;
-    this.playHit(result, at);
-    // the blow pushes it (its environment's body): the force's momentum, from the camera's side, or (FEAT-315) along the
-    // arrow it was aimed with on the stage, × how hard (aim.blow)
-    const F = FORCES[forceKey] ?? FORCES.bullet;
+    // the blow's way: from the camera's side, or (FEAT-315) along the arrow it was aimed with on the stage
     const dir = aim?.dir ? new THREE.Vector3(...aim.dir).normalize() : at.clone().sub(this.camera.position).setY(0).normalize();
+    // (FEAT-273: where and which way it struck, for the mark it leaves: rig/stage.js, sim/hitMarks.js)
+    const own = this.T?.hit?.(z.id, forceKey, result, { at: at.clone(), dir: dir.clone(), blow: aim?.blow ?? 1, camera: this.camera }) ?? null;
+    this.playHit(result, at);
+    // the blow pushes it (its environment's body): the force's momentum along it, × how hard (aim.blow)
+    const F = FORCES[forceKey] ?? FORCES.bullet;
     const m = this.T?.mass ?? 100;
     this.impulse(dir.multiplyScalar(Math.min(4 * (aim?.blow ?? 1), (F.damage * 4 * (aim?.blow ?? 1)) / m)).toArray());
     return own;

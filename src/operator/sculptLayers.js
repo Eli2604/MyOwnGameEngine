@@ -256,6 +256,8 @@ function applySkin(fig, B) {
     b.set([s[3], s[4], s[5], 0], i * 4);
   });
   U.uSkM.value[0] = S.scars.length;
+  // (how many are his own: the wounds and bruises go in the slots after them, operator/rig.js showBruises)
+  U.scarBase = Math.min(MAX_SCARS, S.scars.length);
   return fig;
 }
 /**

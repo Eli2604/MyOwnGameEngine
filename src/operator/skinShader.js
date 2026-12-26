@@ -6,7 +6,8 @@
  *  - uSkL: veins, tendons, age (0..1 each), the sculpt view (1: his clothes drawn as his skin).
  *  - uVn: the veins raised under strain (FEAT-202: the right arm, the left, the neck, the hands; 0..1, the most of it and uSkL.x).
  *  - uSkM: x the scars' count, y the weather masks on.
- *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose.
+ *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose; b.w > 0 a wound's freshness (FEAT-273:
+ *    sim/hitMarks.js woundSlots, 1 open and wet red .. 0 the scar's line); a bruise its width < 0 (its radius), b.w its age.
  *  - uWx[18]: per region of the body (sculptLayers.js WX_REGIONS: head, neck, chest, belly, back, seat,
  *    each arm's upper and fore, each hand, each thigh, shin and foot) wet, mud, snow, sweat (0..1).
  *  - uWxE[2]: the weather's extras (sim/bodyWeather.js, phase 5): [0] the mud's colour (sRGB; 0: the
@@ -164,8 +165,9 @@ void skinDetail(vec3 p){
   if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;
    vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));
    sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}
-  float w=max(uScA[i].w,.001);
-  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,sc*vec3(1.16,.9,.88),s*.75);sh+=.0005*s*(1.-d/w)*rl;sr=mix(sr,.32,s);}
+  // (FEAT-273: uScB.w > 0 a wound, its freshness: 1 open, wet and dark red, sunken; towards 0 closing to the scar's line)
+  float w=max(uScA[i].w,.001),l=uScB[i].w;
+  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}
 }
 // (PLAN3 ET, the skin's life at the ladder's close rung: goosebumps (uSkM.w: cold, sim/bodyWeather.js chill, or fear) on the
 // trunk, arms and legs: the follicles raised in small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the

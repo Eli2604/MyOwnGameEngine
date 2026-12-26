@@ -10,6 +10,7 @@ import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind } from '../sim/wind.js';
 import { reliefOn } from '../operator/sculptLayers.js';
 import { RELIEF_RULES } from './skinRelief.js';
+import { hitMarksOn } from '../operator/hitMarksFig.js';
 
 /**
  * The weather on the people and animals of a scene, each frame (the sculpting tool's phase 5; the
@@ -30,6 +31,8 @@ import { RELIEF_RULES } from './skinRelief.js';
  *    they touched (fed by the weather sampled here and what is thrown at them: e.splats), freed into
  *    their masks when they go; the nearest dogs', animals' and birds' coats theirs (render/coatTraceFx.js:
  *    their fur's and feathers' own maps, freed into their one value).
+ *  - **a hit's marks** (FEAT-273: sim/hitMarks.js, operator/hitMarksFig.js): his wounds, the blood where he was struck and the
+ *    holes in his clothes, on the figure of one who has them.
  * `stats`: the last frame's steps, figures updated, drops, and its cost (ms).
  */
 export class BodyWeatherFx {
@@ -90,6 +93,8 @@ export class BodyWeatherFx {
       }
       if (cam) TL.push({ fig: f, st, d: Math.hypot(e.p[0] - cam[0], e.p[1] + 1.2 - cam[1], e.p[2] - cam[2]), env: st.env, act: st.act, splats: e.splats, ground: e.p[1], always: !!e.closeUp });
       if (applyBodyWeather(f, st)) S.applied++;
+      // (FEAT-273: where he was hit, his wounds, the blood and the holes in his clothes: operator/hitMarksFig.js; nothing for one never hit)
+      if (e.hitMarks || f.hitMarksOf) hitMarksOn(f, e, w.time ?? 0, st);
       // (FEAT-379 stage 2: his effort and heat from his work and the weather, his veins filled through his skin: render/skinRelief.js)
       if (t) reliefLive(f, st);
       windOnFigure(f, st, dt, this.t);
