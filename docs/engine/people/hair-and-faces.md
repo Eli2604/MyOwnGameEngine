@@ -1756,16 +1756,41 @@ nodes (a gaussian, the weights summing to one: the skin moved whole moves its ve
 plain drag), **Stiffness**, **🫨 Shake**, and the head: **🙂 Human head** or **🐕 Dog head** (the figures hidden while the dog
 shows). The query: `clothHead=dog`, `skinStiff=<×>`, `skinShake=1|loop` (once at the start, or every 3 s),
 `skinPull=x,y,z,dx,dy,dz` (a head-local point held pulled by that much); `faceLab.headCloth: { preset(id), stiffness(s),
-shake(), pull(p, d), letGo(), state() }`.
+shake(), pull(p, d), letGo(), state() }`. The editor steps its figures' cloth itself (`headClothOf(f, { manual: true })`),
+so their own update leaves it alone.
 
-**Not yet:** the skin as cloth only in the head editor (the game's figures and the Rig's Face tab do not step it); the
-near rung's shared still copy and the far meshes none; the sculpted head none; the dog's head a preset of its own, not
+**On the game's figures and in the Rig** (WP-HEADCLOTH2; operator/headClothFig.js `figureSkinCloth`, called from
+operator/rig.js `updateFace` right after his ICT head's expression is mixed): every figure wearing his own moving ICT
+head at the close rung (render/people.js `RUNG.CLOSE`: the tier's closeN nearest within its reach, or held in a
+close-up) has the skin as cloth, his own (`fig.headCloth`, made the first time; bound again when his head is rebuilt).
+Cheap by the ladder (the rules' `game`, headCloth.json):
+
+- **A budget of figures a frame** (`game.budget`, 2): past it the figures asking take turns, each stepped every
+  ceil(asking ÷ budget) frames with the time since its last step (capped at 0.1 s), so the cost stays ~2 × 2.5 ms
+  however many are close. One held in a close-up (`faceCloseUp`: the Rig's sculpt mode) is stepped every frame and not
+  counted. `SKIN_CLOTH_FRAME` keeps this frame's and last frame's counts (asking, stepped, slept, waiting, held).
+- **Asleep when still** (`game.sleep`): once its fastest node has stayed under 2 mm/s for 20 frames and his head has
+  moved no more than 0.5 mm (at a head's radius) since its last step, it is neither stepped nor written; its sag under
+  gravity is kept; a pull, a shake or the head moving wakes it.
+- **Off the close rung** (the near rung's head is a still copy shared by every figure of his face; the far rungs draw the
+  sculpted head): its moves come off his head and the net is put back on the skull, to start again at rest when he comes
+  close. A figure on the sculpted head, or one that never reached the close rung, pays a property read; nothing is
+  compiled (the moves are written into the head's positions on the CPU: the figure's programs are the same).
+
+In the Rig, the sculpt mode (rig/sculptPanel.js) holds him in a close-up, so on its **😀 Face** tab (the 🎬 face test's
+turns and expressions) and its **🙂 Head** tab (Stiffness, 🫨 Shake: `headClothOf(fig)`) his own update steps it every
+frame; the Head tab no longer runs a loop of its own.
+
+**Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
+close rung's cost); the sculpted head none; no pull with the mouse in the Rig (the head editor's); the dog's head a preset of its own, not
 the dogs' figure (render/dogs.js); no collision of the skin with itself or the teeth (a lip pulled hard may pass the
 other); on WebGPU the dog's coat is drawn as the apes' are.
 
 **Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
-`src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `faces.html`.
-**Tests:** test/headCloth.test.js.
+`src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `faces.html`,
+`src/operator/rig.js` (updateFace's call), `src/rig/sculptPanel.js`.
+**Tests:** test/headCloth.test.js, test/headClothGame.test.js (the budget's turns, a figure's skin swinging, asleep,
+off at the near rung; the sculpted head and a lab's own paying nothing).
 
 ### The user's face findings (FEAT-352)
 
