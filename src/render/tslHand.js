@@ -12,7 +12,7 @@ import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
  *
  *   handSurface({ color, rough, vId, vG }) → { color, rough, h }   on the hands' skin (id 1, region 4): a nail's bed, free edge
  *                                          and polish; the back of the hand's veins, tendons and knuckles (h: the relief's
- *                                          height, m: render/tslLook.js skinPores puts it on the surface's own normal,
+ *                                          height, m: render/tslSkin.js bumpNormal puts it on the surface's own normal,
  *                                          surfaceNormalView)
  */
 

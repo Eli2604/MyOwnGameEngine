@@ -20,6 +20,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { PBR_UNIFORMS } from './pbr.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { RELIEF_RULES } from './skinRelief.js';
+import { skinDirect, skinIndirect } from './tslSkin.js';
 
 /**
  * The WebGPU path's look, stage 2 (FEAT-332, AAA roadmap A15 stage 2; docs/engine/rendering/renderer-core.md "The WebGPU
@@ -34,7 +35,7 @@ import { RELIEF_RULES } from './skinRelief.js';
  *   setProbeGrid(grid), probeGI()       render/probeGI.js's irradiance probes (FEAT-343): the old ambient scaled by them
  *   litWith(n, o)                       the shared light: wraps a node material's lighting model (cloud shadow on the
  *                                       directional lights, the probes on the indirect, a skin's wrap, a card's lobes)
- *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n), skinPores(...)   the ports (tslMaterials.js dispatches)
+ *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n)   the ports (tslMaterials.js dispatches)
  *   skinReliefNode(F, p, rg, k)         render/skinRelief.js reliefGLSL: the bones and veins through the skin (FEAT-379)
  */
 
@@ -331,12 +332,13 @@ export function probeGI() {
 /**
  * The material's light with what the GLSL patches add to three's lights chunks (each optional): o.cloud the clouds'
  * shadow on the directional lights and the sky's light dimmer under them (addCloudShadow), o.probe the irradiance probes
- * on the indirect light, o.wrap a skin's wrapped diffuse (rgb per channel, its mask a float node), o.direct(data, builder,
+ * on the indirect light, o.skin the figure's skin's light (render/tslSkin.js skinDirect: the wrap or the pre-integrated table, the
+ * light through the thin parts, two lobes; skinIndirect: the occlusion warmer; { mask, n0, curv, ao, wrap }), o.direct(data, builder,
  * base) a card's own direct light in place of three's for the directional lights, o.caustic the caustics under and over the
  * water on the directional lights (render/tslCaustics.js, FEAT-370). Returns n.
  */
 export function litWith(n, o = {}) {
-  if (!n?.isNodeMaterial || !n.lights || !(o.cloud || o.probe || o.wrap || o.direct || o.caustic)) return n;
+  if (!n?.isNodeMaterial || !n.lights || !(o.cloud || o.probe || o.skin || o.direct || o.caustic)) return n;
   const base = n.setupLightingModel.bind(n);
   n.setupLightingModel = (builder) => {
     const lm = base(builder);
@@ -350,13 +352,8 @@ export function litWith(n, o = {}) {
       let d = data;
       if (o.cloud && dir) d = { ...d, lightColor: d.lightColor.mul(cutNode()) };
       if (o.direct && dir) return o.direct(d, b, direct);
-      if (o.wrap) {
-        // (the GJ wrap: the light round the terminator for the skin, the red furthest; three's own elsewhere)
-        const nl = dot(normalView, d.lightDirection);
-        const w = vec3(...o.wrap.k);
-        const wrapped = clamp(vec3(nl).add(w).div(w.add(1)), 0.0, 1.0).sub(clamp(nl, 0.0, 1.0));
-        d.reflectedLight.directDiffuse.addAssign(wrapped.mul(d.lightColor).mul(o.wrap.color).mul(o.wrap.mask).mul(1 / Math.PI));
-      }
+      // (the skin's light over three's: the wrap or the pre-integrated table, the light through, two lobes; WP-WGPU3C)
+      if (o.skin) skinDirect(lm, d, o.skin);
       // (the caustics: the net under the water, the sun mirrored off it onto what is over it: render/tslCaustics.js, FEAT-370)
       if (o.caustic && dir) return causticDirect(d, b, direct);
       return direct(d, b);
@@ -370,6 +367,7 @@ export function litWith(n, o = {}) {
         C.radiance?.mulAssign(f.w);
       }
       if (o.cloud) C.irradiance?.mulAssign(mix(1.0, 0.65, float(1).sub(cutNode())));
+      if (o.skin?.ao) skinIndirect(C, o.skin);
       return indirect(b);
     };
     return lm;
@@ -616,52 +614,9 @@ export function eyeNode(m, n) {
   return withProbes(n);
 }
 
-/* --------------------------------------------------------------- the skin's pores --------------------------------------------------------------- */
+/* --------------------------------------------------------------- the skin --------------------------------------------------------------- */
 
-const PO = SKIN.pores;
-const a6H3 = (p) => vec3(cH3(p), cH3(p.add(17.13)), cH3(p.add(31.71)));
-/** skinA6.js a6Cell: the distance to the nearest jittered point of the 2×2×2 cells round p. */
-function a6Cell(p) {
-  const i = floor(p), q = fract(p), o = step(0.5, q).sub(1);
-  let d = float(8);
-  for (let k = 0; k < 8; k++) {
-    const c = o.add(vec3(k & 1, (k >> 1) & 1, k >> 2));
-    const r = c.add(0.15).add(a6H3(i.add(c)).mul(0.7)).sub(q);
-    d = min(d, dot(r, r));
-  }
-  return sqrt(d);
-}
-/**
- * The pores (skinA6.js a6Pores) on the skin's fragments (mask), at the close rung (uA6.x > 2.5): fine and coarse pits from
- * the 3D cell pattern on the figure's own metres, faded where finer than the pixel; the regions' shares and depths taken
- * as one average (gpuPath.json look.pores: the figure's stand-in on this path has no head-local frame). Each pit rougher
- * and a little darker, its relief on the normal. → { color, rough, normal (view) }.
- */
-export function skinPores(s, mask) {
-  const A6 = R(A6_UNIFORM, 'vec4');
-  const L = LOOK.pores;
-  const h = varying(positionLocal);
-  const aF = (f) => clamp(float(1).sub(length(fwidth(h.mul(f))).mul(1.5)), 0.0, 1.0);
-  const af = aF(PO.fine), ac = aF(PO.coarse);
-  const pf = af.mul(L.fine).mul(float(1).sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
-  const pc = ac.mul(L.coarse).mul(float(1).sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(5.3)))));
-  const po = min(pf.add(pc), 1.0).mul(mask).mul(step(2.5, A6.x)).toVar();
-  // (and the relief the head's look adds: render/tslFace.js faceSurface's h, m)
-  const ht = s.h ? po.mul(-L.depth).add(s.h) : po.mul(-L.depth);
-  // the relief: the height's slope on the screen (Mikkelsen's surface gradient, in metres)
-  const P = positionView, N = s.normal ?? surfaceNormalView();
-  const sX = dFdx(P), sY = dFdy(P);
-  const R1 = cross(sY, N), R2 = cross(N, sX);
-  const det = dot(sX, R1);
-  const grad = R1.mul(dFdx(ht)).add(R2.mul(dFdy(ht))).mul(select(det.lessThan(0), float(-1), float(1)));
-  const { h: _h, ...rest } = s;
-  return {
-    ...rest,
-    color: s.color.mul(float(1).sub(po.mul(PO.dark))),
-    rough: (s.rough ?? float(0.5)).add(po.mul(PO.rough)),
-    normal: normalize(abs(det).mul(N).sub(grad)),
-  };
-}
+// (the skin's pores, its surface and its light: render/tslSkin.js, WP-WGPU3C; the stage-2 average of the regions, skinPores, is gone)
 
 /**
  * The bones and veins through the skin (FEAT-379; render/skinRelief.js reliefGLSL and reliefAt, the same lines and profile):

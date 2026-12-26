@@ -8,7 +8,7 @@ import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
  * Body hair and wet skin on the WebGPU path (FEAT-379 stage 2, WP-BODYSCULPT2): render/bodySkin.js's GLSL in TSL, the same
  * rules (src/files/rules/bodyHair.json look, bodyWet.json look), the same uniforms of the figure's material (userData.U.uBH,
  * uBH2: sim/bodyHair.js bodyHairVec; uWx: the body weather's wet, mud, snow, sweat per region). render/tslMaterials.js
- * figureSurface puts them on the bare skin; their heights go into skinPores' relief (the normal bent from
+ * figureSurface puts them on the bare skin; their heights go into the figure's relief (render/tslSkin.js bumpNormal) (the normal bent from
  * surfaceNormalView(), never normalView).
  *
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
@@ -244,7 +244,7 @@ const skinVeins = Fn(([p, rg, t]) => {
  * (WP-GPUMARKS) skinShader.js skinDetail's veins on the WebGPU path: s { color, rough }, o { p (bind pose), vG, SkL, Vn, SkM, SkR
  * (the figure's uniforms uSkL, uVn, uSkM, uSkR as vec4 nodes) } → { color, rough, h }: as strong as uSkL.x or the strain on that
  * part (uVn: the right arm, the left, the neck, the hands), only where the GLSL runs skinDetail (SKIN_AFTER's gate); the
- * height into skinPores' relief (the normal from surfaceNormalView()). The hands' network is render/tslHand.js's.
+ * height into the figure's relief (tslSkin.js bumpNormal) (the normal from surfaceNormalView()). The hands' network is render/tslHand.js's.
  */
 export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) {
   const rg = vG.x;

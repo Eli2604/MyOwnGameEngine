@@ -211,9 +211,11 @@ test('the bare skin\'s roughness on the WebGPU path: garment.js skinSurf\'s (its
   const R = FACE_GLSL_NUMBERS.skinRough;
   assert.ok(GARMENT_FRAG_FN.includes(R.glsl), R.glsl);
   assert.deepEqual([R.base, R.vary, R.freq], [0.5, 0.12, 90]);
+  // (WP-WGPU3C: the bare skin's surface, render/tslFigure.js figureProcedural's skinSurf, its roughness from it; each part's own elsewhere)
+  const fig = readFileSync(new URL('../src/render/tslFigure.js', import.meta.url), 'utf8');
+  assert.ok(fig.includes('skinBase({ p, t: tone, cr, aF, vA, rough: skinRoughNode(p) })'), 'the skin\'s base where the skin is');
   const src = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
-  assert.match(src, /const rough0 = mix\(materialRoughness, skinRoughNode\(/, 'the skin\'s base where skinK, the material\'s elsewhere');
-  for (const use of ['faceSurface(FU, { color: col, rough: rough0', 'handSurface({ color: col, rough: rough0', 'sr = H ? H.rough : rough0'])
+  for (const use of ['let col = FP.color, sr = FP.rough', 'faceSurface(FU, { color: col, rough: sr', 'handSurface({ color: col, rough: sr'])
     assert.ok(src.includes(use), use);
 });
 

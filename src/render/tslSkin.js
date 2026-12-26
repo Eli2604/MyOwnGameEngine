@@ -1,0 +1,222 @@
+import {
+  Fn, float, vec2, vec3, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, step, dFdx, dFdy, cross, select,
+  BRDF_GGX, BRDF_Lambert, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
+} from 'three/tsl';
+import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import { A6_UNIFORM, preIntTexture } from '../operator/skinA6.js';
+import { RELIEF_RED } from './skinRelief.js';
+
+/**
+ * The figure's skin on the WebGPU path, stage 3 (FEAT-332 A15, WP-WGPU3C; docs/engine/rendering/renderer-core.md "The figure's
+ * skin on WebGPU"): what operator/garment.js skinSurf, operator/skinA6.js and operator/shader.js's light do to the bare skin, in
+ * TSL, from the same uniforms and rules (skin.json), so a WebGPU figure's skin matches WebGL's:
+ *
+ *   h31(p), vn(x), fbm(p)                shader.js's hash, value noise and four-octave fbm (each one WGSL function)
+ *   skinBase({ p, t, cr, aF, vA, vQ })   skinSurf's body part: the tone's mottling, the roughness, the fine grain, the close rung's
+ *                                        pores and criss-cross lines, the glow under it → { color, rough, h, em }
+ *   facePores(s, { h, ax, cr, aF })      skinSurf's face part: the nose's and cheeks' larger pores (s: { sc, sr, sh } vars, changed)
+ *   regionPores(s, { h, ax, lip, aF, vA })  the face's finest relief and skinA6.js a6Pores: the pores by region at the close rung
+ *   bumpNormal(ht, N)                    shader.js bumpN: the height's slope on the screen bent into the surface's normal
+ *   skinDirect(lm, d, S)                 the skin's direct light (shader.js SKIN_LIGHT with A6's splices): the GJ wrap at skinShade
+ *                                        0, the pre-integrated table by the baked curvature at 1+, the light through the thin parts,
+ *                                        two specular lobes at 2+; the red by the normal before the pores' relief
+ *   skinIndirect(C, S)                   the occlusion's shade warmer on skin (shader.js's aomap step)
+ *   curvNode()                           the baked curvature and thinness (aCurv; 0 on a mesh without it: the table's fallback)
+ *   SKIN_GLSL_NUMBERS                    the GLSL's own literals this port repeats, each with the GLSL text it is in
+ *                                        (test/wgpu3c.test.js holds them to the GLSL)
+ */
+
+/* --------------------------------------------- the GLSL's own literals this port repeats --------------------------------------------- */
+
+/** Shapes the GLSL writes in its text (garment.js skinSurf, shader.js): each entry's numbers are found in its glsl, the glsl in the source. */
+export const SKIN_GLSL_NUMBERS = {
+  fbm: { step: 2.03, shift: [1.7, 9.2, 3.1], norm: 0.9375, glsl: 'p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;' },
+  mottle: { a: 0.94, b: 0.1, f: 45, glsl: 'sc=t*(.94+.1*vn(p*45.));' },
+  blotch: { tint: [1.06, 0.88, 0.84], k: 0.3, e: [0.45, 0.75], f: 120, glsl: 'sc=mix(sc,t*vec3(1.06,.88,.84),.3*smoothstep(.45,.75,fbm(p*120.)));' },
+  fine: { a: 0.95, b: 0.06, f: 700, glsl: 'sc*=.95+.06*vA(p,700.);' },
+  grain: { a: 0.000016, fa: 1600, b: 0.000008, fb: 3200, glsl: 'sh=(.000016*vA(p,1600.)+.000008*vA(p,3200.))*cr;' },
+  glow: { tint: [0.05, 0.016, 0.011], glsl: 'sEm=t*vec3(.05,.016,.011);' },
+  pores: { f: 1100, e: [0.62, 0.84], o: 3, glsl: 'float po=pa>0.?smoothstep(.62,.84,vn(p*1100.+3.))*pa:0.;' },
+  lines: { d0: [0.62, 0.74, 0.26], d1: [-0.66, 0.71, -0.24], f: 560, w: 0.16, k: 0.5, glsl: 'ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;' },
+  linesWave: { k: 0.35, f: 70, glsl: 'float wv=.35*vn(p*70.);' },
+  poreMix: { h: [0.00008, 0.000028], r: [0.16, 0.04, 0.06], c: [0.08, 0.04], glsl: 'sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;' },
+  facePz: { nose: [-0.012, 0.016, 0.03, 0.07], cheek: [0.04, 0.02, 0.022, 0.02, 0.04], glsl: 'float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);' },
+  facePo: { e: [0.64, 0.84], f: 800, o: 7, h: 0.0001, r: 0.14, c: 0.07, glsl: 'float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;' },
+  faceFine: { k: 0.00001, f: 2400, glsl: 'sh+=.00001*vA(h,2400.)*(1.-lip);' },
+  cell: { jit: [0.15, 0.7], glsl: 'vec3 r=c+.15+.7*a6H3(i+c)-q;' },
+  cellHash: { o: [17.13, 31.71], glsl: 'vec3 a6H3(vec3 p){return vec3(h31(p),h31(p+17.13),h31(p+31.71));}' },
+  region: { min: 0.02, glsl: 'float tw=wF+wC+wN+wH;if(tw<.02)return;' },
+  coarseShift: { o: 5.3, glsl: 'a6Cell(h*${f(PO.coarse)}+5.3)' },
+  wrap: { w: [0.42, 0.16, 0.1], glsl: 'vec3 sw=vec3(.42,.16,.1);' },
+  ao: { warm: [0.55, 1, 1.2], glsl: 'pow(vec3(aoD),vec3(.55,1.,1.2))' },
+  bump: { k: 1.4, glsl: 'normal=bumpN(-vViewPosition,normal,sh*1.4);' },
+};
+const N = SKIN_GLSL_NUMBERS;
+/** The red's normal: the bones', veins' and tendons' relief × the bump's scale × skinRelief.json redFollow (shader.js RED_H). */
+export const RED_K = N.bump.k * RELIEF_RED;
+
+/* ------------------------------------------------------------- the noise ------------------------------------------------------------- */
+
+/** shader.js h31, vn: the operator's hash and value noise (each a function of its own in the WGSL: called, not inlined). */
+export const h31 = Fn(([p0]) => {
+  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17).toVar();
+  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
+}).setLayout({ name: 'tsl_h31', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
+export const vn = Fn(([x]) => {
+  const i = floor(x).toVar(), f0 = fract(x), f = f0.mul(f0).mul(f0.mul(-2).add(3)).toVar();
+  const c = (a, b, d) => h31(i.add(vec3(a, b, d)));
+  return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), f.x), mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), mix(mix(c(0, 0, 1), c(1, 0, 1), f.x), mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z);
+}).setLayout({ name: 'tsl_vn', type: 'float', inputs: [{ name: 'x', type: 'vec3' }] });
+/** shader.js fbm: four octaves (uOpN), each 2.03 × finer and shifted, normalised. */
+export const fbm = Fn(([p0]) => {
+  const p = vec3(p0).toVar(), s = float(0).toVar();
+  let a = 0.5;
+  for (let i = 0; i < 4; i++) {
+    s.addAssign(vn(p).mul(a));
+    p.assign(p.mul(N.fbm.step).add(vec3(...N.fbm.shift)));
+    a *= 0.5;
+  }
+  return s.div(N.fbm.norm);
+}).setLayout({ name: 'tsl_fbm', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
+
+const one = float(1);
+const e2 = (d) => exp(dot(d, d).negate());
+const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
+
+/* -------------------------------------------------------------- the surface -------------------------------------------------------------- */
+
+/**
+ * skinSurf's body part (garment.js): t the tone (linear), cr the close rung's detail on (uSkM.z), aF/vA the band-limited noise of
+ * the fragment's footprint. → { color, rough, h, em } (nodes; the roughness's noise is tslFace.js skinRoughNode's, the caller's).
+ */
+export function skinBase({ p, t, cr, aF, vA, rough }) {
+  let sc = t.mul(vn(p.mul(N.mottle.f)).mul(N.mottle.b).add(N.mottle.a));
+  sc = mix(sc, t.mul(vec3(...N.blotch.tint)), smoothstep(N.blotch.e[0], N.blotch.e[1], fbm(p.mul(N.blotch.f))).mul(N.blotch.k));
+  sc = sc.mul(vA(p, N.fine.f).mul(N.fine.b).add(N.fine.a));
+  let sh = vA(p, N.grain.fa).mul(N.grain.a).add(vA(p, N.grain.fb).mul(N.grain.b)).mul(cr);
+  // the close rung's pores and the skin's fine criss-cross (each faded by its own size: skin.json spotFade)
+  const pa = aF(N.pores.f * SF.pores), la = aF(N.lines.f * SF.lines);
+  const po = smoothstep(N.pores.e[0], N.pores.e[1], vn(p.mul(N.pores.f).add(N.pores.o))).mul(pa).mul(cr);
+  const wv = vn(p.mul(N.linesWave.f)).mul(N.linesWave.k);
+  const ln1 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d0)).mul(N.lines.f).add(wv)).sub(0.5))));
+  const ln2 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d1)).mul(N.lines.f).add(wv)).sub(0.5))));
+  const ln = ln1.add(ln2).mul(la).mul(N.lines.k).mul(cr);
+  const M = N.poreMix;
+  sh = sh.sub(po.mul(M.h[0]).add(ln.mul(M.h[1])));
+  const sr = rough.add(po.mul(M.r[0]).add(ln.mul(M.r[1])).add(one.sub(pa).mul(M.r[2]).mul(cr)));
+  sc = sc.mul(one.sub(po.mul(M.c[0])).sub(ln.mul(M.c[1])));
+  return { color: sc, rough: sr, h: sh, em: t.mul(vec3(...N.glow.tint)) };
+}
+
+/** skinSurf's face part: the nose's and the cheeks' larger pores (s: { sc, sr, sh } vars; h head-local, ax |h.x|; in an Fn). */
+export function facePores(s, { h, ax, cr, aF }) {
+  const Z = N.facePz, O = N.facePo;
+  const pz = e2(vec2(h.x, h.y.sub(Z.nose[0])).div(vec2(Z.nose[1], Z.nose[2]))).mul(step(Z.nose[3], h.z))
+    .add(e2(vec2(ax.sub(Z.cheek[0]), h.y.add(Z.cheek[1])).div(vec2(Z.cheek[2], Z.cheek[3]))).mul(step(Z.cheek[4], h.z)));
+  const pa = aF(O.f * SF.pores);
+  const po = smoothstep(O.e[0], O.e[1], vn(h.mul(O.f).add(O.o))).mul(pa).mul(min(pz, 1)).mul(cr);
+  s.sh.subAssign(po.mul(O.h));
+  s.sr.addAssign(po.mul(O.r));
+  s.sc.mulAssign(one.sub(po.mul(O.c)));
+}
+
+const a6H3 = (p) => vec3(h31(p), h31(p.add(N.cellHash.o[0])), h31(p.add(N.cellHash.o[1])));
+/** skinA6.js a6Cell: the distance to the nearest jittered point of the 2×2×2 cells round p (one WGSL function). */
+export const a6Cell = Fn(([p]) => {
+  const i = floor(p).toVar(), q = fract(p).toVar(), o = step(0.5, q).sub(1).toVar();
+  const d = float(8).toVar();
+  for (let k = 0; k < 8; k++) {
+    const c = o.add(vec3(k & 1, (k >> 1) & 1, k >> 2));
+    const r = c.add(N.cell.jit[0]).add(a6H3(i.add(c)).mul(N.cell.jit[1])).sub(q);
+    d.assign(min(d, dot(r, r)));
+  }
+  return sqrt(d);
+}).setLayout({ name: 'tsl_a6Cell', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+
+/**
+ * The face's finest relief (skinSurf: off the lips) and skinA6.js a6Pores at the close rung (uA6.x > 2.5): each region's ellipse on
+ * the head (skin.json pores.regions), its fine and coarse pits' shares and depth; rougher and a little darker in them. s: { sc, sr,
+ * sh } vars (changed; in an Fn, cr > 0 tested by the caller).
+ */
+export function regionPores(s, { h, ax, lip, aF, vA, cr }) {
+  s.sh.addAssign(vA(h, N.faceFine.f).mul(N.faceFine.k).mul(one.sub(lip)));
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  const w = (R, x) => e2(vec2(x, h.y).sub(vec2(...R.c)).div(vec2(...R.r))).mul(step(R.z, h.z));
+  const wF = w(RG.forehead, h.x), wC = w(RG.cheeks, ax), wN = w(RG.nose, h.x), wH = w(RG.chin, h.x);
+  const tw = wF.add(wC).add(wN).add(wH);
+  const n = one.div(max(1, tw));
+  const by = (k) => wF.mul(RG.forehead[k]).add(wC.mul(RG.cheeks[k])).add(wN.mul(RG.nose[k])).add(wH.mul(RG.chin[k])).mul(n);
+  const af = aF(PO.fine), ac = aF(PO.coarse);
+  const pf = by('fine').mul(af).mul(one.sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
+  const pc = by('coarse').mul(ac).mul(one.sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(N.coarseShift.o)))));
+  const on = step(N.region.min, tw).mul(step(2.5, A6.x)).mul(cr);
+  const po = min(pf.add(pc), 1).mul(one.sub(lip)).mul(on);
+  s.sh.subAssign(by('depth').mul(po));
+  s.sr.addAssign(po.mul(PO.rough));
+  s.sc.mulAssign(one.sub(po.mul(PO.dark)));
+}
+
+/**
+ * shader.js bumpN: the height ht (m) as a slope on the screen (Mikkelsen's surface gradient) bent into the view normal N (the
+ * surface's own: tslLook.js surfaceNormalView, never normalView). Derivatives: call it in uniform control flow (the fragment's top).
+ */
+export function bumpNormal(ht, N0) {
+  const Pv = positionView;
+  const sX = dFdx(Pv), sY = dFdy(Pv);
+  const R1 = cross(sY, N0), R2 = cross(N0, sX);
+  const det = dot(sX, R1);
+  const grad = R1.mul(dFdx(ht)).add(R2.mul(dFdy(ht))).mul(select(det.lessThan(0), float(-1), float(1)));
+  return normalize(abs(det).mul(N0).sub(grad));
+}
+
+/* --------------------------------------------------------------- the light --------------------------------------------------------------- */
+
+/** The baked curvature (1/m) and thinness (aCurv: skinA6.js bakeSkin; the ICT head's), 0 on a mesh without it. */
+export const curvNode = () => Fn((builder) => (builder.geometry?.hasAttribute?.('aCurv') ? varying(attribute('aCurv', 'vec2')) : vec2(0)))();
+
+/** skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) and the curvature cv. */
+export function preInt(nl0, nl, cv) {
+  const T = preIntTexture();
+  const c = clamp(select(cv.greaterThan(0), cv, float(P.fallback)).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+  const k = (P.width - 1) / P.width, o = 0.5 / P.width;
+  const at = (x) => vec2(clamp(x.mul(0.5).add(0.5), 0.0, 1.0).mul(k).add(o), c);
+  return vec3(texture(T, at(nl0)).level(0).r, texture(T, at(nl)).level(0).gb);
+}
+/** skinA6.js a6Tr: the light through the thin parts from behind (thin: aCurv.y). */
+export const transmit = (L, Nv, V, thin) =>
+  vec3(...TR.tint.map((v) => v * TR.scale)).mul(thin.mul(pow(clamp(dot(V, normalize(L.add(Nv.mul(TR.distortion))).negate()), 0.0, 1.0), TR.power)));
+
+/**
+ * The skin's direct light, added to three's (lm its lighting model, d the light's data): S { mask (the skin, a float node), n0 (the
+ * view normal before the pores' relief: the red's), curv (vec2: curvature, thinness), wrap ([r, g, b]) }. The diffuse as WebGL's
+ * sIrr (the wrap at skinShade 0, the table and the light through at 1+), its difference to three's N.L laid over three's; the
+ * second lobe at skinShade 2+ (three's single lobe taken back out, the two mixed in its place).
+ */
+export function skinDirect(lm, d, S) {
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  const L = d.lightDirection, Nv = normalView, V = positionViewDirection;
+  const nl = dot(Nv, L), nl0 = dot(S.n0, L);
+  const sw = vec3(...(S.wrap ?? N.wrap.w));
+  const gj = clamp(vec3(nl0, nl, nl).add(sw).div(sw.add(1)), 0.0, 1.0);
+  const pi = preInt(nl0, nl, S.curv.x).add(transmit(L, Nv, V, S.curv.y));
+  const sIrr = select(A6.x.greaterThan(0.5), pi, gj);
+  const dotNL = clamp(nl, 0.0, 1.0);
+  const F = F_Schlick({ f0: specularColor, f90: specularF90, dotVH: clamp(dot(V, L.add(V).normalize()), 0.0, 1.0) });
+  const dif = sIrr.sub(dotNL).mul(d.lightColor).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })).mul(one.sub(F)).mul(S.mask);
+  d.reflectedLight.directDiffuse.addAssign(dif);
+  // two lobes (skinA6.js SPEC_A6): the skin's roughness × each lobe's scale, mixed
+  const two = step(0.5, S.mask).mul(step(1.5, A6.x));
+  const ggx = (r) => BRDF_GGX({ lightDirection: L, f0: specularColorBlended, f90: specularF90, roughness: r });
+  const lobes = mix(ggx(clamp(roughness.mul(SP.lobe0), 0.045, 1.0)), ggx(clamp(roughness.mul(SP.lobe1), 0.045, 1.0)), SP.mix);
+  const msc = lm.multiScatteringCompensation ?? float(1);
+  d.reflectedLight.directSpecular.addAssign(dotNL.mul(d.lightColor).mul(lobes.sub(ggx(roughness))).mul(msc).mul(two));
+}
+
+/** shader.js's aomap step on skin: the indirect light's occlusion warmer (red less, blue more), S.ao the occlusion (three's aoNode applies the plain one). */
+export function skinIndirect(C, S) {
+  const ao = max(S.ao, 1e-4);
+  const warm = mix(vec3(1), pow(vec3(ao), vec3(...N.ao.warm)).div(ao), S.mask);
+  C.irradiance?.mulAssign(warm);
+  C.iblIrradiance?.mulAssign(warm);
+}

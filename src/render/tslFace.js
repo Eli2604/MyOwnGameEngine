@@ -18,6 +18,7 @@ import { MOUTH_IN } from '../operator/garment.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
+import { h31, vn, facePores, regionPores } from './tslSkin.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -27,7 +28,7 @@ import { matVec4, surfaceNormalView } from './tslLook.js';
  * both paths) and the same rules (face.json, eyes.json, skin.json, makeup.json, headShape.json).
  *
  *   faceSurface(U, b)   → { color, rough, metal, h, em } on the ICT head's material (b: the base { color, rough, metal, vId,
- *                         vG, tone }: the stand-in's); h the relief's height (m: tslLook.js skinPores puts it on the normal)
+ *                         vG, tone }: the stand-in's); h the relief's height (m: render/tslSkin.js bumpNormal puts it on the normal)
  *   neckBlush(U, b)     → the colour with blushing's neck and throat (the body's material: its skin round the neck)
  *   FACE_GLSL_NUMBERS   the GLSL's own literals this port repeats (shapes on the head written in the shader, not in a rules
  *                       file), each with the GLSL text it is in: test/webgpuHead.test.js holds them to the GLSL
@@ -50,16 +51,7 @@ const sq = (x) => x.mul(x);
 const e2 = (d) => exp(dot(d, d).negate());
 const lin3 = (a) => vec3(...a.map((c) => Math.pow(c, 2.2)));
 const one = float(1);
-/** shader.js h31, vn: the operator's hash and value noise (each a function of its own in the WGSL: called, not inlined). */
-const h31 = Fn(([p0]) => {
-  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17).toVar();
-  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
-}).setLayout({ name: 'tsl_h31', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
-const vn = Fn(([x]) => {
-  const i = floor(x).toVar(), f0 = fract(x), f = f0.mul(f0).mul(f0.mul(-2).add(3)).toVar();
-  const c = (a, b, d) => h31(i.add(vec3(a, b, d)));
-  return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), f.x), mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), mix(mix(c(0, 0, 1), c(1, 0, 1), f.x), mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z);
-}).setLayout({ name: 'tsl_vn', type: 'float', inputs: [{ name: 'x', type: 'vec3' }] });
+// (shader.js h31, vn: the operator's hash and value noise, render/tslSkin.js: one WGSL function each, shared with the body's surface)
 /** A plain [x, y, z, w] array uniform of the material (userData.U.<k>), as a vec4 in the shared object group (tslLook.js matVec4). */
 const U4 = (k) => matVec4(`userData.U.${k}.value`);
 /**
@@ -117,6 +109,8 @@ export const FACE_GLSL_NUMBERS = {
   // (WP-GPULOOK: the bare skin's own roughness, garment.js skinSurf's: the WebGPU figure's base under the face's and the
   // body's looks, not its material's 0.8, the matte skin the old scar's smooth line stood out on as a white streak)
   skinRough: { base: 0.5, vary: 0.12, freq: 90, glsl: 'sr=.5+.12*vn(p*90.);' },
+  // (WP-WGPU3C: the T-zone's shine on the forehead and the nose)
+  tZone: { k: 0.13, y: [0.045, 0.075], z: [0.04, 0.08], nose: [0.012, 0.012, 0.03], glsl: 'sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));' },
 };
 
 /** (WP-GPULOOK) The bare skin's roughness at p (garment.js skinSurf: its base and the value noise's share). */
@@ -128,7 +122,7 @@ const HF = SC.P.H;
 const BL = FACE_RULES.blush;
 const lumOf = (t) => dot(t, vec3(0.2126, 0.7152, 0.0722));
 /** The head-local point (garment.js headL): HO, HX, HY, HZ the sculpt's head frame. */
-const headL = (p) => {
+export const headL = (p) => {
   const q = p.sub(vec3(...HF.o));
   return vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
 };
@@ -268,7 +262,8 @@ export function faceSurface(U, b) {
   const { vId, vG } = b;
   const vUV = b.uv ?? varying(attribute('aUV', 'vec2'));
   const rest = attribute('aRest', 'vec3'), pos = attribute('position', 'vec3');
-  const vObj = varying(select(vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5)), rest, pos));
+  // (the figure's port hands its own in: one varying for both, WP-WGPU3C)
+  const vObj = b.p ?? varying(select(vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5)), rest, pos));
   const is = (k) => abs(vId.sub(k)).lessThan(0.5);
   const out = {
     color: property('vec3', 'tsl_fc'),
@@ -300,6 +295,8 @@ export function faceSurface(U, b) {
     If(face, () => {
       // blushing's neck and throat
       sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
+      // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
+      facePores({ sc, sr, sh }, { h, ax, cr, aF });
       // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
       const flush = e2(vec2(ax.sub(0.046), h.y.add(0.014)).div(vec2(0.02, 0.018))).mul(step(0.035, h.z))
         .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(0.7))
@@ -342,6 +339,9 @@ export function faceSurface(U, b) {
       sr.assign(mix(sr, mix(LS.rough[0], LS.rough[1], mk(2).w), ls));
       // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
       lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh });
+      // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
+      sr.subAssign(smoothstep(N.tZone.y[0], N.tZone.y[1], h.y).mul(step(N.tZone.z[0], h.z)).add(e2(vec2(h.x, h.y.add(N.tZone.nose[0])).div(vec2(N.tZone.nose[1], N.tZone.nose[2]))).mul(step(N.tZone.z[1], h.z))).mul(N.tZone.k));
+      regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
       const bIn = max(FB.x, 0), bOu = max(FB.y, 0);

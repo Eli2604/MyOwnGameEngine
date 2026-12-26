@@ -11,10 +11,14 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, surfaceNormalView } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, neckBlush, vec4s, skinRoughNode } from './tslFace.js';
+import { faceSurface, neckBlush, vec4s } from './tslFace.js';
+// (the figure's procedural surface and skin, WP-WGPU3C)
+import { figureProcedural } from './tslFigure.js';
+import { bumpNormal, curvNode, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
+const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
@@ -432,104 +436,100 @@ export function terrainSurface(ctx) {
 /* -------------------------------------------------------- the people: skin and clothes -------------------------------------------------------- */
 
 /**
- * operator/shader.js operatorLiteShader's liteCol: each part's colour by its id (the stand-in's), the AO, the hit flash; on the
- * ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions, eyes,
- * make-up, teeth), on the body's blushing's neck (neckBlush).
+ * The figure's surface (operator/shader.js 'shader:39', and its stand-in's 'shader:lite'): each part's procedural surface by its id,
+ * the period clothes, the bare skin (render/tslFigure.js figureProcedural, render/tslSkin.js: WP-WGPU3C), the occlusion, the hit
+ * flash; on the ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions,
+ * eyes, make-up, teeth, the pores by region), on the body's the bones, veins, hands, body hair and wet skin (render/tslBody.js,
+ * render/tslHand.js), blushing's neck (neckBlush); the relief of all of it on the surface's own normal (tslSkin.js bumpNormal), the
+ * red's normal before the pores' relief (n0: the skin's light), his clothes cut where a worn garment covers them (mask).
  */
 export function figureSurface(m = null) {
   const vId = varying(attribute('aId', 'float')).setInterpolation('flat');
   const vG = varying(attribute('aG', 'vec2'));
   const vAO = varying(attribute('aAO', 'float'));
+  const vUV = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
+  // (the bind pose's point: the ICT head's rest (aRest) where his face moves it, else the position; shader.js vObj; one varying)
+  const vObj = Fn((builder) =>
+    builder.geometry?.hasAttribute?.('aRest')
+      ? varying(select(vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5)), attribute('aRest', 'vec3'), attribute('position', 'vec3')))
+      : varying(attribute('position', 'vec3')),
+  )();
   const U = (k) => arr4(`userData.U.${k}.value`);
-  const skin = U('skin'), cloth = U('cloth'), gOn = U('uGOn'), gShirt = U('uGShirt'), gCoat = U('uGCoat'), gLegs = U('uGLegs'), hair = U('uHair');
   const hit = refF('userData.U.hit.value');
-  const liteSkin = select(skin.w.greaterThan(0), pow(skin.xyz, vec3(2.2)), lin(0.8, 0.58, 0.45));
-  const camo = lin(0.55, 0.5, 0.38);
-  const is = (...ks) => ks.map((k) => abs(vId.sub(k)).lessThan(0.5)).reduce((a, b) => a.or(b));
-  const worn = gOn.x.greaterThan(0.5);
-  const body = select(
-    worn.and(vG.x.lessThan(2.5)),
-    select(vG.x.greaterThan(1.5), select(gLegs.w.greaterThan(0), gLegs.xyz, liteSkin), select(gCoat.w.greaterThan(0), gCoat.xyz, gShirt.xyz)),
-    select(worn.and(vG.x.greaterThan(4.5)), gCoat.xyz, liteSkin),
-  );
-  // (the table from the last to the first: each a select over what follows)
-  const table = [
-    [[0, 17, 18], select(cloth.w.greaterThan(0), mix(camo, pow(cloth.xyz, vec3(2.2)), cloth.w), camo)],
-    [[1, 20], body],
-    [[2, 19], select(hair.w.greaterThan(0), hair.xyz, lin(0.42, 0.25, 0.13))],
-    [[3], lin(0.64, 0.56, 0.43)],
-    [[4], lin(0.68, 0.53, 0.38)],
-    [[5], lin(0.11, 0.11, 0.11)],
-    [[6], lin(0.2, 0.2, 0.21)],
-    [[7], lin(0.05, 0.042, 0.03)],
-    [[8], lin(0.42, 0.3, 0.19)],
-    [[9], lin(0.5, 0.44, 0.33)],
-    [[10, 13], lin(0.58, 0.48, 0.36)],
-    [[11], lin(0.6, 0.51, 0.39)],
-    [[12], lin(0.45, 0.38, 0.28)],
-    [[14], lin(0.45, 0.44, 0.4)],
-    [[15], lin(0.48, 0.4, 0.3)],
-    [[16, 23], lin(0.8, 0.78, 0.75)],
-    [[21], lin(0.3, 0.08, 0.08)],
-    [[22], lin(0.8, 0.78, 0.7)],
-  ];
-  let col = vec3(0.25);
-  for (let i = table.length - 1; i >= 0; i--) col = select(is(...table[i][0]), table[i][1], col);
+  const FP = figureProcedural({ vId, vG, vObj, vUV });
+  const skinK = FP.skin, tone = FP.tone;
+  const pre = [[property('vec3', 'tsl_proc'), FP.run()]];
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
-  col = col.mul(mix(1.0, aoD, 0.45));
-  // the bare skin (the body's parts where no garment is drawn over them): its pores and its wrapped light (stage 2)
-  const covered = worn.and(vG.x.lessThan(2.5)).and(vG.x.lessThanEqual(1.5).or(gLegs.w.greaterThan(0))).or(worn.and(vG.x.greaterThan(4.5)));
-  const skinK = select(is(1, 20).and(covered.not()), float(1), float(0)).toVar();
   const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
-  // (WP-GPULOOK: the bare skin's own roughness, garment.js skinSurf's, under the face's and the body's looks; elsewhere the material's)
-  const rough0 = mix(materialRoughness, skinRoughNode(varying(attribute('position', 'vec3'))), skinK);
   const FU = m?.userData?.U;
+  let col = FP.color, sr = FP.rough, metal = FP.metal, h = FP.h, em = FP.em, rh = null;
   if (FU && m.userData.head) {
     // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
-    const F = faceSurface(FU, { color: col, rough: rough0, metal: materialMetalness, vId, vG, tone: liteSkin });
-    const s = skinPores({ color: F.color, rough: F.rough, h: F.h }, skinK);
-    return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
+    const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV });
+    pre.push([property('vec3', 'tsl_face'), F.run()]);
+    col = F.color;
+    sr = F.rough;
+    metal = F.metal;
+    h = h.add(F.h);
+    em = em.add(F.em);
+  } else {
+    if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK });
+    // (FEAT-379: the bones and veins through his bare skin, operator/skinShader.js skinDetail's bodyRelief: render/skinRelief.js)
+    if (FU?.uSkR) {
+      const rk = U('uSkR');
+      const on = skinK.mul(step(1e-4, rk.x.add(rk.y).add(rk.z).add(rk.w)));
+      const R = skinReliefNode(RELIEF_FEATURES, vObj, vG.x, rk);
+      rh = R.h.mul(on);
+      col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+    }
+    // (WP-GPUMARKS: the arms' own veins and the jugular, skinDetail's armVeins: render/tslBody.js skinVeinsNode, uSkL, uVn)
+    if (FU?.uSkL && FU?.uVn) {
+      const SkR = FU.uSkR ? U('uSkR') : vec4(0);
+      const V = skinVeinsNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
+      col = mix(col, V.color, skinK);
+      const vh = V.h.mul(skinK);
+      rh = rh ? rh.add(vh) : vh;
+    }
+    // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
+    const H = FU ? handSurface({ color: col, rough: sr, vId, vG }) : null;
+    if (H) {
+      col = H.color;
+      sr = H.rough;
+      h = h.add(H.h);
+    }
+    if (rh) h = h.add(rh);
+    // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
+    // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
+    if (FU?.uBH && FU?.uWx) {
+      const W = vec4s(FU.uWx, 18).element(int(wxRegionNode(vObj, vG).add(0.5)));
+      const BH = U('uBH'), BH2 = U('uBH2');
+      const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
+      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV });
+      col = mix(col, T.color, hairOn);
+      sr = mix(sr, T.rough, hairOn);
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      col = mix(col, Wt.color, skinK);
+      sr = mix(sr, Wt.rough, skinK);
+      h = h.add(T.h.mul(hairOn)).add(Wt.h.mul(skinK));
+    }
   }
-  if (FU) col = neckBlush(FU, { color: col, tone: liteSkin, skin: skinK });
-  // (FEAT-379: the bones and veins through his bare skin, operator/skinShader.js skinDetail's bodyRelief: render/skinRelief.js)
-  let rh = null;
-  if (FU?.uSkR) {
-    const rk = U('uSkR');
-    const on = skinK.mul(step(1e-4, rk.x.add(rk.y).add(rk.z).add(rk.w)));
-    const R = skinReliefNode(RELIEF_FEATURES, varying(attribute('position', 'vec3')), vG.x, rk);
-    rh = R.h.mul(on);
-    col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
-  }
-  // (WP-GPUMARKS: the arms' own veins and the jugular, skinDetail's armVeins: render/tslBody.js skinVeinsNode, uSkL, uVn)
-  if (FU?.uSkL && FU?.uVn) {
-    const SkR = FU.uSkR ? U('uSkR') : vec4(0);
-    const V = skinVeinsNode({ color: col, rough: rough0 }, { p: varying(attribute('position', 'vec3')), vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
-    col = mix(col, V.color, skinK);
-    const vh = V.h.mul(skinK);
-    rh = rh ? rh.add(vh) : vh;
-  }
-  // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
-  const H = FU ? handSurface({ color: col, rough: rough0, vId, vG }) : null;
-  let h = H ? (rh ? rh.add(H.h) : H.h) : rh;
-  let sc = H ? H.color : col, sr = H ? H.rough : rough0;
-  // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
-  // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into skinPores' relief)
-  if (FU?.uBH && FU?.uWx) {
-    const p = varying(attribute('position', 'vec3'));
-    const W = vec4s(FU.uWx, 18).element(int(wxRegionNode(p, vG).add(0.5)));
-    const uv = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
-    const BH = U('uBH'), BH2 = U('uBH2');
-    const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
-    const T = bodyHairNode({ color: sc, rough: sr }, { p, vG, BH, BH2, hair, W, uv });
-    sc = mix(sc, T.color, hairOn);
-    sr = mix(sr, T.rough, hairOn);
-    const Wt = wetSkinNode({ color: sc, rough: sr }, { p, vG, W });
-    sc = mix(sc, Wt.color, skinK);
-    sr = mix(sr, Wt.rough, skinK);
-    const bh = T.h.mul(hairOn).add(Wt.h.mul(skinK));
-    h = h ? h.add(bh) : bh;
-  }
-  return { ...skinPores({ color: flash(sc), rough: sr, ...(h ? { h } : {}) }, skinK), skin: skinK };
+  // (what shader.js lays over the surface after it: the painted hair line, the tattoo, the mud)
+  pre.push([property('vec3', 'tsl_after'), FP.after(col, sr)]);
+  // the relief (shader.js: normal = bumpN(sh × 1.4); the red's by the bones', veins' and tendons' alone, RED_H)
+  const N0 = surfaceNormalView();
+  return {
+    color: flash(FP.ac.mul(mix(1.0, aoD, 0.45))),
+    rough: FP.ar,
+    metal,
+    normal: bumpNormal(h.mul(BUMP_K), N0),
+    n0: rh ? bumpNormal(rh.mul(RED_K), N0) : N0,
+    em: em.mul(aoD).add(vec3(0.5, 0.02, 0.01).mul(hit).mul(0.35)),
+    ao: aoD,
+    sheen: FP.sheen,
+    skin: skinK,
+    mask: FP.mask,
+    pre,
+  };
 }
 
 /** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */
@@ -605,8 +605,8 @@ export function skyMaterial(m) {
 /** The base { color, rough, metal } of a classic material: three's own reads (its colour, map, roughness, metalness). */
 const baseOf = () => ({ color: materialColor, rough: materialRoughness, metal: materialMetalness });
 
-const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3' };
-const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode' };
+const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3', sheen: 'vec3' };
+const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode', sheen: 'sheenNode' };
 /**
  * The surface's nodes on the material, worked out once: the colour's slot is one function (built first, at the top of
  * the fragment) that also puts the roughness, metalness, normal and occlusion into named properties the other slots
@@ -668,12 +668,13 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.via === 'tsl:feathers') return featherCardNode(m, n, (s) => (m.userData?.matU ? matSurface(s) : s));
   if (P.via === 'tsl:eye') return eyeNode(m, n);
   if (P.via === 'tsl:figure') {
-    // (the stand-in's flat colours per part; no sheen: the physical material's white sheen was meant per part)
-    n.sheen = 0;
+    // (the cloth's sheen per part, shader.js sSheen, on the physical material's sheen; the stand-in's standard material has none)
     const f = figureSurface(m);
-    const skinP = property('float', 'tsl_skin');
-    apply(n, { ...f, pre: [[skinP, f.skin], ...(f.pre ?? [])] });
-    return litWith(n, { probe: true, caustic: causticOn(m), wrap: { k: RULES.look.skin.wrap, color: diffuseColor.rgb, mask: skinP } });
+    if (!n.isMeshPhysicalNodeMaterial) delete f.sheen;
+    // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
+    const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
+    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, curvNode()], [aoP, f.ao]] });
+    return litWith(n, { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } });
   }
   if (P.via === 'tsl:terrain') {
     if (!ctx) return n;
