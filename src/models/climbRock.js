@@ -238,6 +238,8 @@ const ROUTE_MIX = [
  * Volumes (plywood pyramids and triangles) bolted on where asked, the routes' holds on them too.
  * → { features, relief, routes: [{ id, u, colour, hex, grade, d }] }
  */
+/** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
+export const SIT_START = { lean: 30, low: 0.3 };
 function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
   const features = [], relief = [], routes = [];
   for (let k = 0; k < volumes; k++) {
@@ -270,19 +272,21 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const side = Math.min(room, 0.16 + 0.03 * d);
     const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
     // the start (marked with tape): two foot holds low either side of the route's foot, the hands on
-    // two holds either side at head height
+    // two holds either side at head height; on a wall leaning past 30° (a cave, a board) lower, a sit start: from the
+    // foot holds to head height up a face that steep is further than a climber's body reaches (WP-CLIMB4)
     put('ledge', u0 - 0.21, 0.3, 0.55);
     put('ledge', u0 + 0.21, 0.32, 0.55);
     // (the hold mix's difficulty: on a steep wall bigger holds for the same grade; a crimp for a sloper there)
     const dm = d - steep;
-    put(dm > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62, 1, { start: true });
-    put(dm > 3 ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + 0.24, 1.78, 0.9, { start: true });
+    const low = lean > SIT_START.lean ? SIT_START.low : 0;
+    put(dm > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62 - low, 1, { start: true });
+    put(dm > 3 ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + 0.24, 1.78 - low, 0.9, { start: true });
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
     for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
       const type = v < 1.0 ? 'jug' : pick();
       // (none crowding the start holds)
-      if (v > 1.35 && v < 2.05 && Math.abs(line(v) + s * side - u0) < 0.42) {
+      if (v > 1.35 - low && v < 2.05 - low && Math.abs(line(v) + s * side - u0) < 0.42) {
         s = -s;
         continue;
       }

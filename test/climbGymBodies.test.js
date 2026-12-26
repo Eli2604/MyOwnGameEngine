@@ -13,7 +13,7 @@ import { rockFrame } from '../src/ai/climb.js';
 import { floorAt } from '../src/sim/climbGym.js';
 import { standClear } from '../src/sim/climbers.js';
 import { bodyFloorAt } from '../src/sim/walkBodies.js';
-import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
+import { operatorClips, OperatorFigure, solve, pose0, weaponKit, HAND_GRIP } from '../src/operator/rig.js';
 import { jointReport, jointLimits } from '../src/operator/jointLimits.js';
 import { climbIK } from '../src/render/enemies.js';
 
@@ -50,7 +50,7 @@ test('every route of the gym climbed: every joint within the human range, no bon
   const L = jointLimits();
   assert.ok(L.knee.L && L.elbow.R && L.hip.L && L.ankle.flex[1] > 0, 'the limits read from the human rig file');
   const worst = { knee: 0, kneeOver: 0, kneeSide: 0, elbowOver: 0, elbowSide: 0, ankleOver: 0, ankleRoll: 0, wristOver: 0, wristTwist: 0, shoulderOver: 0, shoulderTwist: 0, hipOver: 0, hipTwist: 0, pen: 0, below: 0 };
-  let frames = 0, hipFrames = 0, routes = 0, sends = 0, started = 0, feet = 0, short = 0, worstShort = 0;
+  let frames = 0, hipFrames = 0, routes = 0, sends = 0, started = 0, feet = 0, short = 0, worstShort = 0, hands = 0, handShort = 0, worstHand = 0;
   const v = new THREE.Vector3();
   for (const rec of w.climbRocks.filter((r) => r.spec.surface === 'gym')) {
     const S = rec.spec, W = rockFrame(rec);
@@ -105,6 +105,16 @@ test('every route of the gym climbed: every joint within the human range, no bon
           if (m > 0.02) short++;
           worstShort = Math.max(worstShort, m);
         }
+        // (each hand on its hold: its grip point (the palm and fingers, HAND_GRIP), not the wrist, on the hold; not the
+        // hand on its way to one, nor one shaken out, WP-CLIMB4)
+        for (const s of ['L', 'R']) {
+          const l = 'hand' + s;
+          if (!ik.hands[s] || !C.cl.limbs[l]?.hold || C.from?.limb === l || C.rest?.hand === l) continue;
+          hands++;
+          const m = HAND_GRIP[s].clone().applyMatrix4(f.bones[l].matrixWorld).distanceTo(ik.hands[s]);
+          if (m > 0.02) handShort++;
+          worstHand = Math.max(worstHand, m);
+        }
         // (in the wall: each bone's point against the face, within the wall's width and height; below its foot: the floor)
         const F = C.cl.F, base = W.toWorld([0, 0, 0])[1];
         for (const b of BONES) {
@@ -118,7 +128,7 @@ test('every route of the gym climbed: every joint within the human range, no bon
     }
   }
   const fx = (o) => Object.entries(o).map(([k, x]) => `${k} ${x.toFixed(k === 'pen' || k === 'below' ? 3 : 1)}`).join(', ');
-  if (LOG) console.log(`routes ${routes}, started ${started}, sends ${sends}, frames ${frames}, hip frames out ${hipFrames}, feet short over 2 cm ${short} of ${feet} (worst ${(worstShort * 100).toFixed(1)} cm): ${fx(worst)}`);
+  if (LOG) console.log(`routes ${routes}, started ${started}, sends ${sends}, frames ${frames}, hip frames out ${hipFrames}, feet short over 2 cm ${short} of ${feet} (worst ${(worstShort * 100).toFixed(1)} cm), hands ${handShort} of ${hands} (worst ${(worstHand * 100).toFixed(1)} cm): ${fx(worst)}`);
   assert.ok(routes >= 20 && started >= routes - 2 && sends >= 14 && frames > 1500, `climbed: ${routes} routes, ${started} started, ${sends} sends, ${frames} frames`);
   // (before FEAT-267: knees turned 180° about themselves and bent 179° sideways, ankles 180°, elbows 141° past their range)
   assert.ok(worst.knee <= 138 && worst.kneeOver < 0.5 && worst.kneeSide < 0.5, `knees: flexion at most ${worst.knee.toFixed(0)}°, ${worst.kneeOver.toFixed(1)}° past, ${worst.kneeSide.toFixed(1)}° sideways`);
@@ -133,6 +143,10 @@ test('every route of the gym climbed: every joint within the human range, no bon
   // (the feet on their holds: before WP-CLIMB3 a foot more than 2 cm short of its point in 7.8 % of the limb-frames, by
   // up to 60 cm: the planner's leg reaching the hold, the drawn one only its ankle; a heel hook past the hip's range)
   assert.ok(short <= feet * 0.005 && worstShort < 0.1, `feet short of their points by over 2 cm in ${short} of ${feet} limb-frames (worst ${(worstShort * 100).toFixed(1)} cm)`);
+  // (the hands on their holds: before WP-CLIMB4 the drawn wrist was put on the hold, the drawn arm (0.56 m to the wrist)
+  // shorter than the planner's (0.74 m to the grip): the grip short of its hold in nearly every frame, by 10 cm (median)
+  // to 40 cm)
+  assert.ok(handShort <= hands * 0.005 && worstHand < 0.1, `hands' grips off their holds by over 2 cm in ${handShort} of ${hands} limb-frames (worst ${(worstHand * 100).toFixed(1)} cm)`);
   assert.ok(worst.pen < 0.03, `no bone in the wall: ${(worst.pen * 100).toFixed(1)} cm`);
   assert.ok(worst.below < 0.02, `none below the floor: ${(worst.below * 100).toFixed(1)} cm`);
 });

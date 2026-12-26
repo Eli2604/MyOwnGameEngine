@@ -326,8 +326,47 @@ Numbers (test/climbGymBodies.test.js, which now asserts it): after, a foot more 
 bone more than 0.7 cm in the wall (before 2.4), none below the floor; 15 sends of 22 routes started (16 before; the
 test asks 14). The hands (not part of this): the drawn wrist is put on the hold and the drawn arm (0.56 m to the wrist) is
 shorter than the planner's (0.74 m to the grip), so a hand is drawn short of its hold in most frames (median 11 cm);
-unchanged by this.
-**Left:** the hands' reach (above); the browser check.
+unchanged by this (WP-CLIMB4, below).
+
+**The hands on their holds** (WP-CLIMB4, 2026-12-26). Measured as the drawn hand's grip point (operator/rig.js
+`HAND_GRIP`: the fist's middle, between the palm and the fingers, not the wrist) against the hold's point, for each hand
+on its hold (not one on its way to it, nor one shaken out), the same climbs: before, a grip more than 2 cm off its hold
+in 7218 of 7246 limb-frames (median 10 cm, 90th percentile 22 cm, worst 40 cm; the wrist, as WP-CLIMB3 measured it,
+median 11 cm, 90th percentile 28 cm). Three causes, as for the feet:
+
+- **The planner's arm is not the drawn one.** The planner's arm (`BODY.arm`, 0.74 m, 4 cm more allowed) reaches from
+  his shoulder to the hold; the drawn arm is 0.56 m to the wrist and the grip some 9 cm past it. Now the planner keeps
+  each hold within the drawn arm's reach to the grip (ai/climb.js `reachOk`, `climbJoints().armReach`: the rig file's
+  arm, shoulder to wrist, and `joint.gripReach`, as a share of `BODY.arm`) and `joint.reachSlack` (6 cm: the drawn
+  shoulder is drawn out for it, below), measured from the drawn shoulder (`shoulderAt`: across his torso as it leans and
+  turns, the rig's width; the stance search had it straight across the face, 12 cm off with his body leaning to one
+  side). Drawn, his hips go towards a hand whose grip is out of the drawn arm's reach as they do for a foot (ai/climbAI.js
+  `legRoom`, `joint.handLand`), back in towards the face no nearer than before `kneeRoom`; a rest's shaken hand is put
+  by his shoulder after his hips move (it held them before).
+- **The IK aimed the wrist.** Now operator/rig.js `gripOn` puts the grip point on the hold: the wrist aimed back from the
+  hold by the grip's offset as the hand is turned to its hold, then put right by what is left over (the wrist's range
+  turns the hand with the forearm, so how the grip moves with the wrist's aim is learnt as it goes: Broyden's method,
+  at most 8 rounds); where no aim does it with the elbow where the pose has it, the elbow swung round the line from the
+  shoulder to the hold (the least swing that does); the wrist never behind the face.
+- **Still short** (his arm straight, or an undercling's or a side-pull's grip turned off the arm's line by the wrist's
+  range): his shoulder drawn out towards the hold, the shoulder blade's reach, at most `joint.shoulderReach` (9 cm; put
+  back next frame); past that `landFeet` moves his hips for a hand as for a foot (a hand's miss counted half a foot's,
+  never in towards the wall). `joint.hipShift` is 0.3 m now (was 0.15): the shorter arm changed the routes, and one
+  heel hook out to the side and up was 16 cm past what 0.15 m of hips landed.
+
+The shorter arm left starts out of reach: on a face that leans (out or back) the hands now start as far up the face
+from the feet as they do up a vertical one, lower (ai/climb.js startHolds, `START_REACH` × cos lean); on a gym wall
+leaning past 30° the taped start holds are 0.3 m lower, a sit start (models/climbRock.js gymRoutes `SIT_START`); and a
+start with no stance on its lowest feet tries higher ones. Your own climb's start hands take their grips (player/climb.js;
+before, only the holds you took after had one).
+
+Numbers (test/climbGymBodies.test.js, which now asserts it: at most 0.5 % over 2 cm, the worst under 10 cm): after, a
+grip more than 2 cm off its hold in 14 of 7156 limb-frames (0.2 %; 3 over 5 cm), median 1 mm, the worst 8.3 cm; the
+feet 8 of 8552 over 2 cm (0.09 %; before 15 of 8576), the worst 7.0 cm (6.6); every joint within its range, no bone more
+than 0.7 cm in the wall, none below the floor; 14 sends of 22 routes started (15 before; the test asks 14). A hang on
+crimps under a 25° overhang now pumps out in 19 s (more of him on his arms; test/climb.test.js asks 15, was 20). The
+planner's cost the same (test/climbGymRoutes.test.js 116 s, the integration branch 132 s, run one after the other).
+**Left:** the browser check.
 
 ### Sources
 

@@ -86,7 +86,8 @@ test('hanging on crimps on an overhang he pumps out and falls; on jugs with his 
   const good = newClimber(H, { handL: hold('jug', o.at(0.25, 2)), handR: hold('jug', o.at(-0.25, 2)), footL: hold('ledge', o.at(0.15, 0.6)), footR: hold('ledge', o.at(-0.15, 0.6)) });
   for (let i = 0; i < 120; i++) stepClimber(good, 0.5);
   assert.ok(!good.falling, 'still on after a minute');
-  assert.ok(t > 20, `it took a while on the crimps: ${t} s`);
+  // (WP-CLIMB4: his reach the drawn arm's, his hips nearer his hands and more of him on his arms: 19 s, was over 20)
+  assert.ok(t > 15, `it took a while on the crimps: ${t} s`);
 });
 
 test('up a real face: each move a hold higher, his body found anew, without falling', () => {

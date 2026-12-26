@@ -820,6 +820,9 @@ export const CHECKS = {
     { wp: 'WP-CLIMB2', title: 'Climbers within their hips; a fall lies on the mats', link: '/?scenario=climbGym',
       steps: ['Watch a few routes on the slab and the vertical up close, a rockover and a heel hook among them: no thigh folded up past the chest or turned in past a frog; a foot a little short of its hold mid-move is the hip holding it back.', 'Someone pumped falls onto the thick mats: he lies on their top, not sunk into them; the same on the rubber and the pavement.'],
       answer: 'Any hip still bent past a person\'s, or a body in the mats?', state: 'waiting', date: '2026-12-25' },
+    { wp: 'WP-CLIMB4', title: 'Hands on their holds', link: '/?scenario=climbGym',
+      steps: ['Up close on the vertical, the overhang and the cave: each hand on its hold with its palm and fingers (the fist round a jug, the fingers on a crimp), not the wrist on it and the hand past it; no hand floating short of its hold.', 'The cave and the board (40°, 45°): the start holds lower, a sit start, and climbers getting on there.', 'Now and then a shoulder lifts a little towards a far hold; nothing pokes into the wall.'],
+      answer: 'Any hand short of its hold, or a grip that looks wrong?', state: 'waiting', date: '2026-12-26' },
   ],
   'FEAT-306': [
     { wp: 'WP-GYM2', title: 'The climbing gym, next', link: '/?scenario=climbGym',

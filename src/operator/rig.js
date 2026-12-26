@@ -5865,6 +5865,20 @@ const _ikA = new THREE.Vector3(), _ikB = new THREE.Vector3();
 const REACH_K = 0.96;
 // (landFeet: a foot within this of its point (m) has landed; each m the hips move costs this much of a miss; the ways tried)
 const LAND_OK = 0.005, LAND_MOVE = 0.05;
+// (landFeet: a hand's miss counts this much of a foot's (the feet hold his weight; gripOn draws the shoulder out for a hand))
+const LAND_HAND = 0.5;
+// (gripOn: a hand's grip within this of its point (m) is on; the rounds at most)
+const GRIP_OK = 0.002, GRIP_ROUNDS = 8, GRIP_STEP = 0.15, GRIP_SWING_COST = 0.01;
+// (gripOn: the elbow's swings tried (rad) when the wrist's range keeps the grip off its point)
+const GRIP_SWING = [0.5, -0.5, 1, -1, 1.5, -1.5];
+/** (a climber's) The grip point's offset from the wrist (world, the figure's scale sc) with the hand turned to HD (palm, fingers: orientBone's frame). */
+function gripOffset(s, HD, sc = 1) {
+  const X = HD.palm.clone().multiplyScalar(s === 'L' ? -1 : 1).normalize();
+  const f = HD.fingers.clone().negate();
+  const Y = f.addScaledVector(X, -f.dot(X)).normalize();
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y)));
+  return HAND_GRIP[s].clone().multiplyScalar(sc).applyQuaternion(q);
+}
 const LAND_DIRS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1]].map((v) => new THREE.Vector3(...v).normalize());
 // (reachFor: how a lean towards the bars is shared, the hips most (the attack position: the back
 // nearly straight); and how far from upright his head may stand, rad: looking ahead, not down)
@@ -7849,6 +7863,11 @@ export class OperatorFigure {
       this.bones.hips.position.copy(this.ikHips);
       this.ikHips = null;
     }
+    // (and a climber's shoulders drawn out towards his holds: gripOn)
+    if (this.ikShoulder) {
+      for (const [b, v] of this.ikShoulder) b.position.copy(v);
+      this.ikShoulder = null;
+    }
     // (and his body's fit: the clip's own hips, weapon and limbs back: setBody)
     if (this.bodyRaw?.on) this.unfitPose();
     // (and his posture: the bends setBody keeps for his body, laid over the clip below)
@@ -8416,14 +8435,15 @@ export class OperatorFigure {
       const T = wh > 0 ? P.hands?.[s] : null;
       // (a climber's, P.limits: each limb bent about its own hinge within the human range, operator/jointLimits.js, FEAT-267)
       const elb = P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
-      if (T) P.limits ? hingeIK(B, s, 'arm', weigh(T, B['hand' + s], wh), elb, { wall: P.wall }) : limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), elb);
+      const HD = T && P.handDir?.[s];
+      // (a climber's hand on its hold: its grip point (HAND_GRIP: the palm and fingers, not the wrist) put there, the
+      // wrist aimed back from it by the hand's turn, a few rounds (the wrist's range may turn the hand): WP-CLIMB4)
+      if (HD && P.limits && !W) this.gripOn(s, T, elb, HD, P.wall);
+      else if (T) P.limits ? hingeIK(B, s, 'arm', weigh(T, B['hand' + s], wh), elb, { wall: P.wall }) : limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), elb);
       // (a climber's hand turned to its grip: palm and fingers, ai/climbTech.js handFrame; his left
       // hand's palm is its bone's −x, the right's +x, the fingers down its −y)
-      const HD = T && P.handDir?.[s];
       if (HD) {
-        const k = s === 'L' ? -1 : 1;
-        this.orientBone(B['hand' + s], HD.palm.clone().multiplyScalar(k), HD.fingers.clone().negate());
-        if (P.limits) limitEnd(B, s, 'arm');
+        if (!(P.limits && !W)) this.turnHand(s, HD, P.limits);
         // (its fingers on the hold: a climber's crimp, or the hold's own pose; operator/figureDetail.js)
         (this.ikHand ??= {})[s] = HD.pose ?? 'crimp';
       }
@@ -8450,29 +8470,36 @@ export class OperatorFigure {
   }
   /**
    * (applyIKPose's, a climber's) A foot his leg cannot put on its point within the hip's range (a heel hook beside his
-   * hip, a drop knee, a foot high and close in: operator/jointLimits.js hingeIK leaves it short): his hips moved the
-   * least way that lands it, at most joint.hipShift, never in towards the wall, no hand further off its point (a
-   * search over the hips' place, the legs bent each try; WP-CLIMB3).
+   * hip, a drop knee, a foot high and close in: operator/jointLimits.js hingeIK leaves it short), or a hand whose grip his
+   * arm does not reach with his shoulder drawn out (the shoulder to the grip point, the hand turned to its hold, less
+   * joint.shoulderReach: gripOn draws the shoulder out for the rest; WP-CLIMB4): his hips (his shoulders
+   * with them) moved the least way that lands them, at most joint.hipShift, never in towards the wall, no free hand
+   * further off its point (a search over the hips' place, the legs bent each try; WP-CLIMB3).
    */
   landFeet(P) {
     const B = this.bones;
     const legs = ['L', 'R'].filter((s) => P.feet[s]);
-    const miss = () => legs.reduce((t, s) => t + Math.max(0, hingeIK(B, s, 'leg', P.feet[s], P.knee?.[s] ?? _ikA.set(0, 0, 1), { wall: P.wall }).reach - LAND_OK), 0);
-    if (!legs.length || miss() <= 0) return;
-    const max = jointLimits().hipShift;
-    const base = B.hips.getWorldPosition(new THREE.Vector3());
-    // (each hand's shoulder and the arm's length: a hand no further off its point than it was)
     const wpos = (b) => b.getWorldPosition(new THREE.Vector3());
+    // (each hand's shoulder and the arm's length to the wrist; a hand on a hold: its wrist's point back from the hold by
+    // the grip's offset as the hand is turned to it; a free one: no further off its point than it was)
+    const sc = B.handL.getWorldScale(_ikB).x, slack = jointLimits().shoulderReach;
     const sh = ['L', 'R'].filter((s) => P.hands?.[s]).map((s) => {
       const S = wpos(B['upperArm' + s]), E = wpos(B['foreArm' + s]), arm = S.distanceTo(E) + E.distanceTo(wpos(B['hand' + s]));
-      return [P.hands[s], S, arm, Math.max(0, S.distanceTo(P.hands[s]) - arm)];
+      const HD = P.handDir?.[s];
+      const T = HD ? P.hands[s].clone().sub(gripOffset(s, HD, sc)) : P.hands[s];
+      return [T, S, arm, HD ? slack : Math.max(0, S.distanceTo(T) - arm), !!HD];
     });
+    const legMiss = () => legs.reduce((t, s) => t + Math.max(0, hingeIK(B, s, 'leg', P.feet[s], P.knee?.[s] ?? _ikA.set(0, 0, 1), { wall: P.wall }).reach - LAND_OK), 0);
+    const handMiss = (d) => sh.reduce((t, [T, S, arm, m0, on]) => t + LAND_HAND * Math.max(0, S.clone().add(d).distanceTo(T) - arm - m0 - (on ? LAND_OK : 0)), 0);
+    const d = new THREE.Vector3();
+    if ((!legs.length || legMiss() <= 0) && handMiss(d) <= 0) return;
+    const max = jointLimits().hipShift;
+    const base = B.hips.getWorldPosition(new THREE.Vector3());
     const at = (d) => {
       B.hips.position.copy(B.hips.parent.worldToLocal(base.clone().add(d)));
       B.hips.updateMatrixWorld(true);
-      return miss() + sh.reduce((t, [T, S, arm, m0]) => t + Math.max(0, S.clone().add(d).distanceTo(T) - arm - m0), 0) + LAND_MOVE * d.length();
+      return legMiss() + handMiss(d) + LAND_MOVE * d.length();
     };
-    const d = new THREE.Vector3();
     let cost = at(d);
     for (let st = max / 2; st > 0.004 && cost > LAND_MOVE * d.length() + 1e-4; st /= 2)
       for (let n = 0, moved = true; moved && n < 3; n++) {
@@ -8486,6 +8513,91 @@ export class OperatorFigure {
           }
       }
     at(d);
+  }
+  /** (a climber's) His hand turned to its grip (HD: palm and fingers, world; ai/climbTech.js handFrame), within the wrist's range. */
+  turnHand(s, HD, limits = true) {
+    this.orientBone(this.bones['hand' + s], HD.palm.clone().multiplyScalar(s === 'L' ? -1 : 1), HD.fingers.clone().negate());
+    if (limits) limitEnd(this.bones, s, 'arm');
+  }
+  /**
+   * (a climber's) His arm onto its hold with the hand's grip point (HAND_GRIP: the fist's middle, palm and fingers) on T,
+   * not the wrist: the wrist aimed at T less the grip's offset as the hand is turned to it (HD), bent within its range,
+   * the hand turned, the wrist's aim put right by what is left over (the wrist's range may turn the hand), a few rounds
+   * (WP-CLIMB4).
+   */
+  gripOn(s, T, elb, HD, wall) {
+    const B = this.bones, hand = B['hand' + s];
+    const T0 = T.clone().sub(gripOffset(s, HD, hand.getWorldScale(_ikB).x));
+    const g = new THREE.Vector3();
+    let pole = elb;
+    const put = (to) => {
+      hingeIK(B, s, 'arm', to, pole, { wall });
+      this.turnHand(s, HD, true);
+      g.copy(HAND_GRIP[s]).applyMatrix4(hand.matrixWorld);
+      return g.distanceTo(T);
+    };
+    // (the wrist's aim moved by what is left over: the wrist's range turns the hand with the forearm, so how the grip
+    // moves with the wrist's aim is learnt as it goes (Broyden's: from moving with it one to one))
+    const J = new THREE.Matrix3(), Ji = new THREE.Matrix3(), F = new THREE.Vector3(), F0 = new THREE.Vector3(), dx = new THREE.Vector3(), r = new THREE.Vector3();
+    const solve = (rounds) => {
+      const Tw = T0.clone(), best = T0.clone();
+      let bm = Infinity;
+      J.identity();
+      for (let i = 0; i < rounds; i++) {
+        const m = put(Tw);
+        F.copy(g).sub(T);
+        if (m < bm) (bm = m), best.copy(Tw);
+        if (m < GRIP_OK) break;
+        if (i > 0 && dx.lengthSq() > 1e-12) {
+          // (J += (ΔF − J·Δx) Δxᵀ / Δx·Δx)
+          r.copy(F).sub(F0).sub(_ikA.copy(dx).applyMatrix3(J));
+          const e = J.elements, k = 1 / dx.lengthSq();
+          for (let c = 0; c < 3; c++) for (let w = 0; w < 3; w++) e[c * 3 + w] += r.getComponent(w) * dx.getComponent(c) * k;
+        }
+        if (Math.abs(J.determinant()) < 1e-3) J.identity();
+        dx.copy(F).applyMatrix3(Ji.copy(J).invert()).negate();
+        if (dx.length() > GRIP_STEP) dx.setLength(GRIP_STEP);
+        F0.copy(F);
+        Tw.add(dx);
+        // (the wrist never behind the face)
+        const dep = wall ? Tw.clone().sub(wall.p).dot(wall.n) : 0;
+        if (dep < 0) dx.addScaledVector(wall.n, -dep), Tw.addScaledVector(wall.n, -dep);
+      }
+      return { m: bm, Tw: best, pole };
+    };
+    let best = solve(GRIP_ROUNDS);
+    // (no aim of the wrist puts it there with the elbow where the pose has it (the wrist's range): the elbow swung round
+    // the line from the shoulder to the hold, the least swing that does)
+    if (best.m > GRIP_OK) {
+      const S = B['upperArm' + s].getWorldPosition(new THREE.Vector3()), ax = T.clone().sub(S).normalize();
+      for (const a of GRIP_SWING) {
+        pole = elb.clone().applyAxisAngle(ax, a);
+        const t = solve(GRIP_ROUNDS);
+        if (t.m + GRIP_SWING_COST * Math.abs(a) < best.m + GRIP_SWING_COST * Math.abs(best.a ?? 0) - 1e-4) (best = t), (best.a = a);
+      }
+    }
+    pole = best.pole;
+    // (still short (his arm straight, or the grip's offset turned off its line by the wrist's range): his shoulder drawn
+    // out towards the hold (the shoulder blade: up, forward, round), at most joint.shoulderReach, a round or two)
+    const max = jointLimits().shoulderReach;
+    if (best.m > GRIP_OK && max > 0) {
+      const sh = B['upperArm' + s], S0 = sh.position.clone(), W0 = sh.getWorldPosition(new THREE.Vector3());
+      (this.ikShoulder ??= []).push([sh, S0]);
+      const d = new THREE.Vector3();
+      for (let k = 0; k < 2 && best.m > GRIP_OK; k++) {
+        put(best.Tw);
+        const d2 = d.clone().add(_ikA.copy(T).sub(g));
+        if (d2.length() > max) d2.setLength(max);
+        sh.position.copy(sh.parent.worldToLocal(W0.clone().add(d2)));
+        sh.updateMatrixWorld(true);
+        const t = solve(GRIP_ROUNDS);
+        if (t.m < best.m - 1e-4) (best = t), d.copy(d2);
+        else break;
+      }
+      sh.position.copy(sh.parent.worldToLocal(W0.clone().add(d)));
+      sh.updateMatrixWorld(true);
+    }
+    put(best.Tw);
   }
   /**
    * A bone turned in the world so its local +x lies along x and its +y along y (world directions,
