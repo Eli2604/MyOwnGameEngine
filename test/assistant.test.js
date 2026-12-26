@@ -808,6 +808,19 @@ test('lookAt (FEAT-355): someone in the world looks at a person (followed), an o
   assert.match(TOOLS.find((t) => t.name === 'setAgentLooks').description, /age \(years\)/);
 });
 
+test('playBenchClip (FEAT-316, WP-PROPPLAY): what a person can play listed; no one of that name, nor such an object: an error', async () => {
+  const { ed, api } = await makeApi();
+  const ann = { name: 'Ann', p: [0, 0, 0] };
+  ed.ctx.sim = { world: { enemies: [ann], objectTree: [] } };
+  const r = await api.call('playBenchClip', { who: 'ann' });
+  assert.ok(!r.error, r.error);
+  assert.deepEqual(r.choices, []);
+  assert.match(r.note, /Objects with it/);
+  assert.match((await api.call('playBenchClip', { who: 'Nobody' })).error, /No one called/);
+  assert.match((await api.call('playBenchClip', { who: 'Ann', object: 'props/none' })).error, /No placed/);
+  assert.equal(ann.actTask, undefined, 'nothing started');
+});
+
 test('setWipers (FEAT-356): a car\'s wipers set by name or id, the one driven by default; the rear one; bad modes refused', async () => {
   const { ed, api } = await makeApi();
   const { newCar } = await import('../src/sim/cars.js');

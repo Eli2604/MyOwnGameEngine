@@ -533,6 +533,21 @@ names can be played on by a man of the world (`startObjectPlay(w, m, { object })
 put back where it was left, standing on what is under it (`spawnObject`; a `benchPlayDone` event). The plays are
 stepped with the people's figures (render/enemies.js). Test: test/rigBenchObjects.test.js.
 
+**From the editor, as a task, by the assistant** (WP-PROPPLAY, editor/benchPlayMenu.js, rig/benchPlayWorld.js
+`benchPlayTask`): in ✏ Edit world a right-click on a person's row in the outliner has **🎬 Play clip with its objects…**:
+a second menu lists the clips keyed with objects he can play on the placed ones (the clip's name · the object (its
+distance), the nearest first; `benchPlayChoices`); one picked, the world plays (▶ Play, the scene from its start) and he
+is set to it as a task of his: an act of sim/acts.js (`startAct` 'benchPlay'), he walks to where the clip starts
+(farther than `benchProps.walkNear`; given up after `walkMax` s: put there), then plays it. The assistant's
+**playBenchClip** { who, object?, anim?, walk? } (the world group) does the same on a person of the running world (no
+object: what he can play); the film action takes `walk: true` for it. While he plays it his `actTask` is
+'benchPlay', so his own AI holds off him (ai/enemies.js, ai/squad.js: no moves, no fire of his own), and when it is
+through he is given back what he was at (an `actTask` he had, a city walker's or the film's, else the AI's again); a
+man busy with an act of his own (sitting, bound) is refused. **The put-down** stands the object on what is under the
+place it was let go (`putDownAt`: the ground's top at or below its base, looked for from `benchProps.putAbove` m over
+it, sim/groundContact.js `groundTop`): on a table under it, not on the roof over it, nor in the air where his hands
+were; no voxels there: the column's top. Test: test/rigPropPlay.test.js.
+
 ### Events
 
 In the left pane (FEAT-381). What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
@@ -793,6 +808,7 @@ Limits: on the Rig's stage only (not yet on a figure in Play or in a film's worl
 | src/rig/testPhysics.js | Test physics: the tools, a gesture on the stage as a zone, a direction and a strength |
 | src/rig/zoneOverlay.js | the hit areas drawn, one mesh per zone |
 | src/rig/benchProps.js, src/rig/benchPropsStage.js | objects with it on the bench, keyed, grabbed and released |
+| src/rig/benchPlay.js, src/rig/benchPlayWorld.js, src/editor/benchPlayMenu.js | a clip with its objects played in the world: from a film, the outliner's menu, a man's task, the assistant |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
 | src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
 | src/operator/figureGlb.js | ⤓ .glb |
@@ -804,9 +820,9 @@ Limits: on the Rig's stage only (not yet on a figure in Play or in a film's worl
 - Undo: the Rig's panels have no undo of their own, except the clip edits (rig/clipHistory.js: see the
   [animation editor](animation-editor.md)), the sculpt mode (by stroke) and the Layout section (one step per change).
 - Motion capture is for a person's skeleton only.
-- Objects with it (FEAT-316): a world play is started from a film, a story or the console (no editor button or AI task
-  yet); an AI-driven man is not held off his own moves meanwhile; the object is put down on what is under it, not at
-  the height it was let go.
+- Objects with it (FEAT-316): the editor's 🎬 Play clip with its objects… is in Edit world's outliner only (it plays
+  the world from its start); a man walks to the clip's start in a straight line (sim/acts.js), not by the paths; the
+  put-down reads the ground under the object's middle only, not its whole footprint.
 - The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
 - Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
   into public/examples/rigs/.

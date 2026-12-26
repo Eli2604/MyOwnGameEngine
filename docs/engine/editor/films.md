@@ -177,7 +177,9 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   step, the timers, the waits). A place's sequence script plays through `cinema/scriptPlayer.js`
   `ScriptPlayer` on the running world while `cinema/director.js` `playMovie` cuts the clips: the agents an
   action names are taken by name (or id) and held from their AI (`actTask: 'film'`) till the end, walked
-  straight along their points; lines and captions go to the cinema bar.
+  straight along their points; lines and captions go to the cinema bar. A Rig clip keyed with objects (a crate
+  picked up, carried, put down) is `{ act: 'benchPlay', who, object, anim?, walk? }` (walk: he walks there first, as
+  a task of his; [the Rig](rig.md#objects-with-it-a-man-picking-up-a-crate)).
 
 **Films of places** (several places, a ship carried between them) all go one path:
 `cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`, `kraken`,
