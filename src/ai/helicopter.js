@@ -144,6 +144,12 @@ export const DOOR = {
   anchor: (s) => [0.6, 2.3, s * 1.32],
   opening: [-0.1, 1.85],
 };
+/**
+ * A door gun swung in (its barrel along the cabin wall, aft and a little down, in the helicopter's frame) while its
+ * door is open less than HELI.gunOutDoor: not out through the shut door (FEAT-242). k: 'L' | 'R'.
+ */
+export const GUN_STOWED = [-1, -0.12, 0];
+export const gunStowed = (h, k) => (h.doors?.[k] ?? 1) < (HELI.gunOutDoor ?? 0.85);
 /** Where the tail boom breaks off (its root, behind the cabin), in the helicopter's frame; how far aft its far end (the fin) reaches. */
 export const BOOM_ROOT = [-3.0, 2.05, 0];
 export const BOOM_LENGTH = 6.6;
@@ -505,7 +511,9 @@ export class Helicopter {
       e.moving = false;
       if (e.dead) e.anim = 'die';
       else if (e.relieved) e.anim = pl.anim;
-      else if (s.role === 'gunner') e.anim = (this.guns[sideName(s.side)].flash ?? -1) > this.time - 0.15 ? 'shoot' : 'aim';
+      // (the gunner at his gun, standing, while his door is open; shut, sat by it, his rifle slung: not out
+      // through the door, FEAT-242)
+      else if (s.role === 'gunner') e.anim = (this.guns[sideName(s.side)].flash ?? -1) > this.time - 0.15 ? 'shoot' : gunStowed(this, sideName(s.side)) ? 'deskSit' : 'aim';
       // in the door: on one knee, weapon ready (operator/rig.js kneelAim / kneelShoot; render/enemies.js
       // falls back to the crouched clips on a figure without them)
       else if (e.atDoor) e.anim = (e.flashUntil ?? -1) > (w.time ?? 0) - 0.3 ? 'kneelShoot' : 'kneelAim';
@@ -1256,7 +1264,10 @@ export class Helicopter {
     for (const s of sides) {
       if (this.ropes.some((r) => r.side === s && r.attached)) continue;
       const top = this.toWorld(DOOR.anchor(s));
-      const rope = { id: `${this.id}-rope-${sideName(s)}`, kind: 'fastrope', top, bottom: [top[0], Math.max(this.ground(top[0], top[2]), top[1] - this.ropeLength), top[2]], owner: this.id, attached: true, side: s, length: this.ropeLength };
+      // (thrown out of the door: it pays out and falls, ai/ropeLines.js; nobody on it till HELI.ropePayOut has passed)
+      const o = this.toWorld([DOOR.anchor(s)[0], DOOR.anchor(s)[1], DOOR.anchor(s)[2] + s]);
+      const ol = Math.hypot(o[0] - top[0], o[2] - top[2]) || 1;
+      const rope = { id: `${this.id}-rope-${sideName(s)}`, kind: 'fastrope', top, bottom: [top[0], Math.max(this.ground(top[0], top[2]), top[1] - this.ropeLength), top[2]], owner: this.id, attached: true, side: s, length: this.ropeLength, payOut: true, out: [(o[0] - top[0]) / ol, (o[2] - top[2]) / ol] };
       w.ropes.push(rope);
       this.ropes.push(rope);
     }
@@ -1306,8 +1317,8 @@ export class Helicopter {
       if (!r.attached) continue;
       const next = troops.find((e) => this.seats[e.seat].side === r.side);
       if (!next || !steady) continue;
-      // a moment for the cable to settle; then each man as soon as ai/rope.js takes him
-      this.ropeT[r.side] = (this.ropeT[r.side] ?? 0.8) - dt;
+      // the rope paid out to the ground and settled (HELI.ropePayOut s); then each man as soon as ai/rope.js takes him
+      this.ropeT[r.side] = (this.ropeT[r.side] ?? HELI.ropePayOut ?? 3) - dt;
       if (this.ropeT[r.side] > 0) continue;
       this.toRope(next, r);
     }

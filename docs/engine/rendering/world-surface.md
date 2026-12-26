@@ -22,6 +22,14 @@ render/mesher.js, render/worldSurface.js:
   - **Masonry, timber, roofs**: dual contouring with the normals of a 3³ blur, snapped to the axis on a face or a box's
     edge, so walls keep their corners and ridges while a roof's voxel staircase becomes its plane; normals split at
     creases over 35°.
+  - **The ground's terraces as ramps** (earth, sand, grass, shingle; not rock, not concrete): its upward vertices laid
+    onto a height field blurred over 17×17 columns whose columns lie on the ramp of their terrace, from the edge one
+    voxel down to the one up (`groundRamp` columns each way, a quality tier's). Which materials:
+    `sim/groundRamp.js RAMPED_NAMES`, the wheels' rule too (`sim/cars.js smoothGround`), so a car drives on the
+    ground it is drawn on. A terrain's **paving and asphalt** are concrete voxels laid as ground (`sim/world.js
+    F_GROUND`, set by `models/terrain.js` for a surface marked `laid`): their samples carry `LAID_GROUND`
+    (`render/mesher.js`; ids < 128) and are ramped and smooth as earth, so a road up a hill is a ramp, not 0.25 m
+    steps; a kerb, a slab, a floor (concrete not the terrain's) keep their shape (FEAT-48).
   - **Glass and other materials that must keep their edges**: the triangle's own face voxel decides its material
     (`fmat`, `paneByFace`), not the majority of its corners (a pane would spread past its frame). A pane's edge
     against its wall is placed by the corners' weights alone, not the brick's relief.
@@ -75,7 +83,15 @@ bark (`barkPine`); for the city asphalt and paving; for the carrier and rooms no
   roughness + metalness).
 - Sampled triplanar, hex-tiled where the pattern has no courses (no repeat shows), with a large-scale variation, and
   weathered: dirt in crevices (the texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up.
-- A triangle between materials blends its corners' materials by height.
+- A triangle between materials blends its corners' layers by their height maps (`pbrHB`, FEAT-335): a corner's
+  weight^4 × 2^(16 × (the layer's height there + its bias)), the higher winning over a narrow band: sand settles in
+  the cracks of the stones, grass stands over earth (the biases: src/files/rules/horizon.json `heightBlend`;
+  render/groundBlend.js `heightBlendWeights` is the twin for tests). Glass against its wall keeps its crisp edge.
+- Parallax occlusion on paths and paving (`pbrPom`, FEAT-335): on the top projection of the layers in
+  horizon.json `pom.layers` (paving, cobbles, gravel), the eye's ray stepped down the layer's height map
+  (`uPbrPomN` steps: 16 on ultra, 10 on high, none below, `setPBRQuality` by the tier's name) through the hex tap
+  that shows most (`pbrHexO`), refined between the last two steps; its depth the layer's relief over its tile;
+  faded out where a texel is under a pixel. The voxel surface and the library's world-space meshes (`pbrEye`).
 - On steep faces the projections are weighted by the face's own normal where the smoothed normal leans far from it
   (`pbrWN`), so a riser is not textured from above into streaks.
 - `material(name, opts)` gives the same surfaces to modelled meshes (the API is at the top of render/pbr.js); the

@@ -5,6 +5,7 @@ import { fireNear } from './fear.js';
 import { shoot } from './wounds.js';
 import { loudNoise, playerNow, defendAgainst } from './animals.js';
 import { simRandom } from './rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Men on animals (PLAN3 Z, the user's knights and Hannibal's elephants; models/cavalry.js): knights
@@ -54,6 +55,50 @@ export function seatsOf(a) {
   return [[hw, y, z + hl], [-hw, y, z + hl], [hw, y, z - hl], [-hw, y, z - hl]];
 }
 
+/**
+ * A rider's seat astride (FEAT-321; the user: "rider on horse his legs and feet need to go either way around the
+ * horse"), from the mount's rig (rigs/horse.rig.json tuning, group seat: hips, stirrup, knee, thigh; bind space at
+ * size 1, its left +x, ahead +z; the stirrups' height m under his hips): his hip joints' middle over the saddle, his feet in
+ * the stirrups either side by its girth, his knees' way (out round its barrel, a little ahead). In the world, turned with it: { hips, feet: { L,
+ * R }, knee: { L, R } (directions), thigh (rad: the stand-ins' thighs forward), across (m: a stirrup out from the
+ * middle) }, or null for a mount with no saddle in its rig (the elephant: its riders stand in its howdah).
+ */
+const SEAT_RIGS = { horse: 'horse#horse' };
+const SEAT_T = new Map();
+export function seatRig(species) {
+  const ref = SEAT_RIGS[species];
+  if (!ref) return null;
+  if (!SEAT_T.has(species)) SEAT_T.set(species, tuned(ref, {}, { group: 'seat' }));
+  const T = SEAT_T.get(species);
+  return Array.isArray(T.hips) && Array.isArray(T.stirrup) ? T : null;
+}
+export function astrideOn(a) {
+  const T = a ? seatRig(a.species) : null;
+  if (!T) return null;
+  const y = a.yaw ?? 0, c = Math.cos(y), s = Math.sin(y);
+  const dir = (q) => {
+    const v = [q[0] * c + q[2] * s, q[1], -q[0] * s + q[2] * c];
+    const n = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / n, v[1] / n, v[2] / n];
+  };
+  // (the stirrups' leathers his: their height under his hips is his leg's, m whatever the horse's size; across and
+  // ahead by its girth)
+  const S = T.stirrup, K = T.knee ?? [1, 0, 0];
+  const hips = onAnimal(a, T.hips);
+  const foot = (x) => {
+    const p = onAnimal(a, [x, 0, S[2]]);
+    p[1] = hips[1] - S[1];
+    return p;
+  };
+  return {
+    hips,
+    feet: { L: foot(S[0]), R: foot(-S[0]) },
+    knee: { L: dir(K), R: dir([-K[0], K[1], K[2]]) },
+    thigh: T.thigh ?? 0.5,
+    across: S[0] * (a.size ?? 1),
+  };
+}
+
 /** Each step: the mounted groups and their riders. */
 export function stepMounts(sim, dt) {
   const w = sim.world;
@@ -62,6 +107,18 @@ export function stepMounts(sim, dt) {
   const now = w.time ?? 0;
   for (const G of w.mounts ?? []) stepGroup(sim, G, dt, now);
   for (const G of w.mounts ?? []) for (const a of G.members) placeRiders(sim, a, now);
+}
+
+/**
+ * Each rider put in his saddle or his howdah place as the world is made, before any step (FEAT-297:
+ * Edit world, the sim paused, showed the knights and the king standing inside their mounts, at the
+ * spots the object spawned them, till Play's first step seated them).
+ */
+export function seatRiders(sim) {
+  const w = sim.world;
+  if (!w.animals?.some((a) => a.mountId != null)) return;
+  if (!w.mountsLinked) linkRiders(w);
+  for (const a of w.animals) if (a.riders?.length) placeRiders(sim, a, w.time ?? 0);
 }
 
 /** Once: each rider to his animal (by its mountId), each group its animals in order. */

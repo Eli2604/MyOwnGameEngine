@@ -1,0 +1,58 @@
+{
+  "id": "anatomy/teeth/missing-front",
+  "name": "Teeth: missing front tooth",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "missing"
+  ],
+  "source": "designed",
+  "created": 1798156800000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, FEAT-376: src/models/teethSet.js): the upper right central incisor missing, its neighbour drifted a little into the gap; a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "slots": [
+      {
+        "i": 7,
+        "state": "missing"
+      },
+      {
+        "i": 8,
+        "along": -0.3,
+        "turn": 0.2
+      },
+      {
+        "i": 6,
+        "along": -0.15,
+        "tilt": -0.1
+      }
+    ]
+  }
+}

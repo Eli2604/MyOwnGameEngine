@@ -17,6 +17,13 @@
  *   muzzleFrom(m, dir)   the muzzle in the world along the aim dir (a unit [x, y, z]) from his lips
  *   dartMunition()       the dart (ai/gearRigs.js: its mass, v0, drag, tip)
  *   prefersBlowpipe(m, h, d, now)   the AI's choice: the pipe against a man unaware of him, from 6 m to its range
+ *   HOLD                 { lowAt, lowDir, backAt, backDir, backGrip, backReach, wristR, wristL } (live, FEAT-240): the
+ *                        pipe held low and carried on his back, and the hands' IK targets on it (its rig file's hold.*)
+ *   lowFrame()           the pipe held low: { at (the mouthpiece), dir (unit) } (figure space)
+ *   lowGrips()           { R, L } the hands' grip points on the tube held low (PIPE.gripR, gripL along it)
+ *   backFrame()          the pipe on his back at rest: { at, dir } (figure space); backHand() the right wrist taking it
+ *   TIP                  { stumbleRate, stumbleFor, stumblePace, fadeFrom } (live): a darted man's stumbles, the
+ *                        player's fade to black (sim/darts.js, player/darted.js)
  *
  * Pure: no three.js, no DOM.
  */
@@ -29,6 +36,32 @@ const REF = gearRigs('launcher').find((r) => r.id === 'blowpipe');
 /** The blowpipe's numbers, from its rig file (defaults where it says nothing). */
 export const PIPE = REF ? tuned(`${REF.file}#blowpipe`, DEF, { group: 'blow' }) : { ...DEF };
 export const PIPE_REF = REF ? `${REF.file}#blowpipe` : null;
+/** How it is held low and carried on his back, and the wrists from their grips (FEAT-240: its rig file's hold.*). */
+const HOLD_DEF = { lowAt: [-0.2, 1.0, 0.18], lowDir: [0.35, 0.25, 0.9], backAt: [0.22, 0.72, -0.17], backDir: [-0.5, 0.86, 0], backGrip: 0.92, backReach: [0.03, 0.04, 0.07], wristR: [-0.03, -0.035, -0.06], wristL: [0.03, -0.035, -0.06] };
+export const HOLD = REF ? tuned(PIPE_REF, HOLD_DEF, { group: 'hold' }) : { ...HOLD_DEF };
+/** A darted man's stumbles and the player's fade (FEAT-240: its rig file's tip.*). */
+const TIP_DEF = { stumbleRate: 0.6, stumbleFor: 0.6, stumblePace: 0.3, fadeFrom: 0.5 };
+export const TIP = REF ? tuned(PIPE_REF, TIP_DEF, { group: 'tip' }) : { ...TIP_DEF };
+
+const unit3 = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const along = (a, d, s) => [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s];
+/** The pipe held low before him (figure space): the mouthpiece and the tube's direction. */
+export const lowFrame = () => ({ at: HOLD.lowAt.slice(), dir: unit3(HOLD.lowDir) });
+/** The hands' grip points on the tube held low (figure space): the right PIPE.gripR, the left PIPE.gripL from the mouthpiece. */
+export function lowGrips() {
+  const F = lowFrame();
+  return { R: along(F.at, F.dir, PIPE.gripR), L: along(F.at, F.dir, PIPE.gripL) };
+}
+/** The pipe on his back (figure space, at rest): the mouthpiece and the tube's direction. */
+export const backFrame = () => ({ at: HOLD.backAt.slice(), dir: unit3(HOLD.backDir) });
+/** The right wrist as it closes on the pipe on his back (figure space): HOLD.backGrip along the tube, then backReach. */
+export function backHand() {
+  const F = backFrame(), g = along(F.at, F.dir, HOLD.backGrip), r = HOLD.backReach;
+  return [g[0] + r[0], g[1] + r[1], g[2] + r[2]];
+}
 
 /** The clips' times (s). */
 export function pipeTimes() {

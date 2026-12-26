@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer } from '../src/models/terrainLayer.js';
-import { addStop, polyline } from '../src/world/transport/routes.js';
-import { normalizeSceneTransport } from '../src/world/transport/schedule.js';
-import { makeService, stepService, serviceVehicles } from '../src/world/transport/service.js';
+import { addStop, polyline } from '../src/world/transport/routes/routes.js';
+import { normalizeSceneTransport } from '../src/world/transport/routes/schedule.js';
+import { makeService, stepService, serviceVehicles } from '../src/world/transport/routes/service.js';
 import { shortestPath } from '../src/world/transport/air/taxiPath.js';
 import { polylineLength, pointAtDistance, headingAt } from '../src/world/transport/air/polyline.js';
 import { verticalProfile } from '../src/world/transport/air/profile.js';
@@ -84,7 +84,7 @@ test('a flight A → B through all its phases: legs one after another, the take-
   const A = airportLayout(r.stops[0], r), B = airportLayout(r.stops[1], r);
   const AC = aircraftOf('plane');
   // (its numbers are its rig file's)
-  const T = tuningOf('jet#jet', {}, { group: 'flight' });
+  const T = tuningOf('airliner#airliner', {}, { group: 'flight' });
   assert.equal(AC.rotate, T.rotate);
   assert.equal(AC.takeoffAccel, T.takeoffAccel);
   assert.equal(AC.cruise, T.cruise);
@@ -270,9 +270,10 @@ test('the example scene (airfield): two airports on its air route, three flight 
   assert.ok(T, 'the world has its lines');
   const air = T.routes.find((r) => r.mode === 'air');
   assert.deepEqual(air.stops.map((q) => q.kind), ['airport', 'airport']);
-  // (Westfield inside the world, its runway on its ground)
+  // (Westfield inside the world, its runway on its ground; the world 400 m deep since its airport was converted, its
+  // terminal and parking tower on its landside: WP-CITY)
   const W = airportLayout(air.stops[0], air);
-  for (const p of [W.runways[0].start, W.runways[0].end, ...W.gates.map((g) => g.at)]) assert.ok(p[0] >= 0 && p[0] <= 1100 && p[1] >= 0 && p[1] <= 220, `${p} in the world`);
+  for (const p of [W.runways[0].start, W.runways[0].end, ...W.gates.map((g) => g.at)]) assert.ok(p[0] >= 0 && p[0] <= 1100 && p[1] >= 0 && p[1] <= 400, `${p} in the world`);
   // its flights through a morning: each line off on time, in at the other end, the runway shared
   const svc = makeService({ routes: T.routes, transport: scene.transport, t: 7.95 * H });
   assert.deepEqual(svc.errors, []);

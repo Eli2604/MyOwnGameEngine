@@ -1,0 +1,11 @@
+{
+  "_": "A person's age in years (FEAT-355, WP-HEADEDIT; FEAT-360, WP-FACELAB: 0 to 150 years; src/sim/ageYears.js). The looks keep the age as a share on the adult line (ai/agents.js LOOKS.age, the body's skin age): adult[0] years at 0, adult[1] at 1, a straight line, as before (the grey hair from 0.55, the wrinkles, the sagging, the teeth's shade read it on that scale; an agent's file keeps its meaning). Every place a person sees or types it shows whole years, from `from` to `to` (step: the sliders' step): below adult[0] the stored share is below 0 (a child: no wrinkles, no grey, no sag; the body stays an adult's: the sculpt has no child's body), past adult[1] above 1 (the wrinkles deeper, face.json wrinkles.age over and max; the sagging on to its most). An assistant's input of at most inputMax is read as the old share (an old script's), a larger one as years.",
+  "from": 0,
+  "to": 150,
+  "step": 1,
+  "adult": [
+    18,
+    85
+  ],
+  "inputMax": 1
+}

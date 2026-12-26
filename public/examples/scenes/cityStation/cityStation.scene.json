@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "cityStation",
+ "name": "Port city – City (the station)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city",
+  "view": {
+   "camera": [
+    218,
+    16,
+    74
+   ],
+   "target": [
+    180,
+    4,
+    22
+   ],
+   "walk": false
+  }
+ }
+}

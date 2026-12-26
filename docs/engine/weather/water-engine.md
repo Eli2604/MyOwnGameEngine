@@ -18,6 +18,7 @@ the goal: [the plan: simulation and physics](../../plans/PLAN.md#area-sim).
 | Piece | What it does | Scenes |
 |---|---|---|
 | render/waterOptics.js | the optics of natural water as GLSL (`WATER_GLSL` absorption, scattering, turbidity, caustics, glint, Fresnel; `WATER_SURFACE_GLSL` reflection and refraction; `WAKE_GLSL` the wave field's height and slope, the blood): the one shader | every water |
+| render/caustics.js, render/tslCaustics.js | the caustics on every lit material: the net under a water's level (the swells' on the open sea), the sun mirrored off the water onto what is just over it, a window of water cells round the eye ([caustics.md](../rendering/caustics.md), FEAT-370); the water's own net hands over to them where they reach | every lit material |
 | render/waterSurface.js | `WATER_UNIFORMS` (the sun, the weather's water, the wake and blood textures, the rings, the mirror); `addUnderwater` (floors seen through the sea); `InlandWaterRenderer` (ponds, lakes, canals, rivers' voxel water, subdivided to ~0.25 m: below) | every scene with voxel water |
 | render/ocean.js, render/oceanShore.js | the sea: Gerstner waves by the sea state, the shore's wave (shoaling, refraction, breaking), the swash up the sand | the sea scenes |
 | render/rainPuddles.js, render/puddleWaves.js | the rain's water on the ground as a sheet; near the eye its ripples as a GPU wave field (the wake field's scale below 0.25 m) | rainy scenes |
@@ -93,6 +94,50 @@ under the land (a cave: [the cenote](land-water.md#a-cenote)). sim/seaLife.js an
 - **Costs**: nothing while nobody moves in the water (a body standing still makes no field; the field stops
   stepping 6 s after the last one moved and is let go after 30). Live, ~0.25–0.3 ms a step (node,
   test/waterWake.test.js), ~0.4 MB; its depths read again ~5 ms (every 4 s or 6 m of the eye).
+
+## Big bodies moving the sea (FEAT-265)
+
+[sim/seaDisplace.js](../../../src/sim/seaDisplace.js), numbers in
+[files/rules/seaDisplace.json](../../../src/files/rules/seaDisplace.json); test/seaDisplace.test.js.
+
+Anything big that goes into, out of or through the sea's surface moves the same water simulation, by its
+volume and its speed, not by what it is. A body is a few balls `[x, y, z, r]` (`seaBody(w, b, dt)`: the
+kraken's head, middle and mantle; a ship going down, balls along her keel; a boat sinking):
+
+- **The near field** (`wakeSource`): a ball through the surface pushes out the water it takes the place of,
+  Q = dV/dt (its submerged volume's change, `capVolume`), onto a ring round its section (`sectionRadius`):
+  going in, the sea bulges round it; coming out, the water runs in under it. A ball under the surface rising
+  lifts a dome over it (`domeHeight`: dome × v²/2g, less the deeper its top, at most a share of its radius);
+  sinking, a hole is drawn down after it. Let go, the wave equation makes them rings; the hole over a sunk body
+  fills from the sides and rings out. While a big body is near (radius ≥ `field.big`), the field takes a
+  coarser cell (`wakeCellFor`: the window at least `span` × its radius; 0.25 → 0.5, 1 or 2 m), deep water's
+  wave speed and the waves' own loss going with it (`wakeScaleOf`), and goes back to 0.25 m `keep` s after.
+- **The swell** (what floats rides, sim/swells.js; far off drawn by render/ocean.js `setSwells`): a body's
+  `swell` object kept as the dome over it coming up (the kraken's `K.swell`).
+- **White water, columns, rings**: the boil over it nearing the surface, the columns and the rings
+  (sim/cetaceans.js `splashAt`) and the crack of it where it breaks through or goes under.
+- **Run-off**: the skin that comes out of the sea carries a film (`runoff.film` m: 2πr per metre risen, each
+  ball) that runs off it over `drain` s: sheets falling off round its waterline (spray parcels `runoff: true`,
+  render/waveSpray.js), white where they fall, dripping on after it stops rising.
+- **A slender part** (`partWater`, `partWake`: the kraken's arms): spray lifted off it coming up, a wall of spray,
+  rings and foam slapped down, white water round it standing in it; its points push the field too (a segment's
+  breadth × its way down).
+- **Going down for good** (`air`: `stepSeaBodies` presses in the frigates foundered, `D.sunk`, and the boats
+  sunk): her air bubbling up after her (sim/waterBody.js `releaseAir`: plumes, the patches they boil up in), the
+  water swirling where she went (`w.seaSwirls`, a Lamb–Oseen vortex in sim/stirrers.js `waterStirAt`: what floats
+  is carried round; none for a body under `sink.swirlMin` m), white water going round on it.
+
+## No sea inside an open hull (FEAT-320)
+
+[sim/hullMask.js](../../../src/sim/hullMask.js), render/waterOptics.js `DRY_GLSL`, render/waterFx.js `setDry`;
+test/hullMask.test.js. A boat dipping on the waves has the sea's surface above its bottom boards; that surface
+is cut away inside every hull near the eye by the same path for every boat and ship: the hull's own shape
+(`hull.half(x, y)`, the shape sim/buoyancy.js floats it by) sampled into a mask (`hullMask`: 12 stations × 4
+heights, the heights closer low where the bilge turns, a vec4 a station), the nearest `max` hulls within
+`range` m (the floats, the boats a crew took to, the frigates), the world into each one's frame; the sea's and
+inland water's fragment shaders discard a fragment in a dry inside (`wDry`: uniforms only, no texture). Water
+comes in only where it is let in: holed or green water, the water aboard's level (`wetLevel`) shows the sea
+inside up to there; swamped, sunk or past `swamp` of its inside full, no mask.
 
 ## Blood in the water
 
@@ -180,6 +225,42 @@ inland sheet:
   at a spring tide's high water): not drawn, the sea's surface is (render/ocean.js finds the bed under it). A
   ship's own sea (its hull's box) keeps what floods in it; the sheet is made again as the tide moves by 5 cm.
 
+### The pond (AAA-6)
+
+A pond is the inland sheet's still water in a hollow of the ground: its columns off every water path
+(render/waterSurface.js `onWaterPath`: not in a river's, a stream's or a race's channel). Over it the sheet does
+four things more than over a river (numbers: src/files/rules/horizon.json `pond`):
+
+- **Its outline is the ground's.** The sheet is carried on under its bank for `bankReach` (1.25 m): the bank's
+  columns of earth, grass, sand or mud (sim/groundRamp.js `RAMPED_M`, or laid as ground) whose ground stands at the
+  water's level or a voxel over it, ring by ring (`pondBank`), counted as its water for the outline. The ground's
+  smooth surface (render/mesher.js: its height field blurred over the columns) hides it where it rises over the
+  water, so the shore is where the two meet. Ended at its own columns, the sheet's outline was the voxels' coverage
+  (a digitised ellipse cut at its corners: an octagon at a glancing look), and the dip of the smoothed bank under its
+  edge showed as a dark band, the sheet over it as a lifted slab.
+- **It sits at its level.** The terrain's water level rounds up to a whole voxel, and the bank's ledge of columns as
+  high stood flush with it (the shore drawn where the two met within millimetres, along the voxels' rows). Where the
+  water's voxels are not drawn (Water reflections *sky* or *planar*; render/view.js sets `seeThrough`), the pond's
+  sheet lies `sink` (0.4) of a voxel under its top voxel's top; its depth less by as much.
+- **Under a tree's crown.** A crown reaching over the water (`canopy`: leaves, needles, twigs) is not its surface:
+  `topUnderCanopy` looks under it, for the sheet and for render/voxels.js `waterTops` (the water there was drawn as
+  voxels, an opaque slab with a dark side: the teaser-pond's near-left wedge).
+- **Its murk.** Its water has a turbidity of at least `murk` (0.3: silt and plankton), per vertex (`aIWM`, 0 on every
+  other water): the bed is seen in the shallows and goes into the water's own brown-green over the depth, which runs
+  smoothly from 0 at the shore. The brown blotches across it were the bed's mud (the *waterEdge* layer,
+  render/pbrBake.js) with its pools of standing water cut at one level of its noise: hard patches of mirror
+  reflecting the sky between patches of lit mud, seen through the water. Their edges are soft now, and the murk
+  hides them past the shallows.
+
+Round its shore a terrain area can go over into what lies round it in patches (`feather`, m: models/terrain.js
+`featherIn`, horizon.json `areaFeather`): the rescue team's pond has a wet mud margin running out into the grass over
+its outer 1.2 m, a bay to the north-west, a little roughness in its bed and bank, and stones and sedge on three banks
+(areas with surface *keep* and their stones and grass tufts). Tests: [test/pond.test.js](../../../test/pond.test.js)
+(the outline: no straight side over 1.6 m, ≥ 50 sides within 3 cm, no turn over 40° in ~1 m; the sheet at or under
+its bank on every ray from the middle; its depth smooth from the shore; the sea's material and uniforms as they were,
+no pond's murk on a river). Left: the WebGPU path (render/tslMaterials.js) does not have the pond's murk (`aIWM`) nor
+its sink yet.
+
 The water's value noise is hashed without `sin` (render/ocean.js `oHash`, oceanShore.js `swHash`,
 waterOptics.js `wHash`, puddleWaves.js, waveSpray.js): sin of a large argument loses its digits on the GPU and
 draws the foam in squares far from the origin.
@@ -207,7 +288,11 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   the water's own colour in front; under a pond's surface its water voxels are not drawn, the bed is. The sea's
   floor is tinted for its depth already (addUnderwater) and is only bent. Something nearer than the water at the
   point looked up (a leg in front) is not taken for the bed. Puddles are a few centimetres deep: the bend is less
-  than a pixel, the ground under them is drawn as it is.
+  than a pixel, the ground under them is drawn as it is. Where the bent ray's point falls off the copy (the
+  water at the screen's bottom edge looking down to a bed below it), the point is mirrored back in across that
+  edge (`wRefrUv`, `refrUv` in JS; FEAT-344): each pixel reads its own place a little inside, the bed's
+  continuation. It was clamped axis by axis, which read the copy's edge row for every such pixel and drew vertical
+  streaks up the water's bottom ~40 px.
 - **Cost**: the mirror only covers the part of the screen the water does (the mirrored camera's view narrowed to
   it), is not drawn when no water is in view, and does not draw the shadows again; the copy is a blit. The
   refraction is taken where the scene is drawn into a texture in linear light (with ambient occlusion or

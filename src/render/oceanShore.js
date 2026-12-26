@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SWASH_RUN } from '../sim/seaState.js';
+import { COAST } from './coastFoam.js';
 
 /**
  * The sea near the shore (PLAN3 CX; render/ocean.js uses it): its waves shoal, turn and break as
@@ -23,51 +24,82 @@ import { SWASH_RUN } from '../sim/seaState.js';
  *    sand, the bore's foam carried up on it), and the sand it wets is drawn from the same phase
  *    (render/waterSurface.js addUnderwater: dark and glossy where it just left, drying).
  */
+let SHORE_NONE = null;
+/** The shore's texture before a world's: one texel, no shore, far out to sea (its fourth channel the coast's distance). */
+function shoreNone() {
+  if (SHORE_NONE) return SHORE_NONE;
+  const h = THREE.DataUtils.toHalfFloat;
+  SHORE_NONE = new THREE.DataTexture(new Uint16Array([h(0), h(0), h(0), h(COAST.range)]), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+  SHORE_NONE.needsUpdate = true;
+  return SHORE_NONE;
+}
+
 export const SHORE_UNIFORMS = {
-  uShoreTex: { value: null },
+  uShoreTex: { value: shoreNone() },
   uShoreOn: { value: 0 },
+  // the coast's distance (render/coastFoam.js) in the shore's texture's fourth channel: 1 where there is one
+  uCoastOn: { value: 0 },
   uTp: { value: 4 },
 };
 
-/** The shore's texture (travel time s, the floor's slope) from the simulation's sea floor field. */
+/**
+ * The shore's texture, a texel a column of the world: the travel time (s), the floor's slope and its depth from the
+ * simulation's sea floor field, and in its fourth channel the coast's signed distance to the waterline (m, render/
+ * coastFoam.js: the foam line; one texture for both, the sea's texture units are counted, test/textureUnits.test.js).
+ * update(world, coast): coast the distance per column (render/ocean.js depthSteps), or null.
+ */
 export class ShoreField {
   constructor() {
     this.tex = null;
     this.version = -1;
   }
-  update(world) {
+  update(world, coast = null) {
     const F = world?.seaFloor;
-    if (!F || world.sea?.box?.[2] - world.sea?.box?.[0] > 0.01 || world.sea?.deep) {
-      SHORE_UNIFORMS.uShoreOn.value = 0;
+    const open = !F || world.sea?.box?.[2] - world.sea?.box?.[0] > 0.01 || world.sea?.deep;
+    const nx = world?.nx ?? F?.nx, nz = world?.nz ?? F?.nz;
+    if (open) SHORE_UNIFORMS.uShoreOn.value = 0;
+    if ((open && !coast) || !nx || (F && F.nx * F.nz !== nx * nz) || (coast && coast.length !== nx * nz)) {
+      SHORE_UNIFORMS.uCoastOn.value = 0;
       return;
     }
-    if (F === this.seen && F.version === this.version) return;
-    this.seen = F;
-    this.version = F.version;
-    const n = F.nx * F.nz;
-    if (!this.data || this.data.length !== n * 4 || this.tex?.image.width !== F.nx) {
+    const n = nx * nz;
+    if (!this.data || this.data.length !== n * 4 || this.tex?.image.width !== nx) {
       this.tex?.dispose();
       this.data = new Uint16Array(n * 4);
-      this.tex = new THREE.DataTexture(this.data, F.nx, F.nz, THREE.RGBAFormat, THREE.HalfFloatType);
+      this.tex = new THREE.DataTexture(this.data, nx, nz, THREE.RGBAFormat, THREE.HalfFloatType);
       this.tex.magFilter = THREE.LinearFilter;
       this.tex.minFilter = THREE.LinearFilter;
       this.tex.wrapS = this.tex.wrapT = THREE.ClampToEdgeWrapping;
       SHORE_UNIFORMS.uShoreTex.value = this.tex;
+      this.seen = null;
     }
     const h = THREE.DataUtils.toHalfFloat;
-    for (let c = 0; c < n; c++) {
-      this.data[c * 4] = h(F.time[c]);
-      this.data[c * 4 + 1] = h(F.slope[c]);
-      this.data[c * 4 + 2] = h(F.depth[c]);
-      this.data[c * 4 + 3] = h(1);
+    let dirty = false;
+    if (!open && (F !== this.seen || F.version !== this.version)) {
+      this.seen = F;
+      this.version = F.version;
+      for (let c = 0; c < n; c++) {
+        this.data[c * 4] = h(F.time[c]);
+        this.data[c * 4 + 1] = h(F.slope[c]);
+        this.data[c * 4 + 2] = h(F.depth[c]);
+      }
+      dirty = true;
     }
-    this.tex.needsUpdate = true;
-    SHORE_UNIFORMS.uShoreOn.value = 1;
+    if (coast) {
+      for (let c = 0; c < n; c++) this.data[c * 4 + 3] = h(coast[c]);
+      dirty = true;
+    }
+    if (dirty) this.tex.needsUpdate = true;
+    if (!open) SHORE_UNIFORMS.uShoreOn.value = 1;
+    SHORE_UNIFORMS.uCoastOn.value = coast ? 1 : 0;
   }
   dispose() {
     this.tex?.dispose();
     this.tex = null;
+    this.data = null;
+    SHORE_UNIFORMS.uShoreTex.value = shoreNone();
     SHORE_UNIFORMS.uShoreOn.value = 0;
+    SHORE_UNIFORMS.uCoastOn.value = 0;
   }
 }
 
@@ -185,6 +217,8 @@ float swGroup(float n) { return 0.7 + 0.6 * fract(3.1 * sin(1.7 * n) + 0.618 * n
 float swGroupAt(float u) { float c = u - 0.75; float n = floor(c); return mix(swGroup(n), swGroup(n + 1.0), smoothstep(0.0, 1.0, c - n)); }
 float swLobe(vec2 p, float n) { return 0.5 + 0.3 * sin(0.8 * p.x + 1.9 * n) * sin(0.8 * p.y + 1.3 * n) + 0.2 * sin(2.1 * p.x - 1.7 * p.y + 3.1 * n); }
 // (a hash without sin: sin of a large argument loses its digits on a GPU, the noise in squares far out: PLAN3 DU)
+// (far off, set by the sea's shader: 0..1 of the edge's finest noise faded to its mean, render/coastFoam.js; 0 elsewhere)
+float swFar = 0.0;
 float swHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float swNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -201,7 +235,7 @@ vec4 swashAt(vec2 p, float t) {
   float ph = u - 0.75 - n;
   float R = uWSwash.x * swGroup(n) * (0.75 + 0.5 * swLobe(p, n));
   // (its edge ragged: tongues and bays at two scales, the same on the sea's surface and on the sand)
-  float rag = R * (0.12 * (swNoise(p * 1.3 + 2.9) - 0.5) + 0.06 * (swNoise(p * 4.1) - 0.5));
+  float rag = R * (0.12 * (swNoise(p * 1.3 + 2.9) - 0.5) + 0.06 * (swNoise(p * 4.1) - 0.5) * (1.0 - swFar));
   return vec4(R * swFrontAt(ph) + rag, ph, R, n);
 }
 float swThick(float s, float ph) {

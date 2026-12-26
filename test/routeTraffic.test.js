@@ -1,17 +1,21 @@
-// FEAT-238 RT3: traffic on the routes (world/life/flow.js, world/life/flowSpec.js): a road's density over the day
+// FEAT-238 RT3: traffic on the routes (world/transport/routes/flow.js, world/transport/routes/flowSpec.js): a road's density over the day
 // and its mix, vehicles near one by one (IDM + MOBIL) and far as flow, jams at a lane drop that form and clear.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { routeNet } from '../src/models/routeNet.js';
 import { emptyLayer, encodeLayer, decodeLayer, normalizeRoute } from '../src/models/terrainLayer.js';
-import { createFlow, stepFlow, flowCounts, setRouteTraffic, routeTraffic, addIncident, vehiclePose, attachRoadTraffic } from '../src/world/life/flow.js';
-import { trafficKinds, normalizeTrafficSpec, curveAt, layerRouteTraffic, layerWithRouteTraffic, TRAFFIC_RULES } from '../src/world/life/flowSpec.js';
+import { createFlow, stepFlow, flowCounts, setRouteTraffic, routeTraffic, addIncident, vehiclePose, attachRoadTraffic } from '../src/world/transport/routes/flow.js';
+import { trafficKinds, normalizeTrafficSpec, curveAt, layerRouteTraffic, layerWithRouteTraffic, TRAFFIC_RULES, trafficSetting, effectiveTraffic, keptTraffic, SCALE_MAX } from '../src/world/transport/routes/flowSpec.js';
+import { turnAt } from '../src/world/transport/routes/turnAt.js';
 import { rigRef } from '../src/rig/rigFiles.js';
 
-/** A road of two lanes a way (A, 1 km) on into one of one lane a way (B, 600 m): a lane drop at x = 1000. */
+/**
+ * A road of two lanes a way (A, 1 km) on into one of one lane a way (B, 600 m): a lane drop at x = 1000. B says it has
+ * no traffic of its own (every road has the defaults unless its setting says none: WP-TRAFFIC2).
+ */
 const dropNet = (traffic) => routeNet([
   { id: 'a', name: 'Highway A', kind: 'road', points: [[0, 0], [1000, 0]], lanes: 4, traffic },
-  { id: 'b', name: 'Highway B', kind: 'road', points: [[1000, 0], [1600, 0]], lanes: 2 },
+  { id: 'b', name: 'Highway B', kind: 'road', points: [[1000, 0], [1600, 0]], lanes: 2, traffic: { on: false } },
 ]);
 /** The morning peak: 2600 an hour at 07:00–08:00, 300 the rest of the day. */
 const PEAK = Array.from({ length: 24 }, (_, h) => (h === 7 ? 2600 : 300));
@@ -161,17 +165,22 @@ test('saved with the scene: a route’s curve and mix in its terrain layer, read
   assert.ok(Math.abs(T.links[0].limit - 70 / 3.6) < 1e-9, 'its own limit');
   // taken off
   assert.equal(layerRouteTraffic(layerWithRouteTraffic(file, id, null), id), null);
-  // a world: no traffic on roads without it, the defaults when asked
+  // a world: every road has the defaults unless it says none (WP-TRAFFIC2); a world that asks for none (only
+  // the roads set)
   const plain = routeNet(decodeLayer(saved0).routes);
-  assert.equal(attachRoadTraffic({}, plain), null);
-  const W = { roadTrafficDefaults: true };
+  assert.equal(attachRoadTraffic({ roadTrafficDefaults: false }, plain), null);
+  const W = {};
   const T2 = attachRoadTraffic(W, plain);
-  assert.ok(T2 && W.roadTraffic === T2 && routeTraffic(T2, id));
+  assert.ok(T2 && W.roadTraffic === T2);
+  assert.deepEqual(routeTraffic(T2, id), normalizeTrafficSpec(true));
   assert.equal(attachRoadTraffic(W, plain), T2, 'made once a net');
+  // said none: none
+  const none = routeNet(decodeLayer(layerWithRouteTraffic(saved0, id, { on: false })).routes);
+  assert.equal(attachRoadTraffic({}, none), null);
 });
 
 test('set live (the panel’s and the assistant’s calls): a road’s spec, the counts; an incident blocks and clears', () => {
-  const T = createFlow(dropNet(null), { lod: 'near', hour: 12, seed: 2 });
+  const T = createFlow(dropNet({ on: false }), { lod: 'near', hour: 12, seed: 2 });
   assert.equal(routeTraffic(T, 'a'), null);
   run(T, 5);
   assert.equal(flowCounts(T).vehicles, 0, 'no traffic: none');
@@ -213,4 +222,80 @@ test('the cost of a step: about 2000 vehicles on ten roads of 4 km, 600 of them 
   const ms = (performance.now() - t0) / n;
   // the budget: 6 ms a step (one substep of 0.5 s) for 2000 vehicles, 600 of them near (IDM, MOBIL), the rest as flow
   assert.ok(ms < 6, `a step ${ms.toFixed(2)} ms for ${c.vehicles} vehicles (${c.near} near)`);
+});
+
+// ---- WP-TRAFFIC2: every road has traffic unless its setting says none; the density slider; turning lanes
+
+test('every road has the defaults unless its setting says none (false, on: false, scale 0, a curve of zeros)', () => {
+  assert.equal(trafficSetting(undefined), undefined, 'not set: the defaults');
+  for (const none of [false, { on: false }, { scale: 0 }, { curve: Array(24).fill(0) }, { on: false, curve: PEAK, scale: 2 }]) assert.equal(trafficSetting(none), null, JSON.stringify(none));
+  assert.deepEqual(effectiveTraffic(undefined), normalizeTrafficSpec(true));
+  assert.equal(effectiveTraffic(undefined, false), null);
+  assert.equal(effectiveTraffic({ on: false }), null);
+  // the net: three roads, one left alone, one said none, one with its own
+  const net = routeNet([
+    { id: 'x', name: 'Left alone', kind: 'road', points: [[0, 0], [800, 0]], lanes: 2 },
+    { id: 'y', name: 'Said none', kind: 'road', points: [[0, 100], [800, 100]], lanes: 2, traffic: { on: false } },
+    { id: 'z', name: 'Scaled to 0', kind: 'road', points: [[0, 200], [800, 200]], lanes: 2, traffic: { scale: 0 } },
+    { id: 'r', name: 'A railway', kind: 'railway', points: [[0, 300], [800, 300]] },
+  ]);
+  const T = createFlow(net, { hour: 8, lod: 'far', seed: 9 });
+  assert.deepEqual(routeTraffic(T, 'x'), normalizeTrafficSpec(true));
+  assert.equal(routeTraffic(T, 'y'), null);
+  assert.equal(routeTraffic(T, 'z'), null);
+  assert.equal(routeTraffic(T, 'r'), null, 'no road: no road traffic');
+  run(T, 10);
+  const c = flowCounts(T);
+  assert.ok(c.routes.x.vehicles > 0, `the road left alone has traffic (${c.routes.x.vehicles})`);
+  assert.equal(c.routes.y.vehicles, 0, 'said none: none');
+  assert.equal(c.routes.z.vehicles, 0, 'scaled to 0: none');
+  // kept as said in the saved layer: false stays none (not "not set")
+  assert.deepEqual(normalizeRoute({ kind: 'road', points: [[0, 0], [10, 0]], traffic: false }).traffic, { on: false });
+});
+
+test('the density slider: × the curve (the spawn rate scales), kept with the curve; 0 empties the road', () => {
+  assert.equal(normalizeTrafficSpec({ scale: 2 }).scale, 2);
+  assert.equal(normalizeTrafficSpec({ scale: 1 }).scale, undefined, '1 left out');
+  assert.equal(normalizeTrafficSpec({ scale: 99 }).scale, SCALE_MAX);
+  assert.deepEqual(keptTraffic({ scale: 0 }).scale, 0, 'kept as 0 (none), not dropped (the defaults)');
+  assert.equal(keptTraffic(undefined), undefined);
+  const flat = Array(24).fill(600);
+  const count = (scale) => {
+    const T = createFlow(dropNet({ curve: flat, mix: { car: 1 }, scale }), { lod: 'far', hour: 10, seed: 13 });
+    run(T, 30);
+    return flowCounts(T).spawned;
+  };
+  const one = count(1), two = count(2), half = count(0.5), zero = count(0);
+  assert.ok(one > 250 && one < 350, `600 an hour for half an hour: ${one}`);
+  assert.ok(Math.abs(two / one - 2) < 0.15, `× 2: ${two} of ${one}`);
+  assert.ok(Math.abs(half / one - 0.5) < 0.1, `× 0.5: ${half} of ${one}`);
+  assert.equal(zero, 0, '0: none');
+});
+
+test('turning lanes: near the junction a driver is in its turn’s lane (left from the inner, right from the outer)', { timeout: 60000 }, () => {
+  // a road of two lanes a way west → east (600 m) into a crossroads: on north (a right turn: +z is the right of +x
+  // here), on south (left), on east (straight)
+  const net = routeNet([
+    { id: 'w', name: 'West', kind: 'road', points: [[0, 0], [600, 0]], lanes: 4, traffic: { curve: Array(24).fill(900), mix: { car: 1 } } },
+    { id: 'n', name: 'North', kind: 'road', points: [[600, 0], [600, 400]], lanes: 2, traffic: { on: false } },
+    { id: 's', name: 'South', kind: 'road', points: [[600, 0], [600, -400]], lanes: 2, traffic: { on: false } },
+    { id: 'e', name: 'East', kind: 'road', points: [[600, 0], [1000, 0]], lanes: 2, traffic: { on: false } },
+  ]);
+  const T = createFlow(net, { lod: 'near', hour: 10, seed: 21 });
+  let checked = 0, right = 0;
+  for (let k = 0; k < 600; k++) {
+    stepFlow(T, 0.5);
+    for (const c of T.vehs) {
+      const L = c.link;
+      if (L.route !== 'w' || L.dir !== 1 || L.len - c.s > 20) continue;
+      const nx = T.links[c.path[c.pi + 1]];
+      if (!nx) continue;
+      const t = turnAt(L.ux, L.uz, nx.ux, nx.uz, L.lanes);
+      if (t.lane == null) continue;
+      checked++;
+      if (c.lane === t.lane) right++;
+    }
+  }
+  assert.ok(checked > 100, `${checked} looks at a turning driver`);
+  assert.ok(right / checked > 0.95, `in its turn’s lane: ${right} of ${checked}`);
 });

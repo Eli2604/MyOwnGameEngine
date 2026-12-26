@@ -5,7 +5,7 @@ are damaged part by part, the one collision/damage/ram path every kind shares, a
 drawn from its library file. The engine itself is in [Rigid bodies](../physics/rigid-bodies.md).
 
 Main files: src/physics/vehicles.js, vehicleCore.js, carCore.js, boatCore.js, heliCore.js, peopleCore.js,
-shipCore.js; src/sim/cars.js, crush.js, vehicleParts.js, suvParts.js, vehicleForces.js, shake.js;
+shipCore.js; src/sim/cars.js, crush.js, suvParts.js, vehicleForces.js, shake.js; src/vehicles/core/damage.js;
 src/vehicles/ship/parts.js; render/objectFiles.js.
 
 ## Vehicles on the rigid-body engine
@@ -215,7 +215,7 @@ part, and her own step feels it (src/vehicles/ship/frigateSim.js: a sail's `s.ke
   column of smoke downwind, a glow); a parted line hanging from its upper end, streaming to leeward
   (`dangling`).
 
-### Vehicles (sim/vehicleParts.js)
+### Vehicles (vehicles/core/damage.js)
 
 On top of a crash's harm (sim/suvParts.js `crashDamage`) and the hit zones (sim/ordnance.js `carHit`), each
 hit on a car, SUV, truck or tank finds the part it struck (`partAt(c, zone, local)`) and hurts it
@@ -378,7 +378,8 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   alone, so twins either side split alike and nothing gapes; again as later blows reach further; the glass
   whole, its holes cut from it): ~17.7k triangles after a 40 km/h wall and a rear knock. render/cars.js and
   render/cityLife.js wait for its files; rig/standIn.js reads them.
-- **The luxury SUV** (rig/suvMesh.js `buildSuvMesh`, suv.rig.json `suv`): vehicles/road/luxury-suv, 24.6k
+- **The luxury SUV** (rig/suvMesh.js `buildSuvMesh`, suv.rig.json `suv`; standing, never moved, drawn from it too over its
+  hidden voxels as a shaped car is, FEAT-304: render/cars.js `drawnStanding`): vehicles/road/luxury-suv, 24.6k
   triangles in 47 meshes. Its four doors, bonnet and tailgate are pivots (`parts[id]`, turned by
   `poseSuvParts` from the rig's joints), the bumpers pieces; wheels a spin in a steer, the calliper on the
   steer. The rig gives its paint (tinted from the colour it was made in), its glass (its own per car, on the
@@ -388,6 +389,12 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   geometries centred on their middle); the plain car's bumpers and headlights too (car.rig.json `debris`, at
   the car's size). Its pieces are as finely divided as the loft was, so its dents (render/suvParts.js) work
   as on the builder's mesh. Its profile (`BODY`: the seats and the ragdoll's car fit by it) stays in code.
+- **Standing too** (FEAT-304, render/cars.js `drawnStanding`, `carFileOf`): every vehicle of a scene is drawn from
+  its file before it ever moved, its voxels hidden under it (F_HIDDEN, its owner's cells, shown again once it burns,
+  most of it is gone or its mesh goes): the plain car (its shaped body), the SUV, the tank, the rocket truck, the
+  motorcycle and the bicycle. The world takes their voxels up as their bodies on its first step (sim/cars.js
+  `stepCars`), so before, a held world (the editor's stage modes, `view.paused`) drew armourRange's tank and rocket
+  truck and motocross's parked bike as their voxels' boxes; stepped, the same mesh is drawn on its moving body.
 - **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own
   map (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image);
   the shared reader gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the

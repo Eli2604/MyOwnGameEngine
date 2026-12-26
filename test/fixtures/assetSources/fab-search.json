@@ -1,0 +1,295 @@
+{
+ "recorded": "2026-12-25: GET https://www.fab.com/i/listings/search?q=rock&is_free=1 (two results with licenses=cc-by, one without), trimmed",
+ "cursors": {
+  "next": "bz0yNA==",
+  "previous": null
+ },
+ "next": "https://www.fab.com/i/listings/search?cursor=bz0yNA%3D%3D&is_free=1&licenses=cc-by&q=rock",
+ "previous": null,
+ "results": [
+  {
+   "uid": "45b5199c-6ad2-4992-8638-e24d0223d5fe",
+   "title": "Lowpoly Realistic Rock [FREE]",
+   "listingType": "3d-model",
+   "isFree": true,
+   "licenses": [
+    {
+     "name": "CC-BY",
+     "isCc": true,
+     "type": ""
+    }
+   ],
+   "user": {
+    "sellerName": "aldi",
+    "uid": "fc0c330d-cd80-47f4-8f57-d61039ae4cb7"
+   },
+   "thumbnails": [
+    {
+     "images": [
+      {
+       "uid": "5d7b191d-74e9-4e2c-8e40-21e4122d04f9",
+       "url": "https://media.fab.com/image_previews/gallery_images/c00fbc98-67b8-413f-96ef-15297ac15457/5d7b191d-74e9-4e2c-8e40-21e4122d04f9.jpg",
+       "width": 144,
+       "height": 80,
+       "size": 2357
+      },
+      {
+       "uid": "5a6e3550-6497-4bd7-9468-2d5d9c50c6d8",
+       "url": "https://media.fab.com/image_previews/gallery_images/c00fbc98-67b8-413f-96ef-15297ac15457/5a6e3550-6497-4bd7-9468-2d5d9c50c6d8.jpg",
+       "width": 160,
+       "height": 89,
+       "size": 7659
+      },
+      {
+       "uid": "1534c442-9b40-41e6-9b34-d1d83f863dc2",
+       "url": "https://media.fab.com/image_previews/gallery_images/c00fbc98-67b8-413f-96ef-15297ac15457/1534c442-9b40-41e6-9b34-d1d83f863dc2.jpg",
+       "width": 320,
+       "height": 179,
+       "size": 24859
+      },
+      {
+       "uid": "82db6e2e-3365-4202-8ed1-4b8220e04219",
+       "url": "https://media.fab.com/image_previews/gallery_images/c00fbc98-67b8-413f-96ef-15297ac15457/82db6e2e-3365-4202-8ed1-4b8220e04219.jpg",
+       "width": 640,
+       "height": 359,
+       "size": 83757
+      }
+     ]
+    }
+   ],
+   "assetFormats": [
+    {
+     "assetFormatType": {
+      "code": "blender",
+      "name": "Blender"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "fbx",
+      "name": "FBX"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "glb",
+      "name": "GLB"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "obj",
+      "name": "OBJ"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "additional-files",
+      "name": "Additional files"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "unreal-engine",
+      "name": "Unreal Engine"
+     }
+    }
+   ],
+   "tags": [
+    {
+     "name": "Rocky",
+     "slug": "rocky"
+    },
+    {
+     "name": "Pbr",
+     "slug": "pbr"
+    },
+    {
+     "name": "Landscape",
+     "slug": "landscape"
+    }
+   ]
+  },
+  {
+   "uid": "b6c30fde-54d3-4650-b5bd-ea50aef1fbf1",
+   "title": "River Rock",
+   "listingType": "3d-model",
+   "isFree": true,
+   "licenses": [
+    {
+     "name": "CC-BY",
+     "isCc": true,
+     "type": ""
+    }
+   ],
+   "user": {
+    "sellerName": "Get Dead Entertainment",
+    "uid": "4be5ff9f-91a6-4460-8e69-27aebed9a6c7"
+   },
+   "thumbnails": [
+    {
+     "images": [
+      {
+       "uid": "9622e55e-5215-4d5b-ac18-6a277b56288e",
+       "url": "https://media.fab.com/image_previews/gallery_images/c09c07cf-9066-4c53-9584-92d99f00bed6/c87a282c-33ef-46b4-aefe-04954520e902.jpg",
+       "width": 144,
+       "height": 81,
+       "size": 1913
+      },
+      {
+       "uid": "3c8b0bc6-263c-4226-a4dd-1bf447789af9",
+       "url": "https://media.fab.com/image_previews/gallery_images/c09c07cf-9066-4c53-9584-92d99f00bed6/3b931ccf-b8c6-44a8-89a9-b3ab8217580a.jpg",
+       "width": 160,
+       "height": 90,
+       "size": 4591
+      },
+      {
+       "uid": "e6363881-d0cf-4c9d-afbe-dbf60902b8b0",
+       "url": "https://media.fab.com/image_previews/gallery_images/c09c07cf-9066-4c53-9584-92d99f00bed6/182387f4-c83e-47c4-b871-b864810cc08c.jpg",
+       "width": 320,
+       "height": 180,
+       "size": 14786
+      },
+      {
+       "uid": "37bbf03c-9a2a-4ef1-8c4d-778f8b8792d5",
+       "url": "https://media.fab.com/image_previews/gallery_images/c09c07cf-9066-4c53-9584-92d99f00bed6/2abe441f-ef7f-4441-8a37-18fb0b5d416d.jpg",
+       "width": 640,
+       "height": 360,
+       "size": 57918
+      }
+     ]
+    }
+   ],
+   "assetFormats": [
+    {
+     "assetFormatType": {
+      "code": "fbx",
+      "name": "FBX"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "converted-files",
+      "name": "Converted Files"
+     }
+    }
+   ],
+   "tags": [
+    {
+     "name": "Pbr",
+     "slug": "pbr"
+    },
+    {
+     "name": "River",
+     "slug": "river"
+    },
+    {
+     "name": "Rock",
+     "slug": "rock"
+    }
+   ]
+  },
+  {
+   "uid": "66f241e5-43fa-47c0-a475-07b2d1391f7e",
+   "title": "Rock Sandstone",
+   "listingType": "3d-model",
+   "isFree": false,
+   "licenses": [
+    {
+     "name": "Personal",
+     "isCc": false,
+     "type": ""
+    },
+    {
+     "name": "Professional",
+     "isCc": false,
+     "type": ""
+    }
+   ],
+   "user": {
+    "sellerName": "Quixel Megascans",
+    "uid": "45ea3429-f62c-4f17-aa15-5bb9dfcd0079"
+   },
+   "thumbnails": [
+    {
+     "images": [
+      {
+       "uid": "d6f4a48b-8c85-45d4-b222-6b79a44e4c5d",
+       "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/d6f4a48b-8c85-45d4-b222-6b79a44e4c5d.jpg",
+       "width": 144,
+       "height": 81,
+       "size": 2309
+      },
+      {
+       "uid": "fe431911-be81-482b-af73-93718e988aed",
+       "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/fe431911-be81-482b-af73-93718e988aed.jpg",
+       "width": 160,
+       "height": 90,
+       "size": 5619
+      },
+      {
+       "uid": "ff800030-8c7c-4ccf-a74b-1be4a2a03954",
+       "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/ff800030-8c7c-4ccf-a74b-1be4a2a03954.jpg",
+       "width": 320,
+       "height": 180,
+       "size": 17863
+      },
+      {
+       "uid": "a193958f-697f-4e8c-a026-3d7f3b67776c",
+       "url": "https://media.fab.com/image_previews/gallery_images/6826b7ed-bad7-4630-bcb3-5a24e8b5fe39/a193958f-697f-4e8c-a026-3d7f3b67776c.jpg",
+       "width": 640,
+       "height": 360,
+       "size": 64526
+      }
+     ]
+    }
+   ],
+   "assetFormats": [
+    {
+     "assetFormatType": {
+      "code": "fbx",
+      "name": "FBX"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "converted-files",
+      "name": "Converted Files"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "z-brush",
+      "name": "ZBrush"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "additional-files",
+      "name": "Additional files"
+     }
+    },
+    {
+     "assetFormatType": {
+      "code": "gltf",
+      "name": "GLTF"
+     }
+    }
+   ],
+   "tags": [
+    {
+     "name": "Rock",
+     "slug": "rock"
+    },
+    {
+     "name": "Dry",
+     "slug": "dry"
+    },
+    {
+     "name": "Sandstone",
+     "slug": "sandstone"
+    }
+   ]
+  }
+ ]
+}

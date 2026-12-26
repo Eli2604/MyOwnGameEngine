@@ -43,6 +43,9 @@ orbit radius, call sign, paint.
   enemy). Of the hostiles identified and in sight out of his door the gunner picks the most dangerous
   (`threatScore`: shooting at them ×4, a dragon or helicopter over a man, nearer and more exposed
   first); a friendly in the line of fire holds it; unidentified or friendly contacts are never fired at.
+  Armed (ai/heliArms.js), its chin gun's rounds, rockets and missiles are heli.rig.json's munitions (their lumped drag
+  `drag.kv` and game numbers: rate, spread, damage, HE energy, flight life, minRange, turnG, nav;
+  [munitions](../editor/rig-files.md#munitions-what-it-fires-as-data)), its flares its `flare.*` tuning.
   With a door open the **gunner** fires the pintle machine gun (bursts, spread by the helicopter's speed
   and vibration) and the **troop by the door** (on one knee, weapon ready, covering below and outward;
   during a fast-rope the next man down) fires his own weapon, both through `sim/wounds.js shoot`: real
@@ -129,12 +132,52 @@ under the parachute as if you had pulled the handle; only in space (no air for a
 brought back to the ship.
 
 - **X ejects.** The rocket seat throws you clear (also on the deck). The parachute opens after 1.2 s and
-  you come down at ~5 m/s, drifting with the wind; W/S makes the canopy faster or slower, A/D or the mouse
-  turns it. Land on the deck or the island and walk on; land in the sea and the ship's boat picks you up.
+  you come down at ~5 m/s, drifting with the wind; A/D or the mouse pulls a toggle and turns it, S or Space
+  pulls both (a flare: it brakes, the sink checked for a moment). [The parachute](#the-parachute) is the
+  shared cloth, cable and air physics, not a set speed. Land on the deck or the island and walk on; land in the sea and the ship's boat picks you up.
   Hitting the ground before the canopy opens hurts. The empty jet flies on, nose dropping and rolling off,
   until it comes down and explodes.
 - **To land**, stop on the deck or flat ground (S brakes) and press **E**. The jet becomes voxels again
   where it stands, its damage, fuel and remaining rockets kept; it can burn and explode like everything else.
+
+## The parachute
+
+(FEAT-2, WP-CHUTE.) Every parachute is one physics: sim/parachute.js, its kinds data in
+src/files/rules/chutes.json: `round` (a pilot's steerable 8 m round, the ejection seat's), `ramAir` (a 230 sq ft
+square), `drogue` (1.6 m), `cargo` (a 19.5 m round for a tonne), and the flares' little chutes
+(`signalFlare`, `illumFlare`). The pilot's is sim/ejection.js `Chute` (the seat, man-seat separation, the canopy,
+the landing; the player's: player/flight.js; a flight's pilots: ai/flight.js; the rig: rig/vehicles.js).
+
+- **The law** (both forms): the air relative to the canopy (sim/wind.js `windAt` with the weather's gusts, less its
+  own motion), its dynamic pressure at the air's density by height (`airDensity`), drag along it (`Cd`), lift
+  across it in the plane of its heading (`Cl`: a round's drive, a ram-air's wing); one toggle turns it, both brake
+  it (more drag and lift: the flare). No fixed fall speed: the round comes to ~4.9 m/s down and ~3 m/s forward at
+  sea level with 100 kg (`steadyGlide`), faster high up; the ram-air ~3.8 down and ~9.5 forward; a drogue holds a
+  man to ~30 m/s; the cargo round a tonne to ~8.7 m/s.
+- **Opening, breathing, collapsing**: the pack opens 1.2 s after the seat fires and the canopy goes out on its
+  lines into the air past him; the air rammed into its mouth fills it over its inflation distance (~6 diameters
+  of air for a round), the faster he falls the faster; it breathes (its wake's pulsing). When the air leaves its
+  mouth (a downdraught, the air from above or the side, on the ground in still air) it empties and collapses,
+  and fills again when the air comes back into it.
+- **Near the eye** (`kind.near` m; the player's own always): a cloth net of the one line solver
+  ([lines, cloth and soft bodies](../physics/lines-cloth-and-soft-bodies.md#a-parachute-on-the-solver)): the
+  round's flat circular canopy a disc of the grid, its panels pressed out by the ram's pressure inside it through
+  `net.force` like the sails, its suspension lines and risers cords of the same net (two-way), the risers on the
+  harness at his shoulders, the toggles shortening the brake lines on their side; what pulls him is the risers'
+  tension. Its pull is the law's for the area its shape shows the air, so near and far come down alike (within
+  ~5 %: test/parachute.test.js). A round holes it (`c.shoot`: its leaks let the pressure out), a pull past its
+  strength tears it, a snag (`env.snags`: a branch, a roof's edge) catches it and holds him or rips; the ground,
+  the water and the voxels stop it. render/pilotFigure.js `drawCanopy` draws its whole panels and its lines.
+- **Far off**: the filled shape, the same law on one point, its axis lagging the way its lines pull; the dome
+  drawn as open as it is. Cost: far ~0.003 ms a step; near round ~0.25 ms, cargo ~0.2, drogue ~0.07 (a 13- or
+  7-point grid, 24–32 lines). The flares' chutes stay on the far form (`chuteDrift`: their star's weight
+  against their canopy's drag in the wind: sim/signalFlares.js).
+- **Down**: on the ground (a PLF over 2.5 m/s) the canopy still on him falls in on itself in still air; in a
+  wind it fills on its side and drags him along the ground against his friction until he gets it off
+  (`kind.release` s: `'released'`); in the water it drags him against the water's drag, and in a light wind it
+  comes down over him (`'canopyOver'`), soaked, sinking.
+- **The helicopter's flares** (sim/ordnance.js `'flare'`) are IR decoys: no parachute, their pellet slowed by its
+  own drag.
 
 ## Into space (carrier scenario)
 
@@ -194,6 +237,13 @@ connected to the hole empties:
   the sound is a roar of escaping air and doors slamming.
 
 ## Limits
+
+- The parachute (FEAT-2): the ram-air's net is not used near the eye (`near: 0`): a single-skin net cannot hold
+  a wing's shape and pitch through its opening (it balloons and snatches); it flies as the filled shape. A
+  ram-air's lift and every chute's brakes are put on its net by the law, not by a wing section of its own. The
+  flare and the roll on landing are the figure's poses and the sink at touchdown, not a body on the ground; no
+  steering by risers, no cutaway and reserve, no line twists; a snagged canopy hangs him or rips, but no pose
+  of a man hanging in a tree and no climbing down.
 
 - The helicopter is still carried by its own pilot model (velocity tracking), and the jets
   (`player/flight.js`) are not bodies in the shared physics world; see

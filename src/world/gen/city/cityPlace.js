@@ -56,7 +56,7 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     for (let s = 16; s < len - 16; s += 32) {
       const t = s / len;
       const x = ax + (bx - ax) * t + (alongX ? 0 : -off), z = az + (bz - az) * t + (alongX ? -off : 0);
-      objects.push({ type: 'tree', params: { species: R() < 0.5 ? 'oak' : 'willow', height: 6 + R() * 3, crownRadius: 1.8 + R(), seed: 1 + Math.floor(R() * 900) }, x, z, y: h });
+      objects.push({ type: 'tree', params: { species: R() < 0.5 ? 'oak' : 'willow', height: 6 + R() * 3, crownRadius: 1.8 + R(), seed: 1 + Math.floor(R() * 900), varied: 1 }, x, z, y: h });
     }
   }
   for (const pk of layout.parks) {
@@ -65,7 +65,7 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     for (let k = 0; k < 14; k++) {
       const x = x0 + 4 + R() * (x1 - x0 - 8), z = z0 + 4 + R() * (z1 - z0 - 8);
       if (Math.abs(x - (x0 + x1) / 2) < 4 || Math.abs(z - (z0 + z1) / 2) < 4) continue;
-      objects.push({ type: 'tree', params: { species: ['oak', 'pine', 'willow'][k % 3], height: 7 + R() * 5, crownRadius: 2 + R() * 1.5, seed: 1 + Math.floor(R() * 900) }, x, z, y: h });
+      objects.push({ type: 'tree', params: { species: ['oak', 'pine', 'willow'][k % 3], height: 7 + R() * 5, crownRadius: 2 + R() * 1.5, seed: 1 + Math.floor(R() * 900), varied: 1 }, x, z, y: h });
     }
   }
   const ints = [];

@@ -117,6 +117,7 @@ export default {
         archetype: m.archetype,
         ...(p.training && p.training !== 'all' ? { squadSkills: p.squadSkills ?? squadPreset(p.training) } : p.squadSkills ? { squadSkills: p.squadSkills } : {}),
         ...(m.skills ? { skills: m.skills } : {}),
+        ...(m.tracking ? { tracking: m.tracking } : {}), // (his own tracking: the Rig's agent panel, sim/tracking.js signSkill)
         // (his post in the group by his skills: the driver, the medic, a fire archer: ai/crewSkills.js groupTactics)
         ...(m.post ? { post: m.post } : {}),
         ...(m.name ? { name: m.name } : {}),
@@ -241,6 +242,7 @@ export function squadMen(p = {}) {
     const W = kitMass(kit);
     return {
       role, code, skill, kit, fitness, archetype, skills,
+      ...(own.tracking && typeof own.tracking === 'object' ? { tracking: { ...own.tracking } } : {}),
       // as designed in the Rig (ai/agents.js): his name, his looks
       ...(own.name ? { name: own.name } : {}),
       ...(typeof own.post === 'string' ? { post: own.post } : {}),

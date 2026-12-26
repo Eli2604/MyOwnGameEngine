@@ -46,7 +46,7 @@ Other scenes in node:
   the steps).
 - **The rainy yard** (`rainyYard`): 33 ms a step.
 - **The sea battle and the kraken** (measured at full load, to be measured again): a boarding near the eye with its
-  fallen as ragdolls (src/vehicles/core/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s
+  fallen as ragdolls (src/vehicles/core/aboard.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s
   steps): five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken's step ~0.95 ms
   at 1/60 s while crushing; two ships in battle 7.1 ms a step. A torn sail's holes ~3 ms once when its tear changes, the
   holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.
@@ -138,3 +138,34 @@ not been measured again. What is left:
   and one closed; the dolphins' pod leaps only along its heading (seeds 1–12: 5.8–12.7 m at most); the whale's
   surfacings and the fox's "each kind spawns…" are seeded (PLAN3 [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)).
   Other tests that draw from Math.random unseeded may still flake.
+
+## The view from afar
+
+A world of many places seen from afar (the region, FEAT-318): its budget, in src/files/rules/farView.json `budget`, for
+the frame at medium on the user's laptop (AMD Radeon 780M), the shadow pass included: **at most 600 draws and 3 M
+triangles**, under the city's measured frame (576–980 draws, 3.2 M triangles above). What keeps it there: only the
+places within 300 m of the camera built and drawn as they are, the others their far rung (one instanced mesh each: from
+the region's start view 9 draws, ~4 600 triangles, where their stand-ins' voxel columns had been ~2.4 M instances), far
+trains plain bodies, far departure boards not drawn ([the region](../world/region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2)).
+The built places' own draws are not measured in node: F3 in the browser (to be filled in from the user's check).
+
+**The Port city's park** (`?scenario=portCity&place=park`, FEAT-319; node, the camera's start over the park, medium's
+one shadow map): the city's life 15 draws, ~0.34 M triangles (32 far people at ~1 000 each, 94 cars at ~3 200 each:
+their bodies the most of it); its props 15 draws, ~0.91 M (the window frames 0.72 M and sills 0.1 M of it: ~10 000 of
+each); the world's surface ~0.4 M (its solid/empty faces, estimated). Within the budget's 600 draws and 3 M. The shadow
+pass had drawn the window frames and sills again (6 cm off the wall: no shadow the map can show): it no longer does
+(render/cityProps.js `NO_SHADOW`), the props' share of it 1.25 M → 0.43 M triangles. The frame's larger share is the
+simulation's: the world's heat and air over its 300×30×300 voxels. The city never counted as quiet (its cars' exhaust
+keeps ~7 g of steam in its air, over the quiet test's 0.1 g), so its heat stepped at 20 Hz: the quiet test's amounts are
+in src/files/rules/quiet.json now (steam 50 g), the city quiet, its heat at 10 Hz: ~444 → ~326 ms of simulation a real
+second in node (~27 % less; the life itself ~0.3 ms a step). The cars' far bodies (a lighter rung) are the next step
+(WP-RUNGS). F3 in the browser to confirm.
+
+## Texture units per program
+
+A GPU binds a fixed number of textures to one draw (16 on the Radeon 780M). A material's own maps, the environment, the
+DFG table and every shadowed light's shadow map count; the reef's sea asked for 17 (FEAT-280). The light rig's shadowed
+point and spot lights are cut to what still fits (render/textureUnits.js `fitLightCounts`, the numbers in
+src/files/rules/textureUnits.json; on high and ultra the sun's near-cascade atlas counts as one more, FEAT-346), and a
+material still over is named once in the console. test/textureUnits.test.js
+counts the engine's shader variants against 16.
