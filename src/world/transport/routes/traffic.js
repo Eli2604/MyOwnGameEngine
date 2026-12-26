@@ -58,11 +58,14 @@ import { TRAFFIC_RULES } from './flowSpec.js';
 
 const IDM = { a: 1.4, b: 2.2, T: 1.3, s0: 2.5 };
 const CITY = TRAFFIC_RULES.city, MODEL = TRAFFIC_RULES.model;
+/** Getting into and out of a city's car by the world's (FEAT-328, WP-PORTGETIN): src/files/rules/traffic.json city.getIn. */
+export const GET_IN = CITY.getIn ?? { startAt: 6, keepParked: 3 };
 /** An ordinary car (one the flow model may take far off, MOBIL near): not a bus, a patrol, an emergency, a stolen or chased one. */
 const plainCar = (c) => (c.kind === 'car' || c.kind === 'suv' || c.kind === 'van') && !c.emergency && !c.siren && !c.flee && !c.thief && !c.pursuing && !c.patrol && !c.loop && !(c.aside > 0);
 /** The driver model on the road as it is now (roadCondition: city.cond), during a step. */
 let K = IDM;
 const SUB = 0.25; // s of the clock a sub-step, at most
+const BAY_SPEED = 2.2; // m/s along its way into or out of a bay
 export const CAR_KINDS = {
   car: { len: 4.4, w: 1.8, h: 1.45 },
   suv: { len: 4.8, w: 1.95, h: 1.7 },
@@ -467,7 +470,7 @@ function subStep(city, h, t) {
     }
     if (c.state === 'in') {
       const m = c.man;
-      m.s += 2.2 * h;
+      m.s += BAY_SPEED * h;
       if (m.s >= m.path.len) {
         c.man = null;
         c.state = 'parked';
@@ -721,7 +724,7 @@ function stepOut(city, c, h, t) {
     c.log.push('pulling out');
   }
   const m = c.man;
-  m.s += 2.2 * h;
+  m.s += BAY_SPEED * h;
   if (m.s >= m.path.len) {
     c.man = null;
     c.e = q.e;
@@ -1004,36 +1007,55 @@ export function syncPhysics(city, sim, focus, { r = 90, max = 8, real = true } =
   if (!w) return;
   const want = new Set();
   if (real && focus) {
-    const near = [];
+    const near = [], kept = [];
     for (const c of city.cars) {
-      if (c.state !== 'drive' || c.man) continue;
       const d = hyp(c.x - focus[0], c.z - focus[2]);
+      // (one a resident has got into or out of: the world's while it stands or pulls in and out of its bay near, FEAT-328)
+      if (c.phys && c.handed && !c.held && (c.state !== 'drive' || c.man)) {
+        if (d < r + 10) kept.push([d, c]);
+        continue;
+      }
+      if (c.state !== 'drive' || c.man) continue;
       // (a stolen car first: its thief is seen at its wheel only under the world's dynamics)
       if (d < (c.phys ? r + 10 : r)) near.push([c.thief ? d - 1000 : d, c]);
     }
     near.sort((a, b) => a[0] - b[0]);
     for (let k = 0; k < Math.min(max, near.length); k++) want.add(near[k][1]);
+    kept.sort((a, b) => a[0] - b[0]);
+    for (let k = 0; k < Math.min(GET_IN.keepParked, kept.length); k++) want.add(kept[k][1]);
   }
+  // (one he is getting into or out of: the world's till he is done, whatever the clock or the camera do)
+  for (const c of city.cars) if (c.phys && c.held) want.add(c);
   for (const c of city.cars) {
     if (c.phys && !want.has(c)) dropPhysics(city, c);
     else if (!c.phys && want.has(c)) makePhysics(city, sim, c);
   }
-  for (const c of city.cars) if (c.phys) followPhysics(city, c);
+  for (const c of city.cars) if (c.phys) (c.state === 'drive' && !c.man ? followPhysics(city, c) : poseFromLane(city, c));
 }
+
+/** The world's car for the city's car c where it is (its size its kind's: a van the van's body and its sliding doors). */
+function worldCarFor(city, sim, c) {
+  const w = sim.world;
+  initCarsOnce(w);
+  const K = CAR_KINDS[c.kind] ?? CAR_KINDS.car;
+  const P = newCar({ powertrain: 'electric', bodyColor: c.color, length: K.len, width: K.w, height: K.h }, { x: c.x, y: city.S.y, z: c.z, yaw: c.yaw, id: `city-${c.id}`, suv: false });
+  P.world = w;
+  P.city = c;
+  return P;
+}
+/** Somebody at the wheel of a world car whose resident is out of sight (far, or no record of the world). */
+const standIn = (c, y) => ({ mass: 75, p: [c.x, y, c.z], health: 100, cityDriver: true, side: 'neutral' });
 
 function makePhysics(city, sim, c) {
   const w = sim.world;
-  initCarsOnce(w);
   const y = city.S.y;
-  const P = newCar({ powertrain: 'electric', bodyColor: c.color }, { x: c.x, y, z: c.z, yaw: c.yaw, id: `city-${c.id}`, suv: false });
+  const P = worldCarFor(city, sim, c);
   P.vx = c.v * Math.cos(c.yaw);
   P.vz = -c.v * Math.sin(c.yaw);
   P.u = c.v;
   P.running = true;
   P.mode = 'D';
-  P.world = w;
-  P.city = c;
-  const driver = c.thief?.rec ?? c.owner?.rec ?? { mass: 75, p: [c.x, y, c.z], health: 100, cityDriver: true, side: 'neutral' };
+  const driver = c.thief?.rec ?? c.owner?.rec ?? standIn(c, y);
   boardCar(P, driver, 0);
   c.driver = driver;
   if (c.thief?.rec === driver) driver.inCar = P;
@@ -1042,6 +1064,71 @@ function makePhysics(city, sim, c) {
   c.phys = P;
   c.physPathAt = -1e9;
   c.log.push('dynamics on');
+}
+
+/**
+ * The city's car c handed over to the world where it stands (FEAT-328, WP-PORTGETIN): its world car (parked: no
+ * driver, the engine off), held the world's while `why` holds ('in': a resident getting in step by step, 'out':
+ * getting out); after that the world's while near (syncPhysics keeps it), back to the traffic when far. Its world car.
+ */
+export function handOver(city, sim, c, why = 'in') {
+  if (!sim?.world) return null;
+  if (!c.phys) {
+    const P = worldCarFor(city, sim, c);
+    P.running = false;
+    P.mode = 'P';
+    driveTo(P, [c.x, city.S.y, c.z], { speed: 0, radius: 0.5, through: true });
+    sim.world.cars.push(P);
+    c.phys = P;
+    c.driver = null;
+    c.physPathAt = -1e9;
+    c.physPathS = null;
+    c.log.push('handed over');
+  }
+  c.held = why;
+  c.handed = true;
+  return c.phys;
+}
+/** No longer held (he is in, or out): the world's while near, as syncPhysics keeps it. */
+export function letGo(c) {
+  c.held = null;
+}
+/** The world car of c on its way (driveCar has sent it): its engine on, m at its wheel (seated by his getting in) or a stand-in. */
+export function setOff(city, c, m = null) {
+  const P = c.phys;
+  if (!P) return;
+  c.held = null;
+  P.running = true;
+  P.mode = 'D';
+  if (m && P.seats.some((s) => s.who === m)) {
+    c.driver = m;
+    m.inCar = P;
+  } else if (!c.driver) {
+    const d = standIn(c, city.S.y);
+    boardCar(P, d, 0);
+    c.driver = d;
+  }
+  c.physPathS = null;
+}
+/** The world car of c put where the lane model has it: pulling out of or into its bay (its path), or standing in it. */
+function poseFromLane(city, c) {
+  const P = c.phys;
+  if (P.drive) P.drive.speed = 0;
+  const dx = c.x - P.x, dz = c.z - P.z;
+  const dt = city.t - (c.poseT ?? city.t);
+  c.poseT = city.t;
+  const moved = c.man ? BAY_SPEED * Math.max(dt, 0) : 0;
+  const gap = Math.hypot(dx, dz);
+  if (!c.man && gap < 0.05) return; // (standing in its bay: left be, as he gets in or out)
+  // (eased onto the lane model's way, not snapped: where it stopped is up to a metre off the bay's path, GET_IN.catchUp)
+  const k = gap > 1e-6 ? Math.min(1, (moved + (GET_IN.catchUp ?? 1.5) * Math.max(dt, 0)) / gap) : 1;
+  let dy = c.yaw - P.yaw;
+  dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
+  P.x += dx * k;
+  P.z += dz * k;
+  P.yaw += dy * k;
+  // (put there, not moved on by its own dynamics after: no speed of its own)
+  P.vx = P.vz = P.wz = P.u = 0;
 }
 
 function dropPhysics(city, c) {
@@ -1053,8 +1140,11 @@ function dropPhysics(city, c) {
   }
   if (c.driver) leaveCar(P, c.driver);
   if (c.driver?.inCar === P) c.driver.inCar = null;
-  c.v = Math.max(0, P.u);
+  if (c.state === 'drive') c.v = Math.max(0, P.u);
   c.phys = null;
+  c.held = null;
+  c.handed = false;
+  c.driver = null;
   c.log.push('dynamics off');
 }
 
@@ -1065,6 +1155,7 @@ function initCarsOnce(w) {
 /** Its lane position from where the dynamics have put it; its route ahead and the speed it should go to the driver. */
 function followPhysics(city, c) {
   const S = city.S, P = c.phys;
+  c.poseT = city.t; // (poseFromLane's clock: from here, onto its way into a bay)
   c.x = P.x;
   c.z = P.z;
   c.yaw = P.yaw;

@@ -5245,6 +5245,8 @@ export function mountRig(root, opts = {}) {
   if (qs.get('dragon') || qs.get('tab') === 'dragon') setKind('dragon');
   else if (qs.get('phoenix') || qs.get('tab') === 'phoenix') setKind('phoenix');
   else if (qs.get('obj')) setKind(qs.get('obj'));
+  // (?pick=<a value of the Object list>, e.g. rig:dogBreeds, rig:alien: opened as picking it there; FEAT-202 WP-DIGITS)
+  else if (qs.get('pick') && [...objSel.querySelectorAll('option')].some((o) => o.value === qs.get('pick'))) (objSel.value = qs.get('pick')), objSel.onchange();
   if (vehicleRig.active) {
     if (qs.get('vact')) vehicleRig.play(qs.get('vact'));
     if (qs.get('vzones') === '1') $('tgVZones').click();

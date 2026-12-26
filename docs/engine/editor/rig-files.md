@@ -48,7 +48,8 @@ One format for all (the rig events' own):
   pivot, limits, closed and open values, the mesh's node), `boarding` (the two-actor clips), `seat`, `joints`, `machine`
   (the terminal's sizes and times), `moves`, `subjects`, `clips` (the film camera; a skinned object's clips), `looks`
   (the bikes' materials), `skeleton` (the workbench's), `weights`, `hitZones`, `ragdoll`.
-- The human's tables: `attach`, `contacts`, `forces`, `digits`, `chains`, `poses`, `muscles`, `bones` (below).
+- The human's tables: `attach`, `contacts`, `forces`, `digits`, `chains`, `poses`, `muscles`, `bones` (below); the
+  digit tables also on the dog, the big cat, the bird, the horse, the alien and the robot (WP-DIGITS).
 
 What the editor may write back into a file is `RIG_EDIT_KEYS` (rig/rigFiles.js): label, object, animations, events,
 hitZones, joints, skeleton, acts, clips, attach, contacts, forces, ragdoll, bones, digits, chains, poses, muscles,
@@ -70,7 +71,7 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 
 ## The files
 
-56 files in the index (public/examples/rigs/). By what they rig:
+63 files in the index (public/examples/rigs/). By what they rig:
 
 | File | Rigs | Played by |
 |------|------|-----------|
@@ -82,14 +83,15 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | vehicle | the car's, tank's and row boat's interactions | rig/vehicleInteractions.js |
 | doors | castle gate, drawbridge (tuned), portcullis, glass and sliding doors | rig/doors.js |
 | beasts | the animals' gaits, act times, legs; contacts and forces | rig/beastClips.js |
-| animals, primates, fish, sea-creatures, giant-spider, cetaceans, kraken | creatures posed by code, their tuning and events | render/animals.js, render/apePose.js, render/seaLife.js, sim/giantSpider.js, sim/cetaceans.js, sim/kraken.js |
+| animals, primates, fish, sea-creatures, giant-spider, cetaceans, kraken | creatures posed by code, their tuning and events; the dog's, the big cat's (`parted`) and the bird's digits, muscles and each bone's `lod` (scripts/kindDigits.mjs) | render/animals.js, render/apePose.js, render/seaLife.js, sim/giantSpider.js, sim/cetaceans.js, sim/kraken.js |
 | bat | a skeleton (11 bones, the wings' IK), weights, clips stand, spread, flap, glide, fold | render/riggedObject.js |
 | palm-tree | a skeleton for an imported mesh | objects/rigPrep.js |
 | cranes | the ship-to-shore crane, the straddle carrier | world/transport/port/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
-| door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
+| door, horse, ninja, health-crate, power-up | rig events examples; the horse's hooves below the fetlock, its muscles and each bone's `lod` | rig/rigEvents.js, player/rigOperate.js |
 | blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
+| alien, robot | kinds with no figure yet (a marker in the Rig): the three-fingered alien's hands and toes, the robot's three-jaw grippers and actuators; bones (each its `lod` and place), digits, chains, poses, muscles | rig/rigDetail.js (scripts/kindDigits.mjs writes them) |
 | frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
 | tools | the small tools an agent carries (hammer, pickaxe, shovel, crowbar, lantern, torch, rope, flask, pouch, radio): per tool a tuning group, label, kg, use, long | ai/agentKit.js `TOOLS` |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
@@ -154,7 +156,10 @@ load, read out with the peak force and pressure. Contacts (bone, shape, size, ar
 ### Digits, muscles and the LOD per joint
 
 The engine side is in [people-and-ai.md](../people/body.md#digits-working-muscles-and-the-lod-per-joint);
-the human's tables are written by scripts/rigDigits.mjs.
+the human's tables are written by scripts/rigDigits.mjs, the other kinds' (the dog, the big cat, the bird, the horse,
+the alien, the robot) by scripts/kindDigits.mjs from src/files/rules/kindDigits.json
+([the other kinds' digits](../people/body.md#the-other-kinds-digits)). A bone may carry its `at` (m, the object's frame):
+View › LOD draws it there when the object's meshes do not name it.
 
 - **Skeleton & IK › Level of detail** lists each bone, digit, chain and muscle with its `lod` (close, near, figure,
   crowd: the lowest rung it is on at) and a chain's *whole to* (the rung down to which its pose is baked whole). A

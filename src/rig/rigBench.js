@@ -363,7 +363,12 @@ export class RigBench {
     if (!r || !F?.rig || !(F.rig.bones || F.rig.digits || F.rig.muscles)) return null;
     const by = new Map();
     r.traverse((o) => o.name && by.set(o.name, o));
-    return { rig: F.rig, boneAt: (n) => (by.get(n) ? by.get(n).getWorldPosition(new THREE.Vector3()) : null), parentOf: (n) => by.get(n)?.parent?.name || null, head: new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()) };
+    // (a bone its meshes do not name, a digit's joint: at its file's place, m in the object's frame: WP-DIGITS, scripts/kindDigits.mjs)
+    const fileAt = (n, o) => {
+      const at = o?.joint?.at ?? F.rig.bones?.[n]?.at;
+      return Array.isArray(at) ? r.localToWorld(new THREE.Vector3(at[0], at[1], at[2])) : null;
+    };
+    return { rig: F.rig, boneAt: (n, o) => (by.get(n) ? by.get(n).getWorldPosition(new THREE.Vector3()) : fileAt(n, o)), parentOf: (n) => by.get(n)?.parent?.name || null, head: new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()) };
   }
   /** A rung forced for the preview (0 close … 3 crowd) or null (by the camera's distance): every figure's ladder. */
   setLodForce(rung) {

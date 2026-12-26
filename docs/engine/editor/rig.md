@@ -629,6 +629,10 @@ the dragon's spine; a kind without bones its parts' tree), its **hit zones** (th
 zones), its **IK handles**, its **physics parts** (each part's box; a ragdoll's bodies and joints: rig/ragdollView.js),
 and, off by default, **Forces**, **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint))
 and **👣 Ground traces (footprints)**.
+The **LOD** view draws a creature's or a new kind's bones and digit joints at its rig file's places when its meshes do
+not name them (the dog's, the cat's, the bird's toes, the horse's hooves, the alien's fingers, the robot's grippers:
+[the other kinds' digits](../people/body.md#the-other-kinds-digits)). `rig.html?pick=<a value of the Object list>`
+(e.g. `rig:dogBreeds`, `rig:partedAnimals`, `rig:birds`, `sp:horse`, `rig:alien`, `rig:robot`) opens the Rig on that pick.
 
 **Zones (hit areas)** and the top bar's **View › Show › Hit areas** are one switch, the item's (FEAT-317): on, the
 figure's own zones are drawn over him (operator/rig.js `figureZoneMeshes`: a see-through capsule per zone on its bone;
@@ -913,7 +917,10 @@ outside handle), `release`. He takes the seat when the door is shut (`seatAt`), 
 open. The phases' times are the clips'; the reach and body numbers are `defaults.carEntry` (a rig's `entry` over them:
 the van opens its doors less): how far the door is opened, where he stands, his stride, the sill's clearance, his hips
 on the seat's edge, the duck under the frame, the hands' places. The door is opened no further than his hand reaches
-its inside handle seated; a sliding door his hand holds while it is in reach, the rest of its run its own. A vehicle
+its inside handle seated; a sliding door his hand holds while it is in reach, and the rest of its run (forward past
+him, out of his reach) is its own as a real one's (WP-PORTGETIN, `sim/carEntry.js slideRun`): his pull ends at the speed
+that carries it on, slowing by `defaults.carEntry.slideRun.drag` (1.5 m/s²) to the latch at `slideRun.latch` (0.5 m/s),
+latched by the clip's end (the van's rear doors: let go at 0.23 of their run at ~1.07 m/s, 0.38 s on their own). A vehicle
 without a door of a shaped body (the SUV of parts, a tank's crew by the car's clip) plays the clips' plain tracks
 (`@door`, `person`, `hand`, `poses`) over the same phases. test/carEntry.test.js holds each phase's hand, feet and hips
 against the handle, sill, footwell and seat for every family, side and seat, the door following the hand, the planted

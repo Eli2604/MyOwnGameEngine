@@ -100,6 +100,8 @@ const FILE_GROUP = {
   volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', fairground: 'Places & routines', 'city-building': 'Places & routines',
   kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',
   'palm-tree': 'Plants', human: 'People',
+  // (the kinds with digits of their own and no figure yet, WP-DIGITS: a marker in the Rig)
+  alien: 'Creatures', robot: 'Machines & props',
 };
 const RIG_GROUP = { 'transit#tram': 'Vehicles', 'transit#ferry': 'Ships & boats', 'transit#departureBoard': 'Machines & props', 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
 export const OTHER_RIGS = 'Other rigs';

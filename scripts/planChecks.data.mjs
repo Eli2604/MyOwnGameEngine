@@ -708,6 +708,17 @@ export const CHECKS = {
       steps: ['Walk to a parked car and press E at it.', 'Your view follows your head: at the handle, the door swung open, a step in, down onto the seat ducking under the roof\'s edge, the door pulled shut.'],
       answer: 'Does the view go in under the roof, not through it?', state: 'waiting',
       note: 'Port City\'s residents still appear in and out of their cars without getting in (their cars are the traffic\'s, not the world\'s, until near): not part of this check.' },
+    { wp: 'WP-PORTGETIN', title: 'Port City: a resident gets into his parked car', link: '/?scenario=portCity&place=park',
+      steps: ['At real time (no fast clock), keep the camera within ~60 m of a street with parked cars round 07:30–08:30 or 16:30–18:00, when people drive to and from work; or watch the car parks by the blocks of flats.',
+              'Someone walks up to a parked car: about 6 m from it he goes round it to its door himself (not through it).',
+              'His hand on the handle swings the door open; a step in, one leg over the sill, down onto the seat, the other leg, the door pulled shut; then the car backs or pulls out of its bay with him at the wheel, in sight.',
+              'Follow it a while: within ~70 m of the camera it is the same car (no swap to a different body or colour); further off it is the traffic\'s again.'],
+      answer: 'Does he get in step by step, the car standing still in its bay, and does it drive off without a pop or a swap?', state: 'waiting' },
+    { wp: 'WP-PORTGETIN', title: 'Port City: a resident gets out at the end of his drive; a van\'s sliding door', link: '/?scenario=portCity&place=park',
+      steps: ['Watch a car parking near the camera (it eases onto its way into the bay, no jump of a metre as it starts).',
+              'Parked, he pushes the door open from inside, the outer leg out, stands, the other leg out, steps clear and pushes the door shut; then he walks off from where he stands (no jump to the bay\'s middle).',
+              'A van\'s rear sliding door (Port City\'s residents drive cars and SUVs only: wherever someone gets into a van\'s rear seat): seated, he pulls the sliding door forward as far as his hand goes and lets go; it runs the last ~0.3 m on its own and latches (not stopping open, not snapping shut).'],
+      answer: 'Does he get out step by step and walk on, and does the sliding door\'s last run look like a real one (too fast, too slow)?', state: 'waiting' },
   ],
 
   // ---- Port City and the airport baked (WP-CITY), the region (WP-REGION, WP-REGION2)
@@ -864,6 +875,12 @@ export const CHECKS = {
         'Climbers on the lead wall (the overhanging one) get past 1.9 m; on the top-rope wall past 3.4, 5.0 and 5.7 m; they reach the top and are lowered.',
         'Every route has a small foot chip of its colour beside each hand hold; the lead wall has no round slopers on it.'],
       answer: 'Do the rope climbers get to the top of their routes, and does anything on the walls look newly wrong?', state: 'waiting' },
+    { wp: 'WP-GYMCAVE', title: 'The 45° cave\'s routes climbed to the top', link: '/?scenario=climbGym',
+      steps: ['Evening (18:30), 🧗 Routes on: watch the bouldering climbers on the cave (the steepest bouldering wall, between the 25° overhang and the competition wall).',
+        'A climber starts sitting low: hands on the taped start holds, both feet on the floor footholds, body hanging under the overhang (not pressed into the wall, not off it).',
+        'He climbs with his feet on the wall, knees drawn up under him, no swinging off his hands, and gets to the top jug.',
+        'The cave\'s holds sit closer together up the wall than before; the system board (training area) climbers get to its top too.'],
+      answer: 'Do climbers get up the cave with their feet on, and does any pose look wrong (a knee or hip bent oddly, a body in the wall)?', state: 'waiting' },
   ],
 
   // ---- the Open dialog's pictures (WP-THUMB)
@@ -2489,5 +2506,14 @@ export const CHECKS = {
               'Open this page: the pasture\'s row has a third column, the reference, with its ratios and grid.'],
       answer: 'Does RayEngine run here (the error if not), how many seconds for 64 frames of its sample, which version, and does the pasture\'s reference show beside the bench\'s picture?', state: 'waiting',
       note: 'Without a supported GPU and driver (hardware ray tracing, Shader Model 6.10) it will not run: then FEAT-331\'s step 1 stays parked. Never commit the path.' },
+  ],
+  // ---- the other kinds' digits by the LOD (WP-DIGITS, round 211)
+  'FEAT-202': [
+    { wp: 'WP-DIGITS', title: 'The dog\'s, the big cat\'s and the bird\'s toes in the Rig\'s LOD view', link: '/rig.html?pick=rig:dogBreeds',
+      steps: ['The page as linked (the dog\'s rig): the top bar\'s View › LOD on. Each paw has four toe dots in front of it and the fore legs a dewclaw dot higher up inside; close to the camera they are red (close), the legs and body green (crowd).', 'View › LOD preview: figure, then crowd: the toe dots go dim (off), the legs stay bright; the legend says 0 digit joints at those rungs.', 'Again with `?pick=rig:partedAnimals` (the big cat: three dots a toe, the claws) and `?pick=rig:birds` (four toes a foot, three forward and one back; three digits at each wing\'s wrist).', 'The workbench\'s Skeleton & IK › Level of detail lists each kind\'s bones, toes, chains and muscles with a lod each.'],
+      answer: 'Do the toe dots sit on the paws and feet (where not: which kind, which foot), and do they go off at the far rungs?', state: 'waiting' },
+    { wp: 'WP-DIGITS', title: 'The horse\'s hooves, the alien\'s three fingers and the robot\'s grippers in the Rig', link: '/rig.html?pick=sp:horse',
+      steps: ['The page as linked (the horse), View › LOD on: below each fetlock three dots (fetlock, pastern, coffin) sloping forward to the hoof\'s toe; at the near rung still bright, at figure dim.', '`?pick=rig:alien`: the marker with its skeleton\'s dots; each hand three long fingers of four dots and a thumb, each foot two toes.', '`?pick=rig:robot`: each hand three jaws round the wrist, two dots each; the Level of detail lists its actuators as muscles.'],
+      answer: 'Do the hooves, the alien\'s hands and the robot\'s grippers look right for what they are (what would you change: the alien\'s finger count, the gripper\'s jaws)?', state: 'waiting' },
   ],
 };

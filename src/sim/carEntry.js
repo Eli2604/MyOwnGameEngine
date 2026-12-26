@@ -278,8 +278,10 @@ function restHand(P, p, h, side) {
  * The body at getting-in phase `ph`, k 0..1 through it (car frame; see sampleEntry). Feet planted unless
  * the phase moves them; the door's openness from the hand on its handle.
  */
-export function entryAt(P, ph, k) {
+export function entryAt(P, ph, k, o = {}) {
   const { D, E, F, H, s, uOpen, near, other, closeHand, seatHand, inner, outer, hold } = P;
+  // (getting in, a sliding door whose last run is out of his reach seated: pulled to that and let run on, slideRun)
+  const run = !o.out && o.dur > 0 ? slideRun(P) : null;
   const K = smooth(k);
   let hips, heading, feet = { L: null, R: null }, hands = { L: null, R: null }, door = 0, w = { hands: 1, feet: 1, seat: 1 }, lean = 0;
   let held = null; // ('outside' | 'inside': a hand on the door's handle, moving it)
@@ -369,6 +371,13 @@ export function entryAt(P, ph, k) {
       if (k < 0.35) {
         hands[closeHand] = lerp(rest, inside0, smooth(k / 0.35));
         door = uOpen;
+      } else if (run) {
+        // (pulled from the open to the last of his reach, his hand's speed there the door's own to the latch)
+        const sg = (k - 0.35) / 0.65, g = Math.min(3, (run.v * sg0(o.dur)) / run.dh);
+        const f = -2 * sg ** 3 + 3 * sg ** 2 + g * (sg ** 3 - sg ** 2);
+        hands[closeHand] = doorPoint(D, D.inside, uOpen - (uOpen - P.uHold) * f);
+        door = doorFromHand(D, hands[closeHand], D.inside);
+        held = 'inside';
       } else {
         const u = uOpen * (1 - smooth((k - 0.35) / 0.65));
         hands[closeHand] = doorPoint(D, D.inside, Math.max(u, P.uHold));
@@ -378,6 +387,8 @@ export function entryAt(P, ph, k) {
     } else {
       hands[closeHand] = lerp(doorPoint(D, D.inside, P.uHold), P.seatPt(hold, closeHand), K);
       w = { hands: 1 - K, feet: 1 - K, seat: 1 - K };
+      // (the sliding door running on by itself to the latch: by the clip's end at the latest)
+      if (run) door = Math.min(run.at(k * o.dur), P.uHold * (1 - k));
     }
   }
   // his root: under his hips standing, the seat's root seated (sim/cars.js placeAboard's)
@@ -402,6 +413,26 @@ export function entryAt(P, ph, k) {
   return { phase: ph, k, root, heading, hips, hipJ, feet, knees, hands, lean, door, w, planted, sit, held, reach };
 }
 const H_S = (P) => P.H.S;
+/** The share of the close phase his hand pulls the door in (after reaching the inside handle: entryAt's 0.35). */
+const sg0 = (dur) => 0.65 * dur;
+
+/**
+ * A sliding door's last run shut, out of his reach seated (P.uHold > 0), as a real one's: let go of at uHold with
+ * the speed v (m/s) that carries it on, slowing by drag to the latch at latch m/s (parts.rig.json carEntry.slideRun).
+ * { v, dh (m his hand pulls it), dc (m it runs on its own), tau (s of its own run), at(t) (its openness t s after
+ * he lets go) }, or null (a hinged door, or one he pulls shut all the way).
+ */
+export function slideRun(P) {
+  const { D, E, uOpen, uHold } = P;
+  const R = E.slideRun;
+  if (!R || D.type !== 'slide' || !(uHold > 1e-3)) return null;
+  const dc = uHold * D.open, dh = Math.max(1e-3, (uOpen - uHold) * D.open);
+  const drag = Math.max(0, R.drag ?? 0), latch = Math.max(0, R.latch ?? 0);
+  const v = Math.sqrt(latch * latch + 2 * drag * dc);
+  const tau = drag > 0 ? (v - latch) / drag : dc / Math.max(v, 1e-3);
+  const at = (t) => (t >= tau ? 0 : Math.max(0, uHold - (v * t - 0.5 * drag * t * t) / D.open));
+  return { v, dh, dc, drag, latch, tau, at };
+}
 
 /**
  * Clip c (a getting-in or -out clip with ENTRY_PHASES or EXIT_PHASES named) at t: the body (entryAt),
@@ -418,7 +449,7 @@ export function sampleEntry(P, c, t) {
   const ph = out ? EXIT_PHASES[name] : ENTRY_PHASES.includes(name) ? name : null;
   if (!ph) return null;
   const k = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 1;
-  const S = entryAt(P, ph, out ? 1 - k : k);
+  const S = entryAt(P, ph, out ? 1 - k : k, { dur: t1 - t0, out });
   S.clipPhase = name;
   return S;
 }

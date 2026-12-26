@@ -2,6 +2,7 @@ import { holdsNear } from '../models/climbRock.js';
 import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY, climbJoints } from './climb.js';
 import { gripFor, gripCost, moveKind, stepTired, REACH, TIRE } from './climbTech.js';
 import { workers as pool } from '../ui/workers.js';
+import STEEP from '../files/rules/climbSteep.json' with { type: 'json' };
 
 /**
  * The route planned before the climb (PLAN3 DP). At the foot of the wall the climber reads it and
@@ -68,6 +69,9 @@ export function planJob(H, start, opts = {}) {
   const B = opts.beam ?? PLAN.beam, K = opts.k ?? PLAN.k, maxDepth = opts.depth ?? Math.max(PLAN.depth, Math.ceil((opts.top ?? S.h - 0.55) * PLAN.depthPerMetre));
   const L = LEVELS[level] ?? 1;
   const dynos = opts.dynos ?? L >= 3;
+  // (on a face leaning out past STEEP.steep° his body lies along it: a foot's step up measured up the face from his hips,
+  // not in height, and higher (STEEP.stepUp: his knees drawn up under him); his hips low under the cave's overhang, its next foothold was above them in height and never tried: FEAT-306)
+  const steep = S.lean > (STEEP.steep * Math.PI) / 180;
   const ctx = { level, pump: { handL: 0, handR: 0 }, com: null };
   const job = { done: false, result: null, evals: 0, ms: 0, peek: () => ({ depth, beam, best }) };
   const startLimbs = {};
@@ -125,7 +129,7 @@ export function planJob(H, start, opts = {}) {
         if (!place && gain < (hand ? 0.06 : 0.04)) continue;
         // (a foot no higher than he can step: above his hips only as a rock-over onto a ledge; his hips may come up as he steps: hanging low on an overhang, his hips under his feet's next hold; bodyPosition
         // finds his hips for it and keeps the foot below them, FEAT-306: a dead end at the start of an overhang's routes)
-        if (!hand && !place && h.p[1] > com[1] + PLAN.stepUp) continue;
+        if (!hand && !place && (steep ? (h.p[1] - com[1]) * F.U[1] + (h.p[2] - com[2]) * F.U[2] : h.p[1] - com[1]) > (steep ? STEEP.stepUp : PLAN.stepUp)) continue;
         const grip = hand ? gripFor(h, limb, com, { level, pump: 0 }) : null;
         const q = Math.min(gain, hand ? 0.6 : 0.5) * 2 + (h.quality ?? 0.5) * 0.8 - (grip ? gripCost(grip, level) : 0) - Math.abs(h.p[0] - com[0]) * 0.3;
         scored.push([q, h, gain, grip]);

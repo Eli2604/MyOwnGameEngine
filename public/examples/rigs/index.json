@@ -63,7 +63,9 @@
     "firearms",
     "shields",
     "tools",
-    "ground-props"
+    "ground-props",
+    "alien",
+    "robot"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -202,6 +204,8 @@
     "crutch": "tools#crutch",
     "groundCart": "ground-props#cart",
     "football": "ground-props#football",
-    "groundCrate": "ground-props#crate"
+    "groundCrate": "ground-props#crate",
+    "alien": "alien#alien",
+    "robot": "robot#robot"
   }
 }

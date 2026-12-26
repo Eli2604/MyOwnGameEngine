@@ -735,10 +735,28 @@ top-rope routes at 3.4, 5.0 and 5.7 m); now every rope route reaches its top by 
   110: the chips, the planner going back past a dead end, dynos only where nothing static goes, the moves' limit by height
   (see *The planned route*).
 - The bouldering walls gain the same: the 25° overhang's three routes are climbed by each level now (four of its eight
-  plans died before, three at the start: the foot's step under his hips). Left: the cave (45°): its jugs are found as
-  crimps and no start stance holds him, so no plan (none reached its top before WP-GYM3 either).
+  plans died before, three at the start: the foot's step under his hips). The cave: below (WP-GYMCAVE).
 - With more routes sent, a walker off the overhang's mat came out at its edge and the bodies' step (sim/bodies.js) shoved
   him 3 cm back onto it without raising him (0.34 m in the mat): a man pushed up a step now stands on it.
+
+**The 45° cave climbable (FEAT-306, WP-GYMCAVE).** Its jugs were found as crimps or slopers, no start stance held and
+none of its routes reached the top. Faces leaning out past `steep` (30°: the cave, the 40° system board) follow
+src/files/rules/climbSteep.json:
+- *The holds* (models/climbRock.js extractHolds): a hand there pulls along the face (his body under it, his feet on), so a
+  hold's top is judged against the face's up, not the world's. A jug's lip, turned 45° out with the face, has only a sliver
+  facing within 60° of level (2 mm deep: a crimp). Its grip faces the way the lip's top does (the mean of its normals within
+  `lipBand` of the most upward). Taking the whole patch faced it out of the face as much as up, and no hand held on it. All
+  the cave's jugs are jugs or ledges now.
+- *The set* (models/climbRock.js gymRoutes): past `SIT_START.lean` (30°) a route's moves are spaced up the face, not in
+  height (their heights × the lean's cosine, the gap kept clear round the start holds too). A move up the cave was 1.4
+  times a vertical wall's, and nothing was in reach from the sit start.
+- *The feet* (ai/climb.js bodyPosition, ai/climbPlan.js): his feet below his hips are measured up the face. In height a
+  foot had to be 0.6 m below his hips (his hips out from a 45° face are lower than it), so he cut his feet loose to reach
+  on, hung off a side-pull and fell pumped. The planner's next foothold may also be up to `stepUp` (0.3 m) over his hips
+  up the face. The start stance now holds by every level: feet on the taped footholds, hips 0.2-0.25 m out under the
+  overhang. Both routes are planned to the top with the feet on all the way, and climbed to the top hold in the gym: joints
+  in range, 0.6 cm in the wall at most. The system board's routes are planned to the top too (none were before; its second route's colour is redrawn).
+  Faces up to 30° are unchanged. Test: test/climbGymCave.test.js.
 
 **Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
 it.
