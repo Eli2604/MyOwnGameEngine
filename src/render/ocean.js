@@ -124,8 +124,8 @@ export function shipFoamOf(world, eye = null) {
   out.sort((a, b) => a.d - b.d);
   return out.slice(0, SHIP_FOAM);
 }
-const DEEP = 12; // depth (m) the depth map saturates at
-const SHALLOW = 2; // depth (m) the depth map's fine channel saturates at
+export const DEEP = 12; // depth (m) the depth map saturates at
+export const SHALLOW = 2; // depth (m) the depth map's fine channel saturates at
 const SHALLOW_R = 2.5; // m: how far the shallows' depth is smoothed each way (a beach's terraces)
 /** The ground's height over the still sea in the depth map's fourth channel: from ELEV[0] (and the water deeper) to ELEV[1] m. */
 export const ELEV = [-0.5, 1];

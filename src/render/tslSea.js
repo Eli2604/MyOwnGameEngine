@@ -24,6 +24,9 @@ const noise = (p) => {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 };
 
+/** The sea's hash and value noise (render/ocean.js oHash, oNoise; the same as swNoise and wNoise), for render/tslShore.js. */
+export { hash as seaHash, noise as seaNoise };
+
 export function seaCoastFoam(U, xz) {
   const R = (k, t) => reference('value', t, U[k]);
   const box = R('uDepthBox', 'vec4'), Hs = R('uHs', 'float'), t = R('uTime', 'float');

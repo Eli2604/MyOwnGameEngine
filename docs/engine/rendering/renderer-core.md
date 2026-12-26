@@ -268,7 +268,7 @@ material's own uniforms (`materialReference` on its `userData`), so the code tha
 | `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights (pbrHB), the voxel's colour, the weathering, the wet sheen, the light under a roof (render/tslPbr.js, WP-WGPU3D: below) |
 | `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash; on the ICT head's material the head's look (render/tslFace.js: [the head and the sky](#the-head-and-the-sky-on-webgpu)) |
 | `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
-| `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel; the coast's foam line (render/tslSea.js, WP-COAST) |
+| `ocean:805` (render/ocean.js) | `tsl:sea` | the whole patch but what is listed below (render/tslShore.js, WP-WGPU3B: [the sea's shore on WebGPU](#the-seas-shore-on-webgpu)): the waves damped by the depth, the shore's wave, the swash, the water's colour by its depth, the foam, ripples and rain rings, the mirror, Fresnel, the sun's glitter |
 | the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash; the sky-view LUT by day, the Milky Way, the eclipse (WP-HEADGPU, render/tslFx.js `skyPhysical`) |
 | `vpaint` (render/vertexPaintShader.js) | `tsl:vpaint` | a placed copy's vertex paint (FEAT-367): four layers by the mesh's `aPaint` weights, laid over the base's own port (`tsl:mat`, `tsl:pbr`) or three's colour (render/tslVertexPaint.js; [vertex paint](../world/modular-kit.md#vertex-paint)) |
 | `hairCards:card` (operator/hairCardMaterial.js) | `tsl:hair` | stage 2: the strand atlas or the cap's combed strands, the tips' fade, an alpha test against a still dither, the card's width before skinning and the wind's bend, wet, snow, rime; R and TRT lobes along the strand (its tangent from the card's v on the screen), the self-shadow, the scatter, the inner layers' indirect; WP-HAIR2: each card's and strand's value, darker roots, the highlight's shift a strand, the flyaways, the hairline in hairs, low's hard cut (the moving dither and the outward back-face normal are the WebGL path's only) |
@@ -310,8 +310,8 @@ patches (the fur shells, feathers, scales, the brows' and objects' grooms (the h
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
 the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
 parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's procedural surface, pre-integrated
-skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
-wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
+skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
+wakes, rings, whirlpools and the scene seen through it; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
 only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
 
@@ -373,6 +373,46 @@ mole: they agree). The groom's shells and older lock cards were hidden by WP-GPU
 plain conversion of their white material laid white shells in the scalp); they are ported now (WP-GPUSHELLS, below:
 [The groom's shells and lock cards on WebGPU](#the-grooms-shells-and-lock-cards-on-webgpu)). The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
+
+### The sea's shore on WebGPU
+
+(WP-WGPU3B, FEAT-332 stage 3, AAA A15) The sea's patch ('ocean:805') in TSL, one port with the shore's wave and swash
+(render/oceanShore.js), the coast's line (render/coastFoam.js) and the shared water's optics (render/waterOptics.js through
+render/waterSurface.js's `WATER_UNIFORMS`): render/tslShore.js `seaNode`, dispatched by render/tslMaterials.js for `tsl:sea`.
+Each GLSL function has its TSL namesake (`oDepth`, `oElev`, `oShoalDamp`, `oShore`, `oShoreFoam`, `swashAt`, `swThick`,
+`wFresnel`, `wReflection`, …), the same numbers (the rules' own: seaCoast.json, sim/seaState.js `SWASH_RUN`, written with
+the GLSL's rounding), reading the same holders (the Ocean's `uniforms` through `userData.seaU`, `SHORE_UNIFORMS`,
+`WATER_UNIFORMS`, `SEA_WAVES`): the code that drives the WebGL sea drives this one.
+
+- *The vertex*: the open sea's waves damped by the depth (shoaling, broken at 0.78 of it), in a hull's lee and under ice;
+  the shore's wave taking over in the shallows (refracted, shoaling, spilling or plunging); a cenote's pool stilled; the
+  swash lifting the surface up the sand on the same wave (far off, where the mesh is coarse, the vertices just past its
+  front lifted, as `oSwashFar`). One function sets the moved point and the fragment's varyings (`varyingProperty`),
+  so the vertex is worked out once.
+- *The fragment*: one function (as tslMaterials.js `apply`) works out the surface and puts the normal, foam, Fresnel and
+  opacity into properties the other slots read: the cuts (the hull's footprint, the ice, the swash's backwash baring the
+  sand), the shore's normal, the swash's sheet, foam band and carried white water, ripples and rain rings, the water's
+  colour by its depth and turbidity, every foam of the WebGL patch but those listed below, the clearness by the depth.
+  The mirror and the sun's glitter go in after the light and before the fog (the material's `setupLighting` wrapped),
+  where WebGL's `opaque_fragment` has them. The hash and the noise are WGSL functions (a hundred inlined hashes before).
+- *The mirror*: render/waterMirror.js draws the scene mirrored at the water's level on this path too (gpuPath.json
+  `sea.mirror`; false: the sky's colour): the mirrored camera in the renderer's clip space (WebGPU's depth is 0..1: its
+  oblique near plane as three's ReflectorNode makes it there), the sun's shadow map not drawn again for it. three flips a
+  render target's v on WebGPU itself, so the lookup is WebGL's. The copy of the scene behind the water (the refraction) is
+  a GL blit and is not taken on this path: the water keeps its own colour over its floor, as WebGL drawn straight to the
+  screen.
+- *Maps*: the depth map, the island group's floor, the ice and the shore's texture, each followed when swapped, a linear
+  stand-in of one texel until there is one (three builds a nearest-filtered texture as a `textureLoad`, and the program
+  would keep that).
+- *Left* (gpuPath.json `notPorted`): the ships' and the spray's foam, the wakes' waves, the wading, splash and still-water
+  rain rings, a breath's bubbles, blood, the whirlpools, the kraken's swells, the hull mask (FEAT-320), the TAA's motion
+  of the waves, the refraction; and on the voxel ground the wet sand and ripple marks the swash leaves
+  (render/waterSurface.js `addUnderwater`).
+
+The sea's stages read three uniform buffers each (WebGPU allows 12) and the mesh's own attributes;
+test/webgpuShore.test.js compiles it in node, holds every uniform it reads to the WebGL patch's own holder by name,
+and checks the mirror's near plane cuts what is under the water in both clip spaces. Not seen on a GPU here: the
+lead's shots of the harbour, the fantasy island's shore and the sea battle, with `gpu=webgpu` and without.
 
 ### The groom's shells and lock cards on WebGPU
 
@@ -446,7 +486,7 @@ each picture was drawn with); compare with the same shots with `--gpu`. Stage 2'
 WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
 faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
 WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
-glossier on WebGPU now, as on WebGL; no white in the hair above the ear).
+glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
 
 ## Shapes from library files
 
