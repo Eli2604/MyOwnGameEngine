@@ -1,0 +1,55 @@
+{
+  "_": "The sky's air (FEAT-345, AAA A13; render/atmosphere.js the LUTs, render/sky.js the dome, render/aerialPerspective.js the far land's air; docs/engine/weather/sky-and-clouds.md#the-physical-sky). Hillaire 2020's model: the planet and its air in km, the coefficients in 1/km (Rayleigh, Mie, ozone), the LUTs' sizes and steps, when they are baked again, how the dome blends them with the keyed sky, and the aerial perspective's scale. tiers: the quality's (render/quality.js TIER_SECTIONS.skyLut).",
+  "atmosphere": {
+    "_": "Earth's (Hillaire's sample's numbers): radii in km, the scattering and absorption in 1/km, the scale heights in km; haze: the Mie part × (1 + mieHaze × the weather's haze 0..1)",
+    "bottomKm": 6360,
+    "topKm": 6460,
+    "rayleigh": [0.005802, 0.013558, 0.0331],
+    "rayleighH": 8,
+    "mieScatter": 0.003996,
+    "mieExtinct": 0.00444,
+    "mieH": 1.2,
+    "mieG": 0.8,
+    "ozone": [0.00065, 0.001881, 0.000085],
+    "ozoneCentreKm": 25,
+    "ozoneHalfKm": 15,
+    "groundAlbedo": [0.3, 0.3, 0.3],
+    "mieHaze": 4,
+    "eyeKm": 0.2
+  },
+  "luts": {
+    "_": "transmittance [u, v] texels and steps; multi-scattering n × n texels, directions and steps (both baked when the air changes: the haze); the sky-view's size and steps are the tier's",
+    "transmittance": [64, 16],
+    "transmittanceSteps": 32,
+    "multi": 16,
+    "multiDirs": 32,
+    "multiSteps": 12
+  },
+  "bake": {
+    "_": "the sky-view is baked again when the sun has moved sunDeg or the haze hazeStep; a tier's rows a frame (the bake spread over frames, the old LUT drawn till the new one is whole)",
+    "sunDeg": 0.5,
+    "hazeStep": 0.1
+  },
+  "dome": {
+    "_": "the LUT's share of the dome: full with the sun above fadeEl[1]°, none under fadeEl[0]° (the keyed night and twilight); less under cloud (× 1 − grey); none below the horizon by `below` (sin). Its brightness matched to the keyed sky's (zenith and horizon), gain at most gainMax; no brighter (luminance) than peak × the keyed sky's brightest (its zenith, horizon or glow)",
+    "fadeEl": [-8, -2],
+    "below": 0.15,
+    "gainMax": 60,
+    "peak": 3
+  },
+  "aerial": {
+    "_": "the far land's air on every material (render/aerialPerspective.js): the extinction is the atmosphere's at the eye × scale (a game's km read as scale × as far: the land 3 km off as blue as 75 km would be), tinted to the sky that way; the weather's fog stays grey over it (its share of the fog's colour × 1 − fogGrey × fog). Lowest and low keep the old fog.",
+    "scale": 25,
+    "fogGrey": 1.5,
+    "bins": [6, 3],
+    "rowsDeg": [0, 8, 30]
+  },
+  "tiers": {
+    "_": "lut: the sky-view LUT [azimuth, elevation] (0: the keyed sky only, today's); steps its ray's; rows baked a frame; aerial: the aerial perspective's strength (0: the old fog and haze)",
+    "ultra": { "lut": [128, 64], "steps": 24, "rows": 4, "aerial": 1 },
+    "high": { "lut": [96, 48], "steps": 20, "rows": 6, "aerial": 1 },
+    "medium": { "lut": [64, 32], "steps": 16, "rows": 16, "aerial": 1 },
+    "low": { "lut": [48, 24], "steps": 12, "rows": 24, "aerial": 0 },
+    "lowest": { "lut": 0, "steps": 0, "rows": 0, "aerial": 0 }
+  }
+}

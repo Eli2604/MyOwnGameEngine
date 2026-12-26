@@ -131,7 +131,7 @@ export function cone(d, half, rand = simRandom) {
 /**
  * A round meets a surface. cls: the stuff struck; d: its direction (unit); n: the face's normal
  * (unit, out of the stuff); v (m/s), E (J); layer: what lies along its way in from the surface
- * ([[cls, length m], ...]) and whether it comes out the back (layer.open: true; else the solid
+ * ([[cls, length m, R (J/m, optional: the material's own, sim/failure.js failureOf R)], ...]) and whether it comes out the back (layer.open: true; else the solid
  * goes on further than it could ever go); rand: the simulation's.
  *
  * Returns { outcome: 'ricochet' | 'penetrate' | 'shatter' | 'embed', graze (rad off the surface),
@@ -167,8 +167,9 @@ export function resolveImpact({ cls, d, n, v = V_REF, E = E_REF, layer = null, r
   let left = E;
   let depth = 0;
   let through = open;
-  for (const [c, len] of segs) {
-    const R = (BALLISTIC[c] ?? BALLISTIC.soft).R * tumbleK;
+  for (const [c, len, own] of segs) {
+    // (a material's own resistance where the layer has it: sim/failure.js failureOf R, FEAT-363; else its class's)
+    const R = (own ?? (BALLISTIC[c] ?? BALLISTIC.soft).R) * tumbleK;
     const need = R * len;
     if (need >= left) {
       depth += left / R;

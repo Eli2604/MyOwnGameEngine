@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey } from '../sim/clothPattern.js';
-import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes } from '../sim/clothDrape.js';
+import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey, clothOpen } from '../sim/clothPattern.js';
+import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes, clothStrain } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -13,6 +13,13 @@ import { rigLayout, REST } from './rig.js';
 import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
+import { tuned } from '../rig/rigTuning.js';
+import { loadScans } from '../render/pbrScans.js';
+import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
+import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
+import { JIG_N } from '../sim/bodyDesign.js';
+import { clothFollow, bandOf } from '../sim/softSkin.js';
+import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -20,10 +27,11 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
  *  - **The body under them**: the bare anatomical body (operator/rig.js loadAnatAssets, made once in
  *    workers when the first clothed man is seen, or ahead with the scene's figures: prefetchAnat; till
  *    then, and for whoever has no pattern, his old clothes painted on the soldier's body): his person's
- *    meshes (`fig.A`) swapped for the bare ones near the camera; his far ('low') meshes keep the old
- *    painted clothes, and past the detail distance (render/people.js level 1) his loose garments (LOOSE:
- *    a robe, a coat, a cloak, a hood…) stay on over them, baked, so a robe is a robe at any distance a
- *    full figure is drawn (it was the outfit's low-poly cone); the close-fitting ones are not drawn there.
+ *    meshes (`fig.A`) swapped for the bare ones near the camera, and his far ('low') meshes for the bare
+ *    body at the low spacing (FEAT-262): past the detail distance (render/people.js level 1) every garment
+ *    stays on, baked, the same drape, so he is the same figure at either rung (the old painted clothes there
+ *    were another shape and colour: a samurai's hakama came and went at the switch). Till his bare low body
+ *    is in, his old painted low meshes with his loose garments (LOOSE: a robe, a coat, a cloak…) over them.
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
@@ -52,11 +60,54 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
  *   attachCloth(fig, looks, loadAnat) → fig.cloth (a ClothRig) or null
  *   prefetchAnat(loadAnat), anatReady()  the bare body sculpted ahead (the scene's figures loading)
  *   clothMaterial(g)          a garment's material (its colour, print, weave; wet and snow)
- *   drapedPiece(fig, g, opts) a single garment draped and skinned on a figure (a period outfit's apron,
- *                             a knight's tabard: operator/rig.js buildOutfit), cached by its design
+ *   drapedPiece(fig, g, opts) a single garment draped and skinned on a figure (the kit's
+ *                             garments over his armour), cached by its design (an outfit's garments are his clothes since
+ *                             WP-KITS: people/kit/outfits.js outfitDress)
  *   CLOTH_STATS               what was built (for the cost scripts)
  */
 
+/**
+ * The cloth across the ladder's rungs (human.rig.json tuning, group cloth; FEAT-262): out, the seconds the live cloth
+ * takes to ease back onto the baked drape when he leaves the live distance; floor, how far under his figure's ground
+ * the floor his live cloth lies on is while a ragdoll has him (m); press, how high over that floor his cloth is under him,
+ * pressed to the ground by his weight and held where his skin carries it (m).
+ */
+export const CLOTH_EASE = tuned('human#human', { out: 0.4, floor: 0.03, press: 0.08 }, { group: 'cloth' });
+/**
+ * What his garments cover of his bare skin (FEAT-257; human.rig.json tuning, group cover): margin, how far inside a
+ * garment's covered span his skin is cut away from (m); bearings, the bearings round a limb or his trunk the cloth must
+ * lie at (all but one); band, the bands' height (m); armBand, along an arm (its place, an upper arm or forearm 1); gap,
+ * the most bands between two covered ones still half covered that count (the inside of a bent elbow).
+ */
+export const COVER = tuned('human#human', { margin: 0.03, bearings: 12, band: 0.02, armBand: 0.05, gap: 8 }, { group: 'cover' });
+/**
+ * What his garments cover of his bare skin now (sim/clothDrape.js coverOfDrapes: { legs, arms, trunk, feet }), cut away
+ * by the shader's coverCut: null where none is (no garments by patterns, his old painted clothes, the Rig's sculpt
+ * with them put away, every garment pulled live).
+ */
+export function skinCover(fig) {
+  const R = fig?.cloth;
+  if (!R?.cover || !R.bare || !R.on || R.pull || !R.mode || R.mode === 'painted') return null;
+  return R.cover;
+}
+/** Whether his bare skin at this place is cut away under his clothes (the shader's coverCut in JS: rg, t his aG, y his bind pose's). */
+export function skinCovered(C, rg, t, y) {
+  if (!C || rg > 2.5) return false;
+  if (rg > 1.5) return y < C.feet || (y > C.legs[0] && y < C.legs[1]);
+  if (rg > 0.5) return t > C.arms[0] && t < C.arms[1];
+  return y > C.trunk[0] && y < C.trunk[1];
+}
+/**
+ * His outfit's painted clothes (operator/garment.js, the uniform uGOn: the old clothed meshes' sleeves, breeches, gloves) on or
+ * off: off on the bare body under his garments by patterns, so his bare arms and legs are his skin (FEAT-379 stage 2: a gym's
+ * bare-chested man had his outfit's sleeves painted on his upper arms, inflated by his muscle); on again as his outfit has it.
+ */
+export function paintedOn(fig, on) {
+  const U = fig.mat?.userData?.garment?.uGOn;
+  if (!U) return;
+  if (!on) fig.garmentOn ??= U.value.slice();
+  U.value[0] = on ? (fig.garmentOn?.[0] ?? U.value[0]) : 0;
+}
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
@@ -170,7 +221,7 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
     BODY_IX.set(geo, (B = bodyIndex(geo.attributes.position.array, geo.attributes.normal.array, geo.index.array, bsi, bsw, undefined, maps)));
     B.mk = mk;
   }
-  F = { D: fitDrapes(V.D, B, maps), geo: new Map(), mk };
+  F = { D: softOn(fitDrapes(V.D, B, maps), geo), geo: new Map(), mk };
   V.fit.delete(geo);
   V.fit.set(geo, F);
   if (V.fit.size > FITS_PER_DESIGN) {
@@ -181,6 +232,86 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
   CLOTH_STATS.fits++;
   CLOTH_STATS.fitMs += performance.now() - t0;
   return F;
+}
+/**
+ * The body his garments are fitted to with his ICT head's neck in it (FEAT-353): the collar was fitted to the bare
+ * body's own neck, and the ICT head's covers it, up to 1.5 cm wider (operator/ictHead.js fitNeckToBody): its skin came
+ * through the collar all round (the user's browser check, 2026-12-25: "around the neck there are issues"). The neck's
+ * skin from just under the body's top (NECK_FOOT.full less NECK_ADD.below) to NECK_ADD.above over its cover, its
+ * triangles appended to the body's (positions, normals, skin, aG, aId: as the head's rest has them), so the collar is
+ * pushed out of it and skinned as it is; the body's own neck inside it left out (the nearest to the collar, it held it
+ * in). One a body mesh and rest head (kept while both are).
+ */
+const NECK_ADD = GARMENTS.neckFit;
+const WITH_NECK = new WeakMap();
+export function bodyWithNeck(geo, R) {
+  const D = ictHeadReady(), rg = R?.geometry;
+  if (!D || !rg || !geo?.index) return geo;
+  let M = WITH_NECK.get(geo);
+  if (!M) WITH_NECK.set(geo, (M = new WeakMap()));
+  let out = M.get(rg);
+  if (out) return out;
+  const se = skinEndOf(D), HP = rg.getAttribute('position').array, y0 = NECK_FOOT.full - NECK_ADD.below, y1 = NECK_FOOT.top + ICT_HEAD.coverUp + NECK_ADD.above;
+  const map = new Int32Array(se).fill(-1), list = [];
+  for (let i = 0; i < se; i++) if (HP[i * 3 + 1] >= y0 && HP[i * 3 + 1] <= y1) (map[i] = list.length), list.push(i);
+  const HI = rg.index.array, tris = [];
+  for (let t = 0; t < HI.length; t += 3) {
+    const a = HI[t], b = HI[t + 1], c = HI[t + 2];
+    if (a < se && b < se && c < se && map[a] >= 0 && map[b] >= 0 && map[c] >= 0) tris.push(map[a], map[b], map[c]);
+  }
+  if (!tris.length) return geo;
+  const n0 = geo.attributes.position.count, n1 = list.length;
+  // (the body's vertices inside the head's neck: over its top, within the neck's outline there)
+  const prof = bodyProfile(HP.subarray(0, se * 3), { y0: NECK_FOOT.top, y1 }), BP = geo.attributes.position.array;
+  const inNeck = new Uint8Array(n0);
+  for (let i = 0; i < n0; i++) {
+    const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2];
+    if (y <= NECK_FOOT.top || y >= y1) continue;
+    const r = prof.near(y, x, z);
+    if (r > 0 && Math.hypot(x, z) < r + ICT_HEAD.cover) inNeck[i] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  // (each attribute: the body's, then the neck's; a normal as floats either way)
+  const join = (k, size, Type, from = (A, i, q) => A.getComponent(i, q)) => {
+    const A = geo.getAttribute(k), H = rg.getAttribute(k);
+    if (!A || !H) return;
+    const o = new Type((n0 + n1) * size);
+    for (let i = 0; i < n0; i++) for (let q = 0; q < size; q++) o[i * size + q] = from(A, i, q);
+    for (let j = 0; j < n1; j++) for (let q = 0; q < size; q++) o[(n0 + j) * size + q] = from(H, list[j], q);
+    g.setAttribute(k, new THREE.BufferAttribute(o, size));
+  };
+  join('position', 3, Float32Array);
+  join('normal', 3, Float32Array, (A, i, q) => (A.normalized ? A.getComponent(i, q) : A.array[i * 3 + q]));
+  join('skinIndex', 4, Uint16Array, (A, i, q) => A.array[i * 4 + q]);
+  join('skinWeight', 4, Float32Array, (A, i, q) => A.getComponent(i, q));
+  join('aG', 2, Float32Array, (A, i, q) => A.array[i * 2 + q]);
+  join('aId', 1, Float32Array, (A, i) => A.array[i]);
+  const BI0 = geo.index.array, keep = [];
+  for (let t = 0; t < BI0.length; t += 3) if (!(inNeck[BI0[t]] && inNeck[BI0[t + 1]] && inNeck[BI0[t + 2]])) keep.push(BI0[t], BI0[t + 1], BI0[t + 2]);
+  const idx = new Uint32Array(keep.length + tris.length);
+  idx.set(keep);
+  for (let t = 0; t < tris.length; t++) idx[keep.length + t] = tris[t] + n0;
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.userData.neckOf = geo;
+  M.set(rg, (out = g));
+  return out;
+}
+
+/**
+ * The soft skin under each fitted drape (FEAT-24; operator/jiggleShader.js clothSoftAttrs): the lumps and the press of
+ * the body mesh it was fitted to, by the body's own weights at its nearest point (the mesh's aG and aId: none on a
+ * mesh without them).
+ */
+function softOn(Ds, geo) {
+  const A = geo.attributes;
+  if (!A.aG || !A.normal) return Ds;
+  const body = { pos: A.position.array, nrm: A.normal.array, G: A.aG.array, id: A.aId?.array ?? null };
+  for (const D of Ds) {
+    if (!D?.near) continue;
+    D.soft = clothSoftAttrs(D.near, body, D.live);
+    delete D.near;
+  }
+  return Ds;
 }
 /**
  * His build's bone maps at rest (operator/rig.js setBody: a vertex of a bone goes to J' + M (v − J)) per bone of
@@ -232,7 +363,12 @@ export function drapeGeometry(D, skel) {
   }
   g.setAttribute('aCl', new THREE.BufferAttribute(cl, 4));
   g.setAttribute('aSeam', new THREE.BufferAttribute((D.seamNear ??= seamNearness(D)), 1));
+  // (how the drape squeezes its cloth, and which way: the wrinkles' normal; AAA-4. A shell's sweep is no pattern: none)
+  g.setAttribute('aStr', new THREE.BufferAttribute((D.strain ??= D.shell ? new Float32Array(D.n * 3) : clothStrain(D, GARMENTS.wrinkle)), 3));
   weatherAttributes(g, D);
+  // (the soft skin under it, FEAT-24: the lumps it follows and the press it takes; none where it was not fitted to his body)
+  g.setAttribute('aJig', new THREE.BufferAttribute(D.soft?.jig ?? new Float32Array(D.n * 4), 4));
+  g.setAttribute('aPr', new THREE.BufferAttribute(D.soft?.pr ?? new Float32Array(D.n * 3), 3));
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
@@ -361,9 +497,32 @@ export const FABRICS = {
   silk: { weave: 'satin', period: 0.0005, relief: 0.05, streak: 0.06, stitch: 0.0026, sheen: 1, sheenRough: 0.3 },
   leather: { weave: 'leather', period: 0.0013, relief: 0.22, streak: 0, stitch: 0.0042, sheen: 0.12, sheenRough: 0.5 },
 };
+// (the sheer cloths' own: src/files/rules/garments.json sheer.cloths)
+for (const [k, c] of Object.entries(GARMENTS.sheer.cloths)) FABRICS[k] = c.fabric;
 const KNITTED = new Set(['tshirt', 'scarf', 'hood', 'gloves']);
 /** A garment's fabric (FABRICS) by its cloth and its template. */
-export const fabricOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? FABRICS.woolKnit : FABRICS[g.mat] ?? FABRICS.cotton);
+export const fabricKeyOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? 'woolKnit' : FABRICS[g.mat] ? g.mat : 'cotton');
+export const fabricOf = (g) => FABRICS[fabricKeyOf(g)];
+/**
+ * A fabric's scanned CC0 set (src/files/rules/garments.json scans.set: assets/textures/<set>/, render/pbrScans.js
+ * loadScans): a promise of { albedo, nh, tile, mean } or null (none named, none there: node, ?scans=0, a failed load).
+ * Loaded once a set; every garment of the fabric shares its textures.
+ */
+const SCANS = new Map();
+let scansLoading = 0;
+export function fabricScan(key) {
+  const set = GARMENTS.scans.set[key];
+  if (!set) return Promise.resolve(null);
+  if (!SCANS.has(set)) {
+    scansLoading++;
+    SCANS.set(set, loadScans([set]).then((m) => m.get(set) ?? null).catch(() => null).finally(() => scansLoading--));
+  }
+  return SCANS.get(set);
+}
+/** How many fabric scan sets are still loading (the look bench waits for them: dressedNow). */
+export const fabricScansLoading = () => scansLoading;
+/** What the scans did: sets asked, garments given one. */
+export const FABRIC_SCAN_STATS = { garments: 0 };
 
 /**
  * The fabric in the fragment (AAA-4): fabW(q (the pattern's m), fw (the pixel's footprint, m), sd (m from the panel's
@@ -374,11 +533,20 @@ export const fabricOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? FABRICS.w
  */
 const FABRIC_GLSL = `
 uniform vec4 uFab;uniform vec4 uFab2;varying float vSeam;vec2 fabG,fabD1,fabD2;float fabR;vec4 fabS;
+uniform sampler2D uScA,uScN;uniform vec4 uScan;uniform vec3 uScM;uniform float uScF;uniform vec4 uWr;varying vec3 vStr;
 float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  int k=int(uFab.x+.5);float p=uFab.y,A=uFab.z,S=uFab.w;
  const float TP=6.2831853;
  fabG=vec2(0.);fabR=0.;fabS=vec4(0.);float al=1.;
  float a=(1.-smoothstep(.3,.7,fw/p))*det;
+ // the fabric's scan (garments.json scans): its light and dark over its mean (the garment's colour kept) and its
+ // normal's slope, in the pattern's metres at its real size; its mips band-limit the texels, but a mip's averaged
+ // normal still turns the light where its threads are under a pixel (FEAT-353: the moiré), so its relief and its light
+ // and dark fade by the pixel's footprint against its finest detail (garments.json scans.fine); then no procedural weave
+ if(uScan.x>.5){vec2 tq=q*uScan.y;vec3 sa=texture2D(uScA,tq).rgb;vec3 sn=texture2D(uScN,tq).rgb;const vec3 LU=vec3(.2126,.7152,.0722);
+  float sca=(1.-smoothstep(.3,.7,fw/uScF))*det;
+  al*=mix(1.,dot(sa,LU)/max(.002,dot(uScM,LU)),uScan.z*mix(.35,1.,sca)*det);
+  vec2 nx=sn.xy*2.-1.;fabG=sca*uScan.w*(-nx/sqrt(max(.05,1.-dot(nx,nx))));fabR=.06*sca*(sn.z-.5);a=0.;S=0.;k=-1;}
  if(a>0.){vec2 s=q*(TP/p);float h=0.;vec2 g=vec2(0.);
   if(k==1||k==4||k==5||k==6){float su=sin(s.x),cu=cos(s.x),sv=sin(s.y),cv=cos(s.y);
    // plain: the warp over the weft, then under (a checker of crossings), each thread's rounded back
@@ -394,6 +562,20 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
    // leather: the grain's pebbles (a slope of its noise, not its waves)
    h=n0-.5;g=vec2(n1-n0,n2-n0)*4./TP;}
   fabG=.4*A*TP*a*g;al+=.3*A*a*h;fabR=.06*a*h;}
+ // the wrinkles from the cloth's strain (aStr; garments.json wrinkle): ridges across the way it is squeezed, their
+ // spacing by its stiffness (uWr.x), wandering (uWr.z), in and out along their length; faded under ~2 pixels. Four
+ // waves of fixed ways (0, 45, 90, 135 degrees), each blended by how near the squeeze's way is to it: one wave of the
+ // squeeze's own way (the phase dot(q, d) with d turning over the garment) packed its ridges far tighter than their
+ // spacing where d turned (q·∇d, q up to a panel's metre), past the pixel and the fade: the zigzag and chevron moiré
+ // over the chest and sleeves, and the glossy streaks where those ridges caught the light (FEAT-353)
+ if(vStr.x>.01&&uWr.y>0.){float L=uWr.x,aw=(1.-smoothstep(.3,.7,fw/L))*det;
+  if(aw>0.){vec2 e=vStr.yz/max(1e-4,length(vStr.yz));
+   float wn=uWr.z*TP*(clN(q/(L*2.5)+3.7)-.5);float env=smoothstep(.15,.65,clN(q/(L*4.)+vec2(9.1,1.3)));
+   float W=min(vStr.x,1.)*uWr.y*aw*env;
+   vec4 wt=max(vec4(e.x,e.y,-e.x,-e.y),0.);wt*=wt;wt/=max(1e-4,wt.x+wt.y+wt.z+wt.w);
+   const float R2=.70710678;
+   for(int i=0;i<4;i++){vec2 d=i==0?vec2(1.,0.):i==1?vec2(R2,R2):i==2?vec2(0.,1.):vec2(-R2,R2);
+    float ph=TP*dot(q,d)/L+wn;fabG+=W*wt[i]*cos(ph)*d;al*=1.+.1*W*wt[i]*sin(ph);}}}
  // ripstop: the grid of heavier threads every 5.5 mm, raised
  if(k==4){float G=.0055;float ag=(1.-smoothstep(.3,.7,fw/(G*.18)))*det;
   if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0016);fabG+=ag*.012*vec2(-2.*e.x/.0016*b.x,-2.*e.y/.0016*b.y);al*=1.+.06*ag*(b.x+b.y);}}
@@ -434,20 +616,38 @@ export function clothMaterial(g) {
   const F = fabricOf(g);
   const kind = g.mat === 'leather' ? 'leather' : g.mat === 'canvas' ? 'canvas' : 'fabric';
   // (no wandering, rain or settled dust of the library's: the garment's own weather draws them, by his masks)
-  const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough });
+  const open = clothOpen(g.mat);
+  // (a sheer cloth blended over what is under it: his skin, the garments under it; AAA-4)
+  const sheer = open > 0 ? { transparent: true, depthWrite: true } : {};
+  const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough, ...sheer });
+  const WR = GARMENTS.wrinkle;
+  // (a fitted, lined garment (the waistcoat) folds softly, not in ridges: garments.json wrinkle.fitted, FEAT-361)
+  const FIT_WR = WR.fitted?.[g.t] ?? null;
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
+  fabricScan(fabricKeyOf(g)).then((S) => {
+    if (!S) return;
+    const C = GARMENTS.scans;
+    U.uScA.value = S.albedo;
+    U.uScN.value = S.nh;
+    // (the cloth seen across: sharper than the mips' isotropic blur along the slant)
+    for (const t of [S.albedo, S.nh]) if (t.anisotropy !== C.aniso) (t.anisotropy = C.aniso), (t.needsUpdate = true);
+    U.uScM.value.fromArray(S.mean ?? [0.5, 0.5, 0.5]);
+    U.uScan.value.set(1, 1 / Math.max(0.01, (S.tile ?? 0.27) * C.scale), C.albedo, C.relief);
+    FABRIC_SCAN_STATS.garments++;
+  });
   mat.userData.cloth = U;
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL)
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL + CLOTH_SOFT_DECL)
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;')
+      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;' + CLOTH_SOFT_VERT)
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec2 uSAA;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
 ${TRACE_GLSL}
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
@@ -469,7 +669,7 @@ ${FABRIC_GLSL}`)
   else if(pr==6){m=max(step(abs(q.x),.032)*step(.1,q.y)*step(q.y,.72),step(abs(q.y-.3),.032)*step(abs(q.x),.13));}
   diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,m);
   // the fabric (AAA-4): its weave's relief and shade, the yarn's streaks, the seams and their stitching
-  diffuseColor.rgb*=fabW(q,fabFw,fabSd,fabSg,uMatWx.y)+.04*(clN(q*120.)-.5);
+  diffuseColor.rgb*=fabW(q,fabFw,fabSd,fabSg,uMatWx.y)+.04*(clN(q*120.)-.5)*(1.-smoothstep(.3,.7,fabFw*120.));
   diffuseColor.rgb=mix(diffuseColor.rgb,fabS.rgb,fabS.a);
   // the weather: his masks by the region under this point (phase 5: sim/bodyWeather.js), or the garment's most
   clW=vec4(uWx.x,0.,uWx.y,0.);
@@ -514,10 +714,17 @@ ${FABRIC_GLSL}`)
         `#include <normal_fragment_maps>
  {vec3 fp1=dFdx(-vViewPosition),fp2=dFdy(-vViewPosition);vec3 r1=cross(fp2,normal),r2=cross(normal,fp1);float fdt=dot(fp1,r1);
   vec2 fg=fabG*(1.-.7*clW.x);vec3 sgv=sign(fdt)*(r1*(fabD1.x*fg.x+fabD1.y*fg.y)+r2*(fabD2.x*fg.x+fabD2.y*fg.y));
-  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}`,
+  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}
+ // (the relief under a pixel widens the highlight rather than flickering in streaks: Kaplanyan's specular AA,
+ // garments.json specAA)
+ {vec3 ndx=dFdx(normal),ndy=dFdy(normal);float kv=min(uSAA.x*(dot(ndx,ndx)+dot(ndy,ndy)),uSAA.y);
+  roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+kv));}
+ // a sheer cloth (AAA-4): the light through its weave, less at a grazing angle (open ^ (1 / cos)); wet, it clings and
+ // shows more
+ if(uOpen.x>0.){float cs=max(uOpen.y,abs(dot(normal,normalize(vViewPosition))));diffuseColor.a*=1.-pow(min(.95,uOpen.x*(1.+.35*clW.x)),1./cs);}`,
       );
   });
-  mat.customProgramCacheKey = () => 'cloth-v3';
+  mat.customProgramCacheKey = () => 'cloth-v6';
   // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
   mat.clone = () => clothMaterial(g);
   return mat;
@@ -529,20 +736,23 @@ const WX_LO = REGION_GEO.map((g) => g.lo);
 const PART_WX = { torso: [2, 3, 4, 5], neck: [1], head: [0], armL: [6, 8], armR: [7, 9], legL: [12, 14], legR: [13, 15], feet: [16, 17] };
 
 const IDENT = new THREE.Matrix4();
+// (the legs' slot under the bare body, which has legs of its own: nothing drawn, with every attribute the figure's
+// material reads, aG too: WP-GPUSWITCH5, the WebGPU path's node build warned 'Vertex attribute "aG" not found' for it)
 const EMPTY = (() => {
   const g = new THREE.BufferGeometry();
-  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
+  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1], ['aG', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
   g.setIndex([]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.01);
   return g;
 })();
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _hp = new THREE.Vector3();
-/** (the anatomical body for whoever wears patterns: loaded once, shared) */
-let ANAT = null, ANAT_P = null;
+/** (the anatomical body for whoever wears patterns: loaded once, shared; and its low meshes, for the figure rung) */
+let ANAT = null, ANAT_P = null, ANAT_LO = null, ANAT_LO_P = null;
 /**
  * The garments that make his silhouette (a robe, a coat, a cloak, a hood, a skirt, a tabard, an apron, a smock): past the
- * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes; the close-fitting
- * ones (a shirt, trousers, boots) are what the painted clothes already show there (each another draw, and its shadow's).
+ * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes, until his bare low
+ * body is in; then every garment he wears stays on there, over it (FEAT-262: the painted clothes were another shape and
+ * colour, a samurai's wide hakama gone at the switch).
  */
 export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard', 'apron', 'smock']);
 /**
@@ -552,10 +762,12 @@ export const LOOSE = new Set(['dress', 'coat', 'cloak', 'hood', 'skirt', 'tabard
 export function prefetchAnat(loadAnat, lod = 'game') {
   if (!ANAT_P && loadAnat) {
     ANAT_P = Promise.resolve(loadAnat({ lod, sync: typeof Worker === 'undefined' })).then((A) => (ANAT = A));
+    // (his bare body at the low meshes' spacing too: his far meshes under the same garments, FEAT-262)
+    ANAT_LO_P = lod === 'low' ? ANAT_P.then((A) => (ANAT_LO = A)) : Promise.resolve(loadAnat({ lod: 'low', sync: typeof Worker === 'undefined' })).then((A) => (ANAT_LO = A));
   }
-  return ANAT_P;
+  return ANAT_P.then(() => ANAT_LO_P);
 }
-export const anatReady = () => !!ANAT;
+export const anatReady = () => !!ANAT && !!ANAT_LO;
 
 /**
  * A figure's clothes by patterns (fig.cloth). set(looks.cloth, body), update(dt) each frame (after
@@ -577,6 +789,7 @@ export class ClothRig {
     this.pull = false; // (the Rig's ✋ Pull the cloth: every garment live, close up)
     this.tier = null; // (a fixed rung of the cloth's ladder: the Rig's pull; else the quality's)
     this.grabbed = null;
+    this.lateDt = null; // (a frame's live step waiting for his late pose: late)
   }
   /** Every garment live close up, to be pulled at (the Rig), or back to the quality's ladder. */
   setPull(on) {
@@ -590,6 +803,7 @@ export class ClothRig {
       if (it.liveMesh) it.liveMesh.visible = false;
       it.sim = it.cutter ?? (it.D.live.some((x) => x > 0) || (on && !it.g.shell) ? null : false);
       it.simOn = false;
+      it.ease = null;
     }
     this.mode = null;
     return this;
@@ -629,6 +843,7 @@ export class ClothRig {
     this.clear();
     this.key = key;
     this.cloth = C;
+    this.waitDrape = false;
     if (!C) {
       this.bareOff();
       return this;
@@ -643,8 +858,10 @@ export class ClothRig {
     });
     if (!V) {
       this.bareOff();
+      this.waitDrape = true;
       return this;
     }
+    this.waitDrape = false;
     this.kit = armour ? Math.max(0, kitCap(gs) - 0.008) : 0;
     gs.forEach((g, i) => {
       const D = V.D[i];
@@ -665,6 +882,8 @@ export class ClothRig {
     });
     this.V = V;
     this.fitOn = null;
+    this.bandNow();
+    this.coverNow();
     this.bareOn();
     this.mode = null;
     this.update(0);
@@ -682,15 +901,20 @@ export class ClothRig {
       ANAT_P?.then(() => this.items.length && this.bareOn());
       return;
     }
+    if (!ANAT_LO) ANAT_LO_P?.then(() => this.items.length && this.bare && !fig.A.lo?.clothLo && this.bareOn());
     const A0 = fig.A.clothBase ?? fig.A;
-    // (far, his low meshes: his old painted ones, the loose garments over them: update)
-    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], clothBase: A0 };
+    // far, his low meshes: his bare low body under the same garments (FEAT-262: one figure at every rung); till it is in,
+    // his old painted ones with the loose garments over them (update)
+    const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true } : A0.lo;
+    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 };
+    paintedOn(fig, false);
     this.retake();
   }
   bareOff() {
     const fig = this.fig;
     if (!fig.A?.clothBase) return;
     fig.A = fig.A.clothBase;
+    paintedOn(fig, true);
     this.retake();
   }
   /** His meshes taken again from fig.A (the bare body or his old one), his flesh baked on them. */
@@ -718,8 +942,11 @@ export class ClothRig {
   fit() {
     const fig = this.fig;
     if (!this.V || !this.items.length || !this.bare || !fig.detail || !ANAT) return;
-    const geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
+    let geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
     if (!geo?.index) return;
+    // (close up his meshes are skinned to his digits' bones as well (operator/figureDetail.js): the same positions, the
+    // bare body's; fitted to that, else never again once he came near, nor with his ICT head's neck: FEAT-353)
+    if (geo !== ANAT[0] && geo.attributes.position === ANAT[0].attributes.position) geo = ANAT[0];
     let stamp = '';
     const live = fig.fleshLive && [...fig.fleshLive.values()].includes(geo);
     if (live) {
@@ -731,11 +958,16 @@ export class ClothRig {
       if (stamp !== this.liveStamp) (this.liveStamp = stamp), (this.liveAt = now);
       if (now - this.liveAt < 300) return;
     } else if (!(geo === ANAT[0] || geo.userData?.fleshOf === ANAT[0])) return;
-    if (geo === this.fitOn && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
+    // (his ICT head's neck in the body he is fitted to, when it shows: FEAT-353)
+    const R = fig.ictOn ? fig.ictHead?.rest ?? fig.ictNear ?? null : null;
+    const fitGeo = R ? bodyWithNeck(geo, R) : geo;
+    if (geo === this.fitOn && fitGeo === this.fitGeo && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
     this.fitOn = geo;
+    this.fitGeo = fitGeo;
     this.fitStamp = stamp;
     if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
-    const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    const F = fittedFor(this.V, fitGeo, fig.skel, this.maps, stamp);
+    let refit = false;
     for (const it of this.items) {
       const D = F.D[it.i];
       if (!D || D === it.D || it.cutter) continue;
@@ -743,14 +975,55 @@ export class ClothRig {
       if (!g) F.geo.set(it.i, (g = drapeGeometry(D, fig.skel)));
       it.D = D;
       it.mesh.geometry = g;
+      refit = true;
       // (its live cloth made again from the fitted drape, its plain mesh's attributes the fitted geometry's)
       if (it.sim) it.sim = null;
+      it.ease = null;
       if (it.liveMesh) {
         it.liveMesh.parent?.remove(it.liveMesh);
         it.liveMesh.geometry.dispose();
         it.liveMesh = null;
       }
     }
+    if (refit) this.coverNow(), this.bandNow();
+  }
+  /** The tight band among his garments (sim/softSkin.js bandOf: FEAT-24), pressed into his flesh by operator/rig.js pressStep. */
+  bandNow() {
+    this.band = bandOf(this.items.map((it) => it.g), this.items.map((it) => it.D));
+  }
+  /**
+   * Whether his garments follow the jiggle under them now (FEAT-24): 0 not (not fitted to his bare body, hidden), 'live'
+   * where a garment is simulated close up (its plain mesh does not), else 1.
+   */
+  get follows() {
+    if (!this.on || !this.items.length || !this.bare || !this.fitOn) return 0;
+    return this.items.some((it) => it.liveMesh?.visible) ? 'live' : 1;
+  }
+  /** What his garments cover of his bare skin (skinCover), from their drapes as they are now: not one a blade has cut. */
+  coverNow() {
+    this.cover = this.items.length ? coverOfDrapes(this.items.filter((it) => !it.cutter).map((it) => ({ g: it.g, D: it.D })), { ...COVER, join: GARMENTS.skinMask }) : null;
+    this.coverKey = null;
+  }
+  /** His skin's cover on his material (the shader's uSkC), when it changed. */
+  coverSet() {
+    const U = this.fig.mat?.userData;
+    if (!U?.uSkinCover) return;
+    const C = skinCover(this.fig);
+    const key = C ? C : null;
+    if (key === this.coverKey && U.uSkinCover2.value.w === (C ? 1 : 0)) return;
+    this.coverKey = key;
+    if (!C) return U.uSkinCover2.value.set(0, 0, 0, 0);
+    U.uSkinCover.value.set(C.legs[0], C.legs[1], C.arms[0], C.arms[1]);
+    U.uSkinCover2.value.set(C.trunk[0], C.trunk[1], C.feet, 1);
+  }
+  /**
+   * Whether his garments are still coming (FEAT-313: shown only once dressed, render/enemies.js through
+   * operator/dressing.js): their drapes in a worker, or his bare body under them being made (his old painted clothes
+   * meanwhile, then the garments: piece by piece in view).
+   */
+  get dressing() {
+    if (!this.on) return false;
+    return !!this.waitDrape || (this.items.length > 0 && !this.bare && !ANAT && !!ANAT_P);
   }
   /** Whether he is drawn bare under his garments now. */
   get bare() {
@@ -760,8 +1033,10 @@ export class ClothRig {
   carrier(force = false) {
     const fig = this.fig;
     const c = fig.lod?.find(([, k]) => k === 'carrier')?.[0];
-    if (!c) return;
-    const want = this.bare && this.on && fig.detail ? this.kit : 0;
+    // (a carrier worn as a library object is a group, not one mesh: nothing of its own to push out)
+    if (!c?.geometry) return;
+    // (near, and far over his bare low body under the same garments)
+    const want = this.bare && this.on && (fig.detail || fig.A?.lo?.clothLo) ? this.kit : 0;
     const base = c.geometry.userData.clothBase ?? c.geometry;
     if (!force && (c.geometry.userData.clothKit ?? 0) === want && (c.geometry.userData.clothBase ?? c.geometry) === base) return;
     c.geometry = want > 0 ? inflated(base, want) : base;
@@ -781,6 +1056,9 @@ export class ClothRig {
     }
     this.items = [];
     this.cloth = null;
+    this.cover = null;
+    this.band = null;
+    this.coverSet();
   }
   dispose() {
     this.clear();
@@ -806,6 +1084,8 @@ export class ClothRig {
     if (!this.items.length) return;
     const fig = this.fig;
     const bare = this.bare;
+    // (posed late last frame (a ragdoll) but nothing came for its step: let go of him; his cloth steps here again)
+    if (this.lateDt != null) (fig.lateBones = false), (this.lateDt = null);
     // (his meshes put back by someone else while he is bare (the sculpt mode closing, a bake): taken again)
     if (bare && fig.detail && !fig.fleshLive) {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
@@ -816,19 +1096,35 @@ export class ClothRig {
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
     const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
-    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    const loBare = !!fig.A?.lo?.clothLo;
+    const mode = !bare || !this.on ? 'painted' : !fig.detail ? (loBare || this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
+    this.loBare = loBare;
     if (mode !== this.mode) {
       this.mode = mode;
       for (const it of this.items) {
-        it.mesh.visible = mode === 'baked' || (mode === 'far' && LOOSE.has(it.g.t)) || (mode === 'live' && !it.liveMesh?.visible);
         it.mesh.castShadow = mode !== 'far'; // (far off: the painted body's shadow is his, the robe's skirt a draw more for little)
+        // (simulated a moment ago and baked now, on the same body (the near rung): eased back onto the drape over
+        // CLOTH_EASE.out, not snapped; FEAT-262. Live again meanwhile: it goes on from where it is drawn)
+        if (mode === 'baked' && it.simOn && it.liveMesh?.visible && CLOTH_EASE.out > 0) {
+          if (it.ease == null) this.easeFrom(it);
+          continue;
+        }
+        if (mode === 'live' && it.ease != null && it.liveMesh?.visible) continue;
+        it.ease = null;
+        it.mesh.visible = mode === 'baked' || (mode === 'far' && (loBare || LOOSE.has(it.g.t))) || (mode === 'live' && !it.liveMesh?.visible);
         if (it.liveMesh) it.liveMesh.visible = false;
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }
       this.carrier();
-      // (what he is deployed as: its cloth-like pieces, a robe's cone, a sash, give way to the garments near; far, they are his silhouette)
-      const P = fig.outfitParts?.[fig.outfitKey];
-      if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
+    }
+    // (his skin cut away under what covers it all round: FEAT-257)
+    this.coverSet();
+    // (the jiggle and the press his skin moves by, the figure's own arrays: his garments on it follow them; FEAT-24)
+    const FU = fig.mat?.userData;
+    if (FU?.uJig) for (const it of this.items) {
+      const C = it.mat.userData.cloth;
+      C.uJig.value = FU.uJig.value;
+      if (FU.uPress) C.uPress.value = FU.uPress.value;
     }
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
@@ -847,36 +1143,39 @@ export class ClothRig {
         // (close up, his trace map's wet over what it covers: operator/traceFig.js stepTraces)
         it.wet = Math.max(wet, it.traceWet ?? 0);
       }
-      if (mode === 'live' && it.sim !== false && dt > 0) this.stepLive(it, dt, L);
+    }
+    // the live cloth and what is easing back onto the drape, stepped on his bones as they are now; where something
+    // poses him after his update (a ragdoll: operator/ragdoll.js applyBones), on those (late), not on his clip's
+    if (dt > 0) {
+      if (fig.lateBones) (this.lateDt = dt), (this.lateL = L);
+      else this.step(dt, L);
     }
   }
-  /** A garment's live cloth for this frame: its skinned place on the CPU, the simulation, drawn by its plain mesh. */
-  stepLive(it, dt, L) {
-    const fig = this.fig;
-    const D = it.D;
-    if (!it.sim) it.sim = it.cutter ?? new LiveCloth(D, { all: this.pull && !it.g.shell }); // (one that a blade has already been through: sim/clothCut.js)
-    if (!it.liveMesh) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
-      g.setAttribute('aCl', it.mesh.geometry.attributes.aCl);
-      if (it.mesh.geometry.attributes.aSeam) g.setAttribute('aSeam', it.mesh.geometry.attributes.aSeam);
-      // (the weather read by the bind pose's place and region, as the baked drape's)
-      if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
-      if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
-      g.setIndex(it.mesh.geometry.index); // (the drape's, or what a blade left of it: applyClothCuts)
-      const m = new THREE.Mesh(g, it.mat);
-      m.frustumCulled = false;
-      m.castShadow = m.receiveShadow = true;
-      m.userData.cloth = it.g.t;
-      m.matrixAutoUpdate = false;
-      it.mesh.parent.add(m);
-      it.liveMesh = m;
-      it.skinned = new Float32Array(D.n * 3);
+  /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
+  step(dt, L) {
+    for (const it of this.items) {
+      if (this.mode === 'live' && it.sim !== false) this.stepLive(it, dt, L);
+      else if (it.ease != null) this.easeStep(it, dt);
     }
+  }
+  /**
+   * Posed again after his update (a ragdoll laid his bones on the ground: operator/ragdoll.js applyBones): his live
+   * cloth stepped now, on these bones, not on the clip's under them (a dead man's cloak floated where his clip
+   * stood him: FEAT-262). Until a frame comes with no late pose, his cloth waits for it each frame.
+   */
+  late() {
+    this.fig.lateBones = true;
+    const dt = this.lateDt;
+    if (dt == null) return;
+    this.lateDt = null;
+    this.step(dt, this.lateL);
+  }
+  /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
+  skinNow(it) {
+    const fig = this.fig, D = it.D;
+    if (!it.skinned || it.skinned.length !== D.n * 3) it.skinned = new Float32Array(D.n * 3);
     fig.skel.update();
     const bm = fig.skel.boneMatrices;
-    // his skin's place for every vertex (world): the skinned mesh's own sum
     const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
     for (let i = 0; i < D.n; i++) {
       let x = 0, y = 0, z = 0;
@@ -893,19 +1192,11 @@ export class ClothRig {
       S[i * 3 + 1] = y;
       S[i * 3 + 2] = z;
     }
-    // his limbs' capsules where they are now (the bind pose's through the bones' matrices)
-    const caps = (this.caps ??= bodyCapsules(fig.flesh?.B?.layers ?? null).map((c) => ({ ...c, bi: fig.skel.bones.findIndex((b) => b.name === c.bone), A: c.a, B: c.b, a: [0, 0, 0], b: [0, 0, 0] })));
-    for (const c of caps) {
-      if (c.bi < 0) continue;
-      _m.fromArray(bm, c.bi * 16);
-      _v.fromArray(c.A).applyMatrix4(_m).toArray(c.a);
-      _v.fromArray(c.B).applyMatrix4(_m).toArray(c.b);
-    }
-    // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
-    const Wd = fig.windLocal ?? FUR_WIND.value;
-    const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0 });
-    // into the mesh's space (its parent's), its normals
-    const m = it.liveMesh;
+    return S;
+  }
+  /** A garment's live mesh drawn at pos (world). */
+  drawLive(it, pos) {
+    const m = it.liveMesh, D = it.D;
     _inv.copy(m.parent.matrixWorld).invert();
     const pa = m.geometry.attributes.position;
     const e = _inv.elements;
@@ -921,6 +1212,78 @@ export class ClothRig {
     m.updateMatrixWorld(true);
     m.visible = true;
     it.mesh.visible = false;
+  }
+  /** Easing back onto the drape begins: how far the cloth stands off where his skin carried it at its last step. */
+  easeFrom(it) {
+    const P = it.sim.pos, S = it.skinned;
+    it.easeOff = Float32Array.from(P, (v, i) => v - S[i]);
+    it.ease = 0;
+  }
+  /** One step of a garment easing back onto the drape: his skin's place now plus what is left of its offset. */
+  easeStep(it, dt) {
+    const S = this.skinNow(it), O = it.easeOff;
+    it.ease = Math.min(1, it.ease + dt / CLOTH_EASE.out);
+    const k = 1 - it.ease * it.ease * (3 - 2 * it.ease);
+    const E = (it.eased ??= new Float32Array(it.D.n * 3));
+    for (let i = 0; i < E.length; i++) E[i] = S[i] + O[i] * k;
+    this.drawLive(it, E);
+    if (it.ease >= 1) {
+      it.ease = null;
+      it.liveMesh.visible = false;
+      it.mesh.visible = this.mode === 'baked';
+      it.simOn = false;
+    }
+  }
+  /** A garment's live cloth for this frame: its skinned place on the CPU, the simulation, drawn by its plain mesh. */
+  stepLive(it, dt, L) {
+    const fig = this.fig;
+    const D = it.D;
+    if (!it.sim) it.sim = it.cutter ?? new LiveCloth(D, { all: this.pull && !it.g.shell }); // (one that a blade has already been through: sim/clothCut.js)
+    if (!it.liveMesh) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+      g.setAttribute('aCl', it.mesh.geometry.attributes.aCl);
+      if (it.mesh.geometry.attributes.aSeam) g.setAttribute('aSeam', it.mesh.geometry.attributes.aSeam);
+      // (its strain its own: the wrinkles as it is simulated now, liveStrain)
+      if (it.mesh.geometry.attributes.aStr) g.setAttribute('aStr', new THREE.BufferAttribute(Float32Array.from(it.mesh.geometry.attributes.aStr.array), 3));
+      // (the weather read by the bind pose's place and region, as the baked drape's)
+      if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
+      if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
+      g.setIndex(it.mesh.geometry.index); // (the drape's, or what a blade left of it: applyClothCuts)
+      const m = new THREE.Mesh(g, it.mat);
+      m.frustumCulled = false;
+      m.castShadow = m.receiveShadow = true;
+      m.userData.cloth = it.g.t;
+      m.matrixAutoUpdate = false;
+      it.mesh.parent.add(m);
+      it.liveMesh = m;
+    }
+    // his skin's place for every vertex (world): the skinned mesh's own sum
+    const S = this.skinNow(it);
+    const bm = fig.skel.boneMatrices;
+    // (come live from the baked drape: from where the drape is on him as he is posed now, not from where it was last
+    // simulated (he stood there, then: a dead man's cloak floated over him); from where it is drawn, if it was easing
+    // back onto the drape. FEAT-262)
+    if (!it.simOn) it.sim.reset(S);
+    else if (it.ease != null) it.sim.reset(it.eased);
+    it.ease = null;
+    // his limbs' capsules where they are now (the bind pose's through the bones' matrices)
+    const caps = (this.caps ??= bodyCapsules(fig.flesh?.B?.layers ?? null).map((c) => ({ ...c, bi: fig.skel.bones.findIndex((b) => b.name === c.bone), A: c.a, B: c.b, a: [0, 0, 0], b: [0, 0, 0] })));
+    for (const c of caps) {
+      if (c.bi < 0) continue;
+      _m.fromArray(bm, c.bi * 16);
+      _v.fromArray(c.A).applyMatrix4(_m).toArray(c.a);
+      _v.fromArray(c.B).applyMatrix4(_m).toArray(c.b);
+    }
+    // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
+    const Wd = fig.windLocal ?? FUR_WIND.value;
+    // (lying where a ragdoll laid him: the ground under him a floor his cloth spreads on)
+    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : undefined;
+    const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0, floor, press: floor + CLOTH_EASE.press });
+    // into the mesh's space (its parent's), its normals
+    this.drawLive(it, pos);
+    liveStrain(it, pos, dt);
     it.simOn = true;
   }
   /** What is drawn now: { mode, garments, live (simulated garments), verts, bare }. */
@@ -934,6 +1297,36 @@ export class ClothRig {
       kit: this.kit,
     };
   }
+}
+
+/**
+ * The wrinkles of a simulated garment as it lies now (AAA-4): its strain (sim/clothDrape.js clothStrain) from the
+ * simulated places, every garments.json wrinkle.liveEvery s (a few thousand triangles: well under a millisecond).
+ */
+export function liveStrain(it, pos, dt) {
+  const A = it.liveMesh?.geometry?.attributes?.aStr;
+  if (!A || !pos) return false;
+  it.strainT = (it.strainT ?? Infinity) + dt;
+  if (it.strainT < GARMENTS.wrinkle.liveEvery) return false;
+  it.strainT = 0;
+  const idx = it.liveMesh.geometry.index?.array ?? it.D.idx;
+  A.array.set(clothStrain({ n: it.D.n, uv: it.D.uv, idx, pos }, GARMENTS.wrinkle));
+  A.needsUpdate = true;
+  return true;
+}
+
+/**
+ * Whether a figure is dressed as he will be drawn (the look bench waits for it before its shot, ui/lookBench.js): no
+ * garments by pattern (or put away: the sculpt mode's Body tab), or all of them in (their drapes made, his bare body
+ * under them, fitted) and drawn, not his old painted clothes meanwhile, their fabrics' scans loaded. A Rig close-up
+ * taken while the drapes were still in the worker showed his painted outfit, no garment (the rig-garment shot).
+ */
+export function dressedNow(fig) {
+  const C = fig?.cloth;
+  if (!C || !C.on || !C.cloth) return true;
+  if (C.dressing || !C.items.length || !C.bare || !C.mode || C.mode === 'painted') return false;
+  if (scansLoading > 0) return false;
+  return C.items.some((it) => it.mesh.visible || it.liveMesh?.visible);
 }
 
 /** A carrier's geometry pushed out from his torso's axis by k (m), cached per base. */
@@ -1069,5 +1462,7 @@ export function applyClothCuts(fig, e) {
     });
   }
   fig.clothCutGarments = (fig.clothCutGarments ?? 0) + cut;
+  // (his skin no longer cut away under a garment a blade went through: the gash shows him)
+  if (cut) fig.cloth?.coverNow();
   return cut;
 }

@@ -8,6 +8,7 @@ import { duneFieldOptions } from './dunePaint.js';
 import { terrainIvy } from './ivyPaint.js';
 import { pathRivers } from './waterPaths.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
+import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
 /**
@@ -51,7 +52,9 @@ export const SURFACES = {
   mud: { label: 'Mud', top: 'mud', under: 'soil', thick: 2 },
   sand: { label: 'Sand', top: 'beachSand', under: 'beachSand' },
   gravel: { label: 'Gravel', top: 'quarrySand', under: 'soil', color: [0.5, 0.49, 0.46] },
-  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55] },
+  // (laid: its top laid as ground though it is concrete (sim/world.js F_GROUND): a road up a hill drawn and driven as a
+  // ramp, its voxel terraces as earth's are, not as steps; a kerb, a slab, a floor (not the terrain's) stay as they are: FEAT-48)
+  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55], laid: true },
   rock: { label: 'Rock', top: 'hillRock', under: 'hillRock' },
   volcanic: { label: 'Volcanic rock (basalt)', top: 'basalt', under: 'basalt' },
   ash: { label: 'Volcanic ash and cinders', top: 'tephra', under: 'basalt', thick: 2 },
@@ -80,6 +83,10 @@ export const SURFACES = {
   channelTimber: { label: 'Water in a timber-lined race (plank bed)', top: 'oak', under: 'soil', fluid: 'water' },
   masonry: { label: 'Masonry (dressed stone: a channel\'s wall, a quay)', top: 'ashlar', under: 'soil', thick: 2 },
   planking: { label: 'Planking (timber: a race\'s sides, a walkway)', top: 'oak', under: 'soil' },
+  // (a city's ground baked into its scene, WP-CITY: src/world/gen/city/cityBake.js; the colours the city's streets had,
+  // which render/worldSurface.js draws as asphalt and a mown lawn)
+  asphalt: { label: 'Asphalt (a road, a car park)', top: 'concrete', under: 'soil', color: [0.2, 0.2, 0.22], laid: true },
+  lawn: { label: 'Lawn (a city block\'s mown ground)', top: 'soil', under: 'soil', color: [0.36, 0.42, 0.26] },
 };
 /** The coral's colours (a reef in its living colours, a voxel column each). */
 const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];
@@ -100,6 +107,8 @@ export const AREA_PARAMS = {
   slope: { value: 2, min: 0, max: 40, step: 0.1, label: 'Edge slope width (m; 0: a cliff)' },
   profile: { value: 'smooth', options: ['smooth', 'linear', 'dome'], label: 'Slope profile' },
   noise: { value: 0, min: 0, max: 4, step: 0.05, label: 'Roughness (m)' },
+  // (AAA-6: a pond's wet margin going over into the grass in patches, not along a line; its height as it is)
+  feather: { value: 0, min: 0, max: 10, step: 0.05, label: 'Ragged edge (m: its surface in patches this far in from its outline)' },
   surface: { value: 'grass', options: [...SURFACE_KEYS, 'keep'], label: 'Surface (keep: height only)' },
   // (null: the terrain's own)
   moisture: { value: null, min: 0.03, max: 1.5, step: 0.01, label: 'Grass moisture (kg/kg): <0.15 dry, >0.6 green' },
@@ -126,6 +135,8 @@ export const resolveArea = (a) => ({ ...AREA_DEFAULTS, ...a });
  * area, ai/placeAreas.js, FEAT-232). An older area has none: it is named by its name.
  */
 export const newAreaId = () => `area-${Math.random().toString(36).slice(2, 8)}`;
+/** A place for agents (a home, a patrol area): changes nothing of the ground (the Areas tool's + Place, ai/placeConvert.js). */
+export const PLACE_AREA = { name: 'Place', shape: 'polygon', width: 16, depth: 16, height: 0, slope: 0, noise: 0, surface: 'keep', points: [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]] };
 
 /** What a new terrain has: a grassy hill with a rocky top, a sandy shore and a pond dug into it. */
 export const DEFAULT_AREAS = [
@@ -227,6 +238,18 @@ function noise1(x, z, s) {
   return a + (b - a) * fz;
 }
 export const roughness = (x, z, s) => (noise1(x / 3, z / 3, s) - 0.5) * 1.4 + (noise1(x / 1.2, z / 1.2, s + 7) - 0.5) * 0.6;
+const FEATHER = HORIZON.areaFeather;
+/**
+ * An area's ragged edge (its `feather`, m; AAA-6): does its surface lie at (x, z), d m in from its outline? Within
+ * feather of it, where a noise of patches (horizon.json areaFeather: two octaves, m across) is under d / feather:
+ * none at the outline, all of it feather in, the patches between running out into what lies round it.
+ */
+export function featherIn(a, x, z, d, seed) {
+  if (!(a.feather > 0) || d >= a.feather) return true;
+  let n = 0;
+  FEATHER.scales.forEach((m, k) => (n += FEATHER.weights[k] * noise1(x / m, z / m, seed + 29 + k)));
+  return n < d / a.feather;
+}
 
 /**
  * The terrain's height field at voxel size h: cells of h with their centres on whole multiples of
@@ -303,6 +326,7 @@ export function terrainField(p, h) {
         if (S?.dunes && a.dunes > 0) ground[c] += a.dunes * w * duneProfile(x, z, a.duneDir ?? 0, seed);
         if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, 0.5 + toArea(a, x, z)[1] / Math.max(0.2, a.depth)));
         if (!S) continue; // ('keep': its height only)
+        if (!featherIn(a, x, z, d, seed)) continue; // (its ragged edge: the surface round it here)
         // (a pond's bed: the surface it lies in kept, for its bank above the water: below)
         if (a.surface === 'water' && surf[c] !== si) (bankOf ??= new Int16Array(N).fill(-1))[c] = surf[c];
         surf[c] = si;
@@ -407,7 +431,7 @@ export function terrainPrims(p, F) {
       const cc = S.coral ? Math.floor(cellHash(i, k, 77) * CORAL_COLOURS.length) : -1;
       const topSpec = S.grass
         ? { material: 'grass', moisture: m, color: grassColor(m), anchored: true }
-        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
+        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(S.laid ? { ground: true } : {}), ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
       const topKey = `top|${S.top}|${S.grass ? m : key}${hb ? '|' + hb : ''}${cc >= 0 ? '|' + cc : ''}`;
       if (S.top === S.under) put(topKey, topSpec, c, bottom, y);
       else {

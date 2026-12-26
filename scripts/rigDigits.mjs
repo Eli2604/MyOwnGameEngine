@@ -16,46 +16,50 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = join(ROOT, 'public/examples/rigs/human.rig.json');
 const { SC } = await import('../src/operator/sculpt.js');
-const { digitFrame, r4 } = await import('../src/rig/rigDetail.js');
+const { digitFrame, digitHinges, r4 } = await import('../src/rig/rigDetail.js');
 const { readRigFile } = await import('../src/rig/rigFiles.js');
 
 const P = SC.P, F = P.R;
 const fig = (p) => [0, 1, 2].map((k) => F.o[k] + F.x[k] * p[0] + F.y[k] * p[1] + F.z[k] * p[2]);
 const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const R4 = (a) => a.map(r4);
-
-/** The hands' digits from the sculpt: HANDS[0] the right (on the pistol grip, the index on the trigger), HANDS[1] the left (on the foregrip). */
+/** The hands' digits from the sculpt (operator/sculpt.js buildHand: each digit's chain at a man's proportions, laid along
+ * the path the grip gives it): HANDS[0] the right (on the pistol grip, the index along the trigger), HANDS[1] the left (on
+ * the foregrip). FEAT-284 (WP-HANDS2): the sculpt's chains are the bones, the gloves' fingers and the bare hand's alike. */
 function handDigits() {
   const out = {};
   const name = { thumb: 'Thumb', index: 'Index finger', middle: 'Middle finger', ring: 'Ring finger', little: 'Little finger' };
   const H = SC.HANDS;
-  // (the segments: [a, b, r0, r1]; a finger three, the thumb two, the right index two (the trigger))
-  const plan = {
-    R: { hand: H[0], fingers: { middle: [0, 1, 2], ring: [3, 4, 5], little: [6, 7, 8] }, thumb: [9, 10], index2: [11, 12] },
-    L: { hand: H[1], fingers: { index: [0, 1, 2], middle: [3, 4, 5], ring: [6, 7, 8], little: [9, 10, 11] }, thumb: [12, 13] },
-  };
-  for (const side of ['R', 'L']) {
-    const S = plan[side], Hd = S.hand, seg = (i) => Hd.segs[i];
-    const W = fig(Hd.W);
+  for (const [side, Hd] of [['R', H[0]], ['L', H[1]]]) {
+    // (the root bends measured from the carpus's point, where the wrist was before WP-HANDS3 moved it 3 cm back: the poses' angles kept)
+    const W = fig(Hd.Wc ?? Hd.W);
     const raw = {};
-    for (const [role, ids] of Object.entries(S.fingers)) raw[role] = { joints: ids.map((i) => fig(seg(i)[0])), tip: fig(seg(ids[2])[1]), r: ids.map((i) => seg(i)[2]) };
-    if (S.index2) {
-      const [a, b] = S.index2.map(seg);
-      raw.index = { joints: [fig(a[0]), fig(a[1]), lerp(fig(b[0]), fig(b[1]), 0.5)], tip: fig(b[1]), r: [a[2], b[2], b[3]] };
-    }
-    const [t0, t1] = S.thumb.map(seg);
-    const tb = fig(t0[0]);
-    raw.thumb = { joints: [lerp(W, tb, 0.45), tb, fig(t1[0])], tip: fig(t1[1]), r: [t0[2] * 1.1, t0[2], t1[2]] };
+    for (const [role, d] of Object.entries(Hd.digits)) raw[role] = { joints: d.joints.map(fig), tip: fig(d.tip), r: d.r };
     // (the hand's curl axis: its middle finger's, for a finger held straight)
     const mid = digitFrame(W, raw.middle.joints, raw.middle.tip);
     for (const role of ['thumb', 'index', 'middle', 'ring', 'little']) {
-      const D = raw[role];
+      const D = raw[role], id = `${role}${side}`, own = WAS[id] ?? {};
       // (a finger held straight, the right index along the trigger: the hand's axis)
       const f = digitFrame(W, D.joints, D.tip, role === 'thumb' ? null : mid.axis, role === 'thumb' ? 0.25 : 0.6);
-      out[`${role}${side}`] = {
+      // (each joint's own hinge across its bone, a finger's knuckle tilted to close toward the thumb's root: WP-HANDS3)
+      const converge = own.converge ?? CONVERGE[role] ?? 0;
+      const h = digitHinges(W, D.joints, D.tip, f.axis, converge, raw.thumb.joints[0]);
+      out[id] = {
         label: `${name[role]}, ${side === 'R' ? 'right' : 'left'}`, parent: `hand${side}`, role, kind: role === 'thumb' ? 'thumb' : 'finger', side,
-        joints: D.joints.map((p, k) => ({ name: `${role}${side}${k + 1}`, at: R4(p), r: r4(D.r[k]) })), tip: R4(D.tip), axis: R4(f.axis), bind: f.bind.map(r4),
+        joints: D.joints.map((p, k) => ({ name: `${id}${k + 1}`, at: R4(p), r: r4(D.r[k]) })), tip: R4(D.tip), axis: R4(f.axis), bind: h.bind.map(r4),
+        axes: h.axes.map(R4), ...(converge ? { converge } : {}), ...(role === 'thumb' ? {} : { couple: own.couple ?? COUPLE }),
       };
+      // (a finger sculpted swung out of the hand's plane, the right index along the trigger 28° off it: its knuckle's side
+      // swing as its axis2 (across its hinge and its bone), so a pose brings it in line with the others (the pose's oppose
+      // for it, rad; rigDetail.js poseOppose): curled on its own hinge as it lies, it closed into the thumb)
+      const b0 = unit3(D.joints[1].map((v, k) => v - D.joints[0][k]));
+      if (role !== 'thumb' && Math.abs(Math.asin(b0.reduce((a, v, k) => a + v * f.axis[k], 0))) > SWUNG) out[id].axis2 = R4(unit3(cross3(h.axes[0], b0)));
+      // (the thumb's opposition: its root's second axis, across its hinge and its metacarpal: the thumb swung over the palm)
+      if (role === 'thumb') {
+        const m = D.joints[1].map((v, k) => v - D.joints[0][k]), a = f.axis;
+        const c = [a[1] * m[2] - a[2] * m[1], a[2] * m[0] - a[0] * m[2], a[0] * m[1] - a[1] * m[0]], l = Math.hypot(...c) || 1;
+        out[`${role}${side}`].axis2 = R4(c.map((v) => v / l));
+      }
     }
   }
   return out;
@@ -72,6 +76,19 @@ function toeDigits() {
 }
 
 /* ---------------------------------------------------------------- the file's own, when it has none */
+// (a man's ranges, rad a joint (WP-HANDS3): a finger's knuckle (MCP) 0–90°, its middle joint (PIP) 0–100°, its last (DIP)
+// 0–80°, none past straight; the thumb's base (CMC) −20–45° (it swings back as well as across), its knuckle 0–60°, its
+// last 0–80°)
+const RANGE = { finger: { min: [0, 0, 0], max: [1.571, 1.745, 1.396] }, thumb: { min: [-0.35, 0, 0], max: [0.785, 1.047, 1.396] } };
+// (the fingers' knuckles tilted toward the thumb's root, rad: a fist's fingertips closing in a row on the palm's thumb side;
+// the little finger the most)
+const CONVERGE = { index: 0.03, middle: 0.07, ring: 0.12, little: 0.17 };
+// (a finger's last joint bends 2/3 of its middle one: one tendon over both)
+const COUPLE = 0.67;
+// (a finger more than this (rad) out of the hand's plane as sculpted gets its knuckle's side swing)
+const SWUNG = 0.15;
+const unit3 = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const DEFAULT_LOD = { thumb: 'close', finger: 'close', toe: 'close' };
 const CHAINS = {
   handR: { label: 'Right hand (its pose as a whole)', parent: 'handR', digits: ['thumbR', 'indexR', 'middleR', 'ringR', 'littleR'], lod: 'close', whole: 'near' },
@@ -83,11 +100,11 @@ const CHAINS = {
 const POSES = {
   open: { label: 'Open (flat, the fingers straight)', curl: { finger: [0.04, 0.04, 0.02], thumb: [0.05, 0.05, 0.03] } },
   relaxed: { label: 'Relaxed (hanging, half curled)', curl: { finger: [0.3, 0.45, 0.28], little: [0.4, 0.55, 0.32], thumb: [0.2, 0.18, 0.15] } },
-  fist: { label: 'Fist', curl: { finger: [1.5, 1.7, 0.95], thumb: [0.55, 0.7, 0.85] } },
+  fist: { label: 'Fist (the thumb across the fingers\' middle joints, opposed over them; FEAT-284)', curl: { finger: [1.5, 1.7, 0.95], thumb: [-0.3, 1, 1.1] }, oppose: { thumb: 0.25 } },
   grip: { label: 'Grip (round what the hand holds: its rig file’s grip radius)', grip: true, radius: 0.016 },
-  pinch: { label: 'Pinch (thumb to index)', curl: { index: [0.7, 0.6, 0.35], middle: [0.55, 0.7, 0.4], finger: [0.4, 0.55, 0.35], thumb: [0.5, 0.35, 0.3] } },
-  point: { label: 'Point (the index out)', curl: { index: [0.02, 0.02, 0.01], finger: [1.5, 1.7, 0.95], thumb: [0.55, 0.7, 0.85] } },
-  crimp: { label: 'Crimp (a climber’s: the middle joints bent, the last ones back)', curl: { finger: [0.35, 1.75, -0.3], thumb: [0.4, 0.5, 0.45] } },
+  pinch: { label: 'Pinch (thumb to index: the thumb opposed, pad to pad; FEAT-284)', curl: { index: [0.7, 0.6, 0.35], middle: [0.55, 0.7, 0.4], finger: [0.4, 0.55, 0.35], thumbR: [0.15, 0.05, 0.1], thumbL: [0.05, 0.3, 0.9] }, oppose: { thumbR: 0.3, thumbL: 0.1 } },
+  point: { label: 'Point (the index out)', curl: { index: [0.02, 0.02, 0.01], finger: [1.5, 1.7, 0.95], thumb: [-0.3, 1, 1.1] }, oppose: { thumb: 0.25 } },
+  crimp: { label: 'Crimp (a climber’s: the middle joints bent, the last ones straight, not by the middle ones; none past straight: WP-HANDS3)', uncouple: true, curl: { finger: [0.35, 1.75, 0], thumb: [0.4, 0.5, 0.45] } },
 };
 const MUSCLES = {
   bicepsR: { label: 'Right biceps (the elbow bent under load)', joint: 'foreArmR', chain: ['foreArmR', 'handR'], maxTorque: 60, bulge: 0.007, slot: 'bicepsR', veins: 'armR', lod: 'close' },
@@ -104,16 +121,36 @@ const MAIN_BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'upperArmR
 
 const file = readRigFile(await readFile(FILE, 'utf8'));
 const rig = file.rigs.human;
+const WAS = rig.digits ?? {};
 const geo = { ...handDigits(), ...toeDigits() };
-const was = rig.digits ?? {};
+const was = WAS;
 const digits = {};
 for (const [id, g] of Object.entries(geo)) {
   const own = was[id] ?? {};
-  digits[id] = { ...g, label: own.label ?? g.label, ...(own.min ? { min: own.min } : {}), ...(own.max ? { max: own.max } : {}), lod: own.lod ?? DEFAULT_LOD[g.kind] };
+  const rg = RANGE[g.kind];
+  digits[id] = { ...g, label: own.label ?? g.label, ...(own.min ?? rg?.min ? { min: own.min ?? rg.min } : {}), ...(own.max ?? rg?.max ? { max: own.max ?? rg.max } : {}), lod: own.lod ?? DEFAULT_LOD[g.kind] };
 }
 const next = { ...rig, digits, chains: rig.chains ?? CHAINS, poses: rig.poses ?? POSES, muscles: rig.muscles ?? MUSCLES, bones: rig.bones ?? Object.fromEntries(MAIN_BONES.map((n) => [n, { lod: 'crowd' }])) };
-// (written as the file is: one space a level, as the other tools write it)
-const out = JSON.stringify({ ...file, rigs: { ...file.rigs, human: next } }, null, 1) + '\n';
+// (written as the file is: one space a level, as the other tools write it; a file that has its digits already gets only
+// that block replaced, its other sections kept as they are laid out there (WP-HANDS2), with its own line ends)
+const text = await readFile(FILE, 'utf8');
+const nl = text.includes('\r\n') ? '\r\n' : '\n';
+function spliceDigits(t) {
+  const at = t.indexOf('\n   "digits": {');
+  if (at < 0 || !rig.digits || !rig.chains || !rig.poses || !rig.muscles || !rig.bones) return null;
+  const s = at + 1 + 3 + '"digits": '.length;
+  let depth = 0, e = s, str = false;
+  for (; e < t.length; e++) {
+    const c = t[e];
+    if (str) (c === '\\' ? e++ : c === '"' && (str = false));
+    else if (c === '"') str = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) break;
+  }
+  const block = JSON.stringify(digits, null, 1).split('\n').map((l, i) => (i ? '   ' + l : l)).join(nl);
+  return t.slice(0, s) + block + t.slice(e + 1);
+}
+const out = spliceDigits(text) ?? JSON.stringify({ ...file, rigs: { ...file.rigs, human: next } }, null, 1).replace(/\n/g, nl) + nl;
 if (process.argv.includes('--check')) {
   const now = await readFile(FILE, 'utf8');
   const same = JSON.stringify(JSON.parse(now).rigs.human.digits) === JSON.stringify(digits);

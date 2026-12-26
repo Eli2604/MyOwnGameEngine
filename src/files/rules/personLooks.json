@@ -1,0 +1,60 @@
+{
+  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198: since FEAT-368 a model of the kind's list in src/files/rules/headJewellery.json crowd, by weight, from a stream of its own) jewellery (FEAT-368, the user's addition: each body kind of src/files/rules/headJewellery.json, finger, neck, wrist and arm, by its chance for his sex, its model from that file's crowd by weight, a ring or bracelet at one of `at` (the model's own where it fits none, a thumb ring); a stream of its own, after the piercings) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance. shape (FEAT-349): the head's region sliders (src/files/rules/headShape.json; drawn from a stream of their own, after the rest, so the rest stays as it was) each evenly in its range (a man's or a woman's where given; clamped to the slider's own range, so a range below 0 for a 0..1 slider gives none to some), and the teeth's shade: base + age × his age + sd × a normal draw, within range. makeup (FEAT-350, sim/faceMakeup.js drawMakeup; a stream of its own, after the rest): each make-up slider by its chance for his sex, within its range; the colours by weight (where that make-up is on); pimples by chance × (1 - fall × his age), warts by chance + rise × his age, each an amount (how many, of the kind's max: src/files/rules/makeup.json), a size (and the warts' tint); the freckles' density and size where he has freckles. teeth (FEAT-376, sim/teethVary.js drawTeeth; a stream of its own, after the rest): crooked and uneven teeth (teethCrooked, teethUneven) each by its chance, its amount within range (+ grow × his age, worse as he ages); braces (face.braces) by chance for the young only (his age under below), the style by weight; missing teeth by chance + rise × his age, 1 to max of them, a front tooth (the strip's middle four a row) by front's share, else one further back.",
+  "variants": 48,
+  "sexes": { "woman": 0.5 },
+  "heads": {
+    "man": { "male": 3, "older": 1.2, "younger": 1.5, "broader": 1.2, "leaner": 1.2 },
+    "woman": { "female": 1 }
+  },
+  "identity": { "modes": 12, "sd": 0.8 },
+  "sliders": {
+    "noseLength": [-0.7, 0.7], "noseWidth": [-0.7, 0.8], "noseBridge": [-0.6, 0.8], "noseTip": [-0.6, 0.6],
+    "cheekbones": [-0.5, 0.8], "jaw": [-0.6, 0.7], "chin": [-0.6, 0.7], "ears": [-0.6, 0.7], "earsOut": [-0.4, 0.8],
+    "forehead": [-0.6, 0.6], "faceWidth": [-0.6, 0.6], "eyeSize": [-0.5, 0.5], "eyeSpacing": [-0.5, 0.5], "eyeTilt": [-0.4, 0.5],
+    "eyeOpen": [-0.4, 0.5], "hood": [0, 0.5], "mouthWidth": [-0.5, 0.5], "upperLip": [-0.6, 0.6], "lowerLip": [-0.5, 0.7],
+    "bow": [-0.4, 0.6], "browThick": [-0.6, 0.7], "browArch": [-0.6, 0.6], "browHeight": [-0.4, 0.4],
+    "lashLen": [-0.6, 0.4], "lashCurl": [-0.5, 0.5], "lashDens": [-0.6, 0.3], "lines": [-0.3, 0.4]
+  },
+  "womanSliders": {
+    "noseWidth": [-0.8, 0.2], "jaw": [-0.8, 0.1], "chin": [-0.7, 0.2], "browThick": [-0.9, 0.1], "upperLip": [-0.1, 0.8],
+    "lowerLip": [0, 0.9], "lashLen": [0.2, 1], "lashCurl": [0.2, 1], "lashDens": [0.1, 1], "eyeSize": [-0.1, 0.6], "lines": [-0.5, 0.2]
+  },
+  "hair": {
+    "man": { "short": 6, "none": 1.2, "ponytail": 0.6, "long": 0.5, "curly": 0.4 },
+    "woman": { "longWoman": 3, "ponytail": 2.5, "bob": 1.5, "curly": 1.2, "long": 0.8, "short": 0.6 }
+  },
+  "beard": { "clean": 5, "stubble": 3, "short": 1.5, "full": 2, "moustache": 1 },
+  "colours": { "#1c1712": 3, "#3b2a1a": 4, "#6a4a2a": 3, "#8a6a3a": 1.5, "#b08850": 1, "#7a3a1e": 0.8, "#2a2a2a": 1 },
+  "skins": { "light": 3, "medium": 3, "tan": 2, "dark": 2 },
+  "age": [0.15, 0.85],
+  "shape": {
+    "sliders": { "eyeWidth": [-0.4, 0.4], "eyeOpening": [-0.4, 0.4], "epicanthic": [-0.7, 0.6], "noseHook": [-0.4, 0.5], "chinPoint": [-0.4, 0.4], "doubleChin": [-0.8, 0.6], "earAngle": [-0.4, 0.4], "earHeight": [-0.3, 0.3], "asym": [0.05, 0.35] },
+    "man": { "browRidge": [-0.3, 0.7], "neckMuscles": [0, 0.8], "adamsApple": [0.2, 0.9] },
+    "woman": { "browRidge": [-0.7, 0.1], "neckMuscles": [0, 0.3], "adamsApple": [0, 0.12] },
+    "teeth": { "base": -0.15, "age": 0.75, "sd": 0.18, "range": [-0.7, 0.9] }
+  },
+  "makeup": {
+    "woman": { "mascara": { "chance": 0.55, "range": [0.3, 0.9] }, "blush": { "chance": 0.35, "range": [0.2, 0.6] }, "eyeshadow": { "chance": 0.3, "range": [0.2, 0.7] }, "lipstick": { "chance": 0.4, "range": [0.3, 0.9] }, "lipGloss": { "chance": 0.5, "range": [0.2, 0.9] }, "lidSmudge": { "chance": 0.08, "range": [0.1, 0.4] } },
+    "man": { "mascara": { "chance": 0.03, "range": [0.2, 0.6] }, "lidSmudge": { "chance": 0.02, "range": [0.2, 0.5] } },
+    "colours": {
+      "lipstickColor": { "#a3233a": 3, "#c0485a": 2, "#7a1e2c": 1, "#c27a6e": 2, "#8c3a52": 1 },
+      "blushColor": { "#d4686e": 3, "#e08a7a": 2, "#b85a6a": 1 },
+      "shadowColor": { "#6e5a80": 2, "#8a6a4e": 3, "#4e5a6e": 1, "#a08a7a": 2 }
+    },
+    "pimples": { "chance": 0.4, "fall": 0.9, "amount": [0.08, 0.5], "size": [0.1, 0.7] },
+    "warts": { "chance": 0.02, "rise": 0.06, "amount": [0.17, 0.4], "size": [0.2, 0.7], "tint": [0, 0.7] },
+    "freckles": { "density": [-0.5, 0.6], "size": [-0.5, 0.5] }
+  },
+  "teeth": {
+    "crooked": { "chance": 0.35, "amount": [0.08, 0.5], "grow": 0.2 },
+    "uneven": { "chance": 0.3, "amount": [0.08, 0.45], "grow": 0.25 },
+    "braces": { "chance": 0.45, "below": 0.24, "styles": { "steel": 0.75, "clear": 0.2, "gold": 0.05 } },
+    "missing": { "chance": 0.03, "rise": 0.2, "max": 3, "front": 0.2 }
+  },
+  "marks": {
+    "freckles": { "chance": 0.25, "amount": [0.35, 0.9] },
+    "piercings": { "man": { "chance": 0.15, "kinds": ["earrings", "studs", "brow", "nose"] }, "woman": { "chance": 0.6, "kinds": ["earrings", "studs", "nose", "lip", "earrings"] } },
+    "jewellery": { "man": { "finger": 0.3, "neck": 0.12, "wrist": 0.15, "arm": 0.03 }, "woman": { "finger": 0.45, "neck": 0.4, "wrist": 0.35, "arm": 0.06 }, "at": { "finger": ["ringL1", "ringL1", "ringL1", "ringR1", "middleR1", "indexR1", "littleR1"], "wrist": ["wristL", "wristR"], "arm": ["upperArmL", "upperArmR"] } },
+    "tattoos": { "chance": 0.2, "designs": ["anchor", "rose", "tribal", "stars", "script", "skull"], "spots": ["neck", "foreArmL", "foreArmR", "upperArmL", "upperArmR"] }
+  }
+}

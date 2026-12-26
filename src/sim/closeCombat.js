@@ -5,7 +5,8 @@ import { experienceOf } from '../ai/experience.js';
 import { fling } from './flung.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 import { compileRigForces } from './rigForces.js';
-import { rigBlow } from './rigForceSinks.js';
+import { rigBlow, rigTearAt, contactMass } from './rigForceSinks.js';
+import { STRIKE_CONTACT } from './rigForces.js';
 import { floorBelow, solidAt } from './brass.js';
 import { emit } from './events.js';
 import { simRandom } from './rng.js';
@@ -200,6 +201,16 @@ export function landClose(sim, att, def, res) {
   if (res.whiff?.down && att && w.enemies.includes(att) && !att.thrown) {
     emit(w, { type: 'close', pos: att.p.slice(), time: now, kind: res.kind, hit: false, fell: true, by: att.name ?? null, name: `${M?.label ?? res.kind} – ${att.name ?? 'he'} comes down badly` });
     flingDown(sim, att, [Math.sin(att.yaw ?? 0), Math.cos(att.yaw ?? 0)], 1.3, 1.6);
+  }
+  // missed him: a fist or a foot goes on into whatever hangs there (a sheet on a line, a curtain, a balloon:
+  // its contact's force against its cloth, sim/rigForceSinks.js rigTearAt, FEAT-201)
+  if (!res.hit && !res.countered && att?.p && w.lines?.length && (M?.kind === 'strike' || M?.kind === 'kick') && (M.limb === 'hand' || M.limb === 'foot')) {
+    const c = moveContact(res.kind, M.limb);
+    const v = (res.v || M.v || 5) * (strengthOf(att) ** 0.5);
+    const F = (contactMass(c) * v) / (c.contact ?? STRIKE_CONTACT);
+    const yaw = att.yaw ?? 0, y = M.limb === 'foot' ? (M.zone === 'head' ? 1.6 : 1.0) : M.zone === 'head' ? 1.6 : 1.3;
+    const n = rigTearAt(w, c, F, [att.p[0] + Math.sin(yaw) * 0.8, att.p[1] + y, att.p[2] + Math.cos(yaw) * 0.8]);
+    if (n) emit(w, { type: 'close', pos: att.p.slice(), time: now, kind: res.kind, hit: false, tore: n, by: att.name ?? null, name: `${M?.label ?? res.kind} – into the cloth: it tears` });
   }
   if (!res.hit) return out;
   // (a chain of blows: the ones before the last heard too)

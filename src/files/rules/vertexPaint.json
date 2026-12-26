@@ -1,0 +1,48 @@
+{
+ "format": "fireSim.vertexPaint",
+ "version": 1,
+ "note": "FEAT-367 stage 1 (WP-MODKIT1): vertex paint on a placed object (objects/vertexPaint.js, render/vertexPaintShader.js, render/tslVertexPaint.js, editor/vertexPaintBrush.js). Each copy in a scene keeps four layer weights (RGBA) on its own mesh's vertices, painted with the brush or set by the rules below; the material blends the four layers over its base, each by its weight and a noise height, so the edge breaks up naturally. Every look is a material layer preset (objects/materialLayers.js LAYER_PRESETS) with what differs (`over`): no new material. Lengths in metres (the placed object's), angles in degrees.",
+ "channels": ["moss", "dirt", "damp", "soot"],
+ "_channels": "the four layers a copy blends by default (R, G, B, A); a copy may swap one for another kind (its `layers`)",
+ "looks": {
+  "_": "preset: the material layers' kind it starts from; over: what differs (colour, second colour for its grain, rough, metal, blend normal or multiply, opacity); scale: its noise's size (m); contrast: how far the noise height moves its edge (0 a plain fade, 1 broken up); soft: the edge's width",
+  "moss": { "preset": "moss", "over": {}, "scale": 0.3, "contrast": 0.9, "soft": 0.08 },
+  "dirt": { "preset": "dirt", "over": { "opacity": 0.6 }, "scale": 0.45, "contrast": 0.6, "soft": 0.14 },
+  "damp": { "preset": "dirt", "over": { "color": "#a39d95", "color2": "#938d85", "rough": 0.32, "blend": "multiply", "opacity": 0.8 }, "scale": 0.7, "contrast": 0.5, "soft": 0.2 },
+  "soot": { "preset": "dust", "over": { "color": "#24201d", "color2": "#332d28", "rough": 0.93, "opacity": 0.9 }, "scale": 0.22, "contrast": 0.7, "soft": 0.12 },
+  "damage": { "preset": "custom", "over": { "color": "#bdb4a2", "color2": "#958d7d", "rough": 0.97, "opacity": 1 }, "scale": 0.1, "contrast": 1, "soft": 0.05 }
+ },
+ "rules": {
+  "_": "auto-paint (✦ By rules): each copy's own seed (set, else from where it stands) jitters every height and amount by ± vary and moves the noise, so a street of the same pieces differs. Heights above the object's lowest point.",
+  "noise": 0.9,
+  "_noise": "the rules' noise size (m)",
+  "damp": { "height": 0.65, "vary": 0.35, "edge": 0.3, "amount": 0.95, "breakup": 0.5, "minSide": 0.35, "_": "rising damp low on the walls: up to height (± vary), fading over edge, on faces at least minSide sideways" },
+  "moss": { "up": [0.45, 0.85], "top": 0.85, "shade": 0.55, "shadeSide": 0.6, "breakup": 0.65, "vary": 0.3, "sunFrom": [0, 1], "_": "moss on top faces (facing up between up[0] and up[1], top its amount there) and on the shaded side (facing away from sunFrom, the world's x and z the sun mostly comes from: the south, +z), under overhangs too" },
+  "soot": { "reach": 1.4, "amount": 0.85, "down": 0.5, "streak": 0.45, "vary": 0.3, "lift": 0.03, "_": "soot and grime under eaves, trims and window sills: a point with the object over it within reach (the ray starts lift out from its face) takes amount, the nearer the more; faces turned down take down" },
+  "dirt": { "height": 0.4, "vary": 0.3, "amount": 0.85, "breakup": 0.45, "floor": 0.5, "_": "dirt splashed near the ground up to height; up-facing faces near the ground (a step, a floor) take floor" },
+  "damage": { "amount": 0, "_": "no damage by rule: it is painted" }
+ },
+ "brush": {
+  "radius": { "value": 0.4, "min": 0.05, "max": 3 },
+  "strength": { "value": 0.5, "min": 0.05, "max": 1 },
+  "spacing": 0.35,
+  "_spacing": "a dab every spacing × radius along a stroke",
+  "maxStrokes": 4000
+ },
+ "kit": {
+  "_": "the modular kit (tools/authoring/makeModularKit.mjs): pieces on a module of `module` m, placed with the gizmo snapped to `snap` m and `turn` degrees (an object tagged `modular`), one tiling look (a built-in look of the material browser: its texture set is the repo's CC0 scan, assets/textures/stoneAshlar) shared by every stone piece; step: the most a mesh's quads span (vertex paint needs the vertices)",
+  "module": 2,
+  "height": 3,
+  "thick": 0.3,
+  "snap": 1,
+  "turn": 90,
+  "step": 0.25,
+  "look": "Ashlar stone",
+  "frameLook": "Oak planks",
+  "glassLook": "Glass",
+  "corner": { "size": 0.42 },
+  "trim": { "height": 0.22, "depth": 0.46, "drip": 0.04 },
+  "window": { "width": 0.9, "sill": 0.9, "top": 2.2, "sillOut": 0.08, "sillHeight": 0.07, "frame": 0.06, "glass": 0.006 },
+  "floor": { "thick": 0.2 }
+ }
+}

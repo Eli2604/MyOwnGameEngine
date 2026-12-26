@@ -34,6 +34,11 @@
  */
 import { resolveImpact } from '../sim/ballistics.js';
 import { HAND_WEAPONS_RIGS, SHIELD_RIGS, SHIELD_MAT_RIGS, gearMunition, munitionE } from './gearRigs.js';
+import { tuned, tuningTable } from '../rig/rigTuning.js';
+import { simFile } from '../files/simFiles.js';
+
+/** The kit's tables (FEAT-226, FEAT-200 (a)): public/library/tables/kit.json, read at start (files/simFiles.js). */
+const KIT = simFile('kit');
 
 /* ---------------------------------------------------------------- the hand weapons */
 
@@ -47,7 +52,7 @@ import { HAND_WEAPONS_RIGS, SHIELD_RIGS, SHIELD_MAT_RIGS, gearMunition, munition
 export const HAND_WEAPONS = { none: { group: 'None', label: 'Nothing in his hands' }, ...HAND_WEAPONS_RIGS };
 export const WEAPON_GROUPS = [...new Set(Object.values(HAND_WEAPONS).map((W) => W.group))];
 /** The pairs he can dual-wield (two of a one-handed kind, or these): his skill tree's dualWield lets him. */
-export const DUAL_PAIRS = [['katana', 'wakizashi'], ['rapier', 'dagger'], ['longsword', 'dagger'], ['shortsword', 'dagger'], ['sabre', 'dagger']];
+export const DUAL_PAIRS = KIT.dualPairs;
 /** Can he hold these two together (main, off)? */
 export function dualOk(main, off) {
   if (!off || off === 'none') return true;
@@ -74,110 +79,54 @@ export const SHIELD_KINDS = { none: { label: 'None' }, ...SHIELD_RIGS };
  */
 export const SHIELD_MATS = SHIELD_MAT_RIGS;
 /** The painted designs (operator/kitGear.js paints them; 'image': the chosen picture). */
-export const DESIGNS = { plain: 'Plain', cross: 'A cross', saltire: 'A saltire', chevron: 'A chevron', quartered: 'Quartered', pale: 'Per pale (halved)', bend: 'A bend', star: 'A star', sun: 'A sun in splendour', rings: 'Rings (a target)', dragon: 'A dragon (a wyvern’s silhouette)', image: 'A picture (chosen)' };
+export const DESIGNS = KIT.designs;
 
 /** A shield's kg, by its kind and material. */
 export const shieldKg = (kind, mat) => (SHIELD_KINDS[kind]?.kg ?? 0) * (SHIELD_MATS[mat ?? SHIELD_KINDS[kind]?.mat ?? 'wood']?.kgK ?? 1);
 
 /* ---------------------------------------------------------------- tools, armour, clothes over, feet, wands, the head */
 
-/** Equipment on the belt or in the hand: kg, and what it lets him do (applyGear: on the man). */
-export const TOOLS = {
-  hammer: { label: 'Hammer', kg: 0.9, use: 'build' },
-  pickaxe: { label: 'Pickaxe', kg: 2.7, use: 'dig', long: true },
-  shovel: { label: 'Shovel', kg: 2.2, use: 'dig', long: true },
-  crowbar: { label: 'Crowbar (a pry bar)', kg: 1.8, use: 'pry' },
-  lantern: { label: 'Lantern (oil)', kg: 1.2, use: 'light' },
-  torch: { label: 'Torch (a burning brand)', kg: 0.6, use: 'light' },
-  rope: { label: 'Rope coil (30 m)', kg: 3.5, use: 'rope' },
-  flask: { label: 'Water flask (1 l)', kg: 1.05, use: 'water' },
-  pouch: { label: 'Pouch', kg: 0.3, use: 'carry' },
-  radio: { label: 'Radio (handheld)', kg: 0.5, use: 'radio' },
-};
+/**
+ * Equipment on the belt or in the hand (the small tools): { label, kg, use: what it lets him do (applyGear: on the
+ * man), long?: a long handle }, each a group of public/examples/rigs/tools.rig.json's tuning (FEAT-206 WP-MUN), live.
+ */
+export const TOOLS = Object.fromEntries(
+  [...new Set(Object.keys(tuningTable('tools#tools')).filter((k) => k.indexOf('.') > 0).map((k) => k.slice(0, k.indexOf('.'))))].map((id) => [id, tuned('tools#tools', {}, { group: id })]),
+);
 /**
  * Armour layers, under to over: kg, the zones it covers (sim/wounds.js ZONES), and per damage class the share of
  * blows it stops (stop) and what one that gets through still does (dmg ×). Plate over mail over a gambeson: each
  * layer a chance to stop it.
  */
-export const ARMOUR_LAYERS = {
-  gambeson: { label: 'Gambeson (quilted, padded)', kg: 3.5, zones: ['torso', 'armL', 'armR'], stop: { cut: 0.45, pierce: 0.25, blunt: 0.2, arrow: 0.35, pistol: 0.04, rifle: 0, fragment: 0.3 }, dmg: 0.85, metal: false },
-  mail: { label: 'Mail (a hauberk of riveted rings)', kg: 10, zones: ['torso', 'armL', 'armR', 'legL', 'legR'], stop: { cut: 0.9, pierce: 0.45, blunt: 0.1, arrow: 0.55, pistol: 0.06, rifle: 0, fragment: 0.5 }, dmg: 0.9, metal: true },
-  lamellar: { label: 'Lamellar (laced plates)', kg: 8, zones: ['torso'], stop: { cut: 0.88, pierce: 0.6, blunt: 0.2, arrow: 0.75, pistol: 0.15, rifle: 0, fragment: 0.6 }, dmg: 0.85, metal: true },
-  breastplate: { label: 'Breastplate (and backplate)', kg: 7, zones: ['torso'], stop: { cut: 0.98, pierce: 0.85, blunt: 0.35, arrow: 0.92, pistol: 0.55, rifle: 0.04, fragment: 0.85 }, dmg: 0.7, metal: true },
-  plateArms: { label: 'Plate arms (pauldrons, vambraces, gauntlets)', kg: 4.5, zones: ['armL', 'armR'], stop: { cut: 0.97, pierce: 0.8, blunt: 0.3, arrow: 0.9, pistol: 0.45, rifle: 0.02, fragment: 0.8 }, dmg: 0.75, metal: true },
-  plateLegs: { label: 'Plate legs (cuisses, greaves, sabatons)', kg: 6, zones: ['legL', 'legR'], stop: { cut: 0.97, pierce: 0.8, blunt: 0.3, arrow: 0.9, pistol: 0.45, rifle: 0.02, fragment: 0.8 }, dmg: 0.75, metal: true },
-};
+export const ARMOUR_LAYERS = KIT.armourLayers;
 export const ARMOUR_ORDER = Object.keys(ARMOUR_LAYERS);
-export const ARMOUR_METALS = { steel: { label: 'Bright steel', colour: '#a9adb2' }, iron: { label: 'Dark iron', colour: '#5f6266' }, blackened: { label: 'Blackened', colour: '#2a2b2e' }, bronze: { label: 'Bronze', colour: '#b08a4a' }, gilt: { label: 'Gilt', colour: '#c9a24a' } };
+export const ARMOUR_METALS = KIT.armourMetals;
 /** Over the armour (or his clothes): kg; loose (a silhouette far off: the crowd figure's coat). */
-export const OVER = {
-  none: { label: 'None', kg: 0 },
-  cloak: { label: 'Cloak (to the calf, hooded)', kg: 2.2, loose: true },
-  mantle: { label: 'Mantle (a short cape over the shoulders)', kg: 1.6, loose: true },
-  surcoat: { label: 'Surcoat (sleeveless, to the knee)', kg: 1, loose: false },
-  tabard: { label: 'Tabard (open sides)', kg: 0.8, loose: false },
-};
+export const OVER = KIT.over;
 /**
  * Tread patterns a sole leaves (sim/groundMarks.js treadAt; render/groundMarks.js sole), with the
  * depth (m) of their grooves: how far the pattern presses into the ground for a given weight.
  */
-export const TREADS = {
-  lugs: { label: 'Lugs (chevrons)', depth: 0.006 },
-  blocks: { label: 'Small blocks', depth: 0.004 },
-  ribs: { label: 'Ribs (across)', depth: 0.005 },
-  knobby: { label: 'Knobby (deep lugs)', depth: 0.009 },
-  smooth: { label: 'Smooth (no grooves)', depth: 0 },
-};
+export const TREADS = KIT.treads;
 /**
  * Footwear: kg (a pair; the uniform's boots are 1.6), noise (dB to his steps), grip (× on a climb), and
  * the sole it leaves in the ground: sole (SOLES key: boot, shoe, bare), L and W (m), A (area m²), tread
  * (TREADS key) and groove (m, the depth of its grooves).
  */
-export const FOOTWEAR = {
-  auto: { label: 'What he is deployed as wears', kg: 1.6, noise: 0, grip: 1, sole: 'boot', L: 0.3, W: 0.11, A: 0.026, tread: 'lugs', groove: 0.006 },
-  combat: { label: 'Combat boots', kg: 1.6, noise: 0, grip: 1, sole: 'boot', L: 0.3, W: 0.11, A: 0.026, tread: 'lugs', groove: 0.006 },
-  riding: { label: 'Riding boots (to the knee)', kg: 2, noise: 0.5, grip: 0.95, sole: 'boot', L: 0.31, W: 0.11, A: 0.028, tread: 'ribs', groove: 0.007 },
-  sandals: { label: 'Sandals', kg: 0.5, noise: -2, grip: 0.9, sole: 'shoe', L: 0.26, W: 0.1, A: 0.021, tread: 'ribs', groove: 0.003 },
-  climbing: { label: 'Climbing shoes', kg: 0.5, noise: -1.5, grip: 1.2, sole: 'shoe', L: 0.27, W: 0.095, A: 0.022, tread: 'blocks', groove: 0.004 },
-  barefoot: { label: 'Barefoot', kg: 0, noise: -4, grip: 1.05, sole: 'bare', L: 0.25, W: 0.095, A: 0.016, tread: 'smooth', groove: 0 },
-};
+export const FOOTWEAR = KIT.footwear;
 /** A magician's wand or staff: kg, and the focus it gives his spells (ai/magic.js reads m.wand). */
-export const WANDS = { none: { label: 'None', kg: 0 }, wand: { label: 'Wand', kg: 0.1, focus: 1.1 }, staff: { label: 'Staff (with its stone)', kg: 1.8, focus: 1.2 } };
+export const WANDS = KIT.wands;
 /**
  * Headgear: kg, and per damage class the share it stops (a helmet), what of his view it leaves (view: × his field of
  * view, ai/perception.js m.fovK), and whether it hides his hair (the hair drawn under it: none).
  */
-export const HEADGEAR = {
-  auto: { label: 'His kit’s helmet (or none)', kg: 0 },
-  none: { label: 'None (bare-headed)', kg: 0 },
-  military: { label: 'Military helmet', kg: 1.5, stop: { cut: 0.95, pierce: 0.8, blunt: 0.4, arrow: 0.9, pistol: 0.65, rifle: 0.3, fragment: 0.75 }, metal: true, hides: true },
-  greatHelm: { label: 'Knight’s great helm', kg: 3, stop: { cut: 0.99, pierce: 0.9, blunt: 0.45, arrow: 0.95, pistol: 0.5, rifle: 0.05, fragment: 0.85 }, view: 0.45, metal: true, hides: true },
-  nasal: { label: 'Nasal helm (a conical one)', kg: 1.8, stop: { cut: 0.92, pierce: 0.7, blunt: 0.3, arrow: 0.8, pistol: 0.2, rifle: 0, fragment: 0.6 }, metal: true, hides: true },
-  cap: { label: 'Cap (a peaked one)', kg: 0.15 },
-  hat: { label: 'Hat (a felt one, brimmed)', kg: 0.3 },
-  hood: { label: 'Hood', kg: 0.3, hides: true },
-};
-export const FACEGEAR = {
-  auto: { label: 'What he is deployed as wears (a soldier: his sunglasses)', kg: 0 },
-  none: { label: 'None (bare-faced)', kg: 0 },
-  gasMask: { label: 'Gas mask (worn)', kg: 0.7, gas: true, view: 0.75 },
-  balaclava: { label: 'Balaclava', kg: 0.1, hidesFace: true },
-  carnival: { label: 'Carnival mask (Venetian, over the eyes)', kg: 0.15 },
-  ritual: { label: 'Ritual mask (carved wood, the whole face)', kg: 0.6, view: 0.8, hidesFace: true },
-  // (clear glasses: hard, non-porous; what is thrown at him beads and runs on them, FEAT-197)
-  glasses: { label: 'Glasses (clear)', kg: 0.03, glasses: true },
-  sunglasses: { label: 'Sunglasses', kg: 0.03, glasses: true },
-  reading: { label: 'Reading glasses (half-moons)', kg: 0.02, glasses: true },
-};
+export const HEADGEAR = KIT.headgear;
+export const FACEGEAR = KIT.facegear;
 /** An animal's cloth (over its back) and bags: what it carries (ai/agents.js kit.gear). */
-export const ANIMAL_CLOTH = { none: { label: 'None' }, blanket: { label: 'A blanket' }, coat: { label: 'A dog coat' }, harness: { label: 'A harness' } };
-export const ANIMAL_BAGS = { none: { label: 'None' }, saddlebags: { label: 'Saddle bags (a pair over its back)' }, pack: { label: 'A pack' }, pouches: { label: 'Pouches (on a strap)' } };
+export const ANIMAL_CLOTH = KIT.animalCloth;
+export const ANIMAL_BAGS = KIT.animalBags;
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
-export const ACCESSORIES = {
-  belt: { label: 'A belt with its buckle', kg: 0.3 }, pouch: { label: 'Belt pouches', kg: 0.4 }, chalkBag: { label: 'A chalk bag', kg: 0.15 }, harness: { label: 'A climbing harness', kg: 0.45 },
-  watch: { label: 'A wristwatch (left wrist)', kg: 0.08 }, ringL: { label: 'A ring (left hand)', kg: 0.01 }, ringR: { label: 'A ring (right hand)', kg: 0.01 },
-  necklace: { label: 'A necklace with a pendant', kg: 0.03 }, earrings: { label: 'Earrings (gold hoops)', kg: 0.01 },
-};
+export const ACCESSORIES = KIT.accessories;
 /**
  * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
  * in public/library/objects/kit/ its source, FEAT-200; no code list of them, WP-O): by table and key,
@@ -188,75 +137,32 @@ export const ACCESSORIES = {
  * jewellery (looks.jewellery, operator/kitGear.js wearJewellery: in his looks' metal), the kit's own objects where the
  * kit has the same thing (the necklace, the earrings, the ring). Nothing he wears is drawn from code (WP-F198).
  */
-export const KIT_OBJECTS = {
-  head: { hat: { object: 'kit/headgear/hat', at: 'head' }, cap: { object: 'kit/headgear/cap', at: 'head' }, nasal: { object: 'kit/headgear/nasal-helm', at: 'head' }, greatHelm: { object: 'kit/headgear/great-helm', at: 'head' } },
-  armour: {
-    gambeson: { object: 'kit/armour/gambeson', at: 'body' }, mail: { object: 'kit/armour/mail', at: 'body' }, lamellar: { object: 'kit/armour/lamellar', at: 'body' },
-    breastplate: { object: 'kit/armour/breastplate', at: 'body' }, plateArms: { object: 'kit/armour/plate-arms', at: 'body' }, plateLegs: { object: 'kit/armour/plate-legs', at: 'body' },
-  },
-  mask: { gasMask: { object: 'kit/headgear/gas-mask', at: 'face' } },
-  face: {
-    glasses: { object: 'kit/headgear/glasses', at: 'eyes', small: true }, sunglasses: { object: 'kit/headgear/sunglasses', at: 'eyes', small: true }, reading: { object: 'kit/headgear/reading-glasses', at: 'eyes', small: true },
-    balaclava: { object: 'kit/headgear/balaclava', at: 'body' }, carnival: { object: 'kit/headgear/carnival-mask', at: 'body' }, ritual: { object: 'kit/headgear/ritual-mask', at: 'body' },
-  },
-  feet: { riding: { object: 'kit/garments/riding-boots', at: 'body' }, climbing: { object: 'kit/garments/climbing-shoes', at: 'body' }, sandals: { object: 'kit/garments/sandals', at: 'body' } },
-  acc: {
-    belt: { object: 'kit/garments/belt', at: 'body' }, harness: { object: 'kit/tools/harness', at: 'body' }, chalkBag: { object: 'kit/tools/chalk-bag', at: 'body' },
-    watch: { object: 'kit/jewellery/watch', at: 'wristL', small: true }, ringL: { object: 'kit/jewellery/ring', at: 'fingerL', small: true }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR', small: true },
-    necklace: { object: 'kit/jewellery/necklace', at: 'neck', small: true }, earrings: { object: 'kit/jewellery/earrings', at: 'ears', small: true },
-  },
-  jewel: {
-    necklace: { object: 'kit/jewellery/necklace', at: 'neck' }, chain: { object: 'kit/jewellery/chain', at: 'body' }, earrings: { object: 'kit/jewellery/earrings', at: 'ears' },
-    studs: { object: 'kit/jewellery/studs', at: 'body' }, bracelet: { object: 'kit/jewellery/bracelet', at: 'body' }, nose: { object: 'kit/jewellery/nose-ring', at: 'body' },
-    brow: { object: 'kit/jewellery/brow-bar', at: 'body' }, lip: { object: 'kit/jewellery/lip-ring', at: 'body' }, ring: { object: 'kit/jewellery/ring', at: 'fingerL' }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR' },
-  },
-};
+export const KIT_OBJECTS = KIT.kitObjects;
 /**
  * The kit's cloth and helmet as 📦 library garments (WP-D: once pattern cloth draped in code and his sculpt), worn through
  * the garment fit (operator/garmentWear.js wearGarment): the cloth over his armour (OVER; overPlate: the same draped
  * over a breastplate, its shape hanging off the plate), the hood; the military helmet (his own, operator/rig.js: its
  * file's levels are his helmet's sculpt).
  */
-export const KIT_GARMENTS = {
-  over: { cloak: 'kit/garments/cloak', mantle: 'kit/garments/mantle', surcoat: 'kit/garments/surcoat', tabard: 'kit/garments/tabard' },
-  overPlate: { cloak: 'kit/garments/cloak-over-plate', mantle: 'kit/garments/mantle-over-plate', surcoat: 'kit/garments/surcoat-over-plate', tabard: 'kit/garments/tabard-over-plate' },
-  head: { hood: 'kit/headgear/hood' },
-  helmet: 'kit/headgear/military-helmet',
-  pack: 'kit/tools/backpack',
-};
+export const KIT_GARMENTS = KIT.kitGarments;
 /** The face a figure deployed as a soldier wears when none is chosen (his sculpted head's were these). */
-export const DEFAULT_FACE = 'sunglasses';
+export const DEFAULT_FACE = KIT.defaultFace;
 /** How many library objects he may wear besides the kit's (gear.worn). */
-export const MAX_WORN = 8;
+export const MAX_WORN = KIT.maxWorn;
 /** How many garments of other figures he may wear (gear.garments). */
-export const MAX_GARMENTS = 8;
-export const LIMB_STATES = ['ok', 'weak', 'paralysed'];
-export const LIMBS = { armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', legR: 'Right leg' };
+export const MAX_GARMENTS = KIT.maxGarments;
+export const LIMB_STATES = KIT.limbStates;
+export const LIMBS = KIT.limbs;
 
 /* ---------------------------------------------------------------- the skin's marks (his looks) */
 
 /** Where a tattoo or a scar may go (operator/kitGear.js: the bone and the band round it). */
-export const MARK_SPOTS = {
-  foreArmL: 'Left forearm', foreArmR: 'Right forearm', upperArmL: 'Left upper arm', upperArmR: 'Right upper arm',
-  chest: 'Chest', back: 'Back', neck: 'Neck', thighL: 'Left thigh', thighR: 'Right thigh', calfL: 'Left calf', calfR: 'Right calf',
-};
+export const MARK_SPOTS = KIT.markSpots;
 /**
  * Each spot on the figure's bind pose (operator/rig.js REST; x his left, y up, z ahead): the limb's axis a → b, the
  * spot t of the way along it, its radius r (m), the side it faces (dir), a picture's size at scale 1 (m).
  */
-export const SPOT_GEO = {
-  foreArmL: { a: [0.272, 1.159, 0.133], b: [0.099, 1.029, 0.295], t: 0.45, r: 0.042, dir: [0.2, 1, 0], size: 0.08 },
-  foreArmR: { a: [-0.349, 1.183, 0.11], b: [-0.123, 1.202, 0.258], t: 0.45, r: 0.042, dir: [-0.2, 1, 0], size: 0.08 },
-  upperArmL: { a: [0.215, 1.42, 0.02], b: [0.272, 1.159, 0.133], t: 0.5, r: 0.05, dir: [1, 0, 0], size: 0.09 },
-  upperArmR: { a: [-0.215, 1.42, 0.01], b: [-0.349, 1.183, 0.11], t: 0.5, r: 0.05, dir: [-1, 0, 0], size: 0.09 },
-  chest: { a: [0, 1.46, 0.005], b: [0, 1.1, 0.005], t: 0.4, r: 0.12, dir: [0, 0, 1], size: 0.16 },
-  back: { a: [0, 1.46, 0.005], b: [0, 1.1, 0.005], t: 0.35, r: 0.12, dir: [0, 0, -1], size: 0.2 },
-  neck: { a: [0, 1.42, 0.005], b: [0, 1.58, 0.01], t: 0.4, r: 0.055, dir: [1, 0, -0.4], size: 0.06 },
-  thighL: { a: [0.1, 0.95, 0], b: [0.115, 0.52, 0.045], t: 0.4, r: 0.075, dir: [0.6, 0, 1], size: 0.11 },
-  thighR: { a: [-0.1, 0.95, 0], b: [-0.115, 0.52, 0.045], t: 0.4, r: 0.075, dir: [-0.6, 0, 1], size: 0.11 },
-  calfL: { a: [0.115, 0.52, 0.045], b: [0.125, 0.1, 0], t: 0.35, r: 0.052, dir: [0.7, 0, -1], size: 0.08 },
-  calfR: { a: [-0.115, 0.52, 0.045], b: [-0.125, 0.1, 0], t: 0.35, r: 0.052, dir: [-0.7, 0, -1], size: 0.08 },
-};
+export const SPOT_GEO = KIT.spotGeo;
 /**
  * A scar at a spot, as his body's skin layer keeps them (sim/bodyLayers.js skin.scars: a segment on the skin in the bind
  * pose and its width): along the limb, length (m) and width (m) by size 0..1.
@@ -282,9 +188,9 @@ export function scarAt(spot, size = 0.5, seed = 0) {
   return [...c.map((v, k) => r4(v - (dir[k] * L) / 2)), ...c.map((v, k) => r4(v + (dir[k] * L) / 2)), r4(0.003 + 0.01 * size)];
 }
 /** The tattoo designs drawn without a picture (operator/kitGear.js tattooTexture). */
-export const TATTOOS = { anchor: 'An anchor', rose: 'A rose', tribal: 'Tribal bands', skull: 'A skull', dragon: 'A dragon', script: 'A word', stars: 'Stars', image: 'A picture (chosen)' };
+export const TATTOOS = KIT.tattoos;
 /** Piercings and jewellery (his looks' jewellery: 📦 objects, KIT_OBJECTS.jewel; operator/kitGear.js wearJewellery draws them at the close rung). */
-export const JEWELLERY = { necklace: 'Necklace', chain: 'Chain', earrings: 'Earrings (hoops)', studs: 'Studs', ring: 'Ring (left)', ringR: 'Ring (right)', bracelet: 'Bracelet', nose: 'Nose ring', brow: 'Brow bar', lip: 'Lip ring' };
+export const JEWELLERY = KIT.jewellery;
 
 /**
  * What a soldier wears that goes on and off at a word (FEAT-204, the Rig's Kit › On him, the assistant's kitItem):
@@ -411,6 +317,8 @@ export function normalizeGear(g) {
   for (const k of Object.keys(LIMBS)) if (g.limbs?.[k] === 'weak' || g.limbs?.[k] === 'paralysed') limbs[k] = g.limbs[k];
   if (Object.keys(limbs).length) o.limbs = limbs;
   if (g.crutch && (limbs.legL || limbs.legR)) o.crutch = true;
+  // (a blowpipe on his back, FEAT-240: the ninja's; its darts ai/blowpipe.js, sim/darts.js)
+  if (g.pipe === true) o.pipe = true;
   return Object.keys(o).length ? o : null;
 }
 
@@ -478,13 +386,8 @@ export function normalizeGarments(list) {
  * Per damage class the share a layer of a stuff stops (a helmet's shell, a worn plate): the default for what an
  * object's parts are made of when its kit item has no table of its own.
  */
-export const STUFF_STOP = {
-  metal: { cut: 0.93, pierce: 0.75, blunt: 0.35, arrow: 0.85, pistol: 0.35, rifle: 0.04, fragment: 0.7 },
-  wood: { cut: 0.5, pierce: 0.35, blunt: 0.2, arrow: 0.5, pistol: 0.05, rifle: 0, fragment: 0.3 },
-  hard: { cut: 0.35, pierce: 0.2, blunt: 0.1, arrow: 0.3, pistol: 0.02, rifle: 0, fragment: 0.25 },
-  soft: { cut: 0.15, pierce: 0.05, blunt: 0.1, arrow: 0.1, pistol: 0, rifle: 0, fragment: 0.1 },
-};
-const STUFF_OF = { steel: 'metal', aluminium: 'metal', copper: 'metal', brass: 'metal', wood: 'wood', oak: 'wood', pine: 'wood', plastic: 'hard', ceramic: 'hard', glass: 'hard', stone: 'hard', bone: 'hard', rubber: 'soft', foam: 'soft', fabric: 'soft', cotton: 'soft', polyester: 'soft', paper: 'soft', wax: 'soft' };
+export const STUFF_STOP = KIT.stuffStop;
+const STUFF_OF = KIT.stuffOf;
 /**
  * What a library entry says of itself as worn gear: { kg (its own, else mass: its solid mass, passed in; else null),
  * stop (by its armour parts' stuff: role or hit 'armour'; else its parts' hardest unless all soft), metal, glass (a
@@ -557,20 +460,16 @@ export function gearItems(g) {
   for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, objectInfo(w.object)?.kg ?? 0.2);
   for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, objectInfo(w.object)?.kg ?? 0.6);
   if (G.crutch) add('A crutch', 1.2);
+  if (G.pipe) add('A blowpipe (on the back)', objectInfo('kit/weapons/blowpipe')?.kg ?? 0.25);
   // (barefoot or sandals: less than the uniform's boots, a negative item)
   if (G.feet && FOOTWEAR[G.feet].kg < FOOTWEAR.auto.kg) out.push([`${FOOTWEAR[G.feet].label} (for the boots)`, +(FOOTWEAR[G.feet].kg - FOOTWEAR.auto.kg).toFixed(2)]);
   return out;
 }
 /** A second weapon's kg (ai/loadout.js PRIMARY's, kept here as numbers: no import back). */
-export const OFFHAND_KG = { dagger: 0.4, shuriken: 0.15, machete: 0.6, shortsword: 1.0, gladius: 0.9, sabre: 1.0, wakizashi: 0.7, handAxe: 0.9, mace: 1.4 };
+export const OFFHAND_KG = KIT.offhandKg;
 
 /** The damage class of a weapon kind (sim/wounds.js WEAPONS key; 'bullet' a rifle round). */
-export const WEAPON_CLASS = {
-  knife: 'cut', dagger: 'pierce', shard: 'cut', glass: 'cut', machete: 'cut', longsword: 'cut', katana: 'cut', sabre: 'cut', shortsword: 'cut', twoHander: 'cut', wakizashi: 'cut', handAxe: 'cut', battleAxe: 'cut', warAxe: 'cut', halberd: 'cut',
-  rapier: 'pierce', spear: 'pierce', pike: 'pierce', gladius: 'pierce', bannerSpear: 'pierce', shuriken: 'pierce',
-  goedendag: 'blunt', mace: 'blunt', warHammer: 'blunt', fist: 'blunt', hail: 'blunt',
-  arrow: 'arrow', bolt: 'arrow', pistol: 'pistol', carbine: 'pistol', shotgun: 'pistol', rifle: 'rifle', bullet: 'rifle', mg: 'rifle', marksman: 'rifle', fragment: 'fragment',
-};
+export const WEAPON_CLASS = KIT.weaponClass;
 export const classOf = (kind) => WEAPON_CLASS[kind] ?? 'rifle';
 
 /**
@@ -642,7 +541,7 @@ export function applyGear(m, kit) {
   if (headStop) m.headStop = headStop;
   else delete m.headStop;
   if (G?.head && (HEADGEAR[G.head].stop || headStop)) m.helmet = true;
-  else if (G?.head === 'none' || G?.head === 'cap' || G?.head === 'hat' || G?.head === 'hood') m.helmet = false;
+  else if (G?.head === 'none' || G?.head === 'cap' || G?.head === 'hat' || G?.head === 'tricorne' || G?.head === 'hood') m.helmet = false;
   m.facegear = G?.face ?? null;
   if (G?.face === 'gasMask') m.maskOn ??= true;
   // (glasses: a splash in his eyes stopped by the lenses)
@@ -680,6 +579,9 @@ export function applyGear(m, kit) {
   m.sole = m.foot.sole;
   if (G?.offhand) m.offhand = G.offhand;
   else delete m.offhand;
+  // (a blowpipe on his back: its darts, ai/soldier.js blowpipeTurn)
+  if (G?.pipe) (m.carriesPipe = true), (m.dartsLeft ??= 6);
+  else delete m.carriesPipe;
   return m;
 }
 
@@ -731,4 +633,5 @@ export function shieldStrike(m, zone, kind, dir, { v = null, E = null, rand = Ma
   return { outcome: 'stuck', E: 0, dir: null };
 }
 
-/* the kitted agents to start from (the armoury, the agent presets) are files: public/examples/kits/ (ai/kitPresets.js, WP-O) */
+/* the kitted agents to start from (the armoury, the agent presets) are agent files: public/examples/agents/ (the kits that
+   were are agents since WP-KITS: ai/kitAgents.js) */

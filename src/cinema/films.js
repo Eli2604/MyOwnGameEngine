@@ -1,12 +1,12 @@
 /**
  * The films of places by kind (PLAN3 HE, FEAT-205): one path for main.js instead of a flag per film. Which kind a
- * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office'; or the
- * scene has the kind's own data: the spell hall's, whose file has no film). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
+ * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office', 'spellHall', 'kraken';
+ * or the scene has the kind's own data). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
  * script is made from the scene's film (cinema/filmScript.js hydrateFilm through the kind's hooks), and
  * the place you walk from at its end. The director is the one for all (cinema/filmDirector.js), set by
  * the film's data (film.director).
  *
- *   filmKindOf(scene)   → 'intro' | 'office' | 'spellHall' | null
+ *   filmKindOf(scene)   → 'intro' | 'office' | 'spellHall' | 'kraken' | null
  *   isFilm(scene)       → whether it plays a film
  *   filmOf(scene)       → the player's options with its script ({ Director, script, sound?, skipLabel? })
  *   filmEndTitle(scene) → what is said as you walk in at its end
@@ -16,42 +16,38 @@ import { FILM_FLAGS, filmKindOf } from './filmKinds.js';
 import { hydrateFilm } from './filmScript.js';
 // (the film script's generic actions on a place's people, cars, helicopter and building: the office raid's, PLAN3 HE)
 import './worldActions.js';
-// (and on its ships, its shipyard and its creatures: the intro's)
+// (and on its ships, its shipyard and its creatures: the intro's; the place's magic, the spell hall's, is worldActions.js's)
 import './vesselActions.js';
+// (and a Rig bench clip played on a placed object by one of its cast: { act: 'benchPlay', who, object, anim? }, FEAT-316)
+import '../rig/benchPlayWorld.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
-import { spellFilm, spellScript } from './spellFilm.js';
+import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
+import { FILM_SCENES } from '../files/filmScenes.js';
 import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
 
-/** The intro as the player plays it. */
-export const INTRO_FILM = { Director: FilmDirector, sound: {}, skipLabel: 'Skip intro ▸▸ (Esc)' };
+/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle). */
+export const INTRO_FILM = { Director: FilmDirector, sound: {} };
 /** The office raid as the player plays it: its sound (the rain, its world's events); its script its scene file's film. */
 export const OFFICE_FILM = {
   Director: FilmDirector,
   sound: { ambience: OFFICE_AMBIENCE, eventSound: officeEventSound },
   skipLabel: 'Skip the film ▸▸ (Esc)',
 };
-/** The spell hall's film as the player plays it: the sounds of its world's events (its script from the skill tree). */
+/** The spell hall's film as the player plays it: the sounds of its world's events; its script its scene file's film (FEAT-244: a beat per spell of the Magic branch). */
 export const SPELL_FILM = {
   Director: FilmDirector,
   sound: { ambience: {}, eventSound: officeEventSound },
   skipLabel: 'Skip the spells ▸▸ (Esc)',
 };
+/** The kraken's film as the player plays it (FEAT-311): the intro's sounds (the sea, the guns, the kraken); its shots, beats and keys its scene file's film. */
+export const KRAKEN_FILM = { Director: FilmDirector, sound: {} };
 
 export const FILM_KINDS = {
-  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE, endTitle: 'Wreck Point' },
+  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE },
   office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
-  // (the spell hall: its film made from the skill tree, over the one saved with the scene: cinema/spellFilm.js;
-  // kept on the scene for the film pane, one beat per spell)
-  spellHall: {
-    flag: FILM_FLAGS.spellHall,
-    base: SPELL_FILM,
-    own: (sc) => {
-      sc.film = spellFilm(sc.film);
-      return spellScript(sc.film);
-    },
-    endTitle: 'The spell hall',
-  },
+  spellHall: { flag: FILM_FLAGS.spellHall, base: SPELL_FILM, script: (film) => hydrateFilm(film), file: SPELL_FILE, endTitle: 'The spell hall' },
+  kraken: { flag: FILM_FLAGS.kraken, base: KRAKEN_FILM, script: (film) => hydrateFilm(film), file: FILM_SCENES.kraken },
 };
 
 /** The kind of film a scene plays, or null (cinema/filmKinds.js: the one check). */
@@ -62,15 +58,21 @@ export const isFilm = (sc) => !!filmKindOf(sc);
 export function filmOf(sc) {
   const F = FILM_KINDS[filmKindOf(sc)];
   if (!F) return null;
-  if (F.own) return { ...F.base, script: F.own(sc) };
   // (a scene of the kind without a film of its own: the kind's scene file's)
   const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
   if (!film) return F.base;
   try {
-    return { ...F.base, script: F.script(film) };
+    // (its skip button's label as its film has it, any film's: FEAT-241, the intro's no longer in code)
+    return { ...F.base, ...(typeof film.skipLabel === 'string' ? { skipLabel: film.skipLabel } : {}), script: F.script(film) };
   } catch (e) {
     console.warn('the film script of this scene does not play (its code hooks?):', e);
     return F.base;
   }
 }
-export const filmEndTitle = (sc) => FILM_KINDS[filmKindOf(sc)]?.endTitle ?? '';
+/** What is said as you walk in at a film's end: its film's endTitle (data, any film), else its kind's. */
+export const filmEndTitle = (sc) => {
+  const F = FILM_KINDS[filmKindOf(sc)];
+  if (!F) return '';
+  const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
+  return (typeof film?.endTitle === 'string' ? film.endTitle : null) ?? F.endTitle ?? '';
+};

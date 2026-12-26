@@ -1,5 +1,5 @@
 import { frigateLayout } from './frigateLayout.js';
-import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR } from './sails.js';
+import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR, sailColliders, sailNetTier, gridOf } from './sails.js';
 import { CLOTH_TIERS } from '../../sim/lines.js';
 import { makeHullModel, makeHullBody, stepHull, shipToWorld, worldToShip, pointVelocity, mulv, mulvT } from '../../physics/floating/hullDynamics.js';
 import { makeAnchor, stepAnchor, makeCapstan, turnCapstan } from './anchors.js';
@@ -25,7 +25,9 @@ import { rot, waveHeight } from '../../sim/buoyancy.js';
  * the force on her is the sailing model's either way); tier (the quality tier's name: high),
  * cloth ('sim' | 'sway' | 'still': her sails' cloth told, not by distance; near: true 'sim',
  * false 'still'), clothBudget ({ points }: the cloth points the fleet may still step: the world
- * shares them out, the nearest ship first), rain (0..1: it wets her canvas); hooks
+ * shares them out, the nearest ship first), rain (0..1: it wets her canvas); gust (× the wind's speed: the
+ * weather's gust on her now, sim/wind.js gustAt: its peak load on her canvas, which a gale splits, sails.js
+ * sailClothLoad; her drive is the steady wind's); hooks
  * (the world: src/vehicles/ship/frigateWorld.js): { hit(p0, p1), strike(ball, hit), splash(e), sediment(e) }.
  *
  * Controls (rates: the crew's hauling; angles in radians):
@@ -224,8 +226,13 @@ export class Frigate {
     }
   }
 
-  /** Every yard braced for the apparent wind at the mainyard now (a sailor's rule: sharp up close-hauled, square running). */
-  trim(rate = 0.2) {
+  /**
+   * Every yard braced for the apparent wind at the mainyard now (a sailor's rule: sharp up close-hauled, square
+   * running). next: after her next step, when she has felt the wind as it is then (a ship just put somewhere, a
+   * film's beat with its own weather: her state's wind is still the last step's; else she is braced aback).
+   */
+  trim(rate = 0.2, next = false) {
+    if (next) return void (this._trimNext = rate);
     const awa = this.state.awaSigned ?? 0;
     this.braceAll(braceFor(awa), rate);
   }
@@ -346,6 +353,8 @@ export class Frigate {
     const t0 = now();
     this.t += dt;
     if (env.wind) this.wind = env.wind;
+    // (the weather's gust on her now, × the wind's speed: its peak load on her canvas, sails.js gustTear; not on her drive)
+    this.gust = env.gust ?? null;
     if (env.level != null) this.level = env.level;
     const b = this.body;
     b.R = rot(b.yaw, b.roll, b.pitch);
@@ -362,18 +371,31 @@ export class Frigate {
     const CT = CLOTH_TIERS[env.tier] ?? CLOTH_TIERS.high;
     const lod = env.cloth ?? (env.near === true ? 'sim' : env.near === false ? 'still' : !eye || eyeD < CT.sailSim ? 'sim' : eyeD < CT.sailSway ? 'sway' : 'still');
     const budget = env.clothBudget ?? null;
-    const NN = SAIL.n * SAIL.n;
+    // (her sails' nets by the tier: src/files/rules/sailNet.json, FEAT-100)
+    const gridWant = sailNetTier(env.tier).grid;
     // (rain on her canvas: wet in a few minutes, heavier; dry again in the wind)
     const rain = env.rain ?? 0;
     this.clothLod = lod;
+    // (her masts, yards and hull as her sails' cloth meets them: FEAT-241)
+    let colliders = lod === 'sim';
+    if (colliders) sailColliders(this);
+    // (a torn sail simulated farther, its rags and pieces meeting her rig and hull at mid distance too: SAIL.tornSim,
+    // the rig file's, FEAT-247 (4))
+    const tornSim = lod === 'sway' && env.cloth == null && env.near == null && eye ? Math.min(SAIL.tornSim ?? 0, CT.sailSway) : 0;
     for (const s of Object.values(this.sails)) {
       if (rain > 0 || s.wet > 0) s.wet = Math.max(0, Math.min(0.5, (s.wet ?? 0) + (rain > 0 ? rain / 120 : -(1 + this.wind.speed / 8) / 900) * dt));
       let sl = lod;
+      if (eyeD < tornSim && !s.lost && ((s.torn ?? 0) > 0 || (s.rent ?? 0) > 0 || (s.net?.tornTo ?? 0) > 0)) {
+        sl = 'sim';
+        if (!colliders) (sailColliders(this), (colliders = true));
+      }
+      s.gridWant = gridWant;
       if (sl === 'sim' && budget && spread(s) >= 0.03 && !s.lost) {
+        const NN = (s.net ? gridOf(s) : gridWant) ** 2;
         if (budget.points < NN) sl = 'sway';
         else budget.points -= NN;
       }
-      stepSail(s, this.rig, dt, wind, g, this.t, sl, CT.sub);
+      stepSail(s, this.rig, dt, wind, g, this.t, sl, CT.sub, this.gust);
       // (shot through: a torn sail draws less, src/vehicles/ship/damage.js)
       // (and piece by piece, src/vehicles/ship/parts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
       // (and as its net is torn, src/vehicles/ship/sails.js s.rent: what no longer hangs between its head and its clews, PLAN3 GD)
@@ -593,6 +615,11 @@ export class Frigate {
     S.twaSigned = from(twb[0], twb[2]);
     S.awa = Math.abs(from(aw[0], aw[2]));
     S.awaSigned = from(aw[0], aw[2]);
+    if (this._trimNext != null) {
+      const r = this._trimNext;
+      this._trimNext = null;
+      this.trim(r);
+    }
     S.aws = Math.hypot(aw[0], aw[2]);
     S.drive = sF[0];
     S.side = sF[2];

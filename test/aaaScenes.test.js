@@ -93,8 +93,9 @@ test("a city block's entrance canopy: a slab 1.4 m out from the wall, its unders
   const g = fileShape(CITY_PROP_FILES.canopy, 'Slab'); // (its file: props/city/entrance-canopy)
   g.computeBoundingBox();
   const b = g.boundingBox;
-  assert.ok(Math.abs(b.min.x) < 1e-6 && Math.abs(b.max.x - 1.4) < 1e-6);
-  assert.ok(Math.abs(b.min.y - 2.8) < 1e-6);
+  // (within the model pipeline's quantising step, ~0.05 mm for a 3 m slab: FEAT-330)
+  assert.ok(Math.abs(b.min.x) < 1e-4 && Math.abs(b.max.x - 1.4) < 1e-4);
+  assert.ok(Math.abs(b.min.y - 2.8) < 1e-4);
   assert.ok(b.max.z - b.min.z >= 2.9);
 });
 

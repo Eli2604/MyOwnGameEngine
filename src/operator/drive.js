@@ -1,4 +1,4 @@
-import { ONCE, MOVING, RELOAD_TIME, PARKOUR, ROLL, PEEK, RETREAT } from './rig.js';
+import { ONCE, MOVING, RELOAD_TIME, PARKOUR, ROLL, PEEK, RETREAT, WALL_CLIP } from './rig.js';
 import { recoilOf, skillOf } from '../ai/soldier.js';
 
 /**
@@ -59,8 +59,8 @@ export function driveFromAI(f, d, st) {
       } else if (name === 'deployDrone') f.deployDrone();
       // (a reload at his pace: the weapon's own reload clip, a shotgun's shells or a pistol's magazine, stretched to it)
       else if (name === 'reload' && d.animDur) f.play('reload', { restart: true, fade: 0.15, speed: (f.actions?.reload?.getClip().duration ?? RELOAD_TIME ?? 2.8) / d.animDur });
-      // a parkour move or a roll (ai/evade.js): its clip at the pace the AI carries him along it (a wounded man's slow vault)
-      else if (PARKOUR[name] || ROLL[name] || name === 'pickup' || name === 'pickupOne') f.play(name, { restart: true, fade: 0.12, speed: d.animDur ? f.A.clips[name].duration / d.animDur : 1 });
+      // a parkour move, a wall move (ai/wallLinks.js) or a roll (ai/evade.js): its clip at the pace the AI carries him along it (a wounded man's slow vault)
+      else if (PARKOUR[name] || WALL_CLIP[name] || ROLL[name] || name === 'pickup' || name === 'pickupOne') f.play(name, { restart: true, fade: 0.12, speed: d.animDur ? f.A.clips[name].duration / d.animDur : 1 });
       // a peek (ai/peek.js): its clip stretched to how long he shows himself (shorter for the experienced)
       else if (PEEK[name]) f.play(name, { restart: true, fade: 0.12, speed: d.animDur ? f.A.clips[name].duration / d.animDur : 1 });
       // the pack off (ai/retreat.js, before a carry): the figure's staged pack drop, the pack left on the ground

@@ -809,7 +809,9 @@ export function stageTools(ctx) {
   let tb = null;
   async function drawBall(look) {
     ball ??= new THREE.SphereGeometry(0.5, 40, 24);
-    const R = globalThis.window?.fire?.view?.renderer;
+    // (the world's renderer draws the ball; on the WebGPU path the stage does, as with no world: FEAT-332)
+    const R0 = globalThis.window?.fire?.view?.renderer;
+    const R = R0?.isWebGPURenderer ? null : R0;
     if (!R) {
       const { editorStage } = await import('../render/stage.js');
       const m = await lookMaterial(look, { textured: false });

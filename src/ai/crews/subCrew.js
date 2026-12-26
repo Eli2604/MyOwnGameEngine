@@ -1,5 +1,5 @@
 import { SUB, ladderAt } from '../../vehicles/sub/layout.js';
-import { registerStations } from '../stations.js';
+import { vehicleStations, layoutPosts } from '../../vehicles/core/stations.js';
 
 /**
  * A submarine's crew (src/vehicles/sub/sim.js), cheaply: ~40 men, each at his station below (the
@@ -57,10 +57,10 @@ export function subHomeStations(L, size = 40) {
   }
   return out;
 }
-// (a sub's stations: her men's homes, ai/stations.js; her layout's named posts besides)
-registerStations(
+// (a sub's stations: her men's homes, ai/stations.js; her layout's named posts besides: src/vehicles/core/stations.js)
+vehicleStations(
   (obj) => !!obj?.L?.stations && !!obj.L.ladders && !obj.L.crewStations,
-  (obj) => [...subHomeStations(obj.L, obj.crew?.men?.length ?? 40), ...Object.entries(obj.L.stations).map(([id, q]) => ({ id, at: q.at, facing: [q.face[0], 0, q.face[2]], kind: 'post', role: id }))],
+  (L, obj) => [...subHomeStations(L, obj.crew?.men?.length ?? 40), ...layoutPosts(L.stations)],
 );
 
 export class SubCrew {

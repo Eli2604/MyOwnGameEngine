@@ -191,7 +191,7 @@ export class FlightRenderer {
         fig.group.position.set(c.p[0], c.p[1] + (P.state === 'chute' && c.phase !== 'plf' ? 0 : 0.1), c.p[2]);
         fig.group.rotation.y = c.heading;
         fig.seat.visible = c.phase === 'seat';
-        fig.setInflate(c.open ? c.inflate : 0);
+        fig.drawCanopy(c);
         fig.setPose(ai.pilotPose(P));
         fig.update(dt);
         if (c.phase === 'seat') this.fx.emit(fig.group.position.clone().add(new THREE.Vector3(0, -0.4, 0)), 'fire', 1.2, new THREE.Vector3(0, -8, 0), 0.4);

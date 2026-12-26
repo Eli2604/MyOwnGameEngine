@@ -19,7 +19,11 @@ import { traceQuality } from './traceFx.js';
  *  - the hoofed beasts' hide (render/beasts.js: shared by every one of a kind): its rest vertices the coat's points, their
  *    texels one attribute of the kind's shared geometry (the same for each of them: the layout is made the same way),
  *    and a near one its own copy of the hide's material while it has a map (its own uCt, uCtOn);
- *  - the feathers (render/feathers.js): each card its texel (by its root): its own wet.
+ *  - the feathers (render/feathers.js): each card its texel (by its root): its own wet;
+ *  - the apes' and monkeys' coat (render/apes.js coatMaterial: their skin and hair shells, shared by every one of a
+ *    kind): its points one level's rest skin (the first one mapped of its kind: the same layout for each of them),
+ *    each level's skin and hair its texels by the nearest cell, and a near one its own copy of the coat while it
+ *    has a map (FEAT-243).
  *
  *   attachCoat(F, { N, st })   → F.coatTrace ({ map, tex, … }) or null (nothing to map)
  *   stepCoat(F, dt)            stepped, uploaded when changed → the map
@@ -36,6 +40,18 @@ const MAX_POINTS = 9000;
  */
 export function coatPoints(F) {
   const parts = [];
+  // (an ape's or a monkey's coat: one level of its kind's rest skin, the same for each of them)
+  if (F.ape && F.mesh?.geometry?.attributes?.position) {
+    const g = (F.T.ctSrc ??= F.mesh.geometry);
+    const P = g.attributes.position, Nm = g.attributes.normal;
+    const step = Math.max(1, Math.ceil(P.count / MAX_POINTS));
+    const n = Math.ceil(P.count / step), pts = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+    for (let v = 0, i = 0; v < P.count; v += step, i++) {
+      pts.set([P.getX(v), P.getY(v), P.getZ(v)], i * 3);
+      if (Nm) nrm.set([Nm.getX(v), Nm.getY(v), Nm.getZ(v)], i * 3);
+    }
+    return { pts, nrm, parts, ape: g };
+  }
   // (a hoofed beast's hide: the kind's rest geometry, render/beasts.js template)
   const hideGeo = F.beast ? F.T?.lods?.[0] : null;
   if (hideGeo?.attributes?.position) {
@@ -86,16 +102,41 @@ export function coatPoints(F) {
 }
 
 /** Its fur's materials (each merged fur's own uniforms: render/furGroom.js coatUniforms). */
-const furUniforms = (F) => [...(F.shells ?? []).map((m) => m.material?.userData?.furU), F.coatHide?.mat.userData.coatU].filter((U) => U?.uCt);
+const furUniforms = (F) => [...(F.shells ?? []).map((m) => m.material?.userData?.furU), F.coatHide?.mat.userData.coatU, F.coatMat?.userData.coatU].filter((U) => U?.uCt);
+
+/**
+ * An ape's skin and hair (the levels it is drawn at now) their texels in its kind's layout (key: the map's N and the
+ * skin it was laid out on), each vertex its nearest cell; once a geometry and a layout. → geometries written.
+ */
+export function apeTexels(F, map) {
+  const key = F.T.ctKey;
+  let n = 0;
+  for (const g of [F.mesh?.geometry, F.fur?.geometry]) {
+    if (!g?.attributes?.position || g.userData.ctKey === key) continue;
+    const P = g.attributes.position, N = key.N;
+    const A = new THREE.BufferAttribute(new Float32Array(P.count * 2), 2);
+    const p = [0, 0, 0];
+    for (let v = 0; v < P.count; v++) {
+      p[0] = P.getX(v), p[1] = P.getY(v), p[2] = P.getZ(v);
+      const t = map.texelAt(p);
+      A.array[v * 2] = t % N;
+      A.array[v * 2 + 1] = Math.floor(t / N);
+    }
+    g.setAttribute('aCtUv', A);
+    g.userData.ctKey = key;
+    n++;
+  }
+  return n;
+}
 
 /** Its coat's map (made from its points), bound to its fur; st: its one value to start from. → F.coatTrace, or null. */
 export function attachCoat(F, o = {}) {
   if (F.coatTrace) return F.coatTrace;
-  // (a coat that draws a map: a merged fur's (dogs, the groomed animals) or a bird's feathers; the shared coats of
-  // the apes and the hoofed beasts keep their one value: render/furShade.js setCreatureWeather)
-  if (!(F.shells ?? []).some((m) => m.geometry?.userData?.groomRest) && F.kind !== 'bird' && !(F.beast && F.T?.hideMat)) return null;
+  // (a coat that draws a map: a merged fur's (dogs, the groomed animals), a bird's feathers, a hoofed beast's hide,
+  // an ape's or a monkey's coat (the last two: a near one's own copy of its kind's material))
+  if (!(F.shells ?? []).some((m) => m.geometry?.userData?.groomRest) && F.kind !== 'bird' && !(F.beast && F.T?.hideMat) && !(F.ape && F.mesh)) return null;
   const N = o.N ?? 48;
-  const { pts, nrm, parts, hide } = coatPoints(F);
+  const { pts, nrm, parts, hide, ape } = coatPoints(F);
   if (pts.length < 9) return null;
   const map = coatMap(N, pts, nrm, o.seed);
   F.root.updateMatrixWorld(true);
@@ -143,6 +184,19 @@ export function attachCoat(F, o = {}) {
       F.coatHide = { mesh, own: K.hideMat, mat };
     }
   }
+  // an ape's or a monkey's coat: its kind's layout, its skin's and hair's texels, its own copy of the coat
+  if (ape) {
+    const K = F.T;
+    if (K.ctKey?.N !== N || K.ctKey.src !== ape) K.ctKey = { N, src: ape };
+    apeTexels(F, map);
+    const own = F.mesh.material;
+    const mat = copyPatches(own, own.clone());
+    mat.userData = { ...own.userData, coatU: coatUniforms() };
+    F.coatMat = mat;
+    F.coatApe = { own };
+    F.mesh.material = mat;
+    if (F.fur) F.fur.material = mat;
+  }
   for (const U of furUniforms(F)) {
     U.uCt.value = tex;
     U.uCtOn.value.set(1, N, 0, 0);
@@ -156,6 +210,8 @@ export function stepCoat(F, dt) {
   const T = F.coatTrace;
   if (!T) return null;
   T.map.step(dt);
+  // (an ape's level changed: that level's skin and hair their texels)
+  if (F.coatApe) apeTexels(F, T.map);
   if (T.map.version !== T.version) {
     T.version = T.map.version;
     T.map.encode(T.data);
@@ -176,6 +232,13 @@ export function detachCoat(F) {
     U.uCt.value = CT_BLANK;
     U.uCtOn.value.set(0, 1, 0, 0);
   }
+  // (an ape's coat: its kind's shared material again)
+  if (F.coatApe) {
+    F.mesh.material = F.coatApe.own;
+    if (F.fur) F.fur.material = F.coatApe.own;
+    F.coatMat.dispose();
+    F.coatMat = F.coatApe = null;
+  }
   // (a beast's hide: the kind's shared material again)
   if (F.coatHide) {
     F.coatHide.mesh.material = F.coatHide.own;
@@ -186,13 +249,45 @@ export function detachCoat(F) {
   return T.map;
 }
 
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _S = new THREE.Matrix4(), _ab = new THREE.Vector3();
+/**
+ * An ape's points (its root's frame, as posed) into its rest frame, where its coat's map is laid out (its skin is
+ * sculpted in a T-pose): through the bone nearest the first of them (the nearest of its bones' segments, parent to
+ * child: F.R.list), its skinning undone. pts: [x, y, z] arrays (undefined kept). → the same, in its rest frame.
+ */
+export function apeToRest(F, pts) {
+  const ref = pts.find(Boolean);
+  const bones = F.skeleton?.bones;
+  if (!ref || !bones?.length) return pts;
+  _inv.copy(F.root.matrixWorld).invert();
+  const at = (i, v) => v.setFromMatrixPosition(bones[i].matrixWorld).applyMatrix4(_inv);
+  _q.set(ref[0], ref[1], ref[2]);
+  let best = Infinity, k = 0;
+  for (const { i, p } of F.R?.list ?? bones.map((_, i) => ({ i, p: -1 }))) {
+    at(i, _b);
+    let d;
+    if (p >= 0) {
+      at(p, _a);
+      _ab.subVectors(_b, _a);
+      const L2 = _ab.lengthSq();
+      const t = L2 > 1e-9 ? Math.max(0, Math.min(1, _p.subVectors(_q, _a).dot(_ab) / L2)) : 0;
+      d = _p.copy(_a).addScaledVector(_ab, t).distanceToSquared(_q);
+    } else d = _b.distanceToSquared(_q);
+    if (d < best) (best = d), (k = p >= 0 ? p : i);
+  }
+  // (its skinning: the root's inverse × the bone's world × its bind inverse; undone)
+  _S.multiplyMatrices(_inv, bones[k].matrixWorld).multiply(F.skeleton.boneInverses[k]).invert();
+  return pts.map((v) => (v ? _p.set(v[0], v[1], v[2]).applyMatrix4(_S).toArray() : v));
+}
+
 /** Its coat's values at a world point (its nearest texel): { wet, mud, snow, … } or null. */
 export function coatAt(F, p) {
   const T = F.coatTrace;
   if (!T) return null;
   F.root.updateMatrixWorld(true);
   _p.set(p[0], p[1], p[2]).applyMatrix4(_inv.copy(F.root.matrixWorld).invert());
-  return T.map.read(T.map.texelAt([_p.x, _p.y, _p.z]));
+  const q = F.coatApe ? apeToRest(F, [[_p.x, _p.y, _p.z]])[0] : [_p.x, _p.y, _p.z];
+  return T.map.read(T.map.texelAt(q));
 }
 
 export class CoatTraceFx {
@@ -254,7 +349,12 @@ export class CoatTraceFx {
     F.root.updateMatrixWorld(true);
     _inv.copy(F.root.matrixWorld).invert();
     const loc = (v) => (v ? _p.set(v[0], v[1], v[2]).applyMatrix4(_inv).toArray() : undefined);
-    return a.splats.splice(0).map((s) => ({ ...s, from: loc(s.from), at: loc(s.at), p: loc(s.p) }));
+    return a.splats.splice(0).map((s) => {
+      let P = [loc(s.from), loc(s.at), loc(s.p)];
+      // (an ape's coat is laid out on its rest skin: the throw through the bone it hits, as it was at rest)
+      if (F.coatApe) P = apeToRest(F, [P[1] ?? P[2], ...P]).slice(1);
+      return { ...s, from: P[0], at: P[1], p: P[2] };
+    });
   }
 
   /** The drops off it where a run left it (its belly, its chin, a paw), falling to its feet. */

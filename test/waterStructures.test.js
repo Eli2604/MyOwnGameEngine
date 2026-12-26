@@ -102,6 +102,8 @@ test('each structure lays voxels at two sizes with no file made for either; the 
     weir: [{ width: 2, height: 0.4 }, { width: 9.5, height: 1.3, apron: 3 }],
     canalLock: [{ width: 3, length: 8 }, { width: 6.5, length: 20, wallHeight: 3.5 }],
     culvert: [{ width: 1, height: 0.8 }, { width: 3.3, height: 1.9, length: 9 }],
+    // (the pond's feed, FEAT-325)
+    flume: [{ length: 2, height: 1.5 }, { length: 8, height: 3.5, width: 1.6 }],
   };
   for (const [type, [a, b]] of Object.entries(two)) {
     const na = voxels(type, a).n, nb = voxels(type, b).n;

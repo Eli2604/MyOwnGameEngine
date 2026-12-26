@@ -41,6 +41,7 @@ export const ROW_BOAT_PARAMS = {
   water: { value: 'auto', options: ['auto', 'sea', 'fresh'], label: 'Water (auto: the sea, or fresh on a pond)' },
   moored: { value: true, label: 'Moored (its painter made fast ahead of its bow; off: it drifts with the current and the wind)' },
   mooring: { value: 2, min: 0.5, max: 12, step: 0.1, label: 'Mooring line (m)' },
+  mooredAft: { value: false, label: 'Moored fore and aft (a stern line too: it lies where it is, alongside a stage, not swinging round its painter)' },
   kind: { value: 'row', options: ['row', 'motor', 'sail', 'canoe'], label: 'Kind (rowing boat, outboard dinghy, sailing dinghy, canoe)' },
   transom: { value: 0.62, min: 0, max: 0.9, step: 0.02, label: 'Transom width (of the beam; 0: pointed, a canoe)' },
   motor: { value: 'none', options: ['none', 'outboard'], label: 'Motor (an outboard on the transom)' },
@@ -70,7 +71,7 @@ for (const [g, keys] of Object.entries({
   'Crew & load': ['crew', 'load', 'flotation'],
   Propulsion: ['kind', 'oars', 'motor', 'motorPower', 'sailArea'],
   'Hull & paint': ['length', 'beam', 'depth', 'material', 'transom', 'thwarts', 'hullColor', 'insideColor', 'stripeColor'],
-  'Water & mooring': ['water', 'moored', 'mooring'],
+  'Water & mooring': ['water', 'moored', 'mooring', 'mooredAft'],
   'Where it takes you': ['goesTo', 'label', 'arriveX', 'arriveY', 'arriveZ', 'arriveYaw'],
   Fight: ['side', 'mountedGun', 'crewMen'],
   Patrol: ['unit', 'dayFrom', 'dayTo', 'patrolPause', 'turnPause'],
@@ -298,7 +299,7 @@ function rowBoatBuild(p, { h }) {
     for (const q of prims) q.anchored = true;
     return {
       prims,
-      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2 }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(p.crewMen > 0 && Array.isArray(p.lap) && p.lap.length >= 2 ? { manned: true, patrol: { lap: p.lap.map((q) => q.slice()), unit: p.unit || 'Boat', side: p.side && !['auto', 'neutral'].includes(p.side) ? p.side : 'red', dayFrom: p.dayFrom ?? 7, dayTo: p.dayTo ?? 19, pause: p.patrolPause ?? 60, turnPause: p.turnPause ?? 20 } } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? 7.5 } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
+      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2, aft: !!p.mooredAft }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(p.crewMen > 0 && Array.isArray(p.lap) && p.lap.length >= 2 ? { manned: true, patrol: { lap: p.lap.map((q) => q.slice()), unit: p.unit || 'Boat', side: p.side && !['auto', 'neutral'].includes(p.side) ? p.side : 'red', dayFrom: p.dayFrom ?? 7, dayTo: p.dayTo ?? 19, pause: p.patrolPause ?? 60, turnPause: p.turnPause ?? 20 } } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? 7.5 } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
       portals,
     };
 }

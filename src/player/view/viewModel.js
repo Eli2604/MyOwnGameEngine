@@ -524,16 +524,19 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   const toL = pistol ? [RIG_P.pg.c[0] + 0.02, RIG_P.pg.c[1] - 0.012, -0.012] : [sup[0], sup[1], 0];
   const ML = moveGrip(RIG_P.fgp.c, turnL, toL);
   const dirL = unturn(EL.left, turnL);
+  // (turned about where the wrists were before WP-HANDS3 moved their pivots 3 cm back (RIG_P.WRc, WLc): the cuffs' bend
+  // and the sleeves' turn as before, the longer palm with the hand)
+  const WR = RIG_P.WRc ?? RIG_P.WR, WL = RIG_P.WLc ?? RIG_P.WL;
   if (hands?.attributes.skinIndex) {
-    parts.push({ geo: fingerOnTrigger(bendCuff(hands, RIG_P.WR, RIG_P.ER, EL.right), TRIGGER[pistol ? 'pistol' : 'rifle']), bone: 0, tris: trisOn(hands, Rr), own: true });
-    parts.push({ geo: bendCuff(hands, RIG_P.WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(hands, L), own: true });
+    parts.push({ geo: fingerOnTrigger(bendCuff(hands, WR, RIG_P.ER, EL.right), TRIGGER[pistol ? 'pistol' : 'rifle']), bone: 0, tris: trisOn(hands, Rr), own: true });
+    parts.push({ geo: bendCuff(hands, WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(hands, L), own: true });
   } else if (hands) parts.push({ geo: hands, bone: 0 });
   if (body?.attributes.skinIndex) {
     // (the sleeves turned about the wrist to come up from below and behind, as when aiming: in the
     // figure's rest pose the rifle is held low, so its elbows were over the rifle in its frame and a
     // sleeve crossed the view; the left one then moved with its hand)
-    parts.push({ geo: turnedAbout(body, RIG_P.WR, RIG_P.ER, EL.right), bone: 0, tris: trisOn(body, Rr), own: true });
-    parts.push({ geo: turnedAbout(body, RIG_P.WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(body, L), own: true });
+    parts.push({ geo: turnedAbout(body, WR, RIG_P.ER, EL.right), bone: 0, tris: trisOn(body, Rr), own: true });
+    parts.push({ geo: turnedAbout(body, WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(body, L), own: true });
   }
   const geo = mergeParts(parts);
   for (const p of parts) if (p.own) p.geo.dispose();
