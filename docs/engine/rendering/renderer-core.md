@@ -540,6 +540,44 @@ bruises, the neck's crease, the weather's masks on the clothes (`wxSurf`), the t
 reflection, the sculpted (non-ICT) heads' face on the body's material, the SSS mask and pass, and the vertex shader
 (the garments' thickness, the face's rig, the jiggle).
 
+### The garments' weave and weather on WebGPU
+
+(WP-WGPU3E, FEAT-332 stage 3, AAA A15) A garment cut from patterns (operator/clothFigure.js `clothMaterial`, the patch
+'clothFigure:157') was drawn on this path as the library's fabric with the print's second colour and a wet darkening: no
+weave, no seams, no weather. Its fragment is now ported whole (render/tslCloth.js `clothNode`), from the garment's own
+uniforms (`userData.cloth`), so what drives them (the weather, the trace map's bind, the hits' holes, the fabric's scan
+coming in) is the same on both paths:
+
+- **The holes** (FEAT-273: uHoA, uHoB, uHoN, a round's or a blade's line across his surface): cut out (the material's
+  mask, discarded), the edge frayed dark; a slot whose half width is nought ends the list, as the GLSL's `break`.
+- **The print** by the pattern's coordinates: stripes, check, camo, dots, herringbone, the cross.
+- **The fabric** (`FABRIC_GLSL` fabW): the scan's light and dark over its mean and its normal's slope (garments.json
+  `scans`), else the weave's relief by kind (plain, twill, knit, leather, ripstop, canvas, satin), the strain's
+  wrinkles (four fixed ways, garments.json `wrinkle`), the ripstop's grid, the yarn's slubs, the soft crumple, the seam
+  turned in with its welt and a row of stitches; each faded to its mean under ~2 pixels.
+- **The weather** by his region (uWxR, uWxE, uWxS): wet to the water line, sweat's patches, wet darker, mud in the
+  ground's colour drying paler; his trace map close up (wet, mud caked and flaking, stains soaked in, sand, the snow
+  lying), the far stain's tint; snow on what faces up.
+- **The finish**: the roughness wet and by the weave, the relief on the surface's own normal (`surfaceNormalView()`,
+  Mikkelsen's surface gradient from the pattern's derivatives), the specular AA (garments.json `specAA`), a sheer cloth's
+  light through its weave (three's `opacityNode`); then the library's look (render/materials.js MAT_FRAG) as on WebGL.
+  The sheen by fabric is the physical material's own (three's node material reads `sheen`, `sheenRoughness`).
+
+On the figure's body (render/tslWeather.js): skinShader.js `wxSurf` (`wxSurfNode`: the water line, rime on the beard
+and brows, the map's wet, mud, snow and stains, glass's beads, wet cloth darker and glossier, mud caked and cracking,
+snow on what faces up, sweat's patches in cloth, stains, sand; the bare skin's own wet, sweat's sheen and beads stay
+render/tslBody.js `wetSkinNode`'s) and shader.js `TATTOO_ART` (`tattooArtNode`: four boxes in his bind space, the
+picture read with the bind point's own gradients; a filtered blank till a picture is set, as three reads a nearest
+texture with a plain load). The stand-in has neither (nor has its GLSL).
+
+Each material's weather rows, holes, tattoo boxes and the trace map's chart (TR_CHART, five rows a region) are one
+uniform array (`weatherRows`): the garment's fragment is 5 uniform buffers with the aerial fog, the body's 5. The
+fragment's derivatives and the scan's two implicit taps are at its top, never in a branch (WebGPU's uniformity); the
+scan's maps each have their own blank so their bindings stay apart. Each block of tslCloth.js and tslWeather.js marked
+`glsl:<name>` holds the GLSL block's numbers both ways (test/wgpu3e.test.js, which also compiles five fabrics and the body
+to WGSL in node). Left (gpuPath.json `notPorted`): the garment's vertex stage (the cling when wet, the jiggle), the ICT
+head's own weather and tattoos by picture.
+
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
 (`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
@@ -594,6 +632,9 @@ WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a f
 glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
 WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
 bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
+WP-WGPU3E's: faces.html at `&n=1&dist=1` (the shirt's and waistcoat's weave, seams and relief), with `&bodyWet=0.8&sweat=0.7`
+(wet cloth, the sweat's patches), and `?bench=snow-far` (snow on the people's clothes), each with `stagegpu=webgpu` (or
+`gpu=webgpu`) and without; the Rig with a hit shirt (`/?mode=rig&gpu=webgpu`, a rifle hit on the chest: the hole cut).
 
 ## Shapes from library files
 
