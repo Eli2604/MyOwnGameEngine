@@ -35,9 +35,11 @@ NO_TATTOO.needsUpdate = true;
  * His tattoos by picture (the Agent tab, PLAN3 EV): each a box in his bind space (uTatP: bind → the box, x and y the
  * picture's across [-0.5, 0.5], z from his limb's axis out through the skin [0, 0.5]); the picture its slot of uTatTex
  * (four across); on the skin only (id 1), so under his clothes nothing shows. Ink a little under the skin: its colour
- * mixed in by its alpha, darkened, the skin's sheen over it.
+ * mixed in by its alpha, darkened, the skin's sheen over it. (WP-FIGCOMPILE: read by its gradients, the box's turn of
+ * vObj's (gOx, gOy, taken in surf() before its branches), the same mip as an implicit read: no gradient operation in a
+ * loop behind an if, which made D3D (ANGLE) fail the program's first compile and compile it all again.)
  */
-const TATTOO_ART = 'for(int i=0;i<4;i++){if(i>=uTatN)break;vec3 tq=(uTatP[i]*vec4(vObj,1.)).xyz;if(abs(tq.x)<.5&&abs(tq.y)<.5&&tq.z>0.&&tq.z<.5){vec4 ti=texture2D(uTatTex,vec2((tq.x+.5+float(i))*.25,tq.y+.5));sc=mix(sc,ti.rgb*.8,ti.a*.88);}}';
+const TATTOO_ART = 'for(int i=0;i<4;i++){if(i>=uTatN)break;vec3 tq=(uTatP[i]*vec4(vObj,1.)).xyz;if(abs(tq.x)<.5&&abs(tq.y)<.5&&tq.z>0.&&tq.z<.5){mat3 tm=mat3(uTatP[i]);vec4 ti=textureGrad(uTatTex,vec2((tq.x+.5+float(i))*.25,tq.y+.5),(tm*gOx).xy*vec2(.25,1.),(tm*gOy).xy*vec2(.25,1.));sc=mix(sc,ti.rgb*.8,ti.a*.88);}}';
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
 // instead of unrolling it: on D3D (ANGLE) the unrolled surface took 45 s to compile, the page frozen)
 const opN = { value: 4 };
@@ -255,6 +257,13 @@ void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
   else if(vG.x>.5){if(vG.y>uSkC.z&&vG.y<uSkC.w)discard;}
   else if(vObj.y>uSkC2.x&&vObj.y<uSkC2.y)discard;}
 }`;
+/**
+ * (WP-FIGCOMPILE) three's PCF shadow taps read at the map's one level (textureLod: its only level, the same comparison) in
+ * his program: no gradient operation inside the shadow's frustum test, which D3D (ANGLE) flattened in each shadowed light.
+ * The chunk as it is when he compiles (the near cascades' install changes it); left as it is when three's taps differ.
+ */
+const SHADOW_TAP = /texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g;
+export const lodShadowTaps = (chunk) => chunk.replace(SHADOW_TAP, 'textureLod( shadowMap, $1, 0.0 )');
 function operatorShader(sh, U) {
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
@@ -269,10 +278,12 @@ ${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}
 ${COVER_FRAG}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
-// noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster)
+// noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster; WP-FIGCOMPILE: each corner's
+// hash summed by its trilinear weight (the nested mixes' own), not kept in an array read after: no indexed local array,
+// which D3D keeps in slow indexable registers, in each of the ~120 copies)
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- float c[8];for(int k=0;k<uOpN*2;k++)c[k]=h31(i+vec3(float(k&1),float((k>>1)&1),float(k>>2)));
- return mix(mix(mix(c[0],c[1],f.x),mix(c[2],c[3],f.x),f.y),mix(mix(c[4],c[5],f.x),mix(c[6],c[7],f.x),f.y),f.z);}
+ float s=0.;for(int k=0;k<uOpN*2;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float(k>>2)),w=mix(1.-f,f,o);s+=w.x*w.y*w.z*h31(i+o);}
+ return s;}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<uOpN;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 camo(vec3 p){
@@ -290,6 +301,9 @@ vec3 sc,sSheen,sEm;float sr,sm,sh,shM;
 // (AAA-2: how much of the light goes under the skin (skinSurf), the normal before the relief: SKIN_LIGHT)
 float sSSS;vec3 sN0;
 float gFw;
+// (WP-FIGCOMPILE: the derivatives the branches need, taken once in surf() before them: vObj's, the view position's, vUV's;
+// a gradient operation inside a branch made D3D flatten it, inside a loop behind an if fail the program's first compile)
+vec3 gOx,gOy,gPx,gPy;vec2 gUx,gUy;
 // (a noise's octave band-limited to the pixel (gFw): faded to its mean where its cells are under ~3 pixels,
 // so a far or a fine pattern is not drawn as a stipple (aliasing: a bump's per-quad derivative of it most of all))
 float aF(float f){return 1.-smoothstep(.15,.45,gFw*f);}
@@ -298,7 +312,7 @@ float vA(vec3 p,float f){return vQ(p*f,f);}
 ${A6_FRAG_FN}${A6.fn}${SKIN_FRAG_FN}
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
- gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
+ gOx=dFdx(p);gOy=dFdy(p);gFw=length(abs(gOx)+abs(gOy));gPx=dFdx(-vViewPosition);gPy=dFdy(-vViewPosition);gUx=dFdx(vUV);gUy=dFdy(vUV);float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
    if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
@@ -348,5 +362,6 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
+   .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
 }

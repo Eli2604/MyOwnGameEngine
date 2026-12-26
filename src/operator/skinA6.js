@@ -255,9 +255,11 @@ export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
 // (A6) the pre-integrated table at N.L (red: the normal before the relief, nl0; green, blue: after it, nl) and the baked curvature
+// (WP-FIGCOMPILE: read at its one level (it has no mips: the same texels), so no gradient operation sits in the lights'
+// loops behind an if: on D3D (ANGLE) that failed the figure's first compile and had it compiled all over again)
 vec3 a6PreInt(float nl0,float nl){float cv=clamp((vCurv.x>0.?vCurv.x:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)};
  float k=${f((P.width - 1) / P.width)},o=${f(0.5 / P.width)};
- return vec3(texture(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,cv)).r,texture(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,cv)).gb);}
+ return vec3(textureLod(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,cv),0.).r,textureLod(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,cv),0.).gb);}
 // (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; vCurv.y the baked thinness)
 vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.y*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)})*vec3(${TR.tint.map((v) => f(v * TR.scale)).join(',')});}
 // (A6) a 3D cell pattern: the distance to the nearest of the jittered points of the 2x2x2 cells round p (0..~1)
@@ -282,12 +284,14 @@ void a6Pores(vec3 h,float ax,float lip){
  po=min(po,1.)*(1.-lip);
  sh-=dp*po;sr+=${f(PO.rough)}*po;sc*=1.-${f(PO.dark)}*po;}
 // (A6) the iris seen through the cornea: the eye's uv moved by the refracted view (its depth under the cornea most at the
-// middle, none past the iris's edge), mapped to uv by the surface's own derivatives (no tangents needed)
+// middle, none past the iris's edge), mapped to uv by the surface's own derivatives (no tangents needed; uv is vUV: its
+// derivatives and the view position's taken in surf() before its branches, gUx, gUy, gPx, gPy (WP-FIGCOMPILE: a gradient
+// operation in the eye's branch made D3D flatten the surface's chain of branches))
 vec2 a6EyeUV(vec2 uv){
  if(uA6.y<1.5)return uv;
  float r=length(uv)/${f(E.iris)};float m=1.-smoothstep(1.,1.12,r);if(m<=0.)return uv;
- vec3 Pv=-vViewPosition,V=normalize(vViewPosition),N=a6N;
- vec3 dp1=dFdx(Pv),dp2=dFdy(Pv);vec2 du1=dFdx(uv),du2=dFdy(uv);
+ vec3 V=normalize(vViewPosition),N=a6N;
+ vec3 dp1=gPx,dp2=gPy;vec2 du1=gUx,du2=gUy;
  vec3 dp2p=cross(dp2,N),dp1p=cross(N,dp1);float det=dot(dp1,dp2p);if(abs(det)<1e-20)return uv;
  vec3 Tu=dp2p*du1.x+dp1p*du2.x,Tv=dp2p*du1.y+dp1p*du2.y;
  vec3 R=refract(-V,N,${f(1 / E.ior)});float hg=${f(E.depth)}*max(0.,1.-r*r);
@@ -307,12 +311,16 @@ ${EYE_FRAG_FN}`;
 /** (the light: in place of the GJ wrap's line in shader.js SKIN_LIGHT) the pre-integrated diffuse at skinShade ≥ 1. */
 const WRAP_LINE = 'sIrr=mix(irradiance,clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.)*directLight.color,sSSS);';
 const WRAP_A6 = 'sIrr=mix(irradiance,(uA6.x>.5?a6PreInt(sl0,sl)+a6Tr(directLight.direction,geometryNormal,geometryViewDir):clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.))*directLight.color,sSSS);';
-/** (three's RE_Direct_Physical) two lobes on skin at skinShade ≥ 2: the skin's roughness × each lobe's scale, mixed. */
+/**
+ * (three's RE_Direct_Physical) two lobes on skin at skinShade ≥ 2: the skin's roughness × each lobe's scale, mixed. (WP-FIGCOMPILE:
+ * the first lobe and the single lobe one call, its roughness chosen; the second lobe's only where two: two copies of BRDF_GGX
+ * in each light's inlined copy, not three. The same numbers.)
+ */
 const SPEC_LINE = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
-const SPEC_A6 = `vec3 specularBRDF;
-	if(sSSS>.5&&uA6.x>1.5){PhysicalMaterial a6m=material;a6m.roughness=clamp(material.roughness*${f(SP.lobe0)},.045,1.);vec3 a6s0=BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m);
-		a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(a6s0,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}
-	else specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );`;
+const SPEC_A6 = `bool a6Two=sSSS>.5&&uA6.x>1.5;PhysicalMaterial a6m=material;
+	if(a6Two)a6m.roughness=clamp(material.roughness*${f(SP.lobe0)},.045,1.);
+	vec3 specularBRDF=BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m);
+	if(a6Two){a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(specularBRDF,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}`;
 
 /**
  * (after three's opaque_fragment) the skin's pixels marked in the alpha for the SSS pass (render/skinSSS.js) while it is on:
