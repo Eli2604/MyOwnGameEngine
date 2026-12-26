@@ -179,8 +179,28 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
     dual contouring) put a sheet's face halfway to the next sample, a whole cube. Each solid sample's slab (thinCell's
     axis, side and thickness in 27ths, one byte) goes with a fine chunk's samples (to the worker as `sub.thin`), and an
     edge across the slab is crossed where the slab ends: a plasterboard skin is drawn 12.5 mm thick, a stud wall's
-    skins side by side on their outer faces, as the instanced voxels draw them. Coarse (far) chunks stay whole cubes;
-    the torn edge round a hole is not drawn there. Test: test/studs2.test.js.
+    skins side by side on their outer faces, as the instanced voxels draw them. The torn edge round a hole is not drawn
+    there. Test: test/studs2.test.js.
+- **Carried and drawn far** (WP-STUDS3; sim/movingBody.js `OPTIONAL`, render/mesher.js `coarseThinCell`, `coarseThin`):
+  - *A lifted lump keeps its studs.* A moving body (a rigid lump knocked loose, physics/simPhysics.js `knockChunk`; a
+    car, a boat) made in a world with `world.stud` or `world.studVoxel` keeps them per voxel (only when one of its
+    cells has one) and puts them back with each voxel wherever it is stamped (the world's arrays made if it has none);
+    lifting a cell clears them. A skin cell keeps its stud share and a stud's own voxel stays a stud where the lump
+    comes to rest. A flying piece (sim/vessels.js `launchVoxel`) carries `studVoxel` too and lands as a stud.
+  - *Far chunks draw sheets thin.* A coarse chunk's sample stands for 2³ fine voxels. Its slab: a whole cube if any
+    solid one of them is whole; else the axis most of them are thin across and the span from the lowest face to the
+    highest of those along it (one thin another way, a stud in a wall's gap, left out), a span code (`THIN_SPAN` 256 +
+    axis + 3 · (lo + 33 · hi), lo and hi in 32nds of the cell, `thinSpan` reads either kind). The page sends the fine
+    samples' thin codes with a coarse job when it found any (render/worldSurface.js `chunkJobSteps`); the worker
+    makes them coarse as it makes the samples (`meshFromSamples`); meshed in place the same (`coarseThinAt`).
+  - *How far in a face can go.* Surface nets put one vertex in each cell between samples, so a face can be put no
+    further in than its sample's middle: a slab in one half of its cell is drawn from its outer face to the middle
+    (`thinFace` clamps at 0; it fell back to a whole cube's face before, fine chunks too). A 10 cm stud wall's skins
+    far off are drawn from their outer faces to their coarse cells' middles (two 20 cm cubes before); a one-voxel sheet
+    in the middle of a coarse cell's half from the middle to its face. Test: test/studs3.test.js.
+  - *Left*: a stud wall in one cell (every stud wall at 25 cm, the city's) is one 25 mm slab in the cell's middle on
+    both paths, not two skins 20 cm apart (one vertex a cell; the instanced voxels one slab a cell): to be drawn at the
+    wall's whole thickness (its skins' outer faces) or as two instances (render/voxels.js).
 - **Wet plasterboard** (WP-STUDS; failure.json `wet`, sim/failure.js `wetShare`, `cellShare`): a material that goes
   soft soaked (sim/materials.js `wetFail`: plasterboard 0.45 kg/kg, ceiling tiles 0.35) keeps a share of its strength
   falling in a line from its own moisture (plasterboard 0.2) to `wet.least` 0.4 at `wetFail`; past it it sags and falls

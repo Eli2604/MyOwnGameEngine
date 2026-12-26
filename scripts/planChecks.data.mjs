@@ -2173,6 +2173,12 @@ export const CHECKS = {
     { wp: 'WP-STUDS2', title: 'A car into a stud wall twice', link: '/?scenario=breakThrough',
       steps: ['Drive the car slowly (a short run-up) into a stud partition (the furnished house\'s, or the office\'s) so the skin holes but the car is held at the studs.', 'Back off and drive into it again: the second time it breaks the studs (splinters of wood) and goes through, not punched like a fresh skin; the strips of skin left on the studs go with them.'],
       answer: 'Does the second blow meet the studs, not a fresh sheet?', state: 'waiting' },
+    { wp: 'WP-STUDS3', title: 'Thin walls thin far off too (the city, the furnished house)', link: '/?scenario=furnishedHouse',
+      steps: ['The smooth surface (Game menu › Surface: Smooth). Stand outside the furnished house and walk back until the house is over 60 m off (its chunks drawn coarse): through a window or a hole the partitions stay thin slabs, not 20 cm blocks; walking in again, no jump in the walls where the chunks turn fine.', 'Open /?scenario=city and look at a building far off through a broken wall or a doorway: its inner walls thin, as near by.'],
+      answer: 'Do the walls far off look thin, with no gaps or jumps where far turns near?', state: 'waiting' },
+    { wp: 'WP-STUDS3', title: 'A knocked-loose piece of stud wall keeps its studs', link: '/?scenario=breakThrough',
+      steps: ['Drive the car into a stud partition hard enough that a lump of it falls loose and comes to rest.', 'Drive into the fallen lump: its stud part holds like wood (splinters), its bare skin like plasterboard.'],
+      answer: 'Does the fallen lump break as wall with studs, not as bare plasterboard?', state: 'waiting' },
   ],
   'FEAT-361': [
     { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
