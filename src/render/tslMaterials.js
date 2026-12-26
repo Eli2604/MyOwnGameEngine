@@ -19,6 +19,7 @@ import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBod
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaCoastFoam } from './tslSea.js';
+import { groomShellNode, groomLockNode } from './tslGroom.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -37,9 +38,9 @@ export { aerialFogNode } from './tslAerial.js';
  *
  *   portOf(material)                 -> { via, patches, lost }: how the WebGPU path draws it (pure: no node built)
  *                                       via: 'node' (a node material already), 'tsl:mat' | 'tsl:pbr' | 'tsl:terrain' |
- *                                       'tsl:figure' | 'tsl:cloth' | 'tsl:sea' | 'tsl:sky', stage 2's 'tsl:hair' | 'tsl:coat' |
+ *                                       'tsl:figure' | 'tsl:cloth' | 'tsl:sea' | 'tsl:sky', stage 2's 'tsl:hair' | 'tsl:shells' | 'tsl:locks' | 'tsl:coat' |
  *                                       'tsl:eye' | 'tsl:particles' | 'tsl:moon' | 'tsl:smoke' (ported: render/tslLook.js,
- *                                       render/tslFx.js), 'three' (three's
+ *                                       render/tslFx.js, render/tslGroom.js), 'three' (three's
  *                                       node version of its kind), 'hidden' (a ShaderMaterial not ported: not drawn)
  *   nodeMaterialFor(material, env)   -> the NodeMaterial it is drawn with (null: three's own conversion is enough)
  *   installNodeMaterials(renderer, env)  the hook (render/view.js on the WebGPU path); env: { ctx } the PBR layers'
@@ -53,7 +54,7 @@ const HIDDEN = new Set(RULES.hidden?.patches ?? []);
 const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [p.tag, p.via]));
 // (a material with several ported patches: the most specific first; the library's 'mat' and the PBR set's combine)
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
-const ORDER = ['tsl:hair', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -641,6 +642,9 @@ export function nodeMaterialFor(m, env = {}) {
   if (!n) return hiddenMaterial();
   n.name = `${m.name || m.type} (${P.via})`;
   if (P.via === 'tsl:hair') return hairCardNode(m, n);
+  // (the groom's shells and older lock cards: render/tslGroom.js, WP-GPUSHELLS)
+  if (P.via === 'tsl:shells') return groomShellNode(m, n);
+  if (P.via === 'tsl:locks') return groomLockNode(m, n);
   if (P.via === 'tsl:coat') return coatCardNode(m, n, m.userData.coat?.strands ?? 8);
   if (P.via === 'tsl:eye') return eyeNode(m, n);
   if (P.via === 'tsl:figure') {
