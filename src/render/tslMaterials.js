@@ -20,6 +20,7 @@ import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaCoastFoam } from './tslSea.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
+import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } from './tslPbr.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -233,7 +234,8 @@ function pbrTap(T, uv, gx, gy, li) {
 /**
  * pbrSampleD (render/pbr.js): layer L at p (metres) with the unit normal n in the same space, triplanar, each
  * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
- * → { a, h, r, m, n } nodes. (The large-scale variation, pbrMacroVary, is not ported: gpuPath.json.)
+ * → { a, h, r, m, n } nodes. The large-scale variation (pbrMacroVary, by the tier's uPbrMacro) over the baked layer, as
+ * WebGL's (render/tslPbr.js, WP-WGPU3D); the parallax occlusion on paths and paving is not ported (gpuPath.json).
  */
 export function pbrLookup(ctx, L, p, n, scale = float(1)) {
   const T = tablesOf(ctx);
@@ -265,10 +267,12 @@ export function pbrLookup(ctx, L, p, n, scale = float(1)) {
   const ready = step(0.5, T.ready.element(li)).toVar();
   A = A.toVar();
   B = B.toVar();
+  // (the large scale over the baked layer only: WebGL's lookup returns the mean colour unvaried until the layer is in)
+  const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, n, q, dqx, dqy, scale);
   return {
-    a: mix(T.base.element(li), A.xyz, ready).toVar(),
+    a: mix(T.base.element(li), V.a, ready).toVar(),
     h: mix(float(0.5), A.w, ready).toVar(),
-    r: mix(float(0.85), B.z, ready).toVar(),
+    r: mix(float(0.85), V.r, ready).toVar(),
     m: B.w.mul(ready).toVar(),
     n: normalize(mix(n, normalize(nn.add(n.mul(1e-4))), ready)).toVar(),
     li,
@@ -295,22 +299,29 @@ export function pbrSurface(m, ctx) {
   }
   const s = pbrLookup(ctx, L, p, n, scale);
   const metal = refF(P('uPbrMetal'));
+  // (the relief's share: the material's normalScale, as injectPBR's mesh pbrMain)
+  let w = { color: s.a, rough: s.r, metal: s.m, h: s.h, n: normalize(mix(n, s.n, refF(P('uPbrNrm')))) };
+  // the weathering (dirt in the crevices and near the ground, moss on what faces up: render/tslPbr.js, WP-WGPU3D) and the
+  // decals (streaks, damp, soot, moss in the joints, stage 2) on the world's point, before the tint, as WebGL's
+  const weather = materialReference(P('uPbrWeather'), 'vec3');
+  const pw = positionWorld, nw = normalize(normalWorldGeometry);
+  const hasW = !!m.userData?.pbrUniforms?.uPbrWeather;
+  if (hasW) {
+    const above = pw.y.sub(refF(P('uPbrGroundY')));
+    w = pbrWeather(w, s.T, s.li, pw, nw, float(1), above, weather.x, weather.y);
+    w = pbrDecal(w, s.li, pw, nw, above, weather.z);
+  }
   let out = {
-    color: materialColor.mul(s.a).mul(refC(P('uPbrTint'))),
-    rough: materialRoughness.mul(s.r).mul(refF(P('uPbrRough'))),
-    metal: select(metal.greaterThanEqual(0), metal, s.m),
+    color: materialColor.mul(w.color).mul(refC(P('uPbrTint'))),
+    rough: materialRoughness.mul(w.rough).mul(refF(P('uPbrRough'))),
+    metal: select(metal.greaterThanEqual(0), metal, w.metal),
     h: s.h,
   };
-  // the decals (streaks, damp, soot, moss in the joints) and the settled cover, on the world's point (stage 2)
-  const weather = materialReference(P('uPbrWeather'), 'vec3');
-  if (m.userData?.pbrUniforms?.uPbrWeather) {
-    const pw = positionWorld, nw = normalize(normalWorldGeometry);
-    out = pbrDecal(out, s.li, pw, nw, pw.y.sub(refF(P('uPbrGroundY'))), weather.z);
-    out = settleCover(out, pw, nw, min(1.0, weather.x));
-  }
+  // the settled cover, as much as the material takes the dirt (stage 2)
+  if (hasW) out = settleCover(out, pw, nw, min(1.0, weather.x));
   return {
     ...out,
-    normal: toView(s.n),
+    normal: toView(w.n),
     ao: mix(1.0, smoothstep(0.0, 0.7, s.h), s.T.info.element(s.li).x),
     mask: s.h.greaterThanEqual(refF(P('uPbrCut'))),
   };
@@ -335,12 +346,15 @@ export function terrainSurface(ctx) {
     select(eq(ids.z, ids.x).or(eq(ids.z, ids.y)), float(0), bw.z),
   ).toVar();
   let a = vec3(0), h = float(0), r = float(0), mt = float(0), n = vec3(0), ks = float(0), T = null;
+  // (a pane against its wall: a crisp edge by the corners' weights alone; the ground's layers by their height maps where
+  // they meet, biased by how high each sits: render/tslPbr.js pbrHeightK, as WebGL's pbrHB, FEAT-335)
+  const glass = isGlass(ids.x).or(isGlass(ids.y)).or(isGlass(ids.z)).toVar();
+  const K = [];
   ['x', 'y', 'z'].forEach((c) => {
     const s = pbrLookup(ctx, ids[c], p, nw);
     T = s.T;
-    let k = lw[c].mul(s.h.add(0.25)).mul(4.0);
-    k = k.mul(k);
-    k = k.mul(k).toVar();
+    const k = pbrHeightK(lw[c], s.h, s.li, glass).toVar();
+    K.push(k);
     a = a.add(s.a.mul(k));
     h = h.add(s.h.mul(k));
     r = r.add(s.r.mul(k));
@@ -354,25 +368,35 @@ export function terrainSurface(ctx) {
   r = r.div(ks);
   mt = mt.div(ks);
   n = normalize(n.div(ks).add(nw.mul(1e-5))).toVar();
+  const onK = step(0.5, on).toVar();
+  const li0 = int(ids.x.add(0.5));
+  // (the weathering and the decals by the layer that shows most: WebGL's Ltop, the first of the largest weights)
+  const Ltop = select(K[0].greaterThanEqual(K[1]).and(K[0].greaterThanEqual(K[2])), ids.x, select(K[1].greaterThanEqual(K[2]), ids.y, ids.z));
+  const liTop = int(Ltop.add(0.5)).toVar();
+  // the weathering (aPbrMisc: x the mesh's occlusion, y metres above the ground; render/tslPbr.js, WP-WGPU3D), the decals
+  // on what stands up and the settled cover where no live patch lies (stage 2), then the wet: the order of WebGL's pbrMain
+  let sv = pbrWeather({ color: a, rough: r, metal: mt, h, n }, T, liTop, p, nw, misc.x, misc.y, float(1), float(1));
+  sv = pbrDecal(sv, liTop, p, nw, misc.y, float(1));
+  sv = settleCover(sv, p, nw, float(1), true);
+  a = sv.color;
+  r = sv.rough;
+  mt = sv.metal;
+  n = sv.n;
   // wet: a sheen, water standing in the hollows first
   const wet = misc.w;
   const pool = smoothstep(0.6, 1.0, wet.add(float(0.5).sub(h).mul(0.8)));
   r = mix(r, 0.12, wet).mul(float(1).sub(pool.mul(0.7)));
   n = normalize(mix(n, nw, pool));
-  const onK = step(0.5, on).toVar();
-  const li0 = int(ids.x.add(0.5));
-  // the decals on what stands up and the settled cover where no live patch lies (stage 2)
-  let sv = pbrDecal({ color: a, rough: r, metal: mt, h }, li0, p, nw, misc.y, float(1));
-  sv = settleCover(sv, p, nw, float(1), true);
-  a = sv.color;
-  r = sv.rough;
-  mt = sv.metal;
+  // under a roof the sky's light only through the openings (PBR_ROOF_GLSL; withRoof on the indirect light)
+  const roofP = property('float', 'tsl_roof');
   return {
     color: mix(vec3(1), a, onK),
     rough: mix(float(0.85), r, onK),
     metal: mt.mul(onK),
     normal: worldToView(normalize(mix(nw, n, onK))),
     ao: mix(1.0, smoothstep(0.0, 0.7, h), T.info.element(li0).x.mul(on)).mul(mix(0.35, 1.0, misc.x)),
+    pre: [[roofP, roofShare(ids, varying(attribute('aPbrRoof', 'float')))]],
+    roof: roofP,
   };
 }
 
@@ -658,7 +682,9 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.via === 'tsl:terrain') {
     if (!ctx) return n;
     env.wantAll?.();
-    return litWith(apply(n, terrainSurface(ctx)), { cloud: true, probe: true, caustic: causticOn(m) });
+    const t = terrainSurface(ctx);
+    // (the roof's light after the probes, the clouds and three's occlusion on the indirect light, as WebGL's after its aomap chunk)
+    return withRoof(litWith(apply(n, t), { cloud: true, probe: true, caustic: causticOn(m) }), t.roof);
   }
   let s = baseOf();
   if (P.patches.includes('pbr:1232') && ctx) {

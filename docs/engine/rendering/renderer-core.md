@@ -264,8 +264,8 @@ material's own uniforms (`materialReference` on its `userData`), so the code tha
 | Patch | Via | What the port carries |
 |---|---|---|
 | `mat` (render/materials.js) | `tsl:mat` | colour and roughness wandering, wear, dirt, the scene's and the material's wetness |
-| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out |
-| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights, the voxel's colour, the wet sheen |
+| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out; the weathering (dirt, moss) and the large-scale variation (render/tslPbr.js, WP-WGPU3D: below) |
+| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights (pbrHB), the voxel's colour, the weathering, the wet sheen, the light under a roof (render/tslPbr.js, WP-WGPU3D: below) |
 | `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash; on the ICT head's material the head's look (render/tslFace.js: [the head and the sky](#the-head-and-the-sky-on-webgpu)) |
 | `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
 | `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel; the coast's foam line (render/tslSea.js, WP-COAST) |
@@ -308,12 +308,36 @@ same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 **Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
 patches (the fur shells, feathers, scales, the brows' and objects' grooms (the human groom's shells and lock cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
-the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR weathering,
-macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
+the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
+parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's procedural surface, pre-integrated
 skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
 wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
 only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
+
+### The PBR weathering, macro variation and roofs on WebGPU
+
+WP-WGPU3D (FEAT-332, A15 stage 3) ports the rest of PBR_GLSL's surface to TSL in render/tslPbr.js, each function a twin
+of the GLSL one driven by the same uniforms, so a WebGPU frame matches the WebGL one:
+
+- **pbrMacroVary** (in tslMaterials.js pbrLookup, over the baked layer only): brightness, warmth, a darker stain and a
+  bleached patch over the face's plane in metres, the roughness with them, and where a tile is a few pixels across the
+  layer at a quarter of its frequency blended in by its brightness (one more tap a layer, as WebGL's); by the tier's
+  `uPbrMacro` (setPBRQuality).
+- **pbrWeather**: dirt in the crevices (the height map's hollows, the mesh's occlusion) and near the ground, moss on what
+  faces up; the layer's susceptibility (`uPbrInfo` y, z), the material's (`uPbrWeather` x, y; 1 on the voxel surface),
+  the world's `uPbrMoss`. On the PBR sets before the decals and the tint, on the voxel surface by the layer that shows most
+  (WebGL's Ltop) with `aPbrMisc`'s occlusion and height, then the decals, the settled cover and the wet sheen.
+- **pbrHB** (pbrHeightK): the voxel surface's layers blended by their height maps and `uPbrHB` (groundBlend.js's power and
+  sharpness, written as the GLSL writes them), a pane crisp by the weights alone.
+- **The roof** (PBR_ROOF_GLSL, withRoof): under a roof (`aPbrRoof`, not on a pane) the indirect light greyed warm and
+  dimmed, after three's own indirect light and its occlusion, as WebGL's after its aomap chunk.
+- The relief's share (`uPbrNrm`, the material's normalScale) is read too.
+
+The GLSL's literals the ports repeat are listed in `PBR_GLSL_HELD` and held to pbr.js's text (test/wgpu3d.test.js).
+Left (gpuPath.json `notPorted`): the parallax occlusion on paths and paving (pbrPom), the dominant projection on the
+tiers without full triplanar (`uPbrTri`), the voxel surface's projections by the face's normal (pbrWN), a PBR set's uv
+lookup (`uv: true`); the voxel char, glow and crust and the road's ice as before.
 
 ### The head and the sky on WebGPU
 
