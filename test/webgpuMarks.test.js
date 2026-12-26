@@ -153,5 +153,6 @@ test('the rules: the scars, moles and the arms\' veins listed as ported, no long
   for (const s of ['the face\'s scars and moles', 'the arms\' own veins', 'skinVeinsNode']) assert.ok(ported.includes(s), `ported: ${s}`);
   assert.ok(!left.includes('the scars and moles on the face'), 'the face\'s scars no longer left');
   assert.ok(!left.includes('weave, veins, scars'), 'the veins no longer left as a whole');
-  assert.ok(left.includes('the body\'s scars and bruises'), 'the body\'s scars still left, named');
+  // (the body's scars and bruises ported since: WP-GPUMARKS2, test/webgpuMarks2.test.js)
+  assert.ok(!left.includes('the body\'s scars and bruises'), 'the body\'s scars no longer left (WP-GPUMARKS2)');
 });

@@ -2542,6 +2542,9 @@ export const CHECKS = {
     { wp: 'WP-GPUMARKS', title: 'The arms\' own veins on the WebGPU path', link: '/faces.html?n=1&body=male&dress=gym&dist=1.2&pitch=-5&fatness=0.1&muscle=0.9&effort=1&heat=1&stagegpu=webgpu',
       steps: ['In Edge (WebGPU on): his forearms show the raised, slightly bluish veins (up the thumb side, the little finger side and the middle, across the inside of the elbow, up the biceps\' outer edge), and one down each side of his neck, as with the same link without &stagegpu=webgpu.', 'Then &fatness=0.8&effort=0: the veins fade away on both renderers.'],
       answer: 'Do the arms\' and neck\'s veins look the same on WebGPU as on WebGL, and fade with fat?', state: 'waiting' },
+    { wp: 'WP-GPUMARKS2', title: 'An old man\'s skin, a wound, a scar and bruises on the WebGPU path', link: '/faces.html?n=1&body=male&dress=gym&skinAge=0.9&fatness=0.1&dist=1.4&pitch=-5&wound=armR:1;armL:0&bruises=torso:0,head:0.7&stagegpu=webgpu',
+      steps: ['In Edge (WebGPU on): the same link without &stagegpu=webgpu beside it (WebGL).', 'His skin aged on both: faint brownish blotches on the arms and chest, the wrists\' tendons at their fronts.', 'On his right upper arm a fresh wound: a dark wet red line, glossy and sunk in; on the left one an old scar: a pale, slightly raised line; a dark red-purple bruise low on his chest and a yellowing one at his temple.', 'Then &neck=0.9,0,0.3 (and &dist=0.7): the creases on the side of his neck he turns to, on both.'],
+      answer: 'Do the age, the wound, the scar, the bruises and the neck\'s creases look the same on WebGPU as on WebGL?', state: 'waiting' },
   ],
   'FEAT-372': [
     { wp: 'WP-RIGFAST', title: 'The Rig opens at once', link: '/?mode=rig',
