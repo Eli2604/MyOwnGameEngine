@@ -326,7 +326,7 @@ own). The relief is detail on the skin: a height for the bump and a tint for the
   their strength is now the larger of their old value and the relief's (unless his layers set it).
 - **Drawn on both paths** from the same list. On WebGL `reliefGLSL` builds `bodyRelief` in the operator's program
   (skinShader.js `skinDetail`, uniform `uSkR`). On WebGPU render/tslLook.js `skinReliefNode` builds the same in TSL,
-  and render/tslMaterials.js `figureSurface` passes the height to skinPores' relief (the normal bent from
+  and render/tslMaterials.js `figureSurface` passes the height to the figure's relief (render/tslSkin.js `bumpNormal`) (the normal bent from
   `surfaceNormalView()`). `reliefAt` is the same in JS.
 - **Set on the figure** by `fleshFigure` from his body, only when his body has layers (the average man shows none, as
   before). `reliefOn(fig, { effort, heat })` (operator/sculptLayers.js) sets the effort and heat on him.
@@ -405,7 +405,7 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
   wet under the hold, and the water over the hold in rivulets (thin stripes down the trunk and legs, along the limb on
   the arms). The body hair clumps.
 - **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
-  `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into skinPores' relief, the normal bent from
+  `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into the figure's relief (render/tslSkin.js `bumpNormal`), the normal bent from
   `surfaceNormalView()`.
 - **Effort and heat from the game**: render/bodyWeatherFx.js puts each man's exertion and body heat on his relief
   (`reliefOn`) in steps of skinRelief.json `liveStep`, so his veins fill as he works in the heat.
@@ -785,7 +785,7 @@ picked; the fat or the body's). faces.html: `&fingerLen=1.15&fingerThick=0.9&nai
 `faceLab.handLooks({ … })` live.
 
 **WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
-knuckles as a height on the surface's own normal, render/tslLook.js `skinPores` with `surfaceNormalView`). Not yet:
+knuckles as a height on the surface's own normal, render/tslSkin.js `bumpNormal` with `surfaceNormalView`). Not yet:
 the gloves (the soldier's) take none of it; the hands' shape is made on the main thread.
 
 **Files:** `src/sim/handShape.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,

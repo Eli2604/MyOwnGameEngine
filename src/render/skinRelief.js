@@ -15,7 +15,7 @@
  *    veins) weighted by that group's amount.
  *  - **Drawn** on both paths from the same list: `reliefGLSL(features, name)` a GLSL function (the operator's program,
  *    operator/skinShader.js skinDetail: `vec2 name(vec3 p, float region, vec4 k)` → (height m, the veins' share of it));
- *    render/tslLook.js `skinReliefNode` the same in TSL (render/tslMaterials.js figureSurface: the height into skinPores'
+ *    render/tslLook.js `skinReliefNode` the same in TSL (render/tslMaterials.js figureSurface: the height into the figure's
  *    relief, so the normal is bent from surfaceNormalView()). `reliefAt` the same in JS (tests, picking).
  *
  *   reliefAmounts(L, o)       → { bones, ribs, hips, veins } (L: a body's layers, sim/bodyLayers.js; null the average man)
