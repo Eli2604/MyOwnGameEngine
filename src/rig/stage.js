@@ -138,6 +138,7 @@ import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
+import { mountSkinPull } from './skinPull.js';
 
 /**
  * His looks on his figure (WP-PERSON2, FEAT-291): a person by default (sim/personLooks.js; his looks' person false: off), seeded
@@ -4056,6 +4057,20 @@ export function mountRig(root, opts = {}) {
   };
   renderer.domElement.addEventListener('pointerup', pullEnd);
   renderer.domElement.addEventListener('pointercancel', pullEnd);
+  // (FEAT-377, WP-HEADCLOTH3: his face's skin pulled: shift-drag on his face, or a plain drag with ✋ Pull on where no garment
+  // is nearer; taken in the window's capture phase, before the orbit, the clicks and the right-click's Hit it: rig/skinPull.js)
+  const skinPull = (globalThis.__rigSkinPull = mountSkinPull({
+    el: renderer.domElement, camera, controls, qs, target: globalThis,
+    figs: () => (people() ? soldiers.map((e) => e.fig) : []),
+    tool: () => pullOn,
+    garmentNearer: (R, dist) => soldiers.some((e) => {
+      const C = e.fig.cloth;
+      if (!C?.items?.length || !e.fig.group.visible) return false;
+      const h = C.grab(R.ray.origin.toArray(), R.ray.direction.toArray());
+      if (h) C.letGo();
+      return !!h && h.t < dist;
+    }),
+  }));
   renderer.domElement.addEventListener('pointerup', (ev) => {
     // (a stand-in's zone clicked: picked in its list)
     if (!standInZones || !down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
@@ -5600,6 +5615,8 @@ export function mountRig(root, opts = {}) {
       C.setPull(pullOn);
       if (e === TR.e && TR.held && !frozen) C.update(dt);
     }
+    // (his face's skin pulled: a grab waiting for his own head, a held pull, the close-up let go once settled: rig/skinPull.js)
+    if (A && people()) skinPull.update(frozen ? 0 : dt);
     if (animEd) stepAnimEdit(frozen ? 0 : dt);
     if (A) trAfter();
     if (selected) {

@@ -394,6 +394,12 @@ the cloth round it pulled along; let go and it falls back (a fitted garment ease
 keep moving while the transport holds his pose. With no garments cut by pattern it says where to add them (Agent ›
 Looks › 👕 Garments by pattern…).
 
+**His face's skin pulled** (FEAT-377, WP-HEADCLOTH3; rig/skinPull.js `mountSkinPull`): shift-drag on a figure's face (any
+tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pulls his skin as cloth (his own ICT head's,
+operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
+phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
+until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
+
 ### An agent's hit zones
 
 While the section is open the zones are drawn on the figure: coloured volumes on his bones over his body
@@ -864,6 +870,7 @@ Limits: on the Rig's stage only (not yet on a figure in Play or in a film's worl
 | src/rig/benchPlay.js, src/rig/benchPlayWorld.js, src/editor/benchPlayMenu.js | a clip with its objects played in the world: from a film, the outliner's menu, a man's task, the assistant |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
 | src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
+| src/rig/skinPull.js, src/operator/headClothFig.js, src/sim/headCloth.js | his face's skin pulled (shift-drag) |
 | src/operator/figureGlb.js | ⤓ .glb |
 | src/sim/companions.js, src/sim/dogs.js, src/sim/animals.js | companions in the world |
 | src/ui/dialogs.js, src/ui/panes.js | dialogs, messages, panes |
