@@ -3083,6 +3083,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **230 · WP-GPUWORLD · the world's view on WebGPU drawn, not black** ([FEAT-332](#feat-332); P0 · S): the lead's probe (2026-12-26, `/?scenario=harbour&gpu=webgpu`, also on the code main has): a ShaderMaterial's pipeline without the second colour target's output (TRAA's velocity MRT), MRTNode reading getNodeType of undefined, and a 4× multisampled depth copied into a single-sampled texture; the view black. **Started 2026-12-26.**
 - **231 · WP-FIX13 · the fight yard opens** ([FEAT-273](#feat-273); P0 · S): `/?mode=groups&group=fightYard` hangs the page (the lead's headless shot and evaluate time out, on main too). **Started 2026-12-26.**
 - **232 · WP-WGPU3C · the figure's skin surface on WebGPU** ([FEAT-332](#feat-332); P1 · M): AAA A15 stage 3: the figure's procedural surface, the pre-integrated skin and the pores' regions ported to TSL, matching WebGL. **Started 2026-12-26.**
+- **233 · WP-HAIRSTRAND2 · the hair overlay follows the neck; mirrored edits; short hair's guides** ([FEAT-374](#feat-374); P0 · M): the strand overlay drawn on the neck and head bones (long hair over a turned neck), edits mirrored left to right, guides for short hair. **Started 2026-12-26.**
 
 ## How a round runs
 
