@@ -612,6 +612,19 @@ export const GROUP_EXAMPLE_FILES = await readExampleItems('groups');
 /** The groups to start from (the library is seeded with them once: ensureGroups): the examples whose id is preset-…. */
 export const GROUP_PRESETS = GROUP_EXAMPLE_FILES.flatMap((e) => e.file?.groups ?? []).filter((g) => String(g?.id ?? '').startsWith('preset-'));
 
+/**
+ * A group of the library by what a link names (?mode=groups&group=…: WP-FIX13): its id (preset-sniper), its name
+ * (Sniper team), or the id of the example file it comes from (sniper-team: public/examples/groups/). null when none
+ * is (a scene's id, fightYard, is not a group: ?project=fightYard opens it).
+ */
+export function findGroup(lib, id) {
+  if (id == null || id === '') return null;
+  const own = lib.find((q) => q.id === id) ?? lib.find((q) => q.name === id);
+  if (own) return own;
+  const ids = (GROUP_EXAMPLE_FILES.find((e) => e.id === id)?.file?.groups ?? []).map((g) => g?.id);
+  return lib.find((q) => ids.includes(q.id)) ?? null;
+}
+
 /* ================= the library (as the agents': ai/agents.js) ================= */
 
 const KEY = 'fireSim.groups';
