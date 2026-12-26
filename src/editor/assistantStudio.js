@@ -224,6 +224,26 @@ export const studioMethods = {
     throw new Error(`No one called "${a.who}" in the world (listPeople), nor on the Rig’s stage.`);
   },
   /**
+   * FEAT-316, WP-PROPPLAY: a person in the running world plays a Rig clip keyed with objects on a placed one (rig/benchPlayWorld.js:
+   * as a task of his, benchPlayTask, walking there first; walk false: put there at once, startObjectPlay); the AI held off him
+   * till it is through. No object and no clip: what he can play, the nearest first.
+   */
+  async playBenchClip(a = {}) {
+    const sim = this.ed.ctx.sim, w = sim?.world;
+    if (!w) throw new Error('No world running: play (▶) first.');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const e = (w.enemies ?? []).find((p) => low(p.name ?? p.id) === low(a.who));
+    if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
+    const B = await import('../rig/benchPlayWorld.js');
+    const choices = B.benchPlayChoices(w, e);
+    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (Animations › Objects with it), then place that object' };
+    const opts = { object: a.object ?? null, anim: a.anim ?? null };
+    if (a.walk === false) B.startObjectPlay(w, e, opts);
+    else B.benchPlayTask(sim, e, opts);
+    const P = e.benchPlay ?? e.act ?? {};
+    return { who: e.name ?? a.who, object: P.object ?? a.object ?? null, anim: P.anim ?? a.anim ?? null, walk: a.walk !== false, task: e.actTask ?? null, note: 'the AI holds off him till it is through; the object put down on what is under it' };
+  },
+  /**
    * FEAT-356: a car's wipers in the running world (sim/carWipers.js): the front ones' setting (auto: by the rain on
    * the glass; off, int, slow, fast; once: one sweep) and the rear one's (auto, off, on). The car by its name or its
    * scene object's id; none: the one you drive, else every car with wipers.

@@ -98,7 +98,11 @@
     "ball": 0.03,
     "ballColours": { "L": "#e8673a", "R": "#3a8fe8" },
     "sampleStep": 0.05,
-    "reachTol": 0.12
+    "reachTol": 0.12,
+    "_play": "WP-PROPPLAY: a world play as a man's task (rig/benchPlayWorld.js benchPlayTask): he walks to where the clip starts (farther than walkNear m; given up after walkMax s: then put there), the AI held off him till it is through; the object put down on what is under the place it was let go (the ground's top at or below its base, looked for from putAbove m over it, sim/groundContact.js groundTop).",
+    "walkNear": 0.3,
+    "walkMax": 30,
+    "putAbove": 0.25
   },
   "text": {
     "layoutNote": "Layout: where things are on it, kept in its rig file: named frames, typed points (🪑 a seat, 🚪 a door, a hatch, a ladder, a crew station, a mount…), walk boxes, spaces (rooms, tanks) and parts placed by a table. The game reads them (a ship's stations and hull, a train's parts, a building's doors and windows); each is drawn on the stage and moved with the gizmo. A seat is drawn as a person sitting in its pose, so you can see who fits where.",
