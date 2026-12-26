@@ -2826,5 +2826,30 @@
     ]
    }
   }
+ },
+ "frigateGunsByField": {
+  "id": "e4de785096b83d5d",
+  "deck": "cdb21a9b02edaa28",
+  "level": "bf355d5ca2a51835",
+  "side": "4b91db6dfb2bfb0f",
+  "index": "847b5a45d2ee8cd1",
+  "at": "8f162f72a877d270",
+  "port": "c0ccdefdca0802a4",
+  "axis": "25922eb1170741a9",
+  "muzzle": "b6deba25e7de1ed3",
+  "breech": "0763b139e53057ea",
+  "trunnion": "5c628a8c6a393ff0",
+  "carriage": "c4b57a7883f3fe6d",
+  "recoil": "cedf6b84c660b14e",
+  "weight": "5587f6e708e204a6",
+  "calibre": "495c6ed73b336a65",
+  "shot": "57c2a5d57eeae2a1",
+  "length": "cc4d155a801aa230",
+  "crewSpots": "b938a90714fca093",
+  "rack": "e573517de6fcd353",
+  "cartridges": "4cbb88fa9a3314f5",
+  "rammer": "26811db8af44baf8",
+  "sponge": "6f32cc7d4e585500",
+  "tub": "645c0e182ffc10b3"
  }
 }

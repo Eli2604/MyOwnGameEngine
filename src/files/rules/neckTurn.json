@@ -1,0 +1,64 @@
+{
+  "_": "The head turned on the neck (FEAT-351, WP-NECKTURN; sim/neckTurn.js). Angles in radians: yaw + to his left, pitch + up (the chin raised), roll + his left ear to his left shoulder. limits: the cervical spine's range of motion (rotation about 80 degrees each way, extension 60, flexion 50, side bend 45), the head and neck together; headShare: how much of each the head takes on the top of the neck (the atlanto-axial joint carries about half the turn, the atlanto-occipital a third of the nod, little of the tilt), the rest the neck bone. look: an agent looking at a point (operator/rig.js turnHead): the head and neck take share of the angle to it, no more than its kind's look (FEAT-360: the kind's rig file's tuning look.yaw, up, down: a human's 1.0, 0.45, 0.55 rad in public/examples/rigs/human.rig.json, an animal's in animals.rig.json, an owl's further sideways; sim/neckTurn.js kindLookMax; look.max is the human's, read from there: a comfortable look, not the anatomical end), the eyes the rest (faceAnim.js, WP-EYES2); ease: how fast it follows (1/s; the eyes at once: they lead, the head follows); level: the face's lowest rung that turns the head (0 every rung, 1 near, 2 close only). look.body (FEAT-355; FEAT-360, the user: 'there is a small turn he can make this way, but after that he has to move'): the chest and spine take share of the angle past from (rad), no more than the kind's look.twist (a small turn: a human's 0.3 rad), eased slower (ease, 1/s), split between the spine and the chest; the eyes the rest, eyes (rad) at most. look.step (FEAT-360): past the head's, the twist's and the eyes' reach together a standing agent steps round to face it (sim/neckTurn.js stepRound: his heading turned at rate rad/s, the walk's steps on the spot, until within settle rad of it; it must stay past the reach hold s first, so a glance past it does not turn him); walking, his path's heading wins. look.walk: an agent walking to a point (e.goal) looks at it while it is within m, at height m over it (operator/faceAnim.js attendOf). look.person: the range of a person's own look limits (face.turn { yaw, up, down }: the Face tab and the agents' files; none: look.max). drag (FEAT-355, the Rig's head dragged): radians per pixel of a turn's drag; neckMetres: the neck's length at a neck factor of 1 (sim/body.js AVG.neck), what a drag up or down of the head moves the Body tab's neck length by. correct: the neck's corrective moves at the close rung (operator/neckBend.js, on the ICT head's own copy, CPU; nothing at the near and far rungs): the region (head-local y below top, eased in over ease below it; in the figure's space none at the neck's foot: seamGap above NECK_FOOT.top, eased in over seamFade, so the seam with the body never opens), how much the angle must change to work again (step), and each corrective: its drive (yaw, roll: by the angle's size over its limit, on one side: away the side turned from, toward the side turned to; pitchUp, pitchDown), curve (the drive raised to this power), by (a head-shape value of sim/headShape.js it scales with: base + k * value), and its pulls in headShape.json's terms for his left side (head-local metres: at, seg, r, move; mirrored for his right).",
+  "limits": { "yaw": 1.4, "pitchUp": 1.05, "pitchDown": 0.87, "roll": 0.78 },
+  "headShare": { "yaw": 0.45, "pitch": 0.35, "roll": 0.15 },
+  "look": { "share": { "yaw": 0.6, "pitch": 0.5 }, "ease": 4, "level": 1,
+    "body": { "share": 0.4, "from": 0.5, "ease": 1.6, "spine": 0.4, "chest": 0.6, "eyes": 0.35 },
+    "step": { "rate": 2.4, "settle": 0.12, "hold": 0.4 },
+    "person": { "yaw": [0, 1.4], "up": [0, 1.05], "down": [0, 0.87], "step": 0.01 },
+    "walk": { "within": 12, "height": 1.5 } },
+  "drag": { "radPerPx": 0.006, "neckMetres": 0.13 },
+  "correct": {
+    "region": { "top": -0.03, "ease": 0.03, "seamGap": 0.001, "seamFade": 0.012 },
+    "step": 0.004,
+    "list": [
+      { "name": "scmAway", "drive": "yaw", "side": "away", "curve": 1.2, "by": { "field": "neckMuscles", "base": 0.55, "k": 0.9 },
+        "pulls": [{ "at": [0.058, -0.06, -0.025], "seg": [0.014, -0.19, 0.036], "r": [0.011], "move": [0.0026, 0, 0.0036] }] },
+      { "name": "foldToward", "drive": "yaw", "side": "toward", "curve": 1.4,
+        "pulls": [
+          { "at": [0.062, -0.082, -0.04], "seg": [0.05, -0.1, 0.022], "r": [0.0075], "move": [-0.0022, 0, -0.0004] },
+          { "at": [0.064, -0.098, -0.042], "seg": [0.052, -0.116, 0.02], "r": [0.0065], "move": [0.0016, 0, 0.0003] },
+          { "at": [0.066, -0.114, -0.044], "seg": [0.054, -0.132, 0.018], "r": [0.0075], "move": [-0.0018, 0, -0.0003] }
+        ] },
+      { "name": "appleYaw", "drive": "yaw", "side": "away", "by": { "field": "adamsApple", "base": 0.5, "k": 0.8 },
+        "pulls": [{ "at": [0, -0.136, 0.035], "r": [0.012, 0.014, 0.016], "move": [0.0025, 0, 0] }] },
+      { "name": "throatUp", "drive": "pitchUp", "curve": 1.2,
+        "pulls": [
+          { "at": [0, -0.115, 0.05], "r": [0.032, 0.012, 0.02], "move": [0, 0.0012, -0.0035] },
+          { "at": [0, -0.08, -0.08], "seg": [0.04, -0.075, -0.07], "r": [0.008], "move": [0, 0, 0.0022] }
+        ] },
+      { "name": "scmUp", "drive": "pitchUp", "side": "both", "curve": 1.4, "by": { "field": "neckMuscles", "base": 0.4, "k": 0.8 },
+        "pulls": [{ "at": [0.058, -0.06, -0.025], "seg": [0.014, -0.19, 0.036], "r": [0.01], "move": [0.0012, 0, 0.0018] }] },
+      { "name": "appleUp", "drive": "pitchUp", "by": { "field": "adamsApple", "base": 0.5, "k": 0.9 },
+        "pulls": [{ "at": [0, -0.136, 0.035], "r": [0.01, 0.014, 0.015], "move": [0, 0.003, 0.003] }] },
+      { "name": "chinDown", "drive": "pitchDown", "curve": 1.3,
+        "pulls": [
+          { "at": [-0.035, -0.112, 0.052], "seg": [0.035, -0.112, 0.052], "r": [0.0075], "move": [0, 0.0012, -0.003] },
+          { "at": [0, -0.124, 0.05], "r": [0.03, 0.008, 0.016], "move": [0, -0.0012, 0.003] },
+          { "at": [-0.03, -0.138, 0.038], "seg": [0.03, -0.138, 0.038], "r": [0.0075], "move": [0, 0.0008, -0.0018] }
+        ] },
+      { "name": "appleDown", "drive": "pitchDown", "by": { "field": "adamsApple", "base": 0.5, "k": 0.8 },
+        "pulls": [{ "at": [0, -0.136, 0.035], "r": [0.01, 0.014, 0.015], "move": [0, -0.0015, -0.0015] }] },
+      { "name": "scmTilt", "drive": "roll", "side": "away", "curve": 1.2, "by": { "field": "neckMuscles", "base": 0.5, "k": 0.8 },
+        "pulls": [{ "at": [0.058, -0.06, -0.025], "seg": [0.014, -0.19, 0.036], "r": [0.011], "move": [0.0018, 0, 0.0022] }] },
+      { "name": "foldTilt", "drive": "roll", "side": "toward", "curve": 1.4,
+        "pulls": [
+          { "at": [0.064, -0.086, 0.01], "seg": [0.064, -0.086, -0.05], "r": [0.0075], "move": [-0.0024, 0, 0] },
+          { "at": [0.067, -0.104, 0.008], "seg": [0.067, -0.104, -0.055], "r": [0.0065], "move": [0.0016, 0, 0] },
+          { "at": [0.07, -0.122, 0.006], "seg": [0.07, -0.122, -0.06], "r": [0.0075], "move": [-0.002, 0, 0] }
+        ] }
+    ]
+  },
+  "shade": {
+    "_": "The neck answering the turn in the figure's own program (FEAT-351, WP-NECK2; operator/neckShade.js, no program of its own: a few lines in operator/garment.js's shaders; sim/neckTurn.js the same maths for the tests). Driven by the head's turn as the bones have it (operator/rig.js headTurnNow, every frame), as sim/neckTurn.js neckDrives' yaw, pitch (+ up of pitchUp, - down of pitchDown) and roll, -1..1, in the material's uFE.z (yaw) and uFE.w (pitch and roll in one number: neckShadeOf). sculpted: corrective moves of the sculpted head's neck (the fallback head and the far meshes; the ICT head has its own, correct) along its normal (m), head-local: from top down to foot (none above top or below foot, eased in over fade); scm the sternocleidomastoid standing out on the side turned (yaw) and tilted (roll, × roll) from and on both looking up (× up), the drive raised to curve: a ridge by direction about the neck from its top's [x, z] (behind the ear) to its foot's (the sternum), w its half width (as a direction's distance), out how far; chin looking down (pitchDown raised to curve): a crease in at y (h its half height, in) and the skin bunched out below it (bunch [y, h, out]), the front within x (and z over front); throat looking up: pulled in at y over h, within x; e the step its normal is worked by. crease: the lines the neck's skin folds into, darkened (dark) and let in (depth, m: the skin's relief), in the fragment, every head and the body's neck, head-local, between y [top, foot] eased over fade: fold on the side turned and tilted to (the drive raised to curve), between x [in, out] (eased over xFade), lines every 1/freq m, sharp (a cosine raised to it), oblique by obl × the yaw's share of the side's drive (y + obl·z); chin: two creases under the chin looking down (at y, the second × second), h their half height, within x, the front (z over z0, eased over zFade); nape: a fold at the back of the neck looking up, at y over h, within x, behind z1. trapezius: the body's top between the neck and the shoulder answering (figure bind space: c his left side's centre, mirrored, r its radii), along its normal (m): out on the side tilted to (roll, lateral flexion: the skin bunched), in a little on the side tilted from (stretched), out on the side turned from (yaw: the upper trapezius turns the head the other way) and both looking up (up: extension).",
+    "sculpted": { "top": -0.062, "foot": -0.15, "fade": 0.014, "front": 0.03, "e": 0.002,
+      "scm": { "top": [0.058, -0.025], "foot": [0.014, 0.036], "y": [-0.06, -0.19], "w": 0.34, "out": 0.0024, "roll": 0.7, "up": 0.45, "curve": 1.2 },
+      "chin": { "y": -0.107, "h": 0.005, "in": 0.0011, "bunch": [-0.121, 0.008, 0.0016], "x": 0.035, "curve": 1.3 },
+      "throat": { "y": -0.116, "h": 0.016, "in": 0.0015, "x": 0.03, "curve": 1.2 } },
+    "crease": { "top": -0.072, "foot": -0.15, "fade": 0.01, "zFade": 0.02,
+      "fold": { "in": 0.024, "out": 0.072, "xFade": 0.01, "freq": 60, "sharp": 8, "obl": 0.3, "curve": 1.4, "dark": 0.16, "depth": 0.00022 },
+      "chin": { "y": -0.11, "second": [-0.134, 0.6], "h": 0.0022, "x": 0.04, "z0": 0.02, "curve": 1.3, "dark": 0.2, "depth": 0.0003 },
+      "nape": { "y": -0.088, "h": 0.003, "z1": -0.02, "x": 0.045, "dark": 0.12, "depth": 0.0002 } },
+    "trapezius": { "c": [0.085, 1.468, -0.02], "r": [0.045, 0.025, 0.05], "roll": 0.0024, "stretch": -0.0009, "yaw": 0.0012, "up": 0.0008 }
+  }
+}

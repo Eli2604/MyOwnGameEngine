@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 94928
+   "size": 46696
   },
   {
    "name": "figure.glb",
@@ -23,12 +23,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 50800
+   "size": 27796
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 19024
+   "size": 11056
   }
  ],
  "main": "object.glb",
@@ -1486,7 +1486,7 @@
    {
     "file": "lod1.glb",
     "triangles": 584,
-    "vertices": 630,
+    "vertices": 1242,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1499,7 +1499,7 @@
    {
     "file": "lod2.glb",
     "triangles": 168,
-    "vertices": 241,
+    "vertices": 457,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1592,5 +1592,166 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.388Z",
- "notes": "The squirrel the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a red one’s ear tufts its variant, its coat its look (models/animal.js COATS)."
+ "notes": "The squirrel the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a red one’s ear tufts its variant, its coat its look (models/animal.js COATS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "squirrel",
+ "coats": {
+  "red": {
+   "label": "Squirrel — red",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.008,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#a84214",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#a84214",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0048,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#a84214",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0176,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#a84214",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.002,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f0e6d6",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.008,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#a84214",
+      "tip": "#80330f",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0048,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f0e6d6",
+      "tip": "#80330f",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "grey": {
+   "label": "Squirrel — grey",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.008,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#807a73",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#807a73",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0048,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#807a73",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0176,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#807a73",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.002,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#edebe6",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.008,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#807a73",
+      "tip": "#735438",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0048,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#edebe6",
+      "tip": "#735438",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

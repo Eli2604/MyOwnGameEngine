@@ -1,0 +1,24 @@
+{
+  "format": "fireSim.bvhNames",
+  "version": 1,
+  "note": "A BVH file's joints taken as our rig's (rig/bvhImport.js, FEAT-340): each role's names, matched without case, without a 'prefix:' (mixamorig:) and without '_', '.', '-' or spaces. The first joint whose name is in a role's list is that role's. Required: hips, head, the shoulders (upper arms), elbows (forearms), wrists (hands), hips (thighs), knees (shins) and ankles (feet); the toes optional (else the foot's end site, else straight ahead of the ankle). Add a skeleton's names here.",
+  "roles": {
+    "hips": ["hips", "hip", "pelvis", "root"],
+    "neck": ["neck", "neck1", "lowerneck"],
+    "head": ["head"],
+    "shoulderL": ["leftarm", "leftupperarm", "lhumerus", "upperarml", "lupperarm", "larm", "armleft"],
+    "shoulderR": ["rightarm", "rightupperarm", "rhumerus", "upperarmr", "rupperarm", "rarm", "armright"],
+    "elbowL": ["leftforearm", "leftlowerarm", "lradius", "lowerarml", "forearml", "lforearm", "llowerarm"],
+    "elbowR": ["rightforearm", "rightlowerarm", "rradius", "lowerarmr", "forearmr", "rforearm", "rlowerarm"],
+    "wristL": ["lefthand", "lwrist", "handl", "lhand", "leftwrist"],
+    "wristR": ["righthand", "rwrist", "handr", "rhand", "rightwrist"],
+    "hipL": ["leftupleg", "leftupperleg", "leftthigh", "lfemur", "thighl", "lthigh", "lupleg", "lefthip"],
+    "hipR": ["rightupleg", "rightupperleg", "rightthigh", "rfemur", "thighr", "rthigh", "rupleg", "righthip"],
+    "kneeL": ["leftleg", "leftlowerleg", "leftshin", "leftknee", "ltibia", "calfl", "shinl", "lshin", "lleg", "lcalf", "lowerlegl"],
+    "kneeR": ["rightleg", "rightlowerleg", "rightshin", "rightknee", "rtibia", "calfr", "shinr", "rshin", "rleg", "rcalf", "lowerlegr"],
+    "ankleL": ["leftfoot", "lfoot", "footl", "leftankle", "lankle"],
+    "ankleR": ["rightfoot", "rfoot", "footr", "rightankle", "rankle"],
+    "toeL": ["lefttoebase", "lefttoe", "ltoes", "ltoe", "toel", "balll", "lefttoes"],
+    "toeR": ["righttoebase", "righttoe", "rtoes", "rtoe", "toer", "ballr", "righttoes"]
+  }
+}

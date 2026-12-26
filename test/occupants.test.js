@@ -17,7 +17,8 @@ test('getting in: he walks to the door, opens it, sits, pulls it shut; then he d
     const c = w.cars?.[0];
     if (c?.parts) for (const [id, st] of Object.entries(c.parts)) if (id.startsWith('door') && st.open > maxOpen) (maxOpen = st.open), (door = id);
   }
-  assert.deepEqual(phases, ['walk', 'reach', 'open', 'sit', 'close'], 'in order');
+  // (the clip's phases, FEAT-328: the SUV of parts has no door of a shaped body, so it plays the clip's plain tracks by them)
+  assert.deepEqual(phases, ['walk', 'reach', 'open', 'step', 'leg1', 'sit', 'leg2', 'close', 'settle'], 'in order');
   assert.ok(maxOpen > 1, `the door swung open (${maxOpen.toFixed(2)} rad)`);
   assert.equal(door, 'doorFL', "the driver's door");
   const c = w.cars[0];
@@ -97,7 +98,7 @@ test('getting out: the door opened from inside, out and up, turned back and push
     maxOpen = Math.max(maxOpen, c.parts.doorFL.open);
     assert.equal(m.anim === 'carExit' || !m.alighting, true);
   }
-  assert.deepEqual(phases, ['open', 'out', 'close']);
+  assert.deepEqual(phases, ['reach', 'open', 'leg2', 'stand', 'leg1', 'step', 'close', 'release']);
   assert.ok(maxOpen > 1, `the door opened (${maxOpen.toFixed(2)})`);
   assert.ok(c.parts.doorFL.open < 0.01, 'and shut again');
   assert.equal(c.seats.find((s) => s.drive).who, null, 'the seat free');

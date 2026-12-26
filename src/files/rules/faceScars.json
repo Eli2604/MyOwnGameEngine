@@ -1,0 +1,12 @@
+{
+  "_": "Scars on the face (FEAT-368, WP-JEWEL; sim/faceScars.js, operator/faceMakeup.js MK_SCARS): each placed (x, y: head-local metres, the head's frame: x his left, y up from the eyes' line; z where it was clicked, else the front-most skin there), sized (len: its length, w: its width, m), oriented (rot: degrees in the face's plane, 0 across the face toward his left, 90 up) and aged (age 0 a fresh wound's red, raised and moist .. 1 an old scar's pale silver, a little sunken and shiny), saved in looks.face.scars; drawn on the close ICT head as the skin's fine detail (its colour, roughness and relief: the uMK uniform's slots after the pimples and warts), its line snapped to his head at rest (three points: its ends and middle, each the skin vertex nearest it). max: the most a face has. range: each field's [min, max] (x, y as the marks'). taper: the share of its length over which each end narrows. halo: the redness round a fresh one (× its width), its tint (a multiply) and strength. colour: fresh (a multiply of the skin), healing (a multiply, half-way), old (the pale silver it is mixed toward, sRGB) and how far (oldMix). relief: raise (a fresh one's swelling) and dent (an old one's hollow), × its width. rough: its roughness fresh and old. body: the body's scars (sim/bodyLayers.js skin.scars, the figure's bind space) shown on the close head where both their ends lie on it: the head's box (head-local: |x| ≤ x, y in y, z ≥ z), drawn as old scars (age).",
+  "max": 6,
+  "range": { "x": [-0.09, 0.09], "y": [-0.14, 0.1], "z": [-0.15, 0.16], "len": [0.004, 0.08], "w": [0.0006, 0.006], "rot": [-180, 180], "age": [0, 1] },
+  "defaults": { "len": 0.025, "w": 0.0018, "rot": 0, "age": 0.7 },
+  "taper": 0.3,
+  "halo": { "width": 2.4, "tint": [1.12, 0.8, 0.78], "strength": 0.55 },
+  "colour": { "fresh": [1.22, 0.55, 0.52], "healing": [1.12, 0.82, 0.82], "old": "#e9dcd6", "oldMix": 0.5 },
+  "relief": { "raise": 0.22, "dent": 0.3 },
+  "rough": { "fresh": 0.28, "old": 0.33 },
+  "body": { "x": 0.1, "y": [-0.12, 0.13], "z": -0.13, "age": 1 }
+}

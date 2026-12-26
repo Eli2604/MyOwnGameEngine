@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 /**
  * Hair and fur shading, shared (the sculpting tool's phase 3): the human hair's shells and cards
@@ -43,12 +44,18 @@ export const furVertTan = (expr) => `{
   vFurUp = transformDirectionByInverseViewMatrix(transformedNormal, viewMatrix).y;
 }`;
 export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;\nfloat furWetL = 0.0;\nfloat furSnowL = 0.0;';
+/**
+ * The wet highlight's gloss (WP-FUR, AAA-10: "the wet highlight can glare on a beard"): 1 + gain × wet, capped at max
+ * (src/files/rules/fur.json wet). Dry (wet 0) it is 1 as before; the shader's the same (FUR_FRAG_COLOUR).
+ */
+export const WET_GLOSS = FUR_RULES.wet;
+export const wetGloss = (wet = 0) => Math.min(1 + WET_GLOSS.gain * Math.max(0, Math.min(1, wet)), WET_GLOSS.max);
 /** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up, rime (a hard frost) on the tips whichever way they face. */
 export const FUR_FRAG_COLOUR = `{
   // (furWetL, furSnowL: this strand's own wet and snow, a trace map's close up: operator/hairGroom.js, a coat's render/furGroom.js; else the one value)
   float wet = max(clamp(uFurWx.x, 0.0, 1.0), furWetL), snow = max(clamp(uFurWx.y, 0.0, 1.0), furSnowL);
   diffuseColor.rgb *= 1.0 - 0.45 * wet;
-  furGloss = 1.0 + 2.0 * wet;
+  furGloss = min(1.0 + ${WET_GLOSS.gain.toFixed(3)} * wet, ${WET_GLOSS.max.toFixed(3)}); // (capped: no glare on a wet beard, rules fur.json wet)
   float sn = snow * smoothstep(0.15, 0.6, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.25);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), sn);
   furGloss *= 1.0 - 0.8 * sn;
@@ -82,6 +89,33 @@ export const FUR_FRAG_LIGHT = `
   }
 }
 #endif`;
+/**
+ * The coat's own shade (WP-FUR, AAA-10: "the hair and fur cast no shadow"; rules fur.json shadow), after
+ * lights_fragment_end on a creature's coat: shell how far out (0 the skin .. 1 the tips), cover how much the strands
+ * there are drawn (1 resolved, 0 finer than a pixel: the hide's colour is the coat's as a whole, nothing to darken);
+ * contact (0..1: on, the skin under its strands darkened to shadow.contact at the root, a coat with no root darkening
+ * of its own: the hoofed beasts'); the strands deep in the coat on its side away from the sun darker, down to
+ * shadow.self (the light reaching the tips first).
+ */
+export const FUR_SHADOW = FUR_RULES.shadow;
+export const furSelfShadow = (shell, cover = '1.0', contact = 0) => `
+#if NUM_DIR_LIGHTS > 0
+{
+  float fsO = clamp(${shell}, 0.0, 1.0), fsC = clamp(${cover}, 0.0, 1.0);
+  float fsL = dot(normal, directionalLights[0].direction);
+  float fsK = mix(${FUR_SHADOW.self.toFixed(3)}, 1.0, clamp(fsO + 0.5 + 0.5 * fsL, 0.0, 1.0));
+${contact ? `  fsK *= mix(${FUR_SHADOW.contact.toFixed(3)}, 1.0, fsO);\n` : ''}  reflectedLight.directDiffuse *= mix(1.0, fsK, fsC);
+}
+#endif`;
+/** The same shade as a number (the tests): shell, cover, the sun's cosine on the normal, contact. */
+export function furShade(shell = 0, cover = 1, cosL = 1, contact = false) {
+  const c = (x) => Math.max(0, Math.min(1, x));
+  const o = c(shell);
+  let k = FUR_SHADOW.self + (1 - FUR_SHADOW.self) * c(o + 0.5 + 0.5 * cosL);
+  if (contact) k *= FUR_SHADOW.contact + (1 - FUR_SHADOW.contact) * o;
+  return 1 + (k - 1) * c(cover);
+}
+
 /** The uniforms of the chunk (a material's own, so each figure's weather is its own). */
 export const furUniforms = (kk = [60, 0.18, 0.25, 0.6]) => ({ uFurWx: { value: new THREE.Vector2(0, 0) }, uFurRime: { value: 0 }, uFurKK: { value: new THREE.Vector4(...kk) } });
 

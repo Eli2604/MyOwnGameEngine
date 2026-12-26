@@ -6,6 +6,7 @@ import { homeOf, wildThreat } from './animalLife.js';
 import { pointInPolygon, randomInPoly } from '../ai/patrol.js';
 import { compileRigForces } from './rigForces.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import GOAT from '../files/rules/goat.json' with { type: 'json' };
 
 /**
  * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
@@ -19,6 +20,10 @@ import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
  *    looks up; lies down to rest (cattle chewing the cud, a horse dozing on its feet, a hind leg
  *    rested); a stag bellows; a boar roots, its snout in the ground. They keep a body's length
  *    apart.
+ *  - Goats (WP-GOAT; their numbers src/files/rules/goat.json herd): they graze, but browse as much: to a shrub or a
+ *    tree's low twigs (browseSpot), facing it, the head up in it, up on their hind legs for one out of reach
+ *    (a.rear); and they climb: onto a rock, a wall's top, a ledge near them (climbSpot, leaping up what is in the way)
+ *    to stand up there and look out, leaping down again when the herd moves on.
  *  - Their fear: of people (sight, smell with the wind, hearing: sim/animals.js sense), of a shot or
  *    a blast, of fire and smoke (sim/fear.js), of a wound. One frightened alarms the herd: the
  *    others take flight after it (a beat later the farther they are). They flee together: away from
@@ -118,6 +123,7 @@ function bodyOf(a, S) {
 export function herdThink(sim, a, S, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
+  a.rear = false; // (up on its hind legs only while browsing so: herdLife)
   const H = herdNow(w, herdOf(w, a), now);
   bodyOf(a, S);
   if (a.leap) return leapStep(sim, a, S, dt), (a.anim = 'jump');
@@ -150,7 +156,9 @@ export function herdThink(sim, a, S, dt) {
   }
   if (t) {
     a.seen = { p: t.man.p.slice(), t: now };
-    if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) {
+    // (a man riding one of its own kind, a knight on his horse past the horses: let come near, fled only at riderFleeAt; WP-FIX5)
+    const fleeAt = t.man.mount?.species === a.species && S.riderFleeAt != null ? S.riderFleeAt : S.fleeAt;
+    if (t.d < fleeAt || (a.fear && t.d < S.alertAt)) {
       // a boar come on suddenly at close quarters, or with no way off: it charges
       if (S.chargeAt && t.d < S.chargeAt && now - (a.charged ?? -99) > 20 && ((fresh && !a.fear) || cornered(sim, a, t.man))) return startCharge(sim, a, S, t.man, 'cornered');
       scare(a, t.man.p, now, S.calm);
@@ -330,6 +338,9 @@ function herdLife(sim, a, S, H, dt) {
     A.until = Math.min(A.until, now + (A.stay ?? 4));
   }
   a.anim = A.then ?? 'stand';
+  // (a goat at its shrub: facing the twig, up on its hind legs for one out of reach)
+  if (A.face) a.yaw = turnTo(a.yaw ?? 0, Math.atan2(A.face[0] - a.p[0], A.face[2] - a.p[2]), dt * 3);
+  a.rear = A.then === 'browse' && !!A.rear;
   if (A.then === 'trumpet' && !A.called) {
     A.called = true;
     emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 100, kind: 'trumpet', source: a });
@@ -377,6 +388,10 @@ function nextAct(sim, a, S, H, now) {
   if (L?.rut && a.male && sp === 'deer' && R < 0.3) return { kind: 'call', then: 'call', until: now + 3.5 };
   if (a.young && a.mother && !a.mother.dead && hd(a.p, a.mother.p) > 2.5) return { kind: 'rejoin', goal: [a.mother.p[0] + 0.8, a.p[1], a.mother.p[2] + 0.5], speed: G.trot, then: 'stand', stay: 1, until: now + 6 };
   if (L && L.graze > 0.6 && R < 0.75 && sp !== 'boar') return { kind: 'graze', goal: stepTo(0.5 + simRandom() * 1.5), speed: G.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + simRandom() * 10, until: now + 25 };
+  if (sp === 'goat') {
+    const g = goatAct(sim, a, S, now, R, stepTo);
+    if (g) return g;
+  }
   if (sp === 'boar') {
     if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + simRandom() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + simRandom() * 10, until: now + 25 };
     if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + simRandom() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
@@ -393,6 +408,81 @@ function nextAct(sim, a, S, H, now) {
   if (sp === 'deer' && a.male) return { kind: 'call', then: 'call', until: now + 3.5 };
   if (S.trumpets && simRandom() < 0.5) return { kind: 'trumpet', then: 'trumpet', until: now + 2.5 };
   return { kind: 'graze', then: 'graze', until: now + 4 + simRandom() * 6 };
+}
+
+/* ─────────────────────────────── a goat's browsing and climbing ─────────────────────────────── */
+
+const GH = GOAT.herd;
+const lerpR = ([lo, hi]) => lo + simRandom() * (hi - lo);
+
+/**
+ * A goat's act at ease (src/files/rules/goat.json herd), or null for the herd's others (a walk, a look, a rest): R its
+ * roll (0..1), stepTo(k) a step of k m the herd's way.
+ */
+function goatAct(sim, a, S, now, R, stepTo) {
+  if (R < GH.browse) {
+    const b = browseSpot(sim.world, a, S, simRandom() < GH.rear);
+    if (b) return { kind: 'browse', goal: b.stand, speed: S.gaits.walk, then: 'browse', face: b.at, rear: b.rear, stay: lerpR(GH.browseStay), until: now + 40 };
+  } else if (R < GH.browse + GH.climb) {
+    const p = climbSpot(sim, a, S);
+    if (p) return { kind: 'climb', goal: p, speed: S.gaits.walk, then: 'look', stay: lerpR(GH.perch), until: now + 45 };
+  } else if (R < GH.browse + GH.climb + GH.graze) return { kind: 'graze', goal: stepTo(0.5 + simRandom() * 1.5), speed: S.gaits.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + simRandom() * 10, until: now + 25 };
+  return null;
+}
+
+/**
+ * A twig a goat can browse: of the nearest shrub or tree (w.trees) within browseR m whose foot is where it stands, from
+ * browseLow m over the ground up to reach × its shoulder (on its four feet) or, high (it rears), up to reachUp × it;
+ * the lowest one in reach, or the highest when it would rear. → { at (the twig), stand (where it stands, standOff ×
+ * its shoulder back from it towards the goat), rear } or null.
+ */
+export function browseSpot(w, a, S, high = false) {
+  const sh = S.shoulder * (a.size ?? 1);
+  let best = null;
+  for (const t of w.trees ?? []) {
+    if (t.burnt || !t.segs?.length) continue;
+    const foot = t.segs[0].a;
+    const d = Math.hypot(foot[0] - a.p[0], foot[2] - a.p[2]);
+    if (d > GH.browseR || Math.abs(foot[1] - a.p[1]) > 1 || (best && d > best.d)) continue;
+    let twig = null;
+    for (const s of t.segs) {
+      if (s.trunk && t.kind !== 'shrub') continue;
+      const p = s.b[1] < s.a[1] ? s.b : s.a;
+      const h = p[1] - foot[1];
+      if (h < GH.browseLow || h > GH.reachUp * sh) continue;
+      if (!twig || (high ? h > twig.h : h < twig.h)) twig = { h, p };
+    }
+    if (!twig) continue;
+    const dx = a.p[0] - twig.p[0], dz = a.p[2] - twig.p[2], L = Math.hypot(dx, dz) || 1;
+    const off = GH.standOff * sh;
+    best = { d, at: twig.p.slice(), stand: [twig.p[0] + (dx / L) * off, a.p[1], twig.p[2] + (dz / L) * off], rear: twig.h > GH.reach * sh };
+  }
+  return best;
+}
+
+/**
+ * Somewhere higher near a goat to climb onto and stand on (a rock, a wall's top, a ledge): climbMin to climbUp m over
+ * where it stands, within climbR m, its top clear (sim.ai: floorAt, solidAt); looked for in rings climbStep m apart (a
+ * look every climbStep m round each, from a random start), the highest found. → its top [x, y, z] or null.
+ */
+export function climbSpot(sim, a, S) {
+  const fl = sim.ai?.floorAt;
+  if (!fl) return null;
+  let best = null;
+  const st = GH.climbStep, turn = simRandom() * TAU;
+  for (let r = st; r <= GH.climbR + 1e-9; r += st) {
+    const n = Math.max(6, Math.ceil((TAU * r) / st));
+    for (let k = 0; k < n; k++) {
+      const ang = turn + (k / n) * TAU;
+      const [x, z] = inside(sim.world, a.p[0] + Math.cos(ang) * r, a.p[2] + Math.sin(ang) * r, 2);
+      const fy = fl.call(sim.ai, x, z, a.p[1] + GH.climbUp + 0.2);
+      if (fy == null) continue;
+      const up = fy - a.p[1];
+      if (up < GH.climbMin || up > GH.climbUp || sim.ai.solidAt?.(x, fy + Math.min(0.45, S.shoulder * 0.7), z)) continue;
+      if (!best || fy > best[1]) best = [x, fy, z];
+    }
+  }
+  return best;
 }
 
 /* ─────────────────────────────── a boar's charge ─────────────────────────────── */

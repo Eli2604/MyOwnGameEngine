@@ -143,13 +143,16 @@ test('temple: a grenade blows a way through the front wall; two through the thic
     return false;
   };
   // the front wall: x 8.4..9.0 (L 5, T 0.6; its voxels 8.5..9.1), beside the door (z 7.1..9.9), at z 10.6
-  const front = () => through([8.3, 0.9, 10.3], [9.3, 1.7, 10.9], 0);
+  // (the box 1.4 m wide round the blast: since a blast's blocks fly as bits at coarse voxels, FEAT-242 (9), none land back
+  // in the breach, the masonry over it comes down and the breach's ragged hole lies a little to the side of where it hit)
+  const front = () => through([8.3, 0.9, 9.9], [9.3, 1.7, 11.3], 0);
   assert.equal(front(), false);
   explode(sim, [9.25, 0.9, 10.6], 8e5, { name: 'grenade' });
   run(sim, 3);
   assert.ok(front(), 'one grenade: a way through the front wall');
   // the side wall, 1.2 m: z 11.5..12.7 (W 3; its voxels 11.5..12.7); a grenade against its inner face, then another
-  const side = () => through([13.5, 0.9, 11.3], [14.5, 1.7, 12.9], 2);
+  // (2.4 m wide: the masonry over the breach lands in its middle, so the ways through are round it)
+  const side = () => through([12.8, 0.9, 11.3], [15.2, 1.7, 12.9], 2);
   assert.equal(side(), false);
   explode(sim, [14, 0.8, 11.3], 8e5, { name: 'grenade' });
   run(sim, 3);

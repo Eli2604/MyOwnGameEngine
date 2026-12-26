@@ -14,3 +14,10 @@ public/examples/scenes/*/*.bake
 public/scratchpad/
 test/run-*.cmd
 .claude/worktrees/
+
+# the look bench's pictures (scripts/lookBench.mjs): only the runs' index is kept
+bench/*
+!bench/index.json
+
+# local-only imports (FEAT-369): licences that forbid redistribution (Fab, CGTrader, Mixamo, Agora); never committed
+local-assets/

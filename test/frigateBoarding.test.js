@@ -7,7 +7,7 @@ import { Crew, pirateLook } from '../src/ai/crews/crew.js';
 import { CLIP, CREW_CLIPS, customClipDefs } from '../src/ai/crews/crewClips.js';
 import { normalizeClip } from '../src/ai/customAnims.js';
 import { SWORD } from '../src/ai/commanders/naval.js';
-import { fallOnDeck, stepDeckBodies, deckBodiesOf } from '../src/vehicles/core/deckRagdoll.js';
+import { fallOnDeck, stepDeckBodies, deckBodiesOf } from '../src/vehicles/core/aboard.js';
 import { DECK_Y, innerHalf } from '../src/vehicles/ship/frigateLayout.js';
 import { rot } from '../src/sim/buoyancy.js';
 import { damageOf } from '../src/vehicles/ship/damage.js';

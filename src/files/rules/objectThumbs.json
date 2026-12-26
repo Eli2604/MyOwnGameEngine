@@ -1,0 +1,28 @@
+{
+  "_": "The library objects' pictures (FEAT-270): the Open dialog's, the bake's (scripts/objectThumbs.mjs, tools/objectThumbs.html) and the editor's when it saves an object (src/editor/objectThumb.js). The camera frames the whole object: its bounds' sphere in the narrower of the two view angles (src/editor/focusFrame.js frameSphere), from a three-quarter view.",
+  "width": 256,
+  "height": 192,
+  "fovDeg": 30,
+  "dir": [1, 0.8, 1.35],
+  "margin": 1.04,
+  "minRadius": 0.02,
+  "minElevationDeg": 12,
+  "background": "#2a2d33",
+  "type": "image/webp",
+  "quality": 0.86,
+  "nearShare": 0.01,
+  "farTimes": 4,
+  "bake": {
+    "_": "batch: objects per page load (the page is loaded afresh after each batch: its memory let go); objectTimeoutSec: one object's load and picture at most; pageTimeoutSec: the page ready at most; staleSlackSec: a picture without its thumbRev is redone when the object's files are newer than it by more than this (a git checkout writes them all at about the same time).",
+    "batch": 24,
+    "objectTimeoutSec": 90,
+    "pageTimeoutSec": 180,
+    "staleSlackSec": 300,
+    "page": "tools/objectThumbs.html"
+  },
+  "live": {
+    "_": "The Open dialog's pictures drawn for objects without a picture file: at most this many loading at once, started when the tile is this near the view.",
+    "concurrent": 2,
+    "rootMarginPx": 200
+  }
+}

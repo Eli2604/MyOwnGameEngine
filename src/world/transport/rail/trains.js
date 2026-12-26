@@ -1,7 +1,7 @@
 import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from './route.js';
 import { stepMotion, EMU, PLAN_B } from '../../../vehicles/train/dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
-import { keepToTime } from '../schedule.js';
+import { keepToTime } from '../routes/schedule.js';
 import { railLine } from './line.js';
 import { yearSeconds, timeOf } from '../../../sim/clock.js';
 import { syncWorld } from '../../../vehicles/train/aboard.js';
