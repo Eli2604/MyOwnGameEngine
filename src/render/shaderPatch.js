@@ -16,6 +16,14 @@ import * as THREE from 'three';
  * patches' names and sources: a program for each set of patches, shared by the materials that have
  * the same. `patchesOf(material)` lists the names.
  */
+/**
+ * A number as GLSL float text at digits decimals, the same value toFixed gives in its fewest characters (no trailing
+ * zeros, no leading 0; always a float literal): 0.50000 → .5, 1.00000 → 1., -0.25000 → -.25. glslVec: a vecN of them.
+ * (The tables laid into the figure's program, WP-FIX11: their padding was ~1 k of its fragment text.)
+ */
+export const glslNum = (x, digits = 5) => (+x).toFixed(digits).replace(/0+$/, '').replace(/^(-?)0\.(?=\d)/, '$1.');
+export const glslVec = (a, digits = 5) => `vec${a.length}(${a.map((x) => glslNum(x, digits)).join(',')})`;
+
 const PATCHES = new WeakMap();
 const KEYS = new Map(); // (a patch's source -> a short key: the source itself would make every program's key as long)
 const defaultKey = THREE.Material.prototype.customProgramCacheKey;
