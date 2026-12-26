@@ -77,6 +77,9 @@ export class World {
     // a stud wall's skin cell where the gap has no voxel of its own: the share of the cell that is its stud's wood
     // (models/meshVoxels.js layStuds; read by sim/failure.js studWork, sim/wounds.js layerAlong): null until one has it
     this.stud = null;
+    // a stud's own voxel in a stud wall's gap (models/meshVoxels.js layStuds): thin along the wall, never a sheet of the
+    // rule (sim/failure.js isSheet, WP-STUDS2): null until one has it
+    this.studVoxel = null;
 
     this.solids = new Int32Array(1024);
     this.solidCount = 0;
@@ -234,6 +237,8 @@ export class World {
     this.dens[i] = o.density ?? 1;
     if (o.stud > 0) (this.stud ??= new Float32Array(this.N))[i] = o.stud;
     else if (this.stud) this.stud[i] = 0;
+    if (o.studVoxel) (this.studVoxel ??= new Uint8Array(this.N))[i] = 1;
+    else if (this.studVoxel) this.studVoxel[i] = 0;
     this.skinMelt[i] = 0;
     this.coat[i] = 0;
     this.vesselTag[i] = o.vesselTag ?? 0;
@@ -329,6 +334,7 @@ export class World {
     this.doorTag[i] = 0;
     if (this.finish) this.finish[i] = 0;
     if (this.stud) this.stud[i] = 0;
+    if (this.studVoxel) this.studVoxel[i] = 0;
     if (this.torn) this.torn[i] = 0; // (a sheet's torn edge round a hole, sim/crush.js: drawn by render/thinVoxels.js)
     this.listDirty = true;
     this.structureDirty = true;
@@ -349,6 +355,7 @@ export class World {
     this.wetSkin[j] = this.wetSkin[i];
     this.dens[j] = this.dens[i];
     if (this.stud) (this.stud[j] = this.stud[i]), (this.stud[i] = 0);
+    if (this.studVoxel) (this.studVoxel[j] = this.studVoxel[i]), (this.studVoxel[i] = 0);
     this.skinMelt[j] = this.skinMelt[i];
     this.coat[j] = this.coat[i];
     this.vesselTag[j] = this.vesselTag[i];

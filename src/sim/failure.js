@@ -29,7 +29,9 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   wetShare(M, moist) of its strength, 1 dry down to wet.least at wetFail; cellShare(w, i) a voxel's (that and its
  *   cracks), read by sim/crush.js for a sheet's punch and line strength, a voxel's work and a barge.
  *   Studs in a skin (FEAT-363 WP-STUDS): a stud wall's skin cell where the gap has no voxel of its own holds that
- *   share of its cell as the stud's wood (world.stud, models/meshVoxels.js layStuds); studWork(w, i) breaks it.
+ *   share of its cell as the stud's wood (world.stud, models/meshVoxels.js layStuds); studWork(w, i) breaks it, and its
+ *   weight is in the cell's mass (cellMass). Where the gap has a voxel at a stud (world.studVoxel) that voxel is the
+ *   stud's own: never a sheet, however little of the cell it fills (it is thin along the wall, not across it).
  *
  *   failureOf(m)                 a voxel material's { name, tensile (Pa), workStrain, brittle, glass, metal, kind,
  *                                sheetStrain, band, cls, R (J/m against a round) } (kind: 'brittle' | 'tough' |
@@ -37,6 +39,9 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   wetShare(M, moist)           the share of its strength a material keeps at that moisture (kg/kg)
  *   studShareAt(w, i)            the share of voxel i that is a stud's wood (0: none)
  *   studWork(w, i)               J to break the stud's wood in voxel i (the rule's voxel work for its volume)
+ *   isStudVoxel(w, i)            is voxel i a stud's own, in the gap (world.studVoxel): never a sheet (WP-STUDS2)
+ *   cellMass(w, i)               kg of voxel i: its material over its fill and a stud's wood in it (world.stud)
+ *   studDensity()                kg/m³ of a stud's wood
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
  *   lineStrength(f, t)           σt · t (N/m); clothLine(M, wet): a cloth's own (CLOTHS strength × (1 + wetStrength · wet))
  *   sheetAnswer(F, rim, s)       { tears, q, strength, over } (the line load against the line strength)
@@ -109,6 +114,20 @@ const STUD = RULES.studWall.stud;
 export const studShareAt = (w, i) => w.stud?.[i] ?? 0;
 /** The energy (J) to break the stud's wood in voxel i: the rule's voxel work for its volume. */
 export const studWork = (w, i) => voxelWork(failureOf(STUD.material), w.h ?? 1, studShareAt(w, i));
+/** Is voxel i a stud's own (the gap's cell at a stud, world.studVoxel: models/meshVoxels.js layStuds)? Never a sheet. */
+export const isStudVoxel = (w, i) => !!w.studVoxel?.[i];
+const STUD_RHO = MATERIALS.find((x) => x?.name === STUD.material)?.density ?? 500;
+/** The density (kg/m³) of a stud's wood (failure.json studWall.stud.material's). */
+export const studDensity = () => STUD_RHO;
+/**
+ * The mass (kg) of voxel i: its material over its fill (world.dens) and a stud's wood in it (world.stud: a stud wall's
+ * skin where the gap has no voxel; WP-STUDS2), from the materials' densities.
+ */
+export function cellMass(w, i) {
+  const M = MATERIALS[w.mat[i]];
+  if (!M) return 0;
+  return (M.density * Math.min(1, w.dens?.[i] ?? 1) + STUD_RHO * studShareAt(w, i)) * (w.h ?? 1) ** 3;
+}
 
 /** A cloth's own line strength (N/m) wet or dry: CLOTHS strength × (1 + wetStrength · wet). */
 export function clothLine(M = {}, wet = 0) {
@@ -139,6 +158,8 @@ export const voxelWork = (f, h, fill = 1) => f.tensile * h ** 3 * fill * f.workS
 
 /** Is voxel i a sheet: a thing thinner than its cell (a plasterboard, a board; its thickness h · dens)? */
 export function isSheet(w, i) {
+  // (a stud's own voxel in a wall's gap is thin along the wall, not across it: a stud, broken by its volume; WP-STUDS2)
+  if (w.studVoxel?.[i]) return false;
   const d = w.dens?.[i] ?? 1;
   return d < RULES.sheet.maxFill && (w.h ?? 1) * d <= RULES.sheet.maxThickness;
 }

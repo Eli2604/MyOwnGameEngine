@@ -41,6 +41,7 @@ import { buoyancy } from './forces.js';
 import { mat3FromQuat, eulerYXZ, quatFromEulerYXZ, vlen, m3mulv } from './math.js';
 import { makeMovingBody, restamp } from '../sim/movingBody.js';
 import { MATERIALS, MAT, mechanics, cpAt } from '../sim/materials.js';
+import { cellMass } from '../sim/failure.js';
 import { launchVoxel } from '../sim/vessels.js';
 import { stepChunkFire, chunkIsHot, chunkTopology } from './chunkFire.js';
 import { dragAir } from '../sim/bodyAir.js';
@@ -153,7 +154,8 @@ export class SimPhysics {
     cells = cells.filter((i) => w.mat[i]);
     if (!cells.length) return null;
     const centres = cells.map((i) => w.center(...w.coords(i)));
-    const masses = cells.map((i) => Math.max(1e-4, MATERIALS[w.mat[i]].density * w.dens[i] * h ** 3));
+    // (a stud's wood in a skin cell weighs too: sim/failure.js cellMass, WP-STUDS2)
+    const masses = cells.map((i) => Math.max(1e-4, cellMass(w, i)));
     let M = 0;
     const com = [0, 0, 0];
     centres.forEach((c, k) => {

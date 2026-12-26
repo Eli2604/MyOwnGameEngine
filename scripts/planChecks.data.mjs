@@ -2097,6 +2097,12 @@ export const CHECKS = {
     { wp: 'WP-BREAK4', title: 'A guard walking his round goes round a plasterboard wall', link: '/?scenario=breakThrough',
       steps: ['Place a guard with a walking patrol across one of the thin walls (the editor: a guard, patrol route, two points either side of the wall, walk).', 'He walks round the wall\'s end, never through it; set the patrol\'s legs to run: he shoulders through it as before.'],
       answer: 'Does a walking guard keep out of the wall and a running one barge it?', state: 'waiting' },
+    { wp: 'WP-STUDS2', title: 'Thin walls thin on the smooth surface (the city, the house, breakWalls)', link: '/?scenario=city',
+      steps: ['The smooth surface (the default; Game menu › Surface: Smooth). Walk into a city building and look at an inner wall where a doorway goes through it: a thin wall, not a 25 cm block (at the city\'s 25 cm voxels a stud wall is one cell: drawn as one thin slab in its middle).', 'Open /?scenario=breakWalls: the 12.5 mm plasterboard wall and the 2 cm plaster partition seen from their ends are thin sheets, as with Surface: Cubes.', 'Open /?scenario=furnishedHouse: the partitions in a doorway show their two skins on their outer faces, the rooms as before; far off (the coarse chunks) walls may still look whole.'],
+      answer: 'Do the thin walls look thin on the smooth surface, and does nothing else look wrong (holes, gaps at the walls\' ends, floors)?', state: 'waiting' },
+    { wp: 'WP-STUDS2', title: 'A car into a stud wall twice', link: '/?scenario=breakThrough',
+      steps: ['Drive the car slowly (a short run-up) into a stud partition (the furnished house\'s, or the office\'s) so the skin holes but the car is held at the studs.', 'Back off and drive into it again: the second time it breaks the studs (splinters of wood) and goes through, not punched like a fresh skin; the strips of skin left on the studs go with them.'],
+      answer: 'Does the second blow meet the studs, not a fresh sheet?', state: 'waiting' },
   ],
   'FEAT-361': [
     { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',

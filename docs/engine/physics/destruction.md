@@ -153,6 +153,34 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   4.5 m/s from 5 (10 cm) and 3.9 m/s (25 cm). A round (sim/wounds.js `layerAlong`) meets that share of its way through
   the cell as wood: a pistol round through the furnished house's wall keeps 58 J through a stud, 340 J between two.
   Nothing new in the files (the furnished house, the office and the city not rebaked). Test: test/failure.test.js.
+- **A wall's studs after the first blow** (WP-STUDS2; sim/failure.js `isStudVoxel`, `cellMass`; sim/crush.js `rimOf`):
+  - *A stud's own voxel is a stud.* The gap's cell at a stud (wood at its share of the cell, 4.5 cm of a 10 cm cell)
+    filled less than a sheet's `maxFill` and was taken for a wooden sheet: a later contact on a wall whose skin was
+    gone punched the studs as one sheet round the car's whole front. Those voxels are marked now (the stud part's
+    prim `studVoxel`, models/meshVoxels.js → models/voxelizer.js → world.setVoxel `studVoxel`, the world's
+    `studVoxel`, cleared and moved with the voxel, null in a world with none), and `isSheet` is false for them: a
+    later contact breaks them by their volume (`breakWork`), as a stud, and a man cannot shoulder one (`canBarge`).
+    They are still drawn as a slab of their width (render/thinVoxels.js: the instanced path's look is unchanged).
+  - *A sheet's rim is each piece's own* (`rimOf`, read by `sheetOf` for rams and presses): the sheet's cells in the
+    face are joined into pieces (corners too: a wall at a slant is one piece); each piece's rim is its own outline in
+    the face (no wider or taller than the face) and no longer than the edges where it holds on to something standing
+    (its edges against a hole or the air cost nothing to tear). A whole wall is one piece held all round, so its rim
+    is the face's as before; the strips left at the studs after a blow that was held (a 10 cm column of skin over its
+    stud) are met each by its two held ends, 0.2 m, not the front's 6.4 m: the later contact meets the stud
+    (`studWork`), not a sheet. The vehicles' golden brickHouse was re-recorded (the house's board's edges against
+    nothing no longer counted; the same 128 voxels standing).
+  - *A stud's weight in its cell* (`cellMass`: the material over its fill plus a stud's wood, `studDensity` the
+    stud's material's density, × h³): a studded 10 cm skin cell weighs about twice a bare one. Read where a broken
+    voxel's mass is used: the dust of a ram (sim/crush.js `landBroken`), a rigid lump's masses (physics/simPhysics.js
+    `knockChunk`), a blast's throw (sim/explosions.js); a flying piece carries its `stud` (sim/vessels.js
+    `launchVoxel`, its impact's mass, and back into the grid where it lands).
+  - *The smooth surface draws sheets thin* (render/thinVoxels.js `thinCode`, render/mesher.js `thinFace`,
+    render/worldSurface.js `thinAt`, `gatherFineSteps`): the city's and the places' world surface (surface nets with
+    dual contouring) put a sheet's face halfway to the next sample, a whole cube. Each solid sample's slab (thinCell's
+    axis, side and thickness in 27ths, one byte) goes with a fine chunk's samples (to the worker as `sub.thin`), and an
+    edge across the slab is crossed where the slab ends: a plasterboard skin is drawn 12.5 mm thick, a stud wall's
+    skins side by side on their outer faces, as the instanced voxels draw them. Coarse (far) chunks stay whole cubes;
+    the torn edge round a hole is not drawn there. Test: test/studs2.test.js.
 - **Wet plasterboard** (WP-STUDS; failure.json `wet`, sim/failure.js `wetShare`, `cellShare`): a material that goes
   soft soaked (sim/materials.js `wetFail`: plasterboard 0.45 kg/kg, ceiling tiles 0.35) keeps a share of its strength
   falling in a line from its own moisture (plasterboard 0.2) to `wet.least` 0.4 at `wetFail`; past it it sags and falls
