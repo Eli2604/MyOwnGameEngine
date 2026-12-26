@@ -76,6 +76,10 @@ export const CHECKS = {
       answer: 'Does each close-up show its own agent (looks and kit) at the framing it says, and do coats and shore show the wolves and the sand-meets-rock edge? If a wolf has wandered out of the coats shot, where was it?', state: 'waiting' },
   ],
   'FEAT-332': [
+    { wp: 'WP-GPUWORLD2', title: 'The harbour on WebGPU: the quay grey paving and the sea green-blue, as on WebGL', link: '/?scenario=harbour&gpu=webgpu',
+      steps: ['The page as linked, beside the same link without `&gpu=webgpu` in a second tab.', 'The quay: grey worn concrete paving with its joints and stains, not white; the far ground lit and textured; the water green-blue, not white.', 'The console: no `skipped MeshStandardMaterial` (uniform buffers) message.'],
+      answer: 'Do the quay, the ground and the water look like the WebGL tab (if not: what is still white or blotched, and where)?', state: 'waiting',
+      note: 'The lead\'s headless Edge shots first (Radeon 780M), WebGPU against WebGL.' },
     { wp: 'WP-GPUWORLD', title: 'The harbour on WebGPU: the world drawn, not black', link: '/?scenario=harbour&gpu=webgpu',
       steps: ['The page as linked: the harbour, its water, boats and people drawn (not a black view); the console free of `Render pipeline creation failed`, `getNodeType` and `sample count` errors.', 'Graphics › Quality from ultra down to low and back: the view stays drawn at every step.', 'Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.'],
       answer: 'Is the world drawn on WebGPU in all three (where not: which page, which quality, the first console error)?', state: 'waiting' },

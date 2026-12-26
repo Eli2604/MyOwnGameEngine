@@ -1,7 +1,7 @@
 import { float, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, exp2, step, select, length, texture, reference } from 'three/tsl';
 import { PBR_UNIFORMS, PBR } from './pbr.js';
 import { HEIGHT_BLEND } from './groundBlend.js';
-import { sharedArray } from './tslLook.js';
+import { pbrLayerRows } from './tslLook.js';
 
 /**
  * The PBR sets' weathering, large-scale variation and the voxel surface's roof light on the WebGPU path (FEAT-332, AAA
@@ -105,7 +105,7 @@ export function pbrMacroVary(s, T, li, p, n, q, dqx, dqy, scale) {
   const top = an.y.greaterThanEqual(an.x).and(an.y.greaterThanEqual(an.z));
   const sx = an.x.greaterThanEqual(an.z);
   const pick = (v) => select(top, v.xz, select(sx, v.zy, v.xy));
-  const M = pbrMacroAt(pick(p), T.tile.element(li).mul(scale)).toVar();
+  const M = pbrMacroAt(pick(p), T.rows.element(li).x.mul(scale)).toVar();
   let a = s.a.mul(M.x.mul(0.44).add(0.78));
   a = a.mul(mix(vec3(0.96, 0.99, 1.02), vec3(1.04, 1.0, 0.94), M.y));
   a = mix(a, a.mul(vec3(0.62, 0.6, 0.55)), M.z.mul(0.7)).toVar();
@@ -117,7 +117,7 @@ export function pbrMacroVary(s, T, li, p, n, q, dqx, dqy, scale) {
   const farK = select(far.greaterThan(0.01), far, float(0));
   const uv = pick(q).mul(0.25).add(0.31);
   const tap = texture(T.A, uv).depth(li).grad(pick(dqx).mul(0.25), pick(dqy).mul(0.25));
-  const rel = dot(tap.xyz, LUM).div(max(dot(T.base.element(li), LUM), 0.01));
+  const rel = dot(tap.xyz, LUM).div(max(dot(T.baseR.element(li).xyz, LUM), 0.01));
   a = a.mul(mix(float(1), clamp(rel, 0.5, 1.6), farK.mul(0.45)));
   const on = step(0.5, unis().macro);
   return { a: mix(s.a, a, on).toVar(), r: mix(s.r, r, on).toVar() };
@@ -152,11 +152,12 @@ export function pbrWeather(s, T, li, pw, nw, ao, above, dirtK, mossK) {
 }
 
 const GLASS = PBR.glass;
-/** pbrHB: a corner layer's weight w by its height h there and how high the layer sits (uPbrHB); a pane (glass) by (w × 5)^32. */
-export function pbrHeightK(w, h, li, glass) {
-  const hb = sharedArray(PU.uPbrHB.value, 'float');
+/** pbrHB: a corner layer's weight w by its height h there and how high the layer sits (uPbrHB); a pane (glass) by (w × 5)^32; T the tables. */
+export function pbrHeightK(w, h, li, glass, T) {
+  // (uPbrHB in the layers' packed rows, z: tslLook.js pbrLayerRows)
+  const hb = (T?.rows ?? pbrLayerRows()).element(li).z;
   // (the numbers as the GLSL writes them: render/pbr.js pbrHB's toFixed)
-  const k = pow(w, Number(HEIGHT_BLEND.power.toFixed(1))).mul(exp2(h.add(hb.element(li)).mul(Number(HEIGHT_BLEND.sharp.toFixed(2)))));
+  const k = pow(w, Number(HEIGHT_BLEND.power.toFixed(1))).mul(exp2(h.add(hb).mul(Number(HEIGHT_BLEND.sharp.toFixed(2)))));
   let kg = w.mul(5.0);
   for (let i = 0; i < 5; i++) kg = kg.mul(kg);
   return select(glass, kg, select(w.greaterThan(0), k, float(0)));
