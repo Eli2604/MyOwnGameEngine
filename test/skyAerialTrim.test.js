@@ -199,13 +199,13 @@ test('the trim drawn: two instanced draws of the library\'s stone and paint, the
   assert.ok(patchesOf(rooms.material).includes('trim:interior'));
   assert.equal(rooms.material.userData.matSrc.kind, 'plaster', 'the library\'s plaster');
   assert.ok(rooms.geometry.getAttribute('aRoom'));
-  // the room's quad faces out (+z), just inside the glass, as wide and high as the window, depth its z scale
+  // the room's quad faces out (+z), just outside the glass (the voxels' glass is opaque: the quad is the glass and the room, WP-TRIM2), as wide and high as the window, depth its z scale
   const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   rooms.getMatrixAt(0, m);
   m.decompose(pos, q, s);
   assert.ok(Math.abs(s.x - 1) < 1e-6 && Math.abs(s.y - 1.125) < 1e-6 && s.z >= TRIM_RULES.interior.depth[0]);
   assert.ok(new THREE.Vector3(0, 0, 1).applyQuaternion(q).z > 0.999);
-  assert.ok(pos.z < 20 * 0.125);
+  assert.ok(pos.z > 21 * 0.125 && pos.z < 21 * 0.125 + 0.05, String(pos.z));
   // medium: no rooms; lowest: nothing
   T.configure(presetOf(2));
   T.update(10, 0);
