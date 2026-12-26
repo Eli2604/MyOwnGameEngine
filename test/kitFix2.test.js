@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import { CLOTH_MATERIALS } from '../src/sim/clothPattern.js';
-import { clearOver, clearUnder, skinUnder, smoothSkin, CLEAR_RULE } from '../src/sim/clothDrape.js';
+import { CLOTH_MATERIALS, normalizeCloth, layered } from '../src/sim/clothPattern.js';
+import { clearOver, clearUnder, skinUnder, smoothSkin, CLEAR_RULE, drapeGarment, fieldBytes, resetField } from '../src/sim/clothDrape.js';
 import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
 import { kitObject, HEADGEAR } from '../src/ai/agentKit.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
@@ -88,6 +88,20 @@ test("the waistcoat reads as wool, not corrugated plastic: the pirate's and the 
   // (silk's ridges 1.3 cm apart at full depth over the whole of it: the waves; a fitted, lined waistcoat's soft and wide)
   const F = GARMENTS.wrinkle.fitted.waistcoat;
   assert.ok(F.depth <= 0.4 && F.wave >= 2, `the waistcoat's ridges × ${F.depth} deep, × ${F.wave} apart`);
+});
+
+// WP-FIT4: run alone, the gentleman's layers crossed at his armholes on 44-51 rays; after other figures, on fewer. The
+// drape's field grid (sim/clothDrape.js node) gave the first sample of a cell as the double and every later one as the
+// float32 it keeps, so a drape on a cold grid parted from the same drape on a warm one, and the settling grew that.
+test('a drape is the same on a cold field grid and a warm one', () => {
+  resetField();
+  assert.equal(fieldBytes(), 0, 'the grid cold');
+  const g = layered(normalizeCloth(outfitDress(dressFor('gentleman', 7)).cloth)).find((g) => g.t === 'shirt');
+  const a = drapeGarment(g).pos,
+    b = drapeGarment(g).pos;
+  let worst = 0;
+  for (let i = 0; i < a.length; i++) worst = Math.max(worst, Math.abs(a[i] - b[i]));
+  assert.equal(worst, 0, `the shirt draped cold and warm apart by ${worst} m`);
 });
 
 test('the layers held apart by their faces both ways: what is over pushed out of a crossing fold, what is under pulled in behind, and skinned as what covers it', () => {
@@ -225,7 +239,9 @@ async function figure(id) {
   f.setLooks({ skin: 'light', hair: 'short', seed: 7 });
   f.weapon = 'none';
   f.handPose = null;
-  f.play('idle', { fade: 0 });
+  // (from the idle's start: play starts a looping clip at a random time, and his chest and head moved by a few mm from
+  // run to run, the counts below by several rays, WP-FIT4)
+  f.play('idle', { fade: 0, restart: true });
   await settle(f, 6);
   await f.setHeadModel('ict');
   await settle(f, 6);
@@ -318,7 +334,10 @@ test('the villager, the gentleman and the seaman: no shirt through the waistcoat
     const f = await figure(id);
     const M = posedSet(f);
     // (before: the gentleman's waistcoat through his coat on ~20 rays, more once the waistcoat was held off the shirt;
-    // now small patches by his armpits, behind his hanging arms: up to ~20 rays, 4 mm apart)
+    // now small patches by his armpits, behind his hanging arms: up to ~20 rays, 4 mm apart. WP-FIT4: the same on every
+    // run, alone or after other figures (the drape's field grid gave the first sample of a cell as a double, later ones
+    // as a float32): on a cold run his shirt had come through the waistcoat on 50 rays and through the coat's sleeve in
+    // his right armpit on 80; now 0-6 a pair)
     const pairs = [
       ['shirt', 'waistcoat'],
       ['breeches', 'waistcoat'],

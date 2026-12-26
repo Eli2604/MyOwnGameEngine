@@ -443,11 +443,47 @@ mm, the one it lies furthest over (where the trousers' two front panels cross at
 both was read 12 mm in the turned-in one under). Not yet seen in a browser.
 
 **Limits:** the layering is sensitive: a millimetre in `clear` moves the counts by tens of rays one way or the other,
-and they move by a few with what was draped before in the same run (the drape's caches), so the thresholds keep a
-margin. Left: the pirate's shirt at the top of his right armhole level with the waistcoat (0-1 mm, about 2.4 cm²: it
+and they moved with what was draped before in the same run (the field grid's first samples: fixed by WP-FIT4, below),
+so the thresholds keep a margin. Left: the pirate's shirt at the top of his right armhole level with the waistcoat (0-1 mm, about 2.4 cm²: it
 may flicker there); the gentleman's waistcoat and shirt through his coat in small patches by his armpits, behind his
 hanging arms; the knob is found by reasoning, not
 seen (the lead's shot after this shows whether it is gone).
+
+### The layers the same on every run (WP-FIT4)
+
+test/kitFix2.test.js run on its own failed: the gentleman's waistcoat through his coat at the right armpit on 44-51 rays
+(the ceiling 24), and it passed only after other figures had been draped in the same process. The causes and what changed:
+- *Cold and warm drapes differed* (sim/clothDrape.js `node`): the body's field is sampled lazily into a Float32Array
+  grid, and `GRID[o] = v = skinDepth(…)` gave the first call for a cell the double and every later call the float32
+  the grid keeps. A drape on a cold grid so parted from the same drape on a warm one by about 1e-8 m at first, and the
+  settling (70 steps of position-based constraints) grew that into millimetres: the gentleman's shirt drape cold and
+  warm 2.6 µm apart after one garment, the layers at his armholes by tens of rays after the fit and the pose. The value
+  is the float32 the first time too; `resetField()` lets a test start from a cold grid.
+- *The pose differed run to run*: `play` starts a looping clip at a random time, so his chest and head moved by a few
+  mm between runs (the counts by several rays). The test plays the idle from its start (`restart: true`).
+- *The layers at the armholes, the same now on every run, were not held*: cold, his shirt came through the waistcoat
+  by his left armhole on 50 rays and through the coat's right sleeve in his armpit on 80. Three causes, each in the fit's
+  skin:
+  - the coat's skin was not smoothed as the waistcoat's (`garments.json` `clear.smooth.periodCoat`: 8 passes now), so
+    its armholes' faces spanned the arm's share from a third to four fifths and bent off what lay under them;
+  - the trunk's cloth under a sleeve kept the chest's skin while the sleeve over it went in with the arm as he lowered
+    it (`clear.trunkUnderSleeve`: it takes the sleeve's skin there, `skinUnder`; a sleeve under the trunk's cloth still
+    keeps the arm's);
+  - the trunk's cloth was skinned to the forearm where it lay by it (`weightsAt`: the bind pose's forearm is bent
+    forward over his belly; the coat's front was a quarter the forearm's and went off with it, posed): the trunk's cloth
+    takes the arm's weights by the upper arm only.
+
+Cold and warm alike (the test alone, after test/kitFix.test.js in one process, after other figures): the gentleman's
+waistcoat through his coat on 6 rays from the front and 4 from behind, his shirt through either on 0 (cold before: 9, 50
+and 80; 44-51 for the waistcoat in the lead's runs); the villager's shirt through his waistcoat on 5, the seaman's
+through his scarf on 2, the pirate's nothing. Checked against the drape's sensitivity: with the sleeves' `fall.maxStep`
+at 0, 7 or 9 mm, or `clear.skin` at 12 or 18 mm, at most 13 rays a pair (before: up to 107 for a 1 mm change).
+
+Tests: test/kitFix2.test.js (a drape the same on a cold grid and a warm one; the faces page's figures from the idle's
+start).
+
+**Limits:** the layering is still a matter of skins agreeing: a garment far off what is under it (over 1.5 cm,
+`clear.skin`) is not held by it, and a pose far from the idle (arms raised) is not checked.
 
 ### The knob was his hand (WP-KITFIX3)
 
