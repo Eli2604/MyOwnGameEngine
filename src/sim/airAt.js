@@ -1,5 +1,6 @@
 import { addShakeAir } from './shake.js';
 import { windProfile } from './wind.js';
+import { wingCarried } from './wingAir.js';
 /**
  * The air at a point (world coordinates, metres): what a small thing there feels.
  *
@@ -7,7 +8,8 @@ import { windProfile } from './wind.js';
  * smoothly as a flame, a web or a cloud moves through the grid; the gas temperature and the
  * oxygen are those of the cell the point is in. Fans and wind hoses are in the grid's velocity
  * already (sim/stirrers.js stirAir adds them), and so is the wind through doorways where the
- * world has its pressure solve (sim/airPressure.js).
+ * world has its pressure solve (sim/airPressure.js), and the flyers' wing beats in the awake cells
+ * under them (sim/wingAir.js: their push not added again here).
  *
  * `out` (optional) is filled and returned: { vx, vy, vz, speed, T, o2, inside }. Outside the
  * grid: still air at the ambient temperature (`inside` false).
@@ -69,7 +71,8 @@ export function airAt(w, p, out = {}) {
     out.vz = w.windNow[1] * prof * sh * open * open;
     out.speed = Math.hypot(out.vx, out.vz);
   }
-  // (and the field's push where something is shaking: a rotor's wash, a jet's wake, a blast's wind: sim/shake.js)
-  if (w.shake) addShakeAir(w, p, out);
+  // (and the field's push where something is shaking: a rotor's wash, a jet's wake, a blast's wind: sim/shake.js;
+  // the wings' push not where the cell has it written in already: sim/wingAir.js)
+  if (w.shake) addShakeAir(w, p, out, w.wingAir && wingCarried(w, a) ? 'wing' : null);
   return out;
 }

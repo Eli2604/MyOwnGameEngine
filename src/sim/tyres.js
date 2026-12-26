@@ -23,7 +23,7 @@ import { simRandom } from './rng.js';
  *  - Heat: a tyre run soft at speed flexes and heats; past its limit it blows out (a bang, at once flat).
  *  - What holes it, all through the engine's shared paths: a round (sim/wounds.js shoot: `tyreShot`
  *    along its ray; sim/ordnance.js carHit, the SUV's corners and the cars' 'tyres' zone through
- *    sim/vehicleParts.js), a crash that breaks the wheel (sim/suvParts.js crashDamage), the lying glass
+ *    vehicles/core/damage.js), a crash that breaks the wheel (sim/suvParts.js crashDamage), the lying glass
  *    (sim/windows.js w.shards, the crash glass, the mirrors' shards: a float shard or a piece edge-up
  *    under the patch, by its size; tempered cubes do not), a spike strip or a nail board on the road
  *    (models/spikeStrip.js: w.tyreHazards).

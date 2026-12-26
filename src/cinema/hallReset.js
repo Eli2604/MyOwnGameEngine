@@ -1,5 +1,5 @@
 /**
- * The spell hall put back as it was before each spell (src/spellHall/spellDirector.js): a snapshot
+ * A place put back as it was (the film action `restore`, cinema/worldActions.js: the spell hall's before each spell): a snapshot
  * of what a spell can change, taken once, and restored before the next one.
  *
  *  - the weather settings (every weather spell turns the real weather: ai/weatherMagic.js), the

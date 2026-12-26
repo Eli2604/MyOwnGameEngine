@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 436636
+   "size": 229664
   },
   {
    "name": "figure.glb",
@@ -24,12 +24,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 194432
+   "size": 106840
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 80960
+   "size": 45308
   }
  ],
  "main": "object.glb",
@@ -5461,7 +5461,7 @@
  "rev": 3,
  "rig": {
   "kind": "quadruped",
-  "like": "sheep",
+  "like": "boar",
   "forward": "+z",
   "yaw": 0,
   "scale": 1,
@@ -5730,7 +5730,7 @@
   ],
   "rig": {
    "kind": "quadruped",
-   "like": "sheep",
+   "like": "boar",
    "forward": "+z",
    "yaw": 0,
    "scale": 1,
@@ -6002,7 +6002,7 @@
    {
     "file": "lod1.glb",
     "triangles": 4736,
-    "vertices": 2416,
+    "vertices": 3721,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -6015,7 +6015,7 @@
    {
     "file": "lod2.glb",
     "triangles": 1406,
-    "vertices": 739,
+    "vertices": 1724,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -6126,5 +6126,125 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z"
+ "savedAt": "2026-12-23T15:00:00.000Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3,
+ "species": "boar",
+ "coats": {
+  "boar": {
+   "label": "Wild boar — boar",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 0.85,
+      "clump": 0.35,
+      "curl": 0.1,
+      "lie": 0.45,
+      "root": "#573d26",
+      "tip": "#47321f",
+      "pattern": "tipped"
+     },
+     "leg": {
+      "len": 0.016,
+      "dens": 0.9,
+      "clump": 0.2,
+      "curl": 0,
+      "lie": 0.7,
+      "root": "#573d26",
+      "tip": "#47321f",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.022,
+      "dens": 0.9,
+      "clump": 0.3,
+      "curl": 0.1,
+      "lie": 0.5,
+      "root": "#573d26",
+      "tip": "#47321f",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.4,
+      "curl": 0,
+      "lie": 0.4,
+      "root": "#573d26",
+      "tip": "#47321f",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.01,
+      "dens": 0.6,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.7,
+      "root": "#6b543b",
+      "tip": "#584530",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.045,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0.1,
+      "lie": 0.2,
+      "root": "#241a12",
+      "tip": "#1e150f",
+      "pattern": "tipped"
+     },
+     "pale": {
+      "len": 0.02,
+      "dens": 0.8,
+      "clump": 0.3,
+      "curl": 0.1,
+      "lie": 0.5,
+      "root": "#6b543b",
+      "tip": "#584530",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.5,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.5,
+   -1
+  ],
+  "muzzle": [
+   0,
+   0.3,
+   -1
+  ],
+  "mane": [
+   0,
+   0.6,
+   -1
+  ],
+  "pale": [
+   0,
+   -0.6,
+   -1
+  ],
+  "tail": [
+   0,
+   -1,
+   -0.1
+  ]
+ }
 }

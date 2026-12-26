@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchShader } from '../render/shaderPatch.js';
+import { patchShader, glslVec } from '../render/shaderPatch.js';
 import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } from '../sim/traceMap.js';
 
 /**
@@ -21,7 +21,7 @@ import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } fro
  *   TRACE_GLSL                                the chart and the lookups (each program that reads a map)
  */
 
-const v3 = (a) => `vec3(${a.map((x) => (+x).toFixed(5)).join(',')})`;
+const v3 = (a) => glslVec(a);
 const arr = (t, list) => `const ${t} ${list.name}[18]=${t}[18](${list.v.join(',')});`;
 /**
  * The chart in GLSL (TR_CHART's numbers: the same texel on the CPU and the GPU) and its lookups:
@@ -35,8 +35,8 @@ export const TRACE_GLSL =
   arr('vec3', { name: 'TRD', v: TR_CHART.map((C) => v3(C.d)) }) +
   arr('vec3', { name: 'TRF', v: TR_CHART.map((C) => v3(C.F)) }) +
   arr('vec3', { name: 'TRS', v: TR_CHART.map((C) => v3(C.S)) }) +
-  arr('vec4', { name: 'TRT', v: TR_CHART.map((C) => `vec4(${C.tile.map((x) => x.toFixed(5)).join(',')})`) }) +
-  arr('vec2', { name: 'TRL', v: TR_CHART.map((C) => `vec2(${C.L.toFixed(5)},${C.span.toFixed(2)})`) }) +
+  arr('vec4', { name: 'TRT', v: TR_CHART.map((C) => glslVec(C.tile)) }) +
+  arr('vec2', { name: 'TRL', v: TR_CHART.map((C) => glslVec([+C.L.toFixed(5), +C.span.toFixed(2)])) }) +
   `
 float trH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float trN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(trH(i),trH(i+vec2(1.,0.)),f.x),mix(trH(i+vec2(0.,1.)),trH(i+1.),f.x),f.y);}
@@ -45,9 +45,9 @@ vec2 trUV(vec3 p,int r){vec3 q=p-TRA[r];vec2 n=TRT[r].zw*uTrOn.y;
  vec2 tx=vec2(u,v)*n*1.7;u+=(trN(tx)-.5)*1.3/n.x;v+=(trN(tx+17.3)-.5)*1.3/n.y;
  u=clamp(u,.5/n.x,1.-.5/n.x);v=clamp(v,.5/n.y,1.-.5/n.y);
  return TRT[r].xy+vec2(u,v)*TRT[r].zw;}
-vec4 trA(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5,(uv.y+l)*.2));}
-vec4 trB(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.2));}
-vec4 trX(vec2 uv){return texture2D(uTr,vec2(uv.x*.5,(uv.y+4.)*.2));}
+vec4 trA(vec2 uv,float l){return textureLod(uTr,vec2(uv.x*.5,(uv.y+l)*.2),0.);}
+vec4 trB(vec2 uv,float l){return textureLod(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.2),0.);}
+vec4 trX(vec2 uv){return textureLod(uTr,vec2(uv.x*.5,(uv.y+4.)*.2),0.);}
 void trBody(vec2 uv,out vec4 a,out vec4 c){vec4 a0=trA(uv,0.),a1=trA(uv,1.),b0=trB(uv,0.),b1=trB(uv,1.);a=max(a0,a1);
  float s=a0.w+a1.w+1e-4;c=(vec4(b0.rgb*b0.rgb,b0.w)*a0.w+vec4(b1.rgb*b1.rgb,b1.w)*a1.w)/s;c.rgb=pow(c.rgb,vec3(2.2));}
 vec3 trStain(vec3 col,vec4 c,float st){vec3 s=c.rgb*mix(1.,.5,c.w);return mix(col,mix(col*s*2.6,s,.35),clamp(st,0.,1.));}
@@ -113,7 +113,7 @@ function materialsOf(fig) {
   if (fig.mat?.userData?.uTr) out.push(fig.mat.userData);
   for (const it of fig.cloth?.items ?? []) if (it.mat?.userData?.cloth?.uTr) out.push(it.mat.userData.cloth);
   const H = fig.hair;
-  for (const M of [H?.shellMat, H?.cardMat]) if (M?.userData?.hair?.uTr) out.push(M.userData.hair);
+  for (const M of [H?.shellMat, H?.cardMat, H?.clumpMat]) if (M?.userData?.hair?.uTr) out.push(M.userData.hair);
   for (const U of fig.kitGear?.traceMats ?? []) out.push(U);
   // (his default sunglasses: operator/kitGear.js wearDefaultFace)
   for (const U of fig.faceWorn?.traceMats ?? []) out.push(U);

@@ -1,9 +1,13 @@
+import CLOCK from '../../files/rules/clock.json' with { type: 'json' };
 import { LIVE as QUALITY } from '../../render/quality.js';
 import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
 import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
-import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
+import { timetableBus, busTimetableOf } from '../transport/routes/cityBus.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver, handOver, letGo, setOff, GET_IN } from '../transport/routes/traffic.js';
+import { boardSequence, exitSequence } from '../../sim/occupants.js';
+import { leaveCar } from '../../sim/cars.js';
 import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { F_BURNING } from '../../sim/world.js';
@@ -14,10 +18,12 @@ import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../transport/rail/trains.js';
 import { railTrip } from '../transport/rail/riders.js';
 import { cursor, eventsOf } from '../../sim/events.js';
+import CITY_RULES from '../../files/rules/cityRules.json' with { type: 'json' };
+import { SEATS, seatYaw } from '../../files/seats.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
- * its residents, their days by the world's clock, and its traffic (src/world/life/traffic.js), on the
+ * its residents, their days by the world's clock, and its traffic (src/world/transport/routes/traffic.js), on the
  * city's layout (src/world/gen/city/layout.js) placed in the world at `origin`.
  *
  *   const city = cityLife(sim, layout, { residents: 400, cars: 120, seed: 1, origin: [x, y, z] })
@@ -46,7 +52,7 @@ import { cursor, eventsOf } from '../../sim/events.js';
  * building and along the pavements to a safe distance (a flee field: from every pavement point,
  * the way to safety), wait there a while and only go back once it is over; the first to see it
  * calls the fire brigade or the police (world.events: { type: 'call', service }), who come
- * (src/world/life/traffic.js dispatch; the police: the nearest free patrol car, src/world/life/police.js).
+ * (src/world/transport/routes/traffic.js dispatch; the police: the nearest free patrol car, src/world/life/police.js).
  * A riot (src/world/life/riot.js): those out of doors near it go indoors (home, if it is near, else
  * the nearest shop), those right by it run.
  *
@@ -73,7 +79,7 @@ import { cursor, eventsOf } from '../../sim/events.js';
 
 export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
 /**
- * The buses (src/world/life/traffic.js addBus): a resident takes one when it gets him there sooner than
+ * The buses (src/world/transport/routes/traffic.js addBus): a resident takes one when it gets him there sooner than
  * his feet would, his liking for it counted (the old and the children like it more; in the rain
  * everyone): from the stop nearest his door (within `reach` m) to the one nearest where he goes,
  * the bus's real time to his stop counted as his wait. At most `seats` aboard; given up after
@@ -96,7 +102,8 @@ export function cityLife(sim, layout, o = {}) {
   const w = sim?.world ?? null;
   // (a city kept going while one is away from it: the same city again, its people where they are)
   const key = o.persist ? `${o.seed ?? 1}|${layout.size ?? ''}|${layout.buildings?.length}` : null;
-  if (key && LIVE.has(key)) return attach(LIVE.get(key), sim, null);
+  // (its settings as the scene has them now: where its cars become flow, its buses' hours: FEAT-247 (6), (9))
+  if (key && LIVE.has(key)) return attach(settle(LIVE.get(key), o), sim, null);
   // (each building with its frame: a contract-only layout's from its footprint)
   layout = { ...layout, buildings: (layout.buildings ?? []).map(framed) };
   const opts = { residents: 300, cars: 100, seed: 1, origin: [0, 0, 0], buses: true, ...o };
@@ -124,6 +131,21 @@ export function cityLife(sim, layout, o = {}) {
   cursor(city, 'dangers', { from: 'now' }).reset(eventsOf(w));
   city.view = null;
   if (key) LIVE.set(key, city);
+  return city;
+}
+
+/**
+ * A city kept going given the scene's settings again (the editor changed them): where its cars become flow
+ * (flowNear), its buses' timetable (buses: { every, first, last }; none: they stand their time at each stop).
+ */
+export function settle(city, o = {}) {
+  city.opts.flowNear = o.flowNear;
+  const was = JSON.stringify(city.opts.buses ?? null), now = JSON.stringify(o.buses ?? null);
+  if (o.buses !== undefined && was !== now) {
+    city.opts.buses = o.buses;
+    const tt = busTimetableOf(o.buses);
+    for (const b of city.cars) if (b.kind === 'bus' && b.stops) tt ? timetableBus(b, tt) : delete b.timetable;
+  }
   return city;
 }
 
@@ -256,6 +278,47 @@ function places(city) {
   });
   city.parks = (L.parks ?? []).map((p) => p.poly);
   if (!city.parks.length) city.parks = (L.blocks ?? []).filter((b) => b.use === 'park').map((b) => b.poly);
+  // (its benches along the paths, in the world's frame: those resting in the park sit on them, render/cityProps.js draws them)
+  city.benches = city.parks.flatMap((poly) => parkBenches(poly, city.S.O, city.S.y));
+}
+
+/** The park's bench: the library's (render/cityProps.js draws it). */
+const CITY_PROP_BENCH = 'props/city/bench';
+
+/**
+ * The benches of a park (its polygon in the layout's frame; O the city's origin, y its level): along both sides of its two
+ * paths across its middle (src/world/gen/city/cityBake.js lays them), every `spacing` m, facing the path, none where they
+ * cross (src/files/rules/cityRules.json bake.parkBenches). Its front and where one sits on it are the bench object's
+ * (public/library/objects/props/city/bench entry.json `seat`, files/seats.js: its seat faces its -x; FEAT-319, it stood
+ * with its back to the path and its sitters faced that back). → [{ x, z, yaw (the object's, as render/cityProps.js turns
+ * it: its front along facing), facing [x, z] (its seat's way, to the path), seats: [[x, y, z], …] (where a sitter's feet
+ * are: his hips over the seat, facing as the bench does) }]
+ */
+export function parkBenches(poly, O = [0, 0, 0], y = 0, B = CITY_RULES.bake, seat = SEATS[CITY_PROP_BENCH]) {
+  const P = B.parkBenches;
+  const out0 = seat?.out ?? 0;
+  const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, off = B.parkPath / 2 + P.fromPath;
+  const out = [];
+  const bench = (x, z, fx, fz) => {
+    const tx = -fz, tz = fx;
+    const sx = x + fx * out0, sz = z + fz * out0;
+    out.push({ x: x + O[0], z: z + O[2], yaw: seatYaw(seat, [fx, fz]), facing: [fx, fz], seats: P.seats.map((s) => [sx + O[0] + tx * s, y, sz + O[2] + tz * s]) });
+  };
+  // (along the path running west–east, on both sides of it; then the one running north–south)
+  for (const [a0, a1, c, alongX] of [[x0, x1, mx, true], [z0, z1, mz, false]]) {
+    const n = Math.floor((a1 - a0 - 2) / P.spacing);
+    for (let k = 1; k <= n; k++) {
+      const s = a0 + 1 + k * P.spacing - P.spacing / 2;
+      if (Math.abs(s - c) < P.clearCentre + off) continue;
+      for (const side of [-1, 1]) {
+        if (alongX) bench(s, mz + side * off, 0, -side);
+        else bench(mx + side * off, s, -side, 0);
+      }
+    }
+  }
+  return out;
 }
 
 /** The residents: households in the homes, jobs, schools, cars; and the other cars and the buses. */
@@ -325,7 +388,10 @@ function populate(city) {
   }
   if (o.buses && S.edges.length > 8) {
     const b1 = addBus(city, 0);
-    if (b1 && S.nodes.length > 12) addBus(city, Math.floor(S.nodes.length / 2));
+    const b2 = b1 && S.nodes.length > 12 ? addBus(city, Math.floor(S.nodes.length / 2)) : null;
+    // (a timetable from the scene: `buses: { every, first, last }` (the Port city's: hourly), WP-TR2: cityBus.js)
+    const tt = busTimetableOf(o.buses);
+    if (tt) for (const b of [b1, b2]) if (b) timetableBus(b, tt);
   }
   // their stops (the residents ride them: byBus)
   city.busStops = city.cars.filter((c) => c.kind === 'bus' && c.stops).flatMap((c) => c.stops);
@@ -423,15 +489,21 @@ function shopPlace(city, R, near, cafe = false) {
   return { kind: 'in', bi: q.bi, unit: q.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: cafe ? 'sitChair' : 'idle' };
 }
 
-/** A spot in the park (a bench: sitting, or standing about), else on a pavement nearby. */
+/** A spot in the park (a bench: sitting on one of its benches, or standing about), else on a pavement nearby. */
 function parkPlace(city, R) {
   const O = city.S.O;
   if (!city.parks.length) return null;
+  // (sitting: on a bench's seat, facing the path; FEAT-292: they sat on the grass's air)
+  if (city.benches?.length && R() < 0.5) {
+    const b = pick(R, city.benches);
+    const s = b.seats[Math.floor(R() * b.seats.length)];
+    return { kind: 'out', p: s.slice(), yaw: Math.atan2(b.facing[0], b.facing[1]), anim: 'sitChair', bench: true };
+  }
   const poly = pick(R, city.parks);
   const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const x = x0 + 3 + R() * Math.max(0, x1 - x0 - 6), z = z0 + 3 + R() * Math.max(0, z1 - z0 - 6);
-  return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: R() < 0.5 ? 'sitChair' : 'idle' };
+  return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: 'idle' };
 }
 
 
@@ -633,6 +705,11 @@ function finish(out) {
 /** The activity of the plan at (or next after) clock second t, the plan made as far as it needs. */
 function activityAt(city, r, t) {
   const d = Math.floor(t / DAY);
+  // (the clock set back days, before the plan's first: made again from then, else everyone keeps the first of it)
+  if (r.plan.length && r.plan[0].from > t) {
+    r.plan = [];
+    r.planDay = d - 2;
+  }
   if (r.planDay < d + 1) {
     // (from yesterday on: a night shift's work runs over midnight)
     const from = Math.max(r.planDay + 1, d - 1);
@@ -804,7 +881,7 @@ function byBus(city, r, from, to, dist) {
       if (db > BUS.reach || db + da > dist) continue;
       const ride = (((B.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen;
       if (ride > dist * 2.5 + 150) continue;
-      const tt = ((da + db) * 1.25) / r.speed + Math.max(0, busEta(c, A) - (da * 1.25) / r.speed) + ride / BUS.ride + 20 * c.stops.filter((q) => q !== A && (((q.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen < ride).length;
+      const tt = ((da + db) * 1.25) / r.speed + Math.max(0, busEta(c, A, city.t) - (da * 1.25) / r.speed) + ride / BUS.ride + 20 * c.stops.filter((q) => q !== A && (((q.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen < ride).length;
       if (tt < bt) {
         bt = tt;
         best = { A, B };
@@ -853,6 +930,10 @@ function resync(city, r, t) {
 /** A trip given up (a flight from danger, the clock set): the bay kept for its car let go. */
 function dropTrip(r) {
   for (const L of r.trip?.legs ?? []) {
+    // (getting into the world's car, given up: out of it again, the car the traffic's, its bay as it was)
+    const wasIn = L.kind === 'drive' && L.phase === 'getIn';
+    if (L.kind === 'drive' && L.phase) endHandOver(r, L);
+    if (wasIn) L.started = false;
     if (L.kind === 'drive' && !L.started && L.slot.car === L.car) L.slot.car = null;
     if (L.kind === 'bus') L.bus.riders?.delete(r);
   }
@@ -884,7 +965,13 @@ function beginLeg(city, r, t) {
     L.mi = 0;
     return;
   }
-  // the drive: the car to its bay near where he is going (he is in it; the traffic has it)
+  // near the camera, his car within the world cars' reach: in by the world's car, step by step (FEAT-328)
+  if (!L.started && getIn(city, r, L)) return;
+  startDrive(city, r, L, t);
+}
+
+/** The drive: the car to its bay near where he is going (he is in it; the traffic has it, or the world's dynamics near). */
+function startDrive(city, r, L, t, seated = null) {
   const c = L.car;
   L.started = true;
   r.inCar = c;
@@ -892,11 +979,141 @@ function beginLeg(city, r, t) {
   driveCar(city, c, L.slot, {
     onArrive: (car, tt) => {
       if (r.trip?.legs[r.trip.li] !== L) return;
+      // (there, near the camera, in the world's car: out of it step by step, FEAT-328)
+      if (getOut(city, r, L)) return;
+      // (not stepped out of: out of its seat at once, as before)
+      const P = car.phys;
+      if (P && r.rec && P.seats.some((s) => s.who === r.rec)) {
+        leaveCar(P, r.rec);
+        if (r.rec.inCar === P) r.rec.inCar = null;
+        if (car.driver === r.rec) car.driver = null;
+      }
       r.inCar = null;
       r.trip.li++;
       if (r.trip.li < r.trip.legs.length) beginLeg(city, r, tt);
     },
   });
+  // (the world's car he got into: on its way, he at its wheel)
+  if (c.phys) setOff(city, c, seated);
+}
+
+/*
+ * Into and out of his car by the world's (FEAT-328, WP-PORTGETIN). The traffic's cars are not the world's until
+ * near, and a resident used to be put in his car (and out of it) at once. Now, near the camera (a person of the
+ * world) with his car within the world cars' reach, the car is handed over to the world where it stands
+ * (traffic.js handOver) and he gets in by sim/occupants.js boardSequence: round it to its door, the handle, the
+ * door, one leg, the seat, the other leg, the door shut (sim/carEntry.js). Then the traffic drives it (its world car
+ * under the world's dynamics, kept while it pulls out near); arrived near, he gets out the same (exitSequence) and
+ * walks on from where he stands; far off it is the traffic's again (syncPhysics).
+ */
+function canHand(city, r, c) {
+  const sim = city.sim, e = r.rec;
+  if (!e || e.dead || !r.near || !sim?.world || city.view || city.opts.physics === false || (city.rate ?? 1) > 1.5) return false;
+  if (c.thief || c.dead || !(c.state === 'parked' || c.phys)) return false;
+  const F = focusOf(city, sim);
+  return !!F && hyp(c.x - F[0], c.z - F[2]) < (city.opts.physR ?? LIFE.physR);
+}
+function getIn(city, r, L) {
+  const c = L.car;
+  if (!canHand(city, r, c) || c.state !== 'parked') return false;
+  const P = handOver(city, city.sim, c, 'in');
+  if (!P) return false;
+  if (!boardSequence(P, r.rec, 'drive')) {
+    letGo(c);
+    return false;
+  }
+  L.phase = 'getIn';
+  L.rec = r.rec;
+  L.started = true;
+  r.inCar = c;
+  r.log.push(`${clockText(city.t)} gets into his car`);
+  return true;
+}
+function getOut(city, r, L) {
+  const c = L.car, P = c.phys, e = r.rec;
+  if (!P || !e || c.driver !== e || !P.seats.some((s) => s.who === e) || !canHand(city, r, c)) return false;
+  handOver(city, city.sim, c, 'out');
+  P.running = false;
+  P.mode = 'P';
+  if (!exitSequence(P, e)) {
+    letGo(c);
+    return false;
+  }
+  L.phase = 'getOut';
+  L.rec = e;
+  c.driver = null;
+  r.log.push(`${clockText(city.t)} gets out of his car`);
+  return true;
+}
+/** A get-in or -out given up or over: he out of its seat if he is still in it (not driving), the car let go. */
+function endHandOver(r, L) {
+  const e = L.rec, P = L.car.phys;
+  if (e && P) {
+    const B = e.boarding;
+    if (B?.car === P) {
+      if (P.seats[B.seat]?.coming === e) P.seats[B.seat].coming = null;
+      e.boarding = null;
+    }
+    if (e.alighting?.car === P) e.alighting = null;
+    if (P.seats.some((s) => s.who === e)) leaveCar(P, e);
+    if (e.inCar === P) e.inCar = null;
+    e.doorHand = e.carIK = null;
+    if (P.doorOpen) for (const k of Object.keys(P.doorOpen)) P.doorOpen[k] = 0;
+  }
+  letGo(L.car);
+  L.phase = null;
+  L.rec = null;
+}
+/** Getting in: sim/occupants.js has him till he is seated with the door shut; then off (or, given up, into it at once as before). */
+function stepGetIn(city, r, T, L, t) {
+  const e = L.rec, P = L.car.phys;
+  if (e && P && r.rec === e && !e.dead && e.boarding?.car === P) {
+    r.inside = false;
+    return;
+  }
+  const seated = !!(e && P && r.rec === e && !e.dead && P.seats.some((s) => s.who === e));
+  if (seated) {
+    L.phase = null;
+    L.rec = null;
+  } else endHandOver(r, L);
+  startDrive(city, r, L, t, seated ? e : null);
+}
+/** Getting out: sim/occupants.js has him till he stands by the shut door; then he walks on from there. */
+function stepGetOut(city, r, T, L, t) {
+  const e = L.rec;
+  if (e && r.rec === e && !e.dead && e.alighting) {
+    r.inside = false;
+    return;
+  }
+  endHandOver(r, L);
+  r.inCar = null;
+  T.li++;
+  if (T.li >= T.legs.length) return;
+  beginLeg(city, r, t);
+  const N = T.legs[T.li];
+  if (e && r.rec === e && (N.kind === 'walk' || N.kind === 'run')) fromHere(N, e.p);
+}
+/** A walk begun from p (where he stands), on to its first point: no jump to it. */
+function fromHere(L, p) {
+  const d = hyp(L.x[0] - p[0], L.y[0] - p[1], L.z[0] - p[2]);
+  if (!(d > 1e-3)) return;
+  const n = L.x.length;
+  const grow = (A, v0) => {
+    const B = new Float64Array(n + 1);
+    B[0] = v0;
+    B.set(A, 1);
+    return B;
+  };
+  L.x = grow(L.x, p[0]);
+  L.y = grow(L.y, p[1]);
+  L.z = grow(L.z, p[2]);
+  L.cum = grow(L.cum.map((c) => c + d), 0);
+  L.len += d;
+  for (const m of L.marks) {
+    m.i += 1;
+    m.s += d;
+  }
+  L.outs = L.outs.map(([a, b]) => [a === 0 ? 0 : a + d, b + d]);
 }
 
 /**
@@ -975,6 +1192,8 @@ function stepResident(city, r, t, dtc) {
   }
   if (L.kind === 'bus') return stepBus(city, r, T, L, t);
   if (L.kind === 'drive') {
+    if (L.phase === 'getIn') return stepGetIn(city, r, T, L, t);
+    if (L.phase === 'getOut') return stepGetOut(city, r, T, L, t);
     // (in the car: where it is; the car's arrival moves him on: beginLeg's onArrive)
     r.p[0] = L.car.x;
     r.p[1] = city.S.y + 0.1;
@@ -997,6 +1216,13 @@ function stepResident(city, r, t, dtc) {
       r.log.push(`${clockText(t)} door ${m.dir} ${city.layout.buildings[m.bi]?.id ?? m.bi}`);
       if (r.near) openDoor(city, r, L, m);
     }
+  }
+  // (near his car, near the camera: round it to its door himself, and in by the world's car: FEAT-328)
+  const N = T.legs[T.li + 1];
+  if (r.near && N?.kind === 'drive' && !N.started && L.len - L.s < GET_IN.startAt && canHand(city, r, N.car) && N.car.state === 'parked') {
+    T.li++;
+    beginLeg(city, r, t);
+    return;
   }
   if (L.s >= L.len - 1e-6) {
     T.li++;
@@ -1393,12 +1619,24 @@ export function posNow(city, r, t = city.t) {
     return r.p;
   }
   if (L.kind === 'drive') {
+    // (getting in or out by the world's car: where sim/occupants.js has him, FEAT-328)
+    const e = r.rec;
+    if (L.phase && e && e === L.rec) {
+      r.p[0] = e.p[0];
+      r.p[1] = e.p[1];
+      r.p[2] = e.p[2];
+      r.yaw = e.yaw;
+      r.anim = e.anim;
+      r.inside = false;
+      return r.p;
+    }
     r.p[0] = L.car.x;
     r.p[1] = city.S.y + 0.1;
     r.p[2] = L.car.z;
     r.yaw = L.car.yaw + Math.PI / 2;
     r.anim = 'carDrive';
-    r.inside = true;
+    // (at the wheel of a world car: seen in it; of the traffic's: out of sight)
+    r.inside = !L.car.phys;
     return r.p;
   }
   if (L.kind === 'bus') {
@@ -1494,9 +1732,20 @@ function updateRecs(city, sim, t) {
   for (const r of city.residents) {
     const e = r.rec;
     if (!e || e.dead) continue;
+    // (getting into or out of a world car: sim/occupants.js moves him, FEAT-328)
+    if (e.boarding || e.alighting) continue;
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
-    if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
+    if (L?.kind === 'drive' && !L.phase) {
+      // at the wheel of the world's car: seated in it (sim/cars.js placeAboard), the car kept for him to get out of
+      // near; in a car of the traffic: out of sight in it
+      if (L.car.phys) {
+        if (L.car.driver !== e) setDriver(L.car, e);
+        L.car.handed = true;
+        e.anim = 'carDrive';
+      } else toFar(city, r, t, w);
+      continue;
+    }
     // a car thief at the wheel of the stolen car (src/world/life/police.js): he drives it, seated in it
     const sc = r.ctl === 'driving' ? r.drivingCar : null;
     if (sc?.phys) {
@@ -1516,7 +1765,8 @@ function updateRecs(city, sim, t) {
     e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
     // sitting or asleep: on the seat or the bed that is there (the furniture's bodies: sim/furniture.js)
-    if (w?.furniture?.length) onFurniture(w, e, moving);
+    // (on a park's bench: its seat is where his place is, not a piece of the world's furniture)
+    if (w?.furniture?.length && !(r.cur?.place?.bench && !r.trip)) onFurniture(w, e, moving);
     e.moving = moving;
     e.speed = moving ? L.speed : 0;
     e.state = L?.kind === 'run' ? 'flee' : 'calm';
@@ -1579,18 +1829,48 @@ export function stepCity(sim, dt) {
   const wt = W?.clock === 'running' ? clockOf(sim, city) : sim.world?.rail?.svc?.t ?? null;
   let t = city.t + dtc;
   if (wt != null) {
-    // (following the world's clock: a jump of it (a new time set) puts everyone where they should be)
-    if (Math.abs(wt - t) > Math.max(600, dtc * 4)) {
-      city.t = wt;
-      for (const r of city.residents) resync(city, r, wt);
+    // (following the world's clock: a jump of it (a new time set) puts everyone where they should be; and the city's
+    // first step: those on their way at the clock on their way, not all at their places till the next ends, FEAT-319)
+    if (!city.warmed || Math.abs(wt - t) > Math.max(600, dtc * 4)) {
+      warmCity(city, sim, wt);
       return;
     }
     t += (wt - t) * 0.05;
   }
   dtc = t - city.t;
+  city.rate = rate;
+  // (a fast clock (the time pane's 600×, FEAT-301): its life in sub-steps of at most subStep clock seconds, at most
+  // subMax of them, so its cars and people do not jump through the crossings; files/rules/clock.json `city`)
+  const S = CLOCK.city;
+  const n = Math.max(1, Math.min(S.subMax, Math.ceil(dtc / S.subStep)));
+  for (let k = 0; k < n; k++) {
+    city.t += dtc / n;
+    advanceCity(city, sim, dt / n, dtc / n);
+  }
+  city.t = t;
+}
+
+/**
+ * The city put at the clock t warm: everyone where his plan has him `warm` clock seconds before it (files/rules/clock.json
+ * `city`), then its life run up to t in sub-steps of `subStep` with nobody near (the far model: a few ms), so that at t
+ * those who set off in that time are on their way, its cars on the road (at real time a city put all at its places had
+ * next to nobody out for its first minutes; FEAT-319).
+ */
+function warmCity(city, sim, t) {
+  const S = CLOCK.city;
+  const t0 = t - (S.warm ?? 0);
+  for (const r of city.residents) resync(city, r, t0);
+  city.t = t0;
+  const rate = city.rate;
+  city.rate = Infinity; // (no car under the world's dynamics while it runs ahead: syncPhysics)
+  while (city.t < t - 1e-6) {
+    const d = Math.min(S.subStep, t - city.t);
+    city.t += d;
+    advanceCity(city, sim, 0, d);
+  }
   city.t = t;
   city.rate = rate;
-  advanceCity(city, sim, dt, dtc);
+  city.warmed = true;
 }
 
 /**
@@ -1638,6 +1918,8 @@ export function advanceCity(city, sim, dt, dtc) {
   for (const r of city.residents) stepResident(city, r, t, dtc);
   P.residents += now() - tp;
   tp = now();
+  // (the ordinary cars far from the focus as flow: world/transport/routes/traffic.js on world/transport/routes/flow.js's far model)
+  city.flowFocus = focusOf(city, sim);
   stepTraffic(city, dtc, t);
   for (const c of city.cars) carPose(city, c);
   trafficExhaust(city, sim, dtc);

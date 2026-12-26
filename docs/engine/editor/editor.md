@@ -47,7 +47,7 @@ click elsewhere closes a picker.
 
 | Module | Second row |
 |---|---|
-| Scene | ▶ Play · ✎ Edit world · ⛰ Terrain, then the ◇ Patrols and 🎬 Movie toggles (added by `editor/patrolPanel.js` and `editor/cinemaPanel.js`) |
+| Scene | ▶ Play · ✎ Edit world · ⛰ Terrain, then the scene's starts **🔥 Fire at start ⊘ · 🪂 Deploy here ▶ · 📍 Walk-in start** ([below](#the-scenes-starts-fire-deploy-walk-in)), then the ◇ Patrols and 🎬 Movie toggles (added by `editor/patrolPanel.js` and `editor/cinemaPanel.js`) |
 | Rig | the read-outs (FPS, stats); the sections are the 🧩 Rig workbench's, docked at the top of its properties ([Rig](rig.md)) |
 | Groups | Members · Formation · Behaviour · Home area · Place ([Groups](groups.md)) |
 | Objects | Model (steps Model / Edit / Sculpt / Modifiers) · Materials · Hair · Head · Textures & UV · Physics · LOD · Import/Export · Place (`objects/panel.js` `OBJECT_TABS`; [Objects](objects-editor.md)) |
@@ -94,22 +94,60 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
   furniture, nature, whole places, *From the Rig*); then a click puts it there.
 - **Del** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo (the last 60 whole-scene states, shared
   with the Terrain mode).
-- With nothing selected the right shows the world: name, size, voxel size, ground, weather, the fire at start.
+- With nothing selected the right shows the world: name, size, voxel size, ground, weather. The fire at start, the
+  deploy point and the walk-in start are in the sub navigation ([below](#the-scenes-starts-fire-deploy-walk-in)).
 - Every change rebuilds the scene: the voxels are made from the description.
 - In a scene of several zones (the carrier), *Scene objects › Zone* takes you to any of them and lists its objects.
 - **⚙ Logic** opens the Game logic pane: the scene's rules and scripts, played in Play. See
   [Game logic](game-logic.md).
 
+### The scene's starts: fire, deploy, walk-in
+
+Three buttons side by side in the Scene's second row (`editor/sceneStartsBar.js`, FEAT-380), each dropped in the
+screen: the button arms it, the mouse pointer becomes the walk-in start's pin (`editor/surfaceBrush.js`
+`PIN_CURSOR`), and a click in the view on a floor, the ground or a deck (a wall: at its foot) puts it there with its
+marker (🔥 orange, 🪂 blue, 📍 green with an arrow the way you face). A drag still orbits; Esc or the button again
+cancels; from Play the editor goes to Edit world first; in the Terrain mode the click goes through the cut-away.
+
+| Button | What it sets | Kept as |
+|---|---|---|
+| **🔥 Fire at start** | where a fire starts when Play begins (Shift+click: one more); **⊘** beside it: no fire at start, again the scenario's (the objects burning at start). Its tooltip says which it is now. | `fireStarts` [{ p, radius }] / `noFire` |
+| **🪂 Deploy here** | where you are put down, walking, when you deploy; **▶** beside it deploys now (into Play). A place without a point puts you at its walk-in start, as before. | `deploy` { label, p, yaw } |
+| **📍 Walk-in start** | where *Walk through* starts, facing the way the camera looks ([Play](play.md)); the Terrain panel's 📍 arms this one. | `walkStart` { p, yaw } |
+
+Each is kept in the place you are in (a world of places: its zone; else the scene: `sim/sceneStarts.js`), saved in
+the scene file, one undo step, and used by Play (`sim/createSimulation.js`, `main.js` `deploy`). The fire's radius
+is in `src/files/rules/sceneStarts.json`. They replace the World properties' fire toggle and the places list's
+*Deploy here* entry.
+
 ### The outliner
 
 The outliner is a tree (`ui/tree.js` `mountTree`): 🌍 World first (its properties), then ⛰ World & ground,
-🧍 People, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
+🧍 People, 🐾 Animals, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
 ⌂ Places & rooms, 📦 Imported, then the objects by the palette's headings (`editor.js` `OUTLINER_CATS`,
 `outlinerCategory`). Three or more of one kind in a branch get their own branch (*Window ×12*); what is inside an
 object stays under it. Its headings (Places, the notes) fold too.
 
+A creature or a person is listed by its species and its own name, with its icon (FEAT-294, `editor/objectNames.js`
+`objectNames`): *🦌 Red deer* (×7: how many), *🐎 Horse 1*, *🐎 Horse 2* (the same name twice or more numbered in the
+list's order), *🐎 Bella* (renamed; its species beside it), a dog by its name and breed (*🐕 Rex*, Belgian Malinois),
+a soldier by the Rig's agent he is, a squad by its unit (*🪖 Squad Alpha*). The same name is the right-click menu's
+title and the selection's title in the properties. **The kind filter** under the list's tools (All kinds, 🐾 Animals,
+🧍 People, 🚗 Vehicles, 🏠 Buildings & places, 🌳 Nature & ground, 💡 Lights & cameras, ▦ Other; `objectKind`) shows
+only the objects of one kind, an object kept with what is in it; it is the editor's, not the scene's.
+
+**▶ Gaits & moves** (a selected animal or dog, at the top of its properties; `editor/creatureGaits.js`): its gaits
+(walk, trot, canter, gallop; a rabbit's hop, a mouse's scurry, an elephant's amble: the ones its body's rig in
+`public/examples/rigs/animals.rig.json` has phases or strides for, `hoofed`, `parted`, `dog`, each at the speed
+the species goes at in it, a dog's at its rig's `speed.*`), then *Idle (standing)* and its acts (graze, alert, lie
+down, rear; a dog's sit, sniff, bark), then any clip of its own made in the Rig's 🦴 Keys. Click one: its creatures
+play it in place, the world not running (`startPreview`: each one's `anim` and `speed`, and its own clock,
+`a.preview`, that `render/animals.js` and `render/dogs.js` pose it by). **Speed (× its own)** plays it faster or
+slower. **■ Stop** gives each one back what it had (its pose); selecting another object, a rebuild or another mode
+stops it too. Nothing in the scene changes: no undo step, nothing to save.
+
 **Right-click an object** (`ui/contextMenu.js`): ✎ Rename… (its name in the outliner, `ob.label`, kept in the scene;
-empty gives its kind's name back; one undo step), Duplicate, ⌖ Focus (the view turned to it, close: its box),
+empty gives its kind's name back; one undo step), Duplicate, 🙂 Face (an agent's: his face framed as the Rig's face test's Up front frames it, from his front; ↩ Back from the face puts the camera back; FEAT-360, [the editor as the face lab](../people/hair-and-faces.md#the-editor-as-the-face-lab-feat-360)), 🎬 Play clip with its objects… (a person's: a Rig clip keyed with 📦 objects played by him on the placed ones, the world played and he walks there as a task of his; FEAT-316, [the Rig](rig.md#objects-with-it-a-man-picking-up-a-crate)), 🐾 Track… (a person's in the running world: he tracks you, another person, a dog or a named beast on their signs, at a walk or a run, or ✋ Call off; FEAT-338, [tracking](../people/senses-and-intel.md#tracking-following-anothers-path)), ⌖ Focus (all of it in the view, the camera outside it at the distance that fits its bounding sphere into the field of view, looking at its middle: its bounds now as drawn, a frigate's drawn frame where she sails with her masts and yards (not voxels left at her berth, nor her origin), a kraken's body and arms deep or risen, a person or creature where it went; all of it under the sea (a kraken lurking): the camera under the sea too, level with it, and the water's murk thinned while it is focused so all of it shows (FEAT-310); then followed as it moves, a ship as she sails, the angle and distance you take with the mouse kept, till another object is picked or you leave Edit world; `editor/focusFrame.js`, numbers in `src/files/rules/focus.json`, FEAT-266), 🌿 Ivy brush on it, 🪨 Boulders brush on it (only where brushed, kept with that copy: [Objects › Coatings](objects-editor.md#coatings), FEAT-326), 🖌 Paint on it (brushes)… (the object brushes, [Terrain tools](terrain-tools.md)),
 ⇥ Into the one above / ⇤ Out (what it is in: the outliner's grouping), Delete. There is no hide / show: an object is
 voxels in the sim (FEAT-70).
 
@@ -213,6 +251,13 @@ module).
   the outliner (`body.outlinerOff`).
 - **▦ View** in the top bar (`editor/topBar.js` `drawView`): the active module's panes, a tick on each shown (a click
   hides or shows it; one not on the screen in this mode says so), **Hide all panes** (Tab) and **Reset layout**.
+- **▦ View → Renderer** (every module; `editor/gpuMenu.js`, WP-GPUSWITCH): for **the world's view** and for **the
+  editor's stage** (the Rig, Objects, Groups, the pictures), WebGL2 (the default) or WebGPU, remembered in the browser
+  (`fireSim.editorGpu`), each titled with the path drawing now (`WebGPU · <gpu>`, or WebGL2 and why WebGPU was not
+  taken). A change is taken at the next load: **↻ Reload to apply** opens the page again in the editor's mode
+  (`?mode=…`, the link's `?gpu=` / `?stagegpu=` dropped). The world's choice holds on a page opened in an editor mode;
+  opened to play, the game's Graphics › Renderer draws (said there). faces.html has its own switch in its corner.
+  The rules: [the WebGPU path](../rendering/renderer-core.md#the-webgpu-path).
 - **Tab** hides every pane of the module; Tab again brings back the ones that were open (`paneKey`, from `editor.js`
   `key`). Not while typing in a field, not with Shift/Ctrl/Alt, not in Play, and not when the module has no pane on
   the screen.
@@ -287,6 +332,9 @@ headings and the Groups' palette by kind.
 - Localisation: the editor's panels are English only.
 
 ## History
+
+- FEAT-380 (WP-SCENEBAR): the scene's starts (🔥 fire, 🪂 deploy, 📍 walk-in) in the sub navigation, dropped in
+  the screen.
 
 - [Phase DH](../../plans/history/plan3-da-dn.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data): the Scene's
   File menu in the top bar.

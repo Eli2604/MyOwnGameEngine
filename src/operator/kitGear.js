@@ -4,6 +4,7 @@ import { mat, matUnique } from '../render/materials.js';
 import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
+import { SC } from './sculpt.js';
 import {
   normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS,
 } from '../ai/agentKit.js';
@@ -12,6 +13,11 @@ import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
+import { gripSpec, shaftGrip } from './heldItems.js';
+import { headJewelParts } from './headJewels.js';
+import { isHeadJewel, jewelEntry, JEWEL_METALS, HEAD_JEWELLERY } from '../sim/headJewellery.js';
+import { skinCover } from './clothFigure.js';
+import { bareHands } from './handSculpt.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -315,7 +321,10 @@ function fromFile(id, make) {
   const M = objectModel(id);
   if (M) return make(M) ?? new THREE.Group();
   const g = new THREE.Group();
+  // (still coming: the figure that wears it is drawn whole as his stand-in till it is in, operator/dressing.js, FEAT-313)
+  g.userData.kitLoading = true;
   const fill = (M) => {
+    g.userData.kitLoading = false;
     const inner = M ? make(M) : null;
     if (!inner) return;
     const cs = g.userData.kitShadow ?? true;
@@ -326,15 +335,16 @@ function fromFile(id, make) {
   };
   wantObjectFile(id)
     .then(() => fill(objectModel(id)))
-    .catch((e) => console.warn('kit file', id, e?.message ?? e));
+    .catch((e) => ((g.userData.kitLoading = false), console.warn('kit file', id, e?.message ?? e)));
   return g;
 }
 
 /**
  * A hand weapon (ai/agentKit.js HAND_WEAPONS) in the grip's frame: the fist round the origin, the blade or the haft's
  * head up +y, an edge towards +x (as operator/rig.js holds the knife). Its kit object's file (FEAT-200, PLAN3 HN:
- * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material; a crossbow's
- * string and a banner spear's banner (its colour the gear's) drawn here. null: one the figure draws itself (a
+ * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material (a crossbow's
+ * prod, string and bolt kept their own: operator/crossbowRig.js draws them through the shot); a banner spear's banner
+ * (its colour the gear's) drawn here. null: one the figure draws itself (a
  * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary). Its
  * file not read yet: the group now, the weapon in it when the file comes (fromFile).
  */
@@ -345,6 +355,8 @@ export function weaponModel(kind, G = null) {
   out.userData.kind = kind;
   return out;
 }
+/** The crossbow file's pieces that move in the shot (operator/crossbowRig.js): not merged with the others. */
+const CROSSBOW_MOVING = new Set(['Prod', 'String', 'Bolt', 'Bolt head']);
 /** The kit objects drawn with a weapon or on him that are not his kit's choices (WP-F198, FEAT-198: once built here). */
 export const GEAR_OBJECTS = { scabbard: 'kit/weapons/scabbard', crutch: 'kit/tools/crutch', banner: 'kit/weapons/banner' };
 /**
@@ -359,6 +371,9 @@ function weaponOf(M, kind, G) {
   for (const m of list) {
     m.castShadow = true;
     m.receiveShadow = false;
+    // (the crossbow's moving pieces their own meshes: its string drawn, its prod bent, its bolt laid and loosed by
+    // operator/crossbowRig.js)
+    if (kind === 'crossbow' && CROSSBOW_MOVING.has(m.name)) m.userData.keep = true;
     g.add(m);
   }
   if (kind === 'bannerSpear') {
@@ -476,6 +491,8 @@ function shieldOf(M, G, kind) {
 }
 /** Where his shield is held (figure space): before his left side, its face a little out to the left; slung on his back. */
 const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, -0.2], backRot: [0, Math.PI, 0] };
+/** A second weapon worn on the belt when his left hand has the shield (figure space, on the hips: right hip, blade down). */
+const OFF_BELT = { at: [-0.2, 0.98, 0.05], rot: [Math.PI, 0, -0.12] };
 
 /* ---------------------------------------------------------------- tools, wands, headgear, masks, accessories */
 
@@ -802,7 +819,7 @@ onWornReady((id) => {
       wearKitGear(f, f.kitGearKit);
     }
     if (f.faceWorn?.object === id) dropDefaultFace(f);
-    if (f.jewelObjects?.includes(id)) wearJewellery(f, f.jewelKey, f.jewelMetal);
+    if (f.jewelObjects?.includes(id)) wearJewellery(f, f.jewelKey, f.jewelMetal, f.jewelHeadNow);
   }
 });
 const wears = (fig, id) => (WEARERS.get(id) ?? WEARERS.set(id, new Set()).get(id)).add(fig);
@@ -953,14 +970,22 @@ const JEWEL_METAL = new Set(['gold', 'silver', 'brass']);
  * their 📦 objects (ai/agentKit.js KIT_OBJECTS.jewel: the kit's own necklace, earrings and ring where it has them; FEAT-198),
  * each part on its bone, its metal parts in his looks' metal (gold, silver): [{ bone (a BONES name or 'headFrame'),
  * mesh (in its bone's frame), object }], .objects the objects asked for (one not read yet: left out, wearJewellery
- * dresses him again when it comes). None cast a shadow.
+ * dresses him again when it comes). None cast a shadow. The head jewellery library's models (FEAT-368: an entry 'id' or
+ * 'id:metal', sim/headJewellery.js) at their points on his head (operator/headJewels.js; head: his head's model and shape at
+ * rest, { model, H, n }), in the entry's metal, else his looks', else their own.
  */
-export function jewelParts(kinds, metal = 'gold') {
+export function jewelParts(kinds, metal = null, head = null) {
   const out = [];
   out.objects = [];
-  const M = mat(metal === 'silver' ? 'silver' : 'gold');
+  const M = mat(JEWEL_METALS[metal] ? metal : 'gold');
   const pts = kitAttachPoints();
   for (const k of new Set(kinds)) {
+    if (isHeadJewel(jewelEntry(k).id)) {
+      const H = headJewelParts(k, metal, head);
+      out.objects.push(...H.objects);
+      out.push(...H);
+      continue;
+    }
     const I = kitObject('jewel', k);
     if (!I) continue;
     out.objects.push(I.object);
@@ -985,7 +1010,7 @@ export function jewelParts(kinds, metal = 'gold') {
  * bones (his head's frame for what sits at the ears), one group shown and hidden together (fig.jewels: the ladder's
  * close rung, applyLadder); again when an object of it comes in or is edited in Objects. → fig.jewels or null.
  */
-export function wearJewellery(fig, list = null, metal = 'gold') {
+export function wearJewellery(fig, list = null, metal = null, head = null) {
   if (fig.jewels) {
     for (const m of fig.jewels.userData.parts) m.parent?.remove(m);
     fig.jewels = null;
@@ -993,9 +1018,10 @@ export function wearJewellery(fig, list = null, metal = 'gold') {
   for (const id of fig.jewelObjects ?? []) WEARERS.get(id)?.delete(fig);
   fig.jewelObjects = null;
   fig.jewelMetal = metal;
+  fig.jewelHeadNow = head;
   const L = Array.isArray(list) ? list : typeof list === 'string' ? list.split(/[ ,]+/).filter(Boolean) : [];
   if (!L.length) return null;
-  const parts = jewelParts(L, metal);
+  const parts = jewelParts(L, metal, head);
   fig.jewelObjects = parts.objects;
   for (const id of parts.objects) wears(fig, id);
   const J = { userData: { parts: [] } };
@@ -1005,10 +1031,55 @@ export function wearJewellery(fig, list = null, metal = 'gold') {
     b.add(mesh);
     J.userData.parts.push(mesh);
   }
-  // (shown and hidden together)
-  Object.defineProperty(J, 'visible', { get: () => J.userData.parts[0]?.visible ?? false, set: (v) => J.userData.parts.forEach((m) => (m.visible = v)) });
+  // (shown and hidden together; a piece under his clothes or kit never: jewelsUnder)
+  let shown = J.userData.parts[0]?.visible ?? false;
+  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = shown && !m.userData.under))) });
   fig.jewels = J;
+  jewelsUnder(fig);
   return J;
+}
+const UNDER = HEAD_JEWELLERY.bodyPoints.under;
+const _jp = new THREE.Vector3();
+/** A point's place along his arm (s 'L' | 'R', bind space): 0 the shoulder .. 1 the elbow .. 2 the wrist (sim/clothDrape.js coverOfDrapes' arms). */
+function armPlace(p, s) {
+  const S = REST['upperArm' + s], E = REST['foreArm' + s], W = REST['hand' + s];
+  if (!S || !E || !W) return null;
+  const on = (a, b) => {
+    const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
+    return [t, a.clone().addScaledVector(ab, t).distanceTo(p)];
+  };
+  const [u, du] = on(S, E), [v, dv] = on(E, W);
+  return dv < du ? 1 + v : u;
+}
+/**
+ * His jewellery's pieces under his clothes or kit hidden (FEAT-291, WP-PERSONFIX; src/files/rules/headJewellery.json
+ * bodyPoints.under): every crowd person wears his own since WP-PERSON2, and a chain lay 4 cm inside the sniper team's
+ * smocks, a ring inside a glove. A chain or necklace under his garments' cover of his trunk, a bracelet or armband under a
+ * sleeve, a ring on a gloved hand, an ear's piece under a helmet, hood or coif, a face's under a balaclava or a mask. Again
+ * when what covers him changes (OperatorFigure.applyLadder, each frame: cheap when it has not).
+ */
+export function jewelsUnder(fig) {
+  const J = fig.jewels;
+  if (!J) return;
+  const C = skinCover(fig), K = fig.kitGear, bare = bareHands(fig), helm = !!(K?.hidesHair || fig.parts?.helmet?.visible), face = !!K?.hidesFace;
+  if (J.underOf && J.underOf.C === C && J.underOf.bare === bare && J.underOf.helm === helm && J.underOf.face === face) return;
+  J.underOf = { C, bare, helm, face };
+  for (const m of J.userData.parts) {
+    let under = false;
+    const bone = m.parent === fig.headFrame ? 'headFrame' : m.parent?.name ?? '';
+    if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
+    else if (m.userData.digit || /^hand[LR]$/.test(bone)) under = !bare;
+    else if (REST[bone]) {
+      _jp.copy(REST[bone]).add(m.position);
+      const s = bone.match(/(upperArm|foreArm)([LR])$/)?.[2];
+      if (s) {
+        const t = armPlace(_jp, s);
+        under = !!C && t != null && t >= C.arms[0] - UNDER.arm && t <= C.arms[1] + UNDER.arm;
+      } else under = !!C && _jp.y >= C.trunk[0] && _jp.y <= C.trunk[1] + UNDER.trunk;
+    }
+    m.userData.under = under;
+    m.visible = J.visible && !under;
+  }
 }
 
 /** (his face's mesh: the soldier's own, his sunglasses' place (operator/rig.js assemble marks it)) */
@@ -1097,6 +1168,8 @@ export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
   const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
   fig.kitGearKit = kit;
+  // (a blowpipe carried on his back from the start, FEAT-240: operator/blowpipeRig.js draws it from its file, his clips take it)
+  if (G?.pipe) fig.carriesPipe = true;
   if (fig.kitGearKey === key) return fig.kitGear;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   removeKitGear(fig);
@@ -1230,7 +1303,12 @@ export function wearKitGear(fig, kit) {
   const hand = G.hand === 'left' ? 'L' : 'R';
   if (G.offhand) {
     const w = weaponModel(G.offhand, G);
-    if (w) {
+    if (w && G.shield && hand === 'R') {
+      // (his left hand holds the shield: the second weapon on his belt at the right hip, the blade down, not in the
+      // shield's fist through its boards: FEAT-271)
+      put(w, 'hips', OFF_BELT.at, { rot: OFF_BELT.rot });
+      K.offBelt = w;
+    } else if (w) {
       fig.offSword = w;
       const T = gripFrame(fig, hand === 'R' ? 'L' : 'R');
       w.position.copy(T.p);
@@ -1268,11 +1346,20 @@ export function wearKitGear(fig, kit) {
     if (!m) continue;
     if (t.at === 'hand' && !handUsed) {
       handUsed = true;
-      const T = gripFrame(fig, 'L');
-      m.position.copy(T.p);
-      m.quaternion.copy(T.q);
-      // (held by its handle: the tool hangs down its length from the fist, a torch's flame up)
-      if (t.id !== 'torch' && t.id !== 'lantern') m.rotateZ(Math.PI);
+      const S = gripSpec(t.id);
+      if (S) {
+        // (held by its grip, its rig file's (tools.rig.json: the pickaxe near the haft's end, the head up; the torch under
+        // its head, the flame up), each frame where he stands, marches or works: operator/heldItems.js gripShafts, FEAT-313)
+        const F = shaftGrip(fig, 'L', S.across);
+        m.quaternion.copy(F.q);
+        m.position.copy(F.p).addScaledVector(V(0, 1, 0).applyQuaternion(F.q), -S.main);
+      } else {
+        const T = gripFrame(fig, 'L');
+        m.position.copy(T.p);
+        m.quaternion.copy(T.q);
+        // (held by its handle: the tool hangs down its length from the fist, a lantern's light up)
+        if (t.id !== 'lantern') m.rotateZ(Math.PI);
+      }
       fig.bones.handL?.add(m);
       K.parts.push(m);
       K.silhouette.push(m);
@@ -1303,6 +1390,8 @@ export function wearKitGear(fig, kit) {
       fig.bones['hand' + s]?.add(w);
       K.parts.push(w);
       K.silhouette.push(w);
+      K.held.wand = w;
+      w.userData.wand = G.wand;
       if (s === 'L') handUsed = true;
     } else if (G.wandAt === 'back' || G.wand === 'staff') put(w, 'chest', [0.08, 0.9, -0.2], { rot: [0, 0, -0.35], silhouette: true });
     else put(w, 'hips', [0.19, 0.98, 0.02], { rot: [Math.PI, 0, 0.15] });
@@ -1327,9 +1416,16 @@ export function wearKitGear(fig, kit) {
   const X = limbEffects(G);
   if (X.crutch) {
     const side = G.limbs?.legL ? 'R' : 'L';
-    const freeSide = G.limbs?.['arm' + side] === 'paralysed' ? (side === 'L' ? 'R' : 'L') : side;
+    let freeSide = G.limbs?.['arm' + side] === 'paralysed' ? (side === 'L' ? 'R' : 'L') : side;
+    // (not in the hand his weapon is in when the other can take it: the crutch in one hand, the weapon in the other;
+    // WP-ARMS2, FEAT-271: the veteran's crutch and pistol were both in his right)
+    if (freeSide === 'R' && prim !== 'none' && G.limbs?.armL !== 'paralysed') freeSide = 'L';
     // (its 📦 object, kit/tools/crutch, held at its handle; set upright under his hand by kitPose)
     const cr = kitFileModel(GEAR_OBJECTS.crutch, null, { merge: true });
+    // (its handle where the wrist's pivot was before WP-HANDS3 moved it back for a man's palm (sculpt.js WRc, WLc): in his palm
+    // as the attach points and carry sockets were kept, not 3 cm towards his wrist)
+    const W0 = freeSide === 'R' ? [SC.P.WRc, SC.P.WR] : [SC.P.WLc, SC.P.WL];
+    cr.position.set(W0[0][0] - W0[1][0], W0[0][1] - W0[1][1], W0[0][2] - W0[1][2]);
     fig.bones['hand' + freeSide]?.add(cr);
     K.parts.push(cr);
     K.crutch = { obj: cr, side: freeSide };
@@ -1591,6 +1687,8 @@ function aimBone(fig, bone, child, to, k = 1) {
   bone.updateMatrixWorld(true);
 }
 const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
+/** Clips that have his arms and body their own way (dying, crawling, swimming, climbing, riding, a pose laid over): no kit's pose over them. */
+const kitBusy = (fig) => fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
 /**
  * His kit over his clip (OperatorFigure.update, after the IK pose; kitBent restored before the next clip): the blade
  * in its scabbard when he is not fighting (sheathed by choice), his left hand on his shield's grip, a dead arm hanging,
@@ -1598,7 +1696,10 @@ const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
  */
 export function kitPose(fig) {
   const K = fig.kitGear;
-  if (!K || !fig.bones) return;
+  fig.kitClear = false;
+  if (!fig.bones) return;
+  // (no kit of his own: a weapon of the Agent tab's in his hand all the same, held by its grips and kept clear)
+  if (!K) return void (fig.kitClear = !!fig.sword && fig.detail !== false && !kitBusy(fig));
   const B = fig.bones;
   const sw = fig.sword;
   // the blade drawn or sheathed (sheathed by choice: in its scabbard unless he fights)
@@ -1625,8 +1726,7 @@ export function kitPose(fig) {
   const L = K.limbs ?? {};
   // (posed near the camera only: far off, his low meshes, the blade's place is all)
   if (fig.detail === false) return;
-  const busy = fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
-  if (busy) return;
+  if (kitBusy(fig)) return;
   fig.group.updateMatrixWorld(true);
   // his left hand on the shield's grip (not while it is dead)
   if (K.shield && L.armL !== 'paralysed') {
@@ -1665,9 +1765,12 @@ export function kitPose(fig) {
     const pq = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     o.quaternion.copy(pq.multiply(gq));
   }
+  // (what he holds is then kept clear of his shield and his own body once the kit on his chest has followed his back:
+  // operator/rig.js update, heldItems.js clearHeld; FEAT-271)
+  fig.kitClear = true;
 }
 /** His hand towards a world point (the arm's two bones, the elbow out and down), eased by k. */
-function reachTo(fig, s, T, k = 1) {
+export function reachTo(fig, s, T, k = 1) {
   const B = fig.bones;
   const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
   up.getWorldPosition(_a);
@@ -1689,7 +1792,11 @@ function reachTo(fig, s, T, k = 1) {
 export function kitUnpose(fig) {
   const L = fig.kitBent;
   if (!L) return;
-  for (let i = L.length - 1; i >= 0; i--) L[i][0].quaternion.copy(L[i][1]);
+  for (let i = L.length - 1; i >= 0; i--) {
+    L[i][0].quaternion.copy(L[i][1]);
+    // (a bone moved as well as turned: the weapon bone's firearm kept on the hand, operator/heldItems.js)
+    if (L[i][2]) L[i][0].position.copy(L[i][2]);
+  }
   fig.kitBent = null;
 }
 /** His hair hidden under a helmet, a hood or a balaclava (after the groom's own level of detail: hairGroom.js). */

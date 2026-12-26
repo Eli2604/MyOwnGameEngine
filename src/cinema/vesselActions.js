@@ -10,6 +10,8 @@
  *       place { aboard: '<vessel>', at: [x, y, z] (that one's frame), heading: 'same' | deg (a course), speed: 'same' | m/s }
  *             or { at: [x, z], course: deg, speed }: the vessel put there, upright, held by nothing
  *       sail  [[x, z], …]: her sailing master steering for those marks under plain sail (set: false: as she is)
+ *       cruise deg: on that course (as the wind's: where she goes to), as a scene's frigate cruises; her course
+ *             already: nothing done
  *   { act: 'damage', vessel, batter?: { hull, water, masts }, dismast?: [mast], refit?: true, lean?: { side, N } }
  *   { act: 'creature', kind: 'kraken', prey, from, dist?, depth?, size?, seed?, flag? }   raise a creature
  *       near a target (on its far side from `from`), after it; flag: set when it has surfaced
@@ -28,6 +30,10 @@
  *       target 'kraken'   the film's kraken (its contact: to flee from)
  *   { act: 'yard', captain: 'reset' | speaking: bool | board: { access, to, from } }   the shipyard's captain of the film's ship
  *   { act: 'creature', clear: true } | { act: 'creature', submerge: true }   the film's krakens gone, or down
+ *   { act: 'creature', kind: 'kraken', hold: true }   the scene's own kraken (its prop's) the film's, held where it
+ *       lurks: its plan (after a delay, the nearest ship) left to the film
+ *   { act: 'creature', kind: 'kraken', attack: '<vessel>' | 'nearest', side?: 'port' | 'starboard', range? }   the
+ *       film's kraken (the scene's own) up from the deep and after her; already after a ship: nothing done
  * Spots: { spot: 'yard', of: '<a yard spot>', facing?: d, local?: [ahead, up, left] } (the shipyard's: captain, gate,
  *   browFoot, browTop, camera, cameraTarget; a stand-in round the film's ship without a yard); { spot: 'farSide', of,
  *   from, d, h, turn } (beyond a vessel, away from another); { spot: 'aboard', vessel, at, side: '<vessel>' } (z
@@ -40,11 +46,11 @@ import { makeHullBody } from '../physics/floating/hullDynamics.js';
 import { Pilot } from '../ai/commanders/sailingMaster.js';
 import { cut, endBoarding } from '../ai/commanders/naval.js';
 import { damageOf, rigStruck, repair } from '../vehicles/ship/damage.js';
-import { spawnKraken } from '../sim/kraken.js';
+import { spawnKraken, placedKrakens, nearestShip } from '../sim/kraken.js';
 import { elevate } from '../vehicles/ship/cannon.js';
 import { layFor, sideOf } from '../ai/commanders/battle.js';
 import { registerFilmActions, spotPoint } from './filmScript.js';
-import { berthAtOnce, getUnderWay } from '../vehicles/ship/frigateWorld.js';
+import { berthAtOnce, getUnderWay, cruiseOn } from '../vehicles/ship/frigateWorld.js';
 import { SHIP_SPOTS } from '../world/transport/sea/shipyard.js';
 
 const DEG = Math.PI / 180;
@@ -74,7 +80,8 @@ export function sailOn(F, marks, { set = true } = {}) {
   F.demo = null;
   if (set) {
     F.ship.setAll(1);
-    F.ship.trim(1);
+    // (braced for the wind she feels after her next step: the beat's weather, her new heading)
+    F.ship.trim(1, true);
   }
   return P;
 }
@@ -221,6 +228,8 @@ export function vesselAction(I, a) {
   if (a.stop) F.voyage = null;
   if (a.offStage) offStage(F, a.offStage);
   if (a.atSea) atSea(F, a.atSea);
+  // (her course: cruising on it, unless she is already)
+  if (Number.isFinite(a.cruise) && !(F.cruise?.deg === a.cruise && F.voyage === F.cruise.voyage)) cruiseOn(F, a.cruise);
   if (a.clothOff) F.clothOff = true;
   if (a.unforce) F.battle && (F.battle.forced = null);
   if (a.approach) {
@@ -280,12 +289,26 @@ export function creatureAction(I, a) {
   if (a.clear) return clearKrakens(I);
   if (a.submerge) return void I.kraken?.submerge?.();
   if ((a.kind ?? 'kraken') !== 'kraken') return console.warn('film script: no creature', a.kind);
+  if (a.hold || a.attack) return sceneKraken(I, a);
   const prey = vesselOf(I, a.prey), from = vesselOf(I, a.from) ?? prey;
   if (!prey) return;
   const o = {};
   for (const k of ['dist', 'depth', 'size', 'seed']) if (a[k] != null) o[k] = a[k];
   const K = raiseKraken(I, prey, from, { ...o, world: simOf(I, prey).world });
   if (a.flag) K.on('surfaced', () => ((I.flags ??= {})[a.flag] = true));
+  return K;
+}
+
+/** The scene's own kraken (its prop's) as the film's: held (its plan the film's), or sent after a vessel. */
+export function sceneKraken(I, a) {
+  const w = I.sim().world;
+  const K = I.kraken && w.krakens?.includes(I.kraken) ? I.kraken : placedKrakens(w)[0];
+  if (!K) return null;
+  I.kraken = K;
+  K.plan = null;
+  if (!a.attack || K.target) return K;
+  const F = a.attack === 'nearest' ? nearestShip(w, K, a.range ?? Infinity) : vesselOf(I, a.attack);
+  if (F && !F.damage?.sunk) K.attack(F, { side: a.side ?? null });
   return K;
 }
 

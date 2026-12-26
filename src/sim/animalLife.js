@@ -3,6 +3,7 @@ import { seasonOf } from './insects.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom } from './rng.js';
 import { SPECIES } from '../models/animal.js';
+import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
  * The animals' days, years and moods (PLAN3 FE): one place the creatures of sim/animals.js (cats,
@@ -70,6 +71,7 @@ export const RHYTHMS = {
   horse: { a: [0.85, 1, 0.85, 0.3], sleep: 0.4, graze: true, coat: 0.8 },
   cattle: { a: [0.85, 1, 0.85, 0.25], sleep: 0.4, graze: true, coat: 0.5 },
   sheep: { a: [0.85, 1, 0.85, 0.25], sleep: 0.4, graze: true, young: [75, 110], coat: 0.3 },
+  goat: { a: [0.85, 1, 0.8, 0.2], sleep: 0.4, graze: true, young: [60, 120], coat: 0.5 },
   elephant: { a: [0.8, 1, 0.8, 0.4], sleep: 0.35, graze: true, coat: 0 },
   cat: { a: [0.9, 0.35, 0.9, 0.6], sleep: 0.45, coat: 0.4 },
   tiger: { a: [0.9, 0.3, 0.9, 0.8], sleep: 0.4, coat: 0.3 },
@@ -275,18 +277,36 @@ export function homeOf(sim, a, H) {
   return H.winterHome;
 }
 
-/** A hunting wolf near a hoofed animal or a fox (within its fleeing distance × 1.3): { p, d } or null. */
+/**
+ * A hunting wolf near a hoofed animal or a fox (within its fleeing distance × 1.3), or a big cat charging (or at the
+ * bite) within its fleeing distance × tracking.json beasts.prey.alarm (FEAT-338, WP-TRACK2: the stalk unseen):
+ * { p, d, dog | cat } or null.
+ */
 export function wildThreat(sim, a, S) {
-  const D = sim.world.dogs;
-  if (!D?.length) return null;
+  const w = sim.world;
   let best = null;
   const reach = (S.fleeAt ?? 20) * 1.3;
-  for (const d of D) {
+  for (const d of w.dogs ?? []) {
     if (d.dead || d.mode !== 'wild' || !d.hunting) continue;
     const dist = Math.hypot(d.p[0] - a.p[0], d.p[2] - a.p[2]);
     if (dist < reach && (!best || dist < best.d)) best = { p: d.p, d: dist, dog: d };
   }
+  const catReach = (S.fleeAt ?? 20) * TRACKING.beasts.prey.alarm;
+  for (const c of chargingCats(w)) {
+    if (c === a) continue;
+    const dist = Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]);
+    if (dist < catReach && (!best || dist < best.d)) best = { p: c.p, d: dist, cat: c };
+  }
   return best;
+}
+/** The big cats charging or at the bite now (looked for once a step). */
+function chargingCats(w) {
+  const now = w.time ?? 0;
+  if (w.chargingCatsT !== now || !w.chargingCats) {
+    w.chargingCatsT = now;
+    w.chargingCats = (w.animals ?? []).filter((c) => c.hunts && !c.dead && c.prey && !c.prey.dead && !c.scared && (c.huntPhase === 'charge' || c.huntPhase === 'bite'));
+  }
+  return w.chargingCats;
 }
 
 /* ─────────────────────────────── wolves ─────────────────────────────── */

@@ -63,9 +63,12 @@ test('the figures surface: its noise loops bounded by a uniform, the camouflage 
   assert.equal(count(camo, /fbm\(/g), 2);
   // (no derivative inside the material branches: D3D would flatten the chain)
   const si = f.indexOf('void surf()');
-  const surf = f.slice(si, f.indexOf(String.fromCharCode(10) + "}", si));
+  // (its code without comments: the derivatives taken once at its top, none after its first material branch: WP-FIGCOMPILE)
+  const surf = f.slice(si, f.indexOf(String.fromCharCode(10) + "}", si)).replace(/\/\/[^\n]*/g, '');
   const firstIf = surf.indexOf('if(id==');
-  assert.ok(surf.indexOf('fwidth') < firstIf);
+  assert.ok(firstIf > 0);
+  const grads = [...surf.matchAll(/\b(fwidth|dFdx|dFdy)\s*\(/g)].map((x) => x.index);
+  assert.ok(grads.length > 0 && grads.every((i) => i < firstIf), 'no derivative after the first material branch');
 });
 
 test('a crew is ready only once it has looked and loaded what it needs', () => {

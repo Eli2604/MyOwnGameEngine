@@ -6,6 +6,13 @@
 // (`node test/vehicleForcesGolden.mjs --write` before the move). Re-recorded 2026-12-23 (WP-219) from the rig files' rams
 // after two deliberate changes outside them: a structure standing as built in its spans (HJ, b67ecb3b: more of the
 // houses stands) and a tyre's or a track's tread pressed by the vehicle's mass (a15a852e: the car's rut, a few mm).
+// Re-recorded 2026-12-25 (WP-BREAK2, FEAT-363 stage 2): brickHouse only, the tank's punch through the house's boards
+// by the rule's tough kind (a board bends and splinters: ε 0.12, band 0.1 m, failure.json kinds; was the brittle 0.06 ·
+// 0.15), and the board's pieces pushed on ahead of the tank (thrown at 2–2.5× its speed, not left to fall back into
+// the hole): the same 128 voxels standing, others of them; the tank 20 µm short of the world's edge.
+// Re-recorded 2026-12-26 (WP-STUDS2, FEAT-363): brickHouse only, a sheet's rim each piece's own and no longer than
+// where it holds on (sim/crush.js rimOf: the house's board's edges against nothing cost nothing to tear): the same
+// 128 voxels standing, others of them.
 import { houseFileFor } from '../src/models/houseGenerator.js';
 import { writeFileSync } from 'node:fs';
 import { createSimulation } from '../src/sim/createSimulation.js';

@@ -16,6 +16,7 @@ render/groundDust.js through the media pass). PLAN3
 | A bike's track | one line, the tyre's width, its knobs |
 | A boat's keel furrow | `stampStrip` |
 | Everything that moves | **`stampMark(w, o)`**, the one stamp ([below](#one-stamp-for-everything-that-moves)): feet, hooves, paws, tyres, tracks, a keel, a body, a slide, a clod's scuff; the surface decides the mark |
+| What a rigged thing presses into the ground | **the contact image** ([below](#the-contact-image-feat-246)): its parts at the ground (feet, hooves, a cart's wheels, a ball, a crate's base, a body) drawn into one image seen from below (pressure, traction, slip, motion), applied by the surface's rules; feet, bodies and slides go through it |
 | Footprints | `footfall` prints on any soft ground and in snow, one list (`w.groundMarks.prints`; sim/mud.js keeps only the squelch) |
 | Trodden grass | prints (grass laid flat in the sole's shape) and the field's crush; sim/trails.js the blades' own lean, kept for the guards who follow a trail |
 | Grass torn to soil by wheels | sim/groundContact.js `wearGrass` (a voxel to soil); the field's crush and the berm's soil colour over it |
@@ -96,8 +97,9 @@ not the ground's marks; in motocross the roosts lay as trails). Every mover mark
 
 | Mover | Calls |
 |---|---|
-| people (sim/simulation.js `menInPlants`), you (player/walk.js) | `footfall` → `stampMark` foot; sliding: `stampMark` slide |
-| animals (sim/animals.js), dogs, apes | `trackFeet` → `footfall` → `stampMark` hoof / paw |
+| people (sim/simulation.js `menInPlants`), you (player/walk.js) | `footfall` → `stampMark` foot → the contact image; sliding: `stampMark` slide → the image |
+| animals (sim/animals.js), dogs, apes | `trackFeet` → `footfall` → `stampMark` hoof / paw → the image (a mount with its riders' weight) |
+| a cart, a ball, a crate, a rider (sim/traceRigs.js scenes) | their parts and links → `shareLoads` → the image |
 | the dragon (ai/dragon.js) | `stampMark` paw, all four feet at a heavy step |
 | cars, SUVs, trucks, bikes, motos (sim/groundContact.js `deform`) | `stampMark` tyre (skid sliding) per wheel's patch, on snow too |
 | tanks | `stampMark` track, each side's whole run, a pivot's two halves |
@@ -113,6 +115,102 @@ Cost (node, the laptop): a foot's stamp ~10–60 µs (soil, with its print and t
 tyre's patch ~25–70 µs (the spread: the machine's load between runs); a print ~390 B, a field tile 48 KB (64² cells × 12 B). The prints are capped at 4000 in the
 sim and drawn by the quality ladder (350 at lowest to 4000 at ultra, the table above); the snow's packing is the snow
 field's own cells (no extra memory). test/groundMarksOne.test.js.
+
+## The contact image (FEAT-246)
+
+The user, 2026-12-24: all rigged animations leave traces, not only feet and boots: a horse pulling a cart (the cart's
+wheels leave ruts), a man playing with a football (the ball leaves a trail), a man pushing a crate (the crate's drag
+mark, and his boots deeper for the weight); one image that keeps the weight and the rest, the soil level seen from
+below, applied to snow, dust, mud … by the engine.
+
+**sim/contactImage.js**: an image of `size` texels a side of `cell` m (64 × 5 cm: the field's cell, so a texel is a
+field cell), framed on the world's grid round what it draws. Per texel: **p** the pressure (Pa: the part's share of the
+weight over its area), **tr** the traction (Pa: the horizontal stress it puts into the ground), **slip** (m/s: planted
+~0, a rolling wheel ~0, a sliding crate its speed), **vx, vz** its motion, **part** which part pressed hardest. A part
+(a contact) is a shape (`ellipse` or `box`: a sole, a crate's base, a wheel's patch; `disc`: a hoof, a ball's patch;
+`capsule`: a slide; `points`: a model's own vertices at the ground) with its load, traction, bias (to the heel or the
+toe), slip and motion, and a print (a sole's, a hoof's, a paw's) kept with the others.
+
+**The loads** (`shareLoads(bodies, links)`): each body's weight (and what it carries) over its parts on the ground;
+links hand weight and force on: **carry** (a rider's weight onto his horse), **hitch** (a cart's tongue weight onto
+the horse, its rolling resistance pulled through the hooves), **push** (a crate's sliding friction pushed through the
+man's planted boots, his load to his toes), **pull**. A sliding part's friction is the shear it puts into the ground
+under it too. The traction adds to the pressure that compacts the ground (`tractionK`: slip sinkage), so a man pushing
+a crate presses deeper.
+
+**Applied** (sim/groundMarks.js `applyContactImage`, the numbers `surfaces` in the file):
+
+| Surface | Per texel |
+|---|---|
+| snow | each snow cell under it packed to rhoMax − (rhoMax − rhoFresh)·exp(−p/p0) where it is less dense (a ball ~110 kg/m³, a boot ~390, a hoof or a tyre ~540; pressed again as hard, no deeper); where a sole, a hoof or a paw lands (a part with a print), its top `skin` (3 cm) pressed further, from the density it has towards `skinMax` by 1 − exp(−p/pSkin): firm snow still takes a print (a boot ~4 mm on settled snow of 450 kg/m³, ~6 mm on snow it packed itself; a hoof ~4 mm on 540), fresh powder a deep one (~8 cm in 10 cm), a trodden path packs a little more each time; a ball, a wheel, a crate pack only what is softer than their pressure packs (`snowPress`, sim/contactImage.js, the Rig's bed the same); a sliding part ploughs a share ahead |
+| soil, mud, sand, grass, ash | pressed to Bekker's sinkage of its pressure over the part's width (deeper only where pressed harder); what is pressed, × the ground's looseness, heaped round the footprint, more ahead of a sliding part |
+| grass | laid flat by the pressure |
+| a wet road | a moving part's dark mark |
+| dry loose ground | dust off a part that slides or kicks off |
+
+Prints: a part with a sole leaves its print as it lands, deepened while it stays on it (`part.printRec`).
+A walk stepped outside the AI's (a driver walking to his car and round it as he clears its glass, sim/occupants.js
+`walkFeet`) calls `footfall` itself: the step's men are watched moving for their feet only after the AI moves them
+(Simulation `menInPlants`), so such a walk left no print (the winter morning's driver, 2026-12-24; test/snowPrintsScene.test.js).
+`pressFoot` (every foot, hoof and paw through `footfall`), `slideMark` and `stampBody` draw their part into the
+image and apply it. **Tyres and tracks** (FEAT-258, the user 2026-12-24: one system for every trace) are parts of the image too:
+`stripMark` draws a stretch of a tyre, a skidding tyre or a track as a capsule part (`stripPart`: its pressure from
+contact.json `strips`, rolling unless it slips past planted) on a 128² scratch image, and `applyContactImage` presses
+it by the strip's own terramechanics kept as they were (`stripDepth`: Bekker with slip, the tread's pattern × the
+ground's hold, dig, braking bumps; the ruts and the sinkage): the dug soil heaped in berms either side (`stripBerms`),
+snow packed under it and dug by slip, grass crushed, a wet road's mark, through shallow water. Cars' and tanks'
+dynamics (sim/groundContact.js) are not touched: the hook is the stamp. A keel's furrow and a scuff keep `stampStrip`.
+
+**The numbers** are files, not code: **public/library/ground/contact.json** (the cell and size, the band a part
+still touches within, planted and rolling, the load's tractionK, toeShift, runPeak, heelStrike, crr by surface, the
+surfaces' rules, the Rig's soils, its bed's size, which items get no ground). The rigs' parts at the ground are their
+rig files' `ground` block (rigs/human.rig.json: his soles on his foot bones, `at` their middle, a boot's print;
+rigs/horse.rig.json: four hooves; with a gait: stride, duty, the limbs' phases); a body's mass its rig file's
+(`ragdoll.mass`) or its library entry's `kg`.
+
+**Carts, balls and crates in the world** (FEAT-258, sim/groundProps.js; the user 2026-12-24): real things, each a
+library object with its rig file (public/examples/rigs/ground-props.rig.json: `cart` on props/village/cart,
+`football` on props/ball, `crate` on props/containers/crate: their mass, parts at the ground and tuning there, the
+Rig's Machines & props). A **cart** hitched to a horse (`hitch`: the horse's key) follows its tongue as a trailer, its
+load (cargo + its own mass) on its two wheels and its tongue weight and rolling resistance on the horse's hooves
+(`shareLoads` hitch link): its ruts, the hooves deeper. A **ball** a man walking into dribbles on, **E** kicks
+(**Shift+E** hard, lofted), rolls and slows by its surface's resistance, bounces off walls: its trail. It is a
+body on the rigid-body core (its rig's `core`, the world's one PhysicsWorld: [one rigid-body core](../physics/rigid-bodies.md#stage-1-the-football-on-the-core-wp-rigid1)), and soft: it squashes at a bounce, a kick and under
+a foot and springs back with a little wobble, drawn so ([the football as a soft body](../physics/rigid-bodies.md#the-football-as-a-soft-body-wp-ball)). A **crate** a
+man walks into he pushes; **E** takes hold and drags it (again: lets go), too heavy past the man's `strength`: its
+drag band, his boots deeper by the friction pushed through them (`groundLoadOf`). Placed by the scene object
+`groundProp` (models/groundProp.js: `what` cart, ball or crate; a cart comes with its horse walking a round of
+`round` m); drawn by render/groundProps.js from the library object (the cart's wheels turning, the ball rolling).
+Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a crate too heavy).
+
+**The world's own carts and crates as these props** (FEAT-246, WP-PROPTRACE, 2026-12-26): a scene's village cart
+(models/villageProp.js `kind` cart) with `moves` 'hitched' is the cart prop on its own object (props/village/cart, the
+rig's), hitched to a horse walking a round of `round` m across its place (0: the horse stands in its shafts); a scene's
+wooden crate (models/crate.js) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
+base, its side where a man pushes it and its own mass by its volume — the rig's base its side —, drawn at that scale;
+`cargo` what is in it, −1 the rig's). Both then have no voxels (a moving crate neither burns nor breaks); without
+`moves` they are voxels as before. models/groundProp.js `groundPropSpec` builds the prop for all three. Example:
+**petYard** (the farm cart round the mud patch, its ruts and the horse's prints; a football by the mud; a crate of
+0.8 m with 100 kg in it to push; its two crates the cats sleep on stay voxels). test/propTraces.test.js.
+
+**Scenes of things moving together** (sim/traceRigs.js, **public/library/ground/traces.json**; the cart, the ball and
+the crate their rig files' masses and parts): `horseCart` (a horse
+pulling a cart with 250 kg in it: the hooves' prints, the cart's two ruts, the snow between the wheels untouched),
+`football` (a man chasing and kicking a ball: its trail in fresh powder, shallower than his boots), `crate` (a man
+pushing a 120 kg crate: its drag band, his boots on his toes and deeper), `rider` (a man on a horse: deeper hoof
+prints). `loadTraceScene(name, at)`, `stepTraceScene(w, scn, dt)`: kinematic (the leader walks on, the cart
+follows its hitch, the crate is ahead of the man, the ball rolls and slows by its surface's resistance). A ridden mount
+in the world carries its riders' weight in its hoof prints (sim/animals.js).
+
+**The Rig's View › Ground** (rig/groundView.js): a bed of snow, dust, mud, sand, grass or wet ground under the thing on
+the stage, its depth set, its traces drawn live as its clips play, by the same image and rules; or one of the scenes
+above played on it with stand-ins ([the Rig › View](../editor/rig.md#view)). The assistant sets it with
+`setRigGround` (FEAT-258, editor/assistantGround.js).
+
+Cost (node, the laptop): a horse and cart step in snow (6 parts, the image drawn and applied) ~25–35 µs; a walker's
+`footfall` ~3–9 µs a call (a print a stride); the image 64² texels × 22 B (90 KB, one shared), a scene's 128² (360 KB).
+The Rig's ground view ~25 µs a frame for a man (his soles read, the bed pressed), its grid of 128² (or 224²) vertices
+drawn again at most 20 times a second. test/groundTraces.test.js, test/groundView.test.js.
 
 ## The dust off the ground: sim/groundDust.js
 
@@ -173,3 +271,44 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
   height. Fresh snow falling over it hides it under the new surface; it is not taken out of the list until it weathers.
 - sim/trails.js (the grass blades' lean, read by the guards) is still written by the people and you only, per frame,
   not through the stamp; the beasts' and the wheels' passing does not lean the blades.
+- The contact image (FEAT-246): a scene's village cart and wooden crate move (and leave traces) only with `moves` set
+  (petYard, tracesYard); the others stay voxels and press nothing. The village's stacked crates (villageProp crate), the
+  docks' hand cart and the loose crates (looseProps) are not props. A moving crate has no voxels: it does not burn or
+  break, and a cat does not sleep on it.
+  The vehicles' tyres and tracks keep their own strip press. The scenes' motion is kinematic (no physics pulls the
+  cart). Snow on settled snow (180 kg/m³) takes nothing from a part under ~8 kPa (a ball, a crate): only fresh powder.
+
+## Hoof prints, four feet
+
+A four-legged beast's feet fall in the order of src/files/rules/beastTracks.json (left hind, left fore, right hind, right
+fore), each its own print at the gauge and the offset along the body given there, its pace from its stride; a biped's two
+(FEAT-278). Each print faces the way the foot moved (they all faced north before).
+
+### Under the hoof, as it lands (FEAT-323)
+
+The hoofed (render/beasts.js BEAST_SPECIES: the horse, the deer, cattle, sheep, the boar, the fox and the elephant) print
+where their drawn hooves land and when, not by a guess of their stride (the user: "a few cm's off and sometimes appear
+before the foot presses the ground"):
+
+- **One stride's phase.** The simulation keeps it (a.gaitPh, sim/hoofGait.js hoofSteps: moved on by its speed over its
+  gait's stride, the rig file's `<gait>Stride` × the figure's scale × its size) and render/beasts.js poseBeast draws the
+  legs by it, with the same swing (sim/hoofGait.js legSwing, legTurn: the legs' phases, duty and swing of
+  public/examples/rigs/animals.rig.json `hoofed`, live).
+- **Its feet from its figure.** src/files/rules/beastTracks.json `beasts`: each leg's hip, its hoof's bone and the
+  sole's middle (from the hoof's lowest vertices), read off the figure file by `node scripts/beastFeet.mjs` (`--check`:
+  whether the file is still as the figures are; test/hoofPrints.test.js checks it too).
+- **When it lands.** In its time down (0 to the duty) the hoof has landed once its bone is within `hoof.landAt` (4 %) of
+  its leg of its height upright (sim/hoofGait.js contactOn). From then to the duty rig/beastClips.js footLock holds it
+  there (poseBeast tells it, F.down; a clip of its own goes back to the lowest-point rule), the hoof flat on the ground,
+  and the print is made there in that frame (sim/groundMarks.js trackHooves: the body where it was then in the step,
+  turned by its yaw, × its size). Its feet are stamped after the mounted have moved (sim/animals.js stepFeet), so a
+  ridden horse's prints are where it is drawn.
+- footLock's held place was in the figure's frame but went on by metres: a beast of size ≠ 1 drifted off its planted
+  feet by (size − 1) × the way it went. Fixed (its run divided by its size).
+
+**Limit.** In every hoofed gait the stride is longer than the legs sweep while down (the horse's walk: 0.99 m gone in a
+stance against 0.6 m of sweep; an elephant's 1.74 m against 0.9 m), so for about the second half of each stance the leg
+no longer reaches its planted hoof and the hoof is drawn short of its print, sliding back up to ~10 cm (horse, walk) to
+~18 cm (elephant, amble) before it lifts. The print and the hoof agree from the landing while the leg reaches it
+(within 1–2 cm). Making the feet stay planted all through needs the gaits' numbers changed (a shorter stride: quicker
+steps; or a longer swing with the body lowered): a look decision.

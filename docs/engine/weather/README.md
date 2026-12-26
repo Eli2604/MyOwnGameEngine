@@ -11,7 +11,7 @@ says what the subsystem does, how to use it, its files and its limits. The histo
 | [snow-ice-and-hail.md](snow-ice-and-hail.md) | the seasons; snow falling, lying, melting and blown; ice on the water; a cup of tea cooling; hail, its damage, look and sound |
 | [trees-lightning-volcano.md](trees-lightning-volcano.md) | wet leaves and rain on glass; trees in the wind and in blasts; lightning strikes; the volcano and lava in water; breath, dew and frost; the weather on people; candles close up |
 | [land-water.md](land-water.md) | the waterfall, the river and the mill; rain soaking in and running off, mudflows, evaporation, floods; the cenote |
-| [sea-and-shore.md](sea-and-shore.md) | the sea's waves, storms, the island group, swimming; fetch, shoaling, refraction, breaking and the tide; the beach, sand banks, the swash, dunes; blown sand and leaves |
+| [sea-and-shore.md](sea-and-shore.md) | the sea's waves, storms, the island group, swimming; fetch, shoaling, refraction, breaking and the tide; the beach, sand banks, the swash, dunes; the coast's foam line and the swash far off; blown sand and leaves |
 | [sea-life.md](sea-life.md) | plants, fish schools and bait balls, sharks, octopuses, jellyfish, crabs, rays; the sea creatures as files |
 | [waves-and-spray.md](waves-and-spray.md) | waves slamming on what stands in the sea and their spray; boats meeting the waves, green water, bow spray, slamming; a man in the surf |
 | [nature-forces.md](nature-forces.md) | shaken water and plants (rotor wash, a jet's pass, blasts in the water); tsunamis, tornadoes and dust devils, meteor showers and comets |

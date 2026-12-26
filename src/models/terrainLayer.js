@@ -5,7 +5,7 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
 import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
 // (the ivy's kinds and defaults are the ivy model's own, models/ivyPaint.js: one place for both)
 import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
-import { normalizeTransport } from '../world/transport/routes.js';
+import { normalizeTransport } from '../world/transport/routes/routes.js';
 import { normalizeSeaRoute } from '../world/transport/sea/drawnRoute.js';
 import { normalizePathFields, pathHasLevels, pathFlow, pathSpeeds, pathProfile, profileAt, PATH_KIND_DEFAULTS, LINING_SURFACE, LINING_BANK } from './waterPaths.js';
 
@@ -67,7 +67,7 @@ export function riverSpeed(r) {
 }
 /** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
  *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel); a sea route and an air
- *  route change no ground (their line only: ferries, ships, flights; world/transport/routes.js). */
+ *  route change no ground (their line only: ferries, ships, flights; world/transport/routes/routes.js). */
 export const ROUTE_KINDS = ['road', 'railway', 'path', 'river', 'sea', 'air'];
 /** Each route kind's defaults: width (m), shoulder (m, blending in), surface, depth (canal, m). */
 export const ROUTE_DEFAULTS = {
@@ -83,7 +83,7 @@ export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 
 /** The route's waypoint features (the Terrain editor's Route and Railway tools; models/routeNet.js). */
 export const ROUTE_STATIONS = ['none', 'bus', 'train'];
 export const ROUTE_LIGHTS = ['none', 'right', 'middle'];
-const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand'];
+const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand', 'asphalt'];
 /** One route kept clean: { id, name, kind, points: [[x, z], …], width, shoulder, surface, depth,
  *  lanes, height, station, roundabout, crossing, streetlight, waypoints, showcase }. The fields
  *  after depth are the route's waypoint features: lanes (how many lanes it has), height (m above
@@ -91,7 +91,7 @@ const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'roc
  *  bus | train), roundabout and crossing (procedurally generated at its waypoint: models/routeNet.js),
  *  streetlight (none | right | middle: lights along it), waypoints (waypoints for AI routing),
  *  showcase (a showcase object's name at its waypoint). Then its transport fields (FEAT-236 SR2 / FEAT-238 RT1,
- *  world/transport/routes.js normalizeTransport): mode (rail | road | sea | air), vehicles, stops, loop, altitude. */
+ *  world/transport/routes/routes.js normalizeTransport): mode (rail | road | sea | air), vehicles, stops, loop, altitude. */
 export function normalizeRoute(r = {}, k = 0) {
   const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
   const raw = legacy[r.kind] ?? r.kind;
@@ -123,9 +123,14 @@ export function normalizeRoute(r = {}, k = 0) {
     streetlight: ROUTE_LIGHTS.includes(r.streetlight) ? r.streetlight : 'none',
     waypoints: bool(r.waypoints),
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
+    // (one way along its points whatever its lanes, a dual carriageway's half; its markings the ground's own, not drawn
+    // over it: the Port city's coast roads, src/world/gen/port/coastBake.js coastRoads; kept only when set)
+    ...(bool(r.oneway) ? { oneway: true } : {}),
+    ...(bool(r.painted) ? { painted: true } : {}),
     ...normalizeTransport({ ...r, points: pts }, kind),
-    // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/life/flowSpec.js reads it)
-    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
+    // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/transport/routes/flowSpec.js reads it)
+    // (false kept as none: a road with no traffic set has the defaults, WP-TRAFFIC2)
+    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic === false ? { traffic: { on: false } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */
@@ -546,16 +551,26 @@ export function polylineNearest(P, x, z) {
  * lower (a levee); a lined path's walls and towpath at the bank height. The path is kept in
  * D.rivers (normalizeRiver) for the flow arrows, its properties and the simulation's current.
  * stroke: { points, width, depth, flow, bank, id, name, base, kind, bankHeight, lining, level,
- * fall, source, sourceArea, mouth, mouthArea, wp, bankWidth }.
+ * fall, source, sourceArea, mouth, mouthArea, wp, bankWidth, was }. was: the path as it was before (laid again: a
+ * waypoint moved, its width changed): its old channel filled first (fillRiver), then this one dug.
  */
 export function applyRiver(D, s, ground) {
   const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
   const cells = new Map();
   if (P.length < 2) return cells;
   const id = s.id || `river-${D.rivers.length + 1}`;
-  const { tool, base: _b, ...fields } = s;
+  const { tool, base: _b, was, ...fields } = s;
   const river = normalizeRiver({ ...fields, id, name: s.name ?? s.id ?? `River ${D.rivers.length + 1}`, points: P, width: Math.max(0.6, s.width ?? 4), bank: s.bank ?? s.surface ?? 'mud' }, D.rivers.length);
   const base = Number.isFinite(+s.base) ? +s.base : 1;
+  // (laid again: the old channel filled, the ground read through what the fill raised)
+  const fill = was?.points?.length >= 2 ? fillRiver(D, was, s.bankWidth) : null;
+  if (fill?.size) {
+    const g0 = ground;
+    ground = (x, z) => {
+      const i = Math.floor((x - D.x0) / D.cell), k = Math.floor((z - D.z0) / D.cell);
+      return g0(x, z) + (i >= 0 && k >= 0 && i < D.nx && k < D.nz ? fill.get(i + D.nx * k) ?? 0 : 0);
+    };
+  }
   const bank = Math.max(0, Math.min(4, s.bankWidth ?? PATH_KIND_DEFAULTS[river.kind].bankWidth));
   const prof = pathProfile(river, D.water ?? -0.2);
   const vid = vegId(D, BARE);
@@ -602,6 +617,59 @@ export function applyRiver(D, s, ground) {
   if (at >= 0) D.rivers[at] = river;
   else D.rivers.push(river);
   return cells;
+}
+
+/**
+ * A path's channel filled again (FEAT-235 W4: a waypoint moved left the old one dug): each cell of its bed and banks
+ * (not another path's) given the layer's height change of the ground beyond its banks, interpolated across it
+ * (fillAcross; the layer's, not the ground's: the terrain's own shape under it comes back, and a bed dug down to the
+ * world's floor reads true), its water, lining and bank surfaces taken off (the vegetation stays cleared). r: the
+ * path as it was laid. → Map of cell → the height it was changed by (the ground read before the fill is that much off).
+ */
+export function fillRiver(D, r, bankWidth) {
+  const out = new Map();
+  const prof = pathProfile(r, D.water ?? -0.2);
+  if (prof.length < 2) return out;
+  const bank = Math.max(0, Math.min(4, bankWidth ?? PATH_KIND_DEFAULTS[r.kind]?.bankWidth ?? 1));
+  const others = (D.rivers ?? []).filter((q) => q.id !== r.id && (q.points?.length ?? 0) >= 2).map((q) => pathProfile(q, D.water ?? -0.2));
+  const wetIds = new Set(['water', 'channelStone', 'channelTimber', 'masonry', 'planking'].map((n) => D.surfaces.indexOf(n) + 1).filter((j) => j > 0));
+  const R = Math.max(...prof.map((q) => q.width)) / 2 + bank;
+  const dhAt = (x, z) => {
+    const i = Math.floor((x - D.x0) / D.cell), k = Math.floor((z - D.z0) / D.cell);
+    return i >= 0 && k >= 0 && i < D.nx && k < D.nz ? D.dh[i + D.nx * k] : 0;
+  };
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const q of prof) (x0 = Math.min(x0, q.x)), (z0 = Math.min(z0, q.z)), (x1 = Math.max(x1, q.x)), (z1 = Math.max(z1, q.z));
+  const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+  const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+  for (let k = k0; k <= k1; k++)
+    for (let i = i0; i <= i1; i++) {
+      const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+      const q = profileAt(prof, x, z);
+      const half = Math.max(0.3, q.width / 2);
+      if (q.d >= half + bank) continue;
+      // (where another path runs, its channel kept)
+      if (others.some((P) => { const o = profileAt(P, x, z); return o && o.d < Math.max(0.3, o.width / 2) + bank; })) continue;
+      const c = i + D.nx * k;
+      const dz = fillAcross(q, x, z, half + bank + D.cell * 1.5, dhAt) - D.dh[c];
+      D.dh[c] += dz;
+      if (wetIds.has(D.surf[c])) D.surf[c] = 0;
+      out.set(c, dz);
+    }
+  return out;
+}
+
+/**
+ * The ground across a path's line at (x, z), from the ground e m out each side of it (q: profileAt there; lat + left,
+ * its left normal (−tz, tx)): the left side's at lat = e, the right's at −e, in a straight line between.
+ */
+export function fillAcross(q, x, z, e, ground) {
+  const { lat, tx, tz } = q;
+  const px = x + lat * tz, pz = z - lat * tx;
+  const left = ground(px - e * tz, pz + e * tx);
+  const right = ground(px + e * tz, pz - e * tx);
+  const t = (Math.max(-e, Math.min(e, lat)) + e) / (2 * e);
+  return right + (left - right) * t;
 }
 
 /**

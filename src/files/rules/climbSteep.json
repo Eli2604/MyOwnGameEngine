@@ -1,0 +1,9 @@
+{
+  "_": "Faces leaning out past steep° (the gym's 45° cave, the 40° system board): how their holds are found and how a climber moves on them (FEAT-306).",
+  "steep": 30,
+  "_steep": "deg: past this a hand pulls on a hold along the face (his body under it, his feet on): a hold's top judged against the face's up, not the world's (models/climbRock.js extractHolds: a jug on the cave a jug, not a crimp or a sloper); a foot's step measured up the face (ai/climbPlan.js)",
+  "lipBand": 0.15,
+  "_lipBand": "a hold's grip there faces the way its lip's top does: the mean of its normals within this (of the up component) of its most upward",
+  "stepUp": 0.3,
+  "_stepUp": "m: the most a foot steps up the face over his hips there, as the planner picks his next footholds (PLAN.stepUp on other faces, in height); bodyPosition then finds his hips for it"
+}

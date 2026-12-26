@@ -1,0 +1,229 @@
+{
+ "id": "props/water/cistern",
+ "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
+ "tags": [
+  "water",
+  "cistern",
+  "tank",
+  "reservoir",
+  "feed"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "Its water is the shallow-water sheet's over its floor (its level what it holds). A flume whose head (x = 0) is at its outlet (the timber stub through its front wall, +x) takes its water from it: the outlet's flow by its head of water over the sill, up to the flume's own; at the sill it is dry. It is refilled by its pipe (refill, l/s) and by a water path ending at its back wall (-x). Its keeper (keeper on) shuts the outlet when its water is down to low and opens it again when it is up to high. The waterWorks scene's stands by the pumps.",
+ "cistern": {
+  "_": "The outlet (sim/cisterns.js outletFlow): Q = cd * area * sqrt(2 g (depth - sill)), its discharge coefficient and its opening (m2). reach, rise: a flume's head within reach m of the outlet across and rise m of its height takes its water (sim/cisterns.js cisternAt).",
+  "cd": 0.62,
+  "area": 0.06,
+  "reach": 1.5,
+  "rise": 1.2
+ },
+ "params": {
+  "length": {
+   "value": 3,
+   "min": 1,
+   "max": 10,
+   "step": 0.1,
+   "label": "Length inside, back to outlet (m)"
+  },
+  "width": {
+   "value": 2,
+   "min": 1,
+   "max": 8,
+   "step": 0.1,
+   "label": "Width inside (m)"
+  },
+  "wallHeight": {
+   "value": 1.5,
+   "min": 0.5,
+   "max": 4,
+   "step": 0.05,
+   "label": "Its walls over its floor (m)"
+  },
+  "plinth": {
+   "value": 1,
+   "min": 0,
+   "max": 6,
+   "step": 0.05,
+   "label": "Its floor over the ground: the plinth (m)"
+  },
+  "sill": {
+   "value": 0.1,
+   "min": 0,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Its outlet's sill over its floor (m)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "plinth",
+    "shape": "box",
+    "min": [
+     "=-$length/2-max(0.3,2*$h)",
+     0,
+     "=-$width/2-max(0.3,2*$h)"
+    ],
+    "max": [
+     "=$length/2+max(0.3,2*$h)",
+     "=$plinth-$h",
+     "=$width/2+max(0.3,2*$h)"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "when": {
+     "param": "plinth",
+     "min": 0.3
+    }
+   },
+   {
+    "name": "floor",
+    "shape": "box",
+    "min": [
+     "=-$length/2",
+     "=$plinth-$h",
+     "=-$width/2"
+    ],
+    "max": [
+     "=$length/2",
+     "$plinth",
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "wall",
+    "shape": "box",
+    "min": [
+     "=-$length/2-max(0.3,2*$h)",
+     "=$plinth-$h",
+     "=-$width/2-max(0.3,2*$h)"
+    ],
+    "max": [
+     "=$length/2+max(0.3,2*$h)",
+     "=$plinth+$wallHeight",
+     "=-$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "back wall",
+    "shape": "box",
+    "min": [
+     "=-$length/2-max(0.3,2*$h)",
+     "=$plinth-$h",
+     "=-$width/2"
+    ],
+    "max": [
+     "=-$length/2",
+     "=$plinth+$wallHeight",
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "front wall",
+    "shape": "box",
+    "min": [
+     "=$length/2",
+     "=$plinth-$h",
+     "=-$width/2"
+    ],
+    "max": [
+     "=$length/2+max(0.3,2*$h)",
+     "=$plinth+$wallHeight",
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "outlet",
+    "shape": "box",
+    "min": [
+     "=$length/2",
+     "=$plinth+$sill-0.05",
+     -0.2
+    ],
+    "max": [
+     "=$length/2+max(0.3,2*$h)+0.3",
+     "=$plinth+$sill",
+     0.2
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08
+   }
+  ]
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
+}

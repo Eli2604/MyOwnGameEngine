@@ -85,8 +85,9 @@ test('the close eye on the game sculpt: lash cards, a tear line and a caruncle a
   // the vertex shader's GLSL has the same parts (and the sculpt's lash slot)
   assert.ok(FACE_VERT.includes('pk==3') && FACE_VERT.includes('pk==4') && FACE_VERT.includes('uFX[13]') && FACE_VERT.includes('uFG.w>1.5'));
   assert.ok(!/NaN|undefined/.test(FACE_VERT));
+  // (WP-FIGCOMPILE: the strands' edge by su's fwidth through the chain rule from vUV's, gUx and gUy: the same width to first order)
   // the fragment: the cards alpha-tested, the tear line and caruncle wet and pink, the shell on the ball, all at G[3] 2
-  assert.ok(GARMENT_FRAG.includes('discard') && GARMENT_FRAG.includes('fwidth(su)') && GARMENT_FRAG.includes('vUV.y>11.5') && GARMENT_FRAG.includes('uFG.w>1.5'));
+  assert.ok(GARMENT_FRAG.includes('discard') && GARMENT_FRAG.includes('dot(sg,gUx)') && GARMENT_FRAG.includes('vUV.y>11.5') && GARMENT_FRAG.includes('uFG.w>1.5'));
 });
 
 test('the close eye follows the lids: the cards on the edges as they move, the tear line and caruncle between them, hidden as the eye shuts; with the eyes as sculpted', () => {

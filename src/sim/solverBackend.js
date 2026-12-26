@@ -10,6 +10,10 @@
  * the Simulation menu's setting. Per step it picks the backend (chooseAirBackend): the GPU when
  * asked for and ready and the world has nothing the GPU kernels do not model, else the CPU.
  * Device loss or a failed GPU step falls back to the CPU for good (the reason is shown).
+ *
+ * A context may bring its own GPU solver (ctx.makeAirSolver(ctx), the same interface as GpuAirSolver): on the WebGPU
+ * render path main.js hands the scene render/tslAir.js rendererGpuContext, whose solver runs the same kernels through
+ * three's node compute on the renderer's device (ENG-15 stage 3). The sim never imports it.
  */
 
 import { stepAir, blurRadiation } from './air.js';
@@ -50,6 +54,12 @@ export class AirSolver {
 
   /** mode: 'auto' | 'cpu' | 'gpu'; ctx: the GPU context (sim/gpu/gpuContext.js). */
   configure(mode, ctx = this.ctx) {
+    if (ctx !== this.ctx && this.gpu) {
+      // (another context, e.g. the renderer's device on the WebGPU path: the old solver's step dropped, its memory freed)
+      this.gpu.abandon();
+      this.gpu.release();
+      this.gpu = null;
+    }
     this.mode = mode;
     this.ctx = ctx;
     return this;
@@ -69,7 +79,7 @@ export class AirSolver {
   }
 
   step(w, W, D, dt, sim) {
-    if (this.mode !== 'cpu' && this.ctx?.status === 'ready' && !this.gpu) this.gpu = new GpuAirSolver(this.ctx);
+    if (this.mode !== 'cpu' && this.ctx?.status === 'ready' && !this.gpu) this.gpu = this.ctx.makeAirSolver?.(this.ctx) ?? new GpuAirSolver(this.ctx);
     if (this.gpu && this.ctx?.status !== 'ready' && !this.gpu.failed) this.gpu.failed = this.ctx?.reason || 'GPU lost';
     const pick = chooseAirBackend(this.mode, this.ctx, w, this.gpu);
     this.reason = pick.reason;

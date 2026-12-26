@@ -15,7 +15,10 @@
  *     stood further off than its ease drawn in to it (a fat pirate's jacket taken in on a lean soldier), a loose hem
  *     (a coat's skirts, a cloak) left to hang; the displacement smoothed over the mesh so it bends, not crumples.
  *  4. **Skinned to the new body's bones** (clothDrape.js weightsAt: the weights every garment of his has: a sleeve on
- *     his arm, a coat's skirts half with his thighs), a boot's sole wholly his foot's (rigid where it is stiff).
+ *     his arm, a coat's skirts half with his thighs), a boot's sole wholly his foot's (rigid where it is stiff). A
+ *     sleeve is what step 2 moved by an arm's bone (sleeveSide): skinned as his sleeves are (weightsAt's arm part), not
+ *     as the trunk's cloth, which never takes the forearm's weights (WP-FIT4; the pirate's sleeves had kept his chest's
+ *     from the elbow down, and the cuff stayed by his belly as he raised his arm: WP-FIX11).
  *
  *   fitGarment(mesh { pos, idx }, garment, { grow, under }) → D: the drape's form (operator/clothFigure.js
  *       drapeGeometry draws it, sim/clothDrape.js LiveCloth simulates or cuts it): { n, pos, nrm, idx, uv, depth,
@@ -199,11 +202,16 @@ export function nearness(q, segs) {
  * Where a point of the source (in units, his pose) goes on the bind pose: by its nearest bone (of those allowed it: a
  * mask, else all) and the bones that meet it, blended by how near each is. → [x, y, z].
  */
+/** The bone a point is moved by (the nearest of those allowed it: mapPoint's), its index in segs, or -1. */
+function nearestBone(N, allow = null) {
+  let bi = -1;
+  for (let i = 0; i < N.nd.length; i++) if ((!allow || allow[i]) && (bi < 0 || N.nd[i] < N.nd[bi])) bi = i;
+  return bi;
+}
 export function mapPoint(q, segs, allow = null, N = nearness(q, segs)) {
   const { nd, tt } = N;
   const n = segs.length;
-  let bi = -1;
-  for (let i = 0; i < n; i++) if ((!allow || allow[i]) && (bi < 0 || nd[i] < nd[bi])) bi = i;
+  const bi = nearestBone(N, allow);
   if (bi < 0) return q.slice();
   const best = nd[bi], near = segs[bi].meets;
   let W = 0;
@@ -327,9 +335,11 @@ export function vertexNormals(pos, idx) {
   return nrm;
 }
 
-/** The body part a vertex of a kind is skinned as (clothDrape.js weightsAt's parts). */
-function partOf(kind, p) {
+/** The body part a vertex of a kind is skinned as (clothDrape.js weightsAt's parts); sleeve: moved by an arm's bone. */
+function partOf(kind, p, sleeve = false) {
   if (kind === 'footwear') return 'feet';
+  // (a sleeve its arm's, by the side it is on now, as clothDrape.js skins a garment's hands and sleeves)
+  if (sleeve && kind !== 'trousers') return p[0] < 0 ? 'armR' : 'armL';
   if (kind === 'headwear' || kind === 'eyewear') return 'head';
   if (kind === 'scarf') return p[1] > 1.47 ? 'neck' : 'torso';
   // (a trouser leg its leg's; a skirt the torso's, its hem half with his thighs)
@@ -357,8 +367,11 @@ export function fitGarment(mesh, garment, opts = {}) {
   for (let i = 0; i < n; i++) if (W[i] === i) (Q[i] = toUnits([src[i * 3], src[i * 3 + 1], src[i * 3 + 2]], F)), (NN[i] = nearness(Q[i], segs));
   const allow = allowedBones(NN, W, idx, segs);
   const mapped = new Float64Array(n * 3);
+  // (a sleeve: moved by an arm's bone, so skinned as his arm's in 4)
+  const sleeve = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const w = W[i];
+    sleeve[i] = GROUP[segs[nearestBone(NN[w], allow[w])]?.name]?.startsWith('arm') ? 1 : 0;
     if (w !== i) {
       mapped[i * 3] = mapped[w * 3];
       mapped[i * 3 + 1] = mapped[w * 3 + 1];
@@ -464,7 +477,7 @@ export function fitGarment(mesh, garment, opts = {}) {
     const L = looseAt(p);
     let w;
     if (garment?.kind === 'footwear' && p[1] < 0.1) w = [[BONE_NAMES.indexOf(p[0] < 0 ? 'footR' : 'footL'), 1]];
-    else w = weightsAt(p, partOf(garment?.kind, p), L > 0.3);
+    else w = weightsAt(p, partOf(garment?.kind, p, sleeve[i] === 1), L > 0.3);
     for (let k = 0; k < 4; k++) {
       si[i * 4 + k] = w[k]?.[0] ?? 0;
       sw[i * 4 + k] = w[k]?.[1] ?? 0;

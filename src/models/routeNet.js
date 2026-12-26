@@ -5,7 +5,7 @@
  *  - the AI's drivers (ai/carDriver.js: planRouteNet) to route along the waypoints;
  *  - the Terrain editor's Route and Railway tools (their waypoint features: lanes, height,
  *    station, roundabout, crossing, streetlight, waypoints, showcase object);
- *  - the city (world/life/life.js: routeNetFromCityLayout; world/life/traffic.js routes over it);
+ *  - the city (world/life/life.js: routeNetFromCityLayout; world/transport/routes/traffic.js routes over it);
  *  - the HUD's mini map (ui/routeMinimap.js: minimapModel draws it).
  *
  * Pure (no three.js, no DOM).
@@ -26,7 +26,7 @@
  *   showcase       a named showcase object at its first waypoint
  */
 import { normalizeRoute, decodeLayer } from './terrainLayer.js';
-import { stopPlace } from '../world/transport/routes.js';
+import { stopPlace } from '../world/transport/routes/routes.js';
 
 const hyp = Math.hypot;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -135,7 +135,7 @@ export function routeNet(routes = [], o = {}) {
       a: a.id, b: b.id, points: [[a.x, a.z], [b.x, b.z]], length: len,
       width: route.width, lanes, speed: ROUTE_SPEEDS[route.kind] ?? 10,
       height: route.height, bridge: route.height > 0.5, underground: route.height < -0.5,
-      oneway: lanes <= 1, station: route.station, streetlight: route.streetlight,
+      oneway: lanes <= 1 || !!route.oneway, painted: !!route.painted, station: route.station, streetlight: route.streetlight,
       crossing: route.crossing, trafficLights: route.trafficLights ?? route.trafficLight ?? false, roundabout: route.roundabout, showcase: route.showcase,
       waypoints: [],
     };
@@ -152,7 +152,7 @@ export function routeNet(routes = [], o = {}) {
   };
   for (const route of R) {
     const P = route.points;
-    // (a sea or an air route is no way for the cars: world/transport/routes.js, its services run it)
+    // (a sea or an air route is no way for the cars: world/transport/routes/routes.js, its services run it)
     if (P.length < 2 || route.kind === 'sea' || route.kind === 'air') continue;
     const N = P.map(([x, z]) => findNode(x, z, route.height));
     for (const n of N) if (!n.routes.includes(route.id)) n.routes.push(route.id);
@@ -165,7 +165,7 @@ export function routeNet(routes = [], o = {}) {
       for (const n of [N[0], N[N.length - 1]]) markStation(route, n);
     }
     // (its stations placed on it, FEAT-238 RT1: a bus or tram stop drawn as a bus stop, a railway or metro station as a
-    // train station, at the node of the route nearest each; world/transport/routes.js)
+    // train station, at the node of the route nearest each; world/transport/routes/routes.js)
     for (const q of route.mode === 'road' || route.mode === 'rail' ? route.stops ?? [] : []) {
       const at = stopPlace(route, q);
       let n = N[0];
@@ -313,10 +313,20 @@ export function planRouteNet(net, from, to, o = {}) {
   const baseY = o.baseY ?? from[1] ?? net.baseY ?? 0;
   const pts = [[from[0], from[1] ?? baseY, from[2]]];
   let cur = a.id;
-  for (const { edge, from: n0, to: n1 } of path) {
+  // (on its road already, part way along its first edge (or to be left part way along its last): not back to the node
+  // behind it first (nor on past the end and back): a long road of two nodes, the Port city's highway; WP-PORTDECK)
+  const on = (P, E, q) => {
+    const [ax, az] = P[0], [bx, bz] = P[P.length - 1];
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+    if (!(L2 > 0)) return false;
+    const t = ((q[0] - ax) * dx + (q[2] - az) * dz) / L2;
+    return t > 0 && t < 1 && Math.abs((q[0] - ax) * dz - (q[2] - az) * dx) / Math.sqrt(L2) <= (E.width ?? 0) / 2 + 1.5;
+  };
+  for (const [k, { edge, from: n0, to: n1 }] of path.entries()) {
     const E = net.edges[edge];
     const y = baseY + (E.height ?? 0);
-    const P = E.a === n0 && E.b === n1 ? E.points : [...E.points].reverse();
+    const P0 = E.a === n0 && E.b === n1 ? E.points : [...E.points].reverse();
+    const P = P0.slice(k === 0 && on(P0, E, from) ? 1 : 0, k === path.length - 1 && on(P0, E, to) ? -1 : undefined);
     for (const [x, z] of P) {
       const last = pts[pts.length - 1];
       if (hyp(x - last[0], z - last[2]) > 0.05) pts.push([x, y, z]);

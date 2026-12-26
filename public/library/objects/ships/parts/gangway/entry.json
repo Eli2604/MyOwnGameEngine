@@ -1,0 +1,603 @@
+{
+ "id": "ships/parts/gangway",
+ "name": "Gangway (ship’s, aluminium)",
+ "tags": [
+  "gangway",
+  "ship",
+  "port",
+  "walkway",
+  "vessel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 24964
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 14400
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6584
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.22
+ },
+ "parts": [
+  {
+   "name": "object / Stringers",
+   "color": "#b8bcbf",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Treads",
+   "color": "#8e9396",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rails",
+   "color": "#d0d3d5",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roller",
+   "color": "#262626",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 450,
+ "shape": {
+  "min": [
+   -3.5,
+   0,
+   -0.5299999713897705
+  ],
+  "max": [
+   3.5,
+   1.3250000476837158,
+   0.5299999713897705
+  ],
+  "size": [
+   7,
+   1.3250000536441804,
+   1.059999942779541
+  ],
+  "cell": 0.22,
+  "origin": [
+   -3.52,
+   -0.10749997615814211,
+   -0.55
+  ],
+  "n": [
+   32,
+   7,
+   5
+  ],
+  "cells": "QAEBAwMAAgMDAAEDBAABAwMAAQMEAAEDAwABAwQAAQMDAAIDAwABAwQAAQMDAAEDBAABAwMAAQMEACEDAwACAwMAAQMEAAEDAwABAwQAAQMDAAEDBAAgAx4AAgQgAr4BAAIEIAK+AQACBCACoAEAQAEBAwMAAgMDAAEDBAABAwMAAQMEAAEDAwABAwQAAQMDAAIDAwABAwQAAQMDAAEDBAABAwMAAQMEACEDAwACAwMAAQMEAAEDAwABAwQAAQMDAAEDBAAgAw==",
+  "count": 406,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    3.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    3.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.53
+   ],
+   [
+    -0.99094,
+    0.05141,
+    -0.12411,
+    3.54948
+   ],
+   [
+    0,
+    0.38268,
+    -0.92388,
+    0.97329
+   ],
+   [
+    0,
+    0.015,
+    -0.99989,
+    0.53444
+   ],
+   [
+    0,
+    0,
+    1,
+    0.53
+   ],
+   [
+    -0.99881,
+    0.04872,
+    0,
+    3.51046
+   ],
+   [
+    -0.99856,
+    0.04951,
+    0.02051,
+    3.52069
+   ],
+   [
+    0.99094,
+    0.05141,
+    -0.12411,
+    3.54948
+   ],
+   [
+    0,
+    0.92388,
+    0.38269,
+    1.41166
+   ],
+   [
+    0,
+    0.92388,
+    -0.38269,
+    1.41166
+   ],
+   [
+    0.99881,
+    0.04872,
+    0,
+    3.51046
+   ],
+   [
+    0.99856,
+    0.04951,
+    -0.02051,
+    3.52069
+   ],
+   [
+    0,
+    0.015,
+    0.99989,
+    0.53444
+   ],
+   [
+    0,
+    0.38268,
+    0.92388,
+    0.97329
+   ],
+   [
+    -0.99094,
+    0.05141,
+    0.12411,
+    3.54948
+   ],
+   [
+    0.99856,
+    0.04951,
+    0.02051,
+    3.52069
+   ],
+   [
+    0,
+    1,
+    0,
+    1.325
+   ],
+   [
+    -0.99856,
+    0.04951,
+    -0.02051,
+    3.52069
+   ],
+   [
+    0.99094,
+    0.05141,
+    0.12411,
+    3.54948
+   ]
+  ],
+  "tris": 856
+ },
+ "category": "Vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-25T22:31:28.459Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 1.33,
+  "length": 7,
+  "width": 1.06,
+  "body": [
+   0,
+   0.663,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "hinge",
+    "label": "Gangway hinge (its head)",
+    "role": "hinge",
+    "parent": "body",
+    "at": [
+     -3.5,
+     0.3,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "min": -0.1745,
+    "max": 0.6981,
+    "parts": [
+     "Stringers",
+     "Treads",
+     "Rails",
+     "Roller"
+    ]
+   }
+  ]
+ },
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "head": {
+    "type": "mount",
+    "at": [
+     -3.5,
+     0.3,
+     0
+    ],
+    "note": "its head: the hinge on the ship’s deck"
+   },
+   "foot": {
+    "type": "mount",
+    "at": [
+     3.35,
+     0,
+     0
+    ],
+    "note": "its foot: the roller on the quay"
+   }
+  }
+ },
+ "gangway": {
+  "length": 7,
+  "width": 0.9,
+  "deck": 0.3,
+  "rail": 1,
+  "min": -10,
+  "max": 40
+ },
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Stringers",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Treads",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rails",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roller",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 1.33,
+   "length": 7,
+   "width": 1.06,
+   "body": [
+    0,
+    0.663,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "hinge",
+     "label": "Gangway hinge (its head)",
+     "role": "hinge",
+     "parent": "body",
+     "at": [
+      -3.5,
+      0.3,
+      0
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "min": -0.1745,
+     "max": 0.6981,
+     "parts": [
+      "Stringers",
+      "Treads",
+      "Rails",
+      "Roller"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rails",
+   "name": "Rails",
+   "shape": "box",
+   "center": [
+    0,
+    0.813,
+    0
+   ],
+   "size": [
+    6.9,
+    1.025,
+    1.03
+   ],
+   "multiplier": 1,
+   "hp": 900,
+   "effect": "break",
+   "linkedPart": "Rails"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 342,
+    "vertices": 758,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 102,
+    "vertices": 274,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-stringers",
+   "name": "Stringers",
+   "regions": [
+    0
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-treads",
+   "name": "Treads",
+   "regions": [
+    1
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rails",
+   "name": "Rails",
+   "regions": [
+    2
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roller",
+   "name": "Roller",
+   "regions": [
+    3
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 6
+}

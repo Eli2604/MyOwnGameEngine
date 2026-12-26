@@ -1,0 +1,403 @@
+{
+  "format": "fireSim.furniturePieces",
+  "version": 1,
+  "about": "The furniture and the things of a house as rigid bodies (FEAT-226, FEAT-200 (e): once models/furniturePieces.js's code): each piece a few boxes of its materials in its own frame, its origin on the floor under its middle, x across it, y up, its front at +z. Read by src/files/furniturePieces.js (its format there): params the options a placement may give and their defaults, let the numbers made of them in order, parts boxes [x0, y0, z0, x1, y1, z1], cylinders [x, y0, z, r, y1] and legs [w, d, H, t, inset], each number a number, \"$name\" or \"=…\" (rig/rigLayout.js layoutExpr).",
+  "pieces": {
+    "chair": {
+      "about": "A chair of its kinds (wooden, office, armchair: models/chair.js reads them here), facing +z.",
+      "kinds": {
+        "wooden": { "label": "Wooden chair", "seatH": 0.45, "back": 0.9, "frame": "wood", "seat": "wood", "color": [0.45, 0.31, 0.18] },
+        "office": { "label": "Office chair (steel, padded)", "seatH": 0.48, "back": 1.0, "frame": "steel", "seat": "foam", "color": [0.12, 0.12, 0.14] },
+        "armchair": { "label": "Armchair (upholstered)", "seatH": 0.42, "back": 0.95, "frame": "wood", "seat": "foam", "color": [0.42, 0.28, 0.24], "arms": true }
+      },
+      "kindDefault": "wooden",
+      "params": { "kind": "wooden", "color": null },
+      "label": "$label",
+      "variants": {
+        "wooden": {
+          "let": { "W": 0.22, "D": 0.22, "H": "$seatH" },
+          "parts": [
+            { "legs": ["$W", "$D", "=$H - 0.04", 0.02], "material": "$frame", "color": "$color" },
+            { "box": ["=-$W", "=$H - 0.04", "=-$D", "$W", "$H", "$D"], "material": "$seat", "color": "$color" },
+            { "box": ["=-$W", "$H", "=-$D", "$W", "$back", "=-$D + 0.04"], "material": "$seat", "color": "$color", "fill": 0.7 }
+          ],
+          "seats": [{ "p": [0, "=$H + 0.02", 0.02], "facing": [0, 0, 1] }]
+        },
+        "office": {
+          "let": { "W": 0.22, "D": 0.22, "H": "$seatH" },
+          "parts": [
+            { "box": [-0.3, 0, -0.3, 0.3, 0.06, 0.3], "material": "steel", "color": [0.3, 0.31, 0.33], "fill": 0.025 },
+            { "box": [-0.03, 0.06, -0.03, 0.03, "=$H - 0.06", 0.03], "material": "steel", "color": [0.3, 0.31, 0.33], "fill": 0.15 },
+            { "box": ["=-$W", "=$H - 0.04", "=-$D", "$W", "=$H + 0.06", "$D"], "material": "$seat", "color": "$color" },
+            { "box": ["=-$W", "=$H + 0.06", "=-$D", "$W", "$back", "=-$D + 0.04"], "material": "$seat", "color": "$color", "fill": 0.7 }
+          ],
+          "seats": [{ "p": [0, "=$H + 0.08", 0.02], "facing": [0, 0, 1] }]
+        },
+        "armchair": {
+          "let": { "W": 0.38, "D": 0.38, "H": "$seatH" },
+          "parts": [
+            { "legs": ["$W", "$D", 0.12, 0.03, 0.05], "material": "wood", "color": [0.3, 0.2, 0.12] },
+            { "box": ["=-$W", 0.12, "=-$D", "$W", "=$H - 0.1", "$D"], "material": "wood", "color": [0.35, 0.24, 0.15], "fill": 0.4 },
+            { "box": ["=-$W", "=$H - 0.1", "=-$D", "$W", "=$H + 0.06", "$D"], "material": "$seat", "color": "$color" },
+            { "box": ["=-$W", "=$H + 0.06", "=-$D", "$W", "$back", "=-$D + 0.16"], "material": "$seat", "color": "$color", "fill": 1 },
+            { "box": ["=-$W", "=$H + 0.06", "=-$D + 0.16", "=-$W + 0.1", "=$H + 0.26", "$D"], "material": "foam", "color": "$color" },
+            { "box": ["=$W - 0.1", "=$H + 0.06", "=-$D + 0.16", "$W", "=$H + 0.26", "$D"], "material": "foam", "color": "$color" }
+          ],
+          "seats": [{ "p": [0, "=$H + 0.08", 0.06], "facing": [0, 0, 1] }]
+        }
+      }
+    },
+    "armchair": { "of": { "piece": "chair", "keep": true, "o": { "kind": "armchair" } } },
+    "sofa": {
+      "about": "An upholstered sofa (models/couch.js's build): a wooden frame on short legs, foam under a cover, its seats along it.",
+      "label": "Sofa",
+      "params": { "width": 2.0, "color": [0.3, 0.42, 0.55], "cushions": null, "plaid": null },
+      "let": { "W": "=$width / 2", "D": 0.45, "cush": { "or": ["$cushions", { "scale": "$color", "by": 1.15, "max": 1 }] }, "n": { "if": { "gt": ["$W", 0.8] }, "then": 3, "else": 2 }, "inner": "=$W - 0.18" },
+      "parts": [
+        { "box": ["=-$W", 0, "=-$D", "$W", 0.22, "$D"], "material": "wood", "color": [0.3, 0.2, 0.12], "fill": 0.15 },
+        { "box": ["=-$W", 0.22, "=-$D", "$W", 0.36, "$D"], "material": "foam", "color": "$color" },
+        { "box": ["=-$W", 0.22, "=-$D", "$W", 0.82, "=-$D + 0.22"], "material": "foam", "color": "$color" },
+        { "box": ["=-$W", 0.36, "=-$D + 0.22", "=-$W + 0.18", 0.6, "$D"], "material": "foam", "color": "$color" },
+        { "box": ["=$W - 0.18", 0.36, "=-$D + 0.22", "$W", 0.6, "$D"], "material": "foam", "color": "$color" },
+        { "box": ["=-$W + 0.18", 0.36, "=-$D + 0.22", "=$W - 0.18", 0.47, "=$D - 0.02"], "material": "foam", "color": "$cush" },
+        { "when": { "ne": ["$plaid", false] }, "box": ["=-$W - 0.02", 0.6, "=-$D + 0.24", "=-$W + 0.2", 0.64, "=$D - 0.05"], "material": "fabric", "color": { "or": ["$plaid", [0.6, 0.18, 0.16]] } }
+      ],
+      "seats": [{ "each": "k", "count": "$n", "do": { "p": ["=-$inner + (($k + 0.5) * 2 * $inner) / $n", 0.49, 0.1], "facing": [0, 0, 1] } }]
+    },
+    "coffeeTable": {
+      "label": "Coffee table",
+      "params": { "color": [0.4, 0.28, 0.18] },
+      "parts": [
+        { "box": [-0.5, 0.38, -0.28, 0.5, 0.42, 0.28], "material": "wood", "color": "$color" },
+        { "legs": [0.5, 0.28, 0.38, 0.025, 0.05], "material": "wood", "color": "$color" }
+      ]
+    },
+    "diningTable": {
+      "label": "Dining table",
+      "params": { "width": 1.4, "depth": 0.85, "color": [0.5, 0.36, 0.22] },
+      "let": { "W": "=$width / 2", "D": "=$depth / 2" },
+      "parts": [
+        { "box": ["=-$W", 0.72, "=-$D", "$W", 0.76, "$D"], "material": "wood", "color": "$color" },
+        { "legs": ["$W", "$D", 0.72, 0.03, 0.07], "material": "wood", "color": "$color" }
+      ]
+    },
+    "sideTable": {
+      "about": "models/sideTable.js's oak side table: a round top on a pedestal and a cross foot.",
+      "label": "Side table",
+      "params": { "height": 0.55, "radius": 0.25 },
+      "let": { "H": "$height", "R": "$radius", "oak": [0.42, 0.28, 0.16] },
+      "parts": [
+        { "box": ["=-$R * 0.8", 0, "=-$R * 0.8", "=$R * 0.8", 0.04, "=$R * 0.8"], "material": "wood", "color": "$oak", "fill": 0.3 },
+        { "cyl": [0, 0.04, 0, 0.035, "=$H - 0.03"], "material": "wood", "color": "$oak" },
+        { "cyl": [0, "=$H - 0.03", 0, "$R", "$H"], "material": "wood", "color": "$oak" }
+      ]
+    },
+    "nightstand": {
+      "label": "Nightstand",
+      "params": { "color": [0.5, 0.36, 0.24] },
+      "parts": [{ "box": [-0.22, 0, -0.2, 0.22, 0.5, 0.2], "material": "wood", "color": "$color", "fill": 0.3 }]
+    },
+    "floorLamp": {
+      "about": "A floor lamp: a weighted steel foot, the pole, a fabric shade over its bulb.",
+      "label": "Floor lamp",
+      "params": { "shade": [0.92, 0.86, 0.7] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.16, 0.03], "material": "steel", "color": [0.2, 0.2, 0.21], "fill": 0.35 },
+        { "cyl": [0, 0.03, 0, 0.015, 1.4], "material": "steel", "color": [0.25, 0.25, 0.26], "fill": 0.3 },
+        { "cyl": [0, 1.38, 0, 0.2, 1.68], "material": "fabric", "color": "$shade", "fill": 0.08 }
+      ],
+      "light": { "p": [0, 1.5, 0], "color": [1, 0.82, 0.6], "power": 60, "range": 6 }
+    },
+    "tableLamp": {
+      "about": "A table lamp: a china foot (it breaks), a fabric shade.",
+      "label": "Table lamp",
+      "params": { "color": [0.25, 0.45, 0.5] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.07, 0.24], "material": "ceramic", "color": "$color", "fill": 0.45 },
+        { "cyl": [0, 0.24, 0, 0.14, 0.42], "material": "fabric", "color": [0.95, 0.9, 0.78], "fill": 0.06 }
+      ],
+      "light": { "p": [0, 0.3, 0], "color": [1, 0.8, 0.55], "power": 40, "range": 4 },
+      "breaks": "china"
+    },
+    "bookshelf": {
+      "about": "A bookshelf: its sides, back, top and shelves (wood), books standing on its shelves (bodies of their own: its items, src/files/furniturePieces.js's books, by these numbers).",
+      "label": "Bookshelf",
+      "params": { "width": 0.9, "height": 1.8, "color": [0.42, 0.3, 0.2], "shelves": 4, "seed": 3, "books": null, "rows": null },
+      "let": { "W": "=$width / 2", "H": "$height", "D": 0.15, "t": 0.018, "pitch": "=($H - 0.06) / $shelves" },
+      "parts": [
+        { "box": ["=-$W", 0, "=-$D", "=-$W + $t", "$H", "$D"], "material": "wood", "color": "$color" },
+        { "box": ["=$W - $t", 0, "=-$D", "$W", "$H", "$D"], "material": "wood", "color": "$color" },
+        { "box": ["=-$W", 0, "=-$D", "$W", "$H", "=-$D + 0.008"], "material": "wood", "color": "$color" },
+        { "box": ["=-$W + $t", "=$H - $t", "=-$D", "=$W - $t", "$H", "$D"], "material": "wood", "color": "$color" },
+        { "each": "k", "count": "$shelves", "let": { "y": "=0.04 + $k * $pitch" }, "parts": [
+          { "box": ["=-$W + $t", "=$y - $t", "=-$D + 0.008", "=$W - $t", "$y", "$D"], "material": "wood", "color": "$color" }
+        ] }
+      ],
+      "items": {
+        "make": "books",
+        "colours": [[0.55, 0.15, 0.12], [0.15, 0.25, 0.45], [0.2, 0.38, 0.22], [0.75, 0.68, 0.5], [0.12, 0.12, 0.14], [0.6, 0.45, 0.2], [0.45, 0.2, 0.35], [0.85, 0.82, 0.75]],
+        "first": 0.04, "inset": 0.01, "full": [0.7, 0.55], "rowMaxH": 0.24, "rowD": 0.19, "headroom": 0.05,
+        "thick": [0.025, 0.035], "high": [0.19, 0.1], "deep": [0.15, 0.07], "gap": 0.002, "spaceP": 0.12, "space": 0.04, "lift": 0.001, "back": 0.005
+      }
+    },
+    "book": {
+      "about": "A book: bound paper (a board-like block: it chars slowly, its edges first). Standing: its spine to +z.",
+      "label": "Book",
+      "params": { "t": 0.035, "h": 0.23, "d": 0.17, "color": [0.5, 0.2, 0.15] },
+      "parts": [{ "box": ["=-$t / 2", 0, "=-$d / 2", "=$t / 2", "$h", "=$d / 2"], "material": "books", "color": "$color" }]
+    },
+    "bookRow": {
+      "about": "A row of books on a shelf as one body (a city flat's bookshelf: models/cityBuilding.js).",
+      "label": "Books",
+      "params": { "w": 0.5, "h": 0.23, "d": 0.19, "color": [0.5, 0.3, 0.25] },
+      "parts": [{ "box": ["=-$w / 2", 0, "=-$d / 2", "=$w / 2", "$h", "=$d / 2"], "material": "books", "color": "$color", "fill": 0.9 }]
+    },
+    "vase": {
+      "about": "A china vase (with a few flowers in it): it breaks.",
+      "label": "Vase",
+      "params": { "height": 0.3, "radius": 0.08, "color": [0.85, 0.85, 0.9], "flowers": null, "flowerColor": [0.75, 0.25, 0.3] },
+      "let": { "H": "$height", "r": "$radius" },
+      "parts": [
+        { "cyl": [0, 0, 0, "$r", "$H"], "material": "ceramic", "color": "$color", "fill": 0.3 },
+        { "when": { "ne": ["$flowers", false] }, "cyl": [0, "$H", 0, "=$r * 0.35", "=$H + 0.12"], "material": "leaves", "color": [0.25, 0.45, 0.2], "fill": 0.3 },
+        { "when": { "ne": ["$flowers", false] }, "cyl": [0, "=$H + 0.12", 0, "=$r * 1.1", "=$H + 0.2"], "material": "leaves", "color": "$flowerColor", "fill": 0.15 }
+      ],
+      "breaks": "china"
+    },
+    "plant": {
+      "about": "A potted plant: a clay pot of soil, the plant's leaves over it.",
+      "label": "Potted plant",
+      "params": { "size": 1 },
+      "let": { "s": "$size" },
+      "parts": [
+        { "cyl": [0, 0, 0, "=0.17 * $s", "=0.36 * $s"], "material": "ceramic", "color": [0.62, 0.36, 0.24], "fill": 0.25 },
+        { "cyl": [0, "=0.04 * $s", 0, "=0.15 * $s", "=0.34 * $s"], "material": "soil", "color": [0.3, 0.22, 0.15], "fill": 0.45 },
+        { "cyl": [0, "=0.36 * $s", 0, "=0.3 * $s", "=1.05 * $s"], "material": "leaves", "color": [0.22, 0.45, 0.2], "fill": 0.12 }
+      ],
+      "breaks": "china"
+    },
+    "tv": {
+      "about": "A flat-screen TV on its foot: plastic, its screen glass (a hard knock cracks it).",
+      "label": "TV",
+      "params": { "width": 1.1 },
+      "let": { "W": "=$width / 2" },
+      "parts": [
+        { "box": [-0.2, 0, -0.1, 0.2, 0.02, 0.1], "material": "steel", "color": [0.1, 0.1, 0.11], "fill": 0.3 },
+        { "box": [-0.03, 0.02, -0.04, 0.03, 0.1, 0.0], "material": "plastic", "color": [0.08, 0.08, 0.09] },
+        { "box": ["=-$W", 0.1, -0.03, "$W", "=0.1 + $W * 1.15", 0.0], "material": "plastic", "color": [0.06, 0.06, 0.07], "fill": 0.4 },
+        { "box": ["=-$W + 0.02", 0.12, 0.0, "=$W - 0.02", "=0.08 + $W * 1.15", 0.008], "material": "glass", "color": [0.05, 0.06, 0.08], "fill": 0.5 }
+      ],
+      "screen": 3
+    },
+    "tvStand": {
+      "label": "TV stand",
+      "params": { "width": 1.4, "color": [0.25, 0.22, 0.2] },
+      "let": { "W": "=$width / 2" },
+      "parts": [
+        { "box": ["=-$W", 0.05, -0.22, "$W", 0.48, 0.22], "material": "wood", "color": "$color", "fill": 0.2 },
+        { "legs": ["$W", 0.22, 0.05, 0.02, 0.04], "material": "steel", "color": [0.2, 0.2, 0.2] }
+      ]
+    },
+    "bed": {
+      "about": "A bed (single or double): a wooden frame, a foam mattress, a duvet and a pillow; its head at -z.",
+      "label": { "if": { "gt": ["$W", 0.6] }, "then": "Double bed", "else": "Bed" },
+      "params": { "width": 1.6, "color": [0.45, 0.32, 0.2], "duvet": [0.4, 0.45, 0.6] },
+      "let": { "W": "=$width / 2", "L": 2.05 },
+      "parts": [
+        { "box": ["=-$W", 0, "=-$L / 2", "$W", 0.3, "=$L / 2"], "material": "wood", "color": "$color", "fill": 0.1 },
+        { "box": ["=-$W", 0.3, "=-$L / 2", "$W", 0.95, "=-$L / 2 + 0.06"], "material": "wood", "color": "$color" },
+        { "box": ["=-$W + 0.04", 0.3, "=-$L / 2 + 0.07", "=$W - 0.04", 0.52, "=$L / 2 - 0.03"], "material": "foam", "color": [0.92, 0.92, 0.9] },
+        { "box": ["=-$W + 0.04", 0.52, "=-$L / 2 + 0.55", "=$W - 0.04", 0.58, "=$L / 2 - 0.03"], "material": "fabric", "color": "$duvet", "fill": 0.5 },
+        { "box": ["=-$W + 0.12", 0.52, "=-$L / 2 + 0.1", "=$W - 0.12", 0.62, "=-$L / 2 + 0.45"], "material": "fabric", "color": [0.95, 0.95, 0.93], "fill": 0.4 }
+      ],
+      "bed": { "head": [0, 0.58, "=-$L / 2 + 0.25"], "foot": [0, 0.58, "=$L / 2 - 0.1"], "top": 0.58, "width": "=$W * 2" }
+    },
+    "wardrobe": {
+      "label": "Wardrobe",
+      "params": { "width": 1.2, "color": [0.5, 0.36, 0.24] },
+      "let": { "W": "=$width / 2" },
+      "parts": [
+        { "box": ["=-$W", 0, -0.3, "$W", 2.0, 0.3], "material": "wood", "color": "$color", "fill": 0.1 },
+        { "box": ["=-$W + 0.05", 0.8, -0.25, "=$W - 0.05", 1.8, 0.2], "material": "fabric", "color": [0.5, 0.4, 0.45], "fill": 0.3 }
+      ]
+    },
+    "desk": {
+      "label": "Desk",
+      "params": { "width": 1.2, "depth": 0.6, "color": [0.55, 0.4, 0.26] },
+      "let": { "W": "=$width / 2", "D": "=$depth / 2" },
+      "parts": [
+        { "box": ["=-$W", 0.71, "=-$D", "$W", 0.75, "$D"], "material": "wood", "color": "$color" },
+        { "box": ["=-$W", 0, "=-$D", "=-$W + 0.04", 0.71, "$D"], "material": "wood", "color": "$color" },
+        { "box": ["=$W - 0.4", 0, "=-$D", "$W", 0.71, "$D"], "material": "wood", "color": "$color", "fill": 0.3 }
+      ]
+    },
+    "pot": {
+      "label": "Pot",
+      "params": { "radius": 0.11 },
+      "let": { "r": "$radius" },
+      "parts": [
+        { "cyl": [0, 0, 0, "$r", 0.15], "material": "steel", "color": [0.75, 0.76, 0.78], "fill": 0.06 },
+        { "cyl": [0, 0.15, 0, "=$r * 1.02", 0.17], "material": "steel", "color": [0.7, 0.71, 0.73], "fill": 0.3 }
+      ]
+    },
+    "plate": {
+      "label": "Plate",
+      "params": { "radius": 0.12, "color": [0.96, 0.96, 0.94] },
+      "parts": [{ "cyl": [0, 0, 0, "$radius", 0.018], "material": "ceramic", "color": "$color", "fill": 0.5 }],
+      "breaks": "china"
+    },
+    "plates": {
+      "about": "A stack of plates as one body (it breaks into many pieces).",
+      "label": "Plates",
+      "params": { "n": 5 },
+      "parts": [{ "cyl": [0, 0, 0, 0.12, "=0.016 * $n"], "material": "ceramic", "color": [0.96, 0.96, 0.94], "fill": 0.5 }],
+      "breaks": "china"
+    },
+    "glass": {
+      "label": "Drinking glass",
+      "parts": [{ "cyl": [0, 0, 0, 0.035, 0.11], "material": "glass", "color": [0.8, 0.9, 0.95], "fill": 0.15 }],
+      "breaks": "glass"
+    },
+    "mug": {
+      "label": "Mug",
+      "params": { "color": [0.7, 0.2, 0.2] },
+      "parts": [{ "cyl": [0, 0, 0, 0.045, 0.1], "material": "ceramic", "color": "$color", "fill": 0.3 }],
+      "breaks": "china"
+    },
+    "kettle": {
+      "label": "Kettle",
+      "params": { "color": [0.92, 0.92, 0.9] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.09, 0.2], "material": "plastic", "color": "$color", "fill": 0.12 },
+        { "box": [-0.02, 0.2, -0.07, 0.02, 0.25, 0.07], "material": "plastic", "color": [0.2, 0.2, 0.2] }
+      ]
+    },
+    "bowl": {
+      "label": "Bowl",
+      "params": { "color": [0.85, 0.8, 0.65] },
+      "parts": [{ "cyl": [0, 0, 0, 0.09, 0.06], "material": "ceramic", "color": "$color", "fill": 0.3 }],
+      "breaks": "china"
+    },
+    "flask": {
+      "about": "Glassware with a liquid in it (a lab's: the office movie's, src/office/): it breaks as glass does, and what was in it spills (sim/furniture.js breakPiece: a stain where it lands, liquid its colour).",
+      "label": "Flask",
+      "params": { "liquid": [0.35, 0.8, 0.3] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.06, 0.12], "material": "glass", "color": [0.82, 0.9, 0.95], "fill": 0.12 },
+        { "cyl": [0, 0.01, 0, 0.05, 0.08], "material": "water", "color": "$liquid", "fill": 0.7 },
+        { "cyl": [0, 0.12, 0, 0.015, 0.22], "material": "glass", "color": [0.82, 0.9, 0.95], "fill": 0.2 }
+      ],
+      "breaks": "glass",
+      "liquid": "$liquid"
+    },
+    "beaker": {
+      "label": "Beaker",
+      "params": { "liquid": [0.85, 0.6, 0.15] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.045, 0.12], "material": "glass", "color": [0.85, 0.9, 0.95], "fill": 0.12 },
+        { "cyl": [0, 0.005, 0, 0.04, 0.07], "material": "water", "color": "$liquid", "fill": 0.8 }
+      ],
+      "breaks": "glass",
+      "liquid": "$liquid"
+    },
+    "reagent": {
+      "label": "Reagent bottle",
+      "params": { "liquid": [0.5, 0.25, 0.1], "glass": [0.45, 0.3, 0.15] },
+      "parts": [
+        { "cyl": [0, 0, 0, 0.04, 0.17], "material": "glass", "color": "$glass", "fill": 0.2 },
+        { "cyl": [0, 0.17, 0, 0.018, 0.21], "material": "plastic", "color": [0.15, 0.15, 0.17] }
+      ],
+      "breaks": "glass",
+      "liquid": "$liquid"
+    },
+    "monitor": {
+      "about": "A flat screen on a desk (an office's, the lab's instruments'): its screen cracks in a hard knock.",
+      "label": "Monitor",
+      "params": { "width": 0.55, "glow": [0.12, 0.3, 0.42] },
+      "let": { "W": "=$width / 2" },
+      "parts": [
+        { "box": [-0.1, 0, -0.08, 0.1, 0.015, 0.08], "material": "plastic", "color": [0.12, 0.12, 0.13], "fill": 0.5 },
+        { "box": [-0.02, 0.015, -0.03, 0.02, 0.1, 0.0], "material": "plastic", "color": [0.1, 0.1, 0.11] },
+        { "box": ["=-$W", 0.1, -0.03, "$W", "=0.1 + $W * 1.2", 0.0], "material": "plastic", "color": [0.07, 0.07, 0.08], "fill": 0.4 },
+        { "box": ["=-$W + 0.015", 0.115, 0.0, "=$W - 0.015", "=0.085 + $W * 1.2", 0.006], "material": "glass", "color": "$glow", "fill": 0.5 }
+      ],
+      "screen": 3
+    },
+    "labBench": {
+      "about": "A lab bench: a steel frame and a dark resin top, a cupboard under one end.",
+      "label": "Lab bench",
+      "params": { "width": 2.4, "depth": 0.75 },
+      "let": { "W": "=$width / 2", "D": "=$depth / 2" },
+      "parts": [
+        { "box": ["=-$W", 0.86, "=-$D", "$W", 0.9, "$D"], "material": "plastic", "color": [0.12, 0.13, 0.14] },
+        { "legs": ["$W", "$D", 0.86, 0.025, 0.04], "material": "steel", "color": [0.55, 0.57, 0.6] },
+        { "box": ["=$W - 0.7", 0.05, "=-$D + 0.03", "=$W - 0.05", 0.84, "=$D - 0.03"], "material": "steel", "color": [0.78, 0.8, 0.8], "fill": 0.15 }
+      ]
+    },
+    "labShelf": {
+      "about": "A steel shelf of chemicals: reagent bottles and flasks on its shelves (bodies of their own: they fall and break; its items, src/files/furniturePieces.js's glassware, by these numbers).",
+      "label": "Chemicals shelf",
+      "params": { "width": 1.0, "height": 1.8, "seed": 5 },
+      "let": { "W": "=$width / 2", "H": "$height", "D": 0.2, "col": [0.6, 0.62, 0.65], "step": "=($H - 0.1) / 4" },
+      "parts": [
+        { "box": ["=-$W", 0, "=-$D", "=-$W + 0.03", "$H", "$D"], "material": "steel", "color": "$col", "fill": 0.3 },
+        { "box": ["=$W - 0.03", 0, "=-$D", "$W", "$H", "$D"], "material": "steel", "color": "$col", "fill": 0.3 },
+        { "each": "k", "count": 4, "let": { "y": "=0.08 + $k * $step" }, "parts": [
+          { "box": ["=-$W + 0.03", "=$y - 0.02", "=-$D", "=$W - 0.03", "$y", "$D"], "material": "steel", "color": "$col", "fill": 0.5 }
+        ] }
+      ],
+      "items": {
+        "make": "glassware",
+        "liquids": [[0.35, 0.8, 0.3], [0.85, 0.6, 0.15], [0.2, 0.45, 0.85], [0.75, 0.2, 0.25], [0.9, 0.9, 0.3]],
+        "shelves": 4, "first": 0.08, "from": 0.12, "end": 0.1, "pitch": [0.16, 0.06], "reagentP": 0.6, "lift": 0.001, "deep": 0.12, "yaw": 6
+      }
+    },
+    "crate": {
+      "about": "A wooden packing crate (hollow: it floats; a flood carries it).",
+      "label": "Crate",
+      "params": { "width": 0.6, "color": [0.62, 0.48, 0.3] },
+      "let": { "s": "=$width / 2" },
+      "parts": [{ "box": ["=-$s", 0, "=-$s", "$s", "=2 * $s", "$s"], "material": "wood", "color": "$color", "fill": 0.16 }]
+    },
+    "bucket": {
+      "about": "Containers: open on top, they hold water (holds: R its inner radius or hw, hd a box's half sizes, H its inner depth, y0 its inner floor; sim/waterForce.js fills them, weighs them, tips them out). A round one's staves are drawn by render/waterForce.js (hide: the boxes are its collision).",
+      "label": "Bucket",
+      "params": { "radius": 0.16, "height": 0.3, "color": [0.55, 0.4, 0.25] },
+      "let": { "R": "$radius", "H": "$height", "t": 0.018 },
+      "parts": [
+        { "cyl": [0, 0, 0, "$R", "$t"], "material": "wood", "color": "$color", "hide": true },
+        { "box": ["=-$R", "$t", "=-$R", "=-$R + $t", "$H", "$R"], "material": "wood", "color": "$color", "hide": true },
+        { "box": ["=$R - $t", "$t", "=-$R", "$R", "$H", "$R"], "material": "wood", "color": "$color", "hide": true },
+        { "box": ["=-$R + $t", "$t", "=-$R", "=$R - $t", "$H", "=-$R + $t"], "material": "wood", "color": "$color", "hide": true },
+        { "box": ["=-$R + $t", "$t", "=$R - $t", "=$R - $t", "$H", "$R"], "material": "wood", "color": "$color", "hide": true }
+      ],
+      "holds": { "R": "=$R - $t", "H": "=$H - $t", "y0": "$t" },
+      "look": { "R": "$R", "H": "$H", "hoops": 2, "color": "$color", "bulge": 0 }
+    },
+    "waterButt": {
+      "about": "A water butt: an open barrel that catches the rain or a spout.",
+      "params": { "radius": 0.32, "height": 0.9, "color": [0.45, 0.32, 0.2] },
+      "of": { "piece": "bucket", "o": { "radius": "$radius", "height": "$height", "color": "$color" } },
+      "label": "Water butt",
+      "look": { "R": "$radius", "H": "$height", "hoops": 3, "color": "$color", "bulge": 0.04 }
+    },
+    "tipTrough": {
+      "about": "A tipping trough on its axle (a splash bucket): its axle low and off to one side (-x), an iron counterweight hung below and behind it holds it against its stop empty; filled past about half, the water's weight over the axle beats it, it goes over, pours out against its far stop and the counterweight swings it back. hinge: its axle (its frame), held to the world by sim/waterForce.js.",
+      "label": "Tipping trough",
+      "params": { "width": 0.42, "depth": 0.8, "height": 0.45, "color": [0.5, 0.36, 0.22], "counterweight": 0.05, "lower": 0, "upper": 1.95, "friction": 3 },
+      "let": { "hw": "=$width / 2", "hd": "=$depth / 2", "H": "$height", "t": 0.03, "f": 0.05, "iron": [0.22, 0.22, 0.24], "ax": "=-$hw + 0.11", "cw": "$counterweight" },
+      "parts": [
+        { "box": ["=-$hw", 0, "=-$hd", "$hw", "$f", "$hd"], "material": "wood", "color": "$color" },
+        { "box": ["=-$hw", "$f", "=-$hd", "=-$hw + $t", "$H", "$hd"], "material": "wood", "color": "$color" },
+        { "box": ["=$hw - $t", "$f", "=-$hd", "$hw", "$H", "$hd"], "material": "wood", "color": "$color" },
+        { "box": ["=-$hw + $t", "$f", "=-$hd", "=$hw - $t", "$H", "=-$hd + $t"], "material": "wood", "color": "$color" },
+        { "box": ["=-$hw + $t", "$f", "=$hd - $t", "=$hw - $t", "$H", "$hd"], "material": "wood", "color": "$color" },
+        { "each": "s", "of": [-1, 1], "parts": [
+          { "box": ["=$ax - 0.24", -0.2, "=$s * $hd - 0.012", "=$ax - 0.02", 0.02, "=$s * $hd + 0.012"], "material": "steel", "color": "$iron", "fill": 0.25 },
+          { "box": ["=$ax - 0.3", -0.24, "=$s * $hd - $cw", "=$ax - 0.18", -0.12, "=$s * $hd + $cw"], "material": "steel", "color": "$iron" }
+        ] }
+      ],
+      "holds": { "hw": "=$hw - $t", "hd": "=$hd - $t", "H": "=$H - $f", "y0": "$f", "hinge": { "p": ["$ax", "=$f + 0.02", 0], "axis": [0, 0, 1], "lower": "$lower", "upper": "$upper", "friction": "$friction" } }
+    }
+  }
+}

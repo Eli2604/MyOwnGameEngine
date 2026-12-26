@@ -1,0 +1,116 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "dragonWash",
+ "name": "Dragon wash: a dragon taking off and landing over sand and snow (its wing beats in the air)",
+ "description": "A cold, still, bright midday on a high plateau: on the west half dry sand, on the east half a field of powder snow 30 cm deep, the air at −5 °C and barely a breath of wind (1.5 m/s: nothing blows by itself). A dragon lies on the sand. It rises, beating hard, and its wing beats throw the air down and out along the ground as a helicopter's rotor does (about 11 m/s under its 11 m of wings): the sand streams out from under it and a cloud of dust lifts and drifts; it flies over to the snow and lands, and the powder is scoured from under it and banked in a ring round it, a white cloud rising; then it flies back to the sand. The push is in the air itself (its cells: what drifts in it, smoke, a cloud, moves with it). sim/wingWash.js, sim/wingAir.js, sim/sand.js, sim/snowDrift.js, sim/groundDust.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Dragon wash: a dragon taking off and landing over sand and snow (its wing beats in the air)",
+  "description": "A cold, still, bright midday on a high plateau: on the west half dry sand, on the east half a field of powder snow 30 cm deep, the air at −5 °C and barely a breath of wind (1.5 m/s: nothing blows by itself). A dragon lies on the sand. It rises, beating hard, and its wing beats throw the air down and out along the ground as a helicopter's rotor does (about 11 m/s under its 11 m of wings): the sand streams out from under it and a cloud of dust lifts and drifts; it flies over to the snow and lands, and the powder is scoured from under it and banked in a ring round it, a white cloud rising; then it flies back to the sand. The push is in the air itself (its cells: what drifts in it, smoke, a cloud, moves with it). sim/wingWash.js, sim/wingAir.js, sim/sand.js, sim/snowDrift.js, sim/groundDust.js.",
+  "world": {
+   "size": [
+    64,
+    16,
+    44
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": -5,
+   "humidity": 0.5,
+   "windSpeed": 1.5,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": 0.15,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "winter",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 30,
+   "year": 2026,
+   "time": 12,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    32,
+    10,
+    -4
+   ],
+   "target": [
+    32,
+    2,
+    22
+   ]
+  },
+  "walkStart": {
+   "p": [
+    32,
+    null,
+    6
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 64,
+     "depth": 44,
+     "base": 1,
+     "surface": "sand",
+     "areas": [
+      {
+       "name": "Snowfield",
+       "shape": "rectangle",
+       "x": 16,
+       "z": 0,
+       "width": 32,
+       "depth": 44,
+       "height": 0,
+       "slope": 0,
+       "surface": "snow",
+       "snow": 0.3
+      }
+     ]
+    },
+    "x": 32,
+    "z": 22
+   },
+   {
+    "type": "dragon",
+    "params": {
+     "start": "route",
+     "route": "50,22 fly rest; 14,22 fly rest"
+    },
+    "x": 14,
+    "z": 22,
+    "rotation": 90
+   }
+  ]
+ }
+}

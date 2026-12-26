@@ -7,6 +7,13 @@
       "id": "horse",
       "label": "Horse: mount, ride, dismount",
       "object": "creatures/animals/horse",
+      "tuning": {
+        "seat.hips": { "value": [0, 1.69, 0.2], "unit": "m (across, up, ahead at size 1)", "note": "A rider's hip joints' middle over the saddle (FEAT-321: sim/mounts.js astrideOn; his figure's hips put there, render/enemies.js)" },
+        "seat.stirrup": { "value": [0.4, 0.64, 0.3], "unit": "m (across, under his hips, ahead)", "note": "The left stirrup (the right mirrored): his foot in it, down the horse's side by its girth, clear of its barrel (the ragdoll's capsules); across and ahead at size 1, by the horse's size; its height under his hip joints his leg's (the leathers are his), whatever the horse's size" },
+        "seat.knee": { "value": [1, 0.1, 0.4], "unit": "direction (out, up, ahead)", "note": "His knee's way from the hip to the stirrup: out round the barrel and a little ahead (the leg's IK)" },
+        "seat.thigh": { "value": 0.5, "unit": "rad", "min": 0, "max": 1.5, "step": 0.05, "note": "The stand-ins' thighs forward astride (the far crowd's and the plain figure's: render/crowdFigures.js astride)" },
+        "seat.clear": { "value": 0.05, "unit": "m", "min": 0, "max": 0.2, "step": 0.005, "note": "The least gap between a rider's knee, shin and foot and the horse's body (its ragdoll's capsules): the tests' (test/rideAstride.test.js)" }
+      },
       "animations": [
         { "id": "anim-horse-mount", "name": "Agent mounts the horse", "target": "agent", "clip": "mountHorse", "length": 1.2, "loop": false, "speed": 1 },
         { "id": "anim-horse-ride", "name": "Agent rides", "target": "agent", "clip": "rideHorse", "length": 1.0, "loop": true, "speed": 1 },
@@ -55,6 +62,398 @@
           "foreR": { "upper": "foreRUp", "lower": "foreRLo", "root": [-0.2, 1.1, 0.6], "knee": [-0.2, 0.56, 0.62], "end": [-0.2, 0.05, 0.6] },
           "hindL": { "upper": "hindLUp", "lower": "hindLLo", "root": [0.2, 1.15, -0.62], "knee": [0.2, 0.58, -0.72], "end": [0.2, 0.05, -0.68] },
           "hindR": { "upper": "hindRUp", "lower": "hindRLo", "root": [-0.2, 1.15, -0.62], "knee": [-0.2, 0.58, -0.72], "end": [-0.2, 0.05, -0.68] }
+        }
+      },
+      "ground": {
+        "note": "FEAT-246: its hooves on the ground (sim/contactImage.js): each a part of the contact image when it is within the band of the surface, its share of its weight (and its rider's, what is hitched to it) over the hoof; placed by its gait (across, along: m from its middle, its left +; the walk's phases as rigs/animals.rig.json hoofed has them) where no bone is posed. print: a hoof's.",
+        "band": 0.06,
+        "gait": {
+          "stride": 1.7,
+          "duty": 0.65,
+          "phases": {
+            "LH": 0,
+            "LF": 0.25,
+            "RH": 0.5,
+            "RF": 0.75
+          }
+        },
+        "contacts": {
+          "hoofLF": {
+            "limb": "LF",
+            "across": 0.17,
+            "along": 0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofRF": {
+            "limb": "RF",
+            "across": -0.17,
+            "along": 0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofLH": {
+            "limb": "LH",
+            "across": 0.17,
+            "along": -0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofRH": {
+            "limb": "RH",
+            "across": -0.17,
+            "along": -0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          }
+        }
+      },
+      "bones": {
+        "body": {
+          "at": [0,1.1625,-0.031],
+          "lod": "crowd"
+        },
+        "hips": {
+          "at": [0,1.2257,-0.6744],
+          "lod": "crowd"
+        },
+        "chest": {
+          "at": [0,1.2364,0.4838],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,1.392,0.832],
+          "lod": "crowd"
+        },
+        "neck2": {
+          "at": [0,1.76,1.168],
+          "lod": "crowd"
+        },
+        "head": {
+          "at": [0,2.112,1.44],
+          "lod": "crowd"
+        },
+        "LF0": {
+          "at": [0.1592,1.152,0.736],
+          "lod": "crowd"
+        },
+        "LF1": {
+          "at": [0.1572,0.832,0.672],
+          "lod": "crowd"
+        },
+        "LF2": {
+          "at": [0.1549,0.464,0.688],
+          "lod": "crowd"
+        },
+        "LF3": {
+          "at": [0.1529,0.136,0.688],
+          "lod": "crowd"
+        },
+        "RF0": {
+          "at": [-0.1592,1.152,0.736],
+          "lod": "crowd"
+        },
+        "RF1": {
+          "at": [-0.1572,0.832,0.672],
+          "lod": "crowd"
+        },
+        "RF2": {
+          "at": [-0.1549,0.464,0.688],
+          "lod": "crowd"
+        },
+        "RF3": {
+          "at": [-0.1529,0.136,0.688],
+          "lod": "crowd"
+        },
+        "LH0": {
+          "at": [0.1905,1.312,-0.64],
+          "lod": "crowd"
+        },
+        "LH1": {
+          "at": [0.1816,0.928,-0.512],
+          "lod": "crowd"
+        },
+        "LH2": {
+          "at": [0.1719,0.512,-0.768],
+          "lod": "crowd"
+        },
+        "LH3": {
+          "at": [0.1632,0.136,-0.736],
+          "lod": "crowd"
+        },
+        "RH0": {
+          "at": [-0.1905,1.312,-0.64],
+          "lod": "crowd"
+        },
+        "RH1": {
+          "at": [-0.1816,0.928,-0.512],
+          "lod": "crowd"
+        },
+        "RH2": {
+          "at": [-0.1719,0.512,-0.768],
+          "lod": "crowd"
+        },
+        "RH3": {
+          "at": [-0.1632,0.136,-0.736],
+          "lod": "crowd"
+        },
+        "tail0": {
+          "at": [0,1.44,-0.912],
+          "lod": "crowd"
+        },
+        "tail1": {
+          "at": [0,1.28,-1.024],
+          "lod": "crowd"
+        },
+        "jaw": {
+          "at": [0,1.8447,1.4975],
+          "lod": "figure"
+        },
+        "tail2": {
+          "at": [0,0.8,-1.088],
+          "lod": "figure"
+        },
+        "tail3": {
+          "at": [0,0.528,-1.088],
+          "lod": "figure"
+        },
+        "earL": {
+          "at": [0.0672,2.1552,1.5073],
+          "lod": "near"
+        },
+        "earR": {
+          "at": [-0.0672,2.1552,1.5073],
+          "lod": "near"
+        }
+      },
+      "digits": {
+        "hoofLF": {
+          "label": "Hoof, left fore (fetlock, pastern, coffin)",
+          "parent": "LF3",
+          "role": "hoof",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "fetlockLF",
+              "at": [0.1529,0.136,0.688],
+              "r": 0.035
+            },
+            {
+              "name": "pasternLF",
+              "at": [0.1529,0.0961,0.7259],
+              "r": 0.032
+            },
+            {
+              "name": "coffinLF",
+              "at": [0.1529,0.0708,0.75],
+              "r": 0.045
+            }
+          ],
+          "tip": [0.1529,0,0.82],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.15,-0.1],
+          "max": [1.8,0.5,0.35],
+          "lod": "near"
+        },
+        "hoofRF": {
+          "label": "Hoof, right fore (fetlock, pastern, coffin)",
+          "parent": "RF3",
+          "role": "hoof",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "fetlockRF",
+              "at": [-0.1529,0.136,0.688],
+              "r": 0.035
+            },
+            {
+              "name": "pasternRF",
+              "at": [-0.1529,0.0961,0.7259],
+              "r": 0.032
+            },
+            {
+              "name": "coffinRF",
+              "at": [-0.1529,0.0708,0.75],
+              "r": 0.045
+            }
+          ],
+          "tip": [-0.1529,0,0.82],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.15,-0.1],
+          "max": [1.8,0.5,0.35],
+          "lod": "near"
+        },
+        "hoofLH": {
+          "label": "Hoof, left hind (fetlock, pastern, coffin)",
+          "parent": "LH3",
+          "role": "hoof",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "fetlockLH",
+              "at": [0.1632,0.136,-0.736],
+              "r": 0.035
+            },
+            {
+              "name": "pasternLH",
+              "at": [0.1632,0.0961,-0.6981],
+              "r": 0.032
+            },
+            {
+              "name": "coffinLH",
+              "at": [0.1632,0.0708,-0.674],
+              "r": 0.045
+            }
+          ],
+          "tip": [0.1632,0,-0.604],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.15,-0.1],
+          "max": [1.8,0.5,0.35],
+          "lod": "near"
+        },
+        "hoofRH": {
+          "label": "Hoof, right hind (fetlock, pastern, coffin)",
+          "parent": "RH3",
+          "role": "hoof",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "fetlockRH",
+              "at": [-0.1632,0.136,-0.736],
+              "r": 0.035
+            },
+            {
+              "name": "pasternRH",
+              "at": [-0.1632,0.0961,-0.6981],
+              "r": 0.032
+            },
+            {
+              "name": "coffinRH",
+              "at": [-0.1632,0.0708,-0.674],
+              "r": 0.045
+            }
+          ],
+          "tip": [-0.1632,0,-0.604],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.15,-0.1],
+          "max": [1.8,0.5,0.35],
+          "lod": "near"
+        }
+      },
+      "chains": {
+        "hoofLF": {
+          "label": "The left fore hoof (its pose as a whole)",
+          "parent": "LF3",
+          "digits": ["hoofLF"],
+          "lod": "near",
+          "whole": "figure"
+        },
+        "hoofRF": {
+          "label": "The right fore hoof (its pose as a whole)",
+          "parent": "RF3",
+          "digits": ["hoofRF"],
+          "lod": "near",
+          "whole": "figure"
+        },
+        "hoofLH": {
+          "label": "The left hind hoof (its pose as a whole)",
+          "parent": "LH3",
+          "digits": ["hoofLH"],
+          "lod": "near",
+          "whole": "figure"
+        },
+        "hoofRH": {
+          "label": "The right hind hoof (its pose as a whole)",
+          "parent": "RH3",
+          "digits": ["hoofRH"],
+          "lod": "near",
+          "whole": "figure"
+        }
+      },
+      "poses": {
+        "stand": {
+          "label": "Standing (the fetlock let down under its weight)",
+          "curl": {
+            "toe": [-0.25,0,0]
+          }
+        },
+        "lift": {
+          "label": "Lifted (the hoof folded back in the stride)",
+          "curl": {
+            "toe": [1.4,0.35,0.2]
+          }
+        },
+        "tip": {
+          "label": "Resting a hind leg (on the toe of the hoof)",
+          "curl": {
+            "toe": [0.9,0.3,0.3]
+          }
+        }
+      },
+      "muscles": {
+        "shoulderL": {
+          "label": "Left shoulder (the fore leg's reach)",
+          "joint": "LF0",
+          "chain": ["LF0","LF1","LF2","LF3"],
+          "maxTorque": 1200,
+          "bulge": 0.012,
+          "lod": "close"
+        },
+        "shoulderR": {
+          "label": "Right shoulder",
+          "joint": "RF0",
+          "chain": ["RF0","RF1","RF2","RF3"],
+          "maxTorque": 1200,
+          "bulge": 0.012,
+          "lod": "close"
+        },
+        "haunchL": {
+          "label": "Left haunch (the drive)",
+          "joint": "LH0",
+          "chain": ["LH0","LH1","LH2","LH3"],
+          "maxTorque": 2500,
+          "bulge": 0.016,
+          "lod": "close"
+        },
+        "haunchR": {
+          "label": "Right haunch",
+          "joint": "RH0",
+          "chain": ["RH0","RH1","RH2","RH3"],
+          "maxTorque": 2500,
+          "bulge": 0.016,
+          "lod": "close"
+        },
+        "gaskinL": {
+          "label": "Left gaskin (the hock's spring)",
+          "joint": "LH2",
+          "chain": ["LH2","LH3"],
+          "maxTorque": 900,
+          "bulge": 0.01,
+          "lod": "close"
+        },
+        "gaskinR": {
+          "label": "Right gaskin",
+          "joint": "RH2",
+          "chain": ["RH2","RH3"],
+          "maxTorque": 900,
+          "bulge": 0.01,
+          "lod": "close"
+        },
+        "neck": {
+          "label": "Neck (the head's weight, the bit's pull)",
+          "joint": "neck",
+          "chain": ["neck","neck2","head"],
+          "maxTorque": 400,
+          "bulge": 0.01,
+          "lod": "close"
         }
       }
     }

@@ -18,13 +18,14 @@
  * preview), or the scene; the methods (read, view) on the editor.
  */
 import { toolNamed } from './assistantTools.js';
+import { setWiperMode, setRearWiper, wiperStatus, wiperBlades } from '../sim/carWipers.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 
 /** The libraries these edit (their own undo entries). */
-export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups', setFactions: 'factions' };
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
@@ -59,6 +60,39 @@ async function splatObject(api, a) {
   const { surfaceReadout } = await import('../sim/surfaceTrace.js');
   return { object: D.entry.name, hits: hits.length, readout: surfaceReadout(T.map()), speed: S.speed, note: 'a stand-in shows it in 📦 Objects (the object unchanged); splat { object, reset: true } cleans it.' };
 }
+/**
+ * FEAT-243: splat { animal } — a throw at a creature on the Rig's stage (a dog, an animal, an ape or a monkey: its coat's
+ * own trace map, rig/creatureSplat.js): animal the agent's name (listAgents; its stand-in put on the stage) or 'open'
+ * (the one there now); a preset (the man's, scaled to it) or a fluid from a side at its middle; wait s.
+ */
+async function splatAnimal(api, a) {
+  const ed = api.ed;
+  if (a.animal !== 'open') {
+    const { ensureLibrary } = await import('../ai/agents.js');
+    const lib = ensureLibrary(api.o.storage);
+    const want = String(a.animal);
+    // (its name; else the first of that kind: a breed, a species, a creature's type)
+    const A = lib.find((q) => q.name === want) ?? lib.find((q) => [q.dog?.breed, q.animal?.species, q.creature?.type].includes(want));
+    if (!A) throw new Error(`No creature agent "${want}" (listAgents: a dog, an animal or a creature).`);
+    if (!['dog', 'animal', 'creature'].includes(A.kind)) throw new Error(`${A.name} is a ${A.kind}: splat { animal } is for a dog, an animal or a creature (an ape, a monkey).`);
+    if (ed.mode !== 'rig' || ed.rigAgent !== A.name) await ed.selectAgent(A.name);
+  }
+  await api.rigStage(true);
+  for (let k = 0; k < 600 && !globalThis.__rigSplat?.creature; k++) await nextFrame();
+  const S = globalThis.__rigSplat;
+  if (!S?.creature) throw new Error('No creature on the Rig’s stage (splat { animal: <its agent> } puts one there).');
+  if (a.reset) S.reset();
+  if (a.speed != null) S.speed = a.speed;
+  let r = { hits: 0 };
+  if (a.preset || a.fluid) {
+    const o = { amount: a.amount ?? 0.4, spread: a.spread ?? 0.15, side: a.side ?? 'left' };
+    if (a.colour && /^#?[0-9a-f]{6}$/i.test(a.colour)) o.colour = [0, 2, 4].map((i) => parseInt(a.colour.replace('#', '').slice(i, i + 2), 16) / 255);
+    r = S.throw(a.preset ? { preset: a.preset, ...(a.amount != null ? { amount: a.amount } : {}), ...(a.spread != null ? { spread: a.spread } : {}) } : { fluid: a.fluid === 'rain' ? 'water' : a.fluid, ...o });
+  }
+  const t = Math.max(0, Math.min(60, a.wait ?? 0));
+  if (t > 0) await new Promise((res) => setTimeout(res, t * 1000));
+  return { animal: a.animal, hits: r.hits ?? 0, readout: S.readout(), speed: S.speed, note: 'its coat keeps it (wet, mud, stains, sand); screenshot to see it; splat { animal, reset: true } cleans it.' };
+}
 let recorder = null;
 
 function agentIn(T, a, api, kinds = null) {
@@ -69,9 +103,28 @@ function agentIn(T, a, api, kinds = null) {
   return { A: T.lib[i], i, name };
 }
 
+/** A group's faction (FEAT-268): one of the factions file's, or neutral; else an error naming them. */
+async function checkFaction(f) {
+  const { isFaction } = await import('../ai/groups.js');
+  const { FACTION_IDS } = await import('../ai/factions.js');
+  if (!isFaction(f)) throw new Error(`faction: one of neutral, ${FACTION_IDS.join(', ')} (listFactions; setFactions adds one).`);
+}
+
 /* ------------------------------------------------------------------ read and view */
 
 export const studioMethods = {
+  /** The factions (FEAT-268): each one's id, name, kind and flag colour, how each pair starts (src/files/rules/factions.json, the browser's edits). */
+  async listFactions() {
+    const F = await import('../ai/factions.js');
+    const d = F.loadFactions(this.o.storage);
+    const ids = Object.keys(d.factions);
+    const pairs = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const is = F.fileRelationOf(ids[i], ids[j]);
+      if (is !== d.relations.default) pairs.push({ a: ids[i], b: ids[j], is });
+    }
+    return { factions: ids.map((id) => ({ id, name: d.factions[id].name, kind: d.factions[id].kind, ...(d.factions[id].colour ? { colour: d.factions[id].colour } : {}), ...(d.factions[id].hostile ? { hostile: true } : {}) })), default: d.relations.default, pairs, note: 'neutral: nobody’s. A group’s faction: makeGroup, editGroup { faction }. A story’s action { relation: { a, b, is } } changes a pair while the game runs.' };
+  },
   async listSkills({ query } = {}) {
     const { DISCIPLINES } = await import('../ai/skills.js');
     const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -88,13 +141,24 @@ export const studioMethods = {
     const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
     const T = await import('../models/teethSet.js');
     const TG = await import('../models/tongueSet.js');
+    const HP = await import('../objects/headPreset.js');
+    const FI = await import('../sim/faceIdentity.js');
+    const AY = await import('../sim/ageYears.js');
+    const NT = await import('../sim/neckTurn.js');
+    const HJ = await import('../sim/headJewellery.js');
+    const FS = await import('../sim/faceScars.js');
+    const { JEWELLERY } = await import('../ai/agentKit.js');
     return {
-      looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
+      // (FEAT-355: age in years: sim/ageYears.js, src/files/rules/ageYears.json)
+      looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, k === 'age' ? { label: 'Age (years: grey, lined, sagging as he ages)', value: AY.yearsOf(f.value), min: AY.AGE_YEARS.from, max: AY.AGE_YEARS.to } : { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
-      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), identity: { use: 'these sliders move the realistic head through its identity modes (src/files/rules/faceIdentity.json; the same mapping the head uses), each mode at most limit standard deviations; noseWidth, noseBridge, noseTip and cheekbones move it by shape modes (src/files/rules/headShape.json sliders); the other face sliders are painted and shaped by the shader', limit: FI.FACE_IDENTITY.limit, sliders: Object.fromEntries(FI.identitySliders().map((k) => [k, { modes: FI.sliderModes(k).length, fit: FI.FACE_IDENTITY.sliders[k].fit }])) }, makeHuman: { use: 'face: { mhEyes: true, mhTeeth: true }: MakeHuman\'s CC0 eyes and teeth on the realistic head in place of its own, close up; the iris his colour, the teeth painted from his teeth sliders, set and missing ones' }, colours: F.FACE_COLOURS, irises: F.IRISES, pupilRatio: { use: 'his pupil as a share of the iris (none: the eye\'s own)', min: F.PUPIL_RATIO.min, max: F.PUPIL_RATIO.max, default: F.PUPIL_RATIO.base }, turn: { use: 'his look limits (rad; none: these): { yaw, up, down }', default: NT.NECK_TURN.look.max, range: { yaw: NT.NECK_TURN.look.person.yaw, up: NT.NECK_TURN.look.person.up, down: NT.NECK_TURN.look.person.down } }, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
+      // (FEAT-368: the head jewellery library and the face's scars, sim/headJewellery.js, sim/faceScars.js)
+      jewellery: { use: 'looks.jewellery: a list of model ids (one a kind\'s place; "id@point" at a point of its kind\'s points, e.g. "ring-signet@indexR1", "wrist-cuff@wristR"; "id:metal" for its own metal) and the old kinds; looks.metal over the models\' own', points: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).filter(([, K]) => K.points).map(([k, K]) => [k, K.points])), kinds: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).map(([k, K]) => [k, Object.fromEntries(K.models.map((id) => [id, HJ.jewelName(id)]))])), metals: Object.keys(HJ.JEWEL_METALS), oldKinds: Object.keys(JEWELLERY) },
+      faceScars: { use: 'looks.face.scars: [{ x, y (head-local m: x his left, y up from the eyes), len, w (m), rot (deg, 0 across), age (0 fresh red .. 1 pale silver) }]', max: FS.SCAR_MAX, range: FS.FACE_SCARS.range },
     };
   },
   async exportScene({ id } = {}) {
@@ -110,6 +174,123 @@ export const studioMethods = {
     const people = (w.enemies ?? []).filter((e) => ok(e.p)).map((e) => ({ name: e.name ?? e.id ?? null, ...(e.group ? { group: e.group } : {}), side: e.side ?? null, at: pos(e.p), anim: e.anim ?? null, ...(e.actTask ? { task: e.actTask } : {}), ...(e.dead ? { dead: true } : {}) }));
     const dogs = (w.dogs ?? []).filter((d) => ok(d.p)).map((d) => ({ name: d.name ?? null, breed: d.breed, ...(d.group ? { group: d.group } : {}), order: d.mode ?? null, at: pos(d.p), anim: d.anim ?? null }));
     return { people, dogs, animals: (w.animals ?? []).length };
+  },
+  /**
+   * FEAT-355: someone looks at a person (followed as he moves: e.lookAtWho), a scene object (its middle), a point or the
+   * camera (operator/faceAnim.js attendOf; his eyes first, his head and neck within his reach, his body past it:
+   * operator/rig.js turnHead); off: his own glances again. A person in the running world, else the Rig's human (a point or
+   * the camera).
+   */
+  async lookAt(a = {}) {
+    const w = this.ed.ctx.sim?.world;
+    const people = w?.enemies ?? [];
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const find = (n) => people.find((e) => low(e.name ?? e.id) === low(n)) ?? null;
+    const e = find(a.who);
+    let point = null, whom = null, cam = false, what = null;
+    if (!a.off) {
+      if (Array.isArray(a.point)) (point = a.point.slice(0, 3)), (what = 'the point');
+      else if (Number.isInteger(a.id)) {
+        const o = this.ed.ctx.scene?.objects?.[a.id];
+        if (!o) throw new Error(`No object ${a.id} (getScene).`);
+        const x = +o.x || 0, z = +o.z || 0;
+        point = [x, (typeof o.y === 'number' ? o.y : this.groundY(x, z)) + 0.5, z];
+        what = `object ${a.id} (${o.type})`;
+      } else if (low(a.at) === 'camera') (cam = true), (what = 'the camera');
+      else if (a.at) {
+        whom = find(a.at);
+        if (!whom) throw new Error(`No one called "${a.at}" in the world (listPeople).`);
+        if (whom === e) throw new Error('He cannot look at himself.');
+        what = whom.name ?? a.at;
+      } else throw new Error('Look at what: at (a person or camera), id (an object) or point; or off.');
+    }
+    if (e) {
+      e.lookAt = point;
+      e.lookAtWho = whom;
+      e.lookAtCam = cam;
+      return { who: e.name ?? a.who, at: what, ...(point ? { point: point.map(r2) } : {}), note: a.off ? 'his own glances again' : 'his eyes first, then his head within his reach, his body past it' };
+    }
+    // (the Rig's human: a point or the camera)
+    if (this.ed.mode === 'rig' && this.ed.stage) {
+      const st = await this.ed.stage('rig');
+      const man = st?.selected;
+      if (man?.fig && (!a.who || low(man.name) === low(a.who) || low(this.ed.rigAgent) === low(a.who))) {
+        if (whom) throw new Error('On the Rig’s stage he looks at a point, an object or the camera.');
+        const V = st.camera.position.constructor;
+        man.fig.setLookAt(a.off ? null : cam ? st.camera.position : new V(...point));
+        return { who: man.name, at: what, rig: true };
+      }
+    }
+    throw new Error(`No one called "${a.who}" in the world (listPeople), nor on the Rig’s stage.`);
+  },
+  /**
+   * FEAT-316, WP-PROPPLAY: a person in the running world plays a Rig clip keyed with objects on a placed one (rig/benchPlayWorld.js:
+   * as a task of his, benchPlayTask, walking there first; walk false: put there at once, startObjectPlay); the AI held off him
+   * till it is through. No object and no clip: what he can play, the nearest first.
+   */
+  async playBenchClip(a = {}) {
+    const sim = this.ed.ctx.sim, w = sim?.world;
+    if (!w) throw new Error('No world running: play (▶) first.');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const e = (w.enemies ?? []).find((p) => low(p.name ?? p.id) === low(a.who));
+    if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
+    const B = await import('../rig/benchPlayWorld.js');
+    const choices = B.benchPlayChoices(w, e);
+    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (Animations › Objects with it), then place that object' };
+    const opts = { object: a.object ?? null, anim: a.anim ?? null };
+    if (a.walk === false) B.startObjectPlay(w, e, opts);
+    else B.benchPlayTask(sim, e, opts);
+    const P = e.benchPlay ?? e.act ?? {};
+    return { who: e.name ?? a.who, object: P.object ?? a.object ?? null, anim: P.anim ?? a.anim ?? null, walk: a.walk !== false, task: e.actTask ?? null, note: 'the AI holds off him till it is through; the object put down on what is under it' };
+  },
+  /**
+   * FEAT-356: a car's wipers in the running world (sim/carWipers.js): the front ones' setting (auto: by the rain on
+   * the glass; off, int, slow, fast; once: one sweep) and the rear one's (auto, off, on). The car by its name or its
+   * scene object's id; none: the one you drive, else every car with wipers.
+   */
+  setWipers(a = {}) {
+    const w = this.ed.ctx.sim?.world;
+    const cars = (w?.cars ?? []).filter((c) => wiperBlades(c).length);
+    if (!cars.length) throw new Error('No car with wipers in the running world.');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const nameOf = (c) => c.obj?.name ?? c.obj?.params?.name ?? c.name ?? c.label ?? null;
+    let pick;
+    if (a.car != null && a.car !== '') {
+      const id = Number(a.car), o = Number.isInteger(id) ? this.ed.ctx.scene?.objects?.[id] : null;
+      pick = cars.filter((c) => (o && c.obj === o) || (Number.isInteger(id) && c.owner === id) || low(nameOf(c)) === low(a.car));
+      if (!pick.length) throw new Error(`No car "${a.car}" with wipers (getScene: its name or id).`);
+      pick = pick.slice(0, 1);
+    } else pick = cars.some((c) => c.player) ? cars.filter((c) => c.player) : cars;
+    if (a.mode == null && a.rear == null) throw new Error('Give mode (auto, off, int, slow, fast, once) or rear (auto, off, on).');
+    for (const c of pick) {
+      if (a.mode != null) setWiperMode(c, a.mode);
+      if (a.rear != null) setRearWiper(c, a.rear);
+    }
+    return { cars: pick.map((c) => ({ car: nameOf(c), ...wiperStatus(c) })) };
+  },
+  /**
+   * FEAT-338 (WP-TRACK2 follow-up): a person in the running world set on someone's signs (ai/tracker.js startTrack: from
+   * the nearest of them he reads, by his Tracking, to the end or to him); off: called off. whom: player / you, or a
+   * person's, dog's or animal's name.
+   */
+  async trackOrder(a = {}) {
+    const sim = this.ed.ctx.sim, w = sim?.world;
+    if (!w) throw new Error('No world running: play (▶) first.');
+    const T = await import('../ai/tracker.js');
+    const low = (v) => String(v ?? '').trim().toLowerCase();
+    const e = (w.enemies ?? []).find((p) => !p.dead && low(p.name ?? p.id) === low(a.who));
+    if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
+    if (a.off) {
+      T.cancelTrack(e);
+      e.trackSpec = null;
+      return { who: e.name ?? a.who, off: true };
+    }
+    const target = T.trackTarget(w, a.whom ?? 'player', sim.ai?.player);
+    if (!target) throw new Error(`No one called "${a.whom}" to track (listPeople; or player).`);
+    if (target === e) throw new Error('He cannot track himself.');
+    const r = T.startTrack(sim, e, { target, run: !!a.run });
+    if (!r.ok) throw new Error(`${e.name ?? a.who} cannot track: ${r.why}.`);
+    return { who: e.name ?? a.who, whom: target === 'player' ? 'player' : target.name ?? a.whom, run: !!a.run, from: r.from ? r.from.map(r2) : null, note: r.from ? 'on the nearest of the signs he reads' : 'none of the signs he reads near him: he looks where he stands and ends at once if there are none' };
   },
   groundAt({ points }) {
     return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };
@@ -135,6 +316,7 @@ export const studioMethods = {
   /** FEAT-197: a throw at the human on the Rig's stage (rig/stage.js __rigSplat; his trace map sim/traceMap.js). */
   async splat(a = {}) {
     if (a.object != null && a.object !== '') return splatObject(this, a);
+    if (a.animal != null && a.animal !== '') return splatAnimal(this, a);
     await this.rigStage(true);
     for (let k = 0; k < 120 && !globalThis.__rigSplat?.fig; k++) await nextFrame();
     const S = globalThis.__rigSplat;
@@ -244,12 +426,15 @@ export const studioMethods = {
     const q = fig.group.getWorldQuaternion(new st.camera.quaternion.constructor());
     const fwd = new V(0, 0, 1).applyQuaternion(q).setY(0).normalize();
     const shot = a.shot ?? 'full';
+    // (a close-up's distance by the camera's field of view: its subject, span m tall, two thirds of the picture's height;
+    // the face forehead to chin, a hand wrist to fingertip)
+    const fit = (span) => span / (0.65 * 2 * Math.tan((((st.camera.fov ?? 36) * Math.PI) / 180) / 2));
     const S = {
       full: [at('hips').add(new V(0, -0.02, 0)), 3.4, 0, 0.1],
       threeQuarter: [at('hips'), 3.2, 35, 0.12],
       upper: [at('chest').add(new V(0, 0.08, 0)), 1.5, 15, 0.05],
-      face: [at('head').add(new V(0, 0.07, 0)), 0.62, 12, 0.0],
-      hands: [at('handR'), 0.75, 30, 0.15],
+      face: [at('head').add(new V(0, 0.07, 0)), fit(0.21), 12, 0.0],
+      hands: [at('handR'), fit(0.19), 30, 0.15],
       side: [at('hips'), 3.2, 90, 0.08],
       back: [at('hips'), 3.2, 180, 0.12],
       feet: [at('footR').add(at('footL')).multiplyScalar(0.5).add(new V(0, 0.08, 0)), 1.1, 20, 0.3],
@@ -263,6 +448,9 @@ export const studioMethods = {
     st.camera.updateProjectionMatrix?.();
     st.controls.target.copy(target);
     st.camera.position.copy(target).addScaledVector(dir, d).add(new V(0, up * d, 0));
+    // (nearer than the orbit's least distance (the Rig's 1 m): the least lowered, else its update holds the camera off
+    // at it, a face shot's face a fifth of the picture)
+    if (Number.isFinite(st.controls.minDistance) && st.controls.minDistance > d * 0.9) st.controls.minDistance = d * 0.9;
     st.controls.update();
     return { shot, target: target.toArray().map(r2), camera: st.camera.position.toArray().map(r2) };
   },
@@ -497,7 +685,12 @@ export const studioPlans = {
       B = D.setFatRegion(B, r, k);
       did.push(`${r} fat ×${k}`);
     }
-    if (a.age !== undefined) (B = D.setAge(B, a.age)), did.push(`age ${a.age}`);
+    // (FEAT-355: in years, sim/ageYears.js; an old script's 0..1 as before)
+    if (a.age !== undefined) {
+      const AY = await import('../sim/ageYears.js');
+      const g = AY.ageInput(a.age);
+      if (g != null) (B = D.setAge(B, g)), did.push(`age ${AY.yearsOf(g)} years`);
+    }
     for (const [k, v] of Object.entries({ ...(a.posture ?? {}), ...(a.asym ?? {}) })) {
       if (!(k in POSTURE_FIELDS || k in ASYM_FIELDS) || !Number.isFinite(v)) {
         left.push(k);
@@ -574,6 +767,13 @@ export const studioPlans = {
     const { normalizeAgent } = await import('../ai/agents.js');
     const { A, i, name } = agentIn(T, a, this);
     const want = clone(a.looks ?? {});
+    // (FEAT-355: his age given in years, sim/ageYears.js; an old script's 0..1 read as before)
+    if (want.age !== undefined) {
+      const { ageInput } = await import('../sim/ageYears.js');
+      const g = ageInput(want.age);
+      if (g == null) delete want.age;
+      else want.age = +g.toFixed(3);
+    }
     const L = clone(A.looks ?? {});
     if (want.groom) {
       const g0 = L.groom ?? { v: 1 };
@@ -584,6 +784,17 @@ export const studioPlans = {
     if (want.face) want.face = { ...(L.face ?? {}), ...want.face };
     const next = normalizeAgent({ ...A, looks: { ...L, ...want }, ...(a.dog && A.kind === 'dog' ? { dog: { ...A.dog, ...a.dog } } : {}) });
     const changed = Object.keys(want).filter((k) => JSON.stringify(next.looks[k]) !== JSON.stringify(L[k]));
+    // (a new head preset with a body of its own brings it, FEAT-268 (3): the woman's head the woman's body, his sculpt kept; designBody adjusts it)
+    const head = next.looks.face?.head;
+    if (head && head !== L.face?.head) {
+      const HP = await import('../objects/headPreset.js');
+      const P = await HP.loadHeadPreset(head);
+      if (P?.body && next.body?.preset !== P.body) {
+        const { presetBody } = await import('../sim/body.js');
+        next.body = presetBody(P.body, next.body);
+        changed.push(`body (${P.body}, with the head)`);
+      }
+    }
     const dogCh = a.dog ? Object.keys(a.dog).filter((k) => JSON.stringify(next.dog?.[k]) !== JSON.stringify(A.dog?.[k])) : [];
     const kept = Object.keys(want).filter((k) => !changed.includes(k) && JSON.stringify(L[k]) !== JSON.stringify(want[k]) && k !== 'face' && k !== 'groom');
     // (a face's slider or a groom's field it does not know: said, not silently dropped)
@@ -591,7 +802,15 @@ export const studioPlans = {
     for (const [r, R] of Object.entries(a.looks?.groom?.regions ?? {})) for (const k of Object.keys(R ?? {})) if (next.looks.groom?.regions?.[r]?.[k] === undefined) kept.push(`groom.${r}.${k}`);
     if (!changed.length && !dogCh.length) throw new Error(`Nothing changed${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}. getAgent shows his looks.`);
     T.lib[i] = next;
-    return { summary: `${name}’s looks: ${[...changed, ...dogCh.map((k) => `dog.${k}`)].join(', ')}${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}` };
+    // (FEAT-337: what his face's sliders do to the realistic head, by the mapping the head uses: sim/faceIdentity.js)
+    let ident = '';
+    if (changed.includes('face')) {
+      const { identitySummary } = await import('../sim/faceIdentity.js');
+      const S = identitySummary(next.looks.face, { woman: next.body?.preset === 'woman' });
+      const on = Object.entries(S).map(([k, o]) => `${k} ${o.value} (${o.modes} modes)`);
+      if (on.length) ident = `; the head's identity: ${on.join(', ')}`;
+    }
+    return { summary: `${name}’s looks: ${[...changed, ...dogCh.map((k) => `dog.${k}`)].join(', ')}${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}${ident}` };
   },
   async dressAgent(a, T) {
     const { normalizeAgent } = await import('../ai/agents.js');
@@ -699,9 +918,10 @@ export const studioPlans = {
     const i = lib.indexOf(g);
     const missing = (a.members ?? []).filter((m) => m.agent && !agents.some((q) => q.name === m.agent)).map((m) => m.agent);
     if (missing.length) throw new Error(`No agent ${missing.join(', ')} in the library (newAgent).`);
+    if (a.faction) await checkFaction(a.faction);
     const beh = a.behaviour ? { ...g.behaviour, ...clone(a.behaviour) } : g.behaviour;
     if (a.behaviour?.route) beh.route = a.behaviour.route.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1], wait: p[2] ?? 0, ...(p[2] ? { post: true } : {}) } : p));
-    const next = G.normalizeGroup({ ...g, ...(a.kind ? { kind: a.kind } : {}), ...(a.side ? { side: a.side } : {}), ...(a.members ? { members: a.members } : {}), ...(a.formation ? { formation: { ...g.formation, ...a.formation } } : {}), behaviour: beh, ...(a.notes !== undefined ? { notes: a.notes } : {}), name: g.name });
+    const next = G.normalizeGroup({ ...g, ...(a.kind ? { kind: a.kind } : {}), ...(a.side ? { side: a.side, faction: undefined } : {}), ...(a.faction ? { faction: a.faction } : {}), ...(a.members ? { members: a.members } : {}), ...(a.formation ? { formation: { ...g.formation, ...a.formation } } : {}), behaviour: beh, ...(a.notes !== undefined ? { notes: a.notes } : {}), name: g.name });
     lib[i] = next;
     return { summary: `${made ? 'A new group' : 'The group'} "${next.name}": ${G.describeGroup(next, agents)}`, result: { group: next.name, id: next.id } };
   },
@@ -719,10 +939,53 @@ export const studioPlans = {
       const P = findPlace(L, a.home);
       if (!P) throw new Error(`No terrain area "${a.home}" in the scene${L.length ? ` (${L.map((q) => q.name).join(', ')})` : ''}.`);
       node.params.homeArea = P.ref;
+      // (set up round its rally point: a campfire, a military camp, FEAT-251)
+      if (a.setup) {
+        const { applyHomeSetup } = await import('../models/homeSetups.js');
+        applyHomeSetup(T.scene.objects, P.ref, { setup: a.setup }, T.scene.world?.h ?? 0.25);
+      }
     }
     T.scene.objects.push(node);
     const id = this.entries(T.scene).findIndex((e) => e.node === node);
     return { summary: `Place the group ${g.name} at ${node.x}, ${node.z} (${G.describeGroup(g, ensureLibrary(this.o.storage))})`, ghost: { rings: [[node.x, node.z, Math.max(2, g.formation.spacing * 2)]], colour: 0x3fa0ff }, select: node, result: { id } };
+  },
+  /** A home place set up round its rally point (models/homeSetups.js applyHomeSetup; FEAT-251). */
+  async setHomeSetup(a, T) {
+    const { applyHomeSetup, HOME_SETUPS } = await import('../models/homeSetups.js');
+    const r = applyHomeSetup(T.scene.objects, a.place, { setup: a.setup, x: a.x, z: a.z, turn: a.turn, tweaks: a.tweaks }, T.scene.world?.h ?? 0.25);
+    const name = r.setup ? HOME_SETUPS[r.setup.preset]?.name ?? r.setup.preset : 'nothing';
+    return { summary: `${r.area.name ?? 'The area'} set up as ${r.setup ? `a ${name.toLowerCase()}` : 'nothing'}${r.setup && (r.setup.at[0] || r.setup.at[1]) ? ` (its rally point ${r.setup.at.join(', ')} m from its middle)` : ''}`, select: r.terrain, result: { place: r.area.id || r.area.name, setup: r.setup } };
+  },
+  /** The factions (FEAT-268): one added or changed, one taken out, how pairs start (ai/factions.js; the Story's Factions pane). */
+  async setFactions(a, T) {
+    const F = await import('../ai/factions.js');
+    const d = T.lib;
+    const did = [];
+    if (a.faction) {
+      const { id, ...patch } = a.faction;
+      if (!id || !/^[\w-]{1,40}$/.test(id) || id === 'neutral') throw new Error('faction.id: a short id (letters, digits, - or _; not neutral).');
+      if (patch.kind && !['nation', 'side'].includes(patch.kind)) throw new Error('faction.kind: nation or side.');
+      const was = d.factions[id];
+      d.factions[id] = { ...(was ?? { name: id, adjective: id, kind: 'side', colour: 'red' }), ...patch };
+      did.push(`${was ? 'changed' : 'added'} ${d.factions[id].name}`);
+    }
+    if (a.remove) {
+      if (!d.factions[a.remove]) throw new Error(`No faction "${a.remove}" (listFactions).`);
+      delete d.factions[a.remove];
+      d.relations.pairs = d.relations.pairs.filter((p) => p.a !== a.remove && p.b !== a.remove);
+      did.push(`took out ${a.remove}`);
+    }
+    for (const p of a.pairs ?? []) {
+      for (const id of [p.a, p.b]) if (!d.factions[id]) throw new Error(`No faction "${id}" (listFactions).`);
+      if (p.is != null && !F.RELATIONS.includes(p.is)) throw new Error(`is: one of ${F.RELATIONS.join(', ')} (null: the default)`);
+      if (p.a === p.b) throw new Error('A pair is two factions.');
+      const keep = d.relations.pairs.find((q) => (q.a === p.a && q.b === p.b) || (q.a === p.b && q.b === p.a));
+      d.relations.pairs = d.relations.pairs.filter((q) => q !== keep);
+      if (p.is != null) d.relations.pairs.push({ a: p.a, b: p.b, is: p.is, ...(keep?.note ? { note: keep.note } : {}) });
+      did.push(`${d.factions[p.a].name} and ${d.factions[p.b].name}: ${p.is ?? d.relations.default}`);
+    }
+    if (!did.length) throw new Error('Nothing to change: faction, remove, pairs.');
+    return { summary: `The factions: ${did.join('; ')}`, result: { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length } };
   },
 };
 

@@ -1,6 +1,9 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
-import { GRIPS, gripFor, flagOptions, footEdges, supportOf } from './climbTech.js';
+import { GRIPS, gripFor, flagOptions, footEdges, supportOf, footFrame } from './climbTech.js';
+import { rigFile } from '../rig/rigFiles.js';
+import { tuningOf } from '../rig/rigTuning.js';
+import STEEP from '../files/rules/climbSteep.json' with { type: 'json' };
 
 /**
  * The climber on a rock face (docs/plans/history/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -360,6 +363,81 @@ export function footTech(contacts, com, F) {
 }
 
 /**
+ * What his joints let a stance ask of his limbs (FEAT-267), from the human rig file (the ragdoll's legs and arms: their
+ * lengths, the knee's and the elbow's hinge, operator/jointLimits.js the same; its tuning's joint.footCone, hookCone,
+ * kneeEase): a foot no nearer his hip than his knee bent to kneeEase short of its most (legMin, m: the hip to the ankle,
+ * as a share of the leg: × BODY.leg), a hand no nearer his shoulder than his elbow bent as far as it goes (armMin, ×
+ * BODY.arm); a foot within footCone (rad) of the line down his body from his hip (a high step: the knee up, the foot
+ * under it), a heel or toe hook within hookCone; and the drawn leg's reach to the ankle (legReach, × BODY.leg; the ankle
+ * drawn footLand m inside it: WP-CLIMB3); the drawn arm's to the grip (armReach, × BODY.arm: the rig's arm to the wrist
+ * and joint.gripReach past it; the grip drawn handLand m inside it; the planner's reachSlack m further, the drawn
+ * shoulder drawn out) from the drawn shoulder (shoulderAt: shoulderW, × BODY.shoulderW, across his leaning torso:
+ * WP-CLIMB4). Read once (none: the plan's worker is given it, climbJoints(set)).
+ */
+let JOINTS = null;
+/** The furthest a foot's ankle is from the point of its toes on the hold (ai/climbTech.js footFrame: 0.13 m back, 0.065 up), m. */
+const ANKLE_OFF = 0.15;
+const KNEE_ROOM = false;
+export function climbJoints(set = null) {
+  if (set) return (JOINTS = set);
+  if (JOINTS) return JOINTS;
+  const rig = Object.values(rigFile('human')?.rigs ?? {})[0];
+  const R = rig?.ragdoll;
+  if (!R?.limbs?.legL || !R.parts?.shinL?.joint) return null;
+  const T = tuningOf(rig, {}, { group: 'joint' });
+  const D = Math.PI / 180;
+  // (a limb's root to its end with the hinge bent as far as it goes less ease, as a share of its length)
+  const least = (L, J, ease) => {
+    const u = sub(L.knee, L.root), l = sub(L.end, L.knee);
+    const a = len(u), b = len(l);
+    const ax = J.axis;
+    const phi0 = Math.atan2(dot(cross(u, l), ax) / (len(ax) || 1), dot(u, l));
+    const bend = Math.min(Math.PI, phi0 + J.upper - ease);
+    return Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(bend))) / (a + b);
+  };
+  return (JOINTS = {
+    legMin: least(R.limbs.legL, R.parts.shinL.joint, (T.kneeEase ?? 10) * D),
+    armMin: least(R.limbs.armL, R.parts.foreArmL.joint, 0),
+    footCone: (T.footCone ?? 100) * D,
+    hookCone: (T.hookCone ?? 120) * D,
+    // (the thigh's share of the leg; how far the hip turns about the thigh (the wider of the ragdoll's and a person's:
+    // operator/jointLimits.js); a knee's thickness off the wall)
+    thigh: len(sub(R.limbs.legL.knee, R.limbs.legL.root)) / (len(sub(R.limbs.legL.knee, R.limbs.legL.root)) + len(sub(R.limbs.legL.end, R.limbs.legL.knee))),
+    hipTwist: Math.max(R.parts.thighL.joint.twist ?? 0, (T.hip?.[1] ?? 0) * D),
+    wallClear: T.wallClear ?? 0.07,
+    // (his drawn leg's reach, the hip to the ankle straight, as a share of his hip's height over his soles (BODY.leg: the
+    // planner's leg reaches the hold, the drawn one its ankle); a foot's ankle drawn this far inside it, m: WP-CLIMB3)
+    legReach: (len(sub(R.limbs.legL.knee, R.limbs.legL.root)) + len(sub(R.limbs.legL.end, R.limbs.legL.knee))) / (R.limbs.legL.root[1] || 1),
+    footLand: T.footLand ?? 0.01,
+    // (his drawn arm's reach, the shoulder to the grip (the rig's arm to the wrist straight, and the grip past it), as a
+    // share of BODY.arm (the planner's arm reaches the hold: the drawn one, to the wrist, is shorter); a hand's grip drawn
+    // this far inside it, m: WP-CLIMB4)
+    armReach: (len(sub(R.limbs.armL.knee, R.limbs.armL.root)) + len(sub(R.limbs.armL.end, R.limbs.armL.knee)) + (T.gripReach ?? 0.09)) / BODY.arm,
+    handLand: T.handLand ?? 0.01,
+    // (the planner's arm this much further than the drawn arm's grip, m: the drawn shoulder drawn out towards the hold
+    // lands it, operator/rig.js gripOn, joint.shoulderReach)
+    reachSlack: T.reachSlack ?? 0.06,
+    // (his drawn shoulders' width, the rig's, as a share of BODY.shoulderW)
+    shoulderW: Math.abs(R.limbs.armL.root[0]) / BODY.shoulderW,
+  });
+}
+
+/** How much of his pelvis's turn (twist) his chest keeps: operator/rig.js applyIKPose turns the spine and chest back 0.45 and 0.35 of it. */
+const CHEST_TWIST = 0.2;
+/**
+ * His drawn shoulder (local) on side limb for his hips at com, his torso along up, his pelvis turned by twist: across his
+ * leaning torso (not across the face, as the planner's stance search has it), the rig's width (climbJoints shoulderW):
+ * where the drawn arm starts (WP-CLIMB4).
+ */
+export function shoulderAt(com, up, limb, D = BODY, twist = 0) {
+  const J = climbJoints();
+  const x = unit(sub([1, 0, 0], mul(up, up[0])));
+  const y = cross(up, x);
+  const k = sideX(limb) * D.shoulderW * (J?.shoulderW ?? 1), t = twist * CHEST_TWIST;
+  return add(add(com, mul(up, D.shoulderUp)), add(mul(x, k * Math.cos(t)), mul(y, k * Math.sin(t))));
+}
+
+/**
  * Where his body goes for these contacts: the CoM across the face, up and out from it (the hips),
  * the one with the least work for the arms that is in equilibrium and keeps every limb in reach
  * (his torso: torsoDir). Two regimes on an overhang (overhang technique, above):
@@ -382,6 +460,9 @@ export function bodyPosition(contacts, F, opts = {}) {
   const fy = feet.length ? mean(feet, 1) : null;
   const hm = hands.length ? [mean(hands, 0), hy, mean(hands, 2)] : null;
   const overhang = F.t > OVERHANG;
+  // (a face leaning out past STEEP.steep°: his body along it, his feet below his hips up the face, not in height; in height
+  // a foot had to be 0.6 m below his hips up the 45° cave, and he cut loose to reach on: FEAT-306)
+  const steepF = F.t > Math.tan((STEEP.steep * Math.PI) / 180);
   const feetOn = feet.length > 0;
   let cy;
   if (hy != null && fy != null) cy = fy + Math.max(0.45, Math.min(0.95, (hy - fy) * 0.55));
@@ -392,18 +473,42 @@ export function bodyPosition(contacts, F, opts = {}) {
   const offAt = F.off ?? (() => 0);
   const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t)) - offAt(com[0], com[1]);
   const onFace = (x, y, d) => add([x, y, faceZ(y)], mul(F.N, d + offAt(x, y)));
-  const reachOk = (com, up, tech) => {
+  const JL = climbJoints();
+  // (how far a knee bent between hip and foot would be in the face, turned out as far as the hip lets it: m)
+  const kneeIn = (hip, foot, dl) => {
+    const a = JL.thigh * BD.leg, b = BD.leg - a;
+    const c = Math.max(-1, Math.min(1, (a * a + dl * dl - b * b) / (2 * a * (dl || 1))));
+    const r = a * Math.sqrt(1 - c * c);
+    const mid = outOf(hip) + (outOf(foot) - outOf(hip)) * (a * c / (dl || 1));
+    return JL.wallClear - (mid - r * Math.cos(JL.hipTwist));
+  };
+  const reachOk = (com, up, tech, twist = 0) => {
     for (const k of contacts) {
       const side = sideX(k.limb);
       if (HANDS.has(k.limb)) {
         const sh = add(add(com, mul(up, BD.shoulderUp)), [side * BD.shoulderW, 0, 0]);
-        if (len(sub(k.p, sh)) > BD.arm + 0.04) return false;
+        const dh = len(sub(k.p, sh));
+        if (dh > BD.arm + 0.04 || (JL && dh < JL.armMin * BD.arm)) return false;
+        // (and his drawn arm reaches the hold with its grip (the rig's arm and the grip past the wrist, his shoulder drawn
+        // out towards it): else the hand is drawn short of its hold: WP-CLIMB4)
+        if (JL?.armReach && len(sub(k.p, shoulderAt(com, up, k.limb, BD, twist))) > JL.armReach * BD.arm + JL.reachSlack) return false;
       } else {
         const hip = add(com, [side * BD.hipW, 0, 0]);
-        if (len(sub(k.p, hip)) > BD.leg + 0.04) return false;
+        const v = sub(k.p, hip), dl = len(v);
+        if (dl > BD.leg + 0.04) return false;
         // (his feet below his hips: a high step, no higher; a hook out to the side, up to above them)
         const hook = tech[k.limb] === 'heel' || tech[k.limb] === 'toeHook';
-        if (!hook && k.p[1] > com[1] - BD.footBelow) return false;
+        if (!hook && (steepF ? (k.p[1] - com[1]) * F.U[1] + (k.p[2] - com[2]) * F.U[2] : k.p[1] - com[1]) > -BD.footBelow) return false;
+        // (and as his hip and knee let him: not so near that the knee would fold past its range, nor out past the hip's
+        // range from the line down his body, which leans with him: FEAT-267)
+        if (JL && (dl < JL.legMin * BD.leg || Math.acos(Math.max(-1, Math.min(1, -dot(v, up) / (dl || 1)))) > (hook ? JL.hookCone : JL.footCone))) return false;
+        // (and room for the knee: bent forward towards the face, turned out no further than the hip turns, it stays out
+        // of the face; else his hips must come out further, or the foot go elsewhere)
+        if (JL && KNEE_ROOM && !hook && kneeIn(hip, k.p, dl) > 0) return false;
+        // (and his drawn leg reaches its ankle, back and up from the toes on the hold (ai/climbTech.js footFrame): the leg
+        // reaches the hold, the drawn one, straight, only its ankle; else the foot is drawn short of its hold: WP-CLIMB3)
+        // (the ankle is at most ANKLE_OFF from the hold: none nearer than that is worked out)
+        if (JL?.legReach && dl + ANKLE_OFF > JL.legReach * BD.leg && len(sub(footFrame(tech[k.limb] ?? (k.hold ? 'toe' : 'smear'), 'inside', k.p, F, k.limb, k.hold ?? null).ankle, hip)) > JL.legReach * BD.leg) return false;
       }
     }
     return true;
@@ -418,7 +523,7 @@ export function bodyPosition(contacts, F, opts = {}) {
     const up = torsoDir(com, d, hm, F, feetOn);
     // (his chest and head: clear of the rock; under an overhang it is further out the higher it goes)
     for (const s of [0.3, BD.shoulderUp, BD.head]) if (outOf(add(com, mul(up, s))) < Math.min(CLEAR.chest, CLEAR.head) - 0.01) return null;
-    if (!reachOk(com, up, tech)) return { reach: false };
+    if (!reachOk(com, up, tech, twist)) return { reach: false };
     // (a flagged leg: its foot within his leg's reach of its hip)
     if (flag && len(sub(flag.foot, add(com, [sideX(flag.limb) * BD.hipW, 0, 0]))) > BD.leg + 0.02) return { reach: false };
     // a hook pulls: the force on him towards the hold across the face and in to the wall
@@ -677,18 +782,39 @@ export function climbLevel(knows) {
 export const handAllows = (knows) => (h, limb) => !limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || knows('crimp');
 
 /** Holds to start on from where you stand (local p, your feet): hands up, feet low. */
-export function startHolds(H, p, allow = () => true) {
-  const pick = (q, foot, not) => holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'))[0];
+export function startHolds(H, p, allow = () => true, stance = null) {
+  // (a gym's route: the hands on its taped start holds where they are in reach, not a foot chip above them:
+  // models/climbRock.js gymRoutes `start`, FEAT-306)
+  const pick = (q, foot, not) => {
+    const near = holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'));
+    return (!foot && near.find((h) => h.start)) || near[0];
+  };
   const y = p[1];
   // (on the face: an overhang's face is further out the higher it is)
   const t = Math.tan(H.spec.lean);
-  const hL = pick([p[0] - 0.25, y + 1.85, (y + 1.85) * t], false, []);
-  const hR = pick([p[0] + 0.25, y + 1.85, (y + 1.85) * t], false, [hL]);
-  const fL = pick([p[0] - 0.15, y + 0.4, (y + 0.4) * t], true, [hL, hR]);
-  // (the right foot to the right of the left: his left is −x, sideX; not across it)
-  const fR = holdsNear(H, [p[0] + 0.15, y + 0.4, (y + 0.4) * t], 0.55, (h) => h.foot && ![hL, hR, fL].includes(h) && (!fL || h.p[0] > fL.p[0] + 0.04) && allow(h, 'foot'))[0];
-  return { handL: hL, handR: hR, footL: fL, footR: fR };
+  // (his hands at head height over his feet on a vertical face; up a face that leans (out or back) as far along it as
+  // that, lower: a steep gym wall's taped start holds are, models/climbRock.js gymRoutes SIT_START; WP-CLIMB4)
+  const hy = y + START_FEET[0] + START_REACH * Math.cos(H.spec.lean ?? 0);
+  const hL = pick([p[0] - 0.25, hy, hy * t], false, []);
+  const hR = pick([p[0] + 0.25, hy, hy * t], false, [hL]);
+  const feet = (fy) => {
+    const fL = pick([p[0] - 0.15, y + fy, (y + fy) * t], true, [hL, hR]);
+    // (the right foot to the right of the left: his left is −x, sideX; not across it)
+    const fR = holdsNear(H, [p[0] + 0.15, y + fy, (y + fy) * t], 0.55, (h) => h.foot && ![hL, hR, fL].includes(h) && (!fL || h.p[0] > fL.p[0] + 0.04) && allow(h, 'foot'))[0];
+    return { handL: hL, handR: hR, footL: fL, footR: fR };
+  };
+  // (stance: his level and body, newClimber's; none of his drawn body's stances on these feet (a steep overhang's start,
+  // his hands far up it): his feet higher, the first row that gives one (WP-CLIMB4))
+  const st = feet(START_FEET[0]);
+  if (stance && hL && hR)
+    for (const fy of START_FEET) {
+      const s2 = fy === START_FEET[0] ? st : feet(fy);
+      if (s2.footL && s2.footR && newClimber(H, s2, stance).body.ok) return s2;
+    }
+  return st;
 }
+/** startHolds: the heights tried for his feet over the foot of the wall (m), the first that gives a stance; his hands this far up the face from the first (m). */
+const START_FEET = [0.4, 0.65, 0.9], START_REACH = 1.45;
 
 /** Which limb goes next for a move along dir (local, in the face plane), and the hold. */
 export function nextMove(cl, dir, allow, turn = 0) {

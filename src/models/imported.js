@@ -19,6 +19,8 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
+import { coatingBuild } from './coatings.js';
+import { floatsAsShip, vesselFloat, gangwayBoxes } from '../sim/shipAfloat.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -33,6 +35,8 @@ export function importedParams(E, scale = 1) {
   const p = { id: E.id, name: E.name, scale };
   const def = embedDef(E);
   if (def) p.def = def;
+  // (an airport's layout carried with it: placed, it is an airport station wherever the library is not, WP-AIR2)
+  if (E.airport?.custom) p.airport = JSON.parse(JSON.stringify(E.airport));
   return p;
 }
 /**
@@ -46,13 +50,13 @@ export function rigAnimalParams(E, size = 1) {
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
-  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null };
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}) };
 }
 /** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
 export function entryFor(p) {
   const E = getEntry(p?.id);
   if (E) return E;
-  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), embedded: true };
   return null;
 }
 
@@ -176,12 +180,30 @@ export default {
     const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
     // its light pieces (lights of the deck, cabin, lamp, headlights: their schedules)
     const lights = pieceLightsFromEntry(E, null, { scale: k });
+    // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
+    const coat = coatingBuild(E, k);
+    // a ship of the library on the sea (her entry's vessel, the sea her element): a float as well, moored, her drawing
+    // in its pose; her gangway rigged down to the quay, walked (sim/shipAfloat.js, render/floatPoses.js; FEAT-269)
+    const afloat = k === 1 && floatsAsShip(E) ? vesselFloat(E, E.vessel.gangway?.object ? getEntry(E.vessel.gangway.object) : null) : null;
+    const gw = afloat?.gangway;
+    // (her voxels her float's own: a moving body restamped where she is as she rises and rolls, as a boat's are; held by
+    // her float, not by what is under them: anchored, as a car's are; WP-PORTDECK)
+    if (afloat) for (const q of prims) (q.float = 0), (q.anchored = true);
     return {
-      prims,
+      prims: coat.prims.length ? [...prims, ...coat.prims] : prims,
+      ...(coat.climbRocks.length ? { climbRocks: coat.climbRocks } : {}),
+      // (the ivy's stems and leaves, grown only on the painted dabs: render/ivy.js, FEAT-326)
+      ...(coat.ivy ? { ivy: coat.ivy } : {}),
       ...(ignite ? { ignite } : {}),
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
-      props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E) }],
+      props: [
+        { type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E), ...(afloat ? { follow: 'float' } : {}) },
+        ...(gw ? [{ type: 'gangway', imported: gw.id, follow: 'gangway', p: gw.head.slice(), gangway: { length: gw.length, deck: gw.deck } }] : []),
+      ],
+      ...(afloat ? { floats: [afloat] } : {}),
+      // (its gangway's walk body: out over her side from its head, level until her float's first step rigs it)
+      ...(gw ? { walkBodies: [{ id: 'gangway', boxes: gangwayBoxes(gw), origin: gw.head.slice(), yaw: gw.side < 0 ? Math.PI / 2 : -Math.PI / 2 }] } : {}),
     };
   },
 };

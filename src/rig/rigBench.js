@@ -9,11 +9,14 @@
  *   bench.setLodForce(rung | null)                              (FEAT-202: View › LOD previews a rung: the ladder forced)
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
+ *   bench.hit(result, force, aim?)                              (FEAT-315: aim { dir, blow }: the blow's way and how hard)
+ *   bench.setHover(zone | null); bench.aim(at, dir, strength)   (FEAT-315: Test physics on the stage: the zone lit, the arrow)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
  *   (a flyer, T.flyer: the dragon, the phoenix, the helicopter, rig/flyerEnv.js: moved in its own simulation)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
  *   bench.goLimp(on) → its ragdoll's bodies, or null              (FEAT-203: the 🫠 Go limp, from its rig file's ragdoll)
  *   bench.setRagdoll(section)                                    (the ragdoll as the workbench edits it)
+ *   bench.setGround({ soil, depth })                            (FEAT-246: View › Ground's soil and depth: rig/groundView.js)
  *   bench.update(dt)                                            (each frame, after the rigs)
  *
  * The view: the object (its meshes hidden or shown), its skeleton (its bones: three's
@@ -36,7 +39,11 @@ import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '.
 import { gustAt } from '../sim/wind.js';
 import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../sim/flightEnv.js';
 import { FORCES } from '../models/hitZones.js';
-import { normalizeEnvironment } from './rigWorkbench.js';
+import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
+import { maskView } from './viewToggles.js';
+import { zoneOverlay } from './zoneOverlay.js';
+import { TP } from './testPhysics.js';
+import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollLines } from './ragdollView.js';
@@ -142,11 +149,15 @@ export class RigBench {
     }
     this.goLimp(false);
     this.ragEdit = null;
+    this.setHover(null);
+    this.aim(null);
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
     this.drawForces(null);
     if (this.lodOn) this.endLod();
+    // (another thing on the stage: a fresh bed under it)
+    if (this.gv) this.gv.set(this.groundSet ?? {});
     this.fires = [];
     this.fx.clear();
     this.T = T;
@@ -161,10 +172,17 @@ export class RigBench {
 
   /* ---------------- the view (FEAT-173) ---------------- */
   setView(v) {
-    this.view = { ...this.view, ...v };
+    // (the item's choice kept; the top bar's View › Overlays switched off taken out of it: FEAT-255, rig/viewToggles.js)
+    this.viewWanted = { ...(this.viewWanted ?? this.view), ...v };
+    this.view = maskView(this.viewWanted, this.overlays ?? {});
     this.T?.ownZones?.(!!this.view.zones);
     this.showObject(!!this.view.object);
     this.clearLayer();
+  }
+  /** The top bar's View › Overlays (FEAT-255: boxes, IK handles, bones off over the item's own view). */
+  setOverlays(o) {
+    this.overlays = { ...o };
+    this.setView({});
   }
   setZones(zones) {
     this.zones = Array.isArray(zones) ? zones : [];
@@ -172,6 +190,7 @@ export class RigBench {
     this.clearLayer();
   }
   clearLayer() {
+    this.extra?.dispose();
     for (const c of [...this.layer.children]) {
       this.layer.remove(c);
       c.geometry?.dispose?.();
@@ -283,31 +302,22 @@ export class RigBench {
     } else if (this.phys) this.phys.visible = false;
     for (const o of [this.skel, this.ikPts, this.phys]) if (o) o.visible = o === this.skel ? !!this.view.skeleton : o === this.ikPts ? !!this.view.ik : !!this.view.physics;
     this.drawRagdoll(full);
-    // the zones the user added (no table row: the kind's own drawing does not know them), in its frame
+    // the zones the kind's own drawing does not know (a tank's, a rigged object's, one the user added), in its frame:
+    // one see-through mesh per zone over the body (FEAT-317, rig/zoneOverlay.js)
     const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
     if (extras.length) {
       if (!this.extra) {
-        this.extra = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.zone);
-        this.extra.name = 'rigBench.zones';
-        this.extra.renderOrder = 32;
-        this.extra.frustumCulled = false;
-        this.layer.add(this.extra);
+        this.extra = zoneOverlay();
+        this.extraOf = null;
+        this.layer.add(this.extra.group);
       }
-      const frame = this.T?.frame?.() ?? r;
-      frame.updateMatrixWorld(true);
-      const pos = new Float32Array(extras.length * 72);
-      extras.forEach((z, i) => {
-        const e = boxEdges(new THREE.Vector3(...z.center.map((v, j) => v - z.size[j] / 2)), new THREE.Vector3(...z.center.map((v, j) => v + z.size[j] / 2)));
-        const v = new THREE.Vector3();
-        for (let k = 0; k < 24; k++) {
-          v.set(e[k * 3], e[k * 3 + 1], e[k * 3 + 2]).multiplyScalar(this.T?.frameScale ?? 1).applyMatrix4(frame.matrixWorld);
-          pos.set([v.x, v.y, v.z], i * 72 + k * 3);
-        }
-      });
-      this.extra.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.extra.visible = true;
-      this.extra.userData.n = extras.length;
-    } else if (this.extra) this.extra.visible = false;
+      const key = extras.map((z) => `${z.id}:${z.shape}:${z.center}:${z.size}:${z.effect}`).join('|');
+      if (this.extraOf !== key) (this.extra.set(extras), (this.extraOf = key));
+      this.extra.place(this.T?.frame?.() ?? r, this.T?.frameScale ?? 1);
+      this.extra.light(this.zoneLit ?? null);
+      this.extra.group.visible = true;
+      this.extra.group.userData.n = extras.length;
+    } else if (this.extra) this.extra.group.visible = false;
     // (FEAT-202: the forces on it with their magnitudes and pressures; its bones, digits and muscles by their lod)
     if (this.view.forces) this.drawViewForces(full);
     else this.vForces?.hide();
@@ -353,7 +363,12 @@ export class RigBench {
     if (!r || !F?.rig || !(F.rig.bones || F.rig.digits || F.rig.muscles)) return null;
     const by = new Map();
     r.traverse((o) => o.name && by.set(o.name, o));
-    return { rig: F.rig, boneAt: (n) => (by.get(n) ? by.get(n).getWorldPosition(new THREE.Vector3()) : null), parentOf: (n) => by.get(n)?.parent?.name || null, head: new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()) };
+    // (a bone its meshes do not name, a digit's joint: at its file's place, m in the object's frame: WP-DIGITS, scripts/kindDigits.mjs)
+    const fileAt = (n, o) => {
+      const at = o?.joint?.at ?? F.rig.bones?.[n]?.at;
+      return Array.isArray(at) ? r.localToWorld(new THREE.Vector3(at[0], at[1], at[2])) : null;
+    };
+    return { rig: F.rig, boneAt: (n, o) => (by.get(n) ? by.get(n).getWorldPosition(new THREE.Vector3()) : fileAt(n, o)), parentOf: (n) => by.get(n)?.parent?.name || null, head: new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()) };
   }
   /** A rung forced for the preview (0 close … 3 crowd) or null (by the camera's distance): every figure's ladder. */
   setLodForce(rung) {
@@ -387,7 +402,7 @@ export class RigBench {
       skeleton: this.skel?.visible ? this.skel.userData.n : 0,
       ik: this.ikPts?.visible ? this.ikPts.userData.n : 0,
       physics: this.phys?.visible ? this.phys.userData.n : 0,
-      zones: this.extra?.visible ? this.extra.userData.n : 0,
+      zones: this.extra?.group.visible ? this.extra.group.userData.n : 0,
       ragdoll: this.ragBodies?.visible ? this.ragBodies.userData.n : 0,
       cones: this.ragJoints?.visible ? this.ragJoints.userData.n : 0,
       limp: !!this.limp,
@@ -518,17 +533,66 @@ export class RigBench {
    * A hit: the kind's own hit (its wounds, its parts' damage: what the simulation does to it) and the
    * zone's effect played here with its amount. → the readout's text.
    */
-  hit(result, forceKey = 'bullet') {
+  hit(result, forceKey = 'bullet', aim = null) {
     const z = result.zone;
     const at = this.zoneWorld(z);
     const own = this.T?.hit?.(z.id, forceKey, result) ?? null;
     this.playHit(result, at);
-    // the blow pushes it (its environment's body): the force's momentum, from the camera's side
+    // the blow pushes it (its environment's body): the force's momentum, from the camera's side, or (FEAT-315) along the
+    // arrow it was aimed with on the stage, × how hard (aim.blow)
     const F = FORCES[forceKey] ?? FORCES.bullet;
-    const dir = at.clone().sub(this.camera.position).setY(0).normalize();
+    const dir = aim?.dir ? new THREE.Vector3(...aim.dir).normalize() : at.clone().sub(this.camera.position).setY(0).normalize();
     const m = this.T?.mass ?? 100;
-    this.impulse(dir.multiplyScalar(Math.min(4, (F.damage * 4) / m)).toArray());
+    this.impulse(dir.multiplyScalar(Math.min(4 * (aim?.blow ?? 1), (F.damage * 4 * (aim?.blow ?? 1)) / m)).toArray());
     return own;
+  }
+  /**
+   * FEAT-315: the hit zone under the cursor (Test physics) lit on the stage: a see-through mesh of its size at its place
+   * (on its bones or parts: zoneWorld), whatever its kind draws of its own; null: none.
+   */
+  setHover(z) {
+    if (!z) {
+      if (this.hover) this.hover.group.visible = false;
+      this.hoverZone = null;
+      return null;
+    }
+    if (!this.hover) {
+      this.hover = zoneOverlay();
+      this.hover.group.name = 'rigBench.hover';
+      this.scene.add(this.hover.group);
+    }
+    if (this.hoverZone !== z.id) this.hover.set([{ ...z, center: [0, 0, 0] }]), this.hover.light(z.id), (this.hoverZone = z.id);
+    const frame = this.T?.frame?.() ?? this.root();
+    this.hover.place(frame, this.T?.frameScale ?? 1);
+    this.hover.group.matrix.setPosition(this.zoneWorld(z));
+    this.hover.group.visible = true;
+    return this.hover.meshes[0] ?? null;
+  }
+  /**
+   * FEAT-315: the arrow of an aim on the stage: into the point at (world), along dir, as long as strength (0..1) of
+   * rigLayout.json testPhysics.arrow.length; null: away.
+   */
+  aim(at, dir = null, strength = 0) {
+    if (!at || !dir) {
+      if (this.arrow) this.arrow.visible = false;
+      return null;
+    }
+    const A = TP.arrow;
+    const len = Math.max(0.05, A.length * Math.max(0.05, strength));
+    const d = new THREE.Vector3(...(dir.isVector3 ? dir.toArray() : dir)).normalize();
+    const from = (at.isVector3 ? at.clone() : new THREE.Vector3(...at)).addScaledVector(d, -len);
+    if (!this.arrow) {
+      this.arrow = new THREE.ArrowHelper(d, from, len, A.colour, len * 0.25, len * 0.15);
+      this.arrow.name = 'rigBench.aim';
+      this.arrow.renderOrder = 40;
+      this.arrow.traverse((o) => o.material && ((o.material.depthTest = false), (o.material.transparent = true)));
+      this.scene.add(this.arrow);
+    }
+    this.arrow.position.copy(from);
+    this.arrow.setDirection(d);
+    this.arrow.setLength(len, len * 0.25, len * 0.15);
+    this.arrow.visible = true;
+    return { from: from.toArray(), dir: d.toArray(), length: len };
   }
   playHit(r, at) {
     const k = Math.min(3, 0.6 + (r.amount || 1) * 0.25);
@@ -581,12 +645,17 @@ export class RigBench {
     // (a flyer blown away goes home: the environment's drift undone, the stage's camera brought back with it, WP-B)
     const B = this.body, Y = this.T?.flyer;
     if (B?.fly && Y && !Y.off()) this.flyHome = bringHome(B.p, B.fly.v, (dp) => Y.move(dp)) > 1 || !!this.flyHome;
-    this.T?.reset?.();
+    // (FEAT-273: limp after the hits: up again, by the kind's reset, which goLimp(false) does)
+    if (this.limp) this.goLimp(false);
+    else this.T?.reset?.();
     this.restoreBroken();
     this.fires = [];
     this.fx.clear();
     this.stagger = 0;
     this.body = null;
+    // (where the blows pushed it: back where it stood now, not at the next step)
+    const W = this.wrap?.W;
+    if (W) W.position.set(0, 0, 0), W.rotation.set(0, 0, 0);
   }
 
   /* ---------------- physics and environment (FEAT-179) ---------------- */
@@ -950,6 +1019,28 @@ export class RigBench {
     B.material.emissive.set(O.state === 'torn' ? '#3a0000' : O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
   }
 
+  /* ---------------- View › Ground (FEAT-246) ---------------- */
+  /** The soil under it and its depth (rig/rigWorkbench.js normalizeGround): the bed made fresh. */
+  setGround(g) {
+    this.groundSet = normalizeGround(g ?? {});
+    this.gv?.set(this.groundSet);
+  }
+  /** Why no ground shows under it now (a fish, a boat, in the air, a flyer flying), or null. */
+  groundWhyNot() {
+    return groundWhyNot({ item: this.T?.item, environment: this.env, airborne: this.T?.flyer?.airborne?.() ?? false });
+  }
+  /** Each frame while View › Ground is on: its parts at the ground found on the posed model, the bed pressed by them. */
+  stepGround(dt) {
+    const r = this.root();
+    if (!this.view.ground || !r || this.groundWhyNot()) return this.gv?.hide();
+    if (!this.gv) (this.gv = new GroundView(this.scene)), this.gv.set(this.groundSet ?? {});
+    this.gv.step(r, { mass: this.T?.mass ?? 80, ground: rigFileOfItem(this.T?.item)?.rig?.ground ?? null, scale: this.T?.groundScale ?? 1 }, dt);
+  }
+  /** View › Ground's readout: its soil, depth, parts at the ground and cost. */
+  groundText() {
+    return this.view.ground && this.gv ? this.gv.text() : null;
+  }
+
   /* ---------------- each frame ---------------- */
   update(dt) {
     if (!this.T) return;
@@ -966,6 +1057,7 @@ export class RigBench {
     if (slow) this.slow = 0.25;
     if (!this.view.object && slow) this.showObject(false);
     this.drawView(slow);
+    this.stepGround(dt);
     for (const F of this.fires) {
       F.left -= dt;
       F.acc = (F.acc ?? 0) + dt * (F.kind === 'fire' ? 30 : 14) * F.k;
@@ -991,6 +1083,8 @@ export class RigBench {
     this.fx.update(dt);
   }
   dispose() {
+    this.gv?.dispose();
+    this.gv = null;
     this.goLimp(false);
     this.drawForces(null);
     this.unwrap();

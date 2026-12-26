@@ -110,9 +110,14 @@ import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
 import { radioPeers, hasRadio, lostFromNet, VOICE_R, periodMan, periodWords } from './comms.js';
 import { knows } from './skills.js';
+import { SIGN_SOURCES, bestTracker, canRead, trailReading } from '../sim/tracking.js';
+/** What the radio calls each kind of sign (sim/tracking.js SIGN_SOURCES). */
+const SIGN_WORDS = { trail: 'tracks in the grass', tracks: 'tracks on the ground', blood: 'a blood trail', brush: 'broken twigs on his way', scent: 'his scent' };
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
 import { pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
+import { planWall, startWall, stepWall, pickWallFlip, WALL, WALL_RULES } from './wallMoves.js';
+import { buildWallLinks, wallLinkCost, wallMover, wallOdds } from './wallLinks.js';
 import { kit, manage, aimPoint, canShoot, spend, weaponKind, casualties, heavyFire, ARMS, TIMES, recoilOf, skillOf, sniperTrigger, sniperFired } from './soldier.js';
 import { stepClimb } from './recoil.js';
 import { gaitK } from './weapons.js';
@@ -135,6 +140,12 @@ import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 import { simRandom } from '../sim/rng.js';
+import { FAILURE } from '../sim/failure.js';
+/** m/s from which a man shoulders a thin wall in his way (failure.json body.bargeSpeed); slower he walks as before. */
+const BARGE_SPEED = FAILURE.body.bargeSpeed;
+// (a nav cell's probes for something solid: its centre and a body's width round it)
+const CELL_PROBES = [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]];
+import { tipPace } from '../sim/darts.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
 const SCOUT_R = [10, 16];
@@ -331,19 +342,29 @@ export class SquadAI {
    * where he is now (the threat moved on there: the team spreads and advances on it, and does not
    * give him up while the trail goes on). Not alerted: a man of the team walking onto a fresh
    * trail not of their own side reads it, and two go to look where it leads.
+   *
+   * Through the tracking core (FEAT-338, sim/tracking.js; the host's findSigns / followSigns, else its findTrail /
+   * followTrail): who reads what is his skill tree's Tracking discipline (a man without a tree the trodden grass, as
+   * before); the chase follows the best tracker of them, the signs he reads (grass, prints, blood, twigs), as far
+   * as his skill reaches. None of them able to read a trail: none read.
    */
   readTrails(al) {
     const H = this.host;
-    if (!H.findTrail || !al.length || this.time < (this.trailT ?? 0)) return;
+    if ((!H.findTrail && !H.findSigns) || !al.length || this.time < (this.trailT ?? 0)) return;
     this.trailT = this.time + 1.5;
     const side = manSide(al[0]);
     const ignore = (s) => s == null || (typeof s === 'object' && (al.includes(s) || manSide(s) === side));
+    // (the host's world through the core for this man; a host without it, its grass alone, scaled by his skill)
+    const sources = H.findSigns ? SIGN_SOURCES : ['trail'];
+    const follow = (m, p, reach) => (H.followSigns ? H.followSigns(m, p, { ignore, reach }) : H.followTrail(p, { ignore, ...trailReading(m, reach) }));
+    const find = (m, p) => (H.findSigns ? H.findSigns(m, p, { r: 2, ignore }) : H.findTrail(p, trailReading(m).r, { ignore, minPress: trailReading(m).findPress }));
     if (this.threat && this.lastSeen > -Infinity && this.time - this.lastSeen > 3) {
-      const f = H.followTrail(this.threat, { ignore, reach: 20 });
+      const tracker = bestTracker(al.filter((m) => m.squad !== 'UAV'), sources);
+      const f = tracker ? follow(tracker, this.threat, 20) : null;
       if (f && f.length > 1.5 && Math.hypot(f.p[0] - this.threat[0], f.p[2] - this.threat[2]) > 1.5) {
         if (!this.tracking) {
           const cmd = this.radioMan();
-          if (cmd) this.say(cmd, `${this.unit}, tracks in the grass, spread out and follow them`, 'order');
+          if (cmd) this.say(cmd, `${this.unit}, ${SIGN_WORDS[f.source] ?? SIGN_WORDS.trail}, spread out and follow them`, 'order');
         }
         this.tracking = true;
         this.setThreat([f.p[0], this.threat[1], f.p[2]]);
@@ -355,12 +376,12 @@ export class SquadAI {
     this.tracking = false;
     if (this.threat || this.inv) return;
     for (const m of al) {
-      if (m.dead || m.squad === 'UAV') continue;
-      const t = H.findTrail(m.p, 2, { ignore });
+      if (m.dead || m.squad === 'UAV' || !sources.some((s) => canRead(m, s))) continue;
+      const t = find(m, m.p);
       if (!t) continue;
-      const f = H.followTrail(t.p, { ignore, reach: 30 });
-      H.event?.({ type: 'trailFound', pos: t.p.slice(), age: t.age, by: m.squad });
-      this.investigate(f?.p ?? t.p, 'fresh tracks in the grass');
+      const f = follow(m, t.p, 30);
+      H.event?.({ type: 'trailFound', pos: t.p.slice(), age: t.age, by: m.squad, source: t.source ?? 'trail' });
+      this.investigate(f?.p ?? t.p, `fresh ${SIGN_WORDS[t.source] ?? SIGN_WORDS.trail}`);
       return;
     }
   }
@@ -502,6 +523,10 @@ export class SquadAI {
     // the water over each cell (host.water: ai/swim.js), and the height a swimmer is at there
     const wd = (this.wdepth = this.host.water ? new Float32Array(nx * nz) : null);
     this.wy = wd ? new Float32Array(nx * nz) : null;
+    // (on a fine grid a one-voxel sheet can hide between two cells' probes: a probe more in each way along the axes,
+    // FEAT-363, failure.json walk)
+    const WK = FAILURE.walk, g = WK.squadGapProbe;
+    const probes = (this.host.world?.h ?? 1) < WK.crossFinerThan ? [...CELL_PROBES, [g, 0], [-g, 0], [0, g], [0, -g]] : CELL_PROBES;
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {
         const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs;
@@ -522,7 +547,7 @@ export class SquadAI {
           wd[k] = W?.depth ?? 0;
           this.wy[k] = wd[k] > SWIM_DEPTH ? (W.surface ?? y + wd[k]) - FLOAT_Y : y;
         }
-        outer: for (const [ox, oz] of [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]])
+        outer: for (const [ox, oz] of probes)
           for (const hy of [0.5, 1.0, 1.45])
             if (this.host.solid(x + ox, y + hy, z + oz)) {
               raw[k] = 1;
@@ -630,32 +655,37 @@ export class SquadAI {
         q.push(kk);
       }
     }
-    for (let k = 0; k < nx * nz; k++) {
-      if (!this.walk[k]) continue;
-      const i = k % nx, j = (k / nx) | 0;
-      const p = this.cellPos(k);
-      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const a = i + di, b = j + dj;
-        if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
-        const kk = b * nx + a, dh = this.fy[kk] - this.fy[k];
-        if (this.walk[kk] && dh <= PLAIN_UP && dh >= -PLAIN_DOWN) continue;
-        const geo = probe(solid, p, [di, dj], { range: 1.3 });
-        if (!geo || geo.type === 'wall') continue;
-        const kind0 = moveFor(geo, FIT, 'run');
-        if (!kind0) continue;
-        const [f, up] = rootEnd(kind0, geoFor(kind0, geo));
-        if (!this.standsOn(p[0] + di * f, p[2] + dj * f, p[1] + up)) continue;
-        const E = [p[0] + di * f, p[1] + up, p[2] + dj * f];
-        const ke = this.cellOf(E[0], E[2]);
-        if (ke < 0 || ke === k || !this.walk[ke] || Math.abs(this.fy[ke] - E[1]) > 0.35) continue;
-        // (not over wire: they go round, by a gate or a gap)
-        if (H.wireAcross?.(p, E)) continue;
-        if (!this.links.has(k)) this.links.set(k, []);
-        this.links.get(k).push({ to: ke, geo, kind0 });
-      }
-    }
+    for (let k = 0; k < nx * nz; k++) if (this.walk[k]) this.parkourLinksAt(k);
     // rock faces (ai/climbAI.js): their tops ground to stand on, a link up each lane a climber gets up
     for (const rec of H.climbRocks?.() ?? []) addClimbLinks(this, rec);
+    // the wall moves (ai/wallLinks.js): found again when one who knows them next routes
+    this.wallLinks = null;
+  }
+  /** The parkour links from cell k (a probe each way where the next cell is not a plain step): this.links. */
+  parkourLinksAt(k) {
+    const { nx, nz } = this, H = this.host;
+    const solid = (x, y, z) => H.solid(x, y, z);
+    const i = k % nx, j = (k / nx) | 0;
+    const p = this.cellPos(k);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, b = j + dj;
+      if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+      const kk = b * nx + a, dh = this.fy[kk] - this.fy[k];
+      if (this.walk[kk] && dh <= PLAIN_UP && dh >= -PLAIN_DOWN) continue;
+      const geo = probe(solid, p, [di, dj], { range: 1.3 });
+      if (!geo || geo.type === 'wall') continue;
+      const kind0 = moveFor(geo, FIT, 'run');
+      if (!kind0) continue;
+      const [f, up] = rootEnd(kind0, geoFor(kind0, geo));
+      if (!this.standsOn(p[0] + di * f, p[2] + dj * f, p[1] + up)) continue;
+      const E = [p[0] + di * f, p[1] + up, p[2] + dj * f];
+      const ke = this.cellOf(E[0], E[2]);
+      if (ke < 0 || ke === k || !this.walk[ke] || Math.abs(this.fy[ke] - E[1]) > 0.35) continue;
+      // (not over wire: they go round, by a gate or a gap)
+      if (H.wireAcross?.(p, E)) continue;
+      if (!this.links.has(k)) this.links.set(k, []);
+      this.links.get(k).push({ to: ke, geo, kind0 });
+    }
   }
   /** Does the host's own floor put a man standing at height y at (x, z) there (a top he can be on)? */
   standsOn(x, z, y) {
@@ -758,6 +788,9 @@ export class SquadAI {
       if (via?.length > 1) return y1 > y0 ? [...this.route(p0, via[0], m), ...via.slice(1)] : [...via.slice(0, -1), ...this.route(via[via.length - 2], p1, m)];
     }
     const { nx, nz } = this;
+    // the wall moves (ai/wallLinks.js): only for a man whose own tree has them; built the first time one routes (before
+    // his ends are found: a tic-tac's ledge is a cell to stand on then)
+    const wl = useLinks && wallMover(m) ? (this.wallLinks ??= buildWallLinks(this, { up: PLAIN_UP, down: PLAIN_DOWN })) : null;
     const s = this.nearestFree(p0[0], p0[2], p0[1]), g = this.nearestFree(p1[0], p1[2], p1[1]);
     const ab = ability(m), links = useLinks ? this.links : null;
     // ways a man has called blocked (ai/blockedWay.js): closed to the route while the mark stands
@@ -803,6 +836,12 @@ export class SquadAI {
           // (a climb: its time, at a walking pace's worth of ground)
           add(L.to, L.climb ? (L.climb.lane.time * 1.4) / this.cs : costOf(kind, geoFor(kind, L.geo), ab) / this.cs, L);
         }
+        // a wall run over a gap, a tic-tac up to a ledge, a cat leap to one: what it costs him (Infinity: not his)
+        for (const L of wl?.get(k) ?? []) {
+          if (ban && ban[L.to]) continue;
+          const c = wallLinkCost(this, L, m, ab);
+          if (c < Infinity) add(L.to, c / this.cs, L);
+        }
       },
     });
     const via = new Map();
@@ -831,6 +870,7 @@ export class SquadAI {
       const fixed = via.has(cells[i]) || (i + 1 < cells.length && via.has(cells[i + 1])) || (wd && [cells[i] - 1, cells[i] + 1, cells[i] - nx, cells[i] + nx].some((q) => (wd[q] ?? 0) > WADE) !== (wd[cells[i]] > WADE));
       if (via.has(cells[i])) p.move = via.get(cells[i]).kind0;
       if (via.get(cells[i])?.climb) p.climb = via.get(cells[i]).climb;
+      if (via.get(cells[i])?.wall) p.wall = via.get(cells[i]).wall;
       if (i > 0 && i < cells.length - 1 && !fixed) {
         const n = this.cellPos(cells[i + 1]);
         const d = [Math.sign(n[0] - p[0]), Math.sign(n[2] - p[2])];
@@ -1097,6 +1137,8 @@ export class SquadAI {
     const tgt = m.path[m.pathI];
     // at the foot of a climb (a link up a rock face): up it, the rest of the way after
     if (tgt?.climb && this.climbFrom(m, tgt)) return;
+    // at the start of a wall move on his route (ai/wallLinks.js): the move
+    if (tgt?.wall && this.wallFrom(m, tgt)) return;
     const dx = tgt[0] - m.p[0], dz = tgt[2] - m.p[2], dist = Math.hypot(dx, dz);
     // narrow (a corridor, a gap): one behind the other; wait while a man is right ahead
     m.inFile = false;
@@ -1140,6 +1182,8 @@ export class SquadAI {
     let sp = SPEED[mode] * (m.speedFactor ?? 1) * gaitK(m, mode) * Math.max(0, Math.cos(dy)) ** 2;
     // (and what he carries: ai/loadout.js, × a rifleman's pace; spent from running, slower still)
     if (m.paceK) sp *= mode === 'run' ? m.paceK.run * (m.tired ?? 1) : m.paceK.walk;
+    // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)
+    if (m.tips) sp *= tipPace(m, this.host.world?.time ?? this.time);
     // in the water (ai/swim.js): wading slows him; deep, he swims at what his load lets him
     if (m.swimming) return this.swimMove(m, dt, dx, dz, dy);
     if (m.wading) sp *= wadeK(this.waterAt(m.p[0], m.p[2], m)?.depth ?? 0);
@@ -1199,6 +1243,8 @@ export class SquadAI {
     }
     // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
     if (m.gravGait !== undefined) sp *= m.gravGait;
+    // (just through a thin wall: the speed it left him, a moment)
+    if (m.bargeSlow) sp *= this.host.bargeSlowK?.(m) ?? 1;
     // (round the others on his way, not into them: sim/bodies.js steerBodies; the man at the end of his path is his goal)
     let ux = Math.sin(m.yaw), uz = Math.cos(m.yaw);
     const bent = this.host.world && !m.inFile && m.path ? steerBodies(this.host.world, m, ux, uz, sp, m.path[m.path.length - 1]) : null;
@@ -1224,6 +1270,21 @@ export class SquadAI {
     }
     // (on a routine move nothing higher than a stair is stepped onto: that would be a climb)
     if (!alert && fy != null && fy - m.p[1] > PLAIN_UP) return;
+    // a thin wall across his way at a run (plasterboard, a pane, a 2 cm partition: FEAT-363, sim/crush.js bargeBlocked):
+    // shouldered by the one failure rule, through it on (a hole his size, slower a moment), else he stops at it and
+    // tries again (the work done counts), his way reported shut when it holds (the squad goes round, ai/blockedWay.js)
+    // a walker stops short of one before the point he is making for (his nav missed it: it is reported shut, the squad
+    // goes round)
+    const run = sp >= BARGE_SPEED;
+    if (this.host.sheetAhead && sp > 0.05 && this.host.sheetAhead(m, [ux, uz], run ? sp * dt + 0.35 : Math.min(dist, sp * dt + FAILURE.walk.stopReach)) >= 0) {
+      const B = run ? this.host.barge(m, [ux, uz], sp) : { through: false, sheet: true };
+      if (!B?.through) {
+        m.moving = false;
+        m.speed = 0;
+        if (B?.sheet) reportBlocked(this, m, [nx + ux * 0.3, m.p[1], nz + uz * 0.3], 'obstacle');
+        return;
+      }
+    }
     m.p = [nx, into?.depth > WADE ? Math.max(fy, into.surface - FLOAT_Y) : fy ?? m.p[1], nz];
     m.moving = sp > 0.05;
     m.speed = sp;
@@ -1360,6 +1421,13 @@ export class SquadAI {
     const rand = H.rand ?? simRandom;
     for (const t of H.dangers(m)) {
       if (!worthRolling(m, t, rand, this.time)) continue;
+      // running at a wall with the danger ahead: a wall flip off it, if he has learnt it (ai/wallMoves.js pickWallFlip)
+      const fl = H.solid && pickWallFlip(m, t, (x, y, z) => H.solid(x, y, z), { now: this.time, ...(H.wallMu ? { mu: (x, y, z) => H.wallMu(x, y, z) } : {}) });
+      if (fl && m.throwAt == null && !m.switching) {
+        this.startWallMove(m, fl.P, fl.dir);
+        m.rollCd = this.time + fl.P.dur + WALL_RULES.flip.cool;
+        return true;
+      }
       const pick = pickRoll(m, t, { solid: H.solid, floor: H.floor });
       if (!pick) continue;
       if (m.throwAt != null || m.switching) continue; // (the grenade leaving his hand, a weapon half drawn)
@@ -1368,6 +1436,43 @@ export class SquadAI {
       return true;
     }
     return false;
+  }
+  /**
+   * At the start of a wall move on his route (tgt.wall: ai/wallLinks.js): planned again from where he
+   * stands (his own skill, the wall's grip now; else the link's own plan from its start) and begun.
+   */
+  wallFrom(m, tgt) {
+    const W = tgt.wall, H = this.host;
+    if (Math.hypot(W.from[0] - m.p[0], W.from[2] - m.p[2]) > 0.6) return false;
+    const solid = H.solid && ((x, y, z) => H.solid(x, y, z));
+    let P = solid ? planWall(solid, m, m.p, W.dir, WALL_RULES.links.speed, H.wallMu ? { mu: (x, y, z) => H.wallMu(x, y, z) } : {}, { want: W.kind }) : null;
+    if (!P) {
+      m.p = W.from.slice();
+      P = { kind: W.kind, geo: W.geo, dur: W.dur, mu: W.mu, odds: wallOdds(this, { wall: W }, m), why: '' };
+    }
+    this.startWallMove(m, P, W.dir);
+    return true;
+  }
+  /** Start wall move P (ai/wallMoves.js planWall's) along dir: m.wallMove and m.trav (the slot every move uses), his clip. */
+  startWallMove(m, P, dir) {
+    startWall(m, P, dir, this.time, this.host.rand ?? simRandom);
+    m.trav = { kind: P.kind, wall: true, t: 0, dur: P.dur, dir: dir.slice(), from: m.p.slice(), yaw: m.wallMove.yaw };
+    this.host.event?.({ type: 'wallMove', kind: P.kind, by: m.name ?? null, odds: P.odds, start: true, pos: m.p.slice(), name: `${WALL[P.kind].label} (${Math.round(P.odds * 100)}%)` });
+  }
+  /** A wall move that failed: down as a body from where it went wrong (host.wallFail: sim/wallMoves.js failWall), his route given up. */
+  wallFell(m) {
+    m.trav = null;
+    if (this.host.wallFail) this.host.wallFail(m);
+    else {
+      const fy = this.host.floor(m.p[0], m.p[2], m);
+      m.wallMove = null;
+      this.host.fallen?.(m, fy != null ? Math.max(0, m.p[1] - fy) : 1);
+      if (fy != null) m.p[1] = fy;
+    }
+    m.animUntil = 0;
+    m.path = null;
+    m.then = null;
+    m.arrived = true;
   }
   /** Start a parkour move (ai/parkour.js) along dir: m.trav, his clip. */
   startMove(m, kind, geo, dir) {
@@ -1385,7 +1490,15 @@ export class SquadAI {
     const T = m.trav;
     if (m.dead) {
       m.trav = null;
+      m.wallMove = null;
       return;
+    }
+    // a wall move (ai/wallMoves.js): along its path; a foot that slips, a hand that misses: he falls
+    if (T.wall) {
+      const st = stepWall(m, dt);
+      if (st === 'go') return;
+      if (st === 'fail') return this.wallFell(m);
+      return this.traversed(m, T, T.kind === 'wallFlip' ? 1.1 : 0.6);
     }
     if (T.roll) {
       // a combat roll (ai/evade.js): along its path on the floor; then down in a crouch (or flat), aiming
@@ -1405,12 +1518,15 @@ export class SquadAI {
     m.moving = true;
     m.speed = Math.hypot(m.p[0] - px, m.p[2] - pz) / Math.max(dt, 1e-3);
     if (u < 1) return;
+    // a drop (or a vault down the far side): he lands from its height (a roll spreads it: sim/impact.js)
+    this.traversed(m, T, T.kind.startsWith('drop') ? T.geo?.h ?? 1 : Math.max(0, T.geo?.drop ?? 0) + (T.kind.startsWith('vault') ? 0.5 : 0));
+  }
+  /** A move done (a parkour move, a wall move): back on the floor, landed from fall m, on along his path past what it took him over. */
+  traversed(m, T, fall) {
     m.trav = null;
     m.animUntil = 0;
     const fy = this.host.floor(m.p[0], m.p[2], m);
     if (fy != null) m.p[1] = fy;
-    // a drop (or a vault down the far side): he lands from its height (a roll spreads it: sim/impact.js)
-    const fall = T.kind.startsWith('drop') ? T.geo?.h ?? 1 : Math.max(0, T.geo?.drop ?? 0) + (T.kind.startsWith('vault') ? 0.5 : 0);
     if (fall > 0.3) this.host.landing?.(m, { height: fall, roll: T.kind === 'dropRoll', name: T.kind });
     if (!m.path) return;
     // past the points the move took him over (its start, the top of the wall)
@@ -2003,6 +2119,7 @@ export class SquadAI {
       if (m.dead) {
         if (m.trav) {
           m.trav = null;
+          m.wallMove = null;
           const fy = this.host.floor(m.p[0], m.p[2], m);
           if (fy != null) m.p[1] = fy;
         }
@@ -2013,7 +2130,8 @@ export class SquadAI {
       }
       if (this.host.ownMove?.(m)) continue;
       m.squadInit ??= (kit(m), m.yaw = Math.atan2(this.threat[0] - m.p[0], this.threat[2] - m.p[2]), m.arrived = true, m.grenades = m.kitGiven ? m.kit.frag : 2, m.coverCell = -1, m.track = [], true);
-      m.track ??= [];
+      // (his way behind him, an array; a tracker's state, sim/tracking.js m.track, kept on it: WP-TRACK2)
+      if (!Array.isArray(m.track)) m.track = Object.assign([], m.track);
       kit(m);
       this.dodge(m);
       this.move(m, dt);

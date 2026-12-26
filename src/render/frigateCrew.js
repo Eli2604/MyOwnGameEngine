@@ -31,7 +31,7 @@ import { fileShape, drawsShapesFrom } from './fileShapes.js';
  *    or the tarred hat's brim) in his colours (a striped shirt as the mix of its two at a
  *    distance; his own skin; his hair under no hat): walking, climbing, leaning back on a line or
  *    into a bar, down when struck;
- *  - a man down (src/vehicles/core/deckRagdoll.js m.body): as his body lies (the ragdoll's bones, in the
+ *  - a man down (src/vehicles/core/aboard.js m.body): as his body lies (the ragdoll's bones, in the
  *    frame of the ship he lies on, or the world's held in the kraken's arm), the full figure's bones
  *    set from them (operator/ragdoll.js applyBones), the stand-in lying along his torso;
  *  - a pirate crew (src/ai/crews/crew.js pirateLook) in the 'pirate' outfit: rough mixed clothes,
@@ -97,6 +97,8 @@ const _c3 = V(), _e = V(), _up = V(), _q1 = new THREE.Quaternion(), _q2 = new TH
  * (operator/rig.js groundFeet).
  */
 export const CREW_DECK = { upright: 0.92 };
+/** A climber's left (THREE.Vector3s): he faces in against `out` (his back to it), `up` along his climb: out × up. */
+export const climbLeft = (out, up) => new THREE.Vector3().crossVectors(out, up).normalize();
 
 /** Whether he stands on her deck (his feet on it: not aloft, climbing, on a ladder, seated or down). */
 export function onDeck(m, P) {
@@ -133,6 +135,8 @@ export function driveCrew(d, dt) {
   if (!d._crew) d._crew = new CrewDrawing(d, F);
   d._crew.update(dt);
 }
+
+const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3();
 
 export class CrewDrawing {
   /** o.orders false: no orders panel (the shipyard's men: render/shipyardDrawing.js); o.name: its group's. */
@@ -347,7 +351,8 @@ export class CrewDrawing {
     fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
     if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
-    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id });
+    // (WP-PERSON2: a person by his id, a man: the crew's bodies are men's)
+    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id, sex: 'man' });
     if (k.outfit === 'pirate') fig.setOutfit({ id: 'pirate', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, hat: k.hat, bandana: k.bandana, sash: k.sash, waistcoat: k.waistcoat, baldric: k.baldric, earring: k.earring, boots: k.boots, skin: k.skin, ...(k.cap ? { cap: k.cap } : {}) });
     else fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);
@@ -359,7 +364,7 @@ export class CrewDrawing {
   }
 
   /**
-   * A body's bones (src/vehicles/core/deckRagdoll.js m.body: in the frame of the ship it lies on, body.on; the
+   * A body's bones (src/vehicles/core/aboard.js m.body: in the frame of the ship it lies on, body.on; the
    * world's when on is null) in the world: Map bone → { position, quaternion } (operator/ragdoll.js applyBones).
    */
   bodyWorld(m) {
@@ -407,6 +412,22 @@ export class CrewDrawing {
   place(fig, m) {
     fig.group.position.set(m.p[0], m.p[1], m.p[2]);
     this.turn(fig.group, m.pose?.yaw ?? m.yaw, onDeck(m, m.pose ?? {}));
+    if (m.pose?.float) this.floatFaceDown(fig.group, m.pose.float);
+  }
+
+  /**
+   * A dead man afloat (src/ai/commanders/naval.js, src/sim/shipWreck.js floatDrowned: FEAT-312): face down on
+   * the waves, along his heading (world), pitched and rolled as they are under him; his middle where his
+   * body floats (g.position, in her frame), his feet half his height behind it. Upright to the world, not to her.
+   */
+  floatFaceDown(g, f) {
+    this.group.updateMatrixWorld();
+    const qG = this.group.getWorldQuaternion(_fq).invert();
+    _fe.set(Math.PI / 2 + (f.pitch ?? 0), f.yaw ?? 0, f.roll ?? 0, 'YXZ');
+    g.quaternion.setFromEuler(_fe).premultiply(qG);
+    // (his feet back from his middle along his length: the figure's origin is at his feet)
+    _fv.set(0, 0.88, 0).applyQuaternion(g.quaternion);
+    g.position.sub(_fv);
   }
 
   /**
@@ -479,6 +500,7 @@ export class CrewDrawing {
     g.position.set(m.p[0], m.p[1], m.p[2]);
     const deck = onDeck(m, P);
     this.turn(g, P.yaw ?? m.yaw, deck);
+    if (P.float) this.floatFaceDown(g, P.float);
     const clip = P.clip ?? 'idle';
     const custom = !!CREW_CLIPS[clip];
     if (fig.shown !== clip) fig.play(clip, { fade: 0.25 });
@@ -519,10 +541,11 @@ export class CrewDrawing {
       o.twist = P.twist ?? 0;
     } else if (P.lean) o.lean = P.lean;
     if (P.out) {
-      // (climbing: the elbows and knees out from the shrouds)
+      // (climbing: the elbows and knees out from the shrouds; he faces in, against `out`, so his left is
+      // out × up: FEAT-241, it was up × out, his right, and his elbows and knees were bent across him)
       const out = dir(P.out);
       const up = dir(P.torso ?? [0, 1, 0]);
-      const left = new THREE.Vector3().crossVectors(up, out).normalize();
+      const left = climbLeft(out, up);
       o.elbow = { L: left.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(up, -0.4), R: left.clone().multiplyScalar(-0.6).addScaledVector(out, 1).addScaledVector(up, -0.4) };
       o.knee = { L: left.clone().multiplyScalar(0.5).addScaledVector(out, 0.8), R: left.clone().multiplyScalar(-0.5).addScaledVector(out, 0.8) };
     }

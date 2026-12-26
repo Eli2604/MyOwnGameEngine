@@ -2802,6 +2802,10 @@ body.assistantOn :is(#props, .ed-props) {
 /* the item shown's Duplicate, Rename, Delete at the head of its module's second row (editor.js libActs) */
 .toolrow > .libActs { display: inline-flex; gap: 4px; margin-right: 10px; padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, 0.15); }
 .toolrow > .libActs:empty { display: none; }
+/* the scene's starts in the sub navigation (editor/sceneStartsBar.js, FEAT-380): 🔥 ⊘ · 🪂 ▶ · 📍, set apart */
+.toolrow > .startsBar { display: inline-flex; align-items: center; gap: 2px; margin: 0 8px; padding: 0 8px; border-left: 1px solid rgba(255, 255, 255, 0.15); border-right: 1px solid rgba(255, 255, 255, 0.15); }
+.toolrow > .startsBar > .sub { min-width: 0; padding-left: 5px; padding-right: 5px; margin-right: 6px; opacity: 0.85; }
+.toolrow > .startsBar > .sub:disabled { opacity: 0.35; }
 
 /* ⚙ The one configuration page for the AI assistant and helper tools (src/editor/configPage.js) */
 .configPage {

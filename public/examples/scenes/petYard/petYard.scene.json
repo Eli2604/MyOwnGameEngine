@@ -3,13 +3,13 @@
  "version": 1,
  "id": "petYard",
  "name": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
- "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails.",
+ "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails. A muddy patch and a puddle in the grass between the dogs' homes: their coats take the mud and the wet where they go through (FEAT-305). A horse walks the farm cart round through the mud (its hoof prints, the cart's two ruts), a football lies by the mud patch (walk into it: it rolls on ahead and marks the mud; E kicks it) and a crate by it a man walking into it pushes (E: drag it; its drag mark; FEAT-246).",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
-  "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails.",
+  "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails. A muddy patch and a puddle in the grass between the dogs' homes: their coats take the mud and the wet where they go through (FEAT-305). A horse walks the farm cart round through the mud (its hoof prints, the cart's two ruts), a football lies by the mud patch (walk into it: it rolls on ahead and marks the mud; E kicks it) and a crate by it a man walking into it pushes (E: drag it; its drag mark; FEAT-246).",
   "world": {
    "size": [
     44,
@@ -75,6 +75,43 @@
    "yaw": 0
   },
   "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 44,
+     "depth": 40,
+     "base": 0.5,
+     "surface": "grass",
+     "moisture": 0.3,
+     "areas": [
+      {
+       "name": "Mud patch",
+       "shape": "ellipse",
+       "x": -4,
+       "z": -9,
+       "width": 4.5,
+       "depth": 3.2,
+       "height": -0.1,
+       "slope": 1,
+       "surface": "mud"
+      },
+      {
+       "name": "Puddle",
+       "shape": "ellipse",
+       "x": 1,
+       "z": -11,
+       "width": 3.2,
+       "depth": 2.4,
+       "height": -0.3,
+       "slope": 1,
+       "surface": "water",
+       "level": -0.1
+      }
+     ]
+    },
+    "x": 22,
+    "z": 20
+   },
    {
     "type": "villageProp",
     "params": {
@@ -186,6 +223,38 @@
     },
     "x": 34,
     "z": 29.5
+   },
+   {
+    "type": "villageProp",
+    "params": {
+     "kind": "cart",
+     "moves": "hitched",
+     "round": 8
+    },
+    "x": 14,
+    "z": 11
+   },
+   {
+    "type": "groundProp",
+    "params": {
+     "what": "ball",
+     "cargo": -1,
+     "round": 0,
+     "coat": "bay"
+    },
+    "x": 21,
+    "z": 12.5
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8,
+     "moves": "pushed",
+     "cargo": 100
+    },
+    "x": 21.5,
+    "z": 14.5,
+    "y": "auto"
    }
   ]
  }

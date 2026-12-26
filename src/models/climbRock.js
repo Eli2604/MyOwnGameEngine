@@ -22,6 +22,7 @@
  * by where they are: on the arête, in the corner, under the roof, on the open face.
  */
 import { mulberry32 } from '../sim/rng.js';
+import STEEP from '../files/rules/climbSteep.json' with { type: 'json' };
 /** The library object whose procedural region (gen 'climbFace') draws a climbing rock or a gym's wall (render/climbRock.js; objects/procedural.js). */
 export const CLIMB_ROCK_FILE = 'nature/rocks/climb-rock';
 export const ROCK_KINDS = {
@@ -238,6 +239,8 @@ const ROUTE_MIX = [
  * Volumes (plywood pyramids and triangles) bolted on where asked, the routes' holds on them too.
  * → { features, relief, routes: [{ id, u, colour, hex, grade, d }] }
  */
+/** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
+export const SIT_START = { lean: 30, low: 0.3 };
 function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
   const features = [], relief = [], routes = [];
   for (let k = 0; k < volumes; k++) {
@@ -257,33 +260,45 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const room = w / n / 2 - 0.12;
     const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
     const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
-    const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]);
+    // (no slopers on a wall leaning past 15°: a ball on a face that steep has no top to hold, extractHolds
+    // finds no hold on it, and the route had a gap there: FEAT-306)
+    const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]).filter(([t]) => !(steep && t === 'sloper'));
     const tot = mix.reduce((s, [, k]) => s + k, 0);
     const pick = () => {
       let q = R() * tot;
       for (const [t, k] of mix) if ((q -= k) <= 0) return t;
       return mix[0][0];
     };
-    const dv = 0.29 + 0.03 * d;
+    // (the moves' spacing up the face, not in height: on a wall leaning past SIT_START.lean the heights closer by the lean's
+    // cosine, or a move up the 45° cave was 1.4 times a vertical wall's and none reached from the sit start: FEAT-306)
+    const along = lean > SIT_START.lean ? Math.cos((lean * Math.PI) / 180) : 1;
+    const dv = (0.29 + 0.03 * d) * along;
     const side = Math.min(room, 0.16 + 0.03 * d);
     const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
     // the start (marked with tape): two foot holds low either side of the route's foot, the hands on
-    // two holds either side at head height
+    // two holds either side at head height; on a wall leaning past 30° (a cave, a board) lower, a sit start: from the
+    // foot holds to head height up a face that steep is further than a climber's body reaches (WP-CLIMB4)
     put('ledge', u0 - 0.21, 0.3, 0.55);
     put('ledge', u0 + 0.21, 0.32, 0.55);
-    put(d > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62, 1, { start: true });
-    put(d > 3 ? 'sloper' : 'jug', u0 + 0.24, 1.78, 0.9, { start: true });
+    // (the hold mix's difficulty: on a steep wall bigger holds for the same grade; a crimp for a sloper there)
+    const dm = d - steep;
+    const low = lean > SIT_START.lean ? SIT_START.low : 0;
+    put(dm > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62 - low, 1, { start: true });
+    put(dm > 3 ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + 0.24, 1.78 - low, 0.9, { start: true });
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
     for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
       const type = v < 1.0 ? 'jug' : pick();
       // (none crowding the start holds)
-      if (v > 1.35 && v < 2.05 && Math.abs(line(v) + s * side - u0) < 0.42) {
+      if (Math.abs(v - (1.7 - low)) < 0.35 * along && Math.abs(line(v) + s * side - u0) < 0.42) {
         s = -s;
         continue;
       }
       put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, 0.85 + 0.3 * R());
-      if (R() < 0.55) put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
+      // (a foot chip at every move: one left out at random, as it was, left the feet 0.6–0.9 m below the next
+      // and the planner at a dead end, FEAT-306; the draw kept so the rest of the set stays where it was)
+      R();
+      put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
       s = -s;
     }
     // the top: a jug to match (or a ledge over a rope route's last clip)
@@ -589,6 +604,11 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   const F = sdf.frame ?? faceFrame(S.lean, S);
   // (up and down: against the face's own facing, so a slab's face is not a hold)
   const UP = Math.max(0.5, F.N[1] + 0.3), DOWN = Math.min(-0.5, F.N[1] - 0.3);
+  // (on a face leaning out past STEEP.steep° a hand pulls on a hold along the face, his body hanging under it with his
+  // feet on: a hold's top judged against the face's up, not the world's; a jug there was found as a crimp or a sloper, its
+  // lip's top, turned out with the face, not 60° from level: FEAT-306, the 45° cave)
+  const steep = S.lean > (STEEP.steep * Math.PI) / 180;
+  const PU = steep ? [0, F.U[1], F.U[2]] : [0, 1, 0];
   const STEP = 0.01;
   const dirs = {
     front: [0, -F.N[1], -F.N[2]],
@@ -615,7 +635,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
           const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean) - F.off(hit[0], hit[1]);
-          const cls = n[1] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
+          const cls = n[1] * PU[1] + n[2] * PU[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
           if (!cls || Math.abs(off) > 0.25) continue;
           void name;
           pts.push({ p: hit, n, off, cls, f });
@@ -705,7 +725,14 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       maxX = Math.max(maxX, q.p[0]);
       off += q.off / g.length;
     }
-    const nn = norm(n);
+    // (on a steep face the grip's facing the lip's top, where the fingers hook it (its normals within lipBand of its most
+    // upward): the patch's mean faces out of the face as much as up and no hand held on it)
+    let nn = norm(n);
+    if (steep && cls0 === 'up') {
+      const top = [0, 0, 0];
+      for (const q of g) if (q.n[1] >= maxUp - STEEP.lipBand) for (let k = 0; k < 3; k++) top[k] += q.n[k];
+      nn = norm(top);
+    }
     // (a side patch's size is up it: a flake's or a crack's length)
     const size = g[0].cls === 'sideL' || g[0].cls === 'sideR' ? Math.max(...g.map((q) => q.p[1])) - Math.min(...g.map((q) => q.p[1])) : maxX - minX;
     const depth = maxOff - minOff;
@@ -723,8 +750,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     if (size < 0.02 && kind !== 'pocket' && cls === 'up') continue;
     // (a crack's ends: nothing to hold)
     if (g[0].f.type === 'crack' && (cls === 'up' || cls === 'down')) continue;
-    void maxUp;
-    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}) });
+    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}), ...(g[0].f.start ? { start: true } : {}) });
   }
   // pinches: two side-pulls facing each other, close (a crack's walls, a flake's two sides)
   const sides = holds.filter((h) => h.kind === 'sidepull');

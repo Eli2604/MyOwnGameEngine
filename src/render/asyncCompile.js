@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parallelCompile } from './gpuAdapter.js';
 
 /**
  * Shader programs compiled in the background (KHR_parallel_shader_compile) instead of when first
@@ -76,8 +77,8 @@ export function drawKind(object, target) {
 }
 
 export function installAsyncCompile(renderer, opts = {}) {
-  const gl = renderer.getContext();
-  const on = opts.force ?? (!!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile'));
+  // (the driver compiles in parallel: render/gpuAdapter.js; never on the WebGPU path, which does not install this)
+  const on = opts.force ?? parallelCompile(renderer);
   const now = opts.now ?? (() => performance.now());
   // (which scenes are held back: the view's own. A one-off render into a target (the sky into the
   // environment map, the material bake) drawn with stand-ins, or with nothing, kept them so: the
@@ -176,8 +177,23 @@ export function installAsyncCompile(renderer, opts = {}) {
   shadowScene.name = 'asyncCompile:shadowPass';
   shadowScene.traverseVisible = (cb) => lastScene?.traverseVisible(cb);
   const orig = renderer.renderBufferDirect;
+  // (the scene being drawn now, for its shadow pass (drawn with no scene, inside render): a scene not held back (a
+  // thumbnail of the shared editor stage drawn after the Rig's scene, WP-RIGLOAD) keeps its shadows' programs compiled as
+  // three does, not held back as the last gated scene's were)
+  const origRender = renderer.render;
+  let drawing = null;
+  if (typeof origRender === 'function')
+    renderer.render = function (scene, camera) {
+      const was = drawing;
+      drawing = scene;
+      try {
+        return origRender.call(this, scene, camera);
+      } finally {
+        drawing = was;
+      }
+    };
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-    if (!scene && lastScene && material && object?.isMesh && !material.isRawShaderMaterial) {
+    if (!scene && lastScene && material && object?.isMesh && !material.isRawShaderMaterial && (!drawing || !drawing.isScene || gate(drawing))) {
       // the shadow pass (no scene; its lights the scene's): the casters' depth programs compiled in
       // the background too (one compiled at once held the page a second or more on D3D); a caster
       // casts no shadow till its program is in
@@ -337,6 +353,7 @@ export function installAsyncCompile(renderer, opts = {}) {
     idle: (ms = 0) => !queued && inflight.every((f) => (f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) || (!f.waited && programsReady(f.material))) && now() - stats.lastNew >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
+      if (typeof origRender === 'function') renderer.render = origRender;
     },
   };
 }

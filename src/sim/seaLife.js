@@ -249,8 +249,12 @@ function layoutArea(w, M, sp) {
   }
   // schools: their kinds by the water's
   const kinds = sp.schoolKinds?.length ? sp.schoolKinds : sp.kind === 'reef' ? ['sardine', 'snapper', 'damsel'] : sp.kind === 'coast' ? ['sardine', 'snapper'] : ['sardine'];
+  // (a school that roams (schoolRoam): started in the inner part of its area, away from its edges and the world's,
+  // so its wandering covers the area: FEAT-281, the reef's open-water school started in the scene's far corner)
+  const inset = sp.schoolRoam > 0 ? Math.min(sp.schoolRoam / 2, (x1 - x0) / 4, (z1 - z0) / 4) : 0;
+  const inner = (cc) => cc.x > Math.max(x0, 0) + inset && cc.x < Math.min(x1, w.size[0]) - inset && cc.z > Math.max(z0, 0) + inset && cc.z < Math.min(z1, w.size[2]) - inset;
   for (let k = 0; k < (sp.schools ?? 0); k++) {
-    const q = pickCell((cc) => cc.c.depth >= 1.2);
+    const q = (inset > 0 ? pickCell((cc) => cc.c.depth >= 1.2 && inner(cc)) : null) ?? pickCell((cc) => cc.c.depth >= 1.2);
     if (!q) break;
     const kind = kinds[k % kinds.length];
     const n = Math.max(5, Math.round((sp.fishPerSchool ?? 40) * (kind === 'damsel' ? 0.6 : kind === 'snapper' ? 0.7 : 1)));

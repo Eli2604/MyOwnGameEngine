@@ -144,8 +144,8 @@ The masks above are one value per region. A near figure also has a **trace map**
 
 ### Animals' coats
 
-The dogs, the groomed animals (cats, cows, rabbits …), the hoofed beasts (horses, deer, foxes, boars …) and the
-birds near the camera get a map of their **coat** (FEAT-197), stepped by
+The dogs, the groomed animals (cats, cows, rabbits …), the hoofed beasts (horses, deer, foxes, boars …), the apes and
+monkeys and the birds near the camera get a map of their **coat** (FEAT-197), stepped by
 the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the ends and drips, frizzes as it dries):
 
 - **The layout** (sim/surfaceTrace.js `pointLayout`): the coat's points (a merged fur's rest vertices, furGroom's
@@ -163,16 +163,27 @@ the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the
   (`updateCreatureFur`). The hoofed beasts' hide (render/beasts.js, one material and geometry a kind): its rest
   vertices the coat's points, their texels one attribute of the kind's geometry (the same for each of them), and a
   near one its own copy of the material while it has a map (`coatWeather(shell, 'uCtOn.x')` turns the kind's one
-  value off, `coatLook` draws the map). A bird's feather cards (render/feathers.js) each take the wet of the texel
-  under their root.
+  value off, `coatLook` draws the map). A bird's feather cards (render/feathers.js `cardTrace`) each take the texel
+  under their root, the fur's channels (WP-FEATHERS, 2026-12-26): its wet (the mud clotting it as wet does), mud (dark
+  wet, pale and caked dry, flaking in patches), sand's grains, its stain in its colour (darker as it dries) and the snow
+  lying there, in one more instanced attribute (`aTrace`: mud, sand, snow, the stain packed in one float, `packStain`);
+  the numbers in rules coats.json `feathers.trace`. Off the map a card takes the bird's own one value (its wet, its
+  snow; its mud and stains only by a map). Mud on one wing shows on that wing's cards only, snow on its back
+  (test/featherTrace.test.js).
 - **Who gets one** (`CoatTraceFx`, run from render/bodyWeatherFx.js with the creatures' weather): the same tiers as
   the men's (`traceTiers`: the quality's near distance and count), 48 texels a side (64 at high and up);
-  `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off. The apes'
-  and monkeys' coats (render/apes.js, shared: render/furShade.js `setCreatureWeather`) keep their one value.
+  `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off.
+- **The apes and monkeys** (FEAT-243; render/apes.js `coatMaterial`, their skin and hair shells, one material a
+  kind; their one value stepped as the animals' are, `w.apes`, `w.monkeys` in render/bodyWeatherFx.js): the points
+  of one level of the kind's rest skin (the first mapped: the same layout for each of them, `T.ctSrc`, `T.ctKey`),
+  each level's skin and hair its texels by the nearest cell (`apeTexels`, again when its level changes), and a near
+  one its own copy of the coat while it has a map (`F.coatMat`; `dressFur` keeps it on the hair). The skin is
+  sculpted in a T-pose: a throw at it (and `coatAt`) goes through the bone it hits, its skinning undone
+  (`apeToRest`), so mud thrown at a hanging arm lands on that arm.
 
 **Use:** throw presets `THROWS`; `e.splats` on a man, `a.splats` on a dog, animal or bird; the wineInFace scene
-(wine thrown in the face of a man in glasses); the assistant's `splat` (the Rig's human, or `object`: a library
-object in 📦 Objects, as its Splat it).
+(wine thrown in the face of a man in glasses); the assistant's `splat` (the Rig's human; `animal`: a creature
+stand-in's coat, rig/creatureSplat.js, FEAT-243; or `object`: a library object in 📦 Objects, as its Splat it).
 
 **Cost** (browser, quality high, N 128, the wineInFace scene, one figure): 0.3–1.1 ms a frame while the wine
 runs (300–1500 texels in use), 0 once settled; the map's step 0.2–0.7 ms; 4–6 ms on the frame of the throw

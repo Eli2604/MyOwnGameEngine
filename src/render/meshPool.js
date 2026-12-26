@@ -48,7 +48,7 @@ export class MeshPool {
   run(job) {
     if (this.failed) return Promise.reject(new Error(this.failed));
     // (to the least busy worker; the samples go transferred)
-    return this.P.run('mesher', { job }, [job.sub.data.buffer]).then(
+    return this.P.run('mesher', { job }, job.sub.thin ? [job.sub.data.buffer, job.sub.thin.buffer] : [job.sub.data.buffer]).then(
       (d) => d.res,
       (e) => {
         if (!e.cancelled) this.fail(e.message);

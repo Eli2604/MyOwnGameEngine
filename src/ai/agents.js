@@ -2,16 +2,19 @@ import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
-import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
+import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
+import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
+import { normalizeHands } from '../sim/handShape.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
-import { presetTree, closeTree, NODES } from './skills.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
-import { normalizeGear, normalizeMarks } from './agentKit.js';
-import { KIT_PRESETS } from './kitPresets.js';
+import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
+import { normalizeJewellery } from '../sim/headJewellery.js';
+import { readExampleItems } from '../files/exampleItems.js';
+import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -38,11 +41,13 @@ export const LOOKS = {
   garment: { value: 'none', options: ['none', 'sailor', 'period', 'gentleman', 'pirate'], label: 'Period garment (drawn on the body; none: what he is deployed as wears)' },
   garmentColour: { value: '#d9d4c4', label: "Garment colour (the shirt, a gentleman's coat)" },
   skin: { value: 'medium', options: ['light', 'medium', 'tan', 'dark'], label: 'Skin' },
-  hair: { value: 'short', options: ['none', 'short', 'long', 'ponytail', 'beard'], label: 'Hair' },
+  // (long, longWoman, bob, curly, ponytail hang as strands, a bun, braids and an updo are tied: src/files/rules/hairStyles.json, FEAT-289)
+  hair: { value: 'short', options: ['none', 'short', 'long', 'longWoman', 'bob', 'curly', 'ponytail', 'bun', 'braids', 'updo', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
-  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry)
-  beard: { value: 'stubble', options: ['clean', 'stubble', 'full'], label: 'Beard' },
-  age: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Age (0 young, 1 old: grey, lined)' },
+  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry; FEAT-357: short, a moustache: hairStyles.json beard.styles)
+  beard: { value: 'stubble', options: ['clean', 'stubble', 'short', 'full', 'moustache'], label: 'Beard' },
+  // (FEAT-360: on the adult line, sim/ageYears.js: 0 at 18 years, 1 at 85; below 0 a child, above 1 up to 150 years)
+  age: { value: 0.3, min: +AGE_MIN.toFixed(3), max: +AGE_MAX.toFixed(3), step: 0.05, label: 'Age (0 at 18 years, 1 at 85: grey, lined; shown in years, 0 to 150)' },
   tattoos: { value: false, label: 'Tattoos (the forearms)' },
   chains: { value: false, label: 'Chains (across the chest)' },
   ropes: { value: false, label: 'Ropes (a coil over the shoulder)' },
@@ -118,10 +123,21 @@ export function companionSpec(c, lib = []) {
   if (!A) return null;
   if (A.kind === 'dog') {
     const D = A.dog;
-    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}) };
+    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A) };
   }
   const N = A.animal;
-  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}) };
+  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A) };
+}
+/** An agent's own tracking override as the beast or man spawned from it carries it ({ tracking } or nothing: WP-TRACK2). */
+export const trackOwn = (A) => (A?.tracking ? { tracking: { ...A.tracking } } : {});
+/** The sources an agent's own tracking may set (the tracking core's, and cast: casting round for a lost trail). */
+export const TRACK_KEYS = [...TRACKING.sources, 'cast'];
+/** An agent's own tracking ({ source: 0..1 }, only the sources known; numbers clamped), or null: none set. */
+export function normalizeTracking(t) {
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  const o = {};
+  for (const k of TRACK_KEYS) if (typeof t[k] === 'number' && Number.isFinite(t[k])) o[k] = Math.max(0, Math.min(1, Math.round(t[k] * 100) / 100));
+  return Object.keys(o).length ? o : null;
 }
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -153,6 +169,12 @@ export function normalizeAgent(a = {}) {
     const mk = normalizeMarks(o.looks.marks);
     if (mk) o.looks.marks = mk;
     else delete o.looks.marks;
+    // (his jewellery, FEAT-368: the old kinds and the head jewellery library's models, sim/headJewellery.js)
+    if (o.looks.jewellery !== undefined) {
+      const jw = normalizeJewellery(o.looks.jewellery, JEWELLERY);
+      if (jw) o.looks.jewellery = jw;
+      else delete o.looks.jewellery;
+    }
     // (his kit's extras, ai/loadout.js kit.gear: kept compact)
     if (o.kit?.gear !== undefined) {
       const G = normalizeGear(o.kit.gear);
@@ -164,6 +186,12 @@ export function normalizeAgent(a = {}) {
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
+    // (his hands sculpted, FEAT-378 sim/handShape.js: fingers, nails, polish, fat; only what differs from the sculpt's)
+    if (o.looks.hands !== undefined) {
+      const hd = normalizeHands(o.looks.hands);
+      if (hd) o.looks.hands = hd;
+      else delete o.looks.hands;
+    }
   }
   // (an animal's kit: its cloth and bags, ai/agentKit.js; kept compact)
   if (o.kind !== 'human' && o.kit?.gear !== undefined) {
@@ -189,6 +217,11 @@ export function normalizeAgent(a = {}) {
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   // (the clips added to his skill tree's nodes, his own: { node: [clip ids] })
   o.nodeClips = cleanNodeClips(a.nodeClips);
+  // (its own tracking, over its kind's or its skill tree's: { scent, tracks, ... cast } 0..1 each, sim/tracking.js signSkill;
+  // the Rig's agent panel, WP-TRACK2; none: no key)
+  const trk = normalizeTracking(a.tracking);
+  if (trk) o.tracking = trk;
+  else delete o.tracking;
   // (a human's objects of the 📦 Objects library carried: objects/carryProps.js; none: no key)
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
@@ -208,93 +241,15 @@ export function describeAgent(a) {
 /**
  * The agents to start from: the library is seeded with them the first time (ensureLibrary), so the
  * Rig's picker offers men who are not all one soldier: each his own tree, gear, hair, clothes,
- * skin and build (sim/body.js BODY_PRESETS).
+ * skin and build (sim/body.js BODY_PRESETS). Their files are the source (FEAT-205, WP-F205b): the agents' examples
+ * (public/examples/agents/, editor/libraryFiles.js the format) whose index item says `"preset": true` (the foot
+ * soldier, the sniper, the knight … the kitted ones, Rex, the alley cat, the jeep), read at start (files/exampleItems.js),
+ * each its file's agent of that name. Edit a preset in its file (or the Agent tab, then File › Save as over it).
  */
-const tree = (ids) => closeTree(ids.filter((id) => NODES[id]));
-export const AGENT_PRESETS = [
-  {
-    name: 'Foot soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', notes: 'The line infantryman: rifle, helmet, plate carrier.',
-    kit: { primary: 'rifle', helmet: true, armour: 'plates', pack: 'assault', sidearm: 'none' },
-    skills: presetTree('soldier', 'regular'),
-    looks: sculptedLooks('soldier', { outfitAmount: 0 }),
-    body: sculptBody('soldier'),
-  },
-  {
-    name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth, hyper-focus.",
-    kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0, ghillie: true, attach: { optic: 'scope', bipod: true, muzzle: 'suppressor' } },
-    skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump', 'sniperRifle', 'sniperScope', 'bipod', 'breathControl', 'ghillie']),
-    looks: sculptedLooks('marksman', { outfit: '#4d5a2e', outfitAmount: 0.45 }),
-    body: sculptBody('marksman'),
-  },
-  {
-    name: 'Knight', kind: 'human', archetype: 'knight', skill: 'veteran', notes: 'Longsword, plate armour, a beard.',
-    kit: { primary: 'longsword', armour: 'plates', helmet: false, sidearm: 'none' },
-    skills: presetTree('knight', 'veteran'),
-    looks: sculptedLooks('knight', { outfit: '#8a1c1c', outfitAmount: 0.7, chains: true }),
-    body: sculptBody('knight'), // (his muscle too: the build shows under his gambeson and plate)
-  },
-  {
-    name: 'Samurai', kind: 'human', archetype: 'samurai', skill: 'veteran', notes: 'Katana, lacquered armour, his hair tied back.',
-    kit: { primary: 'katana', sidearm: 'none' },
-    skills: presetTree('samurai', 'veteran'),
-    looks: sculptedLooks('samurai'),
-    body: sculptBody('samurai'),
-  },
-  {
-    name: 'Medic', kind: 'human', archetype: 'soldier', role: 'medic', skill: 'regular', notes: "A carbine and the medic's bag: first aid, carrying the wounded.",
-    kit: { primary: 'carbine', medkit: 'bag', helmet: true, armour: 'plates', smoke: 3 },
-    skills: tree([...presetTree('soldier', 'recruit'), 'medic', 'radio']),
-    looks: sculptedLooks('medic', { outfit: '#c8c8c0', outfitAmount: 0.15 }),
-    body: sculptBody('medic'),
-  },
-  {
-    name: 'Officer', kind: 'human', archetype: 'soldier', role: 'leader', skill: 'veteran', rank: 'CPT', notes: 'A pistol, the radio, no pack: he leads.',
-    kit: { primary: 'pistol', sidearm: 'none', pack: 'none', helmet: false, armour: 'soft', radio: 'handheld', frag: 0 },
-    skills: presetTree('soldier', 'veteran'),
-    looks: sculptedLooks('officer', { outfit: '#3d4630', outfitAmount: 0.65 }),
-    body: sculptBody('officer'),
-  },
-  {
-    name: 'Civilian', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'recruit', rank: '', notes: 'No weapon, no kit, everyday clothes: he swims, jumps, drives.',
-    kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', medkit: 'none', frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
-    skills: tree(['swim', 'jump', 'bicycle', 'car']),
-    looks: sculptedLooks('civilian', { outfit: '#6a4f3a', outfitAmount: 1 }),
-    body: sculptBody('civilian'),
-    sculpt: 'civilian',
-  },
-  // the historic formations (ai/formations.js: the Groups' cohorts and troops of horse in their drill)
-  {
-    name: 'Legionary', kind: 'human', archetype: 'legionary', skill: 'veteran', notes: 'A Roman legionary: scutum, pilum and gladius; drilled in the shield wall and the testudo.',
-    kit: { primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('legionary', 'veteran'),
-    looks: sculptedLooks('legionary'),
-    body: sculptBody('legionary'),
-  },
-  {
-    name: 'Pikeman', kind: 'human', archetype: 'phalangite', skill: 'veteran', notes: 'A pikeman of the phalanx: the 5.5 m sarissa, a small round shield; pike drill and the square.',
-    kit: { primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('phalangite', 'veteran'),
-    looks: sculptedLooks('phalangite'),
-    body: sculptBody('phalangite'),
-  },
-  {
-    name: 'Horse archer', kind: 'human', archetype: 'horseArcher', skill: 'elite', notes: 'A horse archer of the steppe: the composite bow from the saddle, the loop, the feigned retreat, the Parthian shot.',
-    kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('horseArcher', 'elite'),
-    looks: sculptedLooks('horseArcher'),
-    body: sculptBody('horseArcher'),
-  },
-  { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
-  // kitted in the Agent tab (the kit presets' files, public/examples/kits/: ai/kitPresets.js, PLAN3 EV): a shield and its painted design, armour layered as
-  // worn, a mantle, headgear, tools, a second blade
-  ...['crusader', 'viking', 'samuraiPair', 'riot', 'miner'].map((k) => {
-    const X = KIT_PRESETS[k];
-    return { name: X.name, kind: 'human', archetype: X.archetype, skill: 'veteran', notes: `Kitted in the Agent tab: ${X.name.toLowerCase()}.`, kit: JSON.parse(JSON.stringify(X.kit)), skills: presetTree(X.archetype, 'veteran'), looks: sculptedLooks(X.archetype === 'soldier' ? 'civilian' : X.archetype, X.looks ?? {}), body: sculptBody(X.archetype === 'soldier' ? 'civilian' : X.archetype) };
-  }),
-  { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
-  { name: 'Alley cat', kind: 'animal', animal: { species: 'cat' } },
-  { name: 'Jeep', kind: 'vehicle', vehicle: { type: 'car', paint: '#4a5a3a' } },
-];
+export const AGENT_EXAMPLE_FILES = await readExampleItems('agents');
+export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
+  .map((e) => (e.file?.agents ?? []).find((a) => a?.name === e.title))
+  .filter(Boolean);
 
 const KEY = 'fireSim.agents';
 export function loadLibrary(storage = globalThis.localStorage) {
@@ -371,7 +326,7 @@ export function agentToMan(a, animSets = null, lib = []) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
   const comp = A.kind === 'human' ? companionSpec(A.companion, lib) : null;
-  return { ...(comp ? { companion: comp } : {}), name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
+  return { ...(comp ? { companion: comp } : {}), name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), ...(A.tracking ? { tracking: { ...A.tracking } } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */
@@ -389,8 +344,8 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
-  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
-  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
+  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
   const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);
@@ -447,15 +402,43 @@ export function uniqueName(lib, base) {
   if (!lib.some((a) => a.name === b)) return b;
   for (let n = 2; ; n++) if (!lib.some((a) => a.name === `${b} ${n}`)) return `${b} ${n}`;
 }
-/** What a new agent can start from: blank, the presets of its kind, the library's. → [[key, label]] ('p:Name' a preset, 'l:Name' the library's, '' blank). */
-export function templatesFor(lib, kind) {
+/**
+ * The user's own presets (FEAT-247 (2): the Agent tab's 💾 Save as preset): agents kept apart from the library, offered with
+ * the files' presets when a new agent is made (templatesFor: 'u:Name'). In this browser (fireSim.agents.presets).
+ */
+const USER_PRESETS = 'fireSim.agents.presets';
+export function loadUserPresets(storage = globalThis.localStorage) {
+  try {
+    const L = JSON.parse(storage?.getItem(USER_PRESETS) ?? '[]');
+    return Array.isArray(L) ? L.map(normalizeAgent) : [];
+  } catch {
+    return [];
+  }
+}
+/** An agent saved as a preset of the user's (one of that name replaced; a file's preset's name taken: "name (mine)"). → its name, or null (storage off). */
+export function saveAsPreset(a, storage = globalThis.localStorage) {
+  const list = loadUserPresets(storage);
+  const P = normalizeAgent(JSON.parse(JSON.stringify(a)));
+  if (AGENT_PRESETS.some((q) => q.name === P.name)) P.name = `${P.name} (mine)`.slice(0, 40);
+  const i = list.findIndex((q) => q.name === P.name);
+  if (i >= 0) list[i] = P;
+  else list.push(P);
+  try {
+    storage?.setItem(USER_PRESETS, JSON.stringify(list));
+    return storage ? P.name : null;
+  } catch {
+    return null;
+  }
+}
+/** What a new agent can start from: blank, the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
+export function templatesFor(lib, kind, mine = loadUserPresets()) {
   // (a dog is an animal: the animal templates hold the dog breeds too)
   const same = (a) => a.kind === kind || (kind === 'animal' && a.kind === 'dog');
-  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
 }
 /** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
-export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}) {
-  const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
+export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, mine = loadUserPresets()) {
+  const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('u:') ? mine.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
   const keep = src && (src.kind === kind || (kind === 'animal' && src.kind === 'dog'));
   const base = keep ? JSON.parse(JSON.stringify(src)) : { kind };
   const made = base.kind ?? kind;

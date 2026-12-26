@@ -1,9 +1,9 @@
-// FEAT-205: the Port city's places' frames have one source, its scene's zones (portCity.scene.json); the coast file
-// (coast.json, `placesFrom`), which models/portCoast.js reads at start, keeps them as the scene has them
-// (scripts/scenes.mjs export writes them there, check says where they differ).
+// FEAT-205: the Port city's places' frames and its land have one source, its scene (portCity.scene.json: its zones,
+// its lands.portCoast); the coast file (coast.json, `placesFrom`, `landFrom`), which models/portCoast.js reads at start,
+// is made from it (scripts/scenes.mjs export writes it, check says where they differ).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeFramesOf, withPlaceFrames, placeFrameFiles } from '../scripts/scenes.mjs';
+import { placeFramesOf, derivedText, placeFrameFiles } from '../scripts/scenes.mjs';
 import { CITY, CITY2, HARBOUR, HIGHWAY, RAILWAY } from '../src/models/portCoast.js';
 import { diskScene } from '../src/editor/sceneKeys.js';
 
@@ -17,9 +17,10 @@ test("the coast file's places are the scene's zones' frames", async () => {
   assert.equal(CITY.size[1], 29, 'the city as high as its zone');
 });
 
-test('a frame moved in the scene is written into the file, the rest of it as it was', () => {
-  const text = '{\r\n "a": 1,\r\n "places": {\r\n  "x": {\r\n   "origin": [0, 0, 0],\r\n   "size": [1, 1, 1],\r\n   "h": 1\r\n  }\r\n },\r\n "b": [1, 2]\r\n}\r\n';
-  const out = withPlaceFrames(text, placeFramesOf({ zones: { x: { origin: [5, 1, 2], world: { size: [10, 4, 8], h: 0.5 } }, y: { type: 'place' } } }));
-  assert.deepEqual(JSON.parse(out), { a: 1, places: { x: { origin: [5, 1, 2], size: [10, 4, 8], h: 0.5 } }, b: [1, 2] });
+test('a frame moved in the scene is written into the file, its land the scene’s, its own keys kept', () => {
+  const text = '{\r\n "format": "fireSim.data",\r\n "placesFrom": "s.scene.json",\r\n "landFrom": "l",\r\n "places": {\r\n  "x": { "origin": [0, 0, 0], "size": [1, 1, 1], "h": 1 }\r\n },\r\n "b": [1, 2]\r\n}\r\n';
+  const out = derivedText(text, { zones: { x: { origin: [5, 1, 2], world: { size: [10, 4, 8], h: 0.5 } }, y: { type: 'place' } }, lands: { l: { b: [3], c: { d: 1 } } } });
+  assert.deepEqual(JSON.parse(out), { format: 'fireSim.data', placesFrom: 's.scene.json', landFrom: 'l', places: { x: { origin: [5, 1, 2], size: [10, 4, 8], h: 0.5 } }, b: [3], c: { d: 1 } });
   assert.ok(!/[^\r]\n/.test(out), 'its line endings kept');
+  assert.throws(() => derivedText(text, { zones: {} }), /no land "l"/);
 });

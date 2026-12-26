@@ -89,19 +89,21 @@ const PICK_ITEM = Object.fromEntries(Object.entries(ITEM_PICK).map(([i, p]) => [
 const GROUP_NAME = { 'Vehicles (stand-in)': 'Vehicles', 'Creatures (to key)': 'Creatures' };
 /** The group of what a rig is, by its file (and, for a file of several kinds, by the rig). */
 const FILE_GROUP = {
-  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', bus: 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
+  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', airliner: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', bus: 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
   parts: 'Vehicle parts & boarding', vehicle: 'Vehicle parts & boarding',
   boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
   doors: 'Doors & gates', door: 'Doors & gates',
-  catapult: 'Weapons', 'naval-launcher': 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons', blowpipe: 'Weapons',
+  catapult: 'Weapons', 'naval-launcher': 'Weapons', artillery: 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons', blowpipe: 'Weapons',
   // (the hand weapons and shields, WP-W: ai/gearRigs.js)
   blades: 'Weapons', axes: 'Weapons', polearms: 'Weapons', maces: 'Weapons', bows: 'Weapons', firearms: 'Weapons', shields: 'Weapons',
-  cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props',
+  cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props', tools: 'Machines & props', 'ground-props': 'Machines & props',
   volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', fairground: 'Places & routines', 'city-building': 'Places & routines',
   kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',
   'palm-tree': 'Plants', human: 'People',
+  // (the kinds with digits of their own and no figure yet, WP-DIGITS: a marker in the Rig)
+  alien: 'Creatures', robot: 'Machines & props',
 };
-const RIG_GROUP = { 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
+const RIG_GROUP = { 'transit#tram': 'Vehicles', 'transit#ferry': 'Ships & boats', 'transit#departureBoard': 'Machines & props', 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
 export const OTHER_RIGS = 'Other rigs';
 /** The group a rig is listed in (by what it is). */
 export const rigGroupOf = (R) => RIG_GROUP[`${R.file}#${R.id}`] ?? FILE_GROUP[R.file] ?? OTHER_RIGS;
@@ -151,7 +153,9 @@ export function rigTargetForRigItem(item, o = {}) {
   // (a vehicle's parts, doors and boarding: the parts' stage on that rig)
   if (R.file === 'parts') T = { kind: 'parts', rig: R.id };
   else if (ITEM_PICK[R.item]) T = o.forCreature?.(ITEM_PICK[R.item]) ?? null;
-  if (!T && R.object && o.getEntry && o.forEntry) {
+  // (a rig whose joints carry its object's pieces, the container crane's: its object posed by them, rig/jointPieces.js: FEAT-243)
+  const jointed = Object.values(rigFile(R.file)?.rigs?.[R.id]?.joints ?? {}).some((J) => J?.pieces?.length);
+  if (!T && R.object && o.getEntry && o.forEntry && !jointed) {
     const E = o.getEntry(R.object);
     T = E ? o.forEntry(E) : null;
   }

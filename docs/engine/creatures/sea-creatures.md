@@ -219,12 +219,16 @@ go of her (fleeing, going down) it takes those it holds with it. Drawn as the cr
 
 ### The water and its voice
 
-- **The water:** a point of an arm coming up through the surface throws a column of spray, one
-  slapped down a bigger one with rings and foam (`sim/hullSpray.js` `pushSpray`, drawn by
-  `render/waveSpray.js` `emitColumn`; `sim/cetaceans.js` `splashAt`); an arm standing through the
-  surface leaves white water round it. Over the body coming up the sea is lifted (`K.swell`:
-  `render/ocean.js` `setSwells`, up to 2.2 m over ~19 m) and boils white; where it breaks through, a
-  ring of columns, the rings and the roar; the same going down.
+- **The water** (FEAT-265: as any big body's, [sim/seaDisplace.js](../../../src/sim/seaDisplace.js); the
+  water engine's [big bodies](../weather/water-engine.md#big-bodies-moving-the-sea-feat-265)): its body is
+  three balls along its axis (head, middle, mantle), pressed into the sea's near field by their volume and
+  speed: the dome over it coming up, the sea bulging round it as it breaks through, the water pouring off it
+  and dripping as it rises, the hole and the inrush over it going down, rings out from it. A point of an arm
+  coming up through the surface throws a column of spray, one slapped down a bigger one with rings and foam
+  (`partWater`: `pushSpray`, drawn by `render/waveSpray.js` `emitColumn`; `sim/cetaceans.js` `splashAt`), its
+  points push the water round them; an arm standing through the surface leaves white water round it. Over the
+  body coming up the sea is lifted (`K.swell`: `render/ocean.js` `setSwells`, up to 2.2 m over ~19 m) and
+  boils white; where it breaks through, a ring of columns, the rings and the roar; the same going down.
 - **Its voice:** its own events (`world.events` `type: 'kraken'`) are voiced by `src/audio/sound.js`
   `krakenEvent` with the synthesised kraken voice of `src/audio/seaVoices.js` `krakenRoar`: a roar
   as it surfaces or goes down, a groan as it seizes her and drags her under, a shriek when it
@@ -262,7 +266,13 @@ stove-in planks, the holes half a square metre, drawn as her planking stove in: 
 `render/frigateDamage.js`; `rigStruck` for the masts, drawn gone: `render/frigate.js`
 `setMastLost`) and pushes her hull's body. The flooding, the foundering, the going down and the
 wreck on the bottom are `stepDamage`'s; foundering in its arms her crew abandon her
-(`src/ai/commanders/naval.js` `abandonShip`: the boats, the swimmers). A ship at her berth (her voxels
+(`src/ai/commanders/naval.js` `abandonShip`: the boats, the swimmers). Her wreck (FEAT-312,
+[sim/shipWreck.js](../../../src/sim/shipWreck.js), numbers in `src/files/rules/shipWreck.json`): her launch is
+hoisted out of her booms, swung out over her lee side and lowered to the sea (or torn free where it lies when the
+sea reaches it first), then rides the waves as a floating body (sim/buoyancy.js: heave, roll, pitch); her men
+jump from her deck into the sea; the dead float face down by their buoyancy (`floatDrowned`), rising and falling
+with the waves, never through them; going down, her air bubbles up after her and the water swirls where she went
+(sim/seaDisplace.js). A ship at her berth (her voxels
 her decks) is taken off them as she is seized (`getUnderWay`).
 
 ### It flinches; it is sighted
@@ -379,3 +389,8 @@ swell ridden, a boat pulled for real, the ink).
 History: [PLAN3 phase BJ](../../plans/history/plan3-ba-bz.md#phase-bj--the-kraken),
 [PLAN3 phase GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships),
 [PLAN3 phase BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds)
+
+## Schools over their area
+
+The open water's schools start inside their area and roam `schoolRoam` m round their home (models/seaLife.js; 12 m when
+not given). The reef's sea life covers the reef with three schools roaming 30 m (FEAT-281).

@@ -1,0 +1,342 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "A robot's grippers (robot.rig.json, a new kind: no figure yet, a marker in the Rig): a service robot 1.75 m tall on the human's bone names, its arms hanging; each hand a three-jaw gripper, the jaws 120° apart round the wrist's axis, two joints each (the jaw's pivot and its finger's), closing toward the axis. Its actuators are its muscles: each a joint and its stall torque. Written by scripts/kindDigits.mjs from src/files/rules/kindDigits.json (FEAT-202, WP-DIGITS): its bones (each its lod and its place, m), digits, chains, poses and muscles, the human's format (rig/rigDetail.js).",
+  "rigs": {
+    "robot": {
+      "id": "robot",
+      "label": "Robot (grippers)",
+      "driver": "rig/rigDetail.js (its tables: no figure draws it yet)",
+      "animations": [],
+      "events": [],
+      "bones": {
+        "root": {
+          "at": [0,0,0],
+          "lod": "crowd"
+        },
+        "hips": {
+          "at": [0,0.92,0],
+          "lod": "crowd"
+        },
+        "spine": {
+          "at": [0,1.11,0],
+          "lod": "crowd"
+        },
+        "chest": {
+          "at": [0,1.3,0],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,1.45,0],
+          "lod": "crowd"
+        },
+        "head": {
+          "at": [0,1.58,0],
+          "lod": "crowd"
+        },
+        "upperArmR": {
+          "at": [-0.22,1.34,0],
+          "lod": "crowd"
+        },
+        "foreArmR": {
+          "at": [-0.24,1.04,0],
+          "lod": "crowd"
+        },
+        "handR": {
+          "at": [-0.25,0.76,0],
+          "lod": "crowd"
+        },
+        "upperArmL": {
+          "at": [0.22,1.34,0],
+          "lod": "crowd"
+        },
+        "foreArmL": {
+          "at": [0.24,1.04,0],
+          "lod": "crowd"
+        },
+        "handL": {
+          "at": [0.25,0.76,0],
+          "lod": "crowd"
+        },
+        "thighR": {
+          "at": [-0.11,0.92,0],
+          "lod": "crowd"
+        },
+        "shinR": {
+          "at": [-0.11,0.48,0.01],
+          "lod": "crowd"
+        },
+        "footR": {
+          "at": [-0.11,0.04,0],
+          "lod": "crowd"
+        },
+        "thighL": {
+          "at": [0.11,0.92,0],
+          "lod": "crowd"
+        },
+        "shinL": {
+          "at": [0.11,0.48,0.01],
+          "lod": "crowd"
+        },
+        "footL": {
+          "at": [0.11,0.04,0],
+          "lod": "crowd"
+        }
+      },
+      "digits": {
+        "jaw1R": {
+          "label": "Jaw 1, right gripper",
+          "parent": "handR",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "jaw1R_pivot",
+              "at": [-0.22,0.7,0],
+              "r": 0.012
+            },
+            {
+              "name": "jaw1R_finger",
+              "at": [-0.22,0.65,0],
+              "r": 0.012
+            }
+          ],
+          "tip": [-0.22,0.61,0],
+          "axis": [0,0,-1],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        },
+        "jaw2R": {
+          "label": "Jaw 2, right gripper",
+          "parent": "handR",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "jaw2R_pivot",
+              "at": [-0.265,0.7,0.026],
+              "r": 0.012
+            },
+            {
+              "name": "jaw2R_finger",
+              "at": [-0.265,0.65,0.026],
+              "r": 0.012
+            }
+          ],
+          "tip": [-0.265,0.61,0.026],
+          "axis": [0.866,0,0.5],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        },
+        "jaw3R": {
+          "label": "Jaw 3, right gripper",
+          "parent": "handR",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "jaw3R_pivot",
+              "at": [-0.265,0.7,-0.026],
+              "r": 0.012
+            },
+            {
+              "name": "jaw3R_finger",
+              "at": [-0.265,0.65,-0.026],
+              "r": 0.012
+            }
+          ],
+          "tip": [-0.265,0.61,-0.026],
+          "axis": [-0.866,0,0.5],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        },
+        "jaw1L": {
+          "label": "Jaw 1, left gripper",
+          "parent": "handL",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "jaw1L_pivot",
+              "at": [0.28,0.7,0],
+              "r": 0.012
+            },
+            {
+              "name": "jaw1L_finger",
+              "at": [0.28,0.65,0],
+              "r": 0.012
+            }
+          ],
+          "tip": [0.28,0.61,0],
+          "axis": [0,0,-1],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        },
+        "jaw2L": {
+          "label": "Jaw 2, left gripper",
+          "parent": "handL",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "jaw2L_pivot",
+              "at": [0.235,0.7,0.026],
+              "r": 0.012
+            },
+            {
+              "name": "jaw2L_finger",
+              "at": [0.235,0.65,0.026],
+              "r": 0.012
+            }
+          ],
+          "tip": [0.235,0.61,0.026],
+          "axis": [0.866,0,0.5],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        },
+        "jaw3L": {
+          "label": "Jaw 3, left gripper",
+          "parent": "handL",
+          "role": "jaw",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "jaw3L_pivot",
+              "at": [0.235,0.7,-0.026],
+              "r": 0.012
+            },
+            {
+              "name": "jaw3L_finger",
+              "at": [0.235,0.65,-0.026],
+              "r": 0.012
+            }
+          ],
+          "tip": [0.235,0.61,-0.026],
+          "axis": [-0.866,0,0.5],
+          "min": [-0.4,-0.3],
+          "max": [0.9,1.1],
+          "lod": "close"
+        }
+      },
+      "chains": {
+        "gripperR": {
+          "label": "Right gripper (its jaws' pose as a whole)",
+          "parent": "handR",
+          "digits": ["jaw1R","jaw2R","jaw3R"],
+          "lod": "close",
+          "whole": "figure"
+        },
+        "gripperL": {
+          "label": "Left gripper (its jaws' pose as a whole)",
+          "parent": "handL",
+          "digits": ["jaw1L","jaw2L","jaw3L"],
+          "lod": "close",
+          "whole": "figure"
+        }
+      },
+      "poses": {
+        "open": {
+          "label": "Open (the jaws apart)",
+          "curl": {
+            "jaw": [-0.35,0.1]
+          }
+        },
+        "closed": {
+          "label": "Closed (the jaws' tips together)",
+          "curl": {
+            "jaw": [0.1,0.35]
+          }
+        },
+        "grip": {
+          "label": "Grip (round what the hand holds)",
+          "grip": true,
+          "radius": 0.025
+        },
+        "pinch": {
+          "label": "Pinch (the tips only: a small part)",
+          "curl": {
+            "jaw": [0.05,0.5]
+          },
+          "uncouple": true
+        }
+      },
+      "muscles": {
+        "shoulderR": {
+          "label": "Right shoulder's actuator",
+          "joint": "upperArmR",
+          "chain": ["upperArmR","foreArmR","handR"],
+          "maxTorque": 90,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "shoulderL": {
+          "label": "Left shoulder's actuator",
+          "joint": "upperArmL",
+          "chain": ["upperArmL","foreArmL","handL"],
+          "maxTorque": 90,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "elbowR": {
+          "label": "Right elbow's actuator",
+          "joint": "foreArmR",
+          "chain": ["foreArmR","handR"],
+          "maxTorque": 45,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "elbowL": {
+          "label": "Left elbow's actuator",
+          "joint": "foreArmL",
+          "chain": ["foreArmL","handL"],
+          "maxTorque": 45,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "gripR": {
+          "label": "Right gripper's drive (the jaws' stall torque)",
+          "joint": "handR",
+          "chain": ["handR"],
+          "maxTorque": 6,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "gripL": {
+          "label": "Left gripper's drive",
+          "joint": "handL",
+          "chain": ["handL"],
+          "maxTorque": 6,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "kneeR": {
+          "label": "Right knee's actuator",
+          "joint": "shinR",
+          "chain": ["shinR","footR"],
+          "maxTorque": 160,
+          "bulge": 0,
+          "lod": "figure"
+        },
+        "kneeL": {
+          "label": "Left knee's actuator",
+          "joint": "shinL",
+          "chain": ["shinL","footL"],
+          "maxTorque": 160,
+          "bulge": 0,
+          "lod": "figure"
+        }
+      }
+    }
+  }
+}

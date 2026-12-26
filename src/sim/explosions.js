@@ -1,4 +1,5 @@
 import { MATERIALS, MAT } from './materials.js';
+import { cellMass } from './failure.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 
 // loose ground a blast digs a crater in (soil, sand, grass, gravel; weathered rock only cracks)
@@ -11,6 +12,7 @@ import { gravityAt } from './gravity.js';
 import { timeRateAt, STILL } from './timeZones.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { launchVoxel } from './vessels.js';
+import { shatterVoxel, shattersAt } from './shatter.js';
 import { fellTree } from './trees.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
@@ -145,7 +147,7 @@ export function blastVoxels(sim, center, E, opts = {}) {
     }
     // (thin built-in sheets: deck and hull plating, floorboards, boards: blown out further off)
     if (w.flags[i] & F_ANCHOR && d > blastR * (w.dens[i] < 0.15 ? 0.4 : 0.25)) continue;
-    const m = M.density * w.dens[i] * V;
+    const m = cellMass(w, i);
     let speed = v0 * (1 - d / blastR) ** 2 * Math.min(1, Math.sqrt(2 / Math.max(m, 1e-3)));
     // carved stone (a statue): close to a blast it does not have to be thrown whole to break,
     // the shock shatters it: pieces break off and fly (not too fast: they are heavy)
@@ -213,7 +215,11 @@ export function blastVoxels(sim, center, E, opts = {}) {
     dy = dy / l + 0.2 + (sim.rand() - 0.5) * 0.3;
     dz = dz / l + (sim.rand() - 0.5) * 0.3;
     const l2 = Math.hypot(dx, dy, dz);
-    launchVoxel(w, i, [(dx / l2) * speed, (dy / l2) * speed, (dz / l2) * speed]);
+    const vel = [(dx / l2) * speed, (dy / l2) * speed, (dz / l2) * speed];
+    // at coarse voxels a built thing's block flies as the bits it breaks into, not as one cube
+    // (sim/shatter.js); the crater's ground, a statue's piece land again as what they are
+    if (!ejecta && shattersAt(w, i)) shatterVoxel(sim, i, vel);
+    else launchVoxel(w, i, vel);
   }
   // a tree cut through comes down as one, away from the blast (sim/trees.js)
   for (const [own, row] of severed) fellTree(sim, trees.get(own), row, center);

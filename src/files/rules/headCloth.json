@@ -1,0 +1,105 @@
+{
+  "_": "The head's soft skin as cloth (FEAT-377, WP-HEADCLOTH; sim/headCloth.js, operator/headClothFig.js, ui/headClothLab.js, models/dogHead.js). The skin over the skull is a net of nodes (the head's vertices gathered on a grid of cell m, each node at the mean of its cell's), each held to its place on the skull by a spring (its stiffness from how loose the skin is there: tight over the skull and forehead, loose in the cheeks, jowls, lips and the neck's folds) and to its neighbours within reach × cell by the skin's stretch; the nodes move in the world, so a head's shake leaves them behind and they swing past (lag and overshoot) before they settle. A vertex moves by its nearest nodes (up to four within radius × cell, a gaussian of sigma × cell, the weights summing to one). Docs: docs/engine/people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377.",
+  "sim": {
+    "_": "substep: the solver's step (s; a frame in as many as fit); tight, loose: a node's spring to the skull (1/s², over its mass) where the skin is tight (looseness 0) and where it is loosest (1), between them by the looseness; zetaTight, zetaLoose: its damping ratio there (under 1: it swings past before it settles); stretch: the spring between neighbouring nodes (1/s²: how far a pull spreads, the skin's own stiffness as cloth); reach: neighbours within reach × cell; gravity: the share of gravity's turn the skin feels (as the head tips from upright the loose skin hangs the other way; upright it hangs as modelled); jump: a node's anchor moving further than this in a frame (m) is a teleport (the net put back on the skull, no swing).",
+    "substep": 0.004166667,
+    "tight": 40000,
+    "loose": 220,
+    "zetaTight": 1.0,
+    "zetaLoose": 0.12,
+    "stretch": 900,
+    "reach": 1.8,
+    "gravity": 1.0,
+    "jump": 0.3
+  },
+  "pull": {
+    "_": "The mouse's pull (shift-drag on the head, or the Pull button held on): the node nearest the point grabbed and those within radius (m) of it at rest, each pulled to the point's place moved by the drag by a spring of k (1/s²) × a gaussian of their distance; never further than max (m) from where it sits on the skull. Let go: the skin springs back by its stiffness.",
+    "k": 5000,
+    "radius": 0.012,
+    "max": 0.06
+  },
+  "game": {
+    "_": "The skin as cloth on the game's figures and the Rig's (FEAT-377, WP-HEADCLOTH2; operator/headClothFig.js figureSkinCloth, from operator/rig.js updateFace): on (false: none, the head editor's alone); stepped on his own moving ICT head only, the close rung's (render/people.js RUNG.CLOSE: the tier's closeN nearest); the near rung draws a still copy shared by every figure of his face and the far rungs the sculpted head, so none there. budget: the figures stepped a frame (those asking past it take turns, each stepped every ceil(asking ÷ budget) frames with the time since its last step; one held in a close-up, faceCloseUp (the Rig's sculpt mode: its Face and Head tabs), every frame and not counted). sleep: a still head's skin left still (no step, no write; its sag under gravity kept): once its fastest node has stayed under speed (m/s) for frames frames and his head has moved no more than move (m, at a head's radius) since its last step; a pull or a shake wakes it.",
+    "on": true,
+    "budget": 2,
+    "sleep": { "speed": 0.002, "frames": 20, "move": 0.0005 }
+  },
+  "stiffness": {
+    "_": "The Stiffness slider (faces.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
+    "min": 0.25,
+    "max": 4,
+    "value": 1
+  },
+  "presets": {
+    "_": "Each head's skin: cell (m, the nodes' grid), radius and sigma (× cell: a vertex's nodes), base (the looseness everywhere: the scalp's), regions (ellipsoids in the head's own frame, head-local m: x left, y up, z forward; c the middle, r the half-axes, loose 0..1; mirror: the same on the other side; the looseness at a point the largest of base and each region's loose × (1 − q²) inside it, q its ellipsoid's squared radius there), pins (ellipsoids where the skin is held fast: the looseness × q² there) and shake (the Shake button: amp rad, freq Hz, time s, the head turned about axis, head-local, eased in and out over the time).",
+    "human": {
+      "_": "The ICT head (operator/ictHead.js; its face and head-and-neck parts move, the eyes, teeth, gums and mouth's inside do not). Its cheeks, the jowls under them, the lips, the soft under the chin and the neck's front.",
+      "cell": 0.014,
+      "radius": 1.6,
+      "sigma": 0.6,
+      "base": 0.05,
+      "regions": [
+        { "name": "cheeks", "c": [0.048, -0.03, 0.06], "r": [0.035, 0.04, 0.04], "loose": 0.6, "mirror": true },
+        { "name": "jowls", "c": [0.056, -0.085, 0.04], "r": [0.035, 0.032, 0.045], "loose": 0.85, "mirror": true },
+        { "name": "lips", "c": [0, -0.054, 0.1], "r": [0.036, 0.02, 0.03], "loose": 0.75 },
+        { "name": "chin", "c": [0, -0.115, 0.04], "r": [0.05, 0.03, 0.055], "loose": 0.8 },
+        { "name": "neckFolds", "c": [0, -0.15, 0.02], "r": [0.06, 0.05, 0.07], "loose": 0.55 }
+      ],
+      "pins": [
+        { "name": "neckFoot", "c": [0, -0.23, -0.02], "r": [0.12, 0.07, 0.12] },
+        { "name": "nose", "c": [0, -0.005, 0.12], "r": [0.012, 0.028, 0.02] }
+      ],
+      "shake": { "amp": 0.3, "freq": 3.2, "time": 1.4, "axis": [0, 1, 0] }
+    },
+    "dog": {
+      "_": "A dog's head (models/dogHead.js): its skull and muzzle sculpted of masses (render/sculpt.js prims: ell an ellipsoid c, r, ax its y axis; cap a round cone a, b, ra, rb; k the blend, carve cut out; mirror the same on the other side; col its colour (linear rgb, or a name of colours), fur its hair's length (m), bare 0..1 bare skin, over 1.5 wet (the nose's leather, the eyes)), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy). The nose dark and moist; the flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m); size: × the sculpt; at: its middle's place over the lab's head (m); shells: the hair's shells; sculptCell: the sculpt's grid (m).",
+      "cell": 0.013,
+      "radius": 1.6,
+      "sigma": 0.6,
+      "base": 0.05,
+      "size": 1,
+      "at": [0, -0.02, 0.0],
+      "pivot": [0, -0.06, -0.1],
+      "shells": 8,
+      "sculptCell": 0.0038,
+      "colours": {
+        "coat": [0.5, 0.32, 0.16],
+        "mask": [0.07, 0.055, 0.045],
+        "ear": [0.36, 0.22, 0.11],
+        "nose": [0.012, 0.011, 0.011],
+        "lip": [0.03, 0.022, 0.02],
+        "eye": [0.11, 0.05, 0.02]
+      },
+      "prims": [
+        { "name": "cranium", "type": "ell", "c": [0, 0.025, -0.01], "r": [0.062, 0.058, 0.075], "k": 0.03, "col": "coat", "fur": 0.006 },
+        { "name": "occiput", "type": "ell", "c": [0, 0.035, -0.06], "r": [0.04, 0.04, 0.04], "k": 0.02, "col": "coat", "fur": 0.006 },
+        { "name": "stop", "type": "ell", "c": [0, 0.03, 0.06], "r": [0.035, 0.03, 0.032], "k": 0.025, "col": "coat", "fur": 0.005 },
+        { "name": "brow", "type": "ell", "c": [0.03, 0.047, 0.05], "r": [0.024, 0.017, 0.026], "k": 0.02, "col": "coat", "fur": 0.005, "mirror": true },
+        { "name": "cheek", "type": "ell", "c": [0.045, -0.005, 0.02], "r": [0.032, 0.035, 0.045], "k": 0.03, "col": "coat", "fur": 0.006, "mirror": true },
+        { "name": "muzzle", "type": "cap", "a": [0, 0.005, 0.06], "b": [0, 0.0, 0.16], "ra": 0.04, "rb": 0.034, "k": 0.025, "col": "mask", "fur": 0.003 },
+        { "name": "jaw", "type": "cap", "a": [0, -0.04, 0.0], "b": [0, -0.042, 0.13], "ra": 0.03, "rb": 0.02, "k": 0.02, "col": "mask", "fur": 0.003 },
+        { "name": "flew", "type": "ell", "c": [0.033, -0.036, 0.115], "r": [0.02, 0.032, 0.062], "k": 0.015, "col": "mask", "fur": 0.002, "mirror": true },
+        { "name": "lipEdge", "type": "ell", "c": [0.033, -0.064, 0.112], "r": [0.017, 0.008, 0.055], "k": 0.01, "col": "lip", "fur": 0, "bare": 0.9, "mirror": true },
+        { "name": "nose", "type": "ell", "c": [0, 0.012, 0.19], "r": [0.028, 0.021, 0.017], "k": 0.008, "col": "nose", "fur": 0, "bare": 1.8 },
+        { "name": "nostril", "type": "ell", "c": [0.011, 0.008, 0.205], "r": [0.006, 0.004, 0.007], "k": 0.003, "carve": true, "col": "nose", "mirror": true },
+        { "name": "eye", "type": "ell", "c": [0.034, 0.035, 0.076], "r": [0.012, 0.012, 0.012], "k": 0.004, "col": "eye", "fur": 0, "bare": 2, "mirror": true },
+        { "name": "ear", "type": "ell", "c": [0.075, -0.012, -0.015], "r": [0.012, 0.065, 0.042], "ax": [-0.25, 1, 0], "k": 0.012, "col": "ear", "fur": 0.004, "mirror": true },
+        { "name": "neck", "type": "cap", "a": [0, -0.01, -0.05], "b": [0, -0.15, -0.14], "ra": 0.055, "rb": 0.07, "k": 0.04, "col": "coat", "fur": 0.007 },
+        { "name": "dewlap", "type": "ell", "c": [0, -0.085, 0.0], "r": [0.045, 0.035, 0.05], "k": 0.03, "col": "coat", "fur": 0.006 }
+      ],
+      "regions": [
+        { "name": "flews", "c": [0.033, -0.045, 0.11], "r": [0.03, 0.035, 0.075], "loose": 1, "mirror": true },
+        { "name": "cheeks", "c": [0.045, -0.01, 0.03], "r": [0.035, 0.04, 0.05], "loose": 0.55, "mirror": true },
+        { "name": "ears", "c": [0.078, -0.03, -0.015], "r": [0.03, 0.06, 0.05], "loose": 1, "mirror": true },
+        { "name": "dewlap", "c": [0, -0.09, -0.01], "r": [0.05, 0.04, 0.06], "loose": 0.8 },
+        { "name": "neckFolds", "c": [0, -0.06, -0.08], "r": [0.065, 0.05, 0.05], "loose": 0.45 }
+      ],
+      "pins": [
+        { "name": "neckFoot", "c": [0, -0.16, -0.15], "r": [0.1, 0.05, 0.06] },
+        { "name": "nose", "c": [0, 0.01, 0.19], "r": [0.03, 0.025, 0.025] },
+        { "name": "earRoot", "c": [0.068, 0.04, -0.015], "r": [0.02, 0.018, 0.03], "mirror": true }
+      ],
+      "shake": { "amp": 0.45, "freq": 4, "time": 1.6, "axis": [0, 0.94, 0.34] }
+    }
+  }
+}

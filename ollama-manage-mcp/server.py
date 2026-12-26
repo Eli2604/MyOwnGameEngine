@@ -104,7 +104,10 @@ def dispatch(action: str, params: dict[str, Any]) -> dict[str, Any]:
                                       f"{', '.join(missing)}",
                 "required": required, "optional": optional}
     if action == "help":
-        return {"ok": True, "actions": describe_actions()}
+        out = {"ok": True, "actions": describe_actions()}
+        if given.get("title"):
+            out["label"] = given["title"]
+        return out
     try:
         out = handler(given)
     except ActionError as exc:
@@ -112,7 +115,14 @@ def dispatch(action: str, params: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:  # unexpected: log details to stderr, return a clean error
         log.exception("action %s failed", action)
         out = {"ok": False, "error": f"internal error in {action}: {type(exc).__name__}: {exc}"}
-    # (title: what the call is for, accepted on every action and stored on submit/digest)
+    # title on an action that has none is the call's label: what it is for, shown by the client
+    # (every call can say what it does: "run chunk 9: flagColour", "status of flagColour"); echoed
+    # (submit and digest store their title and echo it too)
+    if "title" in given and (action in ("submit", "digest") or ("title" not in required and "title" not in optional)):
+        if isinstance(out, dict):
+            out.setdefault("label", given["title"])
+        given.pop("title")
+    # (title: what the call is for, accepted on every action and stored on submit/digest; never an ignored field)
     ignored = sorted(set(given) - set(required) - set(optional) - {"title"})
     if ignored:
         out.setdefault("warnings", []).append(
@@ -180,6 +190,9 @@ def ollama_manage(
             Assignee: ollama|claude|copilot|freebuff|human.
     Models: a plan and a chunk may name a default model; chunk_run uses the given model, else
             the chunk's, else the plan's, else the server's OLLAMA_MODEL.
+    Labels: every action takes title = what this call is for ("run chunk 9: flagColour", "status
+            of flagColour: is it done?"); on actions without a title of their own it is only a
+            label, echoed back as "label", so each call shows its purpose in the client.
     Fields: null or empty means "not given". To empty a field, plan_update/chunk_update take
             clear=[...]: notes, context, model (plan); notes, instructions, acceptance,
             result_summary, model (chunk).

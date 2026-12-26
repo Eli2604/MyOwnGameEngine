@@ -21,20 +21,22 @@
  * scene loads without the library.
  */
 import { PATROL_PARAMS } from '../ai/patrol.js';
-import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS, rigForMember, primaryModeOf } from '../ai/groups.js';
+import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS, groupSide, isFaction, rigForMember, primaryModeOf } from '../ai/groups.js';
 import { agentToMan } from '../ai/agents.js';
 import squad from './squad.js';
 import animal, { SPECIES } from './animal.js';
 import { BREEDS } from './dog.js';
 import formation from './formation.js';
 import { DRILLS } from '../ai/formations.js';
+import { FACTION_IDS } from '../ai/factions.js';
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params).map(([k, s]) => [k, s.value]));
 
 /** The members of a group's definition as the world takes them (a model's build: enemies, dogs, animals, props, seaLife). */
 export function expandGroup(p) {
   const G = normalizeGroup(p.def ?? {});
-  const side = SIDES[p.side ?? G.side]?.side ?? 'red';
+  // (its faction, FEAT-268: the scene's own over the group's; else a side changed in the scene, else the group's)
+  const side = isFaction(p.faction) ? p.faction : p.side && p.side !== G.side ? SIDES[p.side]?.side ?? 'red' : groupSide(G);
   const unit = p.unit ?? G.unit;
   const name = p.name || G.name;
   const L = placeMembers(G, []);
@@ -95,7 +97,7 @@ export function expandGroup(p) {
     const B = BREEDS[breed];
     const D = m.agent?.dog ?? {};
     const size = D.size ?? 1;
-    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, group: name });
+    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, group: name, ...(m.agent?.tracking ? { tracking: { ...m.agent.tracking } } : {}) });
   }
   // the animals: one herd or flock (sim/animals.js: the animals of one object, of a species), in the formation
   const An = L.filter((q) => q.as === 'animal');
@@ -114,6 +116,8 @@ export function expandGroup(p) {
       a.group = name;
       // (a place in the world as its home: its outline, linked when the world is built, ai/placeAreas.js)
       if (place) a.place = place;
+      // (its agent's own tracking override, WP-TRACK2: sim/tracking.js signSkill)
+      if (m.agent?.tracking) a.tracking = { ...m.agent.tracking };
       if (m.agent?.animal) Object.assign(a, { size: m.agent.animal.size ?? a.size, ...(m.agent.animal.coat && m.agent.animal.coat !== 'auto' ? { coat: m.agent.animal.coat } : {}), hunts: !!m.agent.animal.hunts && S.kind === 'feline' && sp !== 'cat' });
       // (the group's own behaviour kept with it: a flock's weights, how long a herd grazes before it moves on)
       a.groupBehaviour = { mode: primaryModeOf(G.behaviour), layers: G.behaviour.layers, rigs: G.behaviour.rigs, cues: G.behaviour.cues, flock: G.behaviour.flock, graze: G.behaviour.graze, follow: G.behaviour.follow, flee: G.behaviour.flee };
@@ -144,6 +148,7 @@ export default {
     groupId: { value: '', label: 'Group (its id in the library)' },
     kind: { value: 'squad', options: ['squad', 'patrol', 'crew', 'flock', 'herd', 'pack', 'school', 'troop', 'cohort', 'horse'], label: 'Kind' },
     side: { value: 'enemy', options: Object.keys(SIDES), label: 'Side (friend: yours; enemy; neutral: nobody’s)' },
+    faction: { value: '', options: ['', 'neutral', ...FACTION_IDS], label: 'Faction (empty: the group’s; its friends and foes: src/files/rules/factions.json, the Story’s Factions pane)' },
     unit: { value: 'Alpha', options: UNITS, label: 'Call sign (its men)' },
     threatX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Squad: threat offset X (m)' },
     threatZ: { value: -20, min: -60, max: 60, step: 0.5, label: 'Squad: threat offset Z (m)' },

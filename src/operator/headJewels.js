@@ -1,0 +1,164 @@
+/**
+ * The head jewellery library on a figure (FEAT-368, WP-JEWEL; sim/headJewellery.js its models and points): each model's 📦
+ * object (kit/jewellery/<id>, operator/wornObjects.js wornParts: its parts in its point's frame) hung at each of its points on
+ * his head's frame (operator/rig.js headFrame: the head-local frame of sim/headJewellery.js), its metal parts in his metal:
+ *  - on the ICT head (every figure's default, operator/ictHead.js): each point snapped to his own head's skin at rest (the
+ *    vertex nearest the point's place for his identity: an older face's lobe, a woman's nose), and following that vertex as
+ *    his face moves (followHeadJewels: a lip ring with the lip, a nose stud with the nostril);
+ *  - on the sculpted head: at the point's sculpted place.
+ * Drawn at the close rung only with the rest of his jewellery (operator/kitGear.js wearJewellery: fig.jewels), none casting a
+ * shadow.
+ *
+ *   headJewelParts(entry, metal, head) → [{ bone: 'headFrame', mesh, object }] (.objects: the object asked for; its parts not
+ *                                    read yet: none, wearJewellery dresses him again when they come). entry: 'id' or
+ *                                    'id:metal'; metal: his looks' (null: the model's own); head: { model 'ict' | 'sculpted',
+ *                                    H (head-local at rest), n (its skin's vertices) }
+ *   followHeadJewels(fig)          his ICT head's moved skin (its own copy) under each piece that follows it → whether any moved
+ */
+import * as THREE from 'three';
+import { mat } from '../render/materials.js';
+import { wornParts } from './wornObjects.js';
+import { SC } from './sculpt.js';
+import { JEWEL_MODELS, JEWEL_POINTS, JEWEL_METALS, BODY_POINTS, HEAD_JEWELLERY, jewelEntry, entryPoints, jewelObjectId, pointFrame, snapPoint } from '../sim/headJewellery.js';
+import { REST } from './rig.js';
+import { rigFile } from '../rig/rigFiles.js';
+import { prepared } from '../rig/rigDetail.js';
+
+const BPR = HEAD_JEWELLERY.bodyPoints;
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const nrm = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** A frame from its z and a rough y (made square). */
+const frameOf = (at, z, up) => {
+  z = nrm(z);
+  const d = up[0] * z[0] + up[1] * z[1] + up[2] * z[2];
+  const y = nrm([up[0] - d * z[0], up[1] - d * z[1], up[2] - d * z[2]]);
+  return { at, x: crs(y, z), y, z };
+};
+/**
+ * A body point's place (FEAT-368, the user's addition; the figure's bind space): { bone, at, x, y, z, scale, digit (a finger's
+ * joint bone the ring follows) } or null. The neck's two from the rules; a wrist and an upper arm along the limb's bone; a
+ * finger's segment from the human rig file's digit joints (its middle, z along it, y the back of the hand; scale: the
+ * finger's radius over the size the rings are baked at).
+ */
+export function bodyPointFrame(name) {
+  if (name === 'neck' || name === 'throat') {
+    const P = BPR[name];
+    return { bone: P.bone, ...frameOf(P.at, P.out, P.up), scale: 1 };
+  }
+  const B = BODY_POINTS[name];
+  if (!B) return null;
+  const s = name.match(/([LR])\d?$/)?.[1];
+  for (const [k, L] of Object.entries(BPR.limbs)) {
+    if (name !== k + s) continue;
+    const a = REST[L.bone + s].toArray(), b = REST[L.to + s].toArray();
+    const at = a.map((v, i) => v + (b[i] - v) * L.t);
+    return { bone: L.bone + s, ...frameOf(at, sub(b, a), [0, 1, 0]), scale: 1 };
+  }
+  if (!B.digit) return null;
+  const R = rigFile('human')?.rigs?.human;
+  const N = R ? prepared(R) : null, d = N?.digits?.[B.digit];
+  if (!d) return null;
+  const k = B.segment - 1, j = d.joints[k], nx = d.joints[k + 1]?.at ?? d.tip;
+  const at = j.at.map((v, i) => (v + nx[i]) / 2);
+  // (the back of the hand: square to the knuckles' line and the hand, away from the thumb's tip)
+  const H = REST['hand' + s].toArray(), D = N.digits;
+  const k1 = D['index' + s]?.joints[0].at, k5 = D['little' + s]?.joints[0].at, th = D['thumb' + s]?.tip;
+  let back = k1 && k5 ? nrm(crs(sub(k5, k1), sub(H, k1))) : [0, 1, 0];
+  if (th && back[0] * (th[0] - k1[0]) + back[1] * (th[1] - k1[1]) + back[2] * (th[2] - k1[2]) > 0) back = back.map((v) => -v);
+  return { bone: 'hand' + s, ...frameOf(at, sub(nx, j.at), back), scale: j.r / BPR.fingerRadius, digit: j.name, digitAt: j.at };
+}
+const _b = new THREE.Matrix4(), _t = new THREE.Matrix4();
+
+const _m = new THREE.Matrix4();
+/** The metal of a part (its look's kind) a model's metal parts are drawn in: his entry's, else his looks', else the model's. */
+const metalOf = (e, looksMetal, M) => e.metal ?? (JEWEL_METALS[looksMetal] ? looksMetal : M.metal);
+
+export function headJewelParts(entry, looksMetal = null, head = null) {
+  const out = [];
+  out.objects = [];
+  const e = jewelEntry(entry), M = JEWEL_MODELS[e.id];
+  if (!M) return out;
+  const id = jewelObjectId(e.id);
+  out.objects.push(id);
+  const W = wornParts(id);
+  if (!W?.parts?.length) return out;
+  const metal = mat(metalOf(e, looksMetal, M));
+  const ict = head?.model === 'ict' && head.H && head.n > 0;
+  for (const pn of entryPoints(e)) {
+    // (a body point: on its bone, in the bind pose; a finger's ring following the finger's own bone where it is made)
+    const BF = BODY_POINTS[pn] ? bodyPointFrame(pn) : null;
+    if (BF) {
+      const rest = REST[BF.bone];
+      if (!rest) continue;
+      _b.makeBasis(new THREE.Vector3(...BF.x), new THREE.Vector3(...BF.y), new THREE.Vector3(...BF.z)).scale(new THREE.Vector3(BF.scale, BF.scale, BF.scale)).setPosition(...BF.at);
+      for (const part of W.parts) {
+        const m = new THREE.Mesh(part.geometry, JEWEL_METALS[part.kind] ? metal : part.material);
+        _t.makeTranslation(-rest.x, -rest.y, -rest.z).multiply(_b).decompose(m.position, m.quaternion, m.scale);
+        m.castShadow = false;
+        m.name = 'jewel';
+        if (BF.digit) m.userData.digit = { bone: BF.digit, at: BF.digitAt, hand: BF.bone, bind: _b.clone() };
+        out.push({ bone: BF.bone, mesh: m, object: id });
+      }
+      continue;
+    }
+    const P = JEWEL_POINTS[pn];
+    if (!P) continue;
+    const S = ict ? snapPoint(head.H, head.n, P) : null;
+    const F = pointFrame(P, ict ? 'ict' : 'sculpt', S?.at ?? null);
+    _m.makeBasis(new THREE.Vector3(...F.x), new THREE.Vector3(...F.y), new THREE.Vector3(...F.z)).setPosition(...F.at);
+    for (const part of W.parts) {
+      const m = new THREE.Mesh(part.geometry, JEWEL_METALS[part.kind] ? metal : part.material);
+      _m.decompose(m.position, m.quaternion, m.scale);
+      m.castShadow = false;
+      m.name = 'jewel';
+      m.userData.point = pn;
+      if (S && S.i >= 0) m.userData.follow = { i: S.i, at: F.at.slice() };
+      out.push({ bone: 'headFrame', mesh: m, object: id });
+    }
+  }
+  return out;
+}
+
+/**
+ * The rings on his fingers following the fingers (FEAT-368): each on its finger's joint bone while the close rung has made
+ * them (operator/figureDetail.js: fig.dd), else back on the hand's bone, in the place it was put in the bind pose.
+ */
+export function followFingerJewels(fig) {
+  const parts = fig.jewels?.userData?.parts;
+  if (!parts?.length) return;
+  const S = fig.dd;
+  for (const m of parts) {
+    const g = m.userData.digit;
+    if (!g) continue;
+    const B = S?.attached ? S.bones?.[g.bone] : null;
+    const host = B ?? fig.bones?.[g.hand];
+    if (!host || m.parent === host) continue;
+    const o = B ? g.at : REST[g.hand].toArray();
+    host.add(m);
+    _t.makeTranslation(-o[0], -o[1], -o[2]).multiply(g.bind).decompose(m.position, m.quaternion, m.scale);
+  }
+}
+
+/**
+ * The pieces that follow his ICT head's skin (userData.follow: its vertex, its place at rest) moved with it: the vertex's move
+ * (his own copy's positions less its rest's, the figure's bind space) taken into the head's frame. → whether any moved.
+ */
+export function followHeadJewels(fig) {
+  const parts = fig.jewels?.userData?.parts, I = fig.ictHead;
+  if (!parts?.length || !I?.P0) return false;
+  const p = I.geometry.getAttribute('position')?.array, p0 = I.P0, H = SC.P.H;
+  if (!p) return false;
+  let any = false;
+  for (const m of parts) {
+    const f = m.userData.follow;
+    if (!f) continue;
+    const k = f.i * 3, d = [p[k] - p0[k], p[k + 1] - p0[k + 1], p[k + 2] - p0[k + 2]];
+    m.position.set(f.at[0] + d[0] * H.x[0] + d[1] * H.x[1] + d[2] * H.x[2], f.at[1] + d[0] * H.y[0] + d[1] * H.y[1] + d[2] * H.y[2], f.at[2] + d[0] * H.z[0] + d[1] * H.z[1] + d[2] * H.z[2]);
+    any = true;
+  }
+  return any;
+}

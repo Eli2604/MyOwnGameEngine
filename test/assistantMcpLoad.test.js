@@ -207,7 +207,10 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
     objectParts: { yes: ['split the crate into pieces', 'give the crate physics, 20 kg', 'put rust on the barrel’s edges', 'add a texture to the lid'], no: ['split the team in two', 'park a rusty car by the gate', 'make the lid thicker'] },
     movie: { yes: ['record a video of the movie', 'add a camera shot of the harbour', 'play the movie'], no: ['the soldier was shot in the leg', 'place a security camera on the wall'] },
     logic: { yes: ['add a game rule: when the gate opens, say hello', 'write a javascript game script that counts the kills', 'fix the logic of the scene'], no: ['measure the wall with a ruler', 'a new cue in the script'] },
-    transport: { yes: ['make a bus line through the three stations every 10 minutes', 'lay a railway from the port to the town', 'what are the next departures at Market Square?', 'a ferry between the two islands', 'show the timetable of the tram'], no: ['train the soldier to shoot', 'train him in archery', 'the soldier takes his battle station', 'draw a line on the wall', 'make a new climbing clip'] },
+    transport: { yes: ['make a bus line through the three stations every 10 minutes', 'lay a railway from the port to the town', 'what are the next departures at Market Square?', 'a ferry between the two islands', 'show the timetable of the tram', 'make the side streets quieter', 'cars run as flow beyond 300 m' /* WP-ANS (FEAT-247 (5)-(7), (9)): setRoadTraffic, getCityLife, setCityLife */], no: ['train the soldier to shoot', 'train him in archery', 'the soldier takes his battle station', 'draw a line on the wall', 'make a new climbing clip'] },
+    tuning: { yes: ['tune the frigate’s gust peak', 'set sail.tornSim to 500', 'what are the crane rig’s numbers?'], no: ['make a new climbing clip', 'paint the wall as brick', 'the soldier takes his battle station'] },
+    ground: { yes: ['set the snow under the horse 40 cm deep', 'show his footprints in mud', 'the soil under the tank: sand', 'turn View › Ground on with wet ground'], no: ['put the crate on the ground', 'raise the ground by the river', 'a coat of snow on the roof'] },
+    emotions: { yes: ['make a new emotion called smirk', 'what facial expressions can a face show?', 'tweak the fear expression'], no: ['sculpt his nose wider', 'speak the line aloud', 'make it rain at dusk'] },
     scripts: { yes: ['a new cue in the script', 'add a step to the story', 'the conversation’s reply to Mara', 'when the event fires, start the beat'], no: ['build a two-story house', 'move him two steps forward', 'pull the trigger', 'add steps up to the porch'] },
   };
   const fails = [];
@@ -228,8 +231,8 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, terrain: 2950 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces) */,
-    lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1000 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures */ };
+  const ceiling = { look: 1100, scene: 1404 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4) */, lights: 1300, world: 2400, terrain: 3667 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
+    lipsync: 1200, vfx: 920 /* WP-LIGHTPAINT (FEAT-365): setVfx attach, trail, lightPaint; keyVfx trail (886) */, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2449 /* WP-ASSISTRIG (FEAT-7): keyClip's setKeys, its keys (+49) */, layout: 700 /* HH: getRigLayout, editRigLayout */, tuning: 500 /* WP-ANS (FEAT-247 (3)): getRigTuning, setRigTuning */, groups: 1760 /* WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3150, generate: 2635 /* WP-ASSISTRIG (FEAT-7): rigModel, "rig this" (+235) */, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2934 /* WP-ASSISTRIG (FEAT-7): moveCamera (+284) */, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1550 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures; WP-ANS (FEAT-247): + setRoadTraffic, getCityLife, setCityLife (1477) */, ground: 300 /* FEAT-258: setRigGround */, emotions: 600 /* FEAT-375: listEmotions, defineEmotion */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
@@ -245,5 +248,16 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // stations, make a line with its timetable, list the network, a station's departures) where the total stood at 43795,
   // 5 under the old ceiling: a new group raises it, as worldbuild and logic did; each of its tools trimmed to what it needs)
   // (+ splat on a library object, FEAT-197: about 20)
-  assert.ok(mcpToolTokens(TOOLS) < 44830,`all ${mcpToolTokens(TOOLS)}`);
+  // (45175 after the 2026-12-24 round: + setHomeSetup and placeGroup's setup (WP-CAMP), splat at an animal (WP-FOLLOW), head presets in setAgentLooks (WP-HEADP))
+  // (45478 with WP-ANS's factions, FEAT-268: listFactions, setFactions, makeGroup's and editGroup's faction)
+  // (46403 with WP-ANS's FEAT-247: getRigTuning, setRigTuning (the tuning group), setRoadTraffic, getCityLife, setCityLife)
+  // (+ the ground group, FEAT-258 WP-TRACE2: setRigGround, about 154)
+  // (+ WP-ASSISTRIG, FEAT-7: rigModel, moveCamera, keyClip's setKeys: 567, 46644 → 47211)
+  // (+ WP-W4, FEAT-235: layWaterPath, putOnPath, operateWater: 717, 47211 → 47928)
+  // (+ WP-HEADEDIT, FEAT-355: lookAt in world, the age in years, the pupil and look limits in setAgentLooks: about 235, → 48153)
+  // (+ WP-WIPERS, FEAT-356: setWipers in world, a car's wipers: about 176, → 48329)
+  // (+ the emotions group, WP-EMOTE, FEAT-375: listEmotions, defineEmotion, about 300, 48487 → 48795: a new group raises it)
+  // (+ WP-PROPPLAY, FEAT-316: playBenchClip in world, a person plays a Rig clip with its objects: about 189, → 48984)
+  // (+ WP-TRACK2, FEAT-338: trackOrder in world, someone set on another's signs: about 164, → 49148)
+  assert.ok(mcpToolTokens(TOOLS) < 49220,`all ${mcpToolTokens(TOOLS)}`);
 });

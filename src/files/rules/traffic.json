@@ -1,7 +1,7 @@
 {
  "format": "fireSim.roadTraffic",
  "version": 1,
- "note": "Traffic on the routes (FEAT-238 RT3, world/life/flow.js): the vehicle kinds a road's mix names, each a library vehicle whose size and road manners are its rig file's tuning (rig: file#rig; group: the tuning group its manners are in; its size: the tuning's length/width/height, or L/W/H (of sizeGroup, when its size is another group's), else the rig's made; object: its 📦 vehicle when not its rig's, the bicycle's: the two-wheelers share one rig); the defaults a road takes when its traffic is switched on without a curve or a mix (curve: vehicles an hour entering at each of its open ends, by hour of the day 0..23, a morning and an evening peak; mix: each kind's share); and the model's numbers (MOBIL's politeness, its threshold, the braking a lane change may ask of the one behind, how often a driver thinks of changing; the radius near the camera within which vehicles are simulated one by one and the margin before they go back to flow; how many at most; the substep; far, how many vehicles a metre a lane a road holds, and the share of a lane's capacity a lane drop lets through: its merge).",
+ "note": "Traffic on the routes (FEAT-238 RT3, world/transport/routes/flow.js): the vehicle kinds a road's mix names, each a library vehicle whose size and road manners are its rig file's tuning (rig: file#rig; group: the tuning group its manners are in; its size: the tuning's length/width/height, or L/W/H (of sizeGroup, when its size is another group's), else the rig's made; object: its 📦 vehicle when not its rig's, the bicycle's: the two-wheelers share one rig); the defaults a road takes when its traffic is switched on without a curve or a mix (curve: vehicles an hour entering at each of its open ends, by hour of the day 0..23, a morning and an evening peak; mix: each kind's share); and the model's numbers (MOBIL's politeness, its threshold, the braking a lane change may ask of the one behind, how often a driver thinks of changing; the radius near the camera within which vehicles are simulated one by one and the margin before they go back to flow; how many at most; the substep; far, how many vehicles a metre a lane a road holds, and the share of a lane's capacity a lane drop lets through: its merge). The model's turnLane: within how many metres of a junction a driver keeps to its turn's lane (keep right: a left turn from the innermost, a right from the outermost; WP-TRAFFIC2). slider: the top of a road's density slider (× its curve; 0: none). city: the city's own cars (world/transport/routes/traffic.js) beyond near m of the focus (back within near − margin) run as flow (the far model's speed by the room ahead); MOBIL on its streets with the model's politeness and threshold, a driver thinking of it every think s.",
  "kinds": {
   "car": {
    "name": "Car",
@@ -34,6 +34,13 @@
   }
  },
  "defaults": {
+  "kindScaleNote": "FEAT-247 (5): a road left alone has the defaults' curve × its kind's density (the density slider's value): side streets less than the main roads (avenues, roads, highways); a city's baked streets take their kind's (street, avenue) when their traffic is switched on",
+  "kindScale": {
+   "highway": 1,
+   "avenue": 1,
+   "road": 1,
+   "street": 0.35
+  },
   "curve": [
    40,
    25,
@@ -80,6 +87,19 @@
   "maxNear": 600,
   "substep": 0.5,
   "jamDensity": 0.14,
-  "mergeCap": 0.6
+  "mergeCap": 0.6,
+  "turnLane": 150
+ },
+ "slider": {
+  "max": 3
+ },
+ "city": {
+  "near": 150,
+  "margin": 30,
+  "settingsNote": "FEAT-247 (6), (9): a city's own settings (its place's `city` in the scene: flowNear, m, where its cars become flow, within flowNearRange; buses: { every (min), first, last (hh:mm) }, its buses' hours), set in the editor's ⛰ Terrain › City life and by the assistant's setCityLife; busTimetable: what a timetable switched on starts from",
+  "flowNearRange": [40, 800],
+  "busTimetable": { "every": 60, "first": "06:00", "last": "23:00" },
+  "getInNote": "FEAT-328 (WP-PORTGETIN): a resident near the camera going to his car within the world cars' reach (world/life/life.js LIFE.physR) gets in by the world's car, step by step (sim/occupants.js boardSequence): startAt, m: with this much of his walk to the car left he goes round it to its door himself; on arriving in reach he gets out the same (exitSequence). keepParked: at most this many of these cars kept as the world's while they stand or pull in and out of their bays within the world cars' reach (+10 m), the nearest; further off, or more, back to the traffic (world/transport/routes/traffic.js syncPhysics). catchUp, m/s: such a car eased onto the lane model's way into or out of its bay this much faster than that way goes (where it stopped is up to a metre off it), not snapped there.",
+  "getIn": { "startAt": 6, "keepParked": 3, "catchUp": 1.5 }
  }
 }

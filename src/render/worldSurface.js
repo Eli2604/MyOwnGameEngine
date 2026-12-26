@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
 import { addUnderwater } from './waterSurface.js';
-import { shadeVoxel, SHADE_OUT, waterTops } from './voxels.js';
-import { F_HIDDEN } from '../sim/world.js';
-import { MAT } from '../sim/materials.js';
+import { shadeVoxel, SHADE_OUT, drawnWaterTops } from './voxels.js';
+import { F_HIDDEN, F_GROUND } from '../sim/world.js';
+import { MAT, MATERIALS } from '../sim/materials.js';
+import { RAMPED_M } from '../sim/groundRamp.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
+import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP, LAID_GROUND } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant, TINT_OF_MAT } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
@@ -13,6 +14,7 @@ import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from '.
 import { SNOW_BED_LAYER } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { occludeeBox } from './culling.js';
+import { thinCode } from './thinVoxels.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 // (what is kept of a world left, built: WorldSurface stash)
@@ -23,9 +25,11 @@ const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
 const TINT_W = TINT_OF_MAT;
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
 // the ground whose terraces of voxel steps are laid onto a smooth height field (render/mesher.js groundOf):
-// earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor cobbles (a laid paving)
-const FIELD = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'waterEdge', 'moss']);
-const FIELD_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (FIELD.has(PBR_LAYERS[k].name) ? 1 : 0));
+// earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor concrete (a kerb, a slab, a floor):
+// sim/groundRamp.js, the wheels' rule as well. A terrain's paving and asphalt are concrete laid as ground
+// (sim/world.js F_GROUND): their samples carry LAID_GROUND (sampleAt, gatherFineSteps), ramped as earth (FEAT-48)
+const FIELD_MAT = RAMPED_M;
+if (MATERIALS.length > LAID_GROUND) throw new Error('worldSurface: more materials than LAID_GROUND leaves room for');
 const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass, L_GRAVEL = PBR.gravel, L_PLASTER = PBR.plaster;
 
 /**
@@ -115,6 +119,8 @@ export class WorldSurface {
     this.roadIceQ = 2; // (quality presets: roadIce)
     pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    // (the WebGPU path's port reads the surface's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
+    Object.defineProperty(this.material.userData, 'surfaceU', { value: this.uniforms });
     patchShader(this.material, 'worldSurface:116', (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -154,17 +160,21 @@ export class WorldSurface {
     this.wKey = null;
   }
 
-  /** Per column the lowest layer of the water open to the sky (render/voxels.js waterTops), or null; kept until the voxels or the ice change. */
+  /**
+   * Per column the lowest layer of the water open to the sky left out (render/voxels.js drawnWaterTops: all of it seen
+   * through, else a lined path's alone), or null; kept until the voxels, the ice or the seeing through change.
+   */
   waterTop() {
     const w = this.world;
-    if (!this.seeThroughWater || !w?.colTop) return null;
+    if (!(this.seeThroughWater || w?.waterApart) || !w?.colTop) return null;
     // (asked for every sample at a chunk's border: two numbers compared, no key built)
     const g = w.geomVersion, iv = w.ice?.version ?? -1;
-    if (this.wKey !== w || this.wGeom !== g || this.wIce !== iv) {
+    if (this.wKey !== w || this.wGeom !== g || this.wIce !== iv || this.wSee !== this.seeThroughWater) {
       this.wKey = w;
       this.wGeom = g;
       this.wIce = iv;
-      this.wTop = waterTops(w);
+      this.wSee = this.seeThroughWater;
+      this.wTop = drawnWaterTops(w, this.seeThroughWater);
     }
     return this.wTop;
   }
@@ -390,6 +400,14 @@ export class WorldSurface {
     b.mesh = null;
   }
 
+  /** Voxel (x, y, z)'s slab as the surface draws it (render/thinVoxels.js thinCode: 0 a whole cube, or outside). */
+  thinAt(x, y, z) {
+    const w = this.world;
+    if (x < 0 || y < 1 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) return 0;
+    const i = x + w.nx * (y + w.ny * z);
+    return w.dens && w.dens[i] < 1 ? thinCode(w, i) : 0;
+  }
+
   /** The material id at voxel (x, y, z) as the surface sees it (0: empty). */
   sampleAt(x, y, z) {
     const w = this.world;
@@ -399,7 +417,7 @@ export class WorldSurface {
     const i = x + w.nx * (y + w.ny * z);
     const m = w.mat[i];
     if (m === MAT.water && y >= (this.waterTop()?.[x + w.nx * z] ?? w.ny)) return 0;
-    return m && !(w.flags[i] & F_HIDDEN) ? m : 0;
+    return m && !(w.flags[i] & F_HIDDEN) && !w.drawnApart?.[i] ? (w.flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
   }
 
   /**
@@ -414,6 +432,8 @@ export class WorldSurface {
     const { nx, ny, nz, mat, flags } = w;
     let hsh = (2166136261 ^ this.cutZ) >>> 0;
     const top = this.waterTop(), water = MAT.water;
+    // (voxels drawn apart by a mesh of their own, the render's alone: a water path's lining, render/pathLinings.js)
+    const apart = w.drawnApart;
     const xa = Math.max(0, ch.x * C - 5), xb = Math.min(nx - 1, ch.x * C + C + 5);
     const ya = Math.max(0, ch.y * C - 5), yb = Math.min(ny - 1, ch.y * C + C + 5);
     const za = Math.max(0, ch.z * C - 5), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 5));
@@ -421,7 +441,7 @@ export class WorldSurface {
       for (let y = ya; y <= yb; y++) {
         let i = xa + nx * (y + ny * z);
         for (let x = xa; x <= xb; x++, i++) {
-          const m = mat[i] && !(flags[i] & F_HIDDEN) && !(mat[i] === water && top && y >= top[x + nx * z]) ? mat[i] : 0;
+          const m = mat[i] && !(flags[i] & F_HIDDEN) && !(apart && apart[i]) && !(mat[i] === water && top && y >= top[x + nx * z]) ? mat[i] : 0;
           hsh = Math.imul(hsh ^ m, 16777619);
         }
       }
@@ -667,8 +687,10 @@ export class WorldSurface {
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
     if (s === 1) {
       const data = new w.mat.constructor(n[0] * n[1] * n[2]);
-      yield* this.gatherFineSteps(data, o, n);
-      return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
+      // (its thin samples, a sheet drawn at its thickness: render/thinVoxels.js thinCode; WP-STUDS2)
+      const thin = new Uint8Array(data.length);
+      yield* this.gatherFineSteps(data, o, n, thin);
+      return { box, step: s, h: w.h, sub: { o, n, data, thin }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
     }
     // (coarse: the fine voxels under it gathered, row by row, and sent as they are; each coarse sample
     // chunkSampler's, the topmost solid of its 2³, made where it is meshed: render/mesher.js
@@ -686,12 +708,13 @@ export class WorldSurface {
     while (!it.next().done);
   }
 
-  /** gatherFine in steps: a slab of z a step. */
-  *gatherFineSteps(data, o, n) {
+  /** gatherFine in steps: a slab of z a step. thin (optional): each solid sample's slab (render/thinVoxels.js thinCode). */
+  *gatherFineSteps(data, o, n, thin = null) {
     const w = this.world;
-    const { nx, ny, nz, mat, flags } = w;
+    const { nx, ny, nz, mat, flags, dens } = w;
     const zEnd = Math.min(nz, this.cutZ ?? nz);
     const top = this.waterTop(), water = MAT.water;
+    const apart = w.drawnApart;
     let k = 0;
     for (let z = o[2]; z < o[2] + n[2]; z++, yield)
       for (let y = o[1]; y < o[1] + n[1]; y++) {
@@ -706,7 +729,8 @@ export class WorldSurface {
           else {
             const i = row + x;
             const m = mat[i];
-            data[k] = m && !(flags[i] & F_HIDDEN) && !(m === water && top && y >= top[x + nx * z]) ? m : 0;
+            data[k] = m && !(flags[i] & F_HIDDEN) && !(apart && apart[i]) && !(m === water && top && y >= top[x + nx * z]) ? (flags[i] & F_GROUND ? m | LAID_GROUND : m) : 0;
+            if (thin && data[k] && dens && dens[i] < 1) thin[k] = thinCode(w, i);
           }
         }
       }
@@ -745,7 +769,9 @@ export class WorldSurface {
   buildChunk(ch) {
     const { sample, box, s } = this.chunkSampler(ch);
     const t0 = performance.now();
-    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s, ramp: this.ramp });
+    // (a fine chunk's sheets drawn at their thickness: render/thinVoxels.js thinCode; WP-STUDS2)
+    const thinAt = s === 1 && this.world.dens ? (x, y, z) => this.thinAt(x, y, z) : null;
+    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s, ramp: this.ramp, thinAt });
     this.stats.lastChunkMs = performance.now() - t0;
     this.finishChunk(ch, m, m ? expandMesh(m) : null, s);
   }

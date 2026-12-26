@@ -9,11 +9,15 @@
  *     messages  the conversation ({ role, content }…; the system prompt first), extended in place
  *     tools     Ollama's tool definitions (assistantTools.js ollamaTools)
  *     call(name, args) → the tool's result (the page's AssistantApi.call)
- *     onEvent({ type: 'tool', name, args, result } | { type: 'reply', content })
+ *     onEvent({ type: 'tool', name, args, result } | { type: 'reply', content } | { type: 'delta', content, step })
+ *     stream    true: the reply's words as they come (onEvent delta; editor/assistantStream.js), ■ Stop (signal)
+ *               mid-way throws an AbortError carrying them (err.partial)
  *   → { content, steps }
  *
  * Nothing leaves this machine: the base is the local Ollama (a non-local base is refused).
  */
+
+import { readStream } from './assistantStream.js';
 
 export const OLLAMA_BASE = 'http://127.0.0.1:11434';
 
@@ -60,6 +64,7 @@ export function systemPrompt(context = {}) {
     'Navigation module context is separate from the world: “in Objects” means create or edit the object in the 📦 Objects library; modelFromPhoto adds to the library, object tools edit the open library object, and placeObject is only for placing a copy in the world. Do not place it in the scene when the request names Objects or the open Object as the target.',
     'A change (placeObject, moveObject, setMaterial, paintTerrain, placeForest, setWeather, makeClip, editFilmScript…) is only previewed: the user sees it and applies or discards it. Say what you previewed, in a sentence or two.',
     'The user pins notes (annotations) in the scene: answer or act on them, then leave your own (resolveAnnotation, replyToAnnotation; addAnnotation: status done where you changed something, question where you are unsure). listAnnotations and getAnnotation read them with what they point at.',
+    '“Rig this”: rigModel (a person or a four-legged animal, opened in the Rig). A motion (“wave the right hand twice over 2 s”): makeClip, then keyClip setKeys with all its keys (bone, t s, rot °). The view: moveCamera (to, orbit, dolly, frame, over seconds).',
     'Answer briefly.',
     context.selection ? `Selected now: ${JSON.stringify(context.selection).slice(0, 1500)}` : '',
     context.annotations?.length ? `Open notes near the selection (annotations): ${JSON.stringify(context.annotations).slice(0, 2000)}` : '',
@@ -164,7 +169,7 @@ export function resultImage(r) {
 
 /** The tool loop: chat, do the tools it asks for, chat again, until it answers (or maxSteps).
  *  tools: the definitions, or a function giving them at each step (the set can grow: moreTools). */
-export async function chatLoop({ base = OLLAMA_BASE, model, messages, tools, call, onEvent = () => {}, maxSteps = 8, fetch: f = globalThis.fetch, signal } = {}) {
+export async function chatLoop({ base = OLLAMA_BASE, model, messages, tools, call, onEvent = () => {}, maxSteps = 8, fetch: f = globalThis.fetch, signal, stream = false } = {}) {
   const b = localBase(base);
   if (!model) throw new Error('Pick a model (Ollama’s, ⟳ lists them).');
   const started = Date.now();
@@ -184,7 +189,7 @@ export async function chatLoop({ base = OLLAMA_BASE, model, messages, tools, cal
     const asked = Date.now();
     let res;
     try {
-      res = await f(`${b}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, tools: typeof tools === 'function' ? tools() : tools, stream: false }), signal });
+      res = await f(`${b}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, tools: typeof tools === 'function' ? tools() : tools, stream: !!stream }), signal });
     } catch (e) {
       if (e?.name === 'AbortError') throw e;
       throw new Error(notRunning(b, e));
@@ -193,7 +198,8 @@ export async function chatLoop({ base = OLLAMA_BASE, model, messages, tools, cal
       const t = await res.text().catch(() => '');
       throw new Error(/does not support tools/i.test(t) ? `${model} cannot use tools: pull one that can (qwen2.5, llama3.1, mistral-nemo…).` : `Ollama answered ${res.status}: ${t.slice(0, 200)}`);
     }
-    const j = await res.json();
+    // (FEAT-7: streamed, its words shown as they come)
+    const j = stream ? await readStream(res, { kind: 'ollama', signal, onDelta: (content) => onEvent({ type: 'delta', content, step }) }) : await res.json();
     const usage = usageOf(j, Date.now() - asked);
     addUsage(usage);
     const m = j.message ?? { role: 'assistant', content: '' };

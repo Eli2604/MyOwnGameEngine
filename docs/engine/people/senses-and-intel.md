@@ -56,6 +56,100 @@ afterwards. Heat, fire and the dragon still make them run, and one may slip off 
 
 **Files:** `src/ai/squad.js`, `src/ai/enemies.js` (guard AI, `enlist`).
 
+## Tracking: following another's path
+
+One core for every agent that follows the path another left (`sim/tracking.js`, FEAT-338; the dogs' scent logic made
+general). Each way of reading a path is a **sign source** with its own sense, fade and limits; every number is in
+`src/files/rules/tracking.json`.
+
+| source | the signs | fade and limits |
+|---|---|---|
+| scent | a crumb every 0.6 m of a person's way (`w.scent`, laid by `layScent`), and the scent in the air the wind carries (`airReach`, `smellRange`) | gone in 30 min on plain ground, faster on mud and in water; rain washes it; flowers, tar and smoke mask it; the air a cone downwind, swung and torn by gusts |
+| tracks | footprints, paw and hoof prints (`w.groundMarks.prints`, each its maker `pr.who`) | kept in soft ground, mud, sand and snow; none on rock, tarmac or ice; read for an hour; mud prints fill in, the wind smooths sand |
+| trail | trodden grass (`w.trails`, `sim/trails.js`) | fresh for 20 min; the grass rises over hours |
+| blood | drops from a wound on the floor (`w.decals` kind `blood`, their maker `who`: `sim/wounds.js`) | an hour; only on the ground, not a wall |
+| brush | twigs broken where someone pushed through the undergrowth (`w.twigSigns`: `sim/undergrowth.js`) | half an hour; the last 600 kept |
+| bent | grass bent the way he went where it stands tall (2 voxels of blades and more), one every 0.8 m (`w.groundSigns`: `sim/groundSigns.js`) | springs back in 15 min; rain beats it down 3 × faster. Drawn by the trodden grass the same steps lay |
+| leaves | leaves on the ground kicked over where they lie (the litter's piles, `sim/foliage.js`), one every 0.8 m; the leaves by his foot pushed along his way and turned (drawn as they lie: `render/litter.js`) | 20 min; rain settles them 2 × faster, a wind over 6 m/s scatters them |
+| splash | mud thrown up by a hurrying step (mud 0.35 and more, 1.6 m/s and faster), to the side of his step, with a mud-coloured splat on the ground (`w.decals` kind `mud`) | 40 min; rain washes it 6 × faster |
+
+**Who reads what** (`signSkill(m, source)`, 0..1):
+
+- Bent grass is read by the Trail trace node, disturbed leaves by Brush trace, mud splashes by Track trace.
+- A man with a skill tree reads by the **Tracking** discipline ([skills-and-gear.md](skills-and-gear.md#skill-tree)). Each
+  node opens its source: Trail trace, Track trace, Blood trace, Brush trace, Casting for a lost trail, Scent trace. His
+  skill in it is 0.4 + 0.6 × his proficiency in the discipline. The scent node is a man's nose, × 0.3.
+- A man without a tree reads the trodden grass, as before.
+- A dog reads scent by its own *tracking* skill (the Rig's slider), a beast by its species' nose, and a creature
+  (`trackKind: 'creature'`) by its kind's numbers. An agent's own `tracking` (`{ scent, tracks, ... }`) is over these.
+- His skill scales how far off he reads a sign (`reachK`: half at 0) and how faint a sign still reads (`faint`).
+
+**The answers.** `readSigns` gives what signs of a target, or of anyone not his side, he reads here, freshest first: each
+sign's source, place, the way it leads, its age and strength. `findSigns` gives the freshest of them. `nextSign` gives
+the next step along them. `followSigns` follows them to their freshest end and returns a path. `trackStep` follows
+them step by step. Where they are lost (on the rock, in the river) it casts round ahead: on a ring 3 m out, ahead first,
+then to either side, then behind, each ring 2.5 m wider, only by a dry way (`castAhead`). Only those with the cast node
+cast; a dog always does.
+
+**Where it is used.**
+
+- The dogs (`sim/dogs.js`): their scent and cast are the core's, with the same numbers.
+- The squads (`ai/squad.js` `readTrails`): the team follows the signs its best tracker reads, through the host's
+  `findSigns` / `followSigns`. A team none of whom can read a trail follows none.
+- The guards on their rounds (`ai/enemies.js`).
+- The beasts' scent in the air (`sim/animals.js` `smellRange`).
+- A lone agent's own tracking order (`ai/tracker.js`, WP-TRACK2): `orderTrack(e, { target, from, sources, run })` sets a
+  man outside a squad on the signs (whom he is after: a man, `'player'`, else anyone not his side; where to take them up;
+  which sources; at a run). Each step (`ai/enemies.js`) he follows them through `trackStep` at a walk (1.1 m/s) or a run
+  (2.3), casting round where they are lost if he has the node; it ends (`e.trackResult`, a `trackEnd` event) **found**
+  (within 4 m of whom he was after, or the last sign's maker, or seeing you), **end** (lost, no cast), **lost** (cast
+  30 s without them) or **none**. `cancelTrack(e)` calls it off.
+- The big cats on the hunt (`sim/animals.js` `huntThink`, WP-TRACK2): a cat no longer knows where every man within 90 m
+  is. It takes up a man it senses (`knows`: heard within 8 m × its hearing, smelt in the air: the core's cone, swung and
+  torn by gusts, seen), or one whose scent lies under its nose (`onScent`). Having lost him (sense, air and sound) for
+  3 s it goes to where it last had him and follows his crumbs on the ground (the dogs' scent field: `trailPrey`, the core's
+  `trackStep` by its species' nose) at a slow trot; found again (`scentFound`), it stalks as before. Lost 15 s (washed out
+  by rain, scattered by a wind over 7 m/s, too old, into water, under smoke): it gives up on him for 2 min (`scentLost`).
+  The scent is laid once a step for the dogs and the hunting cats alike (`scentTick`). Numbers: `tracking.json` `beasts`.
+- A per-agent tracking override (WP-TRACK2): the Rig's agent panel (Skills: *Tracking (its own…)*) sets, per source and
+  for casting, auto or 0 .. 1; kept in the agent file as `tracking: { scent, tracks, … }` (`ai/agents.js`
+  `normalizeTracking`), carried to the man spawned from it (a guard, a squad's man) and read over his tree's.
+- **Ordered from outside** (WP-TRACK2 follow-up, 2026-12-26): three ways to set a man on someone's signs, all through
+  `ai/tracker.js` `startTrack(sim, e, { target, run })`, which takes them up at the nearest of the target's signs he
+  reads within 60 m (`trackFrom`; `tracking.json` `order.seek`):
+  - **the scene**: the Enemies object's *Tracking* fields: whom (`trackWho`: `player`, or a person's, dog's or animal's
+    name), after how many seconds (`trackAfter`) and at a run (`trackRun`). Each guard carries `trackSpec`; after the
+    delay `sceneTrackStep` sets him on; with none of the target's signs near yet he looks again every 5 s
+    (`order.retry`); a name nobody has drops the order.
+  - **the assistant**: `trackOrder { who, whom, run, off }` (the world group: [the assistant](../editor/assistant.md)).
+  - **the editor**: the outliner's menu of a person in the running world, *🐾 Track…*: you, then the nearest people,
+    dogs and named beasts, at a walk or a run; *✋ Call off* while he tracks (`editor/trackMenu.js`).
+- **A dog's or an animal's own tracking** (the Rig's agent panel, as a man's) goes with the beast spawned from its agent:
+  at a man's heel (`ai/agents.js` `companionSpec`, `sim/companions.js`), as a squad's dog or animal (`trackOwn` on
+  `models/dog.js` and `models/animal.js`) and in a group (`models/agentGroup.js`). A dog's nose then reads scent by its
+  own `scent` (over its tracking skill), and casts no more with `cast: 0`; a beast's by its own `scent` over its
+  species' nose (`knows`, `trailPrey`).
+- **The big cats track beasts too**: besides the people, a hunting cat takes the beasts of its prey kinds (deer, boar,
+  goat, sheep, horse, cattle: `tracking.json` `beasts.prey.kinds`, each by how much it would rather have it; a man 1;
+  it takes the least distance ÷ that) when it senses one or its scent lies under its nose (`preyOf`, `preyWant`). The
+  hunted kinds lay a scent like a man's while a hunting cat is in the world (`scentBeasts`); a beast's signs are nobody's
+  side, so only one after it follows them. It follows a lost beast's crumbs as a man's; the herd runs when it sees the
+  cat charging within its fleeing distance × 1.3 (`sim/animalLife.js` `wildThreat`; the stalk goes unseen); its bite
+  takes the species' bite a second off the beast's health and a beast pulled down is its kill (`animalCaught`). The men
+  near do not shoot to save a deer.
+
+**Files:** `src/sim/tracking.js`, `src/sim/groundSigns.js`, `src/ai/tracker.js`, `src/files/rules/tracking.json`,
+`src/editor/trackMenu.js`, `test/tracking.test.js`, `test/trackingNext.test.js`, `test/trackingOrdered.test.js`.
+
+**Not yet:**
+
+- A scout or hunter archetype of its own (the horse archer stands in): an archetype needs its own outfit file and
+  sculpt.
+- Bent grass has no drawing of its own beyond the trodden grass.
+- The scene's order is on the Enemies object only (a squad's men follow their team's tracker; a group's men have no
+  Tracking fields); the big cats hunt the beasts of their prey kinds alone, not a pack of them, and a herd does not
+  smell a cat coming.
+
 ## Peeking
 
 `ai/peek.js` (the rig's *Peek* group, `PEEK_CLIPS`):
@@ -215,7 +309,7 @@ Scene: `ambushValley` (squad tree, headset cameras, command intel).
   when none is free. Over each: his unit, team and name, LIVE or a red CONTACT frame; a man gone from the board (camera
   shot, jammed) leaves SIGNAL LOST for 8 s; an empty screen NO FEED. A strip under the screens shows the guns: READY,
   the rounds left, a mission's splash countdown, FIRING n/m.
-- **The command's own artillery** (ai/artillery.js `ARTILLERY`): the post's `artillery` (mortars, call sign Thunder:
+- **The command's own artillery** (ai/artillery.js `ARTILLERY`: public/examples/rigs/artillery.rig.json, its tuning `mortars.*`, `howitzers.*` and its shells as munitions, FEAT-243): the post's `artillery` (mortars, call sign Thunder:
   4 rounds, 22 s, danger close 50 m; howitzers, Anvil: 6 rounds, 40 s, 90 m), `ammo` rounds with them. A fire mission
   from the post (`callArtillery(sim, side, p)`: "Thunder, Command: fire mission, grid …") or by one of its teams through
   the command (fire support's `artillery`, picked when no sniper, tank or helicopter of its side is at hand and the guns

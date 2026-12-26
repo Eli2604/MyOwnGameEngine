@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { ageOf } from '../src/sim/ageYears.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
@@ -47,8 +48,9 @@ test('the design block: whole designs, a random body, the build, body fat, age, 
   assert.ok(Math.abs(buildOf(B) - 0.2) < 0.03);
   slide(el, 'designFat', 0.3);
   assert.equal(B.layers.fat.total, 0.3);
-  slide(el, 'designAge', 0.6);
-  assert.equal(B.layers.skin.age, 0.6);
+  // (FEAT-355: the age in years, kept 0..1: sim/ageYears.js)
+  slide(el, 'designAge', 58);
+  assert.equal(B.layers.skin.age, +ageOf(58).toFixed(3));
   // a muscle group, a fat region, posture, his left against his right
   slide(el, 'muscle-arms', 0.9);
   assert.equal(groupOf(B, 'arms').v, 0.9);
@@ -126,7 +128,7 @@ test('the Agent tab\'s Body section: the design above the bones; posture and lay
   assert.equal(byId(el2, 'bodyDesign'), null);
 });
 
-test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a design set whole, bones dragged by their handles; his own body kept through the views', async () => {
+test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a design set whole, bones dragged by their handles; his own body kept through the views', async (t) => {
   const fig = new OperatorFigure(A);
   fig.play('idle', { fade: 0 });
   for (let i = 0; i < 4; i++) fig.update(1 / 30);
@@ -141,6 +143,8 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   fig.setBody(start);
   const anat = [];
   const ui = openSculpt({ renderer: { domElement: doc.createElement('canvas') }, camera, controls, scene, man, setBody: (b) => ((man.body = b), fig.setBody(b)), setLooks: (L) => fig.setLooks(L), anatomy: (m) => (anat.push(m), fig.showAnatomy(m)), anatomyMode: () => anat[anat.length - 1] ?? 'off' });
+  // (closed even when a check fails: its handles' and loops' frames would keep the file running till the suite's limit)
+  t.after(() => ui.close());
   await ui.ready;
   const body = doc.body.querySelector('.ov-body');
   assert.ok(byId(body, 'bodyDesign') && byId(body, 'dragBones'), 'the design block and the bones\' handles in the Body tab');
@@ -158,6 +162,9 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   assert.equal(fig.rung, 0, 'the close rung');
   assert.ok(fig.jig?.live && fig.mat.userData.uJig.value[3] === 1, 'his fat and muscle swinging in the preview');
   ui.setMove(null);
+  // (held at a phase of his run of our choosing: play starts a looping clip at a random one (operator/rig.js), and
+  // held where his left shin points at the camera the ankle's drag below could not lengthen it; at 0.8 it is across the view)
+  fig.setPhase(0.8).update(1 / 60);
   assert.equal(ui.state.hold, true);
   // the skeleton alone
   ui.setLayerView('skeleton');
@@ -218,8 +225,11 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   ui.handles.drag('neck', [0, -0.01, 0]);
   await settle();
   assert.ok(man.body.neck < n0, 'the head\'s joint dragged down: a shorter neck');
-  // by the pointer: down on a handle takes it, a move drags, up sets it
-  const P = ui.handles.at('shinL').project(camera);
+  // by the pointer: down on a handle takes it, a move drags, up sets it (the pointer moved to where the ankle 2 cm
+  // further down his shin is drawn: held in his run, his shin is not upright)
+  const ank = ui.handles.at('shinL'), P = ank.clone().project(camera);
+  const P2 = ank.clone().addScaledVector(ank.clone().sub(fig.bones.shinL.getWorldPosition(new THREE.Vector3())).normalize(), 0.02).project(camera);
+  const away = { x: ((P2.x - P.x) / 2) * 800, y: ((P.y - P2.y) / 2) * 800 };
   const canvas = ui.env.renderer.domElement;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 800 });
   const ev = (dx = 0, dy = 0) => ({ clientX: ((P.x + 1) / 2) * 800 + dx, clientY: ((1 - P.y) / 2) * 800 + dy, button: 0, target: canvas });
@@ -227,10 +237,10 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   assert.equal(ui.handles.down(ev()), true);
   assert.ok(ui.handles.dragging);
   const s0 = man.body.shin ?? 1;
-  ui.handles.move(ev(0, 12));
+  ui.handles.move(ev(away.x, away.y));
   ui.handles.up();
   await settle();
-  assert.ok((man.body.shin ?? 1) > s0, 'the ankle dragged down: a longer shin');
+  assert.ok((man.body.shin ?? 1) > s0, 'the ankle dragged away from the knee: a longer shin');
   assert.ok(!ui.handles.dragging);
   ui.close();
   assert.equal(drawn(fig.parts.helmet), true);

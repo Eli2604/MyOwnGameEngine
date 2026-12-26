@@ -14,7 +14,9 @@ import { vendoredScan } from '../objects/scanObjects.js';
  * objects/scanObjects.js, public/library/objects/scan-…/: the 1k glTF packed as a .glb, CC0): loaded from
  * there first. Then a copy next to the page: ph/index.json and the files it lists, made by
  * scripts/mirror-assets.mjs (a hosted page may not reach Poly Haven; the copy is
- * published with it). Without either the scenes still work: the surfaces keep their own
+ * published with it). The repo serves an empty index there (public/ph/index.json: none copied), so the page's
+ * question is answered and its console stays clean (FEAT-319); the mirror's index replaces it in a hosted copy.
+ * Without either the scenes still work: the surfaces keep their own
  * colours, the skulls their procedural shape, and a statue shows as its stone voxels.
  */
 export const POLYHAVEN = 'https://dl.polyhaven.org/file/ph-assets';

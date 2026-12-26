@@ -59,11 +59,11 @@ and tool groups, the object-to-rig workflow, motion capture and model generation
   (rivers, lights, camera keys, VFX), `assistantSpeech.js` (text lines and speech),
   `assistantGenerate.js` (models from photos or point clouds, clips from video, a house),
   `assistantWorld.js` (house from a floor plan, terrain from a map area), `assistantLipsync.js` (face
-  capture from video).
+  capture from video), `assistantWater.js` (water paths, the structures on them, working a gate or lock).
 
 ## The tools, by group
 
-171 tools (48 read, 33 view, 90 edit on 2026-12-23), each in at least one group. A local model gets the
+186 tools (49 read, 37 view, 100 edit on 2026-12-25), each in at least one group. A local model gets the
 groups its request's words call for (`look` always, `scene` when nothing else is called), and can load
 another. The groups (`TOOL_GROUPS`, the code is the reference):
 
@@ -72,9 +72,9 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | look | see the scene and what is selected, object types, materials, help | `getScene`, `getSelection`, `describe`, `listObjectTypes`, `listMaterials`, `help`, `select`, `groundAt`, `screenshot` |
 | scene | place, move, change, paint or delete objects; apply or discard a preview; undo, redo | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `applyPreview`, `discardPreview`, `undo`, `redo` |
 | lights | the scene's lights: add, change, key over time | `addLight`, `editLight`, `keyLight` |
-| world | weather, time of day, play and pause, who is in the world | `getWeather`, `setWeather`, `setTime`, `play`, `pause`, `setMode`, `setPanes`, `listPeople` |
-| terrain | paint the terrain, rivers, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
-| vfx | the Rig's VFX particle effects | `listVfx`, `setVfx`, `keyVfx` |
+| world | weather, time of day, play and pause, who is in the world, a car's wipers, a tracking order | `getWeather`, `setWeather`, `setTime`, `play`, `pause`, `setMode`, `setPanes`, `listPeople`, `lookAt`, `playBenchClip` ([a clip with its objects](rig.md#objects-with-it-a-man-picking-up-a-crate)), `setWipers` ([the wipers](../vehicles/cars.md#the-wipers-feat-356)), `trackOrder` ([tracking ordered](../people/senses-and-intel.md#tracking-following-anothers-path)) |
+| terrain | paint the terrain, rivers, water paths and their gates, weirs, wheels and locks, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `layWaterPath`, `putOnPath`, `operateWater`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
+| vfx | the Rig's VFX particle effects; fixed to a bone or a held prop with a light trail ([light painting](rig.md#vfx-particle-effects-and-light-painting)) | `listVfx`, `setVfx`, `keyVfx` |
 | speech | text lines with text-to-speech by emotion | `listSpeechLines`, `getSpeechLine`, `listEmotionVoices`, `addSpeechLine`, `updateSpeechLine`, `removeSpeechLine`, `speakLine` |
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |
@@ -83,7 +83,8 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| groups | the 👥 Groups library | `makeGroup`, `editGroup`, `placeGroup`, `deleteGroup` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)) | `getRigTuning`, `setRigTuning` |
+| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
@@ -91,7 +92,8 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
-| transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures | `layRoute`, `makeLine`, `listTransport`, `getDepartures` |
+| transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures; a road's traffic and the city's life (FEAT-247) | `layRoute`, `makeLine`, `listTransport`, `getDepartures`, `setRoadTraffic`, `getCityLife`, `setCityLife` |
+| ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
 | logic | the scene's game logic rules and scripts | `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`, `setLogicScript`, `deleteLogicScript` |
 | scripts | every script's steps and events; play, fire, reply | `listScripts`, `getScript`, `listScriptEvents`, `createScript`, `updateScript`, `deleteScript`, `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`, `setScriptEvent`, `deleteScriptEvent`, `playScript`, `getScriptState`, `fireEvent`, `chooseReply` |
 
@@ -111,7 +113,14 @@ The bridge adds `bridgeStatus` (connected?, port, token), and with a subset `loa
 
 `paintTerrain` does the Terrain mode's brushes (raise, lower, smooth, flatten, noise, paint, vegetation,
 erase); `placeForest` the forests (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation
-patch without a terrain); `placeReef` refuses on land ([terrain-tools.md](terrain-tools.md)). `describe`
+patch without a terrain); `placeReef` refuses on land ([terrain-tools.md](terrain-tools.md)). Water paths
+(FEAT-235 W4, `editor/assistantWater.js`; [terrain-tools.md](terrain-tools.md#water-paths-from-the-assistant)):
+`layWaterPath` lays a path along waypoints as the 〰 River tool does (kind, width, depth, lining, level, fall, flow,
+source; the same name lays it again, its old channel filled, what stands on it following); `putOnPath` puts a
+sluice, weir, waterWheel, canalLock or culvert on it at a waypoint or m along it (linked: on its bed, its width the
+path's), or a spout or tipFrame on its bank pouring in (not linked); `operateWater` holds or lets go a gate, cycles
+or stops a lock's keeper: in Play the running world's (not saved), else the placement's `openAt` / `cycle` (one
+undo step). `describe`
 gives an object's parameters with their options and ranges; `screenshot` a JPEG of the view.
 
 ### The studio: a scene, people, a team and a movie from nothing
@@ -131,7 +140,9 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   templates cut on his body: cloth, colours, print, ease, layer); `setAgentSkills` (a preset tree, nodes
   added with what they need, removed with what needs them) and `listSkills`.
 - *Groups*: `makeGroup` (made, or the one of that name changed: kind, side, members, formation, behaviour)
-  and `placeGroup` (the group as one object in the scene, its agents' definitions copied in).
+  and `placeGroup` (the group as one object in the scene, its agents' definitions copied in; `home` a terrain area, `setup`
+  a campfire or a military camp round its rally point); `setHomeSetup` sets a home place up (or takes it away) on its own
+  ([groups](groups.md#home-set-up-round-its-rally-point-a-campfire-a-military-camp)).
 - *Seeing it*: `showAgent` (an agent, dog or animal on the Rig's stage: his layers from simple shapes
   through skeleton, muscle, bare, clothes and kit; far or close rung; a shot: full, three-quarter, upper,
   face, hands, side, back, feet; turned; a clip played or held; the body's triangles reported);

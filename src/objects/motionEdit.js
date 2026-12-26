@@ -32,6 +32,15 @@ async function placedMeshes(id) {
   return out;
 }
 
+/** Its vertices as the world places them, all its meshes' in one xyz array (FEAT-7: the assistant's rigModel). */
+export async function objectPositions(id) {
+  const list = await placedMeshes(id);
+  const pos = new Float32Array(list.reduce((s, x) => s + x.wp.length, 0));
+  let k = 0;
+  for (const x of list) pos.set(x.wp, k), (k += x.wp.length);
+  return pos;
+}
+
 /**
  * Fit a four-legged skeleton to it and keep it on its entry. o: { forward ('+x' | '-x' | '+z' | '-z':
  * where its head is; else found), like ('horse' …: how it moves), height (m: its size as an animal),

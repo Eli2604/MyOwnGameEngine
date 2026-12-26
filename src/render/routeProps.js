@@ -13,6 +13,10 @@
  *    billboard, bench, fountain, statue, flag, kiosk, arch, planter, bin or, for any other name, a
  *    sign with that name on it (models/routeNet.js showcaseKind).
  *
+ *  - a road's markings (FEAT-302; their numbers src/files/rules/pavedGround.json `road`): its dashed centre line between
+ *    its two ways (two lanes or more), its edge lines a little in from its edges; paint over the terrain's scanned
+ *    asphalt (render/worldSurface.js streetLayer), stopped short of a junction.
+ *
  * The city's own network (net.city) is skipped: render/cityProps.js and render/cityMarks.js dress
  * its streets already. Built once per route network; rebuilt when the network changes.
  *
@@ -32,6 +36,7 @@ import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 import { CITY_PROP_FILES } from './cityProps.js';
 import { signalShapes, signalShapesNow } from './cityLife.js';
 import { mat, matUnique } from './materials.js';
+import PAVED from '../files/rules/pavedGround.json' with { type: 'json' };
 
 export const ROUTE_FILES = {
   shelter: 'props/city/bus-shelter',
@@ -50,6 +55,25 @@ const FILES = [...Object.values(ROUTE_FILES), CITY_PROP_FILES.lamp, CITY_PROP_FI
 drawsShapesFrom(FILES);
 
 /** The ground height at (x, z) in the world (its topmost solid voxel), else the fallback. */
+/**
+ * A road edge's markings (pavedGround.json `road`: R) as strips { a, b, w } ([x, z] ends, width m): its centre line in
+ * dashes (two lanes or more), an edge line each side `R.edge` m in from its edge, in pieces of at most `R.dash + R.gap` m
+ * (so they follow the ground). trimA, trimB: metres left clear at its ends (a junction's).
+ */
+export function roadMarkStrips(E, R = PAVED.road, trimA = 0, trimB = 0) {
+  const [a, b] = E.points;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const out = [];
+  if (!(len > trimA + trimB + 0.5) || !(E.width > 2)) return out;
+  const d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], n = [-d[1], d[0]];
+  const at = (s, off = 0) => [a[0] + d[0] * s + n[0] * off, a[1] + d[1] * s + n[1] * off];
+  const s0 = trimA, s1 = len - trimB;
+  if ((E.lanes ?? 2) >= 2 && !E.oneway) for (let s = s0; s < s1; s += R.dash + R.gap) out.push({ a: at(s), b: at(Math.min(s1, s + R.dash)), w: R.line });
+  const off = E.width / 2 - R.edge - R.line / 2, step = R.dash + R.gap;
+  for (const side of [-1, 1]) for (let s = s0; s < s1; s += step) out.push({ a: at(s, side * off), b: at(Math.min(s1, s + step), side * off), w: R.line });
+  return out;
+}
+
 export function routeGroundY(world, x, z, fallback = 0) {
   const h = world?.h, nx = world?.nx, nz = world?.nz, top = world?.colTop;
   if (h > 0 && nx > 0 && nz > 0 && top) {
@@ -208,6 +232,35 @@ export class RouteProps {
     this.built = null;
   }
 
+  /** The roads' markings (roadMarkStrips), one mesh of the library's paint over their asphalt, on the ground. */
+  roadMarks(net, g) {
+    const R = PAVED.road;
+    const pos = [];
+    const deg = (id) => net.nodes?.[id]?.degree ?? net.nodes?.find((n) => n.id === id)?.degree ?? 0;
+    for (const E of net.edges ?? []) {
+      if (E.kind !== 'road' || E.underground || E.painted) continue; // (painted: its lines the ground's own)
+      // (stopped short of a junction of three ways or more: the widest road's half there)
+      const trim = (id) => (deg(id) >= 3 ? E.width / 2 + 1 : 0);
+      for (const { a, b, w } of roadMarkStrips(E, R, trim(E.a), trim(E.b))) {
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+        const nx = (-dz / l) * (w / 2), nz = (dx / l) * (w / 2);
+        const ya = g(a[0], a[1], E.height ?? 0) + 0.03, yb = g(b[0], b[1], E.height ?? 0) + 0.03;
+        const P = [[a[0] + nx, ya, a[1] + nz], [b[0] + nx, yb, b[1] + nz], [b[0] - nx, yb, b[1] - nz], [a[0] - nx, ya, a[1] - nz]];
+        // (wound counter-clockwise seen from above whichever way the edge runs)
+        const up = (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]) - (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) < 0;
+        for (const i of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) pos.push(...P[i]);
+      }
+    }
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat('paint', { color: R.colour, rough: R.rough, metal: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    m.name = 'routeProps.roadMarks';
+    m.receiveShadow = true;
+    this.group.add(m);
+  }
+
   /* ---- placing helpers ---- */
   ground(world, net, x, z, y = 0) {
     return routeGroundY(world, x, z, (net.baseY ?? 0) + y);
@@ -293,6 +346,8 @@ export class RouteProps {
       lamps.computeBoundingSphere();
       this.group.add(poles, lamps);
     }
+
+    this.roadMarks(net, g);
 
     // ---- stations: bus stops and train stations ----
     for (const st of net.stations ?? []) {

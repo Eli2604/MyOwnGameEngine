@@ -23,7 +23,49 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
-  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
+    &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
+              off: the bench's man, his looks person: false); &who=17 the first figure that one of the 48 people (WP-PERSON2,
+              looks.person a number; the next ones 18, 19 ...): moles, scars, the scalp's stubble by the person
+    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
+              (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
+              past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
+              faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
+    &body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1   (FEAT-379) her or his body (proportions, fat
+              and muscle as the sex carries them: sim/bodyDesign.js sexBody), its fatness and muscle; gym: bare-chested in
+              shorts (a woman in a vest), so the build and the bones and veins through the skin show (render/skinRelief.js);
+              effort, heat: his veins filled (faceLab.body({ body, fatness, muscle, dress, effort, heat }) live)
+    &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
+              before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
+              (faceLab.hands(name) live)
+    &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
+              default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
+              hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    &lashes=own|mh&brows=own|mh   the ICT head's lashes and brows to compare (FEAT-268 (1)): own (the default) its lash
+              cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
+              mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
+              (with brows=mh the skin's painted brow line stays under them)
+    &mhEyes=1&mhTeeth=1   MakeHuman's CC0 eyes (high-poly, brown) and teeth (teeth_base) fitted to the ICT head in place of
+              its own (FEAT-337: operator/mhEyesTeeth.js; their files and licence in the same mh/ folder); the eyes turn with
+              his gaze, the lower teeth with his jaw. WP-HEADID: set on each figure's looks (face.mhEyes, face.mhTeeth), his
+              own copy drawn without the head's own; the iris his colour, the teeth painted from his looks (their shade, gold
+              crowns, the gaps, the missing ones: try &person=1&n=4, or &teeth=pirate for a set's gold and missing teeth)
+  &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
+              click back to the start (FEAT-254)
+  &clothHead=dog&skinStiff=<×>&skinShake=1|loop&skinPull=x,y,z,dx,dy,dz   (FEAT-377) the head's skin as cloth (ui/headClothLab.js):
+              the dog's head preset, the skin's stiffness, a shake at the start (loop: every 3 s), a head-local point held
+              pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
+  &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
+              box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
+  &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
+              dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
+              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions)
+  &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
+              body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
+              and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
+              faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
+  dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
+  window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), tongueSet(id), tongueMotion(name, loop), quality(name), cost() }
   (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
 -->
@@ -33,17 +75,61 @@
 import * as THREE from 'three';
 import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
 import { stripKit } from './src/render/bareFigure.js';
-import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
+import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
+import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
-import { editorStage } from './src/render/stage.js';
+import { editorStage, prepareEditorStage } from './src/render/stage.js';
+import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
+import { loadIctHead } from './src/operator/ictHead.js';
+import { TONGUE_TE } from './src/operator/faceTeeth.js';
+import { personOf } from './src/sim/personLooks.js';
+import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
+import { loadMhEyesTeeth } from './src/operator/mhEyesTeeth.js';
+import { PerfReadout } from './src/ui/perfReadout.js';
+import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
+import { createBodyWeather } from './src/sim/bodyWeather.js';
+import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
+import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
+import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
+import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
+import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
+import { reliefOn } from './src/operator/sculptLayers.js';
+import { BodyWetLab } from './src/render/bodyWetLab.js';
+import { dressedAs } from './src/ai/archetypes.js';
+import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
+import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
+import { loadTeethSet } from './src/models/teethSet.js';
+import { mountStrandPanel } from './src/rig/strandEditTab.js';
+import { emotionEditor } from './src/rig/emotionEditor.js';
+import { FACE_FIELDS } from './src/sim/faceSculpt.js';
+import { mountHeadCloth } from './src/ui/headClothLab.js';
 
 const qs = new URLSearchParams(location.search);
+/** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
+function handsOn(f, name) {
+  if (f.loadout !== 'unarmed') return;
+  f.weapon = name === 'rest' ? 'none' : 'fists';
+  f.handPose = name && name !== 'rest' && name !== 'guard' ? { L: name, R: name } : null;
+}
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
+/** (FEAT-379) a figure's body: &body (female, male), &fatness, &muscle over it, &dress=gym, &effort, &heat; o: the same live (faceLab.body). */
+function bodyOn(f, seed, o = {}) {
+  const q = (k) => (k in o ? o[k] : qs.has(k) ? qs.get(k) : null);
+  let B = q('body') ? sexBody(q('body'), { keep: f.body }) : f.body ?? null;
+  if (q('fatness') != null) B = setFatness(B ?? sexBody('male'), +q('fatness'));
+  if (q('muscle') != null) B = setMuscle(B ?? sexBody('male'), +q('muscle'));
+  if (B !== (f.body ?? null)) f.setBody(B);
+  if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
+  if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
+}
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
 const head = new THREE.Vector3(0, 1.6, 0);
+// (its renderer: WebGL2, or WebGPU as chosen in the corner's switch, ui/gpuSwitch.js; ?stagegpu= for one visit)
+await prepareEditorStage('faces');
 const view = editorStage().view({ pixelRatio: 1, shadow: { half: 0.8, near: 0.05, far: 8, at: head, normalBias: 0.005 } });
+mountGpuSwitch({ surface: 'faces', active: editorStage().gpu });
 const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
@@ -65,6 +151,14 @@ lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
+// (FEAT-268 (1): MakeHuman's lashes and brows, or the head's own; the head read without its own lashes before any figure reads it)
+const mhWant = { lashes: qs.get('lashes') === 'mh', brows: qs.get('brows') === 'mh' };
+const MH = mhWant.lashes || mhWant.brows ? await loadMhBrowsLashes() : null;
+// (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth in place of the head's own, on each figure's looks: face.mhEyes, face.mhTeeth)
+const etWant = { eyes: qs.get('mhEyes') === '1', teeth: qs.get('mhTeeth') === '1' };
+const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
+if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
+lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
@@ -73,23 +167,96 @@ for (let i = 0; i < n; i++) {
   fig.autoDetail = false;
   if (who !== 'soldier') {
     stripKit(fig, A);
-    fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    // (&outfit=<id>: another outfit from the kit's outfits, e.g. pirate, seaman, gentleman, period: worn fully, as its
+    // file's look has it and its seed's choices (people/kit/outfits.js dressFor, FEAT-361: the pirate by his id alone
+    // had worn the seaman's shirt, trousers and red scarf); default the period dress)
+    const oid = qs.get('outfit');
+    fig.setOutfit?.(oid ? (outfitEntry(oid) ? dressFor(oid, 7 + i * 13) : { id: oid }) : { id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
+    // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
+    // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
+    // (WP-PERSON2: a person is every figure's default since; the bench's man off: person false; &who=k the people by hand)
+    const seed = 7 + i * 13, who = qs.has('who') ? (parseInt(qs.get('who'), 10) || 0) + i : null;
+    const person = who != null || (qs.has('person') ? qs.get('person') === '1' : n > 1);
+    if (person) {
+      const P = personOf(seed, undefined, { sex: qs.get('sex') ?? undefined, ...(who != null ? { variant: who } : {}) });
+      if (P.body) fig.setBody(P.body);
+      fig.setLooks({ person: who ?? true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
+    } else fig.setLooks({ person: false, skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
   }
+  // (MakeHuman's brows instead of his groomed ones: those not grown)
+  if (mhWant.brows && MH) {
+    const L = fig.looks ?? {}, g = L.groom ?? { v: 1 };
+    fig.setLooks({ ...L, groom: { ...g, regions: { ...(g.regions ?? {}), brows: { ...(g.regions?.brows ?? {}), dens: 0 } } } });
+  }
+  if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
+  if (ET) {
+    const L = fig.looks ?? {};
+    fig.setLooks({ ...L, face: { ...(L.face ?? {}), ...(etWant.eyes ? { mhEyes: true } : {}), ...(etWant.teeth ? { mhTeeth: true } : {}) } });
+  }
+  // (his hands, FEAT-284 WP-HANDS2: &hands=guard (none given: unarmed, a boxer's guard, the fists before his chest),
+  // rest (empty-handed: the hands down at his sides, relaxed), or a hand pose held in the guard: fist, relaxed, open, point,
+  // pinch, crimp, grip; lab.hands(name) live)
+  handsOn(fig, qs.get('hands'));
+  if (who !== 'soldier') bodyOn(fig, 7 + i * 13);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
+lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
+if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some((k) => qs.has(k))) {
+  lab.handLooks({
+    fingers: { all: { len: num('fingerLen', 1), thick: num('fingerThick', 1) } },
+    nails: { len: num('nails', 0) / 1000, shape: qs.get('nailShape') ?? undefined },
+    ...(qs.get('polish') ? { polish: { colour: qs.get('polish'), gloss: num('gloss', 0.85) } } : {}),
+    ...(qs.has('handFat') ? { fat: num('handFat', 0.4) } : {}),
+  });
+}
+/** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
+/** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
+lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
+lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
+/** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
+lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
+if (qs.get('head')) await lab.head(qs.get('head'));
+// (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
+// sculpted head stood in for the ICT one that came in after them)
+if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
+/**
+ * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
+ * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
+ * Further out the view looks lower, at his chest and then his middle, so the whole figure is seen.
+ */
+const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
+const orbit = (lab.view = { ...view0 });
 const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);
-  const d = num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62), yaw = (num('yaw', 12) * Math.PI) / 180;
-  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035), 0));
-  camera.position.set(c.x + Math.sin(yaw) * d, c.y + 0.02, c.z + Math.cos(yaw) * d);
+  const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
+  const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
+  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
   camera.lookAt(c);
 };
+{
+  const el = renderer.domElement;
+  let drag = null;
+  el.addEventListener('pointerdown', (e) => ((drag = { x: e.clientX, y: e.clientY }), el.setPointerCapture(e.pointerId)));
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    orbit.yaw -= (e.clientX - drag.x) * 0.35;
+    orbit.pitch = Math.max(-70, Math.min(70, orbit.pitch + (e.clientY - drag.y) * 0.25));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('pointerup', () => (drag = null));
+  el.addEventListener('wheel', (e) => (e.preventDefault(), (orbit.dist = Math.max(0.25, Math.min(8, orbit.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))))), { passive: false });
+  el.addEventListener('dblclick', () => Object.assign(orbit, view0));
+}
+/** The figures turned about their feet (degrees). */
+lab.turn = (deg) => lab.figs.forEach((f) => (f.group.rotation.y = (deg * Math.PI) / 180));
+if (qs.has('turn')) lab.turn(num('turn', 0));
 if (qs.has('clay')) clayUniform.value = num('clay', 0); // (1 the bare sculpt, 2 its material ids in colours)
 faceView.on = false; // (no view here: every face fully animated)
 let manual = null;
@@ -119,6 +286,8 @@ const applyManual = () => {
     F.T[3] = o.press ?? 0;
     F.R[0] = o.rollU ?? 0;
     F.R[1] = o.rollL ?? 0;
+    // (the ICT head's shapes and tongue by the held pose: also once the figures are still, &still=1)
+    if (f.ictOn && f.ictHead && f.faceLevel === 2) f.ictHead.pose(F, f.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
   }
 };
 /** A teeth set on every face (anatomy/teeth/<id>, models/teethSet.js; null: his own), his other looks kept. */
@@ -139,13 +308,13 @@ lab.tongueSet = (id) =>
 lab.tongueMotion = (name, loop = true) => lab.figs.forEach((f) => f.tongueMotion(name || null, { loop }));
 /** The cost: ms a frame over `frames` with the faces animated, and with them still (gl.finish each frame). */
 lab.cost = async (frames = 60) => {
-  const gl = renderer.getContext();
+  const gl = renderer.getContext?.(); // (WebGPU: no GL finish; the frame timed as submitted)
   const run = (anim) => {
     const t0 = performance.now();
     for (let i = 0; i < frames; i++) {
       for (const f of lab.figs) anim ? f.updateFace(1 / 60) : 0;
       renderer.render(scene, camera);
-      gl.finish();
+      gl?.finish?.();
     }
     return (performance.now() - t0) / frames;
   };
@@ -156,9 +325,29 @@ lab.cost = async (frames = 60) => {
   cpu = ((performance.now() - cpu) / 2000 / lab.figs.length) * 1000;
   return { faces: lab.figs.length, stillMs: +((still + still2) / 2).toFixed(2), animMs: +((anim + anim2) / 2).toFixed(2), cpuUsPerFace: +cpu.toFixed(2), tris: renderer.info.render.triangles };
 };
+// (FEAT-360: wet hair, beard and skin, drying: the showcase of the face test's 💧 Wet, sim/headWet.js)
+const wetSt = lab.figs.map(() => createBodyWeather(0));
+const wetNow = { v: 0, dries: true };
+lab.wet = (v) => {
+  wetNow.v = Math.max(0, Math.min(1, +v || 0));
+  lab.figs.forEach((f, i) => (wetHead(wetSt[i], wetNow.v), applyBodyWeather(f, wetSt[i], true)));
+  return wetNow.v;
+};
+const dryWet = (dt) => {
+  if (!wetNow.dries || !(wetNow.v > 0)) return;
+  lab.figs.forEach((f, i) => ((wetNow.v = dryHead(wetSt[i], dt * WET_TEST.speed.start)), applyBodyWeather(f, wetSt[i])));
+};
+if (qs.has('wet')) lab.wet(num('wet', 0.9));
+// (FEAT-379 stage 2: body hair and wet skin, render/bodyWetLab.js on the same weathers)
+const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
+lab.bodyWet = (o) => bodyWet.set(o);
+lab.bodyHair = (v) => bodyWet.hair(v);
+bodyWet.fromQuery(qs);
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
+// (FEAT-351: the head held turned on the neck, &neck=yaw,pitch,roll in radians: the neck's answer, WP-NECKTURN, WP-NECK2)
+if (qs.get('neck')) lab.figs.forEach((f) => f.setHeadPose(qs.get('neck').split(',').map(Number)));
 if (qs.get('teeth')) lab.teeth(qs.get('teeth'));
 if (qs.get('tongueSet')) lab.tongueSet(qs.get('tongueSet'));
 if (qs.get('tongueMotion')) lab.tongueMotion(qs.get('tongueMotion'));
@@ -167,30 +356,192 @@ if (qs.has('jaw') || qs.has('tongue')) {
   lab.pose({ jaw: num('jaw', 0.6), tUp, tOut });
 }
 const bar = document.getElementById('bar');
-for (const e of Object.keys(EXPRESSIONS)) {
-  const b = document.createElement('button');
-  b.textContent = e;
-  b.onclick = () => lab.set(e);
-  bar.append(b);
-}
+// (the expressions and the lines: the editor's face test's own, rig/faceTest.js, FEAT-354; FEAT-375: the list live, new emotions too)
+const exprBox = document.createElement('span');
+exprBox.style.cssText = 'display:contents';
+const exprButtons = () =>
+  exprBox.replaceChildren(...FACE_TEST_EXPRESSIONS.map((e) => {
+    const b = document.createElement('button');
+    b.textContent = e;
+    b.onclick = () => lab.set(e);
+    return b;
+  }));
+exprButtons();
+bar.append(exprBox);
 const inp = document.createElement('input');
-inp.value = 'Good evening to you, Captain. Is it your ship that sails on the evening tide?';
+inp.value = FACE_TEST.speech.lines[0];
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
-if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
+// (the editor's face test on the Rig's man, with this page's query: rig/faceTest.js fromQuery; FEAT-354)
+const ed = document.createElement('button');
+ed.textContent = '↗ In the editor';
+ed.title = 'The same face test on the character in the editor (the Rig, the 😀 Face tab\'s 🎬 Face test): hair, speech in a voice, gaze and light, quality';
+ed.dataset.id = 'faceEditor';
+ed.onclick = () => window.open('./?mode=rig&faceTest=1&' + [...qs].filter(([k]) => ['quality', 'head', 'dist', 'pitch', 'expr', 'say', 'hair'].includes(k)).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'), '_blank');
+bar.append(ed);
+// (the figures turned: FEAT-254)
+const turnL = document.createElement('label');
+turnL.textContent = 'Turn ';
+turnL.title = 'The figure turned about his feet; drag the view to orbit it, the wheel to come nearer, a double click to start again';
+const turn = Object.assign(document.createElement('input'), { type: 'range', min: -180, max: 180, step: 1, value: num('turn', 0) });
+turn.dataset.id = 'faceTurn';
+turn.oninput = () => lab.turn(+turn.value);
+turnL.append(turn);
+bar.append(turnL);
+// (FEAT-360: wet, drying)
+const wetL = document.createElement('label');
+wetL.textContent = 'Wet ';
+wetL.title = 'His hair, beard and face wet (darker, clumped, the wet highlight), drying over time when "dries" is ticked';
+const wetI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: WET_TEST.step, value: wetNow.v });
+wetI.dataset.id = 'faceWet';
+wetI.oninput = () => lab.wet(+wetI.value);
+const wetD = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true, title: 'Drying over time' });
+wetD.onchange = () => (wetNow.dries = wetD.checked);
+wetL.append(wetI, wetD, ' dries');
+bar.append(wetL);
+// (FEAT-368, WP-JEWEL: head jewellery from the library and scars on the face, on every face: lab.jewels, lab.scars; the
+// query's jewels=ear-drop,nose-stud metal=silver scars=x,y,len,rot,age[,w];… — head-local m and degrees, sim/faceScars.js)
+lab.jewels = (list, metal) => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: normalizeJewellery(list) ?? undefined, ...(metal !== undefined ? { metal: metal || undefined } : {}) }));
+lab.scars = (list) =>
+  lab.figs.forEach((f) => {
+    const face = { ...(f.looks?.face ?? {}) }, S = normalizeFaceScars(list);
+    if (S) face.scars = S;
+    else delete face.scars;
+    f.looks = { ...(f.looks ?? {}), face };
+    f.applyFace();
+  });
+if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
+if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
+// (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
+// out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
+// indoors=<h> after it, lick=1; the stretch by the pose: &expr=smile, &jaw=0.5)
+const faceOf = (f, o) => {
+  const face = { ...(f.looks?.face ?? {}) };
+  for (const [k, v] of Object.entries(o)) if (v == null) delete face[k];
+  else face[k] = v;
+  f.looks = { ...(f.looks ?? {}), face };
+  f.applyFace();
+};
+lab.lips = (o = {}) => lab.figs.forEach((f) => faceOf(f, { lipLines: o.lines, lipChapped: o.chapped, lipBalm: o.balm, lipAuto: o.auto === false ? false : undefined }));
+lab.cold = (hours, env = {}) =>
+  lab.figs.map((f, i) => {
+    const st = wetSt[i], L = (st.lips ??= createLips()), E = { T: env.T ?? -8, RH: env.RH ?? 0.3, wind: [env.wind ?? 8, 0], indoor: !!env.indoor };
+    for (let t = 0; t < hours * 3600; t += 30) lipWeatherStep(L, E, 30);
+    applyBodyWeather(f, st, true);
+    return +L.chap.toFixed(3);
+  });
+lab.lick = () => lab.figs.forEach((f) => f.tongueMotion('lick'));
+if (qs.has('lipLines') || qs.has('chapped') || qs.has('balm')) lab.lips({ lines: qs.has('lipLines') ? num('lipLines', 0) : undefined, chapped: qs.has('chapped') ? num('chapped', 0) : undefined, balm: qs.has('balm') ? num('balm', 0) : undefined });
+if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('coldRH', 0.3), wind: num('coldWind', 8) });
+if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
+if (qs.get('lick') === '1') lab.lick();
+// (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
+// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } } }); the query's teethPreset, braces,
+// crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…)
+lab.teethLook = async (o = {}) => {
+  for (const f of lab.figs) {
+    let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
+    if (o.braces !== undefined) face.braces = o.braces || undefined;
+    if (o.crooked !== undefined) face.teethCrooked = o.crooked;
+    if (o.uneven !== undefined) face.teethUneven = o.uneven;
+    if (o.each) face.teethEach = { ...(face.teethEach ?? {}), ...o.each };
+    if (face.teeth) await loadTeethSet(face.teeth).catch(() => {});
+    f.looks = { ...(f.looks ?? {}), face };
+    f.applyFace();
+  }
+};
+if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth')) {
+  const each = {};
+  for (const s of (qs.get('tooth') ?? '').split(';').filter(Boolean)) {
+    const [i, v] = s.split(':');
+    const n = (v ?? '').split(',').map(Number);
+    each[+i] = Object.fromEntries(EACH_KEYS.map((k, j) => [k, n[j] || 0]));
+  }
+  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined });
+}
+const jwS = document.createElement('select');
+jwS.dataset.id = 'faceJewel';
+jwS.title = 'Jewellery from the library (FEAT-368): a model put on every figure at its own place (a ring on the left ring finger, a bracelet on the left wrist), in place of its kind\'s; None: all taken off';
+jwS.add(new Option('💍 Jewellery…', ''));
+jwS.add(new Option('None', '-'));
+for (const [kind, K] of Object.entries(JEWEL_KINDS)) {
+  const g = document.createElement('optgroup');
+  g.label = K.label;
+  for (const id of K.models) g.append(new Option(jewelName(id), id));
+  jwS.append(g);
+}
+jwS.onchange = () => {
+  const id = jwS.value;
+  jwS.value = '';
+  if (!id) return;
+  if (id === '-') return lab.jewels(null);
+  lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, jewelModelOf(id).kind, id) ?? undefined }));
+};
+bar.append(jwS);
+const scL = document.createElement('label');
+scL.textContent = 'Scar ';
+scL.title = 'A scar down the left cheek on every face (its age: fresh red .. pale silver); 0 at the far left: none';
+const scI = Object.assign(document.createElement('input'), { type: 'range', min: -0.05, max: 1, step: 0.05, value: -0.05 });
+scI.dataset.id = 'faceScar';
+scI.oninput = () => lab.scars(+scI.value < 0 ? null : [{ x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: +scI.value }]);
+scL.append(scI);
+bar.append(scL);
+// (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
+// &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
+lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
+// (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
+// edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
+// &emoteMode=rest, &emotion=<name> the one edited)
+const emoBox = Object.assign(document.createElement('div'), { id: 'emo' });
+emoBox.style.cssText = 'position:fixed;left:8px;top:96px;width:300px;max-height:70vh;overflow:auto;background:#1f2226ee;border:1px solid #444;border-radius:4px;padding:6px;display:none';
+document.body.append(emoBox);
+const emo = (lab.emotions = emotionEditor({
+  figs: () => lab.figs, camera, canvas: renderer.domElement, fields: FACE_FIELDS,
+  express: (e) => lab.set(e), current: () => fig.face.expr,
+  face: () => fig.looks?.face ?? {}, setFace: (F) => lab.figs.forEach((f) => faceOf(f, F)),
+  changed: () => exprButtons(),
+}));
+emoBox.append(emo.panel());
+const emoB = document.createElement('button');
+emoB.textContent = '✎ Emotions';
+emoB.title = 'Make a new emotion or tweak one: the face\'s points (brows, lids, cheeks, mouth corners, jaw) drawn on the face to drag';
+emoB.dataset.id = 'faceEmotions';
+emoB.onclick = () => (emoBox.style.display = emoBox.style.display === 'none' ? '' : 'none', emo.show(emoBox.style.display !== 'none'));
+bar.append(emoB);
+if (qs.get('emote') === '1') {
+  if (qs.get('emotion')) emo.select(qs.get('emotion'));
+  if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
+  emoB.onclick();
+}
+// (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)
+const headCloth = mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit });
+// (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
+const perf = new PerfReadout();
+if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
-let frames = 0;
+let frames = 0, fpsT = performance.now(), fps = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
-  const dt = Math.min(0.05, clock.getDelta());
-  if (qs.get('still') !== '1' || frames < 3) for (const f of lab.figs) f.update(dt);
+  const raw = clock.getDelta();
+  const dt = Math.min(0.05, raw);
+  if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
+  bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+  for (const f of lab.figs) f.mh?.update();
+  headCloth.update(dt);
   frame();
   renderer.render(scene, camera);
+  perf.update(raw, renderer);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) {
+    const now = performance.now();
+    fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
+    fpsT = now;
+  }
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

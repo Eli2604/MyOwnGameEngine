@@ -24,7 +24,7 @@
  *   m.dispose();
  */
 import * as THREE from 'three';
-import { heliAxes, DOOR, BOOM_ROOT, HELI } from '../ai/helicopter.js';
+import { heliAxes, DOOR, BOOM_ROOT, HELI, GUN_STOWED, gunStowed } from '../ai/helicopter.js';
 import { MOUNT } from '../ai/heliArms.js';
 import { mat } from './materials.js';
 import { objectModel, drawsFrom } from './objectFiles.js';
@@ -258,7 +258,10 @@ export function poseHeli(m, h, time = h.time) {
   m.stub.visible = m.ragged.visible = boomGone;
   for (const [k, G] of Object.entries(m.guns)) {
     const g = h.guns?.[k];
-    if (g?.dir) G.g.quaternion.setFromUnitVectors(_z, _d.set(...g.dir).normalize());
+    // (its door not open: the gun swung in on its arm, along the cabin wall, not out through the shut door,
+    // FEAT-242; ai/helicopter.js gunStowed)
+    if (gunStowed(h, k)) G.g.quaternion.setFromUnitVectors(_z, _d.set(...GUN_STOWED).normalize());
+    else if (g?.dir) G.g.quaternion.setFromUnitVectors(_z, _d.set(...g.dir).normalize());
     G.flash.visible = !!g && time - (g.flash ?? -1) < 0.05;
     if (G.flash.visible) G.flash.rotation.z = Math.random() * 6;
   }

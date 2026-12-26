@@ -9,6 +9,10 @@
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.4,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.7,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -213,6 +217,722 @@
           "step": 0.01,
           "note": "A mouse’s legs trotting or running"
         }
+      },
+      "bones": {
+        "body": {
+          "at": [0,0.66,0],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,0.74,0.6],
+          "lod": "crowd"
+        },
+        "head": {
+          "at": [0,0.8444,0.8161],
+          "lod": "crowd"
+        },
+        "LFtop": {
+          "at": [0.11,0.64,0.42],
+          "lod": "crowd"
+        },
+        "LFlow": {
+          "at": [0.11,0.32,0.42],
+          "lod": "crowd"
+        },
+        "RFtop": {
+          "at": [-0.11,0.64,0.42],
+          "lod": "crowd"
+        },
+        "RFlow": {
+          "at": [-0.11,0.32,0.42],
+          "lod": "crowd"
+        },
+        "LHtop": {
+          "at": [0.1,0.64,-0.44],
+          "lod": "crowd"
+        },
+        "LHlow": {
+          "at": [0.1,0.32,-0.44],
+          "lod": "crowd"
+        },
+        "RHtop": {
+          "at": [-0.1,0.64,-0.44],
+          "lod": "crowd"
+        },
+        "RHlow": {
+          "at": [-0.1,0.32,-0.44],
+          "lod": "crowd"
+        },
+        "tail0": {
+          "at": [0,0.74,-0.62],
+          "lod": "crowd"
+        },
+        "tail1": {
+          "at": [0,0.58,-0.62],
+          "lod": "crowd"
+        },
+        "jaw": {
+          "at": [0,0.7694,0.8761],
+          "lod": "figure"
+        },
+        "tail2": {
+          "at": [0,0.42,-0.62],
+          "lod": "figure"
+        },
+        "tail3": {
+          "at": [0,0.26,-0.62],
+          "lod": "figure"
+        },
+        "LFpaw": {
+          "at": [0.11,0.02,0.42],
+          "lod": "figure"
+        },
+        "RFpaw": {
+          "at": [-0.11,0.02,0.42],
+          "lod": "figure"
+        },
+        "LHpaw": {
+          "at": [0.1,0.02,-0.44],
+          "lod": "figure"
+        },
+        "RHpaw": {
+          "at": [-0.1,0.02,-0.44],
+          "lod": "figure"
+        },
+        "tail4": {
+          "at": [0,0.1,-0.62],
+          "lod": "near"
+        },
+        "tail5": {
+          "at": [0,-0.06,-0.62],
+          "lod": "near"
+        }
+      },
+      "digits": {
+        "toe2LF": {
+          "label": "Toe 2, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe2LF_1",
+              "at": [0.0688,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe2LF_2",
+              "at": [0.0688,0.0151,0.4449],
+              "r": 0.016
+            },
+            {
+              "name": "toe2LF_3",
+              "at": [0.0688,0.0102,0.4638],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.0688,0.006,0.48],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe3LF": {
+          "label": "Toe 3, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe3LF_1",
+              "at": [0.0963,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe3LF_2",
+              "at": [0.0963,0.0151,0.4498],
+              "r": 0.016
+            },
+            {
+              "name": "toe3LF_3",
+              "at": [0.0963,0.0102,0.4736],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.0963,0.006,0.494],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe4LF": {
+          "label": "Toe 4, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe4LF_1",
+              "at": [0.1237,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe4LF_2",
+              "at": [0.1237,0.0151,0.4498],
+              "r": 0.016
+            },
+            {
+              "name": "toe4LF_3",
+              "at": [0.1237,0.0102,0.4736],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.1237,0.006,0.494],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe5LF": {
+          "label": "Toe 5, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe5LF_1",
+              "at": [0.1512,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe5LF_2",
+              "at": [0.1512,0.0151,0.4449],
+              "r": 0.016
+            },
+            {
+              "name": "toe5LF_3",
+              "at": [0.1512,0.0102,0.4638],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.1512,0.006,0.48],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "dewclawLF": {
+          "label": "Dewclaw, left fore leg",
+          "parent": "LFlow",
+          "role": "dewclaw",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "dewclawLF_1",
+              "at": [0.0605,0.11,0.44],
+              "r": 0.01
+            },
+            {
+              "name": "dewclawLF_2",
+              "at": [0.0605,0.0999,0.4572],
+              "r": 0.01
+            }
+          ],
+          "tip": [0.0605,0.0897,0.4745],
+          "axis": [1,0,0],
+          "min": [-0.2,-1.2],
+          "max": [1,0.5],
+          "lod": "close"
+        },
+        "toe5RF": {
+          "label": "Toe 5, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe5RF_1",
+              "at": [-0.1512,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe5RF_2",
+              "at": [-0.1512,0.0151,0.4449],
+              "r": 0.016
+            },
+            {
+              "name": "toe5RF_3",
+              "at": [-0.1512,0.0102,0.4638],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.1512,0.006,0.48],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe4RF": {
+          "label": "Toe 4, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe4RF_1",
+              "at": [-0.1237,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe4RF_2",
+              "at": [-0.1237,0.0151,0.4498],
+              "r": 0.016
+            },
+            {
+              "name": "toe4RF_3",
+              "at": [-0.1237,0.0102,0.4736],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.1237,0.006,0.494],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe3RF": {
+          "label": "Toe 3, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe3RF_1",
+              "at": [-0.0963,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe3RF_2",
+              "at": [-0.0963,0.0151,0.4498],
+              "r": 0.016
+            },
+            {
+              "name": "toe3RF_3",
+              "at": [-0.0963,0.0102,0.4736],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.0963,0.006,0.494],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe2RF": {
+          "label": "Toe 2, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe2RF_1",
+              "at": [-0.0688,0.02,0.426],
+              "r": 0.016
+            },
+            {
+              "name": "toe2RF_2",
+              "at": [-0.0688,0.0151,0.4449],
+              "r": 0.016
+            },
+            {
+              "name": "toe2RF_3",
+              "at": [-0.0688,0.0102,0.4638],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.0688,0.006,0.48],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "dewclawRF": {
+          "label": "Dewclaw, right fore leg",
+          "parent": "RFlow",
+          "role": "dewclaw",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "dewclawRF_1",
+              "at": [-0.0605,0.11,0.44],
+              "r": 0.01
+            },
+            {
+              "name": "dewclawRF_2",
+              "at": [-0.0605,0.0999,0.4572],
+              "r": 0.01
+            }
+          ],
+          "tip": [-0.0605,0.0897,0.4745],
+          "axis": [1,0,0],
+          "min": [-0.2,-1.2],
+          "max": [1,0.5],
+          "lod": "close"
+        },
+        "toe2LH": {
+          "label": "Toe 2, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe2LH_1",
+              "at": [0.0588,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe2LH_2",
+              "at": [0.0588,0.0151,-0.4151],
+              "r": 0.016
+            },
+            {
+              "name": "toe2LH_3",
+              "at": [0.0588,0.0102,-0.3962],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.0588,0.006,-0.38],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe3LH": {
+          "label": "Toe 3, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe3LH_1",
+              "at": [0.0863,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe3LH_2",
+              "at": [0.0863,0.0151,-0.4102],
+              "r": 0.016
+            },
+            {
+              "name": "toe3LH_3",
+              "at": [0.0863,0.0102,-0.3864],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.0863,0.006,-0.366],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe4LH": {
+          "label": "Toe 4, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe4LH_1",
+              "at": [0.1137,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe4LH_2",
+              "at": [0.1137,0.0151,-0.4102],
+              "r": 0.016
+            },
+            {
+              "name": "toe4LH_3",
+              "at": [0.1137,0.0102,-0.3864],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.1137,0.006,-0.366],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe5LH": {
+          "label": "Toe 5, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe5LH_1",
+              "at": [0.1412,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe5LH_2",
+              "at": [0.1412,0.0151,-0.4151],
+              "r": 0.016
+            },
+            {
+              "name": "toe5LH_3",
+              "at": [0.1412,0.0102,-0.3962],
+              "r": 0.016
+            }
+          ],
+          "tip": [0.1412,0.006,-0.38],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe5RH": {
+          "label": "Toe 5, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe5RH_1",
+              "at": [-0.1412,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe5RH_2",
+              "at": [-0.1412,0.0151,-0.4151],
+              "r": 0.016
+            },
+            {
+              "name": "toe5RH_3",
+              "at": [-0.1412,0.0102,-0.3962],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.1412,0.006,-0.38],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe4RH": {
+          "label": "Toe 4, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe4RH_1",
+              "at": [-0.1137,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe4RH_2",
+              "at": [-0.1137,0.0151,-0.4102],
+              "r": 0.016
+            },
+            {
+              "name": "toe4RH_3",
+              "at": [-0.1137,0.0102,-0.3864],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.1137,0.006,-0.366],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe3RH": {
+          "label": "Toe 3, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe3RH_1",
+              "at": [-0.0863,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe3RH_2",
+              "at": [-0.0863,0.0151,-0.4102],
+              "r": 0.016
+            },
+            {
+              "name": "toe3RH_3",
+              "at": [-0.0863,0.0102,-0.3864],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.0863,0.006,-0.366],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        },
+        "toe2RH": {
+          "label": "Toe 2, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe2RH_1",
+              "at": [-0.0588,0.02,-0.434],
+              "r": 0.016
+            },
+            {
+              "name": "toe2RH_2",
+              "at": [-0.0588,0.0151,-0.4151],
+              "r": 0.016
+            },
+            {
+              "name": "toe2RH_3",
+              "at": [-0.0588,0.0102,-0.3962],
+              "r": 0.016
+            }
+          ],
+          "tip": [-0.0588,0.006,-0.38],
+          "axis": [1,0,0],
+          "min": [-0.5,-0.2,-1.2],
+          "max": [0.6,1,0.5],
+          "lod": "close"
+        }
+      },
+      "chains": {
+        "pawLF": {
+          "label": "The left fore paw's toes (posed as a whole)",
+          "parent": "LFpaw",
+          "digits": ["toe2LF","toe3LF","toe4LF","toe5LF","dewclawLF"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawRF": {
+          "label": "The right fore paw's toes (posed as a whole)",
+          "parent": "RFpaw",
+          "digits": ["toe5RF","toe4RF","toe3RF","toe2RF","dewclawRF"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawLH": {
+          "label": "The left hind paw's toes (posed as a whole)",
+          "parent": "LHpaw",
+          "digits": ["toe2LH","toe3LH","toe4LH","toe5LH"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawRH": {
+          "label": "The right hind paw's toes (posed as a whole)",
+          "parent": "RHpaw",
+          "digits": ["toe5RH","toe4RH","toe3RH","toe2RH"],
+          "lod": "close",
+          "whole": "near"
+        }
+      },
+      "poses": {
+        "stand": {
+          "label": "Standing (the claws sheathed)",
+          "curl": {
+            "toe": [0.05,0.05,-1],
+            "dewclaw": [0.1,-0.8]
+          }
+        },
+        "claws": {
+          "label": "Claws out (a strike, a climb: the toes spread, the claws down)",
+          "curl": {
+            "toe": [-0.35,0.5,0.4],
+            "dewclaw": [0.2,0.4]
+          },
+          "uncouple": true
+        },
+        "knead": {
+          "label": "Kneading (the toes spread and gripping)",
+          "curl": {
+            "toe": [-0.2,0.7,0.2],
+            "dewclaw": [0.1,0]
+          },
+          "uncouple": true
+        },
+        "curl": {
+          "label": "Curled (asleep)",
+          "curl": {
+            "toe": [0.4,0.6,-0.6],
+            "dewclaw": [0.3,-0.5]
+          }
+        }
+      },
+      "muscles": {
+        "shoulderL": {
+          "label": "Left shoulder (the strike, the climb)",
+          "joint": "LFtop",
+          "chain": ["LFtop","LFlow","LFpaw"],
+          "maxTorque": 650,
+          "bulge": 0.012,
+          "lod": "close"
+        },
+        "shoulderR": {
+          "label": "Right shoulder",
+          "joint": "RFtop",
+          "chain": ["RFtop","RFlow","RFpaw"],
+          "maxTorque": 650,
+          "bulge": 0.012,
+          "lod": "close"
+        },
+        "haunchL": {
+          "label": "Left haunch (the spring)",
+          "joint": "LHtop",
+          "chain": ["LHtop","LHlow","LHpaw"],
+          "maxTorque": 900,
+          "bulge": 0.014,
+          "lod": "close"
+        },
+        "haunchR": {
+          "label": "Right haunch",
+          "joint": "RHtop",
+          "chain": ["RHtop","RHlow","RHpaw"],
+          "maxTorque": 900,
+          "bulge": 0.014,
+          "lod": "close"
+        },
+        "neck": {
+          "label": "Neck (holding and dragging a kill)",
+          "joint": "head",
+          "chain": ["head"],
+          "maxTorque": 300,
+          "bulge": 0.01,
+          "lod": "close"
+        },
+        "jaw": {
+          "label": "Jaw (the bite)",
+          "joint": "jaw",
+          "chain": ["jaw"],
+          "maxTorque": 450,
+          "bulge": 0.008,
+          "lod": "close"
+        }
       }
     },
     "bird": {
@@ -221,6 +941,12 @@
       "object": "creatures/birds/crow",
       "driver": "sim/animals.js",
       "tuning": {
+        "look.yaw":{"value":1.6,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.8,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.1,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
+        "look.glance":{"value":0.44,"min":0,"max":1,"step":0.01,"note":"FEAT-360: a bird looking round at rest turns its head this share of its look.yaw (0.44 × 1.6: 0.7 rad, as before)"},
+        "look.species":{"value":{"owl":{"yaw":2.36,"glance":0.6}},"note":"FEAT-360: a species' own look over the kind's (an owl turns its head about 135 degrees each way)"},
         "takeoffRate": {
           "value": 1.35,
           "unit": "×",
@@ -269,6 +995,523 @@
           "step": 0.01,
           "note": "How far its hand’s feathers bend up under the air on the downstroke (down on the upstroke): the tip’s turn, × the beat’s sweep (0: the hand rigid; render/animals.js, a bone a ray)"
         }
+      },
+      "bones": {
+        "body": {
+          "at": [0,0.1175,0],
+          "lod": "crowd"
+        },
+        "shoulderL": {
+          "at": [0.04,0.1434,0.047],
+          "lod": "crowd"
+        },
+        "wristL": {
+          "at": [0.2237,0.1434,0.047],
+          "lod": "crowd"
+        },
+        "shoulderR": {
+          "at": [-0.0399,0.1434,0.047],
+          "lod": "crowd"
+        },
+        "wristR": {
+          "at": [-0.2237,0.1434,0.047],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,0.1457,0.094],
+          "lod": "figure"
+        },
+        "head": {
+          "at": [0,0.1692,0.1175],
+          "lod": "figure"
+        },
+        "tail": {
+          "at": [0,0.1316,-0.1034],
+          "lod": "figure"
+        },
+        "hipL": {
+          "at": [0.0165,0.0799,0.0094],
+          "lod": "figure"
+        },
+        "footL": {
+          "at": [0.0165,0,0.0094],
+          "lod": "figure"
+        },
+        "hipR": {
+          "at": [-0.0164,0.0799,0.0094],
+          "lod": "figure"
+        },
+        "footR": {
+          "at": [-0.0164,0,0.0094],
+          "lod": "figure"
+        }
+      },
+      "digits": {
+        "alulaL": {
+          "label": "Alula (the thumb), left wing",
+          "parent": "wristL",
+          "role": "alula",
+          "kind": "thumb",
+          "side": "L",
+          "joints": [
+            {
+              "name": "alulaL_1",
+              "at": [0.2237,0.1434,0.047],
+              "r": 0.003
+            }
+          ],
+          "tip": [0.2763,0.1434,0.0654],
+          "axis": [0,1,0],
+          "min": [-0.3],
+          "max": [1.2],
+          "lod": "near"
+        },
+        "majorL": {
+          "label": "Major digit, left wing",
+          "parent": "wristL",
+          "role": "major",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "majorL_1",
+              "at": [0.3378,0.1434,0.047],
+              "r": 0.004
+            },
+            {
+              "name": "majorL_2",
+              "at": [0.4076,0.1434,0.047],
+              "r": 0.004
+            }
+          ],
+          "tip": [0.4774,0.1434,0.047],
+          "axis": [0,1,0],
+          "min": [-0.3,-0.3],
+          "max": [1.2,1.2],
+          "lod": "near"
+        },
+        "minorL": {
+          "label": "Minor digit, left wing",
+          "parent": "wristL",
+          "role": "minor",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "minorL_1",
+              "at": [0.3505,0.1434,0.047],
+              "r": 0.0025
+            }
+          ],
+          "tip": [0.3957,0.1434,0.0402],
+          "axis": [0,1,0],
+          "min": [-0.3],
+          "max": [1.2],
+          "lod": "near"
+        },
+        "alulaR": {
+          "label": "Alula (the thumb), right wing",
+          "parent": "wristR",
+          "role": "alula",
+          "kind": "thumb",
+          "side": "R",
+          "joints": [
+            {
+              "name": "alulaR_1",
+              "at": [-0.2237,0.1434,0.047],
+              "r": 0.003
+            }
+          ],
+          "tip": [-0.2763,0.1434,0.0654],
+          "axis": [0,-1,0],
+          "min": [-0.3],
+          "max": [1.2],
+          "lod": "near"
+        },
+        "majorR": {
+          "label": "Major digit, right wing",
+          "parent": "wristR",
+          "role": "major",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "majorR_1",
+              "at": [-0.3378,0.1434,0.047],
+              "r": 0.004
+            },
+            {
+              "name": "majorR_2",
+              "at": [-0.4076,0.1434,0.047],
+              "r": 0.004
+            }
+          ],
+          "tip": [-0.4774,0.1434,0.047],
+          "axis": [0,-1,0],
+          "min": [-0.3,-0.3],
+          "max": [1.2,1.2],
+          "lod": "near"
+        },
+        "minorR": {
+          "label": "Minor digit, right wing",
+          "parent": "wristR",
+          "role": "minor",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "minorR_1",
+              "at": [-0.3505,0.1434,0.047],
+              "r": 0.0025
+            }
+          ],
+          "tip": [-0.3957,0.1434,0.0402],
+          "axis": [0,-1,0],
+          "min": [-0.3],
+          "max": [1.2],
+          "lod": "near"
+        },
+        "toeR1": {
+          "label": "Toe 1, right foot",
+          "parent": "footR",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toeR1_1",
+              "at": [-0.0164,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR1_2",
+              "at": [-0.0226,0,0.0221],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR1_3",
+              "at": [-0.0287,0,0.0348],
+              "r": 0.0025
+            }
+          ],
+          "tip": [-0.0348,0,0.0475],
+          "axis": [0.9004,0,0.435],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "toeR2": {
+          "label": "Toe 2, right foot",
+          "parent": "footR",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toeR2_1",
+              "at": [-0.0164,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR2_2",
+              "at": [-0.0164,0,0.0235],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR2_3",
+              "at": [-0.0164,0,0.0376],
+              "r": 0.0025
+            }
+          ],
+          "tip": [-0.0164,0,0.0517],
+          "axis": [1,0,0],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "toeR3": {
+          "label": "Toe 3, right foot",
+          "parent": "footR",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toeR3_1",
+              "at": [-0.0164,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR3_2",
+              "at": [-0.0103,0,0.0221],
+              "r": 0.0025
+            },
+            {
+              "name": "toeR3_3",
+              "at": [-0.0042,0,0.0348],
+              "r": 0.0025
+            }
+          ],
+          "tip": [0.0019,0,0.0475],
+          "axis": [0.9004,0,-0.435],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "halluxR": {
+          "label": "Hallux (the hind toe), right foot",
+          "parent": "footR",
+          "role": "hallux",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "halluxR_1",
+              "at": [-0.0164,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "halluxR_2",
+              "at": [-0.0165,0,-0.0118],
+              "r": 0.0025
+            }
+          ],
+          "tip": [-0.0165,0,-0.0329],
+          "axis": [-1,0,0],
+          "min": [-0.3,-0.1],
+          "max": [1.2,1.3],
+          "lod": "close"
+        },
+        "toeL1": {
+          "label": "Toe 1, left foot",
+          "parent": "footL",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toeL1_1",
+              "at": [0.0165,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL1_2",
+              "at": [0.0103,0,0.0221],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL1_3",
+              "at": [0.0042,0,0.0348],
+              "r": 0.0025
+            }
+          ],
+          "tip": [-0.0019,0,0.0475],
+          "axis": [0.9004,0,0.435],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "toeL2": {
+          "label": "Toe 2, left foot",
+          "parent": "footL",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toeL2_1",
+              "at": [0.0165,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL2_2",
+              "at": [0.0165,0,0.0235],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL2_3",
+              "at": [0.0165,0,0.0376],
+              "r": 0.0025
+            }
+          ],
+          "tip": [0.0165,0,0.0517],
+          "axis": [1,0,0],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "toeL3": {
+          "label": "Toe 3, left foot",
+          "parent": "footL",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toeL3_1",
+              "at": [0.0165,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL3_2",
+              "at": [0.0226,0,0.0221],
+              "r": 0.0025
+            },
+            {
+              "name": "toeL3_3",
+              "at": [0.0287,0,0.0348],
+              "r": 0.0025
+            }
+          ],
+          "tip": [0.0348,0,0.0475],
+          "axis": [0.9004,0,-0.435],
+          "min": [-0.3,-0.1,-0.1],
+          "max": [1.2,1.3,1.3],
+          "lod": "close"
+        },
+        "halluxL": {
+          "label": "Hallux (the hind toe), left foot",
+          "parent": "footL",
+          "role": "hallux",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "halluxL_1",
+              "at": [0.0165,0,0.0094],
+              "r": 0.0025
+            },
+            {
+              "name": "halluxL_2",
+              "at": [0.0164,0,-0.0118],
+              "r": 0.0025
+            }
+          ],
+          "tip": [0.0164,0,-0.0329],
+          "axis": [-1,0,0],
+          "min": [-0.3,-0.1],
+          "max": [1.2,1.3],
+          "lod": "close"
+        }
+      },
+      "chains": {
+        "wingL": {
+          "label": "The left wing's digits (folded or spread as a whole)",
+          "parent": "wristL",
+          "digits": ["alulaL","majorL","minorL"],
+          "lod": "near",
+          "whole": "figure"
+        },
+        "wingR": {
+          "label": "The right wing's digits (folded or spread as a whole)",
+          "parent": "wristR",
+          "digits": ["alulaR","majorR","minorR"],
+          "lod": "near",
+          "whole": "figure"
+        },
+        "footR": {
+          "label": "The right foot's toes (perched or spread as a whole)",
+          "parent": "footR",
+          "digits": ["toeR1","toeR2","toeR3","halluxR"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "footL": {
+          "label": "The left foot's toes (perched or spread as a whole)",
+          "parent": "footL",
+          "digits": ["toeL1","toeL2","toeL3","halluxL"],
+          "lod": "close",
+          "whole": "near"
+        }
+      },
+      "poses": {
+        "stand": {
+          "label": "Standing (the toes flat, the wings folded)",
+          "curl": {
+            "toe": [0.05,0.05,0.05],
+            "alula": [0.6],
+            "major": [0.9,0.5],
+            "minor": [0.6]
+          }
+        },
+        "perch": {
+          "label": "Perched (the toes closed round a branch)",
+          "grip": true,
+          "radius": 0.008,
+          "curl": {
+            "alula": [0.6],
+            "major": [0.9,0.5],
+            "minor": [0.6]
+          }
+        },
+        "spread": {
+          "label": "Wings spread (gliding: the digits straight, the alula out)",
+          "curl": {
+            "toe": [0.6,0.8,0.8],
+            "alula": [-0.2],
+            "major": [0,0],
+            "minor": [0]
+          }
+        },
+        "land": {
+          "label": "Landing (the toes spread wide, the alula raised)",
+          "curl": {
+            "toe": [-0.2,0,0],
+            "alula": [-0.3],
+            "major": [0.1,0],
+            "minor": [0]
+          }
+        }
+      },
+      "muscles": {
+        "pectoralL": {
+          "label": "Left pectoral (the downstroke)",
+          "joint": "shoulderL",
+          "chain": ["shoulderL","wristL"],
+          "maxTorque": 0.6,
+          "bulge": 0.002,
+          "lod": "close"
+        },
+        "pectoralR": {
+          "label": "Right pectoral",
+          "joint": "shoulderR",
+          "chain": ["shoulderR","wristR"],
+          "maxTorque": 0.6,
+          "bulge": 0.002,
+          "lod": "close"
+        },
+        "supracoracoideusL": {
+          "label": "Left supracoracoideus (the upstroke)",
+          "joint": "shoulderL",
+          "chain": ["shoulderL","wristL"],
+          "maxTorque": 0.15,
+          "bulge": 0.001,
+          "lod": "close"
+        },
+        "supracoracoideusR": {
+          "label": "Right supracoracoideus",
+          "joint": "shoulderR",
+          "chain": ["shoulderR","wristR"],
+          "maxTorque": 0.15,
+          "bulge": 0.001,
+          "lod": "close"
+        },
+        "gripL": {
+          "label": "Left foot's flexors (the perching lock)",
+          "joint": "footL",
+          "chain": ["footL"],
+          "maxTorque": 0.1,
+          "bulge": 0.0005,
+          "lod": "close"
+        },
+        "gripR": {
+          "label": "Right foot's flexors",
+          "joint": "footR",
+          "chain": ["footR"],
+          "maxTorque": 0.1,
+          "bulge": 0.0005,
+          "lod": "close"
+        }
       }
     },
     "hoofed": {
@@ -277,6 +1520,10 @@
       "object": "creatures/animals/sheep",
       "driver": "render/beasts.js",
       "tuning": {
+        "look.yaw":{"value":1.2,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":1.2,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.3,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -312,6 +1559,14 @@
           },
           "unit": "of the stride",
           "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
+        },
+        "bareBelow": {
+          "value": 0.002,
+          "unit": "m",
+          "min": 0,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "A coat whose groom (its creature's library entry) is all shorter than this, or of no density, is a bare hide: drawn without fur shells at any distance (an elephant's; render/beasts.js coatIsBare, FEAT-322)"
         },
         "walkDuty": {
           "value": 0.62,
@@ -510,11 +1765,41 @@
               0.5,
               -1.6,
               0.2
+            ],
+            "goat": [
+              1.8,
+              0.2,
+              -1.5,
+              0.15
             ]
           },
           "unit": "rad",
           "note": "How far down each lowers its neck to graze: [the neck, its upper half, the head, the chest pitched down] (the nose to the ground)"
-        }
+        },
+        "browse": {"value":[-0.2,-0.15,-0.45,-0.03],"unit":"rad","note":"WP-GOAT: how a browser (a goat) reaches up into a shrub or a low branch on its four feet: [the neck, its upper half, the head, the chest] turned from its stance (negative: up; sim/herds.js its act browse)"},
+        "browseUp": {"value":[0.75,0.1,-0.55,0],"unit":"rad","note":"WP-GOAT: the same up on its hind legs (its body pitched up already: the neck forward over its fore feet, the head up into the branch)"},
+        "browseRear":{"value":1.05,"unit":"rad","min":0,"max":1.5,"step":0.01,"note":"WP-GOAT: how far up on its hind legs a goat rears to browse (its body's pitch, rad): its fore feet off the ground, on the trunk or in the air"},
+        "browseLift":{"value":0.13,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body rises as it rears to browse (× its shoulder height; with browseBack its hind feet kept where they stood)"},
+        "browseBack":{"value":0.28,"unit":"× shoulder","min":-0.5,"max":0.8,"step":0.01,"note":"WP-GOAT: how far its body moves back as it rears to browse (× its shoulder height)"},
+        "browseFore": {"value":[-0.35,-0.3,1.3,0.4],"unit":"rad","note":"WP-GOAT: its fore legs as it rears to browse: [the shoulder, the elbow, the knee, the fetlock] (folded)"},
+        "browseHind": {"value":[0.95,0.45,-0.7],"unit":"rad","note":"WP-GOAT: its hind legs as it rears to browse: [the hip, the stifle, the hock] (under it, a little bent)"},
+        "ambleBob":{"value":0.012,"unit":"× shoulder","min":0,"max":0.1,"step":0.001,"note":"FEAT-215: how far the body dips twice a stride at an amble (an elephant's fast walk: smooth, never a bound)"},
+        "ambleNod":{"value":0.05,"unit":"rad","min":0,"max":0.5,"step":0.01,"note":"FEAT-215: how far the head nods twice a stride at an amble"},
+        "elephant.walkStride":{"value":0.85,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: an elephant's stride walking (its own: shorter for its height than a horse's; a placed 📦 Elephant moves so too)"},
+        "elephant.walkSwing":{"value":0.22,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far an elephant's legs swing walking (little: pillars)"},
+        "elephant.walkFold":{"value":0.35,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much an elephant's legs fold coming forward walking (little: its legs straight)"},
+        "elephant.walkDuty":{"value":0.68,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long an elephant's foot is down walking (long: three feet down most of the time)"},
+        "elephant.ambleStride":{"value":1.1,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: an elephant's stride at its amble (its fast walk; it never trots or gallops)"},
+        "elephant.ambleSwing":{"value":0.27,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far an elephant's legs swing at its amble"},
+        "elephant.ambleFold":{"value":0.45,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much an elephant's legs fold at its amble (still nearly straight)"},
+        "elephant.ambleDuty":{"value":0.55,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long an elephant's foot is down at its amble (over half: no moment in the air)"},
+        "boar.walkStride":{"value":0.8,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a boar's stride walking (short legs, short steps)"},
+        "boar.walkSwing":{"value":0.27,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a boar's legs swing walking"},
+        "boar.trotStride":{"value":1.1,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a boar's stride at a trot (its short quick trot: more steps a second than a sheep's at the same speed)"},
+        "boar.trotSwing":{"value":0.3,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a boar's legs swing at a trot"},
+        "boar.trotFold":{"value":0.85,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a boar's legs fold coming forward at a trot"},
+        "boar.trotDuty":{"value":0.42,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a boar's foot is down at a trot"},
+        "boar.moveHead":{"value":[0.3,0.12],"unit":"rad","note":"FEAT-215: a boar's head carried low on the move: [the neck, the head] pitched down (render/beasts.js poseBeast; not in a charge, which has its own)"}
       }
     },
     "dog": {
@@ -523,6 +1808,10 @@
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
       "tuning": {
+        "look.yaw":{"value":1.3,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
+        "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
+        "look.down":{"value":0.9,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn down to look (rad)"},
+        "look.twist":{"value":0.4,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: the small turn of its chest and spine toward what is past its neck's reach (rad, each way); past that and the eyes' turn it steps round to face it (sim/neckTurn.js lookSplit, stepRound)"},
         "phases": {
           "value": {
             "walk": {
@@ -570,6 +1859,30 @@
           "max": 12,
           "step": 0.1,
           "note": "From this it gallops"
+        },
+        "speed.walk": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "note": "Its walk on the ground (sim/dogs.js GAITS: a pet padding round its yard, at heel; its legs a walk under the trot's speed, trotFrom)"
+        },
+        "speed.trot": {
+          "value": 3.6,
+          "unit": "m/s",
+          "min": 1.5,
+          "max": 6,
+          "step": 0.05,
+          "note": "Its trot (going to you, after a cat, to its corner, on a scent): between trotFrom and gallopFrom, its legs a trot"
+        },
+        "speed.gallop": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 4,
+          "max": 16,
+          "step": 0.1,
+          "note": "Its gallop (catching up with its handler, the hunt): over gallopFrom, its legs a gallop"
         },
         "strideWalk": {
           "value": 0.75,
@@ -682,6 +1995,619 @@
           "max": 2,
           "step": 0.01,
           "note": "Each piece of its tail more, the wave down it"
+        }
+      },
+      "bones": {
+        "body": {
+          "at": [0,0.5,0],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,0.6,0.36],
+          "lod": "crowd"
+        },
+        "head": {
+          "at": [0,0.75,0.521],
+          "lod": "crowd"
+        },
+        "LFtop": {
+          "at": [0.09,0.48,0.27],
+          "lod": "crowd"
+        },
+        "LFlow": {
+          "at": [0.09,0.24,0.27],
+          "lod": "crowd"
+        },
+        "RFtop": {
+          "at": [-0.09,0.48,0.27],
+          "lod": "crowd"
+        },
+        "RFlow": {
+          "at": [-0.09,0.24,0.27],
+          "lod": "crowd"
+        },
+        "LHtop": {
+          "at": [0.085,0.48,-0.3],
+          "lod": "crowd"
+        },
+        "LHlow": {
+          "at": [0.085,0.25,-0.3],
+          "lod": "crowd"
+        },
+        "RHtop": {
+          "at": [-0.085,0.48,-0.3],
+          "lod": "crowd"
+        },
+        "RHlow": {
+          "at": [-0.085,0.25,-0.3],
+          "lod": "crowd"
+        },
+        "tail0": {
+          "at": [0,0.58,-0.42],
+          "lod": "crowd"
+        },
+        "jaw": {
+          "at": [0,0.705,0.591],
+          "lod": "figure"
+        },
+        "tail1": {
+          "at": [0,0.5054,-0.514],
+          "lod": "figure"
+        },
+        "tail2": {
+          "at": [0,0.4564,-0.6235],
+          "lod": "figure"
+        },
+        "LFpaw": {
+          "at": [0.09,-0.02,0.27],
+          "lod": "figure"
+        },
+        "RFpaw": {
+          "at": [-0.09,-0.02,0.27],
+          "lod": "figure"
+        },
+        "LHpaw": {
+          "at": [0.085,-0.02,-0.3],
+          "lod": "figure"
+        },
+        "RHpaw": {
+          "at": [-0.085,-0.02,-0.3],
+          "lod": "figure"
+        },
+        "ear0": {
+          "at": [-0.05,0.785,0.501],
+          "lod": "near"
+        },
+        "ear1": {
+          "at": [0.05,0.785,0.501],
+          "lod": "near"
+        }
+      },
+      "digits": {
+        "toe2LF": {
+          "label": "Toe 2, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe2LF_1",
+              "at": [0.0648,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe2LF_2",
+              "at": [0.0648,-0.026,0.2929],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0648,-0.031,0.3114],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe3LF": {
+          "label": "Toe 3, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe3LF_1",
+              "at": [0.0816,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe3LF_2",
+              "at": [0.0816,-0.026,0.2994],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0816,-0.031,0.3232],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe4LF": {
+          "label": "Toe 4, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe4LF_1",
+              "at": [0.0984,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe4LF_2",
+              "at": [0.0984,-0.026,0.2994],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0984,-0.031,0.3232],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe5LF": {
+          "label": "Toe 5, left fore paw",
+          "parent": "LFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe5LF_1",
+              "at": [0.1152,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe5LF_2",
+              "at": [0.1152,-0.026,0.2929],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.1152,-0.031,0.3114],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "dewclawLF": {
+          "label": "Dewclaw, left fore leg",
+          "parent": "LFlow",
+          "role": "dewclaw",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "dewclawLF_1",
+              "at": [0.0585,0.037,0.285],
+              "r": 0.006
+            }
+          ],
+          "tip": [0.0585,0.0258,0.304],
+          "axis": [1,0,0],
+          "min": [-0.2],
+          "max": [0.9],
+          "lod": "close"
+        },
+        "toe5RF": {
+          "label": "Toe 5, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe5RF_1",
+              "at": [-0.1152,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe5RF_2",
+              "at": [-0.1152,-0.026,0.2929],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.1152,-0.031,0.3114],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe4RF": {
+          "label": "Toe 4, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe4RF_1",
+              "at": [-0.0984,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe4RF_2",
+              "at": [-0.0984,-0.026,0.2994],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0984,-0.031,0.3232],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe3RF": {
+          "label": "Toe 3, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe3RF_1",
+              "at": [-0.0816,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe3RF_2",
+              "at": [-0.0816,-0.026,0.2994],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0816,-0.031,0.3232],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe2RF": {
+          "label": "Toe 2, right fore paw",
+          "parent": "RFpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe2RF_1",
+              "at": [-0.0648,-0.02,0.2702],
+              "r": 0.011
+            },
+            {
+              "name": "toe2RF_2",
+              "at": [-0.0648,-0.026,0.2929],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0648,-0.031,0.3114],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "dewclawRF": {
+          "label": "Dewclaw, right fore leg",
+          "parent": "RFlow",
+          "role": "dewclaw",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "dewclawRF_1",
+              "at": [-0.0585,0.037,0.285],
+              "r": 0.006
+            }
+          ],
+          "tip": [-0.0585,0.0258,0.304],
+          "axis": [1,0,0],
+          "min": [-0.2],
+          "max": [0.9],
+          "lod": "close"
+        },
+        "toe2LH": {
+          "label": "Toe 2, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe2LH_1",
+              "at": [0.0598,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe2LH_2",
+              "at": [0.0598,-0.026,-0.2771],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0598,-0.031,-0.2586],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe3LH": {
+          "label": "Toe 3, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe3LH_1",
+              "at": [0.0766,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe3LH_2",
+              "at": [0.0766,-0.026,-0.2706],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0766,-0.031,-0.2468],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe4LH": {
+          "label": "Toe 4, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe4LH_1",
+              "at": [0.0934,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe4LH_2",
+              "at": [0.0934,-0.026,-0.2706],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.0934,-0.031,-0.2468],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe5LH": {
+          "label": "Toe 5, left hind paw",
+          "parent": "LHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe5LH_1",
+              "at": [0.1102,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe5LH_2",
+              "at": [0.1102,-0.026,-0.2771],
+              "r": 0.011
+            }
+          ],
+          "tip": [0.1102,-0.031,-0.2586],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe5RH": {
+          "label": "Toe 5, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe5RH_1",
+              "at": [-0.1102,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe5RH_2",
+              "at": [-0.1102,-0.026,-0.2771],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.1102,-0.031,-0.2586],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe4RH": {
+          "label": "Toe 4, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe4RH_1",
+              "at": [-0.0934,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe4RH_2",
+              "at": [-0.0934,-0.026,-0.2706],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0934,-0.031,-0.2468],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe3RH": {
+          "label": "Toe 3, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe3RH_1",
+              "at": [-0.0766,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe3RH_2",
+              "at": [-0.0766,-0.026,-0.2706],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0766,-0.031,-0.2468],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        },
+        "toe2RH": {
+          "label": "Toe 2, right hind paw",
+          "parent": "RHpaw",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe2RH_1",
+              "at": [-0.0598,-0.02,-0.2998],
+              "r": 0.011
+            },
+            {
+              "name": "toe2RH_2",
+              "at": [-0.0598,-0.026,-0.2771],
+              "r": 0.011
+            }
+          ],
+          "tip": [-0.0598,-0.031,-0.2586],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.5,0.9],
+          "lod": "close"
+        }
+      },
+      "chains": {
+        "pawLF": {
+          "label": "The left fore paw's toes (posed as a whole)",
+          "parent": "LFpaw",
+          "digits": ["toe2LF","toe3LF","toe4LF","toe5LF","dewclawLF"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawRF": {
+          "label": "The right fore paw's toes (posed as a whole)",
+          "parent": "RFpaw",
+          "digits": ["toe5RF","toe4RF","toe3RF","toe2RF","dewclawRF"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawLH": {
+          "label": "The left hind paw's toes (posed as a whole)",
+          "parent": "LHpaw",
+          "digits": ["toe2LH","toe3LH","toe4LH","toe5LH"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "pawRH": {
+          "label": "The right hind paw's toes (posed as a whole)",
+          "parent": "RHpaw",
+          "digits": ["toe5RH","toe4RH","toe3RH","toe2RH"],
+          "lod": "close",
+          "whole": "near"
+        }
+      },
+      "poses": {
+        "stand": {
+          "label": "Standing (the toes flat, bearing its weight)",
+          "curl": {
+            "toe": [0.05,0.08],
+            "dewclaw": [0.1]
+          }
+        },
+        "dig": {
+          "label": "Digging (the toes spread and the claws down)",
+          "curl": {
+            "toe": [-0.3,0.6],
+            "dewclaw": [0]
+          }
+        },
+        "curl": {
+          "label": "Curled (asleep, the paws tucked)",
+          "curl": {
+            "toe": [0.4,0.7],
+            "dewclaw": [0.3]
+          }
+        }
+      },
+      "muscles": {
+        "shoulderL": {
+          "label": "Left shoulder (the fore leg's reach)",
+          "joint": "LFtop",
+          "chain": ["LFtop","LFlow","LFpaw"],
+          "maxTorque": 60,
+          "bulge": 0.004,
+          "lod": "close"
+        },
+        "shoulderR": {
+          "label": "Right shoulder",
+          "joint": "RFtop",
+          "chain": ["RFtop","RFlow","RFpaw"],
+          "maxTorque": 60,
+          "bulge": 0.004,
+          "lod": "close"
+        },
+        "haunchL": {
+          "label": "Left haunch (the hind leg's drive)",
+          "joint": "LHtop",
+          "chain": ["LHtop","LHlow","LHpaw"],
+          "maxTorque": 110,
+          "bulge": 0.006,
+          "lod": "close"
+        },
+        "haunchR": {
+          "label": "Right haunch",
+          "joint": "RHtop",
+          "chain": ["RHtop","RHlow","RHpaw"],
+          "maxTorque": 110,
+          "bulge": 0.006,
+          "lod": "close"
+        },
+        "neck": {
+          "label": "Neck (pulling, holding a bite)",
+          "joint": "head",
+          "chain": ["head"],
+          "maxTorque": 40,
+          "bulge": 0.004,
+          "lod": "close"
+        },
+        "jaw": {
+          "label": "Jaw (the bite)",
+          "joint": "jaw",
+          "chain": ["jaw"],
+          "maxTorque": 25,
+          "bulge": 0.003,
+          "lod": "close"
         }
       }
     }

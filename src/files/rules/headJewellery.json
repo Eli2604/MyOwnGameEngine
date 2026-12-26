@@ -1,0 +1,1921 @@
+{
+  "_": "Head jewellery as a library (FEAT-368, WP-JEWEL; sim/headJewellery.js, operator/headJewels.js, scripts/bakeHeadJewellery.mjs): earrings, ear, nose, brow and lip piercings as worn library objects, many models a kind, like the garments. points: where they go on the head, head-local metres (the head's frame: x his left, y up from the eyes' line, z forward; operator/sculpt.js P.H, the figure's headFrame), each for the ICT head (ict: at, a point on its skin at rest for the default man; a figure's own head snaps it to its nearest skin vertex, within snap, and follows that vertex as the face moves) and the sculpted head (sculpt: at); out: the way the piece stands out of the skin (the frame's +z), up: the frame's +y (made square to out; x = y × z); mirror: the same point on his right too (<name>L, <name>R: x and the vectors' x negated). metals: the material library's metals a piece may be in (render/materials.js kinds); stones: the stones (no gem in the material library: a stone is its ceramic (glossy, opaque) or glass (clear) in a colour). models: each a library object kit/jewellery/<id> (scripts/bakeHeadJewellery.mjs bakes it from these numbers: no hand-made material), its kind, name, the points it is worn at (one piece at each), its metal (his looks' metal over it where he has one), kg, and its pieces in the point's frame (metres): ball { c, r }, ring { c, axis, R, r, arc (deg, 360 whole), spin (deg about its axis) }, bar { a, b, r }, gem { c, r, stretch [x, y, z], stone }, chain { a, b, link (a link's length), r }; part metal (the default) or stone. A hoop's plane turned from across the lobe toward along the head (its axis between the frame's x and z: it hangs by the neck as a hoop does, still through the hole). kinds: each kind's models in the pickers' order, its label. crowd: personLooks.json's piercing kinds (earrings, studs, brow, nose, lip) → the models a crowd's figure is given one of, by weight. legacy: the old kinds (one object a kind, ai/agentKit.js KIT_OBJECTS.jewel) kept as they were. FEAT-368 (the user's addition): jewellery for the fingers, neck and arms the same way. bodyPoints: where they go on the body, in the figure's bind space on a bone: neck (round the neck's base, on the chest) and throat (high on the neck: a choker) each { bone, at, out, up } (at the ring's middle); the wrists and upper arms (wristL/R, upperArmL/R) at t of the way along the limb's bone to the next (its middle; z along the limb, y up made square); the fingers (<digit><L|R><segment>: thumb, index, middle, ring, little; segments 1 (by the knuckle) and 2) from the human rig file's digit joints (rig/rigDetail.js: the segment's middle, z along it, y the back of the hand), a ring sized by the finger's radius over fingerRadius (the size the rings are baked at) and following the finger's bone where the close rung has made it (else the hand's). Pieces also: disc { c, axis, r, h }, loop { c, axis, R, link, r } (a chain round a circle), beads { c, axis, R, n, r, stone }; a ring's stretch [x, y, along its axis] (a flat band). legacy: the kit's single objects (ai/agentKit.js KIT_OBJECTS.jewel: necklace, chain, bracelet, ring, ringR, earrings, studs, nose, brow, lip) kept by their old ids, each in a kind's list (its label, kind, points). kinds' points: where a model of the kind may be put (the pickers' second list: a finger, a side); none: its own.",
+  "points": {
+    "lobe": {
+      "label": "Ear lobe",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0795,
+          -0.0325,
+          -0.0125
+        ],
+        "snap": 0.006
+      },
+      "sculpt": {
+        "at": [
+          0.079,
+          -0.016,
+          -0.004
+        ]
+      },
+      "out": [
+        1,
+        0,
+        0.05
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "helix": {
+      "label": "Ear's upper rim (helix)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0885,
+          0.0055,
+          -0.0235
+        ],
+        "snap": 0.006
+      },
+      "sculpt": {
+        "at": [
+          0.083,
+          0.012,
+          -0.018
+        ]
+      },
+      "out": [
+        0.15,
+        0.55,
+        -0.82
+      ],
+      "up": [
+        1,
+        0,
+        0
+      ]
+    },
+    "cuff": {
+      "label": "Ear's back rim (a cuff)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0875,
+          -0.006,
+          -0.027
+        ],
+        "snap": 0.006
+      },
+      "sculpt": {
+        "at": [
+          0.085,
+          0,
+          -0.02
+        ]
+      },
+      "out": [
+        0.1,
+        0,
+        -1
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "industrial": {
+      "label": "Ear's top (an industrial bar)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0895,
+          0.004,
+          -0.018
+        ],
+        "snap": 0.006
+      },
+      "sculpt": {
+        "at": [
+          0.084,
+          0.008,
+          -0.01
+        ]
+      },
+      "out": [
+        1,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0.75,
+        0.66
+      ]
+    },
+    "nostril": {
+      "label": "Nostril (the wing)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0152,
+          -0.0253,
+          0.1114
+        ],
+        "snap": 0.004
+      },
+      "sculpt": {
+        "at": [
+          0.014,
+          -0.034,
+          0.104
+        ]
+      },
+      "out": [
+        0.85,
+        0.05,
+        0.52
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "septum": {
+      "label": "Septum (under the nose's tip)",
+      "mirror": false,
+      "ict": {
+        "at": [
+          0,
+          -0.032,
+          0.1187
+        ],
+        "snap": 0.003
+      },
+      "sculpt": {
+        "at": [
+          0,
+          -0.04,
+          0.1
+        ]
+      },
+      "out": [
+        0,
+        -1,
+        0.15
+      ],
+      "up": [
+        0,
+        0.15,
+        1
+      ]
+    },
+    "brow": {
+      "label": "Brow (its outer end)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0462,
+          0.0461,
+          0.0899
+        ],
+        "snap": 0.005
+      },
+      "sculpt": {
+        "at": [
+          0.043,
+          0.032,
+          0.088
+        ]
+      },
+      "out": [
+        0.4,
+        0.2,
+        0.9
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "lip": {
+      "label": "Lower lip (its side)",
+      "mirror": true,
+      "ict": {
+        "at": [
+          0.0109,
+          -0.0644,
+          0.1119
+        ],
+        "snap": 0.004
+      },
+      "sculpt": {
+        "at": [
+          0.017,
+          -0.062,
+          0.092
+        ]
+      },
+      "out": [
+        0.1,
+        -0.35,
+        0.93
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "labret": {
+      "label": "Under the lower lip (its middle)",
+      "mirror": false,
+      "ict": {
+        "at": [
+          0,
+          -0.0726,
+          0.1086
+        ],
+        "snap": 0.004
+      },
+      "sculpt": {
+        "at": [
+          0,
+          -0.072,
+          0.088
+        ]
+      },
+      "out": [
+        0,
+        -0.3,
+        0.95
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    }
+  },
+  "bodyPoints": {
+    "under": { "_": "FEAT-291 (WP-PERSONFIX): a piece where his clothes or kit cover it is not drawn (operator/kitGear.js jewelsUnder): a neck chain or necklace on his chest or neck under his garments' cover of his trunk (sim/clothDrape.js coverOfDrapes trunk, its top within trunk m of the piece's place); a bracelet or armband under a sleeve (the cover's arms, its arm's place 0 shoulder .. 1 elbow .. 2 wrist, within arm of it); a ring on a gloved hand (his hands not the bare sculpt); an ear's piece under a helmet, a hood or a coif (the kit hides his hair), a face's under a balaclava or a mask (it hides his face). Every crowd person has his jewellery since WP-PERSON2: a chain was drawn 4 cm inside the sniper team's smocks, a ring inside a glove.", "trunk": 0.01, "arm": 0.1, "ears": ["lobe", "helix", "cuff", "industrial"] },
+    "fingerRadius": 0.009,
+    "fingers": {
+      "digits": [
+        "thumb",
+        "index",
+        "middle",
+        "ring",
+        "little"
+      ],
+      "segments": [
+        1,
+        2
+      ],
+      "labels": {
+        "thumb": "Thumb",
+        "index": "Index finger",
+        "middle": "Middle finger",
+        "ring": "Ring finger",
+        "little": "Little finger"
+      }
+    },
+    "limbs": {
+      "wrist": {
+        "label": "Wrist",
+        "bone": "foreArm",
+        "to": "hand",
+        "t": 0.86
+      },
+      "upperArm": {
+        "label": "Upper arm",
+        "bone": "upperArm",
+        "to": "foreArm",
+        "t": 0.34
+      }
+    },
+    "neck": {
+      "label": "Neck (its base, on the collarbones)",
+      "bone": "chest",
+      "at": [
+        0,
+        1.442,
+        0.018
+      ],
+      "out": [
+        0,
+        -0.34,
+        0.94
+      ],
+      "up": [
+        0,
+        0.94,
+        0.34
+      ]
+    },
+    "throat": {
+      "label": "Throat (high on the neck: a choker)",
+      "bone": "neck",
+      "at": [
+        0,
+        1.512,
+        -0.004
+      ],
+      "out": [
+        0,
+        -0.2,
+        1
+      ],
+      "up": [
+        0,
+        1,
+        0.2
+      ]
+    }
+  },
+  "metals": {
+    "gold": "Gold",
+    "silver": "Silver",
+    "steel": "Surgical steel",
+    "brass": "Brass",
+    "bronze": "Bronze"
+  },
+  "stones": {
+    "crystal": {
+      "label": "Crystal (clear)",
+      "kind": "glass",
+      "color": "#e6f0f4"
+    },
+    "pearl": {
+      "label": "Pearl",
+      "kind": "ceramic",
+      "color": "#efe8da"
+    },
+    "ruby": {
+      "label": "Ruby",
+      "kind": "ceramic",
+      "color": "#9b1b30"
+    },
+    "sapphire": {
+      "label": "Sapphire",
+      "kind": "ceramic",
+      "color": "#1f3f8f"
+    },
+    "emerald": {
+      "label": "Emerald",
+      "kind": "ceramic",
+      "color": "#1d7a4a"
+    },
+    "onyx": {
+      "label": "Onyx",
+      "kind": "ceramic",
+      "color": "#141414"
+    }
+  },
+  "models": {
+    "ear-stud-ball": {
+      "kind": "earrings",
+      "name": "Ball studs",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "gold",
+      "kg": 0.002,
+      "pieces": [
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0,
+            0.0018
+          ],
+          "r": 0.0022
+        },
+        {
+          "type": "bar",
+          "a": [
+            0,
+            0,
+            0.0004
+          ],
+          "b": [
+            0,
+            0,
+            -0.005
+          ],
+          "r": 0.0005
+        }
+      ]
+    },
+    "ear-stud-gem": {
+      "kind": "earrings",
+      "name": "Stone studs",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "silver",
+      "kg": 0.002,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0011
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0027,
+          "r": 0.0006
+        },
+        {
+          "type": "gem",
+          "c": [
+            0,
+            0,
+            0.0016
+          ],
+          "r": 0.0025,
+          "stretch": [
+            1,
+            1,
+            0.75
+          ],
+          "stone": "ruby"
+        },
+        {
+          "type": "bar",
+          "a": [
+            0,
+            0,
+            0.0004
+          ],
+          "b": [
+            0,
+            0,
+            -0.005
+          ],
+          "r": 0.0005
+        }
+      ]
+    },
+    "ear-stud-pearl": {
+      "kind": "earrings",
+      "name": "Pearl studs",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "gold",
+      "kg": 0.003,
+      "pieces": [
+        {
+          "type": "gem",
+          "c": [
+            0,
+            0,
+            0.0034
+          ],
+          "r": 0.0035,
+          "stone": "pearl"
+        },
+        {
+          "type": "bar",
+          "a": [
+            0,
+            0,
+            0.0004
+          ],
+          "b": [
+            0,
+            0,
+            -0.005
+          ],
+          "r": 0.0005
+        }
+      ]
+    },
+    "ear-hoop-small": {
+      "kind": "earrings",
+      "name": "Small hoops (huggies)",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "gold",
+      "kg": 0.002,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.0043,
+            -0.0015
+          ],
+          "axis": [
+            1,
+            0,
+            0.5
+          ],
+          "R": 0.0055,
+          "r": 0.0009
+        }
+      ]
+    },
+    "ear-hoop-large": {
+      "kind": "earrings",
+      "name": "Large hoops",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "gold",
+      "kg": 0.006,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.0138,
+            -0.0015
+          ],
+          "axis": [
+            1,
+            0,
+            0.9
+          ],
+          "R": 0.015,
+          "r": 0.0009
+        }
+      ]
+    },
+    "ear-drop": {
+      "kind": "earrings",
+      "name": "Drops",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "silver",
+      "kg": 0.004,
+      "pieces": [
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0,
+            0.0012
+          ],
+          "r": 0.0014
+        },
+        {
+          "type": "bar",
+          "a": [
+            0,
+            -0.001,
+            0.0012
+          ],
+          "b": [
+            0,
+            -0.0085,
+            0.0012
+          ],
+          "r": 0.0005
+        },
+        {
+          "type": "gem",
+          "c": [
+            0,
+            -0.0125,
+            0.0014
+          ],
+          "r": 0.0028,
+          "stretch": [
+            1,
+            1.45,
+            0.8
+          ],
+          "stone": "sapphire"
+        }
+      ]
+    },
+    "ear-dangle": {
+      "kind": "earrings",
+      "name": "Chain dangles",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ],
+      "metal": "gold",
+      "kg": 0.004,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.0025,
+            -0.0015
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0035,
+          "r": 0.0006
+        },
+        {
+          "type": "chain",
+          "a": [
+            0,
+            -0.0062,
+            0.0008
+          ],
+          "b": [
+            0,
+            -0.034,
+            0.0012
+          ],
+          "link": 0.0028,
+          "r": 0.00035
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            -0.0368,
+            0.0012
+          ],
+          "r": 0.0026
+        }
+      ]
+    },
+    "ear-cuff": {
+      "kind": "earrings",
+      "name": "Ear cuffs",
+      "at": [
+        "cuffL",
+        "cuffR"
+      ],
+      "metal": "silver",
+      "kg": 0.003,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0.0025,
+            -0.0026
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.0034,
+          "r": 0.0007
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.0025,
+            -0.0026
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.0034,
+          "r": 0.0007
+        }
+      ]
+    },
+    "nose-stud": {
+      "kind": "nose",
+      "name": "Nose stud",
+      "at": [
+        "nostrilL"
+      ],
+      "metal": "silver",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0004
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0015,
+          "r": 0.0004
+        },
+        {
+          "type": "gem",
+          "c": [
+            0,
+            0,
+            0.0006
+          ],
+          "r": 0.0013,
+          "stretch": [
+            1,
+            1,
+            0.7
+          ],
+          "stone": "crystal"
+        }
+      ]
+    },
+    "nose-hoop": {
+      "kind": "nose",
+      "name": "Nose ring",
+      "at": [
+        "nostrilL"
+      ],
+      "metal": "gold",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.003,
+            -0.0022
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0045,
+          "r": 0.0006
+        }
+      ]
+    },
+    "septum-ring": {
+      "kind": "nose",
+      "name": "Septum ring",
+      "at": [
+        "septum"
+      ],
+      "metal": "steel",
+      "kg": 0.002,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0028
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0058,
+          "r": 0.0008
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0,
+            0.0086
+          ],
+          "r": 0.0016
+        }
+      ]
+    },
+    "brow-barbell": {
+      "kind": "brow",
+      "name": "Brow bar",
+      "at": [
+        "browL"
+      ],
+      "metal": "steel",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "bar",
+          "a": [
+            0,
+            -0.0052,
+            0.0004
+          ],
+          "b": [
+            0,
+            0.0052,
+            0.0004
+          ],
+          "r": 0.0006
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            -0.0055,
+            0.0015
+          ],
+          "r": 0.0018
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0.0055,
+            0.0015
+          ],
+          "r": 0.0018
+        }
+      ]
+    },
+    "brow-ring": {
+      "kind": "brow",
+      "name": "Brow ring",
+      "at": [
+        "browL"
+      ],
+      "metal": "silver",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0026
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.005,
+          "r": 0.0007
+        }
+      ]
+    },
+    "lip-hoop": {
+      "kind": "lip",
+      "name": "Lip ring",
+      "at": [
+        "lipL"
+      ],
+      "metal": "silver",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0.0036,
+            -0.0032
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0048,
+          "r": 0.0007
+        }
+      ]
+    },
+    "lip-stud": {
+      "kind": "lip",
+      "name": "Labret stud",
+      "at": [
+        "labret"
+      ],
+      "metal": "steel",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0003
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0017,
+          "r": 0.0004
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0,
+            0.0009
+          ],
+          "r": 0.0016
+        }
+      ]
+    },
+    "helix-ring": {
+      "kind": "ear",
+      "name": "Helix ring",
+      "at": [
+        "helixL"
+      ],
+      "metal": "gold",
+      "kg": 0.001,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0016
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0042,
+          "r": 0.0006
+        }
+      ]
+    },
+    "industrial-bar": {
+      "kind": "ear",
+      "name": "Industrial bar",
+      "at": [
+        "industrialL"
+      ],
+      "metal": "steel",
+      "kg": 0.002,
+      "pieces": [
+        {
+          "type": "bar",
+          "a": [
+            0,
+            -0.0125,
+            0.0018
+          ],
+          "b": [
+            0,
+            0.0125,
+            0.0018
+          ],
+          "r": 0.0007
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            -0.0135,
+            0.0018
+          ],
+          "r": 0.0017
+        },
+        {
+          "type": "ball",
+          "c": [
+            0,
+            0.0135,
+            0.0018
+          ],
+          "r": 0.0017
+        }
+      ]
+    },
+    "ring-band": {
+      "kind": "finger",
+      "name": "Plain band",
+      "at": [
+        "ringL1"
+      ],
+      "metal": "gold",
+      "kg": 0.004,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0099,
+          "r": 0.0011,
+          "stretch": [
+            1,
+            1,
+            1.6
+          ]
+        }
+      ]
+    },
+    "ring-signet": {
+      "kind": "finger",
+      "name": "Signet ring",
+      "at": [
+        "littleR1"
+      ],
+      "metal": "gold",
+      "kg": 0.008,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0099,
+          "r": 0.0012,
+          "stretch": [
+            1,
+            1,
+            1.5
+          ]
+        },
+        {
+          "type": "disc",
+          "c": [
+            0,
+            0.0108,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "r": 0.0048,
+          "h": 0.0022
+        }
+      ]
+    },
+    "ring-stone": {
+      "kind": "finger",
+      "name": "Stone ring",
+      "at": [
+        "ringL1"
+      ],
+      "metal": "silver",
+      "kg": 0.005,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0099,
+          "r": 0.0009
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0.0109,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.0032,
+          "r": 0.0006
+        },
+        {
+          "type": "gem",
+          "c": [
+            0,
+            0.0122,
+            0
+          ],
+          "r": 0.003,
+          "stretch": [
+            1,
+            0.75,
+            1
+          ],
+          "stone": "sapphire"
+        }
+      ]
+    },
+    "ring-stack": {
+      "kind": "finger",
+      "name": "Stacked pair",
+      "at": [
+        "middleL1"
+      ],
+      "metal": "silver",
+      "kg": 0.004,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            -0.0017
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0098,
+          "r": 0.0007
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.0017
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0098,
+          "r": 0.0007
+        }
+      ]
+    },
+    "ring-thumb": {
+      "kind": "finger",
+      "name": "Thumb ring",
+      "at": [
+        "thumbR1"
+      ],
+      "metal": "silver",
+      "kg": 0.006,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0101,
+          "r": 0.0014,
+          "stretch": [
+            1,
+            1,
+            2.2
+          ]
+        }
+      ]
+    },
+    "neck-chain": {
+      "kind": "neck",
+      "name": "Fine chain",
+      "at": [
+        "neck"
+      ],
+      "metal": "gold",
+      "kg": 0.01,
+      "pieces": [
+        {
+          "type": "loop",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.066,
+          "link": 0.004,
+          "r": 0.0005
+        }
+      ]
+    },
+    "neck-pendant": {
+      "kind": "neck",
+      "name": "Pendant on a chain",
+      "at": [
+        "neck"
+      ],
+      "metal": "silver",
+      "kg": 0.015,
+      "pieces": [
+        {
+          "type": "loop",
+          "c": [
+            0,
+            0,
+            0.004
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.07,
+          "link": 0.004,
+          "r": 0.0005
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            -0.003,
+            0.075
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "R": 0.0022,
+          "r": 0.0005
+        },
+        {
+          "type": "gem",
+          "c": [
+            0,
+            -0.0105,
+            0.0755
+          ],
+          "r": 0.0045,
+          "stretch": [
+            1,
+            1.45,
+            0.55
+          ],
+          "stone": "emerald"
+        }
+      ]
+    },
+    "neck-choker": {
+      "kind": "neck",
+      "name": "Choker",
+      "at": [
+        "throat"
+      ],
+      "metal": "silver",
+      "kg": 0.02,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.0625,
+          "r": 0.0022,
+          "stretch": [
+            1,
+            1,
+            3
+          ]
+        }
+      ]
+    },
+    "neck-beads": {
+      "kind": "neck",
+      "name": "Pearl beads",
+      "at": [
+        "neck"
+      ],
+      "metal": "gold",
+      "kg": 0.03,
+      "pieces": [
+        {
+          "type": "beads",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.068,
+          "n": 44,
+          "r": 0.0042,
+          "stone": "pearl"
+        }
+      ]
+    },
+    "neck-torc": {
+      "kind": "neck",
+      "name": "Torc",
+      "at": [
+        "neck"
+      ],
+      "metal": "bronze",
+      "kg": 0.12,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "R": 0.07,
+          "r": 0.0045,
+          "arc": 300,
+          "spin": 300
+        },
+        {
+          "type": "ball",
+          "c": [
+            0.035,
+            0,
+            0.0606
+          ],
+          "r": 0.0065
+        },
+        {
+          "type": "ball",
+          "c": [
+            -0.035,
+            0,
+            0.0606
+          ],
+          "r": 0.0065
+        }
+      ]
+    },
+    "wrist-chain": {
+      "kind": "wrist",
+      "name": "Chain bracelet",
+      "at": [
+        "wristL"
+      ],
+      "metal": "gold",
+      "kg": 0.008,
+      "pieces": [
+        {
+          "type": "loop",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.037,
+          "link": 0.0045,
+          "r": 0.0007
+        }
+      ]
+    },
+    "wrist-bangle": {
+      "kind": "wrist",
+      "name": "Bangle",
+      "at": [
+        "wristL"
+      ],
+      "metal": "gold",
+      "kg": 0.02,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.041,
+          "r": 0.0025
+        }
+      ]
+    },
+    "wrist-bangles": {
+      "kind": "wrist",
+      "name": "Stacked bangles",
+      "at": [
+        "wristR"
+      ],
+      "metal": "silver",
+      "kg": 0.04,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            -0.007
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.042,
+          "r": 0.0015
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0415,
+          "r": 0.0015
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.007
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.042,
+          "r": 0.0015
+        }
+      ]
+    },
+    "wrist-cuff": {
+      "kind": "wrist",
+      "name": "Cuff",
+      "at": [
+        "wristL"
+      ],
+      "metal": "brass",
+      "kg": 0.035,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.037,
+          "r": 0.0026,
+          "stretch": [
+            1,
+            1,
+            5
+          ]
+        }
+      ]
+    },
+    "wrist-beads": {
+      "kind": "wrist",
+      "name": "Bead bracelet",
+      "at": [
+        "wristR"
+      ],
+      "metal": "silver",
+      "kg": 0.015,
+      "pieces": [
+        {
+          "type": "beads",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.037,
+          "n": 20,
+          "r": 0.0042,
+          "stone": "onyx"
+        }
+      ]
+    },
+    "arm-band": {
+      "kind": "arm",
+      "name": "Upper-arm band",
+      "at": [
+        "upperArmL"
+      ],
+      "metal": "gold",
+      "kg": 0.05,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0535,
+          "r": 0.003,
+          "stretch": [
+            1,
+            1,
+            3
+          ]
+        }
+      ]
+    },
+    "arm-coil": {
+      "kind": "arm",
+      "name": "Coiled arm band",
+      "at": [
+        "upperArmR"
+      ],
+      "metal": "bronze",
+      "kg": 0.06,
+      "pieces": [
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            -0.009
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0532,
+          "r": 0.0018
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            -0.003
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0532,
+          "r": 0.0018
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.003
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0532,
+          "r": 0.0018
+        },
+        {
+          "type": "ring",
+          "c": [
+            0,
+            0,
+            0.009
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "R": 0.0532,
+          "r": 0.0018
+        }
+      ]
+    }
+  },
+  "legacy": {
+    "necklace": {
+      "label": "Necklace (the kit's)",
+      "kind": "neck",
+      "at": [
+        "neck"
+      ]
+    },
+    "chain": {
+      "label": "Chain (the kit's)",
+      "kind": "neck",
+      "at": [
+        "neck"
+      ]
+    },
+    "bracelet": {
+      "label": "Bracelet (the kit's)",
+      "kind": "wrist",
+      "at": [
+        "wristL"
+      ]
+    },
+    "ring": {
+      "label": "Ring, left (the kit's)",
+      "kind": "finger",
+      "at": [
+        "ringL1"
+      ]
+    },
+    "ringR": {
+      "label": "Ring, right (the kit's)",
+      "kind": "finger",
+      "at": [
+        "ringR1"
+      ]
+    },
+    "earrings": {
+      "label": "Hoops (the kit's)",
+      "kind": "earrings",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ]
+    },
+    "studs": {
+      "label": "Studs (the kit's)",
+      "kind": "earrings",
+      "at": [
+        "lobeL",
+        "lobeR"
+      ]
+    },
+    "nose": {
+      "label": "Nose ring (the kit's)",
+      "kind": "nose",
+      "at": [
+        "nostrilL"
+      ]
+    },
+    "brow": {
+      "label": "Brow bar (the kit's)",
+      "kind": "brow",
+      "at": [
+        "browR"
+      ]
+    },
+    "lip": {
+      "label": "Lip ring (the kit's)",
+      "kind": "lip",
+      "at": [
+        "lipL"
+      ]
+    }
+  },
+  "kinds": {
+    "earrings": {
+      "label": "Earrings",
+      "models": [
+        "ear-stud-ball",
+        "ear-stud-gem",
+        "ear-stud-pearl",
+        "ear-hoop-small",
+        "ear-hoop-large",
+        "ear-drop",
+        "ear-dangle",
+        "ear-cuff",
+        "earrings",
+        "studs"
+      ]
+    },
+    "ear": {
+      "label": "Ear piercings (helix, industrial)",
+      "models": [
+        "helix-ring",
+        "industrial-bar"
+      ]
+    },
+    "nose": {
+      "label": "Nose",
+      "models": [
+        "nose-stud",
+        "nose-hoop",
+        "septum-ring",
+        "nose"
+      ]
+    },
+    "brow": {
+      "label": "Brow",
+      "models": [
+        "brow-barbell",
+        "brow-ring",
+        "brow"
+      ]
+    },
+    "lip": {
+      "label": "Lip",
+      "models": [
+        "lip-hoop",
+        "lip-stud",
+        "lip"
+      ]
+    },
+    "neck": {
+      "label": "Necklaces",
+      "models": [
+        "neck-chain",
+        "neck-pendant",
+        "neck-choker",
+        "neck-beads",
+        "neck-torc",
+        "necklace",
+        "chain"
+      ]
+    },
+    "wrist": {
+      "label": "Bracelets",
+      "models": [
+        "wrist-chain",
+        "wrist-bangle",
+        "wrist-bangles",
+        "wrist-cuff",
+        "wrist-beads",
+        "bracelet"
+      ],
+      "points": [
+        "wristL",
+        "wristR"
+      ]
+    },
+    "arm": {
+      "label": "Arm bands",
+      "models": [
+        "arm-band",
+        "arm-coil"
+      ],
+      "points": [
+        "upperArmL",
+        "upperArmR"
+      ]
+    },
+    "finger": {
+      "label": "Rings",
+      "models": [
+        "ring-band",
+        "ring-signet",
+        "ring-stone",
+        "ring-stack",
+        "ring-thumb",
+        "ring",
+        "ringR"
+      ],
+      "points": [
+        "thumbL1",
+        "thumbL2",
+        "indexL1",
+        "indexL2",
+        "middleL1",
+        "middleL2",
+        "ringL1",
+        "ringL2",
+        "littleL1",
+        "littleL2",
+        "thumbR1",
+        "thumbR2",
+        "indexR1",
+        "indexR2",
+        "middleR1",
+        "middleR2",
+        "ringR1",
+        "ringR2",
+        "littleR1",
+        "littleR2"
+      ]
+    }
+  },
+  "crowd": {
+    "earrings": {
+      "ear-hoop-small": 3,
+      "ear-hoop-large": 1.5,
+      "ear-drop": 1,
+      "ear-dangle": 0.8,
+      "ear-cuff": 0.4,
+      "helix-ring": 0.6,
+      "industrial-bar": 0.2
+    },
+    "studs": {
+      "ear-stud-ball": 3,
+      "ear-stud-gem": 1.5,
+      "ear-stud-pearl": 1.2
+    },
+    "nose": {
+      "nose-stud": 3,
+      "nose-hoop": 2,
+      "septum-ring": 1
+    },
+    "brow": {
+      "brow-barbell": 2,
+      "brow-ring": 1
+    },
+    "lip": {
+      "lip-hoop": 2,
+      "lip-stud": 1.5
+    },
+    "finger": {
+      "ring-band": 4,
+      "ring-signet": 1.2,
+      "ring-stone": 1.5,
+      "ring-stack": 1,
+      "ring-thumb": 0.6
+    },
+    "neck": {
+      "neck-chain": 3,
+      "neck-pendant": 2,
+      "neck-choker": 0.7,
+      "neck-beads": 1,
+      "neck-torc": 0.2
+    },
+    "wrist": {
+      "wrist-chain": 2,
+      "wrist-bangle": 1.5,
+      "wrist-bangles": 1,
+      "wrist-cuff": 0.6,
+      "wrist-beads": 1.5
+    },
+    "arm": {
+      "arm-band": 1,
+      "arm-coil": 0.5
+    }
+  }
+}

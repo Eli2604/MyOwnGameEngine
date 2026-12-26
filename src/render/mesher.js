@@ -1,3 +1,4 @@
+import { terraceRamp, GROUND_RAMP } from '../sim/groundRamp.js';
 /**
  * Smooth meshing of the voxel world's solids (pure: no three.js; tested in node).
  *
@@ -22,14 +23,22 @@
  * ambient occlusion (how much solid is just outside the surface there: corners, crevices).
  *
  * meshChunk(sample, box, opts) -> { pos, nrm, sharp, ao, mat, cell, idx } or null (nothing there)
- *   sample(x, y, z) -> material id at a sample (0 empty); called with a margin of 4 round the box
+ *   sample(x, y, z) -> material id at a sample (0 empty); called with a margin of 4 round the box; a
+ *   sample with LAID_GROUND set is the material (its id the low bits) laid as ground (sim/world.js
+ *   F_GROUND: a terrain's paving): the ground's height field whatever opts.groundOf says of it
  *   box [x0, y0, z0, x1, y1, z1]: the samples whose +x/+y/+z edges this chunk owns
  *   opts.sharpOf(mat) -> 0..1, opts.groundOf(mat) -> the ground (its terraces of voxel steps laid onto
  *   a height field blurred over 17×17 columns where it faces up), opts.h: metres per sample, opts.step: samples are step voxels apart
- *   (a coarser mesh far off: positions in metres = sample coords × step × h)
+ *   (a coarser mesh far off: positions in metres = sample coords × step × h), opts.thinAt(x, y, z) -> a solid sample's
+ *   slab (render/thinVoxels.js thinCode; 0 a whole cube): the surface crosses its edges across the slab where the slab
+ *   ends (thinFace), not halfway, so a sheet of the failure rule is drawn at its thickness (WP-STUDS2)
  * expandMesh(m) -> flat triangles (three corners each, no sharing): per corner its vertex, normal
  *   (smooth or split by angle) and the triangle's three materials (for blending between them).
  */
+
+/** The bit of a sample that says it is laid as ground (render/worldSurface.js; the materials' ids are under it: sim/world.js mat is bytes, < 128 materials). */
+export const LAID_GROUND = 0x80;
+const MAT_BITS = LAID_GROUND - 1;
 
 const M = 5; // margin round the box (the 5³ blur, its gradient, the occlusion probe, the relaxing)
 /** How far (voxels) a smooth vertex may move off its cell onto the blurred surface. */
@@ -45,7 +54,7 @@ const GROUND_MOVE = 3;
  * The default (meshChunk opts.ramp: by the quality tier, render/quality.js groundRamp); terraces up to
  * about a third more than it wide are one slope (at 12 a dune beach's 16–22 columns kept flat treads).
  */
-export const GROUND_RAMP = 24;
+export { GROUND_RAMP };
 // (the weights of a full window: a field with less than 55 % of it found is not used)
 const GROUND_W = (() => {
   let s = 0;
@@ -54,6 +63,22 @@ const GROUND_W = (() => {
 })();
 const WX = new Float64Array(2 * GROUND_R + 1), WZ = new Float64Array(2 * GROUND_R + 1);
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** A thin sample's thickness steps (render/thinVoxels.js thinCode: its thickness in THIN_STEPS-ths of the cell). */
+export const THIN_STEPS = 27;
+/**
+ * Where a thin sample's face lies along axis b going dir (±1) from its middle (in samples), or -1 when it is not thin
+ * across b (code: render/thinVoxels.js thinCode's byte; 0 a whole cube). Its slab is t thick, its middle o off the
+ * sample's: o + t/2 up, t/2 - o down (a sheet against its twin or what it lies on reaches its cell's side there).
+ */
+export function thinFace(code, b, dir) {
+  if (!code) return -1;
+  const c = code - 1;
+  if (c % 3 !== b) return -1;
+  const side = (((c / 3) | 0) % 3) - 1, t = (((c / 9) | 0) + 1) / THIN_STEPS;
+  const o = (side * (1 - t)) / 2;
+  return dir > 0 ? o + t / 2 : t / 2 - o;
+}
 
 export function meshChunk(sample, box, opts = {}) {
   const [x0, y0, z0, x1, y1, z1] = box;
@@ -65,16 +90,26 @@ export function meshChunk(sample, box, opts = {}) {
   const NN = nxy * nz;
   const mat = new Uint16Array(NN);
   const occ = new Float32Array(NN);
+  // (the samples laid as ground: a terrain's paving; made on the first one)
+  let laid = null;
+  // (thin samples, a sheet of the failure rule drawn at its thickness: opts.thinAt(x, y, z) → thinCode's byte; WP-STUDS2)
+  const thinAt = opts.thinAt ?? null;
+  const thin = thinAt ? new Uint8Array(NN) : null;
   let any = 0;
   for (let z = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
       for (let x = 0; x < nx; x++) {
-        const m = sample(gx0 + x, gy0 + y, gz0 + z);
+        let m = sample(gx0 + x, gy0 + y, gz0 + z);
         const i = x + nx * (y + ny * z);
+        if (m & LAID_GROUND) {
+          (laid ??= new Uint8Array(NN))[i] = 1;
+          m &= MAT_BITS;
+        }
         mat[i] = m;
         if (m) {
           occ[i] = 1;
           any++;
+          if (thin) thin[i] = thinAt(gx0 + x, gy0 + y, gz0 + z);
         }
       }
   if (!any || any === NN) return null;
@@ -141,7 +176,7 @@ export function meshChunk(sample, box, opts = {}) {
       if (!m) continue;
       let v = sm.get(m);
       if (v === undefined) sm.set(m, (v = groundOf(m) ? 1 : 0));
-      smoothSolid[i] = v;
+      smoothSolid[i] = v || (laid ? laid[i] : 0);
     }
   }
   const GR = GROUND_R;
@@ -157,7 +192,7 @@ export function meshChunk(sample, box, opts = {}) {
   const isGround = (gx, gy, gz) => {
     if (gx >= gx0 && gy >= gy0 && gz >= gz0 && gx < gx0 + nx && gy < gy0 + ny && gz < gz0 + nz) return smoothSolid[L(gx, gy, gz)] === 1;
     const m = sample(gx, gy, gz);
-    return !!m && !!groundOf(m);
+    return !!m && (!!(m & LAID_GROUND) || !!groundOf(m));
   };
   const colTop = (gx, gz, yc) => {
     const key = gx - gx0 + GE + TW * (gz - gz0 + GE);
@@ -179,45 +214,16 @@ export function meshChunk(sample, box, opts = {}) {
   // a column's top on the ramp of its terrace (groundRamp): from the next column down along x or z
   // (one voxel lower) to the next one up, its height rising linearly from half a voxel under its top
   // to half a voxel over it; a column with no such edges near (flat ground, a ridge, a cliff) its top
+  // (render and the wheels the same rule: sim/groundRamp.js terraceRamp)
+  let rampYc = 0;
+  const topAtYc = (x, z) => colTop(x, z, rampYc);
   const rampTop = (gx, gz, yc) => {
     const key = gx - gx0 + GE + TW * (gz - gz0 + GE);
     if (rampY[key] === yc) return rampV[key];
+    rampYc = yc;
     const t = colTop(gx, gz, yc);
-    let r = t;
-    if (t === t) {
-      let sw = 0, sf = 0;
-      for (let ax = 0; ax < 2; ax++) {
-        let up = 0, dn = 0, flat = 0;
-        for (const sg of [-1, 1]) {
-          let d = 1;
-          for (; d <= RAMP; d++) {
-            const u = ax ? colTop(gx, gz + sg * d, yc) : colTop(gx + sg * d, gz, yc);
-            if (u === t) continue;
-            if (u === t + 1 && !up) up = d;
-            else if (u === t - 1 && !dn) dn = d;
-            else d = -1; // (a cliff, the ground ending, or the same way twice: no ramp along this axis)
-            break;
-          }
-          if (d > RAMP) flat++;
-          if (d < 0) up = dn = -1;
-        }
-        // (one edge in reach and none the other way: that one is beyond the reach)
-        if (up > 0 && dn > 0 && flat === 0) {
-          sw += 1 / (up + dn - 1);
-          sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
-        } else if (up > 0 && dn === 0 && flat === 1) {
-          const span = up + RAMP;
-          sw += 1 / span;
-          sf += (RAMP + 0.5) / span / span;
-        } else if (dn > 0 && up === 0 && flat === 1) {
-          const span = dn + RAMP;
-          sw += 1 / span;
-          sf += (dn - 0.5) / span / span;
-        }
-      }
-      if (sw > 0) r = t + sf / sw - 0.5;
-
-    }
+    const o = t === t ? terraceRamp(topAtYc, gx, gz, RAMP) : NaN;
+    const r = o === o ? t + o : t;
     rampY[key] = yc;
     rampV[key] = r;
     return r;
@@ -304,7 +310,15 @@ export function meshChunk(sample, box, opts = {}) {
         best = m;
       }
     }
-    const s = Math.max(0, Math.min(1, sharpOf(best)));
+    // (the ground's: of its materials, or laid as ground (LAID_GROUND: a terrain's paving), smooth as earth is)
+    let onField = false;
+    if (groundOf)
+      for (let k = 0; k < 8 && !onField; k++) {
+        if (!((mask >> k) & 1)) continue;
+        const i = L(cx + (k & 1), cy + ((k >> 1) & 1), cz + ((k >> 2) & 1));
+        if (mat[i] === best && smoothSolid[i] === 1) onField = true;
+      }
+    const s = onField && laid ? 0 : Math.max(0, Math.min(1, sharpOf(best)));
     // smooth: the mean of the crossings of the 5³ density on the cell's edges
     let ax = 0, ay = 0, az = 0, an = 0;
     // sharp: the planes at the crossings' midpoints (normals of the 3³ density)
@@ -323,11 +337,15 @@ export function meshChunk(sample, box, opts = {}) {
         const bs = B5[L(sx, sy, sz)], be = B5[L(ex, ey, ez)];
         let t = 0.5;
         if (bs > 0.5 && be < 0.5) t = Math.max(0.08, Math.min(0.92, (bs - 0.5) / (bs - be)));
+        // (a thin solid across this edge: its face where its slab ends, not halfway; render/thinVoxels.js thinCode)
+        const tf = thin ? thinFace(thin[L(sx, sy, sz)], b, (ex - sx) + (ey - sy) + (ez - sz)) : -1;
+        if (tf >= 0) t = Math.max(0.02, tf);
         ax += sx + (ex - sx) * t;
         ay += sy + (ey - sy) * t;
         az += sz + (ez - sz) * t;
         an++;
-        const px = (sx + ex) / 2, py = (sy + ey) / 2, pz = (sz + ez) / 2;
+        const tm = tf >= 0 ? t : 0.5;
+        const px = sx + (ex - sx) * tm, py = sy + (ey - sy) * tm, pz = sz + (ez - sz) * tm;
         mx += px;
         my += py;
         mz += pz;
@@ -392,7 +410,7 @@ export function meshChunk(sample, box, opts = {}) {
     let hn = null;
     let dyG = 0; // (how far the ground field moved it up or down)
     // (a crust two voxels thick, a beach laid over nothing: its 5³ density has no slope up through it; the 3³ has)
-    const onGround = groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g));
+    const onGround = onField && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g));
     if (onGround && g[1] > 0.5) {
       const H = groundHeight(ux, uy, uz);
       if (H) {
@@ -666,7 +684,7 @@ export const SAMPLE_MARGIN_Y = GROUND_R + 3;
 /**
  * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
  * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
- * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
+ * x fastest), thin (optional, a fine chunk's: render/thinVoxels.js thinCode per sample, the same layout) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
  * (opts.ramp; GROUND_RAMP if none) }.
  * The same mesh as meshChunk over the world's own samples, as long as sub covers sampleMargin(ramp) (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
@@ -705,6 +723,9 @@ export function meshFromSamples(job) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`sample outside the job's samples (${x + ox}, ${y + oy}, ${z + oz})`);
     return D[x + sx * (y + sy * z)];
   };
-  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp });
+  // (its thin samples, a fine chunk's: render/thinVoxels.js thinCode, the same layout as its samples)
+  const T = !sub.fine && sub.thin ? sub.thin : null;
+  const thinAt = T ? (x, y, z) => T[x - ox + sx * (y - oy + sy * (z - oz))] : null;
+  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp, thinAt });
   return m ? { m, e: expandMesh(m) } : null;
 }

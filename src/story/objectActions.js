@@ -79,7 +79,10 @@ export function objectsNamed(w, v) {
 
 /** The objects a removeObject names taken out of the world (their voxels, their drawn meshes). → how many. */
 export function removeObject(w, v) {
-  const ks = objectsNamed(w, v);
+  return removeObjectsAt(w, objectsNamed(w, v), String(v));
+}
+/** Objects of the world taken out by their indices (their voxels, their drawn meshes; FEAT-316: a crate lifted by a man playing a Rig bench clip). → how many. */
+export function removeObjectsAt(w, ks, what = '') {
   if (!ks.length) return 0;
   const own = new Set(ks);
   const n = w.solidCount ?? w.solids?.length ?? 0;
@@ -92,6 +95,6 @@ export function removeObject(w, v) {
   for (const pr of w.props ?? []) if (own.has(pr.owner)) pr.gone = true;
   for (const k of ks) w.objectTree[k].removed = true;
   w.rebuildLists?.();
-  (w.events ??= []).push({ type: 'objectRemoved', object: String(v), count: ks.length, voxels: gone.length, time: w.time ?? 0 });
+  (w.events ??= []).push({ type: 'objectRemoved', object: what, count: ks.length, voxels: gone.length, time: w.time ?? 0 });
   return ks.length;
 }

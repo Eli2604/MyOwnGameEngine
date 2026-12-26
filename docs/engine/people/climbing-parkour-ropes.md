@@ -175,6 +175,16 @@ move's kind (a lock-off 0.25, a deadpoint 0.8, a dyno 2.2) + two of a kind in a 
 loose 2, plus ~1.6 a 0.45 m of height left. Then gone through with his pump and fatigue: a rest
 where he is tired and the stance is good (both feet on, under 0.6 of his weight on his arms), the
 crux the dearest move.
+- Dead ends (FEAT-306, WP-GYM3): the stances left out of the beam are kept aside (`PLAN.spare`, the best 60), each
+  stance's other limbs and holds too (the turn gives the next foot's move to the lower foot only); where every stance in
+  the beam is a dead end he goes back to the best of those and on from there, for at most `PLAN.backtrack` × the moves'
+  limit. A foot's next hold may be up to `PLAN.stepUp` (0.15 m) over his hips as they are: hanging low on an overhang his
+  hips come up as he steps (bodyPosition keeps the foot under them; the limit under his hips left the overhang's start a
+  dead end). A dyno only where nothing static goes on from the stance (an elite's dyno landed where no foot went back on).
+  No stance with both feet cut so low that his legs would hang through the floor (his hips under a leg's length up: on the
+  40° board's start, with his hands now on the taped start holds, his feet hung 10 cm under the mats).
+  The moves' limit by the wall's height (`PLAN.depthPerMetre` 10 a metre, at least 70: a 12.5 m wall takes 75-110).
+  A plan that does not reach the top ends at the highest stance found (he climbs it and reads on from there).
 - Read in workers in the browser (`ai/climbPlan.worker.js`, up to three side by side: the holds by
   their ids), so he stands reading the wall (looking up it) while the frames go on; kept on the rock
   by lane, level and body (the scene's climbers read their wall once).
@@ -224,6 +234,139 @@ chosen as a move of its own (they arise from the holds); the squad's lanes are f
 its keys and does not use the plan; the rest's shake is not below/above the heart in turn (the
 G-Tox).
 History: [PLAN3 phase DP](../../plans/history/plan3-do-dz.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
+
+### Within the joints' limits, out of the wall, on the floor (FEAT-267)
+
+The user saw climbers' knees bend 180°, their feet folded over, bodies stuck in the gym's walls and feet in its floor.
+What it was, and what holds him now:
+
+- **The limbs drawn as hinges.** The climbing IK (operator/rig.js applyIKPose with render/enemies.js climbIK's
+  `limits`) bent each leg and arm by two shortest-arc turns from the clip's pose: the knee point was right but the shin
+  was turned about any axis against the thigh (the knee bent sideways, backwards, a half turn about itself), and the
+  foot and the hand were turned to their hold in the world whatever the shin or forearm did. Now
+  [operator/jointLimits.js](../../../src/operator/jointLimits.js) `hingeIK` puts the knee (the elbow) towards its pole
+  and bends the shin (the forearm) about the joint's own hinge axis only, within its range; the hip's (the shoulder's)
+  swing and twist are kept in theirs by swinging the knee round the line from the hip to the foot (the hip turned the
+  other way), and the knee and elbow out of the wall's face (`joint.wallClear`); `limitEnd` turns the foot (the
+  hand) back within the ankle's (the wrist's) range of its shin.
+- **One source for the ranges**: the human rig file (public/examples/rigs/human.rig.json): the knees and elbows the
+  ragdoll's hinges (knee 2–137° from straight, elbow 2–143°), the hips and shoulders its ball joints' axes, with a
+  person's swing and twist where the ragdoll's round cone is narrower than his (`joint.hip` 125°/60°: a high step, a
+  frog; `joint.shoulder` 175°/90°: a hand overhead), the ankle (`joint.ankle` −20…+45°, `joint.ankleRoll` 15°) and
+  the wrist (`joint.wristSwing` 75°, `joint.wristTwist` 80°) in its tuning.
+- **Stances his joints allow** (ai/climb.js `climbJoints`, bodyPosition's reach): a foot no nearer his hip than his
+  knee bent `joint.kneeEase` short of its most, a hand no nearer his shoulder than his elbow folds, a foot within
+  `joint.footCone` (100°) of the line down his body (a hook within `joint.hookCone`): no foot above his hip on a
+  steep wall. The plan's worker is given them (`msg.joints`). Drawn (ai/climbAI.js poseOf): a foot that comes up
+  before his hips do eases them on towards where they go (`jointRoom`), and his hips come out from a vertical face as
+  far as his bent knees need (`kneeRoom`, at most `KNEE_ROOM` 0.25 m; under an overhang no further than his core
+  holds them).
+- **Out of the wall.** Dropped off a slab's top hold he fell straight down into its foot (the face runs back as it
+  rises) and walked off from inside it. Now sim/climbers.js `standClear` moves a man standing in a rock's solid out
+  along its face's normal: each step of a drop, where a fall lands, where he gets up, and every gym step for everyone
+  off the walls.
+- **On the floor.** The gym's floors are what its hall file draws (models/climbGym.js `floors`: the concrete 1 cm,
+  the rope walls' rubber and the café's oak 3 cm, the street's pavement 12 cm; the mats): sim/climbGym.js `floorAt`
+  for its people (and for one who fell and lies there), walk boxes (sim/walkBodies.js) for you walking in.
+
+Numbers (test/climbGymBodies.test.js, every route of the gym climbed by an elite climber, the drawn figure measured):
+before, a knee 180° turned and 179° bent sideways, an ankle 180°, an elbow 141° past its range, a forearm 10 cm in the
+wall, people dropped off the slab 0.24 m inside it; after, knees at most 137.5° and none sideways, ankles, wrists,
+elbows and shoulders within range, no bone more than 2 cm in the wall (a hand on its hold) or below the floor, no one
+standing in a wall, every landing clear of it.
+
+**The hips in every frame, the ragdoll on the mats** (WP-CLIMB2, 2026-12-25):
+
+- **The hips.** `hingeIK` swung the knee round the line from the hip to the foot to keep the hip's swing and twist in
+  range, but where no turn of the knee could (a foot above or level with the hip with the knee well bent: a rockover's
+  foot up before his hips rise, a heel hook beside the hip, a high step) it kept the least-bad turn, past the range. Now
+  each try's thigh is turned back within the hip's range (`clampBall`: its twist about the joint's axis and its swing
+  off it clamped, the least turn back) and the knee bent to bring the foot nearest its point; the turn chosen is the
+  one that leaves the foot nearest, the knee out of the wall and the foot no deeper behind the face than its point, found on a coarse round of turns and refined by halving.
+  The shoulders are held the same way. The cost: the foot drawn short of its point in those frames (the joints'
+  limits win over the hold).
+- **On the mats.** A ragdoll (render/enemies.js, player/climb.js) collided with the world's 0.3 m voxels only: the
+  0.35 m mat's top was a voxel's 0.3, the system board's 2 cm mat, the rubber and the street's 12 cm pavement not there
+  at all. The gym's walk body (its mats and floors, models/climbGym.js) is marked `ground` (its boxes stand on the
+  floor) and physics/voxelCollider.js `fromWorld(w, { floors: true })` takes such bodies' tops as its heightfield
+  (sim/walkBodies.js `groundBodyTop`; off a box's edge its slope as flat as where it is).
+
+Numbers (the same climbs, test/climbGymBodies.test.js; a ragdoll dropped on each floor, test/climbGymLimits.test.js):
+before, a hip past its range in 132 of 4142 frames (3.2 %; 66 frames, 1.6 %, over 5°), its swing 33° and its twist
+8.5° past at worst (the earlier measure, ~6 % and 66°, was before WP-GYM3's planner); the ragdoll 5 cm into the 0.35 m
+mat, 2 cm into the board's, 3 cm into the rubber, 12 cm into the pavement. After: no hip past its range in any frame
+(0 %, 0.0°), the ragdoll on every one of them (0.0 cm). The foot drawn more than 5 mm further from its point than
+before in 79 limb-frames of 8284 (~1 %; median 6 cm; mostly in a rockover's middle, worst 26 cm on a heel hook);
+no bone over 2.5 cm in the wall still.
+**The feet on their holds** (WP-CLIMB3, 2026-12-26). Measured as the drawn figure's ankle against the point the pose
+gives it (the same climbs), a foot was more than 2 cm short of it in 649 of 8284 limb-frames (7.8 %; the earlier ~1 %
+counted only what WP-CLIMB2 added), by up to 60 cm. Two causes:
+
+- **The planner's leg is not the drawn one.** The planner's leg (`BODY.leg`, 0.95 m) reaches from the hip to the hold;
+  the drawn leg reaches 0.855 m from the hip joint to the ankle, and the ankle sits 13 cm back and 6.5 cm up from the
+  toes on the hold (ai/climbTech.js `footFrame`). Nine in ten of the short feet were simply out of the drawn leg's
+  reach, and his hips drawn out from the face for his knees (`kneeRoom`) took them further. Now: the planner keeps the
+  ankle within the drawn leg (ai/climb.js `bodyPosition` reachOk, `climbJoints().legReach`: the rig file's leg, hip to
+  ankle, as a share of the hip's height); drawn (ai/climbAI.js `legRoom`) his hips go towards a foot whose ankle is out
+  of reach till it is `joint.footLand` (1 cm) inside it, back in towards the face no nearer than before `kneeRoom`, no
+  hand further from its shoulder than the planner's reach lets it be; a foot in the air (a flag, hanging, on its way)
+  is drawn in within the leg (`legIn`).
+- **Past the hip's range.** A heel hook beside his hip, a drop knee, a foot high and close in: no turn of the thigh
+  within the hip's range and no bend of the knee puts the foot there (checked by brute force over the thigh's turns).
+  Now operator/rig.js `landFeet` moves his drawn hips the least way that lands it (a search over the hips' place, the
+  legs bent each try), at most `joint.hipShift` (15 cm), never in towards the wall, no hand further off its point.
+
+Two more things the change brought out: under an overhang his drawn hips are held in to `CLEAR.overhang` with his feet
+on (a foot back on after a hang eased them in from where he hung, 0.51 m out); and a top-rope climber who came off
+during a rest got back on with the shaken hand put back on the hold he fell from, 1.5 m above him (the rest now ends
+with the fall).
+
+Numbers (test/climbGymBodies.test.js, which now asserts it): after, a foot more than 2 cm short of its point in 15 of
+8576 limb-frames (0.17 %; 3 over 5 cm), the worst 6.6 cm (a drop knee); every joint within its range as before, no
+bone more than 0.7 cm in the wall (before 2.4), none below the floor; 15 sends of 22 routes started (16 before; the
+test asks 14). The hands (not part of this): the drawn wrist is put on the hold and the drawn arm (0.56 m to the wrist) is
+shorter than the planner's (0.74 m to the grip), so a hand is drawn short of its hold in most frames (median 11 cm);
+unchanged by this (WP-CLIMB4, below).
+
+**The hands on their holds** (WP-CLIMB4, 2026-12-26). Measured as the drawn hand's grip point (operator/rig.js
+`HAND_GRIP`: the fist's middle, between the palm and the fingers, not the wrist) against the hold's point, for each hand
+on its hold (not one on its way to it, nor one shaken out), the same climbs: before, a grip more than 2 cm off its hold
+in 7218 of 7246 limb-frames (median 10 cm, 90th percentile 22 cm, worst 40 cm; the wrist, as WP-CLIMB3 measured it,
+median 11 cm, 90th percentile 28 cm). Three causes, as for the feet:
+
+- **The planner's arm is not the drawn one.** The planner's arm (`BODY.arm`, 0.74 m, 4 cm more allowed) reaches from
+  his shoulder to the hold; the drawn arm is 0.56 m to the wrist and the grip some 9 cm past it. Now the planner keeps
+  each hold within the drawn arm's reach to the grip (ai/climb.js `reachOk`, `climbJoints().armReach`: the rig file's
+  arm, shoulder to wrist, and `joint.gripReach`, as a share of `BODY.arm`) and `joint.reachSlack` (6 cm: the drawn
+  shoulder is drawn out for it, below), measured from the drawn shoulder (`shoulderAt`: across his torso as it leans and
+  turns, the rig's width; the stance search had it straight across the face, 12 cm off with his body leaning to one
+  side). Drawn, his hips go towards a hand whose grip is out of the drawn arm's reach as they do for a foot (ai/climbAI.js
+  `legRoom`, `joint.handLand`), back in towards the face no nearer than before `kneeRoom`; a rest's shaken hand is put
+  by his shoulder after his hips move (it held them before).
+- **The IK aimed the wrist.** Now operator/rig.js `gripOn` puts the grip point on the hold: the wrist aimed back from the
+  hold by the grip's offset as the hand is turned to its hold, then put right by what is left over (the wrist's range
+  turns the hand with the forearm, so how the grip moves with the wrist's aim is learnt as it goes: Broyden's method,
+  at most 8 rounds); where no aim does it with the elbow where the pose has it, the elbow swung round the line from the
+  shoulder to the hold (the least swing that does); the wrist never behind the face.
+- **Still short** (his arm straight, or an undercling's or a side-pull's grip turned off the arm's line by the wrist's
+  range): his shoulder drawn out towards the hold, the shoulder blade's reach, at most `joint.shoulderReach` (9 cm; put
+  back next frame); past that `landFeet` moves his hips for a hand as for a foot (a hand's miss counted half a foot's,
+  never in towards the wall). `joint.hipShift` is 0.3 m now (was 0.15): the shorter arm changed the routes, and one
+  heel hook out to the side and up was 16 cm past what 0.15 m of hips landed.
+
+The shorter arm left starts out of reach: on a face that leans (out or back) the hands now start as far up the face
+from the feet as they do up a vertical one, lower (ai/climb.js startHolds, `START_REACH` × cos lean); on a gym wall
+leaning past 30° the taped start holds are 0.3 m lower, a sit start (models/climbRock.js gymRoutes `SIT_START`); and a
+start with no stance on its lowest feet tries higher ones. Your own climb's start hands take their grips (player/climb.js;
+before, only the holds you took after had one).
+
+Numbers (test/climbGymBodies.test.js, which now asserts it: at most 0.5 % over 2 cm, the worst under 10 cm): after, a
+grip more than 2 cm off its hold in 14 of 7156 limb-frames (0.2 %; 3 over 5 cm), median 1 mm, the worst 8.3 cm; the
+feet 8 of 8552 over 2 cm (0.09 %; before 15 of 8576), the worst 7.0 cm (6.6); every joint within its range, no bone more
+than 0.7 cm in the wall, none below the floor; 14 sends of 22 routes started (15 before; the test asks 14). A hang on
+crimps under a 25° overhang now pumps out in 19 s (more of him on his arms; test/climb.test.js asks 15, was 20). The
+planner's cost the same (test/climbGymRoutes.test.js 116 s, the integration branch 132 s, run one after the other).
+**Left:** the browser check.
 
 ### Sources
 
@@ -314,6 +457,71 @@ Events: `wallMove` `{ kind, ok (null: started or declined), odds, mu, why }`.
 **Tests:** test/moves.test.js.
 History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
 
+### The wall moves on the squads' routes, walls that are not straight, hands and feet on the wall (FEAT-27)
+
+Every number is in `src/files/rules/wallMoves.json` (`links`, `cost`, `flip`, `curve`, `contacts`).
+
+**Links of the route grid** (`ai/wallLinks.js`, used by ai/squad.js `route`). Beside the vaults,
+climbs and drops of `buildParkour`, the grid gets wall links: a **wall run** along a wall over a gap,
+a **tic-tac** off a wall up to a ledge too high for a jump climb, a **cat leap** across a gap to a
+ledge. They are found in the voxels (the host's `solid`) when a member who has one of those nodes in
+his own tree first routes after the grid was built (`buildWallLinks`; built again after each rebuild
+of the grid): from each cell, each of 8 ways, where the ground a few cells ahead stops being a plain
+step, cheap looks first (a wall beside him, a gap, a ledge over a jump climb's height) and then
+`planWall` for the ablest man at the run-up's speed (5 m/s); a link ends on a cell he can stand on.
+A wall top higher than a jump climb's ground (up to 3.3 m) becomes a cell to stand on (`sq.wallTop`)
+with its drops down. A link costs a man its time at a run (3.4 m/s) + 1 m of effort + (1 − his odds)
+× 12 m (`wallLinkCost`; his odds are `planWall`'s for his own skill, kept on the link per skill); he
+does not take one below odds 0.6. So he takes it where it is shorter or the only way; on wet steel
+or as a recruit he goes round. **Who:** only a man whose own tree (`m.skills`) holds the node, whole
+and not overloaded (the tic-tac and the cat leap need his jump climb); a man with no tree, or a
+tree without it, keeps today's routes, and in a scene where no one knows a wall move nothing is
+built. On his route the point where it lands carries `move` and `wall`; at its start
+(`SquadAI.wallFrom`) the move is planned again from where he stands (his skill, the wall's grip now:
+`host.wallMu`, sim/wallMoves.js `wallGrip`) and begun in `m.trav` (`wall: true`, so everything that
+waits for a move waits for it) with `m.wallMove`; it fails by its odds (`host.rand`), and he falls as
+a body (`host.wallFail`: sim/wallMoves.js `failWall`), his route given up.
+
+**The wall flip as an evade** (`pickWallFlip`, from `SquadAI.dodge`): a man running at a wall (at
+the flip's 2.6 m/s or more) with the danger ahead of him and the flip in his tree flips off the wall
+(odds 0.5 or better) instead of rolling; then not again for 2.5 s.
+
+**Walls that are not straight** (`wallFace`): the wall run samples the face every 0.2 m along the
+run; from one sample to the next it may come nearer or go further by 0.1 m (a gentle curve, an
+angle up to some 27°), no further than 1.6 m from his line; a straight wall gives the same plan as
+before. The plan keeps the samples (`geo.bend`); `wallRoot` keeps the root `BODY` off the face
+where he is and turns his heading with it (`faceAt`: the face's distance and slope).
+
+**Hands and feet on the wall** (`wallContacts(kind, u, geo)` → `[{ end, w, at, n }]`, a point of the
+surface and its normal in the move's frame; `contactPoint` puts it in the world): the wall run's
+steps (`stepLen` apart, the first with the foot by the wall, each set down at its step's middle and
+held where it was set down), the near hand brushing the wall; the flip's two steps on the wall
+ahead; the tic-tac's foot on the wall beside him, then the hands on the ledge's edge and the feet on
+its face; the cat leap's hands on the edge and feet on the face. The phases are the clips' contact
+phases, set to when the root path has him at the wall, each hold ending before the limb could no
+longer reach it. The figure (operator/rig.js `fitWall`, `wallFit` = his `m.wallMove`, set by
+render/enemies.js) solves each limb onto its contact with the two-bone IK (`solveLimb`), the ankle
+or wrist off the surface by 8 or 5 cm, weighed in by the contact's weight; the bones are put back
+the next frame (`pkBent`). The runners of a course get the same.
+
+**Costs** (node, this machine; medians of three): building the wall links on a 20 m grid (50×50)
+10.8 ms (2 links), on a 60 m town of walls, crates and pits (150×150) 33.7 ms (485 plans tried, 12
+links), on a 100 m one (250×250) 75.9 ms (1450 tried, 52 links): about what rebuilding the grid
+itself costs (7, 41, 71 ms), once per rebuild and only with a member who knows a wall move. A route
+with them: 0.72 against 0.39 ms on the small grid, 13.1 against 13.2 ms on the 100 m one. A scene
+with no one who knows them: one tree test per route.
+
+**Files:** `src/ai/wallLinks.js`, `src/ai/wallMoves.js` (`wallFace`, `faceAt`, `wallContacts`,
+`contactPoint`, `pickWallFlip`), `src/ai/squad.js` (`route`, `wallFrom`, `startWallMove`,
+`wallFell`, `parkourLinksAt`), `src/operator/rig.js` (`fitWall`), `src/files/rules/wallMoves.json`.
+**Tests:** test/wallLinks.test.js (the links found on a test wall and what they cost; a man with the
+wall run across a trench and men without it round it; a tic-tac up to a 2.6 m ledge; a curved wall
+followed; the contacts on the wall's surface; the figure's limbs on them; the flip as an evade).
+**Limits:** a link is planned at one run-up speed and does not check that he has the run-up; the
+links are found again after each rebuild of the grid (every 8 s in action) when someone who knows
+them routes; a sharp corner or a wall that bends more than 0.1 m in 0.2 m ends the run there; the
+clips' own poses are as they were (the IK moves the limbs onto the wall over them).
+
 ## Ropes and cables: rappelling, fast-roping, the zipline
 
 `ai/rope.js` (pure logic) takes a man down a rope or along a cable; while he is on it (`m.rope =
@@ -336,7 +544,10 @@ both arms hit, or the rope taken too close to its top); `stepRopes(sim, dt)` mov
   and the rope clamped between his boots (`fastRope`), slides down braking with hands and feet
   (towards 4.5 m/s, slower with a heavy load, braking to land at 1.6 m/s), lands in a crouch and
   runs 3 m clear, each man a different way. Men on one rope keep 3.2 m apart, and nobody comes down
-  onto a man who has not cleared the bottom.
+  onto a man who has not cleared the bottom. A helicopter's ropes are thrown out of the door and pay out to the
+  ground (ai/ropeLines.js `throwCoil`, out and down from the door); the first man goes after `heli.ropePayOut`
+  (3 s, heli.rig.json), not before they are down (FEAT-242). While a door is shut (under `heli.gunOutDoor`
+  open) its gun and gunner are kept in (ai/helicopter.js `gunStowed`): no barrel through the door.
 - **Zipline**: from the high end he hangs from a pulley on the cable (`zipline`) and runs down it
   with the slope (g sin θ less the pulley's friction and the air's drag; a gloved hand keeps him
   under 9 m/s), brakes in to the low end, lets go and drops to the ground. Too flat (or rising):
@@ -481,6 +692,71 @@ dust a few hundred points.
 **Clips** (operator/rig.js ACT_CLIPS): `stretch`, `chalkUp`, `tieIn`, `belay`, `hang`, `campus`,
 `shakeOut`, `payCard`, `carryDrink`, `makeCoffee`; with the bar's (`drinkBar`, `talk`, `wipeBar`,
 `pourWine`), the seated ones (`sitChair`, `drinkSit`, `talkSit`) and the climb's own.
+
+**The gym, next (FEAT-306, WP-GYM2).** Seven fixes, their numbers in `src/files/rules/climbGym.json`
+(`GYM_PEOPLE`; tested in test/climbGymPeople.test.js):
+- *The corner wall:* the slab leans 12° over 4.2 m, so its top stood 0.89 m back; at `bz` 0.35 it went
+  through the hall's back wall. Now `bz` 1.25 (models/climbGym.js GYM_WALLS, the port city's slab moved
+  the same): the face lies wholly in the hall, and climbers on it stay out of the wall.
+- *Dressed as climbers:* `gymKit(P, climbing)` gives a member the climber agent's gear
+  (public/examples/agents/climber.agent.json): climbing shoes, chalk bag, a harness on the rope walls,
+  and no headset or scarf (`gear.scarf:false`, the soldier's scarf came from a kit without `gear`);
+  `sculpt:'civilian'`; looks are the agent's under the member's own clothes, face and hair. The
+  harness and chalk bag drawn in code (render/climbGym.js) are gone: the kit's 📦 objects are drawn.
+- *Round the props:* the layout lists its props as boxes (`props`: benches, changing-room lockers, the desk,
+  the bar's counters, the training frame, tables with chairs, buckets). `aroundProps` routes each leg
+  round a box padded by `propPad` (0.3 m) by its shorter corner way; a walker blocked 1.5 s
+  routes again. Measured over 600 s at 18:36: 682 walker-steps in a prop before, 1 after (a corner graze).
+- *The belayer's hands:* `belayHands` gives the guide hand on the climber's strand (`guide`, above the
+  device at `device` [0.17 m ahead, 0.95 m up]) and the brake hand below (`brake`), stroking (`stroke`
+  0.4 m of rope a pull) as rope is taken or given; render/enemies.js `belayIK` puts the hands there,
+  and render/climbRock.js runs the rope climber → anchor → guide hand → device → brake hand → tail.
+- *No knots:* `spreadOut` pushes standing people (waiting, chalking, talking) apart to `personal`
+  (0.75 m) on walkable floor, out of props and on their side of the front; belayers, tying-in and queuing
+  people stay. Knots under 0.6 m: ~258 pair-steps before, 0 after.
+- *A fall:* caught, he hangs `ropeRest` (4–9 s), then tries again; after `tries` (3) he says "Take!"
+  and gives up, and his belayer lowers him at `lower` (0.8 m/s) until he stands. A timeout lowers him
+  too (`takeOff`); the pair swap by walking. No climber is put on the floor.
+- *The high walls' routes:* the planner's partial plan is now taken (it died on the 12.5 m walls, so a rope
+  climber had no plan shown) and he plans again at its end; 🧗 Routes shows them like the bouldering
+  wall's. Over 600 s: 0 of 7332 rope-steps with a plan before, ~5400 of 8410 after.
+**The routes climbable (FEAT-306, WP-GYM3).** The planner stopped on the set rope routes (a lead route at 1.9 m,
+top-rope routes at 3.4, 5.0 and 5.7 m); now every rope route reaches its top by every level the gym sends up it
+(test/climbGymRoutes.test.js: 19 plans, each move within his reach, his route's colour only). Why each stopped, and the fix:
+- *The lead wall's purple (1.9 m):* the hands started on a foot chip at 1.92 m above the taped start holds, the feet on
+  the floor holds 1.6 m below, no foot chip between (one left out at random), so no move held him. Now `startHolds` puts
+  the hands on a route's taped start holds (`start` on the holds, models/climbRock.js extractHolds) and every move of the
+  line has its foot chip (models/climbRock.js `gymRoutes`; the random draw kept, so the rest of the set is where it was).
+- *Slopers on the 16° lead wall:* a sloper (a ball 11 cm into the face) has no top to hold on a wall leaning past 15°:
+  extractHolds found no hold on 11 of its 12, a gap in the route where one was set (its blue started on one). A route on a
+  wall that steep has no slopers now (the mix's others), its start a crimp.
+- *The top-rope walls (3.4, 5.0, 5.7 m):* the beam's three stances all at a dead end (the feet left 0.6-0.9 m under the next
+  chip, or an elite's dyno landing with his feet cut where none went back on), and 70 moves where a 12.5 m wall takes up to
+  110: the chips, the planner going back past a dead end, dynos only where nothing static goes, the moves' limit by height
+  (see *The planned route*).
+- The bouldering walls gain the same: the 25° overhang's three routes are climbed by each level now (four of its eight
+  plans died before, three at the start: the foot's step under his hips). The cave: below (WP-GYMCAVE).
+- With more routes sent, a walker off the overhang's mat came out at its edge and the bodies' step (sim/bodies.js) shoved
+  him 3 cm back onto it without raising him (0.34 m in the mat): a man pushed up a step now stands on it.
+
+**The 45° cave climbable (FEAT-306, WP-GYMCAVE).** Its jugs were found as crimps or slopers, no start stance held and
+none of its routes reached the top. Faces leaning out past `steep` (30°: the cave, the 40° system board) follow
+src/files/rules/climbSteep.json:
+- *The holds* (models/climbRock.js extractHolds): a hand there pulls along the face (his body under it, his feet on), so a
+  hold's top is judged against the face's up, not the world's. A jug's lip, turned 45° out with the face, has only a sliver
+  facing within 60° of level (2 mm deep: a crimp). Its grip faces the way the lip's top does (the mean of its normals within
+  `lipBand` of the most upward). Taking the whole patch faced it out of the face as much as up, and no hand held on it. All
+  the cave's jugs are jugs or ledges now.
+- *The set* (models/climbRock.js gymRoutes): past `SIT_START.lean` (30°) a route's moves are spaced up the face, not in
+  height (their heights × the lean's cosine, the gap kept clear round the start holds too). A move up the cave was 1.4
+  times a vertical wall's, and nothing was in reach from the sit start.
+- *The feet* (ai/climb.js bodyPosition, ai/climbPlan.js): his feet below his hips are measured up the face. In height a
+  foot had to be 0.6 m below his hips (his hips out from a 45° face are lower than it), so he cut his feet loose to reach
+  on, hung off a side-pull and fell pumped. The planner's next foothold may also be up to `stepUp` (0.3 m) over his hips
+  up the face. The start stance now holds by every level: feet on the taped footholds, hips 0.2-0.25 m out under the
+  overhang. Both routes are planned to the top with the feet on all the way, and climbed to the top hold in the gym: joints
+  in range, 0.6 cm in the wall at most. The system board's routes are planned to the top too (none were before; its second route's colour is redrawn).
+  Faces up to 30° are unchanged. Test: test/climbGymCave.test.js.
 
 **Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
 it.

@@ -1,0 +1,23 @@
+{
+  "_": "Shader programs and the page's thread (WP-RIGLOAD, FEAT-372; src/render/shaderChecks.js, render/asyncCompile.js, rig/stage.js; docs/engine/editor/rig.md 'Opening without the shader wait'). The lead's timing of the Rig's open on D3D11 (ANGLE): 148 of 150 s in three's first query of each new program (getProgramInfoLog, its shader error check), the page frozen while the driver compiled and linked; the worst a ~217 k character figure program, ~82 s.",
+  "checkShaderErrors": {
+    "_": "three's renderer.debug.checkShaderErrors: on, the first use of a program reads its info logs (a compile error reported with its line); off, it does not (what it reads instead, the uniforms, still waits for a program not linked yet: the background compile is what keeps the page going). 'dev': on under the dev server (Vite's import.meta.env.DEV) and in node (the tests), off in a built page. ?shaderChecks=1 or 0 for one visit.",
+    "mode": "dev"
+  },
+  "rig": {
+    "_": "The Rig's stage (rig/stage.js): its scene's programs compiled in the background (render/stage.js compileAsync: a plain stand-in, or the figure's own stand-in, drawn till each is in; ?rigAsync=0 to compile as three does, each when first drawn, the page waiting). rigidSkin: the figure's rifle, magazine, carbine, helmet and pack drawn as rigid skinned meshes (operator/rigidSkin.js) so they share his body's skinned program. The ceilings (test/rigPrograms.test.js): the distinct programs the default soldier asks for at the Rig's open (by render/programVariants.js's key: three's material kind, its own key and patches, skinned or not, morphs, vertex colours, side, transparency), all, and of the figure's own physical material (the largest).",
+    "asyncCompile": true,
+    "rigidSkin": true,
+    "maxFigurePrograms": 9,
+    "maxFigurePhysical": 1
+  },
+  "figure": {
+    "_": "The figure's one program as the Rig compiles it (WP-FIGCOMPILE, FEAT-372; test/figureCompile.test.js, test/helpers/programStats.mjs; docs/engine/editor/rig.md 'The figure's program compiled in less time'): the studio's lights (two directional, one shadowed; six point; four spot, one shadowed; the hemisphere), the point and spot lights' loops (render/lightLoops.js) and the caustics (render/caustics.js) as the page has them. D3D's compiler (FXC behind ANGLE) inlines every call: maxInlined is the text main() comes to with every function written out at each call. A gradient operation (dFdx, dFdy, fwidth, an implicit-level texture read) under a loop or an if: none (under a loop behind an if D3D fails the first compile and ANGLE compiles the program all again; under an if it flattens the branch). Local arrays: three's own spot shadow array only. ggxPerLight: BRDF_GGX copies in each light's RE_Direct.",
+    "maxFragmentChars": 96000,
+    "maxInlined": 162000,
+    "maxGradientLoops": 0,
+    "maxGradientIfs": 0,
+    "maxLocalArrays": 1,
+    "ggxPerLight": 2
+  }
+}
