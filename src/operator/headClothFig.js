@@ -18,11 +18,18 @@
  *       head and neck move, the eyes, teeth, gums and mouth's inside do not): .update(dt) after his update, before the
  *       frame is drawn; .shake(); .grab(p) etc. as SkinCloth's
  *   headMatrix(fig, out)             his head-local → world matrix now (operator/rig.js headPoint's frame)
+ *   headClothOf(fig, { manual })     his own HeadClothOnFigure (fig.headCloth, made when first asked); manual: a lab steps it
+ *       (faces.html: its .update(dt) after his update), so his own update leaves it alone
+ *   figureSkinCloth(fig, dt, on)     (operator/rig.js updateFace's, WP-HEADCLOTH2) the skin stepped on a game's or the Rig's
+ *       figure: on while he wears his own moving ICT head at the close rung; the rules' game: a budget of figures a frame
+ *       (those past it take turns), a still head's skin asleep; off the rung its moves taken off. → the largest offset (m)
+ *   SKIN_CLOTH_FRAME                 this frame's and last frame's counts (asking, stepped, slept, waiting): the tools, the tests
  */
 import * as THREE from 'three';
 import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt } from '../sim/headCloth.js';
 import { neckFrameOf, NECK_FOOT } from './ictHead.js';
 import { SC } from './sculpt.js';
+import { lod } from '../render/lod.js';
 
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -205,6 +212,7 @@ export class HeadClothOnFigure {
     this.k = HEAD_CLOTH.stiffness.value;
     this.shakeT = -1;
     this.q = new THREE.Quaternion();
+    this.vmax = Infinity;
   }
   /** (update's) bound to his own head as it is now (made again when it is rebuilt: a new face, a new copy). */
   bind() {
@@ -254,6 +262,42 @@ export class HeadClothOnFigure {
     b.quaternion.multiply(this.q.setFromAxisAngle(v, a));
     this.lastQ = b.quaternion.clone();
   }
+  /**
+   * (figureSkinCloth's) a game's frame of dt s: the shake, then the skin, his matrices brought up to date along his head's
+   * chain only (headPoint: the bone and its parents, not his whole tree as update's); asleep (the rules' game.sleep) while his
+   * head is still and his skin settled. → the largest offset (m).
+   */
+  gameStep(dt) {
+    const f = this.fig, Z = HEAD_CLOTH.game.sleep;
+    this.shakeStep(dt);
+    const sc = this.bind();
+    if (!sc) return 0;
+    const M = headMatrix(f, this.M).elements, C = sc.C;
+    if (C.has && this.shakeT < 0 && !C.pull && this.vmax < Z.speed) {
+      // (how far his head moved since the skin's last step: the place, and each axis at a head's radius)
+      const P = C.M;
+      let mv = Math.abs(M[12] - P[12]) + Math.abs(M[13] - P[13]) + Math.abs(M[14] - P[14]);
+      for (let k = 0; k < 11; k++) if (k % 4 !== 3) mv = Math.max(mv, Math.abs(M[k] - P[k]) * 0.1);
+      if ((this.still = (this.still ?? 0) + 1) >= Z.frames && mv <= Z.move) return (this.slept = true), 0;
+    } else this.still = 0;
+    this.slept = false;
+    const max = sc.step(M, dt), v = C.v;
+    // (its fastest node: settled under the rules' speed, it may sleep; its sag under gravity kept as it is)
+    let vm = 0;
+    for (let k = 0; k < v.length; k++) if (Math.abs(v[k]) > vm) vm = Math.abs(v[k]);
+    this.vmax = vm;
+    return max;
+  }
+  /** (figureSkinCloth's) his skin's moves taken off and its net put back on the skull (off the close rung: none while away). */
+  rest() {
+    if (!this.sc) return;
+    this.sc.dispose();
+    this.sc.max = 0;
+    this.sc.C.has = false;
+    this.sc.C.pull = null;
+    this.still = 0;
+    this.vmax = Infinity;
+  }
   /** A frame (after his update, before the frame is drawn): the shake, then the skin. → the largest offset (m). */
   update(dt) {
     const f = this.fig;
@@ -281,4 +325,58 @@ export class HeadClothOnFigure {
     if (this.I) this.I.skinCloth = null;
     this.sc = this.I = null;
   }
+}
+
+/** This frame's and last frame's counts of figureSkinCloth (asking: figures at the close rung wanting it, past the held; stepped (the held too); slept; waiting their turn; held in a close-up). */
+export const SKIN_CLOTH_FRAME = { serial: 0, lodFrame: -1, asking: 0, stepped: 0, slept: 0, waiting: 0, held: 0, next: 0, last: { asking: 0, stepped: 0, slept: 0, waiting: 0, held: 0 } };
+
+/** His own HeadClothOnFigure (made when first asked); manual: a lab steps it, his own update does not. */
+export function headClothOf(fig, { manual } = {}) {
+  const hc = (fig.headCloth ??= new HeadClothOnFigure(fig));
+  if (manual != null) hc.manual = !!manual;
+  return hc;
+}
+
+/** (figureSkinCloth's) a new frame: lod's frame moved (the view's), or a figure asked twice in one (a lab, a test: no view). */
+function beginFrame(F) {
+  F.last = { asking: F.asking, stepped: F.stepped, slept: F.slept, waiting: F.waiting, held: F.held };
+  F.asking = F.stepped = F.slept = F.waiting = F.held = 0;
+  F.serial++;
+  F.lodFrame = lod.frame;
+}
+
+/**
+ * (operator/rig.js updateFace's, WP-HEADCLOTH2) the head's skin as cloth on a game's or the Rig's figure this frame: on while
+ * he wears his own moving ICT head at the close rung (the near rung's head is a still copy shared by every figure of his
+ * face; the far rungs' the sculpted head). The rules' game: off, none; a budget of figures stepped a frame, those past it
+ * stepped by turns (every ceil(asking ÷ budget) frames, with the time since their last step); one held in a close-up
+ * (faceCloseUp: the Rig's sculpt mode) every frame, uncounted; a lab's (manual) left to the lab. Off the rung, his skin's
+ * moves taken off. A figure that never had it pays a property read. → the largest offset (m).
+ */
+export function figureSkinCloth(fig, dt, on) {
+  let hc = fig.headCloth;
+  const G = HEAD_CLOTH.game;
+  if (!on || !G?.on) {
+    if (hc && !hc.manual && hc.sc?.C.has) hc.rest();
+    return 0;
+  }
+  if (hc?.manual) return 0;
+  hc ??= headClothOf(fig);
+  const F = SKIN_CLOTH_FRAME;
+  if (F.lodFrame !== lod.frame || hc.seen === F.serial) beginFrame(F);
+  hc.seen = F.serial;
+  hc.owed = (hc.owed ?? 0) + dt;
+  if (fig.faceCloseUp) F.held++;
+  else {
+    hc.turn ??= F.next++;
+    F.asking++;
+    const every = Math.max(1, Math.ceil(F.last.asking / Math.max(1, G.budget)));
+    if ((F.serial + hc.turn) % every !== 0) return F.waiting++, fig.headCloth.sc?.max ?? 0;
+  }
+  const t = Math.min(hc.owed, 0.1);
+  hc.owed = 0;
+  const max = hc.gameStep(t);
+  if (hc.slept) F.slept++;
+  else F.stepped++;
+  return max;
 }

@@ -16,13 +16,14 @@
  */
 import * as THREE from 'three';
 import { HEAD_CLOTH } from '../sim/headCloth.js';
-import { HeadClothOnFigure, headMatrix } from '../operator/headClothFig.js';
+import { headClothOf, headMatrix } from '../operator/headClothFig.js';
 import { buildDogHead } from '../models/dogHead.js';
 
 const ST = HEAD_CLOTH.stiffness;
 
 export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit }) {
-  const cloths = lab.figs.map((f) => new HeadClothOnFigure(f));
+  // (each figure's own, stepped here (manual): his own update leaves it to the editor, WP-HEADCLOTH2)
+  const cloths = lab.figs.map((f) => headClothOf(f, { manual: true }));
   let dog = null, preset = 'human', stiff = qs.has('skinStiff') ? +qs.get('skinStiff') || ST.value : ST.value;
   const S = { pulling: null, plane: new THREE.Plane(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), hit: new THREE.Vector3(), held: null, loop: 0, max: 0 };
   const M = new THREE.Matrix4(), V = new THREE.Vector3();

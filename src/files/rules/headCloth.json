@@ -18,6 +18,12 @@
     "radius": 0.012,
     "max": 0.06
   },
+  "game": {
+    "_": "The skin as cloth on the game's figures and the Rig's (FEAT-377, WP-HEADCLOTH2; operator/headClothFig.js figureSkinCloth, from operator/rig.js updateFace): on (false: none, the head editor's alone); stepped on his own moving ICT head only, the close rung's (render/people.js RUNG.CLOSE: the tier's closeN nearest); the near rung draws a still copy shared by every figure of his face and the far rungs the sculpted head, so none there. budget: the figures stepped a frame (those asking past it take turns, each stepped every ceil(asking ÷ budget) frames with the time since its last step; one held in a close-up, faceCloseUp (the Rig's sculpt mode: its Face and Head tabs), every frame and not counted). sleep: a still head's skin left still (no step, no write; its sag under gravity kept): once its fastest node has stayed under speed (m/s) for frames frames and his head has moved no more than move (m, at a head's radius) since its last step; a pull or a shake wakes it.",
+    "on": true,
+    "budget": 2,
+    "sleep": { "speed": 0.002, "frames": 20, "move": 0.0005 }
+  },
   "stiffness": {
     "_": "The Stiffness slider (faces.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
     "min": 0.25,

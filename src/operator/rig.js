@@ -94,6 +94,7 @@ import { personLooks } from '../sim/personLooks.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
+import { figureSkinCloth } from './headClothFig.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
@@ -8119,7 +8120,8 @@ export class OperatorFigure {
     stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
-    if (this.ictStep(lv, dt) && lv === 2) {
+    const ictShown = this.ictStep(lv, dt);
+    if (ictShown && lv === 2) {
       // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
       if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) (followHeadJewels(this), followBraces(this));
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
@@ -8128,6 +8130,9 @@ export class OperatorFigure {
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
+    // (FEAT-377, WP-HEADCLOTH2: his head's skin as cloth on his own moving ICT head, the close rung's, by the rules' budget
+    // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js)
+    if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry);
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
     // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)

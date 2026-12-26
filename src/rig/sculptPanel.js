@@ -20,7 +20,7 @@ import { weatherTab } from './weatherPanel.js';
 import { faceTab } from './facePanel.js';
 import { faceTest } from './faceTest.js';
 import { headTab } from './headSculpt.js';
-import { HeadClothOnFigure } from '../operator/headClothFig.js';
+import { headClothOf } from '../operator/headClothFig.js';
 import { ictHeadReady, ictCoeffs } from '../operator/ictHead.js';
 import { headPointOf, onHead } from './headBrush.js';
 import { dragTurn, dragNeck } from '../sim/neckTurn.js';
@@ -843,26 +843,13 @@ export function openSculpt(env) {
     faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5 } : null),
   });
   /* ---------- the 🙂 Head tab (rig/headSculpt.js, FEAT-383): the head's tools gathered, saved as a preset ---------- */
-  let headCloth = null, clothRaf = 0, clothT0 = 0;
-  const clothLoop = (t) => {
-    clothRaf = 0;
-    if (!headCloth || closed || state.tab !== 'head') return;
-    const dt = clothT0 ? Math.min(0.05, (t - clothT0) / 1000) : 1 / 60;
-    clothT0 = t;
-    headCloth.update(dt);
-    clothRaf = requestAnimationFrame(clothLoop);
-  };
+  // (FEAT-377, WP-HEADCLOTH2: the skin as cloth is his own, stepped by his own update on every tab (held in a close-up
+  // here: every frame), the Face tab's 🎬 test and the Head tab's 🫨 Shake throwing it alike: operator/headClothFig.js)
   const isWoman = () => normalizeBody({ ...S.body(), ...(bones ?? {}) })?.preset === 'woman';
   const headT = headTab({
     face: faceT,
     strands: groom.strands ?? null,
-    cloth: () => {
-      if (!fig.ictHead && !fig.ictOn) return null;
-      headCloth ??= new HeadClothOnFigure(fig);
-      clothT0 = 0;
-      clothRaf ||= requestAnimationFrame(clothLoop);
-      return headCloth;
-    },
+    cloth: () => (!fig.ictHead && !fig.ictOn ? null : headClothOf(fig, { manual: false })),
     looks: looksOf,
     setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     coeffs: () => {
@@ -905,7 +892,6 @@ export function openSculpt(env) {
     // (FEAT-374: the strands' overlay hidden off the Groom tab)
     // (FEAT-383: and off the Head tab, which shows them too)
     if (t !== 'groom' && t !== 'head' && groom.strands?.on) groom.strands.setOn(false);
-    if (t === 'head' && headCloth) (clothT0 = 0), (clothRaf ||= requestAnimationFrame(clothLoop));
     draw();
   };
   showCloth();
@@ -965,9 +951,6 @@ export function openSculpt(env) {
     groom.close();
     faceT.close();
     headT.close();
-    cancelAnimationFrame(clothRaf);
-    headCloth?.dispose?.();
-    headCloth = null;
     faceTestT.close();
     wxT?.close();
     wxT = null;
