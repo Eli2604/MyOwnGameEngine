@@ -3111,6 +3111,9 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **234 · WP-GPUWORLD2 · the harbour's ground and sea drawn right on WebGPU** ([FEAT-332](#feat-332); P0 · S): the lead's shots after WP-GPUWORLD (2026-12-26, `/?scenario=harbour&gpu=webgpu` against WebGL): the world draws now, but the quay's paving and the ground are white with dark blotches where WebGL has grey paving and a green-blue sea, and one MeshStandardMaterial is drawn plain (13 uniform buffers in its fragment stage, the device allows 12). **Started 2026-12-26.**
 - **235 · WP-EMOTE2 · sided expressions and emotions edited** ([FEAT-375](#feat-375); P0 · M): sided channels so one brow or one mouth corner moves alone (a smirk, a raised brow), and an emotion's life and shapes edited in the editor, not only copied. **Started 2026-12-26.**
 - **236 · WP-GPUMARKS2 · veins, tendons and age on WebGPU** ([FEAT-379](#feat-379); P0 · S): a hand not sculpted's veins, the tendons and the age's blotches, and the body's scars and bruises (uScA, uScB) ported to TSL, matching WebGL. **Started 2026-12-26.**
+- **237 · WP-LIPS3 · the lips' mask traced from the ICT lips** ([FEAT-373](#feat-373); P0 · S): the lips' painted mask (colour, chapping, lipstick) from the ICT head's own lip outline instead of the shader's ellipse round the mouth. **Started 2026-12-26.**
+- **238 · WP-WGPU3E · the garment's weave and weather on WebGPU** ([FEAT-332](#feat-332); P1 · M): AAA A15 stage 3: the cloth's weave (clothFigure), the weather's masks on the clothes (wxSurf) and the tattoos by picture (uTatTex) ported to TSL, matching WebGL. **Started 2026-12-26.**
+- **239 · WP-WASH3 · the wash on the Rig and a bird's vortices** ([FEAT-364](#feat-364); P0 · S): the Rig's stage runs the wing wash (dust, leaves, water near a beating wing), and a bird's trailing vortices in cruise. **Started 2026-12-26.**
 
 ## How a round runs
 
