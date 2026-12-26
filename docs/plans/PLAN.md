@@ -2949,6 +2949,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **214 · WP-HEADCLOTH2 · the head's skin as cloth on the game's figures** ([FEAT-377](#feat-377); P0 · M): the head skin's cloth stepped on the game's figures close up and on the Rig's Face tab, not only in the head editor; the near rung too, the far rung not; cheap by the LOD. **Started 2026-12-26.**
 - **215 · WP-FEATHERS · a bird's feathers wet, muddy, snowy and stained from its map** ([FEAT-197](#feat-197); P0 · S): a bird's feathers take their snow, mud and stains from its trace map as its wet already does, not the bird's one value. **Started 2026-12-26.**
 - **216 · WP-GPUMARKS · scars and the arms' veins on the WebGPU path** ([FEAT-368](#feat-368); P0 · S): the face's scars and moles (WP-JEWEL, WP-PERSON2) and the arms' own veins (WP-BODYSCULPT) drawn on the WebGPU path as on WebGL (render/tslFace.js, the body's TSL). **Started 2026-12-26.**
+- **217 · WP-WINGWASH2 · the wing beats in the air grid, over sand and snow** ([FEAT-364](#feat-364); P0 · S): the wings' push written into the air grid's own cells (so dust, snow and smoke carried by the grid move with it), and a scene of a dragon taking off and landing over sand and snow. **Started 2026-12-26.**
 
 ## How a round runs
 
