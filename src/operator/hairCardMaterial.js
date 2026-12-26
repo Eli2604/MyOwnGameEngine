@@ -4,6 +4,7 @@ import { patchShader } from '../render/shaderPatch.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, furUniforms, wetGloss } from '../render/furShade.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
+import { DOM_U } from '../render/hairOpacity.js';
 
 /**
  * The hair cards' one material (FEAT-342, AAA A7; the cards and the cap of operator/hairCards.js, the brow cards): the
@@ -23,6 +24,11 @@ import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
  *    the atlas's front strand) as strands of opacity, less where the light reaches the hair's outside (the card's
  *    outward normal towards the light): exp(-depth × (1 - lit × light's side)) on the direct light; the indirect light
  *    darkened towards the inner layers (ao).
+ *  - **The deep opacity map** (FEAT-346, WP-HAIRSHADOW; render/hairOpacity.js, high and ultra): where it holds the hair
+ *    near the camera, the sun's light through exp(-k × the hair's opacity in front of the fragment towards the sun) in
+ *    place of the layer's guess (the strand behind the atlas's front one as before). One texture read a fragment, behind
+ *    a uniform (uHcDom.x: off on medium and below, no program of its own); the brows (single strands with a share of the
+ *    highlights below 1) neither in it nor shaded by it.
  *  - **WP-HAIR2** (AAA-10: "a smooth brown helmet"): each card its own value (cardVary: lock against lock) and each
  *    strand its own (strandVary, the atlas's id, which holds its lock's shade); the highlights broken up along the strands
  *    (shiftJitter by the strand's and the card's id); the roots darker (rootDark); the shading normal the card's outward
@@ -88,6 +94,8 @@ varying vec3 vCapP;
 varying vec3 vCapS;
 varying vec3 vHcOut;
 varying float vHcId;
+uniform mat4 uHcDomMat;
+varying vec3 vHcDomC;
 ${FUR_VERT_DECL}`;
 
 export const HAIR_CARD_FRAG = `uniform sampler2D uHairAtlas;
@@ -101,6 +109,11 @@ uniform vec4 uHcVary;
 uniform vec4 uHcSolid;
 uniform float uHcFrame;
 uniform float uHcReact;
+uniform sampler2D uHcDomMap;
+uniform vec4 uHcDom;
+uniform vec4 uHcDomB;
+uniform vec3 uHcDomDir;
+varying vec3 vHcDomC;
 varying float vHcId;
 varying vec2 vTrW;
 varying vec2 vTrX;
@@ -118,6 +131,19 @@ float hcDepth = 1.0;
 float hcThick = 0.0;
 float hcSid = 0.5;
 float hcSpecK = 1.0;
+float hcStrandSh = 0.0;
+float hcDomO = 0.0;
+float hcDomW = 0.0;
+// (the deep opacity map, render/hairOpacity.js: the hair's opacity in front of c towards the sun, piecewise linear
+// between the slices' ends; and how far the map holds here, fading at its border)
+vec2 hcDomOpacity(vec3 c) {
+  vec4 o = textureLod(uHcDomMap, clamp(c.xy, 0.0, 1.0), 0.0);
+  float t = c.z - o.a - uHcDom.y;
+  vec3 B = uHcDomB.xyz;
+  float O = o.r * clamp(t / B.x, 0.0, 1.0) + (o.g - o.r) * clamp((t - B.x) / (B.y - B.x), 0.0, 1.0) + (o.b - o.g) * clamp((t - B.y) / (B.z - B.y), 0.0, 1.0);
+  vec2 e = smoothstep(vec2(0.0), vec2(uHcDom.w), c.xy) * smoothstep(vec2(0.0), vec2(uHcDom.w), 1.0 - c.xy);
+  return vec2(max(O, 0.0), e.x * e.y * step(0.0, c.z) * step(c.z, 1.0));
+}
 float hcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // (interleaved gradient noise: a dither that holds still on the screen)
 float hcIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
@@ -188,7 +214,14 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   diffuseColor.rgb = hcC;
   diffuseColor.a = hcA;
   // how deep in the hair, in strands of opacity: its card's layer, and behind the atlas's front strand
-  hcThick = (1.0 - clamp(vLay.x, 0.0, 1.0)) * uHcSelf.x + (1.0 - hcDepth) * uHcSelf.y;
+  hcStrandSh = (1.0 - hcDepth) * uHcSelf.y;
+  hcThick = (1.0 - clamp(vLay.x, 0.0, 1.0)) * uHcSelf.x + hcStrandSh;
+  // (the deep opacity map where it is on; not the brows: single strands, their share of the highlights below 1)
+  if (uHcDom.x > 0.5) {
+    vec2 hcDo = hcDomOpacity(vHcDomC);
+    hcDomO = hcDo.x;
+    hcDomW = hcDo.y * (1.0 - step(1.5, vLay.z) * step(vLay.w, 0.999));
+  }
 }
 ${FUR_FRAG_COLOUR}`;
 
@@ -221,6 +254,8 @@ export const HAIR_CARD_LIGHT = `{
   vec3 hcSpec = vec3(0.0);
   vec3 hcScat = vec3(0.0);
   float hcShSum = 0.0;
+  // (the sun's way in view space: the deep opacity map shades the light coming from it)
+  vec3 hcDomL = normalize((viewMatrix * vec4(uHcDomDir, 0.0)).xyz);
   for (int hi = 0; hi < NUM_DIR_LIGHTS; hi++) {
     vec3 hcL = directionalLights[hi].direction;
     vec3 hcLc = directionalLights[hi].color;
@@ -247,6 +282,8 @@ export const HAIR_CARD_LIGHT = `{
     // the self-shadow by this light: deeper in is darker, less where the light reaches the hair's outside
     float lit = clamp(dot(hcOut, hcL) * 0.5 + 0.5, 0.0, 1.0);
     float sh = exp(-hcThick * (1.0 - uHcSelf.z * lit));
+    // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)
+    sh = mix(sh, exp(-hcStrandSh - uHcDom.z * hcDomO), hcDomW * smoothstep(0.995, 0.9995, dot(hcL, hcDomL)));
     hcShSum += sh;
     hcSpec += hcLc * sh * cosL * hcSpecK * (mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT);
     // the light through the strands from behind, towards the eye (a rim round the head against the sun)
@@ -281,6 +318,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcSolid: { value: new THREE.Vector4(0, R.alpha.solid[0], R.alpha.solid[1], R.alpha.hairline) },
     uHcFrame: { value: 0 },
     uHcReact: { value: R.alpha.reactive },
+    // (the deep opacity map's, shared: render/hairOpacity.js)
+    ...DOM_U,
   };
   // (the library's organic: no colour of its own wandering, no dirt or settled cover; both sides; edges by coverage)
   const m = matUnique('organic', { color: 0xffffff, rough: 0.9, metal: 0, vary: 0, settle: 0, maps: false, side: THREE.DoubleSide });
@@ -318,6 +357,8 @@ ${furVertTan('normalize(cross(normal, aSide) + vec3(1e-6))')}`,
   transformed += uFlow * hcBend * 1.2 * (1.0 - 0.5 * wet);
   transformed += normal * sin(uTime * 7.0 + aCard.z * 61.0 + ct * 5.0) * length(uFlow) * hcBend * 0.012;
 }
+// (where it is in the deep opacity map: render/hairOpacity.js)
+vHcDomC = (uHcDomMat * modelMatrix * vec4(transformed, 1.0)).xyz;
 #include <project_vertex>`,
       );
     sh.fragmentShader = sh.fragmentShader

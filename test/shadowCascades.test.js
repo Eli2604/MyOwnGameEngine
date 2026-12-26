@@ -9,6 +9,7 @@ import { sliceSphere, nearCascadeFit, texelOf, cascadeSlices, blockerDistance, p
 import { contactMarch, ContactShadowPass, installContactShadows, CONTACT } from '../src/render/contactShadows.js';
 import { cardShadow, setCardShadows, hairCardDepth, coatCardDepth } from '../src/render/cardShadows.js';
 import { patchesOf } from '../src/render/shaderPatch.js';
+import { DOM, DOM_U, DOM_PASS_U, pickHair, domFit, opacityIn, hairDomCaster, HairOpacityMap } from '../src/render/hairOpacity.js';
 
 // FEAT-346 (AAA A12): the sun's near cascades, PCSS, the contact shadows, the cards' shadow pools.
 
@@ -322,4 +323,110 @@ test('the biggest programs with the near cascades on: at most 16 samplers a stag
     assert.ok(frag, `${label}: the near cascades read in its program`);
   }
   assert.ok(checked >= families.length * 2);
+});
+
+// WP-HAIRSHADOW (FEAT-346): the hair's deep opacity map on high and ultra.
+test('the deep opacity map by tier: on high and ultra, off below (no target, no pass)', () => {
+  for (const L of ['ultra', 'high']) assert.ok(QUALITY_PRESETS[L].cascades.dom.on && QUALITY_PRESETS[L].cascades.dom.size >= 128, L);
+  for (const L of ['medium', 'low', 'lowest']) assert.equal(QUALITY_PRESETS[L].cascades.dom.on, false, L);
+  assert.ok(QUALITY_PRESETS.ultra.cascades.dom.size >= QUALITY_PRESETS.high.cascades.dom.size);
+  assert.equal(DOM.slices.length, 3, 'three slices (RGB), the first depth in A');
+  for (let i = 1; i < 3; i++) assert.ok(DOM.slices[i] > DOM.slices[i - 1]);
+  const M = new HairOpacityMap();
+  let drawn = 0;
+  const r = { render: () => drawn++, compileAsync: () => Promise.resolve() };
+  assert.equal(M.update(r, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), sunDir: new THREE.Vector3(0, 1, 0), tier: QUALITY_PRESETS.medium.cascades.dom }), false);
+  assert.equal(drawn, 0);
+  assert.equal(M.size, 0, 'no target made');
+  assert.equal(DOM_U.uHcDom.value.x, 0, 'the cards\' shader skips it');
+});
+
+test('the deep opacity map: the heads of hair in it (nearest first, within reach, at most two figures in a sphere), its box from the sun', () => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const eye = V(0, 1.6, 1);
+  assert.equal(pickHair([{ c: V(0, 1.6, -9), r: 0.3, key: 'a' }], eye), null, 'out of reach');
+  const P = pickHair([{ c: V(0.6, 1.6, 0), r: 0.3, key: 'b' }, { c: V(0, 1.6, 0), r: 0.3, key: 'a' }, { c: V(0, 1.6, 0), r: 0.2, key: 'a' }], eye);
+  assert.ok(P.keys.has('a') && P.keys.has('b'));
+  assert.ok(P.r <= DOM.maxRadius && P.c.distanceTo(V(0, 1.6, 0)) + 0.3 <= P.r + 1e-6 && P.c.distanceTo(V(0.6, 1.6, 0)) + 0.3 <= P.r + 1e-6, 'the sphere holds both');
+  const far = pickHair([{ c: V(0, 1.6, 0), r: 0.3, key: 'a' }, { c: V(3, 1.6, 0), r: 0.3, key: 'b' }], eye);
+  assert.deepEqual([...far.keys], ['a'], 'one too far to share the sphere: the nearest alone');
+  const three = pickHair([0, 0.2, 0.4].map((x, i) => ({ c: V(x, 1.6, 0), r: 0.15, key: i })), eye, 4, 2, 2);
+  assert.equal(three.keys.size, 2, 'at most the figures asked');
+  const sun = V(0.3, 0.9, 0.3).normalize();
+  const F = domFit(V(0, 1.6, 0), 0.3, sun, 0.04);
+  assert.ok(Math.abs(F.half - 0.34) < 1e-9 && Math.abs(F.far - 0.68) < 1e-9 && F.pos.clone().sub(V(0, 1.6, 0)).normalize().dot(sun) > 0.9999);
+});
+
+test('the deep opacity map\'s lookup: nothing at the first hair, the slices\' opacities at their ends, the last beyond', () => {
+  const o = [0.5, 1.2, 2], B = [0.1, 0.3, 0.6];
+  assert.equal(opacityIn(o, -0.05, B), 0);
+  assert.equal(opacityIn(o, 0, B), 0);
+  assert.ok(Math.abs(opacityIn(o, 0.1, B) - 0.5) < 1e-9 && Math.abs(opacityIn(o, 0.3, B) - 1.2) < 1e-9 && Math.abs(opacityIn(o, 0.6, B) - 2) < 1e-9);
+  assert.ok(Math.abs(opacityIn(o, 0.2, B) - 0.85) < 1e-9);
+  assert.equal(opacityIn(o, 5, B), 2);
+  for (let t = 0; t < 0.7; t += 0.01) assert.ok(opacityIn(o, t + 0.01, B) >= opacityIn(o, t, B) - 1e-12, 'deeper is never less');
+});
+
+test('the deep opacity map\'s shaders: the cards\' depth material draws it by a uniform, the cards read it behind one (brows left out)', async () => {
+  const U = { uCardW: { value: 0.02 }, uFlow: { value: new THREE.Vector3() } };
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.depth.vertexShader, fragmentShader: THREE.ShaderLib.depth.fragmentShader };
+  hairCardDepth(U).onBeforeCompile(sh);
+  assert.equal(sh.uniforms.uDomMode, DOM_PASS_U.uDomMode, 'the shared switch');
+  assert.ok(/uDomMode > 1\.5[\s\S]*gl_FragColor = vec4\(hcA \* step\(vec3\(fragCoordZ - hcD0\), uHcDomB\.xyz\), hcD0\);\s*\}\s*\}\s*$/.test(sh.fragmentShader), 'the opacity pass at the end of main');
+  assert.ok(!/#ifdef|#define/.test(sh.fragmentShader.split('uniform float uDomMode;')[1].split('void main')[0]), 'no define of its own');
+  const { hairCardMaterial } = await import('../src/operator/hairCardMaterial.js');
+  const m = hairCardMaterial();
+  const hs = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+  m.onBeforeCompile(hs);
+  for (const k of Object.keys(DOM_U)) assert.equal(hs.uniforms[k], DOM_U[k], k + ' shared');
+  assert.ok(hs.vertexShader.includes('vHcDomC = (uHcDomMat * modelMatrix * vec4(transformed, 1.0)).xyz;'));
+  assert.ok(hs.fragmentShader.includes('if (uHcDom.x > 0.5)') && hs.fragmentShader.includes('step(1.5, vLay.z) * step(vLay.w, 0.999)'), 'behind its switch; not the brows');
+  assert.equal((hs.fragmentShader.match(/textureLod\(uHcDomMap/g) ?? []).length, 1, 'one read a fragment');
+});
+
+test('the deep opacity map drawn: the near hair twice into its target, its depth material put back, the map handed to the cards', async () => {
+  const { glStandIn, canvasStandIn } = await import('./helpers/glStandIn.mjs');
+  const { gl } = glStandIn();
+  const R = new THREE.WebGLRenderer({ canvas: canvasStandIn(), context: gl });
+  const g = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+  const n = g.attributes.position.count;
+  for (const [k, w] of [['aSide', 3], ['aCard', 4], ['aLay', 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n * w), w));
+  const S = new THREE.Scene();
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  mesh.position.set(0, 1.6, 0);
+  mesh.customDepthMaterial = hairCardDepth({ uCardW: { value: 0.02 }, uFlow: { value: new THREE.Vector3() } });
+  S.add(hairDomCaster(mesh));
+  S.updateMatrixWorld(true);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 100);
+  cam.position.set(0, 1.6, 1);
+  const M = new HairOpacityMap();
+  const tier = QUALITY_PRESETS.high.cascades.dom;
+  const sunDir = new THREE.Vector3(0.2, 1, 0.3).normalize();
+  const calls = [];
+  const render = R.render.bind(R);
+  R.render = (o, c) => (calls.push([o, c, DOM_PASS_U.uDomMode.value, R.getRenderTarget()]), render(o, c));
+  M.update(R, { scene: S, camera: cam, sunDir, tier });
+  await new Promise((res) => setTimeout(res, 50));
+  calls.length = 0;
+  const d = mesh.customDepthMaterial, before = { blending: d.blending, depthWrite: d.depthWrite, colorWrite: d.colorWrite };
+  assert.equal(M.update(R, { scene: S, camera: cam, sunDir, tier }), true);
+  assert.equal(calls.length, 2, 'twice: the first depth, the opacity');
+  assert.deepEqual(calls.map((c) => c[2]), [1, 2]);
+  assert.deepEqual(calls.map((c) => c[3]), [M.first, M.map]);
+  assert.equal(M.size, tier.size);
+  assert.deepEqual({ blending: d.blending, depthWrite: d.depthWrite, colorWrite: d.colorWrite }, before, 'its state put back');
+  assert.equal(mesh.material.isMeshBasicMaterial, true, 'its own material put back');
+  assert.equal(DOM_PASS_U.uDomMode.value, 0, 'the shadow pass as before');
+  assert.equal(DOM_U.uHcDomMap.value, M.map.texture);
+  assert.equal(DOM_U.uHcDom.value.x, 1);
+  // (the hair's middle in the middle of the map)
+  const c = new THREE.Vector3(0, 1.6, 0).applyMatrix4(DOM_U.uHcDomMat.value);
+  assert.ok(Math.abs(c.x - 0.5) < 1e-6 && Math.abs(c.y - 0.5) < 1e-6 && Math.abs(c.z - 0.5) < 1e-6, c.toArray().join());
+  // (out of reach: off, nothing drawn)
+  cam.position.set(0, 1.6, 30);
+  calls.length = 0;
+  assert.equal(M.update(R, { scene: S, camera: cam, sunDir, tier }), false);
+  assert.equal(calls.length, 0);
+  assert.equal(DOM_U.uHcDom.value.x, 0);
+  M.dispose();
 });

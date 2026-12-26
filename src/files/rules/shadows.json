@@ -1,12 +1,12 @@
 {
   "_": "FEAT-346 (the AAA roadmap's A12): the sun's shadows. The sun's own map (render/view.js fitShadows, PLAN3 DK: steady, fitted round what the camera looks at, or the whole world) is the far cascade; on the tiers with near cascades a shadow-only light (render/shadowCascades.js NearCascades: three's sun-light uniforms, one atlas of tiles) carries finer maps round the camera, each fitted to a slice of the view (a bounding sphere: its size the same as the camera turns) and snapped to its own texels (no shimmer as the camera moves), blended into the next and into the far map at its edge; PCSS on the nearest; screen-space contact shadows in the post chain (render/contactShadows.js); the hair cards and the coats' cards cast a dithered (opacity) shadow (render/cardShadows.js). Docs: docs/engine/rendering/shadows.md.",
   "tiers": {
-    "_": "per tier (render/quality.js TIER_SECTIONS.cascades): near (how many near cascades: 0 the sun's one map as before; built at the start tier's count, like the light pool: a tier with fewer hides them, one with more waits for a reload); splits m (the view depth each near cascade reaches, nearest first); tile texels a side of each near cascade's tile in the atlas; farEvery: frames between the far map's redraws while the near cascades carry the detail (at once on a big refit, render/view.js shadowUpdate); pcss (the nearest cascade's penumbra by the blocker's distance, else plain PCF); contact: { on, steps, res (the mask's share of the frame's size) }; cards: the hair and coat cards cast their shadow.",
-    "ultra": { "near": 3, "splits": [4, 12, 32], "tile": 2048, "farEvery": 2, "pcss": true, "contact": { "on": true, "steps": 12, "res": 1 }, "cards": true },
-    "high": { "near": 2, "splits": [6, 24], "tile": 2048, "farEvery": 3, "pcss": true, "contact": { "on": true, "steps": 8, "res": 0.5 }, "cards": true },
-    "medium": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false },
-    "low": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false },
-    "lowest": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false }
+    "_": "per tier (render/quality.js TIER_SECTIONS.cascades): near (how many near cascades: 0 the sun's one map as before; built at the start tier's count, like the light pool: a tier with fewer hides them, one with more waits for a reload); splits m (the view depth each near cascade reaches, nearest first); tile texels a side of each near cascade's tile in the atlas; farEvery: frames between the far map's redraws while the near cascades carry the detail (at once on a big refit, render/view.js shadowUpdate); pcss (the nearest cascade's penumbra by the blocker's distance, else plain PCF); contact: { on, steps, res (the mask's share of the frame's size) }; cards: the hair and coat cards cast their shadow; dom: the hair's deep opacity map (on, size texels a side: render/hairOpacity.js; off: no target, no pass, no compile).",
+    "ultra": { "near": 3, "splits": [4, 12, 32], "tile": 2048, "farEvery": 2, "pcss": true, "contact": { "on": true, "steps": 12, "res": 1 }, "cards": true, "dom": { "on": true, "size": 512 } },
+    "high": { "near": 2, "splits": [6, 24], "tile": 2048, "farEvery": 3, "pcss": true, "contact": { "on": true, "steps": 8, "res": 0.5 }, "cards": true, "dom": { "on": true, "size": 256 } },
+    "medium": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false, "dom": { "on": false, "size": 0 } },
+    "low": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false, "dom": { "on": false, "size": 0 } },
+    "lowest": { "near": 0, "splits": [], "tile": 0, "farEvery": 2, "pcss": false, "contact": { "on": false, "steps": 0, "res": 0 }, "cards": false, "dom": { "on": false, "size": 0 } }
   },
   "fit": {
     "_": "the near cascades' fit: inset texels kept round each tile (its filter never reads the next tile); blend: the share of a tile's half-width at its edge over which it fades into the next cascade (and the last into the far map); normalBias texels along the surface's normal; bias m towards the light; radius: the PCF taps' radius in texels; back m behind the cascade's centre towards the sun, above the casters (the world's diagonal is added).",
@@ -39,5 +39,18 @@
     "hairOpacity": 0.7,
     "coatOpacity": 0.6,
     "tipFade": 0.45
+  },
+  "dom": {
+    "_": "the hair's deep opacity map (render/hairOpacity.js, on the tiers' dom): the hair cards near the camera drawn from the sun into one small target, twice: their first depth (from what has at least minOpacity), then their opacity summed into three slices behind that first hair (RGB: the opacity in front of slices m from it, nearest first; A: the first depth), so the hair darkens inside and under its top layer. range m: the hair within this of the camera; figures: at most this many heads of hair in it (nearest first), the sphere round them at most maxRadius m (else the nearest alone); pad m round it; flyOpacity: a flyaway strand's opacity in it (the cards' own: cards.hairOpacity, the scalp cap whole); the cards' shader: the light through exp(-k × the opacity in front), from bias m behind the first hair, fading out over edge of the map's width at its border; the strand behind the atlas's front one shadowed as before (hairCards.json self.strand); the brows not in it, nor shaded by it.",
+    "slices": [0.012, 0.04, 0.1],
+    "minOpacity": 0.1,
+    "flyOpacity": 0.25,
+    "range": 4,
+    "figures": 2,
+    "maxRadius": 0.9,
+    "pad": 0.04,
+    "k": 1.4,
+    "bias": 0.004,
+    "edge": 0.04
   }
 }

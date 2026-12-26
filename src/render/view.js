@@ -25,6 +25,7 @@ import { installSkinSSS } from './skinSSS.js';
 import { NearCascades, CASCADES_INSTALLED } from './shadowCascades.js';
 import { installContactShadows } from './contactShadows.js';
 import { setCardShadows } from './cardShadows.js';
+import { HairOpacityMap } from './hairOpacity.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -869,6 +870,10 @@ export class View {
     if (S.autoUpdate) S.needsUpdate = true;
     // (the screen-space contact shadows: the sun's share of the light by its intensity, render/contactShadows.js)
     this.post?.contact?.set(CT, sd, S.intensity > 0 ? Math.min(1, this.sun.intensity / 2.4) : 0, nearOn ? NC : null, !!this.post.taaOn);
+    // (WP-HAIRSHADOW: the hair's deep opacity map from the sun round the hair near the camera, the tier's dom: high and
+    // ultra; render/hairOpacity.js. Off: no target, no pass)
+    const domOn = !this.webgpu && !!CT?.dom?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
+    if (domOn || this.hairDom) (this.hairDom ??= new HairOpacityMap()).update(this.renderer, { scene: this.scene, camera: this.camera, sunDir: sd, tier: domOn ? CT.dom : null });
   }
 
   resize() {
