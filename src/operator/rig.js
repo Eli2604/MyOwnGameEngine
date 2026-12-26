@@ -91,7 +91,7 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
-import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf } from '../sim/neckTurn.js';
+import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
@@ -5966,6 +5966,7 @@ export function coatSkirtGeometry() {
 let FACE_SEED = 0;
 // (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
 const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler();
+const _nt = [0, 0, 0], _ns = [0, 0];
 const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
 const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
@@ -8084,6 +8085,10 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (FEAT-351, WP-NECK2: the neck answering his head's turn in his own program, from the near rung up: the sculpted head's
+    // neck moved, the creases in the skin, the trapezius; uFE.z, uFE.w: sim/neckTurn.js neckShadeOf, operator/neckShade.js)
+    if (lv > 0) neckShadeOf(this.headTurnNow(_nt), NECK_TURN, _ns), (F.E[2] = _ns[0]), (F.E[3] = _ns[1]);
+    else F.E[2] = F.E[3] = 0;
     // (FEAT-347: his tears running down his face close up, operator/faceTears.js; further out the painted track)
     if (lv === 2) tearStep(this, dt);
     else clearTears(this);

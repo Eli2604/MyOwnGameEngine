@@ -35,6 +35,8 @@ import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
 import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
+// (FEAT-351, WP-NECK2: the neck answering the head's turn, a few lines in this program: operator/neckShade.js)
+import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_GLSL } from './neckShade.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
@@ -191,13 +193,13 @@ export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace
 /** (FEAT-347) his tears close up: TEAR_SLOTS vec4s (operator/faceTears.js TearSim pack; each figure's material its own as uFX). */
 export const TEAR_UNIFORM = 'uTD';
 
-export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}`;
+export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}${NECK_VERT_DECL}`;
 /**
  * After beginnormal_vertex: the face moved by its rig (faceRig.js FACE_VERT: the jaw, the lids, the
  * eyes' gaze, the brows and lips, by the pose uFA, uFB, uFG), then its own shape (uFace: jaw, nose,
  * chin, cheeks, from where the vertex is at rest); the normal turned with it.
  */
-export const GARMENT_VERT_NORMAL = FACE_VERT.replace('FACE_SHAPE', `{vec3 r=fH;vec3 d2=vec3(0.);
+export const GARMENT_VERT_NORMAL = NECK_VERT_PRE + FACE_VERT.replace('FACE_SHAPE', `{vec3 r=fH;vec3 d2=vec3(0.);
  d2.x+=r.x*uFace.z*.08*(1.-smoothstep(-.075,-.02,r.y));
  d2.z+=uFace.w*.006*exp(-(r.x*r.x/.0003+(r.y+.012)*(r.y+.012)/.0011))*smoothstep(.07,.095,r.z);
  d2.z+=(uFace.x-.5)*.01*exp(-(r.x*r.x+(r.y+.092)*(r.y+.092))/.0007)*step(.03,r.z);
@@ -209,7 +211,7 @@ export const GARMENT_VERT_NORMAL = FACE_VERT.replace('FACE_SHAPE', `{vec3 r=fH;v
  // (its life, PLAN3 ET: the nostrils' wings flared and lifted (effort, anger, disgust's wrinkle), the ears' twitch up and back)
  if(uFL.x+uFL.y!=0.&&fid!=${FID.eye}&&fid!=${FID.lid}){float gN=exp(-(r.x*r.x/.0003+sq(r.y+.022)/.00006))*smoothstep(.07,.085,r.z);d2.x+=r.x*.25*uFL.x*gN;d2.y+=.0006*uFL.x*gN;
   float gE=exp(-(sq(abs(r.x)-.085)/.0002+sq(r.y-.004)/.0012+sq(r.z+.014)/.0005));d2.y+=.0012*uFL.y*gE;d2.z-=.001*uFL.y*gE;}
- h+=d2;}`);
+ ${NECK_HEAD_GLSL} h+=d2;}`) + NECK_TRAP_GLSL;
 /** After begin_vertex: the garment's thickness, and the face where its rig put it. */
 export const GARMENT_VERT = `vG=aG;
 if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1||gid==12){float gd=0.;
@@ -227,7 +229,7 @@ if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1|
   float lim=(tt<1.?mix(.088,.062,tt):mix(.06,.042,tt-1.))*1.12;
   if(dr>lim)transformed.xz=c.xz+r.xz/dr*(lim+(dr-lim)*.2);}
  transformed+=normal*gd;}}
-if(fHead)transformed=fP;`;
+if(fHead)transformed=fP;${NECK_TRAP_MOVE}`;
 
 // (FEAT-350: uMK his make-up and marks, operator/faceMakeup.js: the fragment's only)
 export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}${MK_DECL}`;
@@ -278,7 +280,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // (FEAT-352: the darker the skin, the less of it: face.json blush.dark, blushDarkK)
  float bdk=uFE.x>0.?mix(${f(BL.dark.k)},1.,smoothstep(${f(BL.dark.lum[0])},${f(BL.dark.lum[1])},dot(t,vec3(.2126,.7152,.0722)))):0.;
  if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
-  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}
+  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}${NECK_CREASE_GLSL}
  if(!face)return;
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks

@@ -342,6 +342,8 @@ bodyWet.fromQuery(qs);
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
+// (FEAT-351: the head held turned on the neck, &neck=yaw,pitch,roll in radians: the neck's answer, WP-NECKTURN, WP-NECK2)
+if (qs.get('neck')) lab.figs.forEach((f) => f.setHeadPose(qs.get('neck').split(',').map(Number)));
 if (qs.get('teeth')) lab.teeth(qs.get('teeth'));
 if (qs.get('tongueSet')) lab.tongueSet(qs.get('tongueSet'));
 if (qs.get('tongueMotion')) lab.tongueMotion(qs.get('tongueMotion'));
