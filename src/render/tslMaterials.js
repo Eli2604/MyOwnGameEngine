@@ -18,7 +18,7 @@ import { faceSurface, neckBlush, vec4s, skinRoughNode } from './tslFace.js';
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
-import { seaCoastFoam } from './tslSea.js';
+import { seaWaves, seaNode } from './tslShore.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
 
 export { setProbeGrid, lookFrame };
@@ -496,45 +496,9 @@ export function clothSurface(base) {
 
 /* --------------------------------------------------------------- the sea --------------------------------------------------------------- */
 
-/** render/ocean.js oWaves on the open sea: every wave of SEA_WAVES (as gerstnerAt) moving the point and its normal (world). */
-export function seaWaves(xz) {
-  const waves = uniformArray(SEA_WAVES.uWaves.value, 'vec4');
-  const steep = reference('value', 'float', SEA_WAVES.uSteep);
-  const t = reference('value', 'float', SEA_WAVES.uTime);
-  const o = reference('value', 'vec2', SEA_WAVES.uSeaOrigin);
-  const N = SEA_WAVES.uWaves.value.length;
-  let d = vec3(0), dx = vec3(1, 0, 0), dz = vec3(0, 0, 1);
-  for (let k = 0; k < N; k++) {
-    const w = waves.element(k);
-    const kk = max(w.z, 1e-5), a = w.w;
-    const om = sqrt(kk.mul(9.81));
-    const ph = kk.mul(dot(w.xy, xz.add(o))).sub(om.mul(t)).add(k * 1.7);
-    const s = sin(ph), c = cos(ph);
-    const q = clamp(steep.div(kk.mul(max(a, 1e-4)).mul(N)), 0.0, 1.0);
-    d = d.add(vec3(q.mul(a).mul(w.x).mul(c), a.mul(s), q.mul(a).mul(w.y).mul(c)));
-    const wa = kk.mul(a);
-    dx = dx.add(vec3(q.negate().mul(w.x).mul(w.x).mul(wa).mul(s), w.x.mul(wa).mul(c), q.negate().mul(w.x).mul(w.y).mul(wa).mul(s)));
-    dz = dz.add(vec3(q.negate().mul(w.x).mul(w.y).mul(wa).mul(s), w.y.mul(wa).mul(c), q.negate().mul(w.y).mul(w.y).mul(wa).mul(s)));
-  }
-  return { d, n: normalize(cross(dz, dx)) };
-}
-
-function seaMaterial(m) {
-  const S = RULES.sea;
-  const n = convert(m);
-  const wp = modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz;
-  const { d, n: nW } = seaWaves(wp.xz);
-  n.positionNode = positionLocal.add(modelWorldMatrixInverse.mul(vec4(d, 0)).xyz);
-  n.normalNode = worldToView(varying(nW));
-  // the water's colour: the deep's, lifted towards the sky's (render/ocean.js uSky) at grazing angles
-  const sky = reference('value', 'color', m.userData.seaU?.uSky ?? { value: new THREE.Color(0x8fb7dc) });
-  // the coast's foam line (render/tslSea.js, WP-COAST: the WebGL sea's oCoastFoam)
-  const foam = m.userData.seaU?.uCoastOn ? seaCoastFoam(m.userData.seaU, varying(wp.xz)) : float(0);
-  n.colorNode = mix(mix(vec3(...S.deep), sky.mul(S.skyShare), S.skyMix), vec3(0.92, 0.95, 0.96), foam);
-  n.roughnessNode = mix(float(S.rough), 0.9, foam);
-  n.opacityNode = max(float(S.opacity), foam);
-  return n;
-}
+// (the open sea's waves, the shore's wave, the swash, the foam and the mirror: render/tslShore.js, WP-WGPU3B)
+export { seaWaves };
+const seaMaterial = (m) => (m.userData.seaU ? seaNode(m, convert(m)) : convert(m));
 
 /* ---------------------------------------------------------------- the sky ---------------------------------------------------------------- */
 

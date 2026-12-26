@@ -206,8 +206,9 @@ shots).
     12 cm over the ground's smoothed top, not cut off white at each voxel's edge it meets (`washK`).
   - The surf's lines and the water's colour in the shallows take the smoothed ground's depth (`foamDepth`): a column
     flush with the still level is no hole to 0 in it.
-  - WebGPU: the sea's port draws the same line (render/tslSea.js `seaCoastFoam`, the same numbers); the shore's
-    wave, the swash and the rest of the shore are still the WebGL patch's.
+  - WebGPU: the sea's port draws the same line, the shore's wave, the swash and their foam, the same numbers and
+    uniforms (render/tslShore.js, WP-WGPU3B: [the sea's shore on WebGPU](../rendering/renderer-core.md#the-seas-shore-on-webgpu));
+    the wet sand the swash leaves on the voxel ground is still the WebGL patch's.
 - **The swash far off.** The sea's mesh is a polar grid round the camera (`geoFor`), its vertices `oceanStep(r)` m
   apart (0.7 m in its fine middle at medium on seaSpray, a metre or more tens of metres off; finer on the higher
   tiers by their `oceanSeg`). A vertex past the swash's front sank under the sand, so the sheet's edge was the

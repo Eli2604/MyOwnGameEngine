@@ -2676,8 +2676,8 @@ export class View {
       (this.detailCull ??= new DetailCull()).apply(this.scene, this.camera, db.y, { detailPx: this.preset.detailPx, shadowPx: this.preset.shadowPx, shadows: this.sun.shadow.intensity > 0 && this.sun.shadow.autoUpdate });
     }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
-    // (neither on the WebGPU path: the mirror reads the GL framebuffer, the probes are WebGL cube targets)
-    if (!this.webgpu) this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
+    // (on the WebGPU path the mirror only, as gpuPath.json sea.mirror has it: render/waterMirror.js; the probes are WebGL cube targets)
+    this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
     // (and, while a close face's tier asks for it, the probe for the eyes' corneas: operator/eyeAim.js, FEAT-348)
     if (!this.webgpu) {
@@ -2736,7 +2736,7 @@ export class View {
       }
       overlayDone = true;
     } else r.render(this.scene, this.camera);
-    if (!this.webgpu) this.waterMirror.finish();
+    this.waterMirror.finish();
     this.detailCull?.restore();
     this.culling.finish();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth

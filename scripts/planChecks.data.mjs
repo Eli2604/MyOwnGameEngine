@@ -148,6 +148,13 @@ export const CHECKS = {
         'The head on WebGPU: the skin, the eyes (iris, pupil, the tear film\'s gloss), the teeth and the hair drawn, no white or black slabs; compare with WebGL2 in a second tab (`&stagegpu=webgl`).'],
       answer: 'Does faces.html switch to WebGPU and draw the head without broken parts? What differs most?', state: 'waiting',
       note: 'The lead\'s bench first: `node scripts/lookBench.mjs --label gpuswitch-webgl --gpu --group rig` (unchanged), then faces.html and the Rig with `&stagegpu=webgpu` by hand: rig-face and coats on the stage\'s WebGPU path. If a part is drawn plain white or the view is black, the console\'s `stageGpu().errors` names it (WP-GPUSWITCH3: `skipped <material>: N uniform buffers in its fragment stage`; WP-GPUSWITCH4: `<material> on <object>: N vertex buffers (the device allows 8), not drawn`; or the GPU\'s validation error). Since WP-GPUSWITCH4 the ICT head and the hair cards draw from packed vertex buffers: the console should show no `Vertex buffer count (9)` and no `writeBuffer` error. Since WP-GPUSKIN the face, the ears and the hands are shaded (their light no longer has a zero normal): lit from the key light\'s side, not solid black, at `quality=high` and at `quality=medium`.' },
+    { wp: 'WP-WGPU3B', title: 'The sea\'s shore on WebGPU: breakers, the swash, its foam, the mirror', link: '/?scenario=harbour&gpu=webgpu',
+      steps: ['In Edge or Chrome (WebGPU on). F3: the readout\'s first line says `WebGPU · <your GPU>`.',
+        'Walk to the water\'s edge: the waves turning to face the beach and breaking (white down their front, or a curl landing), the swash running up the sand as a thin sheet and draining back, a lacy line at its front; the water turquoise over the shallows, darker out deep.',
+        'Look out to sea: the land, the boats and the sky mirrored in it, brighter at a grazing angle, the sun\'s glitter path.',
+        'The same at `/?scenario=fantasy&gpu=webgpu` (the dragon isle\'s beach) and `/?scenario=seaBattle&gpu=webgpu` (the open sea, the frigates mirrored); compare each with the same link without `&gpu=webgpu`.'],
+      answer: 'Does the shore on WebGPU look like the WebGL one (the breakers, the swash and its foam, the shallows\' colour, the mirror)? What differs most?', state: 'waiting',
+      note: 'Not drawn on WebGPU yet (gpuPath.json notPorted): the ships\' own foam and wakes, the spray\'s foam spots, the wet sand the swash leaves, the scene seen through the water. If the sea is missing or black, the console\'s `stageGpu().errors` or the warnings name it.' },
   ],
   'ENG-15': [
     { wp: 'WP-WGPU3', title: 'The air on the renderer\'s device (WebGPU path)', link: '/?scenario=campIsland&gpu=webgpu', also: ['FEAT-332'],

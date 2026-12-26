@@ -19,11 +19,11 @@ import SEA_RULES from '../files/rules/seaDisplace.json' with { type: 'json' };
 export const PURE = [0.35, 0.03, 0.012];
 export const PART = [0.08, 0.06, 0.06];
 export const SILT = [0.3, 0.45, 0.8];
-const SCAT0 = 0.004; // scattering (1/m) of clear water
-const SCAT_PART = 0.05;
-const SCAT_SILT = 1.0;
-const GREASE_ABS = 0.06;
-const SECCHI = 1.7; // visibility depth ≈ 1.7 / attenuation
+export const SCAT0 = 0.004; // scattering (1/m) of clear water
+export const SCAT_PART = 0.05;
+export const SCAT_SILT = 1.0;
+export const GREASE_ABS = 0.06;
+export const SECCHI = 1.7; // visibility depth ≈ 1.7 / attenuation
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
