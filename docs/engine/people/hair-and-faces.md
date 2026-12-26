@@ -939,19 +939,56 @@ since FEAT-248 (2026-12-24).
   name wears one of `irregular.variants` irregular heads (`ictIrregular`: a few smooth lumps and flats on the skull,
   less on the face, none by the eyes or the mouth; the nose a little to one side, one ear higher and further out):
   0.37 mm out of mirror on average, 2.3 mm at most. A figure without either keeps the plain head (shared).
-- **Every figure a person** (FEAT-291): `looks.person` true (src/sim/personLooks.js, src/files/rules/personLooks.json):
-  his seed picks one of 48 people: man or woman (a woman's body preset and head), a head preset, the face sliders, 12
-  ICT identity modes, a hair style of those that exist, its colour, a beard, skin, age, freckles, piercings and a
-  tattoo by chance; what his looks set themselves wins. faces.html gives each figure one when n > 1.
+- **Every figure a person** (FEAT-291; src/sim/personLooks.js, src/files/rules/personLooks.json): his seed picks one
+  of 48 people: man or woman (a woman's body preset and head), a head preset, the face sliders, 12 ICT identity modes,
+  a hair style of those that exist, its colour, a beard, skin, age, freckles, piercings and a tattoo by chance; what his
+  looks set themselves wins. faces.html gives each figure one when n > 1 (`&who=17`: the people by hand). See
+  [every figure a person by default](#every-figure-a-person-by-default-wp-person2) below.
 - **The face at rest** (FEAT-254): still but for its blinks, one slow breath and a small saccade now and then (the
   idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
   groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
 - **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
   is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's brows, lashes, eyes and teeth on
-  a figure's looks (only faces.html wears them: [below](#makehumans-brows-and-lashes-to-compare)); moles,
-  scars and the scalp's stubble; every figure a person by default (now `looks.person`). MakeHuman's eyes and teeth:
+  a figure's looks (only faces.html wears them: [below](#makehumans-brows-and-lashes-to-compare)). MakeHuman's eyes and teeth:
   [below](#makehumans-eyes-and-teeth-feat-337). Long hair, a woman's styles and
   the beard grow on the ICT head's own skin since WP-HAIR ([hair that hangs as hair](#grooming-hair-and-a-creatures-coat)).
+
+### Every figure a person by default (WP-PERSON2)
+
+Round 206 ([FEAT-291](../../plans/PLAN.md#feat-291)). Since then every figure drawn with looks is a person
+(sim/personLooks.js `personLooks`, called by operator/rig.js `setLooks`); before, only `looks.person: true` was.
+
+- **On and off:** any looks take a person (`personOn`); `looks.person: false` keeps the looks as they are (the
+  benches: faces.html's single man, the tests of the sculpt's own hands, face and presets); `looks.person: 17` is that
+  one of the 48 people whatever his seed. A figure with no looks at all (`setLooks(null)`) stays bare.
+- **His sex:** `looksSex`: `looks.sex`; a woman's head (`heads.woman`) or `face.fem` a woman; a man's head or a beard other
+  than clean a man (a library agent: normalizeAgent fills `beard: 'stubble'`, so the Rig's agents stay men, their faces
+  a person's); else his person's draw (half women). A body of his own settles it: render/enemies.js, render/people.js
+  and rig/stage.js pass `bodySex(body)` as `looks.sex`; the frigate's crew are men. With no body of his own the world
+  draws his person's class body (`agentBodyOf`); the Rig puts a woman's class body under a woman's head
+  (rig/stage.js `looksOn`).
+- **Moles and scars:** by the person's seed (a stream of its own; `personLooks.json` `marks.moles`, `marks.scars`):
+  1 to 3 moles (a radius, how dark, raised on some) in the cheeks, lip, chin, forehead, temples, nose; 1 or 2 old scars
+  (more men than women, more with age) on the brow, cheek, chin, lip, forehead, nose. Both are WP-JEWEL's
+  [scars on the face](#scars-on-the-face-feat-368): `looks.face.scars` and `looks.face.moles`, drawn in the make-up
+  uniform's scar slots on the close ICT head (operator/faceMakeup.js); a mole is a point in a slot (its age slot
+  1 + dark: a round brown spot, its third slot's w its raise; `faceScars.json` `moles`). No material of its own; the
+  figure's fragment program 197 characters longer (86 606).
+- **The scalp's stubble:** by the seed and sex (`personLooks.json` `scalp`): a shaved head (hair none: 75 % of men ×
+  (1 − 0.7 × age), 80 % of women) gets a scalp groom of 1.2 to 3.5 mm (the shells alone, under the cards' `cap.minLen`);
+  short hair cut close (35 % of men, 15 % of women) 4.2 to 7.5 mm (the cap, no short cards: under `short.minLen`).
+  It is `looks.groom.regions.scalp`; his own groom wins.
+- **The Agent tab's Looks · Head:** a Person picker (rig/agentPanel.js, rig/rigReferences.js `personChoices`,
+  `pickPerson`): by his name (the default), none, or one of the 48 (each labelled: sex, hair, skin, age, marks), and
+  🎲 Another person. A picked person writes its sex, skin, hair, colour, beard and age into his looks (the library's
+  defaults would hide them) and `looks.person` its number (its face, marks, stubble); the Head list shows the person.
+- **Found, not fixed:** with their persons the bare body's neck seam moves more on a heavy build (the armoury's knight:
+  1.15 cm as he nods, 0.79 as placed; another's body skin over the head's neck front and back): the ICT identity moves
+  the head's neck (test/neckSeam.test.js keeps the scene rows at `person: false`); a person's longer finger puts a
+  quarter of the nail on the middle bone at the close rung (test/handFingers.test.js at `person: false`).
+
+Code and tests: `src/sim/personLooks.js`, `src/sim/faceScars.js`, `src/operator/faceMakeup.js`, `src/rig/stage.js`,
+`src/rig/rigReferences.js`, `src/rig/agentPanel.js`, `test/personDefault.test.js`.
 
 ### Head presets
 
@@ -1436,6 +1473,9 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
 **Tests:** test/faceMakeup.test.js.
 
 ### Scars on the face (FEAT-368)
+
+(Moles share these slots since WP-PERSON2, and a person's seed draws both: [every figure a person by
+default](#every-figure-a-person-by-default-wp-person2).)
 
 A face's own scars, kept in `looks.face.scars` (sim/faceScars.js `normalizeFaceScars`, kept by `normalizeFace` through
 sim/faceMakeup.js `normalizeMakeup`), up to six, each:

@@ -13,7 +13,7 @@ import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
 import { fail } from '../ui/dialogs.js';
 import { RIG_NAV } from './rigWorkbench.js';
-import { wearsOf, headOf, oldLooksOff } from './rigReferences.js';
+import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigReferences.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -25,7 +25,8 @@ import { wearsOf, headOf, oldLooksOff } from './rigReferences.js';
  *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own)
  *   Looks    a human's: references only (FEAT-273, rig/rigReferences.js): what he wears (his kit's garments and objects,
  *            each with 📦 Open in Objects; his older looks' clothing, still drawn, with ✕ Take off) and his head as set
- *            (preset, face, hair, beard, skin, age, groom) with 😀 Face… and ✂ Groom… (made on the head); then the
+ *            (preset, face, hair, beard, skin, age, groom) with 😀 Face… and ✂ Groom… (made on the head), the person he is
+ *            (WP-PERSON2: by his name, one of the people picked or 🎲 at random, or none); then the
  *            kit's skin marks and limbs; a dog's breed, size and markings; an animal's species, coat, size, markings; a vehicle's type and paint
  *   Body     a human's skeleton (rig/bodyPanel.js) and 🗿 Sculpt…
  *   Skills   a human's tree (the stage's own section); a dog's tracking, hunting, guarding, search; an animal's hunting
@@ -380,6 +381,23 @@ export function mountAgentPanel(el, o) {
         hl.append(row);
       }
       to.append(hl);
+      // (WP-PERSON2, FEAT-291: the person he is: every figure one by his name by default, one of the rules' people picked (its
+      // sex, skin, hair, beard and age written into his looks, its face, marks and stubble by its number), or none)
+      const pc = personChoices(A, o.selected?.()?.name);
+      const ps = sel(pc.options, pc.value, (v) => ((A.looks = pickPerson(A.looks, v)), show(), ch(), drawLooks(to)));
+      ps.dataset.id = 'personPick';
+      ps.title = pc.now;
+      to.append(field(TX.person ?? 'Person', ps));
+      const pr = mk('div', 'row');
+      pr.append(btn(TX.personRoll ?? '🎲 Another person', () => {
+        const n = pc.options.length - 2, cur = Number.isInteger(A.looks?.person) ? A.looks.person : -1;
+        const v = (cur + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n;
+        A.looks = pickPerson(A.looks, String(v));
+        show();
+        ch();
+        drawLooks(to);
+      }, 'One of the people at random: its sex, skin, hair, beard and age into his looks; its face, moles, scars and stubble by its number', '', 'personRoll'));
+      to.append(pr);
       const hb = mk('div', 'row');
       if (o.openFace) hb.append(btn(TX.openFace, () => o.openFace(A), 'His head preset, face, skin and age: the sculpt mode’s Face tab', '', 'openFace'));
       to.append(hb);

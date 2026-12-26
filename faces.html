@@ -23,7 +23,9 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
-    &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
+    &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
+              off: the bench's man, his looks person: false); &who=17 the first figure that one of the 48 people (WP-PERSON2,
+              looks.person a number; the next ones 18, 19 ...): moles, scars, the scalp's stubble by the person
     &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
               (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
               past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
@@ -172,12 +174,14 @@ for (let i = 0; i < n; i++) {
     fig.setOutfit?.(oid ? (outfitEntry(oid) ? dressFor(oid, 7 + i * 13) : { id: oid }) : { id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
     // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
     // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
-    const seed = 7 + i * 13, person = qs.has('person') ? qs.get('person') === '1' : n > 1;
+    // (WP-PERSON2: a person is every figure's default since; the bench's man off: person false; &who=k the people by hand)
+    const seed = 7 + i * 13, who = qs.has('who') ? (parseInt(qs.get('who'), 10) || 0) + i : null;
+    const person = who != null || (qs.has('person') ? qs.get('person') === '1' : n > 1);
     if (person) {
-      const P = personOf(seed, undefined, { sex: qs.get('sex') ?? undefined });
+      const P = personOf(seed, undefined, { sex: qs.get('sex') ?? undefined, ...(who != null ? { variant: who } : {}) });
       if (P.body) fig.setBody(P.body);
-      fig.setLooks({ person: true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
-    } else fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
+      fig.setLooks({ person: who ?? true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
+    } else fig.setLooks({ person: false, skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
   }
   // (MakeHuman's brows instead of his groomed ones: those not grown)
   if (mhWant.brows && MH) {

@@ -1,6 +1,6 @@
 import { CUSTOM } from '../ai/customReg.js';
 import { NECK_TURN } from '../sim/neckTurn.js';
-import { agentBodyOf } from '../sim/personLooks.js';
+import { agentBodyOf, bodySex } from '../sim/personLooks.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
@@ -1046,8 +1046,9 @@ export class EnemyRenderer {
     const looks = !cast && D.source === 'soldier' && D.looks?.cloth && !own?.cloth ? sculptedOver(D, own) : own;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
-      // (his face his own: seeded by who he is, garment.js faceOf)
-      f.setLooks?.(looks ? { seed: e.id ?? e.name, ...looks } : null);
+      // (his face his own: seeded by who he is, garment.js faceOf; WP-PERSON2: a person by default, of his own body's sex where
+      // he has one, sim/personLooks.js)
+      f.setLooks?.(looks ? { seed: e.id ?? e.name, ...(e.body && !looks.sex ? { sex: bodySex(e.body) } : {}), ...looks } : null);
     }
     // what he carries of the 📦 Objects library, as designed in the Rig (objects/carry.js: on its socket, his grip)
     if (f.bones && f.carryOf !== (e.props ?? null) && (e.props || f.carried?.length)) carryOn(f, e.props ?? null);

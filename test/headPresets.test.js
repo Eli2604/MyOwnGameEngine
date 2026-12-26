@@ -81,10 +81,19 @@ test('on a figure: his ICT head built from his face\'s preset', async () => {
   }
   faceView.on = false;
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
-  f.setLooks({ skin: 'light', face: { head: 'female' } });
+  // (WP-PERSON2: the preset alone, not a person's identity over it: person false)
+  f.setLooks({ skin: 'light', person: false, face: { head: 'female' } });
   f.update(1 / 60);
   assert.deepEqual(Array.from(f.ictHead.c, (v) => +v.toFixed(4)), headPreset('female').c);
-  f.setLooks({ skin: 'light', face: { head: 'broader' } });
+  f.setLooks({ skin: 'light', person: false, face: { head: 'broader' } });
+  f.update(1 / 60);
+  assert.deepEqual(Array.from(f.ictHead.c, (v) => +v.toFixed(4)), headPreset('broader').c);
+  // (a person by default: his identity over the preset, the preset his own)
+  f.setLooks({ skin: 'light', seed: 'p', face: { head: 'broader' } });
+  f.update(1 / 60);
+  assert.notDeepEqual(Array.from(f.ictHead.c, (v) => +v.toFixed(4)), headPreset('broader').c);
+  assert.equal(f.looks.face.head, 'broader');
+  f.setLooks({ skin: 'light', person: false, face: { head: 'broader' } });
   f.update(1 / 60);
   assert.deepEqual(Array.from(f.ictHead.c, (v) => +v.toFixed(4)), headPreset('broader').c);
   f.dispose();

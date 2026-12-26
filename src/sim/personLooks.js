@@ -11,12 +11,18 @@
  *   classBody(sex, build)        the body a figure wears for that build: snapped to bodySculpt.json person.classes (shared)
  *   personBody(seed, sex)        a seed's person's class body (cached)
  *   agentBodyOf(e, looks)        the body an agent's figure wears when he has none of his own (render/enemies.js, render/people.js)
- *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (looks.person
- *                                true: his own choices win, each one fixed where he sets it)
+ *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (on by default since
+ *                                WP-PERSON2; looks.person false: off; a number: that one of the rules' people; his own
+ *                                choices win, each one fixed where he sets it)
+ *   personOn(looks)              whether his looks take a person (any looks but person: false)
+ *   looksSex(looks, rules)       the sex his own looks settle ('woman' | 'man') or undefined (his person's)
+ *   bodySex(B)                   the sex a body of his own settles (its preset) or undefined
+ *   personOfLooks(looks, rules)  the person his looks take (cached per variant and sex), or null when off
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
-import { drawMakeup } from './faceMakeup.js';
+import { drawMakeup, pickInRegions } from './faceMakeup.js';
+import { normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
 import { crowdHands } from './handShape.js';
@@ -68,14 +74,56 @@ function shapeOf(R, sex, age, face, S) {
   return face;
 }
 
+/** How many of [min, max] (integers, evenly). */
+const count = (R, [a, b]) => a + Math.floor(R() * (b - a + 1));
+/**
+ * (WP-PERSON2) moles and old scars on his face by the rules (personLooks.json marks.moles, marks.scars): their places in the rules'
+ * regions, sizes, darkness and raise, the scars' length, width, turn and age; into face.moles, face.scars (sim/faceScars.js).
+ */
+function skinMarks(R, sex, age, face, M) {
+  const O = M.moles, S = M.scars;
+  if (O && R() < O.chance) {
+    const list = [];
+    for (let i = count(R, O.count); i > 0; i--) {
+      const p = pickInRegions(R, O.regions);
+      if (p) list.push({ x: p[0], y: p[1], r: within(R, O.r), dark: within(R, O.dark), raise: R() < O.raised ? within(R, O.raise) : 0 });
+    }
+    const m = normalizeFaceMoles(list);
+    if (m) face.moles = m;
+  }
+  const C = S?.[sex];
+  if (C && R() < C.chance + (C.rise ?? 0) * age) {
+    const list = [];
+    for (let i = count(R, S.count); i > 0; i--) {
+      const p = pickInRegions(R, S.regions);
+      if (p) list.push({ x: p[0], y: p[1], len: within(R, S.len), w: within(R, S.w), rot: within(R, S.rot), age: within(R, S.age) });
+    }
+    const s = normalizeFaceScars(list);
+    if (s) face.scars = s;
+  }
+}
+/**
+ * (WP-PERSON2) the scalp's stubble for his hair style (personLooks.json scalp: none shaved, short cut close), by chance × (1 −
+ * fall × his age): the scalp's groom region { len, dens } (sim/groom.js), or null (his style's own).
+ */
+function scalpStubble(R, sex, age, hair, rules) {
+  const S = rules?.[sex]?.[hair];
+  if (!S || !(R() < S.chance * (1 - (S.fall ?? 0) * age))) return null;
+  return { len: +within(R, S.len).toFixed(4), dens: +within(R, S.dens).toFixed(2) };
+}
+
 /**
  * The person a seed picks: its variant (seedHash % variants), then everything from that variant's own random, so the
  * same seed is always the same person. sex 'woman' | 'man' (rules.sexes.woman their share; o.sex forces one).
  */
 export function personOf(seed, rules = RULES, o = {}) {
-  const variant = seedHash(seed) % Math.max(1, rules.variants | 0);
+  const N = Math.max(1, rules.variants | 0);
+  // (o.variant: that one of the people, by hand: the Agent tab's Looks · Head, looks.person a number)
+  const variant = Number.isInteger(o.variant) ? ((o.variant % N) + N) % N : seedHash(seed) % N;
   const R = rng(variant * 2654435761 + 97);
-  const sex = o.sex === 'woman' || o.sex === 'man' ? o.sex : R() < (rules.sexes?.woman ?? 0.5) ? 'woman' : 'man';
+  // (the draw made whether or not the sex is forced, WP-PERSON2: a forced sex its draw's person, the rest the same)
+  const s0 = R();
+  const sex = o.sex === 'woman' || o.sex === 'man' ? o.sex : s0 < (rules.sexes?.woman ?? 0.5) ? 'woman' : 'man';
   R(); // (the rest drawn the same whichever sex was forced)
   const woman = sex === 'woman';
   const face = { head: pick(R, rules.heads?.[sex]) };
@@ -143,6 +191,11 @@ export function personOf(seed, rules = RULES, o = {}) {
   // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)
   const hands = crowdHands(rng(variant * 668265263 + 524287), sex);
   if (hands) looks.hands = hands;
+  // (WP-PERSON2: moles and old scars on his face, each a stream of its own, after the rest)
+  skinMarks(rng(variant * 3266489917 + 1048573), sex, age, face, M);
+  // (WP-PERSON2: the scalp's stubble, shaved or cut close by his hair style; a stream of its own)
+  const scalp = scalpStubble(rng(variant * 2654435761 + 2097143), sex, age, looks.hair, rules.scalp);
+  if (scalp) looks.groom = { v: 1, regions: { scalp } };
   return { variant, sex, body, build, looks, life };
 }
 
@@ -180,26 +233,67 @@ export function personBody(seed, sex = 'man', rules = RULES) {
 }
 /**
  * The body a figure drawn for an agent wears when he has none of his own (e: the world's record; L: the looks he is drawn
- * with): his seed's person's class body (personBody), a woman's where his looks say so (looks.person: his person's sex;
- * face.fem or the female head; looks.sex). null: no seed.
+ * with): his person's class body (classBody; WP-PERSON2: any looks but person false, his person's sex unless his looks settle
+ * it, sim/personLooks.js looksSex); no looks or person false: his seed's man's body, a woman's where his looks say so (face.fem
+ * or the female head; looks.sex). null: no seed.
  */
 export function agentBodyOf(e, L = null) {
   const seed = L?.seed ?? e?.id ?? e?.name ?? L?.name;
   if (seed == null) return null;
   const f = L?.face;
-  const sex = L?.person ? L.sex ?? personOf(seed, RULES, {}).sex : L?.sex === 'woman' || f?.fem > 0 || f?.head === 'female' ? 'woman' : 'man';
-  return personBody(seed, sex);
+  // (WP-PERSON2: his person's sex unless his looks settle it, looks.person false the old way: a man unless they say a woman)
+  // (his person's own build: looks.person a number, that person's)
+  if (personOn(L)) {
+    const P = personOfLooks({ ...L, seed });
+    return classBody(P.sex, P.build);
+  }
+  return personBody(seed, L?.sex === 'woman' || f?.fem > 0 || f?.head === 'female' ? 'woman' : 'man');
+}
+
+/** Whether his looks take a person (WP-PERSON2: on by default; looks.person false off). No looks at all: none. */
+export const personOn = (L) => !!L && typeof L === 'object' && L.person !== false;
+/**
+ * The sex his own looks settle (WP-PERSON2): looks.sex; a woman's head (rules.heads.woman) or face.fem a woman; a man's head
+ * (rules.heads.man) or a beard other than clean (rules.beard; hair 'beard') a man; else undefined (his person's draw).
+ */
+export function looksSex(L, rules = RULES) {
+  if (L?.sex === 'woman' || L?.sex === 'man') return L.sex;
+  const f = L?.face, h = f?.head;
+  if (f?.fem > 0 || (h && rules.heads?.woman?.[h] != null)) return 'woman';
+  if (h && rules.heads?.man?.[h] != null) return 'man';
+  const b = L?.beard;
+  if (L?.hair === 'beard' || b === true || (typeof b === 'string' && b !== 'clean' && rules.beard?.[b] != null)) return 'man';
+  return undefined;
+}
+/** The sex a body of his own settles (sim/bodyDesign.js: the woman's preset a woman), or undefined (none). */
+export const bodySex = (B) => (B && typeof B === 'object' ? (B.preset === 'woman' ? 'woman' : 'man') : undefined);
+const PEOPLE = new Map();
+/**
+ * The person his looks take (personOf; looks.person a number: that variant; his seed, else his name), the sex his looks settle
+ * (looksSex). Cached per variant and sex for the rules' own (a crowd's setLooks each time). null: off (personOn).
+ */
+export function personOfLooks(L, rules = RULES) {
+  if (!personOn(L)) return null;
+  const sex = looksSex(L, rules), seed = L.seed ?? L.name ?? 0;
+  const N = Math.max(1, rules.variants | 0);
+  const variant = Number.isInteger(L.person) ? ((L.person % N) + N) % N : seedHash(seed) % N;
+  if (rules !== RULES) return personOf(seed, rules, { sex, variant });
+  const k = variant + '|' + (sex ?? '');
+  let P = PEOPLE.get(k);
+  if (!P) PEOPLE.set(k, (P = personOf(seed, rules, { sex, variant })));
+  return P;
 }
 
 /**
- * A figure's looks with their seed's person filled in where they say nothing (looks.person true; anything else: the
- * looks as they are). His own face sliders lie over the person's; the seed his own (or his name).
+ * A figure's looks with their seed's person filled in where they say nothing (WP-PERSON2: any looks but person: false, and
+ * looks.person a number: that one of the people; FEAT-291 had it opt-in). His own face sliders (and scars, moles) lie over
+ * the person's; the seed his own (or his name); the sex his looks settle (looksSex), else his person's.
  */
 export function personLooks(L, rules = RULES) {
-  if (!L?.person) return L;
-  const P = personOf(L.seed ?? L.name ?? 0, rules, { sex: L.sex });
+  const P = personOfLooks(L, rules);
+  if (!P) return L;
   const out = { ...P.looks, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v != null)) };
   out.face = { ...P.looks.face, ...(L.face ?? {}) };
-  out.sex = L.sex ?? P.sex;
+  out.sex = looksSex(L, rules) ?? P.sex;
   return out;
 }

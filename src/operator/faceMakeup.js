@@ -12,7 +12,8 @@
  *    its radius: colour, relief (sh) and roughness; nothing past the uniform's first empty slot;
  *  - scars (FEAT-368, sim/faceScars.js): the face's own (looks.face.scars: placed, sized, oriented, aged) and the body's that
  *    lie on his head (sim/bodyLayers.js skin.scars), the same rung and head: a line, fresh red and raised to pale silver and
- *    sunken (MK_FN mkScars, the slots from MK_SCAR).
+ *    sunken (MK_FN mkScars, the slots from MK_SCAR); FEAT-291 WP-PERSON2: moles in the slots after them (looks.face.moles, sim/faceScars.js
+ *    molesAsScars: a point, its age slot 1 + dark), a round brown spot, raised on some.
  *
  *   MAKEUP_UNIFORM                  'uMK' (MK_N vec4s: the header, then the spots; sim/faceMakeup.js makeupUniforms)
  *   makeupUniformValue()            → { value: Float32Array } a material's own
@@ -25,7 +26,7 @@
  */
 import { MAKEUP, MK_N, MK_HEAD, MK_SCAR, MK_LIP, SPOT_MAX, makeupUniforms, spotsOf, mascaraOf } from '../sim/faceMakeup.js';
 import { LIPS, lipUniform } from '../sim/lipCracks.js';
-import { FACE_SCARS, SCAR_MAX, normalizeFaceScars, bodyScarsOnFace, snapScars } from '../sim/faceScars.js';
+import { FACE_SCARS, SCAR_MAX, normalizeFaceScars, normalizeFaceMoles, molesAsScars, bodyScarsOnFace, snapScars } from '../sim/faceScars.js';
 import { SC } from './sculpt.js';
 
 export const MAKEUP_UNIFORM = 'uMK';
@@ -40,7 +41,7 @@ const v3 = (a) => `vec3(${a.map(f).join(',')})`;
 const v3l = (a) => v3(a.map(lin));
 const MA = MAKEUP.mascara, SM = MA.smudge, BL = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
 const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
-const FS = FACE_SCARS;
+const FS = FACE_SCARS, MO = FS.moles;
 
 /** A material's own make-up uniform (all 0: none). */
 export const makeupUniformValue = () => ({ value: new Float32Array(MK_N * 4) });
@@ -65,10 +66,11 @@ void mkSpots(vec3 h){
    sc=mix(sc,sc*mix(vec3(1.),${v3(WA.colour)},uMK[4].w)*(.9+.2*bu),wd*.9);sr=mix(sr,${f(WA.roughness)},wd);}}}
 // (FEAT-368) the face's scars (uMK[${MK_SCAR}..]: three a scar, its ends and middle on his ICT head at rest, its width and age;
 // sim/faceScars.js snapScars): a line along them, narrowing at its ends; fresh (age 0) red, raised, moist, a red halo round it;
-// healing pink; old (1) pale silver, a little sunken, smooth and shiny
+// healing pink; old (1) pale silver, a little sunken, smooth and shiny; (FEAT-291) a mole (age slot > 1: a point) a round brown spot
 void mkScars(vec3 h){
  for(int i=0;i<${SCAR_MAX};i++){vec4 A=uMK[${MK_SCAR}+i*3];if(A.w==0.)break;vec4 C=uMK[${MK_SCAR + 1}+i*3];vec3 B=uMK[${MK_SCAR + 2}+i*3].xyz;
-  vec3 a=A.xyz,c=C.xyz,ac=c-a,cb=B-c;float t1=clamp(dot(h-a,ac)/max(dot(ac,ac),1e-10),0.,1.),t2=clamp(dot(h-c,cb)/max(dot(cb,cb),1e-10),0.,1.);
+  vec3 a=A.xyz,c=C.xyz,ac=c-a,cb=B-c;
+  if(C.w>1.){float x=length(h-c)/A.w;if(x<1.){float m=1.-smoothstep(${f(MO.edge)},1.,x);sc=mix(sc,sc*${v3(MO.colour)},m*min(C.w-1.,1.));sh+=A.w*${f(MO.raise)}*uMK[${MK_SCAR + 2}+i*3].w*m*(1.-x*x);sr=mix(sr,${f(MO.rough)},m);}continue;}float t1=clamp(dot(h-a,ac)/max(dot(ac,ac),1e-10),0.,1.),t2=clamp(dot(h-c,cb)/max(dot(cb,cb),1e-10),0.,1.);
   float d1=length(h-a-ac*t1),d2=length(h-c-cb*t2);float d=min(d1,d2),s=d1<d2?t1*.5:.5+t2*.5;
   float w=A.w*(.35+.65*smoothstep(0.,${f(FS.taper / 2)},min(s,1.-s)));float x=d/w;if(x>=${f(FS.halo.width)})continue;
   float ag=clamp(C.w,0.,1.),core=1.-smoothstep(.55,1.,x),hl=(1.-smoothstep(1.,${f(FS.halo.width)},x))*(1.-core);
@@ -212,7 +214,8 @@ export function applyMakeup(fig, face, ctx = {}, head = null) {
   const H = head?.H ?? null;
   const spots = spotsOf(face, ctx);
   // (FEAT-368: the face's scars, and the body's that lie on his head, sim/faceScars.js)
-  const scars = [...(normalizeFaceScars(face?.scars) ?? []), ...bodyScarsOnFace(fig.flesh?.B?.layers?.skin?.scars, SC.P.H)].slice(0, SCAR_MAX);
+  // (FEAT-291 WP-PERSON2: his moles after them, in the slots left: molesAsScars)
+  const scars = [...(normalizeFaceScars(face?.scars) ?? []), ...bodyScarsOnFace(fig.flesh?.B?.layers?.skin?.scars, SC.P.H), ...molesAsScars(normalizeFaceMoles(face?.moles))].slice(0, SCAR_MAX);
   const key = JSON.stringify([spots, scars]);
   if ((!spots.length && !scars.length) || !H) {
     fig.mkSpots = null;

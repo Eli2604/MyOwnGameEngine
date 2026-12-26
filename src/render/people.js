@@ -3,7 +3,7 @@ import { lod } from './lod.js';
 import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
 import { seamanOutfit } from '../people/kit/outfits.js';
 import { PRIMARY } from '../ai/loadout.js';
-import { agentBodyOf } from '../sim/personLooks.js';
+import { agentBodyOf, bodySex } from '../sim/personLooks.js';
 
 /**
  * One way of drawing people (PLAN3 ED; docs/engine/engine-audit.md §9). Every renderer that draws a
@@ -354,7 +354,8 @@ function dressNow(who, world) {
 export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   if (!fig || fig.dressedAs === D) return D;
   fig.dressedAs = D;
-  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...D.looks } : null);
+  // (WP-PERSON2: a person by default, of his own body's sex where he has one: sim/personLooks.js)
+  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
   // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
   if (who && typeof who === 'object' && who.body == null && fig.setBody) {
