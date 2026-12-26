@@ -8244,7 +8244,7 @@ export class OperatorFigure {
       S[3] = A.skin >= 2 ? g : 0;
       this.goose = S[3];
     }
-    if (this.bruises !== this.bruisesShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
+    if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
     const jk = this.looks?.jewellery ?? null;
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
@@ -8254,16 +8254,27 @@ export class OperatorFigure {
     // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
     kitLadder(this);
   }
-  /** His bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free (skinShader.js: a width < 0). */
+  /**
+   * His wounds where he was hit (this.woundSlots: sim/hitMarks.js woundSlots, operator/hitMarksFig.js; FEAT-273) and then his
+   * bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free
+   * (skinShader.js: a wound b.w > 0, a bruise a width < 0).
+   */
   showBruises() {
     this.bruisesShown = this.bruises;
+    this.woundsShown = this.woundSlots;
     const U = this.mat?.userData;
     if (!U?.uScA) return;
     const a = U.uScA.value, b = U.uScB.value, S = U.uSkM.value;
-    // (the scars sculptLayers.js put: the slots with a width > 0 from the start)
+    // (the scars sculptLayers.js put: its count (applySkin's scarBase), else the slots with a width > 0 from the start)
     let n = 0;
-    while (n < 4 && a[n * 4 + 3] > 0) n++;
+    if (U.scarBase != null) n = Math.min(4, U.scarBase);
+    else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
+    for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
+      a.set(W[0], n * 4);
+      b.set(W[1], n * 4);
+      n++;
+    }
     for (const B of (this.bruises ?? []).slice(0, 4 - n)) {
       const P = BRUISE_AT[B.zone];
       if (!P) continue;

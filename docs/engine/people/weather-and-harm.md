@@ -196,6 +196,51 @@ uniform array (18 vec4) a figure; far: nothing.
 
 History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 
+<a id="a-hit-marks-him"></a>
+
+### A hit marks him
+
+FEAT-273 (WP-WOUNDS, round 225). A hit that got through (sim/wounds.js `wound`) or the Rig's 💥 Hit on a person leaves a
+mark where it struck (sim/hitMarks.js, kept on him: `e.hitMarks`, at most `max`), in his bind pose, so it stays on him
+however he moves. The numbers are in src/files/rules/hitMarks.json.
+
+- **By the weapon.** Each weapon makes one type of mark: rounds, arrows, bolts and fragments a **puncture** (a small round
+  hole); knives, daggers, rapiers, spears and pikes a **stab** (a short slit); swords, axes, glass and a shuriken a
+  **cut** (a line along the blow's way over the skin; a blow straight in a level slit); fists, maces, war hammers and
+  hail a **bruise**. A sting, fire and water leave none (burns: later). The Rig's forces count as the weapons in `rig`
+  (fist, knife, rifle bullet, tank shell as a fragment).
+- **By the force.** The size is the type's × the weapon's `size` (a pistol's hole smaller than a machine gun's, a
+  war axe's cut longer than a knife's) × √(damage factor) within `force`. The damage factor is the weapon's dmg × what got
+  through the armour or shield; on the Rig it is the zone's multiplier × how hard the blow was aimed.
+- **Where.** In the simulation, the segment struck (sim/anatomy.js `hitAt`: t along it, which side) as he stands,
+  on his chart's surface (sim/traceMap.js), whatever his stance (lying, crouching). On the Rig, the zone's point along
+  the blow onto his skinned meshes (rig/stage.js `markRigHit`, operator/traceFig.js `bindOfHit`).
+- **On his skin** (operator/hitMarksFig.js): the wounds go in his material's scar slots (operator/skinShader.js
+  `uScA`, `uScB`), after his own scars and before his bruises (operator/rig.js `showBruises`), snapped to his
+  mesh's surface. A wound is `uScB.w` > 0, its freshness: 1 is open, wet, dark red and sunken; it closes to the scar's pale
+  line as it heals. A bruise is the blotch the bruises already use, yellowing over its `healS`. The newest wounds win the
+  four slots.
+- **The blood** goes on his trace map ([Traces up close](#traces-up-close), `FLUIDS.blood`): fresh red that runs and
+  drips, drying darker. It goes on his skin, and also on the garment over it where there is one, spreading wider in the
+  weave. A mark painted on a map made after it (he came near again) is as dry as its age makes it (`TraceMap.splat`'s
+  `dry`). While he bleeds (`e.bleed`), fresh blood is added at his newest open wound. Further off, each mark tints its
+  region's stain in his weather masks (`mid.tint`).
+- **His clothes:** a puncture, stab or cut holes every garment over it (operator/clothFigure.js `uHoA`, `uHoB`,
+  `uHoN`, four per garment). The hole is discarded along its line across his surface, its edge frayed and dark. A cut or
+  stab makes a tear along the wound.
+- **How long.** A mark stays until it heals (its type's `healS`: days of the world's time) or until the marks are
+  cleared (the Rig's ↺ Reset hits and splats: `healMarks`). Wading over it washes its blood off (`washMarks`), so it is not
+  painted again on his next map. The wound stays.
+- **Cost.** Only a figure whose one has marks, or that showed some, is looked at (render/bodyWeatherFx.js, the Rig's
+  Splat step). A figure never hit pays nothing. In the skin's program it is one more mix in the scars' loop; in the
+  garment's, a loop over four holes that stops at the first empty one.
+
+**Left:** an exit wound on the far side; burns (fire); the ICT head's own skin (a hit on the head marks the body's head
+only); the WebGPU path's skin and garments (the slots and holes are WebGL's); rain washing the blood off the marks
+(only wading does now); the far crowd's stand-ins (render/enemies.js guards keep their stain spheres).
+
+`test/hitMarks.test.js`.
+
 ## Recoil, fragments and falling masonry
 
 - **His weapon's kick** (ai/recoil.js `riseFor`, `shotReaction`; sim/reaction.js): each round's momentum

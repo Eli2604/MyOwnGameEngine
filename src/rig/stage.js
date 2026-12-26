@@ -91,6 +91,8 @@ import { retarget, restLocalOf } from './videoMocap.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
 import { splatReadout, regionAt } from '../sim/traceMap.js';
+import { addMark, healMarks, HIT_MARKS } from '../sim/hitMarks.js';
+import { hitMarksOn, clearHitMarks } from '../operator/hitMarksFig.js';
 import { BodyDrips } from '../render/bodyDrips.js';
 import { drainTears } from '../operator/faceTears.js';
 import { CreatureSplat } from './creatureSplat.js';
@@ -4503,10 +4505,12 @@ export function mountRig(root, opts = {}) {
           const m = selected?.fig.zones.find((q) => q.userData.zone?.k === k);
           return m ? m.getWorldPosition(new THREE.Vector3()) : null;
         },
-        hit: (k, force, r) => {
+        hit: (k, force, r, o) => {
           const e = selected;
           if (!e) return null;
           e.damage(r.damage, k);
+          // (FEAT-273: it marks him where it struck: the wound, the blood, the hole in his clothes, sim/hitMarks.js)
+          markRigHit(e, force, r, o);
           return `${e.name}: ${e.hp} hp${e.d.dead ? ', down' : ''}.`;
         },
         kill: () => selected && selected.damage(selected.hp),
@@ -4829,7 +4833,34 @@ export function mountRig(root, opts = {}) {
    * sim/traceMap.js THROWS, or what and how much at where the canvas was clicked), his trace map stepped
    * at the chosen speed (0: paused), drips off him, a readout, reset (with the hits': FEAT-273). Also the assistant's splat.
    */
-  const SPLAT = { speed: 1, drips: null };
+  const SPLAT = { speed: 1, drips: null, t: 0 };
+  /**
+   * FEAT-273: Hit it's blow on a person marks him where it struck (sim/hitMarks.js, operator/hitMarksFig.js): the zone's point
+   * (o.at, world) along the blow's way (o.dir) onto his skinned meshes, in his bind pose; the Rig's force as a weapon
+   * (src/files/rules/hitMarks.json rig), its damage factor the zone's multiplier × how hard it was aimed. His trace map made
+   * for the blood. → the mark, or null (fire, water: none; the blow missed his meshes).
+   */
+  function markRigHit(e, force, r, o) {
+    const kind = HIT_MARKS.rig[force], f = e?.fig;
+    if (!kind || !f || !o?.at || !o?.dir) return null;
+    const rc = new THREE.Raycaster();
+    const meshes = splatMeshes(f);
+    rc.set(o.at.clone().addScaledVector(o.dir, -0.6), o.dir.clone().normalize());
+    let hit = rc.intersectObjects(meshes, false)[0];
+    // (the zone's point inside him and the blow from a side the ray misses: from the camera to the point instead)
+    if (!hit && o.camera) {
+      rc.set(o.camera.position, o.at.clone().sub(o.camera.position).normalize());
+      hit = rc.intersectObjects(meshes, false)[0];
+    }
+    if (!hit) return null;
+    const B = bindOfHit(hit.object, hit, rc.ray.direction);
+    const dir = [B.p[0] - B.from[0], B.p[1] - B.from[1], B.p[2] - B.from[2]];
+    const F = FORCES[force] ?? FORCES.bullet;
+    const dmg = (F.damage > 0 ? r.damage / F.damage : 1) * (o.blow ?? 1);
+    const m = addMark(e, { p: B.p, dir, kind, dmg, t: SPLAT.t });
+    if (m && !f.traces) attachTraces(f, { N: Math.max(64, LIVE.traceN || 64) });
+    return m;
+  }
   const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && !m.isRigidSkin && m.visible !== false && m.parent);
   // (FEAT-243: a creature stand-in's coat: a dog, an animal, an ape or a monkey: rig/creatureSplat.js)
   const CSPLAT = new CreatureSplat();
@@ -4894,6 +4925,9 @@ export function mountRig(root, opts = {}) {
     reset() {
       if (creatureFig()) CSPLAT.reset();
       else selected?.fig?.traces?.map.clear();
+      // (FEAT-273: Hit it's marks gone with it: the wounds healed, the holes mended)
+      if (selected) healMarks(selected);
+      if (selected?.fig?.hitMarksOf) clearHitMarks(selected.fig);
       SPLAT.drips?.clear();
       return this.readout();
     },
@@ -4916,6 +4950,9 @@ export function mountRig(root, opts = {}) {
       }
       const f = selected?.fig;
       if (!f?.traces) return;
+      // (FEAT-273: Hit it's marks on him: his wounds, the blood, the holes; at the stage's own clock, sped up or paused with the Splat's)
+      SPLAT.t += dt * SPLAT.speed;
+      if (selected.hitMarks || f.hitMarksOf) hitMarksOn(f, selected, SPLAT.t);
       const m = stepTraces(f, dt * SPLAT.speed);
       if (m?.drips.length) {
         SPLAT.drips ??= new BodyDrips(scene);

@@ -379,7 +379,7 @@ export class TraceMap {
 
   /**
    * A splat on one layer at a bind-pose point: fluid (FLUIDS key), amount (~0..1: litres' share on a
-   * spot), radius (m), colour (paint), stretch [x, y, z] (a smear along a way). Written into every
+   * spot), radius (m), colour (paint), stretch [x, y, z] (a smear along a way), dry (0..1: as dry as that already). Written into every
    * region's tile the spot reaches (the regions' edges agree whichever the shader reads). → texels written.
    */
   splat(layer, p, o = {}) {
@@ -389,6 +389,7 @@ export class TraceMap {
     const rad = Math.max(0.004, o.radius ?? 0.03);
     const amt = Math.max(0, o.amount ?? 0.5);
     const col = o.colour ?? fl.col;
+    const dry = Math.min(1, Math.max(0, o.dry ?? 0));
     let n = 0;
     for (let r = 0; r < NR; r++) {
       if (regionDist(p, r) > rad + 0.025) continue;
@@ -415,6 +416,8 @@ export class TraceMap {
           if (!L.mask[g]) continue;
           const wgt = (1 - d2) * (0.65 + 0.35 * rnd(this.r));
           this.deposit(g, fl, k, amt * wgt, col);
+          // (a mark painted on a map made after it: as dry as its age says, its liquid gone with it: FEAT-273, operator/hitMarksFig.js)
+          if (dry > 0) (this.Ag[g] = Math.max(this.Ag[g], dry)), (this.F[g] *= 1 - dry);
           n++;
         }
       }

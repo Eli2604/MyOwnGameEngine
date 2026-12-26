@@ -625,7 +625,7 @@ export function clothMaterial(g) {
   // (a fitted, lined garment (the waistcoat) folds softly, not in ridges: garments.json wrinkle.fitted, FEAT-361)
   const FIT_WR = WR.fitted?.[g.t] ?? null;
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
@@ -648,7 +648,7 @@ export function clothMaterial(g) {
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec2 uSAA;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec2 uSAA;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;uniform vec4 uHoA[4];uniform vec4 uHoB[4];uniform vec4 uHoN[4];
 ${TRACE_GLSL}
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
@@ -661,6 +661,11 @@ ${FABRIC_GLSL}`)
  float fabSd=(1.-clamp(vSeam,0.,1.))*${SEAM_REACH.toFixed(3)};vec2 fabSg=vec2(0.);
  {float sx=dFdx(fabSd),sy=dFdy(fabSd);float dt=fabD1.x*fabD2.y-fabD1.y*fabD2.x;if(abs(dt)>1e-14)fabSg=vec2(fabD2.y*sx-fabD1.y*sy,-fabD2.x*sx+fabD1.x*sy)/dt;}
  float fabFw=max(length(fabD1),length(fabD2));
+ // (FEAT-273: a hole where a round or a blade went through, operator/hitMarksFig.js: its line a→b across his surface (its normal
+ // uHoN), its half width uHoA.w; every layer over it, its edge frayed and dark)
+ for(int i=0;i<4;i++){vec4 A=uHoA[i];if(A.w<=0.)break;vec3 n=uHoN[i].xyz,q=vBP-A.xyz;float z=dot(q,n);q-=n*z;vec3 ab=uHoB[i].xyz-A.xyz;
+  float d=length(q-ab*clamp(dot(q,ab)/max(dot(ab,ab),1e-8),0.,1.))/A.w,r=.75+.5*clH(floor(vBP.xy*900.));
+  if(z>-.02&&z<.09){if(d<r)discard;diffuseColor.rgb*=1.-.55*(1.-smoothstep(r,r+.7,d));}}
  {vec2 q=vCl.xy;float m=0.;int pr=int(uPrint+.5);
   if(pr==1)m=step(.5,fract(q.y*14.));
   else if(pr==2)m=max(step(.5,fract(q.x*10.)),step(.5,fract(q.y*10.)))*.6+step(.5,fract(q.x*10.))*step(.5,fract(q.y*10.))*.4;

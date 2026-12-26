@@ -696,7 +696,10 @@ ray: stage.js `benchPick`) or a zone's 💥. The kind's own hit runs (the soldie
 and blood, a vehicle part's damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays
 where the zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken off and
 falling, a stagger, death); the blow pushes it; the readout gives what was hit, the damage, the hit points before and
-after and what followed. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
+after and what followed. On a person the blow also marks him where it struck (FEAT-273, WP-WOUNDS:
+[A hit marks him](../people/weather-and-harm.md#a-hit-marks-him)): a bullet leaves a puncture, the knife a stab, the fist a
+bruise, the shell a fragment's wound. The blood goes on his skin and on the shirt over it, drying darker at the Splat's
+speed, and the shirt is holed. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
 zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
 and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
 a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
