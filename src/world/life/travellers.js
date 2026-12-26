@@ -28,6 +28,9 @@ import { CIVIL_KIT } from './life.js';
  *                                   way in, ramps and bays, the landside road; in the place's frame)
  *   stepTravellers(sim, dt)         each step (sim/simulation.js), on the world's service
  *   makeTravellers(def, rules?, seed?) / travellersStep(T, svc)   the same without a simulation (the tests)
+ *   travellersCarried(T, old, svc)   the service carried over from another place's (world/transport/routes/carryService.js,
+ *                         FEAT-272 WP-REGION2): their flights' trips the new one's, its log read from its start, those
+ *                         waiting at a gate in its queue again
  *   travellerAt(T, a, t)            { p, yaw, anim, hidden } of a traveller at clock t
  *   carPoses(T, t)                  [{ x, y, z, heading }] the cars moving and parked
  *
@@ -381,6 +384,26 @@ export function travellersStep(T, svc) {
     }
     return true;
   });
+}
+
+/**
+ * A place's travellers when its service is carried over from another place's (world/transport/routes/carryService.js,
+ * FEAT-272 WP-REGION2): the trips of their flights the new service's (by id), its log read from its start (a carried
+ * service begins with none), and those waiting at a gate in its queue for their line again (they were in the old one's).
+ */
+export function travellersCarried(T, old, svc) {
+  if (!T || !svc) return;
+  const trips = new Map(svc.trips.map((q) => [q.id, q]));
+  for (const a of T.people) if (a.trip) a.trip = trips.get(a.trip.id) ?? a.trip;
+  T.cursor = 0;
+  const me = T.def.airport;
+  const was = old?.waiting?.get(me) ?? [];
+  for (const a of T.people) {
+    if (!a.pax || !was.includes(a.pax)) continue;
+    let q = svc.waiting.get(me);
+    if (!q) svc.waiting.set(me, (q = []));
+    if (!q.includes(a.pax)) q.push(a.pax);
+  }
 }
 
 /* ------------------------------------------------------------------ the world's people */

@@ -15,14 +15,21 @@ It can:
 - list locally installed models;
 - submit a prompt to a local model (per-task model, `num_predict`, `temperature`, `num_ctx`);
 - append feedback to a completed task and run another iteration;
-- retrieve task status, persisted conversation history and token/timing metrics;
+- retrieve task status, persisted conversation history and token/timing metrics: tokens
+  generated and read, and their speed in tokens a second, per answer and per task;
+- `stats`: totals of what the local model did (by model and kind) and the tokens it saved the
+  agents;
+- `digest`: let the local model **read files** (read-only) and answer a question about them, so
+  the agent reads only the answer, not a long test log or a large source file;
 - cancel a task;
 - keep plans and chunks (with dependencies, assignees and reviews) and run chunks on the
   local model.
 
 It cannot:
 - execute PowerShell, CMD, Python or arbitrary shell commands;
-- read, write or inspect project files;
+- write or edit files, or read any outside the readable folders (`OLLAMA_MCP_READ_ROOTS`,
+  default: this repository, worktrees included) or any secrets file (`.env`, keys, `mcp.json`,
+  credentials, `.claude.json`, ...);
 - access Git repositories;
 - install, delete or modify Ollama models.
 
@@ -134,7 +141,9 @@ an error that lists them; fields an action does not use are reported under `warn
 |---|---|---|
 | `health`, `models`, `help`, `memory` | – | – |
 | `unload` | – | `model` (default: every loaded model) |
-| `submit` | `prompt` | `model`, `num_predict`, `temperature`, `num_ctx` |
+| `submit` | `prompt` | `model`, `num_predict`, `temperature`, `num_ctx`, `title`, `wait` (seconds: return the answer in this call) |
+| `digest` | `question` and `path` or `paths` | `lines` (`"120-260"`), `title`, `wait` (default 300 s), `model` (default `OLLAMA_DIGEST_MODEL`, `qwen2.5-coder:7b`), `num_predict`, `num_ctx` (default: sized to the files) |
+| `stats` | – | `days` (default: all time) |
 | `feedback` | `task_id`, `feedback` | `num_predict`, `temperature`, `num_ctx` |
 | `status`, `history`, `cancel` | `task_id` | – (`status` also returns `files`: the answer's `FILE: path` code blocks as `[{path, code}]`) |
 | `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept`, `model` (the plan's default), `notes` |
@@ -149,6 +158,21 @@ an error that lists them; fields an action does not use are reported under `warn
 | `chunk_next` | – | `plan_id`, `assignee` |
 | `chunk_review` | `chunk_id`, `verdict` (accept/reject) | `feedback` (required to reject), `result_summary`, `reviewer` |
 
+- `title`: what the call is for. Accepted on every action without a warning; stored on the
+  task by `submit` and `digest` and listed by `stats`.
+- **Speed**: `status` returns `last_metrics` (`tokens_generated`, `tokens_per_second`,
+  `prompt_eval_count`, `prompt_tokens_per_second`, `load_duration_ms`, ...) and `task_totals`.
+  `stats` gives the totals overall, `by_model` and `by_kind`, the last ten answers, and
+  `saved_estimate`: `output_tokens` (generated here, not by the agent) and
+  `input_tokens_not_read` (a digest's files, about 4 characters a token, less its answer). With
+  `OLLAMA_MCP_PRICE_OUT` and `OLLAMA_MCP_PRICE_IN` (dollars per million tokens of the agents'
+  model) it adds `usd`.
+- **digest**: the files are given to the model with line numbers; it answers with `path:line`
+  quotes, or for a log only what failed. At most `OLLAMA_MCP_READ_MAX_CHARS` (120 000)
+  characters per call. Typical use: `node --test x.test.js > log.txt 2>&1`, then
+  `digest(question="which tests failed and why?", path="log.txt")`. On this machine
+  (qwen2.5-coder:7b, Radeon 780M) it reads about 270 tokens/s and writes about 8 tokens/s; a
+  cold model load adds about 25 s.
 - Chunk status: `proposed` (draft from `plan_propose`), `todo`, `ready`, `queued`, `running`,
   `review`, `done`, `failed`, `blocked`. Assignee: `ollama`, `claude`, `copilot`, `freebuff`,
   `human`.
@@ -176,6 +200,18 @@ an error that lists them; fields an action does not use are reported under `warn
   are handled and reported as `warnings`); usable chunks are stored as `proposed` and replace
   earlier un-accepted proposals. If nothing usable comes back, `plan_get` shows
   `proposal.status = invalid`: send `feedback` to the proposal task or add chunks yourself.
+
+## Where agents spend tokens: `scripts/tool_usage.py`
+
+    .venv\Scripts\python.exe scripts\tool_usage.py [--projects DIR] [--days N]
+
+Reads the Claude Code transcripts (`~/.claude/projects`, subagents included), puts each tool
+call in a category (tests run, searches, large file reads, test files written, docs, ...) and
+reports per category the calls, the tokens spent writing them and the size of what came back,
+next to what the local model did (this server's database). Categories the local model could
+take over are listed under "Could go local". It writes `tool-usage-<date>.json`/`.md` under
+`<data dir>/reports` and changes nothing. Run regularly; a category that grows is a candidate
+for a new action here.
 
 ## How a planner uses it
 

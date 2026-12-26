@@ -111,11 +111,13 @@ def process(task_id: str) -> None:
             return
         answer, metrics = out["content"], out.get("metrics") or {}
         conn.execute("""INSERT INTO turns(task_id, role, content, created_at, model, eval_count,
-                            prompt_eval_count, total_duration_ms, eval_duration_ms)
-                        VALUES(?,?,?,?,?,?,?,?,?)""",
+                            prompt_eval_count, total_duration_ms, eval_duration_ms,
+                            prompt_eval_duration_ms, load_duration_ms)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                      (task_id, "assistant", answer, stamp, model,
                       metrics.get("eval_count"), metrics.get("prompt_eval_count"),
-                      metrics.get("total_duration_ms"), metrics.get("eval_duration_ms")))
+                      metrics.get("total_duration_ms"), metrics.get("eval_duration_ms"),
+                      metrics.get("prompt_eval_duration_ms"), metrics.get("load_duration_ms")))
         conn.execute("""UPDATE tasks SET status='completed', error=NULL, last_response=?,
                         updated_at=? WHERE task_id=?""", (answer, stamp, task_id))
         try:

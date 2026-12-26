@@ -221,7 +221,7 @@ class TestMigrationV2(Base):
         self.assertEqual((got["plan"]["title"], got["plan"]["model"]), ("old", None))
         self.assertIsNone(got["chunks"][0]["model"])
         conn = sqlite3.connect(path)
-        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 3)
         conn.close()
         self.ok("plan_update", plan_id=1, model="m:1b")
         out = self.ok("chunk_run", chunk_id=1)

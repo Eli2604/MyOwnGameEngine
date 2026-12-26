@@ -15,6 +15,10 @@ import { screenSize, REF_PROJECTION } from './lod.js';
  *   farCost(boxes)                 its draws and triangles (one instanced mesh of boxes)
  *   placeSwitch(...)               whether the camera's target may make another place the one that runs
  *   vehicleFar(distance) / boardFar(distance)   a train drawn plain, a departure board hidden
+ *   placeLands(zones, current)     each place's land (and sea) height in the frame of `current` (WP-REGION2)
+ *   landAt(lands, x, z, mode)      the ground (a sea vehicle's water) of the place at (x, z), or null
+ *   otherFar(distance)             a vehicle in another place: 'hide', 'plain' or null (drawn as near ones are)
+ *   groundNear(distance)           near enough to stand on the other place's own ground when it is built
  */
 export const FAR_VIEW = FAR;
 
@@ -81,8 +85,7 @@ export function farRung(zone) {
   const [sx, , sz] = zone.world.size;
   const hint = zone.proxy ?? {};
   // (its land: its terrain's base and one voxel over it, as the place's own ground stands)
-  const ter = (zone.objects ?? []).find((o) => o.type === 'terrain')?.params;
-  const land = ter?.base != null ? ter.base + (zone.world.h ?? 1) : hint.height ?? 2;
+  const land = landOf(zone);
   const out = [];
   if (hint.sea != null) {
     // (a coast: its land along its inland (north) edge, the sea beyond it at its level)
@@ -102,6 +105,45 @@ export function farRung(zone) {
   }
   return out;
 }
+
+/** A place's land in its own frame: its terrain's base and one voxel over it, as the place's own ground stands. */
+function landOf(zone) {
+  const ter = (zone.objects ?? []).find((o) => o.type === 'terrain')?.params;
+  return ter?.base != null ? ter.base + (zone.world.h ?? 1) : zone.proxy?.height ?? 2;
+}
+
+/**
+ * The land (and a coast's sea) of a world's places in the open, in the frame of the place `current` (FEAT-272,
+ * WP-REGION2: a vehicle of the service in another place drawn on that place's ground, not on the ground at this
+ * place's nearest edge): [{ name, min: [x, z], max: [x, z], land, sea (null: none) }], heights in current's frame.
+ */
+export function placeLands(zones, current) {
+  const here = originOf(zones?.[current]);
+  if (!here) return [];
+  const out = [];
+  for (const [name, z] of Object.entries(zones)) {
+    const o = originOf(z);
+    if (!o || z.indoor || !z.world?.size) continue;
+    const d = o.map((v, k) => v - here[k]);
+    const sea = z.proxy?.sea;
+    out.push({ name, min: [d[0], d[2]], max: [d[0] + z.world.size[0], d[2] + z.world.size[2]], land: landOf(z) + d[1], sea: sea != null ? sea + d[1] : null });
+  }
+  return out;
+}
+
+/** The ground at (x, z) of the place it is in (placeLands; a sea vehicle: its water where it has one), or null. */
+export function landAt(lands, x, z, mode = 'road') {
+  for (const P of lands ?? []) {
+    if (x < P.min[0] || z < P.min[1] || x > P.max[0] || z > P.max[1]) continue;
+    return mode === 'sea' && P.sea != null ? P.sea : P.land;
+  }
+  return null;
+}
+
+/** A vehicle in another place this far from the camera: not drawn ('hide'), a plain body ('plain'), else null. */
+export const otherFar = (d) => (d > FAR.vehicles.otherHide ? 'hide' : d > FAR.vehicles.otherPlain ? 'plain' : null);
+/** A vehicle in another place this near the camera stands on that place's own ground (when it is built). */
+export const groundNear = (d) => d <= FAR.vehicles.groundNear;
 
 /** A colour '#rrggbb' darker by k (0..1: its share kept). */
 function shade(hex, k) {

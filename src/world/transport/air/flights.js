@@ -143,6 +143,9 @@ export function startFlight(svc, v) {
 }
 
 function pose(v, t) {
+  // (a helicopter off its pad has no ground legs: it stands where it is till its take-off is planned, not at the
+  // frame's origin for a step; WP-REGION2)
+  if (!v.fl.legs.length) return;
   const P = poseAt({ legs: v.fl.legs }, t - v.fl.offset);
   v.x = P.pos[0];
   v.y = P.pos[1];

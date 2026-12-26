@@ -21,9 +21,12 @@
  "farRungNote": "the far rung: the ground a plate plateH m thick at the place's land (its proxy colour); a coast (its proxy has sea) only its coastLand m of land, the rest of it the sea's colour at its sea level; the buildings as boxes their height, coloured by their kind's walls (cityRules.json walls, by seed), the roof share darker",
  "vehicles": {
   "modelFar": 450,
-  "boardFar": 220
+  "boardFar": 220,
+  "otherPlain": 250,
+  "otherHide": 3000,
+  "groundNear": 450
  },
- "vehiclesNote": "the transit renderer (render/transit.js): a train farther from the camera than modelFar m is drawn as a plain body (one instanced mesh for all) instead of its cars' models; a station's departure board farther than boardFar m is hidden and not painted",
+ "vehiclesNote": "the transit renderer (render/transit.js): a train farther from the camera than modelFar m is drawn as a plain body (one instanced mesh for all) instead of its cars' models; a station's departure board farther than boardFar m is hidden and not painted. A vehicle of the service in another place (WP-REGION2): farther than otherPlain m a plain body whatever its kind (a bus, a tram, a ferry), farther than otherHide m not drawn; within groundNear m it stands on that place's own ground when it is built, else on its land's height (render/farView.js placeLands)",
  "budget": {
   "gpu": "AMD Radeon 780M",
   "draws": 600,

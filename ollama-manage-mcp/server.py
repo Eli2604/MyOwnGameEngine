@@ -33,7 +33,15 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
                "free RAM, the loaded models and the memory guard's fallbacks"),
     "unload": (tasks.unload, [], ["model"],
                "unload a model (or every loaded one) from Ollama's memory"),
-    "submit": (tasks.submit, ["prompt"], OPTS, "queue a free-form task for the local model"),
+    "submit": (tasks.submit, ["prompt"], OPTS + ["title", "wait"],
+               "queue a free-form task for the local model (wait = seconds to wait for the answer)"),
+    "digest": (tasks.digest, ["question"], ["path", "paths", "lines", "title", "wait", "model",
+                                            "num_predict", "num_ctx"],
+               "the local model reads files (read-only; a log, a large source file) and answers "
+               "the question about them, so the agent does not read them; waits up to 300 s"),
+    "stats": (tasks.stats, [], ["days"],
+              "what the local model did: tokens generated and read, speed (tokens/s), by model "
+              "and kind, and the tokens it saved the agents"),
     "feedback": (tasks.feedback, ["task_id", "feedback"], OPTS[1:],
                  "append feedback to a finished task and run another iteration"),
     "status": (tasks.status, ["task_id"], [], "task state, last response, metrics"),
@@ -109,11 +117,13 @@ def dispatch(action: str, params: dict[str, Any]) -> dict[str, Any]:
         out = {"ok": False, "error": f"internal error in {action}: {type(exc).__name__}: {exc}"}
     # title on an action that has none is the call's label: what it is for, shown by the client
     # (every call can say what it does: "run chunk 9: flagColour", "status of flagColour"); echoed
-    if "title" in given and "title" not in required and "title" not in optional:
+    # (submit and digest store their title and echo it too)
+    if "title" in given and (action in ("submit", "digest") or ("title" not in required and "title" not in optional)):
         if isinstance(out, dict):
             out.setdefault("label", given["title"])
         given.pop("title")
-    ignored = sorted(set(given) - set(required) - set(optional))
+    # (title: what the call is for, accepted on every action and stored on submit/digest; never an ignored field)
+    ignored = sorted(set(given) - set(required) - set(optional) - {"title"})
     if ignored:
         out.setdefault("warnings", []).append(
             f"ignored field(s) for {action}: {', '.join(ignored)}")
@@ -151,12 +161,25 @@ def ollama_manage(
     max_chunks: int | None = None,
     limit: int | None = None,
     clear: list[str] | str | None = None,
+    question: str | None = None,
+    path: str | None = None,
+    paths: list[str] | str | None = None,
+    lines: str | None = None,
+    wait: float | None = None,
+    days: float | None = None,
 ) -> dict[str, Any]:
     """The sole Ollama orchestration tool. Call action="help" for every action and its fields.
 
-    Tasks:  health, models, memory, unload([model]), submit(prompt), status(task_id), history(task_id),
-            feedback(task_id, feedback), cancel(task_id).
-            Optional per task: model, num_predict, temperature, num_ctx.
+    Tasks:  health, models, memory, unload([model]), submit(prompt, [title, wait]), status(task_id),
+            history(task_id), feedback(task_id, feedback), cancel(task_id).
+            Optional per task: model, num_predict, temperature, num_ctx. status and stats give
+            tokens generated and tokens per second.
+    Digest: digest(question, path|paths, [lines="a-b"]): the local model reads the files (a test
+            log written to a file, a large source file) and answers; the agent reads only the
+            answer. Read-only, inside OLLAMA_MCP_READ_ROOTS (default: this repository), never a
+            secrets file. Waits up to 300 s (wait=...).
+    Stats:  stats([days]): answers, tokens generated/read, speed, by model and kind, tokens saved.
+    title:  what the call is for; accepted on every action.
     Plans:  plan_create(title, goal, [context, chunks, auto_accept, model]), plan_list, plan_get,
             plan_update(plan_id, status=draft|active|done|cancelled, notes, model),
             plan_propose(plan_id) -> local model drafts chunks, plan_accept(plan_id, [chunk_ids]),
@@ -179,8 +202,8 @@ def ollama_manage(
     Planner loop: plan_create -> plan_propose (or chunk_add) -> plan_accept -> chunk_next ->
             chunk_run -> status (poll) -> chunk_review -> plan_report.
 
-    Only calls Ollama's HTTP API and a local SQLite file. It does NOT execute shell commands,
-    read or edit project files, or touch git.
+    Only calls Ollama's HTTP API and a local SQLite file, and (digest) reads files read-only.
+    It does NOT execute shell commands, write or edit files, or touch git.
     """
     worker.start()
     params = dict(locals())

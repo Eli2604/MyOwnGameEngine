@@ -20,6 +20,7 @@
  *   holdVehicle(svc, id, s)               a vehicle held where it is s seconds (a red signal, a blocked road: the tests)
  *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: models/transitRoutes.js)
  *                                         made the first time and stepped by the sky's clock while it runs, else by dt
+ *   worldSea(world, transit)              the world's sea for its sea legs (carried services too: carryService.js)
  *   svc.log                               [{ t, what: 'depart' | 'arrive' | 'late', line, vehicle, station, late }]
  *                                         (an arrival also off, on: the passengers who got off and on there)
  *   svc.stats                             { trips, boarded, alighted, waitSum, maxLoad, lateMax }
@@ -537,7 +538,7 @@ export function warmService(opts, warm = CLOCK.service.warm) {
 }
 
 /** The world's sea for the service's sea legs: { depthAt, box, ways } (none: no sea, no voxels; WP-SEASTOP). */
-function worldSea(w, T) {
+export function worldSea(w, T) {
   if (!w?.sea || !w.mat || typeof w.idx !== 'function' || !w.size) return {};
   const wat = new Set();
   MATERIALS.forEach((m, i) => (m?.fluidity ?? 0) >= 0.95 && wat.add(i));

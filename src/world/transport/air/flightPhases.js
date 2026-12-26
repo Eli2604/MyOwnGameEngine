@@ -22,6 +22,8 @@
  *   taxiIn(ctx, t, from, gate)   from the end of the landing roll to the gate: { legs, t }
  *   planFlight(flight, aircraft, opts)  { legs, arriveAt, takeoff, touchdown } (opts.endOf: ctx.endOf)
  *   poseAt(plan, t)              { phase, pos: [x, y, z], heading (atan2(dz, dx), as the routes'), pitch, speed, ground }
+ *   runwayUse(rw, way)           a runway used one way (a flight carried into another place's frame takes its runway
+ *                                there: world/transport/routes/carryService.js)
  *
  * ctx = { A (air/aircraft.js aircraftOf), from, to (air/layout.js airportLayout), route: [[x, z], …] (the air route's
  *         points between them), cruiseAlt (m), rules (src/files/rules/airports.json),
@@ -78,7 +80,7 @@ function join(...lists) {
  * A runway used one way: { rw, id, from (its threshold), to (its far end), dir, hold (the holding point's node at its
  * threshold), exits: [{ node, u (m from the threshold) }] in that way }. way: +1 from its start, −1 from its end.
  */
-function use(rw, way) {
+export function runwayUse(rw, way) {
   const from = way > 0 ? rw.start : rw.end, to = way > 0 ? rw.end : rw.start;
   const dir = way > 0 ? rw.dir.slice() : [-rw.dir[0], -rw.dir[1]];
   const exits = rw.exits.map((e) => ({ node: e.node, u: way > 0 ? e.u : rw.length - e.u })).sort((a, b) => a.u - b.u);
@@ -88,7 +90,7 @@ function use(rw, way) {
 function activeUse(ctx, AP) {
   const e = ctx?.endOf?.(AP);
   const rw = e && AP.runways.find((r) => r.id === e.id);
-  return rw ? use(rw, e.way) : null;
+  return rw ? runwayUse(rw, e.way) : null;
 }
 /** The take-off: the end in use, else the runway and way that point most toward `target` ([x, z]). */
 function takeoffUse(AP, target, ctx = null) {
@@ -96,7 +98,7 @@ function takeoffUse(AP, target, ctx = null) {
   if (on) return on;
   let best = null, score = -Infinity;
   for (const rw of AP.runways) for (const way of [1, -1]) {
-    const U = use(rw, way);
+    const U = runwayUse(rw, way);
     const s = dot(U.dir, sub(target, U.from));
     if (s > score) (score = s), (best = U);
   }
@@ -109,7 +111,7 @@ function landingUse(AP, from, ctx = null) {
   if (on) return on;
   let best = null, score = -Infinity;
   for (const rw of AP.runways) for (const way of [1, -1]) {
-    const U = use(rw, way);
+    const U = runwayUse(rw, way);
     const s = -dot(U.dir, sub(from, U.from));
     if (s > score) (score = s), (best = U);
   }
