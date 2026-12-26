@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "frigateGunDeck",
+ "name": "Fantasy world – Frigate (at the docks) (the gun deck)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "frigate",
+  "view": {
+   "camera": [
+    11,
+    9.1,
+    25.6
+   ],
+   "target": [
+    35,
+    8.65,
+    22.5
+   ],
+   "walk": false
+  }
+ }
+}

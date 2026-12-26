@@ -29,12 +29,26 @@ Back to the [editor index](../editor-and-tools.md).
 `normalizeGroup` in ai/groups.js:
 
 - its **name**, **kind** (`GROUP_KINDS`: squad, patrol, crew, flock, herd, pack, school, troop, cohort (foot in close
-  order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron)), **side** (friend:
-  blue, yours; enemy: red; neutral: nobody's), a call sign (Alpha … Echo), notes;
+  order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron), fleet (vessels with their
+  crews, squadrons: FEAT-193)), **side** (friend:
+  blue, yours; enemy: red; neutral: nobody's), its **faction** (FEAT-268: a faction of `src/files/rules/factions.json`,
+  a nation or an army's side, edited in the Story's [Factions pane](story.md#the-factions-pane), or nobody's; by default
+  its side's: friend blue, enemy red. A faction sets its side by how it stands to you: friend when it is yours or
+  allied with you, neutral when neutral, else enemy; a side chosen sets the faction back to the side's. The AI
+  takes friend and foe from it: `ai/groups.js` `groupSide`, `ai/sides.js` `hostile`. Written in the group only when
+  it is not the side's own; a placed group's `faction` param overrides it in that scene), a call sign (Alpha … Echo),
+  notes;
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
   (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
-  label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader;
+  label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader. A member
+  may also be **a group** (FEAT-193: `{ group, count, label }`, a library group's id or name or the group written
+  in, nested to `depth.max` of src/files/rules/fleets.json) or **a vessel with her crew** (`{ vessel: 'frigate' |
+  'submarine', crew, name, faction, seed }`, her crew a crew group by id or name or written in; none: her own
+  fifty). `memberList` leaves both out (they are not men of the group: old readers see what they saw);
+  `subUnits(g, groups)` lists them; placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
+  tagged `fleet`, `fleetSlot`, the first with the fleet's group as `fleetDef`). Their chain of command, orders and
+  morale: [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets);
 - its **formation** (`FORMATIONS`, `formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
   cloud (in the air for birds), at stations (each member at a named place of a vehicle or ship: ai/stations.js),
   and the historic drill formations (ai/formations.js `DRILLS`: the testudo, the shield wall, the phalanx, the pike
@@ -94,9 +108,73 @@ on it); the linked area is drawn green and dashed on the ground while the object
 (the param, and the areas' ids in the terrain's params), undone and redone as any change. The assistant:
 `placeGroup { home }` (a terrain area's name); a squad or guard post: `homeArea` in its params.
 
+**Old in-frame areas made places** (round 56, src/ai/placeConvert.js `toWorldAreas`): a placed group of animals
+(a herd, a flock; no men) with no home named keeps its definition's radius or polygon round where it stands, and a
+squad's, a guard post's or a camp patrol's **drawn patrol area** (`patrolArea`, in its own frame) moved with the
+object. The editor now makes each of them a Place area (height 0, the ground kept; models/terrain.js `PLACE_AREA`)
+on the terrain the object stands on (else the nearest), at the same world polygon, named *‹name›’s home* or
+*‹name›’s patrol*, its id `area-home-‹k›` / `area-patrol-‹k›` in the object's `homeArea` (the drawn area cleared):
+when a scene is opened and at every rebuild, so it is saved so. From then on the place stays where it is when the
+group or the post is moved, and is shaped in the Terrain mode's ◩ Areas tool like any area. A patrol area being
+drawn (✎ Draw area) stays in the object's frame till the drawing is done (Enter / Esc), then becomes a place. A
+scene with no terrain keeps its in-frame areas (they work as before). In the game an old scene needs nothing: the
+in-frame area and the place it would become are the same ground. Every reader goes through ai/placeAreas.js
+(`worldPlaces`, `findPlace`, `linkPlaces`); test/placeConvert.test.js.
+
 **Left** (FEAT-232): the apes' troop, a school of fish and a pack's dogs still keep to their range round where the
-group stands; birds in flight use the place's middle and reach (a circle), not its outline; the Groups stage does
-not draw the linked place (it has no scene).
+group stands (a pack of dogs only, and a group with both men and animals, are not converted); birds in flight use
+the place's middle and reach (a circle), not its outline; the Groups stage does not draw the linked place (it has no
+scene); a scene with no terrain keeps its in-frame areas.
+
+### Home set up round its rally point: a campfire, a military camp
+
+FEAT-251. A home place can be set up as a camp the group lives in. In the Terrain editor (the ⛰ Terrain mode's ◩
+Areas tool, or a terrain's properties in Edit world), the picked area's **Home set-up** folder: **Set-up** *None*,
+*Campfire* or *Military camp*; the **rally point** (x, z m from the area's middle, in its frame; drawn on the ground
+as an orange ring and cross, the cross's long arm the set-up's front), its **Turn**, and **Pieces moved** (per piece,
+by its key: `2.0: 1 -0.5 30` moves the first tent 1 m along and 0.5 m back and turns it 30°, `6.0: off` leaves the
+barrels out). Under it the pieces' keys by role and what the last build did: placed, moved to fit, no room. Each
+change is one undo step and rebuilds the scene. Saved in the scene file as the area's `setup`
+(`{ preset, at, turn, tweaks }` in the terrain's params); the pieces are not saved, they are laid out again on every
+build.
+
+**The set-ups are files** (public/library/setups/: `index.json` lists them, one `<id>.setup.json` each; read by
+src/models/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
+{ r, n, from, span }; `face` centre / out / none; a footprint `radius`; `parts` more objects in its frame), the spots
+the group uses (`sit` on a log, `beds` in a tent or on the ground, `post` a sentry's, `fire`), the fit's numbers
+(`maxSlope`, `clear`, `tries`, `step`) and the routine's hours. A hunters' lodge or a bandits' hideout is another file.
+
+- **Campfire**: the fire (Wood pile (fire)), three dead logs round it to sit on, a woodpile; five sleeping spots on
+  the ground round the fire; no sentries.
+- **Military camp**: the camp scene's pieces: three crew tents and the command tent facing the fire (four and two
+  beds), four logs round the fire, supply stacks (crates, sacks, barrels), a woodpile, a floodlight pole, two sentry
+  posts of sandbags out at 14 m looking out; two sentries.
+
+**Fitted to the ground** when the world is built (models/voxelizer.js `buildScene` → `expandSetups`): each piece a
+library object (`imported`, y `auto`) where the file puts it; one whose footprint is too steep, in water, off the
+terrain, on a tree, a boulder, another object or a piece already placed is moved round the rally point and in or out,
+step by step, until it fits, or left out. `linkCamps` then gathers the spots in the world (`world.homeCamps`).
+
+**The group uses it** (src/sim/homeCamp.js): the men whose home or patrol area is the place keep the file's routine
+by the sky's clock: at night (22:00–06:00) asleep in the tents' beds (or round the fire), at the meals (07:00, 12:00,
+18:30) sitting on the logs eating, in the evening sitting round the fire talking and drinking; the sentries (the
+first men, at most one less than they are) at the posts day and night, looking out; by day the others patrol the
+place as before. The fire is lit at its hours (real fire in its kindling). Meanwhile the guard and squad AI leave
+them (`actTask 'home'`); a loud noise near (a shot, a blast), the player seen by a sentry, or one of them in action
+and the whole camp is up: every man back to the AI for two minutes.
+
+**The night watch and the alarm** (FEAT-247 (10); the set-up's `routine`): at night `nightWatch` men (1 in the
+campfire and the military camp) keep the watch sitting by the fire (warming their hands), besides the sentries; the
+others sleep. An alarm keeps the camp up for `alarm` s (120); once it has been quiet for `quiet` s (90) the camp
+goes back to its routine (the event `campQuiet`).
+
+The assistant: `setHomeSetup { place, setup, x, z, turn, tweaks }` (the rally point in world metres), and
+`placeGroup { home, setup }`.
+
+**Left** (FEAT-251): no example scene uses it yet; the men walk to a tent's bed and are put on it near its door (the
+tent's walls stop the path); a sentry's look-out is a cone and a clear line to the player, not the guards' full
+perception; the fire is lit but not tended or doused; an area of a terrain taken over from a generated scene
+(a heightmap) gets no set-up.
 
 ## The module: stage and panels
 

@@ -74,9 +74,11 @@ export function landOwners(world) {
 
 /**
  * The ground of the column (x, z) (voxel indices): { lo, top, wtop } (its lowest and top ground
- * voxels' y, and the top of the water on it: wtop = top when none), or null: no ground here.
+ * voxels' y, and the top of the water on it: wtop = top when none), or null: no ground here. whole: owners all of whose
+ * voxels are ground, whatever they are made of (a coast's rails flush in its quay: models/portCoast.js portLand, baked
+ * into a terrain by src/world/gen/port/coastBake.js, FEAT-269).
  */
-export function groundRun(world, x, z, land) {
+export function groundRun(world, x, z, land, whole = null) {
   const { nx, ny, mat, owner } = world;
   const at = (y) => x + nx * (y + ny * z);
   let y = 1;
@@ -84,7 +86,7 @@ export function groundRun(world, x, z, land) {
   const lo = y;
   while (y < ny) {
     const i = at(y);
-    if (!mat[i] || !IS_GROUND[mat[i]] || !land.has(owner[i])) break;
+    if (!mat[i] || (!IS_GROUND[mat[i]] && !whole?.has(owner[i])) || !land.has(owner[i])) break;
     y++;
   }
   if (y === lo) return null;
@@ -206,12 +208,14 @@ export function groupColours(world, voxels, max = 12) {
 /**
  * Start taking over a world's ground: step(rows) samples the next rows of voxel columns (call it
  * till it says done: the editor spreads it over frames), result() makes the terrain object.
- * opts: { name } (the scene's, for the record).
+ * opts: { name } (the scene's, for the record); owners (a Set: the land is these owners', every voxel of theirs its
+ * ground: a coast baked into a terrain, src/world/gen/port/coastBake.js).
  */
 export function startTakeover(world, opts = {}) {
   const { nx, ny, nz, mat, owner, h } = world;
   const t0 = Date.now();
-  const land = landOwners(world);
+  const land = opts.owners ? new Set(opts.owners) : landOwners(world);
+  const whole = opts.owners ? land : null;
   const N = nx * nz;
   const top = new Int16Array(N);
   const depth = new Int16Array(N);
@@ -232,7 +236,7 @@ export function startTakeover(world, opts = {}) {
     for (let z = row; z < end; z++)
       for (let x = 0; x < nx; x++) {
         const c = x + nx * z;
-        const r = groundRun(world, x, z, land);
+        const r = groundRun(world, x, z, land, whole);
         if (!r) {
           // bare ground of the world's own layer (y = 0): no ground to lay, but what a brush
           // raises there is of its material

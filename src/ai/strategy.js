@@ -31,6 +31,14 @@
  *    it) is given up for another strategy; outmatched at any time, they withdraw.
  *  - Deterministic for a seed: the choices between equals come from the squad's own numbers
  *    (host.seed, else the call sign).
+ *
+ * A vessel's strategies (FEAT-193: a vessel in a fleet, ai/fleets.js, ai/commanders/fleet.js): VESSEL_STRATEGIES,
+ * vesselAssess(a), chooseVesselStrategy(order, a). Her fleet's order (line ahead, close, engage, board, break off)
+ * becomes one of line ahead (her station astern of the ship ahead: ai/tactics.js lineStations), the weather gauge
+ * and raking (her captain's closing up wind of him and across his bow, then broadside on:
+ * ai/commanders/battle.js), closing to board (battle.js captainOrder 'board') and breaking off ('flee'), by
+ * what she has: her morale, her men against his, where he lies to the wind. Its numbers:
+ * src/files/rules/fleets.json strategy.
  */
 import { squadKnows } from './squadSkills.js';
 import { badlyHit, roundsLeft, ARMS } from './soldier.js';
@@ -40,6 +48,7 @@ import { experienceOf, aggressionOf, moraleK } from './experience.js';
 import { newMorale, stepMorale } from './groupMorale.js';
 import { canClimb } from './climbAI.js';
 import { rockFrame } from './climb.js';
+import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
 
 export const STRATEGIES = {
   suppressFlank: 'Suppress and flank',
@@ -482,4 +491,49 @@ export function stepStrategy(sq, dt) {
 /** The threat moved (or the plan has to be made again): looked at again at once. */
 export function rethink(sq) {
   if (sq.strategy) sq.strategy.dirty = true;
+}
+
+/* ------------------------------------------------------------------ a vessel's strategies (FEAT-193) */
+
+export const VESSEL_STRATEGIES = {
+  lineAhead: 'Line ahead (on her station astern of the ship ahead)',
+  weatherGauge: 'Gain the weather gauge (up wind of him, across his bow)',
+  rake: 'Rake him (across his bow or stern, her broadside on)',
+  board: 'Close and board',
+  breakOff: 'Break off (every sail and away)',
+};
+
+/**
+ * What her captain weighs (plain numbers; ai/commanders/fleet.js reads them off her ship): { broken (her morale
+ * state 'fleeing'), struck, men (her able men), enemyMen (her enemy's), range (m to him; Infinity: none),
+ * upwind (m he lies to windward of her: + he has the gauge) }.
+ */
+export function vesselAssess(o = {}) {
+  return {
+    broken: !!o.broken,
+    struck: !!o.struck,
+    men: Math.max(0, o.men ?? 0),
+    enemyMen: Math.max(0, o.enemyMen ?? 0),
+    range: Number.isFinite(o.range) ? o.range : Infinity,
+    upwind: o.upwind ?? 0,
+  };
+}
+
+/**
+ * Her strategy under her fleet's order (a VESSEL_STRATEGIES key, or null: struck, nothing more to do). order: the
+ * vessel order her fleet's became (src/files/rules/fleets.json orders.fleet: lineAhead, weatherGauge, rake, board,
+ * breakOff). Broken, she breaks off whatever the order; ordered to close or engage, she takes the gauge while he is
+ * far and has it, else rakes him; ordered to board, she boards with the men for it, else rakes him.
+ */
+export function chooseVesselStrategy(order, a, R = FLEET_RULES.strategy) {
+  if (a.struck) return null;
+  if (a.broken || order === 'breakOff') return 'breakOff';
+  if (order === 'lineAhead') return 'lineAhead';
+  const noEnemy = !Number.isFinite(a.range);
+  if (order === 'board') return noEnemy ? 'lineAhead' : a.men >= R.men * a.enemyMen ? 'board' : 'rake';
+  if (order === 'weatherGauge' || order === 'rake') {
+    if (noEnemy) return 'lineAhead';
+    return a.range > R.gauge && a.upwind > R.upwind ? 'weatherGauge' : order === 'weatherGauge' && a.range > R.gauge ? 'weatherGauge' : 'rake';
+  }
+  return VESSEL_STRATEGIES[order] ? order : 'lineAhead';
 }

@@ -28,6 +28,8 @@ import { simRandom } from './rng.js';
 import { walkCells } from './raycast.js';
 import { roundThroughLines } from './lines.js';
 import { tyreShot, holeTyre } from './tyres.js';
+import { FAILURE, failureOf, studShareAt } from './failure.js';
+import { raiseDust } from './groundDust.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -313,6 +315,20 @@ export function surfaceClass(M) {
 /** The colour of a bullet hole in each (the chipped ring round it: the bare stuff underneath). */
 const HOLE_TONE = { metal: [0.1, 0.1, 0.11], stone: [0.03, 0.03, 0.03], wood: [0.08, 0.05, 0.03], soft: [0.04, 0.035, 0.03] };
 const CHIP_TONE = { metal: [0.78, 0.78, 0.8], stone: [0.65, 0.65, 0.65], wood: [0.72, 0.56, 0.36] };
+const HOLE = FAILURE.bullets.hole, SPALL = FAILURE.bullets.spall;
+/** A round's hole's radius (m) by its calibre and the surface (failure.json bullets.hole), or `none` with no calibre. */
+export function holeRadius(cal, cls, exit = false, none = null) {
+  const k = (exit ? HOLE.exitOfCalibre : HOLE.entryOfCalibre)[cls];
+  return cal > 0 && k ? (cal / 2) * k : none;
+}
+/**
+ * The cone a round stopped in masonry chips off its far side (spall: failure.json bullets.spall): when it got
+ * `share` of the way through the layer (T m, depth m in) and the far side is open: → its radius (m), else 0.
+ */
+export function spallRadius(cal, T, depth) {
+  if (!(T > 0) || !(depth >= SPALL.share * T) || depth >= T) return 0;
+  return Math.min(SPALL.max, Math.max((SPALL.minOfCalibre * (cal || 0.006)) / 2, (T - depth) * SPALL.coneTan));
+}
 
 /**
  * The first solid along a ray (≤ max m): the point on its surface and the face normal (the face
@@ -595,13 +611,23 @@ export function layerAlong(w, p, d, max = 1.2) {
     const m = mat[i];
     if (!m || MATERIALS[m].fluidity >= 0.95) return segs.length ? out(t0) : false;
     // (a voxel only part full, a car's thin skin: that much of it in the way)
-    const c = ballisticClass(MATERIALS[m]);
+    // (its own resistance: sim/failure.js failureOf R, one table with the rule's strength; plaster a fifth of brick's)
+    const F = failureOf(MATERIALS[m]);
+    const c = F.cls, R = F.R;
     const len = (t1 - t0) * Math.min(1, dens?.[i] || 1);
     if (len <= 0) return false;
-    if (c === cls && segs.length) segs[segs.length - 1][1] += len;
-    else segs.push([c, len]);
+    const last = segs[segs.length - 1];
+    if (c === cls && last && last[2] === R) last[1] += len;
+    else segs.push([c, len, R]);
     cls = c;
     cells.push([i, len]);
+    // (a stud in a skin cell, where the gap has no voxel of its own: that share of the way through it is wood, FEAT-363)
+    const st = studShareAt(w, i);
+    if (st > 0) {
+      const S = failureOf(FAILURE.studWall.stud.material);
+      segs.push([S.cls, (t1 - t0) * st, S.R]);
+      cls = S.cls;
+    }
     return false;
   });
   segs.cells = cells;
@@ -624,6 +650,8 @@ export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const cls = surfaceClass(M);
   const bc = ballisticClass(M);
   const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;
+  // (its calibre: its hole's size, the spall's least, FEAT-363 stage 3)
+  const cal = (GEAR_MUNITIONS[o.weapon ?? 'rifle'] ?? GEAR_MUNITIONS.rifle)?.calibre;
   const d = o.dir;
   if (kind !== 'hole' || !d) {
     // (an arrow, a fragment, a round with no direction: the old way, a mark; glass breaks)
@@ -647,12 +675,15 @@ export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   // masonry, its chipped ring; a hole in wood, splintered round it
   if (ricochet) addDecal(w, hit.p, hit.n, 0.02, 'chip', CHIP_TONE[cls]);
   else if (cls !== 'glass') {
-    addDecal(w, hit.p, hit.n, bc === 'steel' || bc === 'metal' ? 0.01 : 0.013, kind, HOLE_TONE[cls]);
+    // (its size the round's calibre's, FEAT-363 stage 3: failure.json bullets.hole)
+    addDecal(w, hit.p, hit.n, holeRadius(cal, cls, false, bc === 'steel' || bc === 'metal' ? 0.01 : 0.013), kind, HOLE_TONE[cls]);
     const chip = cls === 'stone' ? (M.brittle ? 0.6 : 0.4) : cls === 'wood' ? 0.6 : cls === 'metal' ? 1 : 0;
     if (sim.rand() < chip) addDecal(w, hit.p, hit.n, cls === 'metal' ? 0.022 : 0.035, 'chip', CHIP_TONE[cls]);
   }
   // the energy it gave up, into the voxels it went into (their toll: enough and the block breaks out)
   voxelToll(sim, hit, R, layer);
+  // stopped in masonry most of the way through it: a cone chipped off its far side (spall, FEAT-363 stage 3)
+  if (R.outcome === 'embed' && (bc === 'brick' || bc === 'concrete' || bc === 'stone') && layer?.open && layer[0]?.[0] === bc) spall(sim, layer, d, R.depth, cal, M);
   if (R.outcome === 'embed') return { outcome: 'embed' };
   // on: off the face (a ricochet) or out of the back (through), or on through the broken pane
   let from;
@@ -664,9 +695,21 @@ export function bulletHole(sim, hit, kind = 'hole', o = {}) {
     const nb = d.map((x) => -x);
     w.events.push({ type: 'bulletImpact', pos: from.slice(), n: d.slice(), dir: d.slice(), material: M.name, surface: cls, cls: bc, outcome: 'exit', graze: Math.PI / 2, energy: R.E, speed: R.v, ricochet: false, kind, fx: impactFx(bc, 'penetrate', (E - R.E) * 0.6), time: w.time });
     const back = raySolid(w, from, nb, w.h * 3);
-    if (back && bc !== 'steel' && bc !== 'metal') addDecal(w, back.p, back.n, 0.02, kind, HOLE_TONE[cls]);
+    if (back && bc !== 'steel' && bc !== 'metal') addDecal(w, back.p, back.n, holeRadius(cal, cls, true, 0.02), kind, HOLE_TONE[cls]);
   }
   return { outcome: R.outcome, go: { from, dir: R.dir, v: R.v, E: R.E, tumble: R.tumble, depth: R.depth } };
+}
+
+/** The chipped cone off a masonry wall's far side (a round stopped most of the way through it): its scar, its dust. */
+function spall(sim, layer, d, depth, cal, M) {
+  const w = sim.world;
+  const r = spallRadius(cal, layer[0][1], depth);
+  if (!r) return;
+  const back = raySolid(w, layer.exit, d.map((x) => -x), w.h * 3);
+  if (!back) return;
+  addDecal(w, back.p, back.n, r, 'chip', CHIP_TONE.stone);
+  raiseDust(w, back.p, SPALL.dust * r, { color: M.color ?? [0.6, 0.5, 0.45], v: [d[0] * 2, 0.3, d[2] * 2], r: Math.max(0.2, r * 2) });
+  w.events.push({ type: 'spall', pos: back.p.slice(), n: back.n.slice(), r, material: M.name, time: w.time });
 }
 
 /** The pane breaks (it falls: render/glassRain.js, shards). */
@@ -729,6 +772,25 @@ export function anatomyRecord(e, zone, kind, p, dir) {
   return { seg: P.seg.id, zone, kind, type: WOUND_TYPE[kind] ?? 'penetrating', at: toLocal(e, p), dir: d.slice(), depth: path.depthIn, bone: path.bone, boneName: path.boneName ?? null, bones: path.bones ?? [], cartilage: path.cartilage ?? [], vessels: path.vessels, organs: path.organs, muscles: path.muscles ?? [], effects: path.effects, bleed: path.bleed, junctional: !!path.junctional, depths: path.depths ?? {}, tissue: path.tissue ?? null };
 }
 
+/** The bone of his ragdoll (sim/bodyRagdoll.js m.body.bones) a wound to each zone bleeds from. */
+const ZONE_BONE = { head: 'neck', torso: 'spine', armL: 'foreArmL', armR: 'foreArmR', legL: 'shinL', legR: 'shinR' };
+/** A man lying (dead, down, knocked down, crawling, prone, thrown): his wounds this high over where he lies (m). */
+export const LYING_WOUND = 0.22;
+/**
+ * Where a wound s of his (its `at`: where it went in, from his feet as he stood) bleeds from now: on his ragdoll's
+ * bone for its zone while he has one; lying (no ragdoll), its height laid down near the floor under where it was; else
+ * where it went in. (FEAT-242: the office raid's men bled from the height they were shot at, standing, after they went
+ * down: drops starting in the air over a body on the floor.)
+ */
+export function woundPoint(e, s) {
+  if (!s) return [e.p[0], e.p[1] + (lying(e) ? LYING_WOUND : 1), e.p[2]];
+  const B = e.body?.bones?.[ZONE_BONE[s.zone] ?? 'spine'];
+  if (B?.p) return B.p.slice();
+  if (lying(e)) return [e.p[0] + s.at[0], e.p[1] + Math.min(s.at[1], LYING_WOUND), e.p[2] + s.at[2]];
+  return [e.p[0] + s.at[0], e.p[1] + s.at[1], e.p[2] + s.at[2]];
+}
+const lying = (e) => !!(e.dead || e.down || e.crawling || e.prone || e.thrown || e.anim === 'woundedDown' || e.anim === 'die' || e.anim === 'proneAim');
+
 /** Every step: wounds bleed (health drains, drops fall), drops land as stains. */
 export function stepWounds(sim, dt) {
   const w = sim.world;
@@ -738,12 +800,11 @@ export function stepWounds(sim, dt) {
     // a wound clots slowly; a dead body stops bleeding soon
     e.bleed *= Math.exp(-dt / (e.dead ? 8 : 60));
     if (sim.rand() < dt * Math.min(6, e.bleed * 1.5)) {
-      const s = e.stains?.[e.stains.length - 1];
-      const from = s ? [e.p[0] + s.at[0], e.p[1] + s.at[1], e.p[2] + s.at[2]] : [e.p[0], e.p[1] + 1, e.p[2]];
+      const from = woundPoint(e, e.stains?.[e.stains.length - 1]);
       // a wound under the water (wading, swimming, a body in it): the blood goes into the water (sim/bloodWater.js)
       const sw = waterSurfaceAt(w, from[0], from[2], from[1] + 0.5);
       if (sw != null && from[1] < sw && bleedIntoWater(w, from[0], from[2], BLOOD.drop)) continue;
-      w.drops.push({ p: from, v: [(sim.rand() - 0.5) * 0.3, 0, (sim.rand() - 0.5) * 0.3], life: 3 });
+      w.drops.push({ p: from, v: [(sim.rand() - 0.5) * 0.3, 0, (sim.rand() - 0.5) * 0.3], life: 3, who: e }); // (whose blood: a tracker reads it, sim/tracking.js)
     }
   }
   const keep = [];
@@ -757,7 +818,10 @@ export function stepWounds(sim, dt) {
       const sw = waterSurfaceAt(w, to[0], to[2], d.p[1]);
       if (sw != null && to[1] < sw && d.p[1] >= sw - 0.3 && bleedIntoWater(w, to[0], to[2], BLOOD.drop)) continue;
     }
-    if (hit) addDecal(w, hit.p, hit.n, 0.018 + simRandom() * 0.03, 'blood');
+    if (hit) {
+      addDecal(w, hit.p, hit.n, 0.018 + simRandom() * 0.03, 'blood');
+      if (d.who) w.decals[w.decals.length - 1].who = d.who;
+    }
     else if (d.life > 0 && to[1] > 0) {
       d.p = to;
       keep.push(d);

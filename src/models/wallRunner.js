@@ -13,10 +13,10 @@ const LEVELS = ['recruit', 'regular', 'veteran', 'elite'];
 export default {
   label: 'Wall runner (parkour: wall run, wall flip, tic-tac, cat leap)',
   params: {
-    move: { value: 'wallRun', options: WALL_MOVES, label: 'His move' },
+    move: { value: 'wallRun', options: [...WALL_MOVES, 'barge'], label: 'His move (barge: straight on through a thin wall, FEAT-363)' },
     level: { value: 'veteran', options: LEVELS, label: 'Experience' },
     heading: { value: 0, min: 0, max: 359, step: 1, label: 'He runs towards (°: 0 +z, 90 +x)' },
-    speed: { value: 5, min: 2.5, max: 7, step: 0.1, label: 'His run (m/s)' },
+    speed: { value: 5, min: 1, max: 7, step: 0.1, label: 'His run (m/s; a walk ~1.4)' },
     up: { value: 0, min: 0, max: 4, step: 0.05, label: 'His mark is this high (m: on a platform)' },
     every: { value: 3, min: 0.5, max: 30, step: 0.5, label: 'Between runs (s)' },
     delay: { value: 1.5, min: 0, max: 30, step: 0.5, label: 'The first run after (s)' },

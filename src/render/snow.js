@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { SNOW_GROUND } from '../sim/snow.js';
 import { patchShader } from './shaderPatch.js';
 import { cullStatic } from './culling.js';
+import { SNOW_LOOK, snowTier, snowFragHead, snowColorGlsl, SNOW_ROUGH_GLSL, snowNormalGlsl, snowSunGlsl, SNOW_SKY_GLSL, pavedMask, roadNear, edgeCells, cellExtras } from './snowLook.js';
 
 /**
  * Draws the snow lying in the scene (sim/snow.js): one mesh over its cells, each vertex on
@@ -22,15 +23,25 @@ import { cullStatic } from './culling.js';
  * off the coarse ground rose through it in squares. The look: a ripple of the wind in it and its
  * grain (in the normal, fading with distance), glints of its crystals catching the sun (each a facet
  * of its own, seen from one place and not the next), the light through it on its shaded side.
+ *
+ * Up close and far (FEAT-362, AAA-16: render/snowLook.js, src/files/rules/snow.json): the tier's close layer
+ * (setTier: grain, ripples, sastrugi, lumps and hollows, glints; fading from its near to its far m to a calm
+ * macro variation), the sky's light on it blue, its direct light eased under a high sun, wet where it melts,
+ * grey by traffic and roads, berms at prints' and ruts' edges (a second texture, uSnow2: wet, dirt, berm, the
+ * edge's depth); its own edge where its cover ends (the mesh half a cell on, the edge where the depth crosses
+ * 0) and the joins over higher steps of the ground in a second group, cut where steeper than it lies.
  */
 const VERT_HEAD = /* glsl */ `
 uniform sampler2D uSnow;
+uniform sampler2D uSnow2; // wet, dirt, berm (m), the edge's depth (m): render/snowLook.js cellExtras
 uniform sampler2D uBed;
 uniform float uCell;
 uniform vec4 uBedK; // 1 / its width, 1 / its depth (m), on (0/1), how far (m) the drawn bed may be from the snow's own
 attribute vec2 aCell;
 varying float vDepth;
 varying float vRho;
+varying float vWet;
+varying float vDirt;
 varying vec3 vSnowPos;
 float bedAt(ivec2 c, float base) {
   if (uBedK.z < 0.5) return base;
@@ -42,52 +53,19 @@ float bedAt(ivec2 c, float base) {
 }
 float snowTop(ivec2 c) {
   vec4 s = texelFetch(uSnow, c, 0);
-  return bedAt(c, s.b) + s.r;
+  return bedAt(c, s.b) + s.r + texelFetch(uSnow2, c, 0).b;
 }
 `;
 const VERT_BEGIN = /* glsl */ `
 vec4 snowS = texelFetch(uSnow, ivec2(aCell), 0);
-vec3 transformed = vec3(position.x, bedAt(ivec2(aCell), snowS.b) + snowS.r, position.z);
-vDepth = snowS.r;
+vec4 snowX = texelFetch(uSnow2, ivec2(aCell), 0);
+vec3 transformed = vec3(position.x, bedAt(ivec2(aCell), snowS.b) + snowS.r + snowX.b, position.z);
+vDepth = snowS.r + snowX.a;
 vRho = snowS.g;
+vWet = snowX.r;
+vDirt = snowX.g;
 vSnowPos = transformed;
 `;
-const FRAG_HEAD = /* glsl */ `
-varying float vDepth;
-varying float vRho;
-varying vec3 vSnowPos;
-float snowHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float snowNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(snowHash(i), snowHash(i + vec2(1, 0)), f.x), mix(snowHash(i + vec2(0, 1)), snowHash(i + vec2(1, 1)), f.x), f.y);
-}
-// the wind's ripples (long, across it) and the grain, as a height (m)
-float snowRelief(vec2 p) {
-  vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
-  float rip = sin(q.x * 2.6 + snowNoise(q * 0.35) * 5.0) * 0.5 + 0.5;
-  return rip * 0.045 + snowNoise(p * 0.3) * 0.25 + snowNoise(p * 1.7) * 0.07 + snowNoise(p * 7.0) * 0.012;
-}
-// the same relief as seen from fw m a pixel: each scale of it faded out where it is under a few
-// pixels (no shimmer), the drifts' swell (3 m) kept far off: far snow keeps its light and shade
-float snowReliefLod(vec2 p, float fw) {
-  vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
-  float rip = sin(q.x * 2.6 + snowNoise(q * 0.35) * 5.0) * 0.5 + 0.5;
-  return rip * 0.045 * (1.0 - smoothstep(0.12, 0.5, fw)) + snowNoise(p * 0.3) * 0.25 * (1.0 - smoothstep(0.6, 2.0, fw))
-    + snowNoise(p * 1.7) * 0.07 * (1.0 - smoothstep(0.1, 0.4, fw)) + snowNoise(p * 7.0) * 0.012 * (1.0 - smoothstep(0.02, 0.15, fw));
-}
-float snowGlint = 0.0;
-vec3 snowGlintN = vec3(0.0);
-`;
-// (the sun's loop, after its light on the snow (shadowed): its glints, and the light through it to the shaded side, blue and soft)
-const SUN_GLSL = /* glsl */ `
-{
-  vec3 gn = normalize(geometryNormal + snowGlintN);
-  float gs = pow(max(dot(reflect(-directLight.direction, gn), geometryViewDir), 0.0), 900.0);
-  reflectedLight.directSpecular += directLight.color * gs * snowGlint;
-  float wrapL = max(0.0, 0.5 - 0.5 * dot(geometryNormal, directLight.direction));
-  reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(0.55, 0.75, 1.0) * wrapL * 0.12;
-}`;
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 /** How far (m) the snow's mesh reaches out over the land round the box (the seam at its edge covered). */
@@ -105,100 +83,91 @@ export const SNOW_MAP = { uSnowMap: { value: null }, uSnowMapK: { value: new THR
 /** The layer the world's surface is also drawn on, for the snow's bed (SnowRenderer.drawBed). */
 export const SNOW_BED_LAYER = 7;
 
+/**
+ * The snow's material (FEAT-362): its shader the lying snow's (the field's textures in U), its tier's close layer a
+ * define (SNOW_DETAIL), steep: the second group's (the joins over higher steps, cut where steeper than snow lies).
+ * Its program's key: snow-v4, the detail level, steep.
+ */
+function snowMaterial(U, steep, detail) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0 });
+  // (on the drawn ground where it is thin: in front of it)
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
+  m.defines = { SNOW_DETAIL: detail };
+  if (steep) m.defines.SNOW_STEEP = 1;
+  patchShader(m, 'snow:115', (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + VERT_HEAD)
+      .replace(
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>
+        {
+          ivec2 c0 = ivec2(aCell);
+          ivec2 sz0 = textureSize(uSnow, 0);
+          float m0 = snowTop(c0);
+          float l0 = snowTop(ivec2(max(c0.x - 1, 0), c0.y));
+          float r0 = snowTop(ivec2(min(c0.x + 1, sz0.x - 1), c0.y));
+          float d0 = snowTop(ivec2(c0.x, max(c0.y - 1, 0)));
+          float u0 = snowTop(ivec2(c0.x, min(c0.y + 1, sz0.y - 1)));
+          if (abs(l0 - m0) > uCell * 3.0) l0 = m0;
+          if (abs(r0 - m0) > uCell * 3.0) r0 = m0;
+          if (abs(d0 - m0) > uCell * 3.0) d0 = m0;
+          if (abs(u0 - m0) > uCell * 3.0) u0 = m0;
+          objectNormal = normalize(vec3(l0 - r0, 2.0 * uCell, d0 - u0));
+        }`,
+      )
+      .replace('#include <begin_vertex>', VERT_BEGIN);
+    // (the lights' chunk spelt out here, as three has it now (render/shadowCascades.js, lightLoops.js, probeGI.js patch it):
+    // its sun's loop was looked for in the unexpanded #include, never found, and the glints and the glow through it were
+    // never drawn, FEAT-362)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
+    // (after each directional light's and sun light's own light: three r187's sun lights have a loop of their own)
+    for (const info of ['getSunLightInfo( sunLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );']) {
+      const d = sh.fragmentShader.indexOf(info);
+      const r = d < 0 ? -1 : sh.fragmentShader.indexOf(RE_DIR, d);
+      if (r >= 0) sh.fragmentShader = sh.fragmentShader.slice(0, r + RE_DIR.length) + snowSunGlsl() + sh.fragmentShader.slice(r + RE_DIR.length);
+    }
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + snowFragHead())
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + snowColorGlsl())
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SNOW_ROUGH_GLSL)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + snowNormalGlsl())
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SNOW_SKY_GLSL);
+  });
+  m.customProgramCacheKey = () => `snow-v4|d${m.defines.SNOW_DETAIL}${steep ? '|steep' : ''}`;
+  return m;
+}
+
 export class SnowRenderer {
   constructor(root) {
     this.root = root;
     this.mesh = null;
-    this.uniforms = { uSnow: { value: null }, uCell: { value: 0.2 }, uBed: { value: null }, uBedK: { value: new THREE.Vector4(0, 0, 0, 1.5) } };
+    this.uniforms = { uSnow: { value: null }, uSnow2: { value: null }, uCell: { value: 0.2 }, uBed: { value: null }, uBedK: { value: new THREE.Vector4(0, 0, 0, 1.5) }, uSnowFade: { value: new THREE.Vector2(30, 180) } };
     const U = this.uniforms;
-    this.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0 });
-    // (on the drawn ground where it is thin: in front of it)
-    this.material.polygonOffset = true;
-    this.material.polygonOffsetFactor = -1;
-    this.material.polygonOffsetUnits = -2;
-    patchShader(this.material, 'snow:115', (sh) => {
-      Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n' + VERT_HEAD)
-        .replace(
-          '#include <beginnormal_vertex>',
-          `#include <beginnormal_vertex>
-          {
-            ivec2 c0 = ivec2(aCell);
-            ivec2 sz0 = textureSize(uSnow, 0);
-            float m0 = snowTop(c0);
-            float l0 = snowTop(ivec2(max(c0.x - 1, 0), c0.y));
-            float r0 = snowTop(ivec2(min(c0.x + 1, sz0.x - 1), c0.y));
-            float d0 = snowTop(ivec2(c0.x, max(c0.y - 1, 0)));
-            float u0 = snowTop(ivec2(c0.x, min(c0.y + 1, sz0.y - 1)));
-            if (abs(l0 - m0) > uCell * 3.0) l0 = m0;
-            if (abs(r0 - m0) > uCell * 3.0) r0 = m0;
-            if (abs(d0 - m0) > uCell * 3.0) d0 = m0;
-            if (abs(u0 - m0) > uCell * 3.0) u0 = m0;
-            objectNormal = normalize(vec3(l0 - r0, 2.0 * uCell, d0 - u0));
-          }`,
-        )
-        .replace('#include <begin_vertex>', VERT_BEGIN);
-      const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
-      const r = sh.fragmentShader.indexOf(RE_DIR, d);
-      if (d >= 0 && r >= 0) sh.fragmentShader = sh.fragmentShader.slice(0, r + RE_DIR.length) + SUN_GLSL + sh.fragmentShader.slice(r + RE_DIR.length);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + FRAG_HEAD)
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-          {
-            // thin snow lies in patches (the ground shows between), deep snow everywhere
-            // (fresh snow covers paving or a lawn by ~1 cm, half of it at ~4 mm: it wanted ~6 cm, and a first fall stood as a
-            // noise of white specks for its first half hour; the spell hall's called snow a veil of dots)
-            float n = snowNoise(vSnowPos.xz * 3.1) * 0.6 + snowNoise(vSnowPos.xz * 11.0) * 0.4;
-            float nb = snowNoise(vSnowPos.xz * 0.45);
-            if (vDepth < 0.001 + 0.006 * n + 0.003 * nb) discard;
-            // fresh powder bright, packed snow (trodden, settled) greyer and bluer; the wind-packed
-            // stretches a little duller than the powder between; thin, at a patch's edge, greyer
-            float packed = clamp((vRho - 200.0) / 250.0, 0.0, 1.0);
-            // (fresh snow reflects ~0.85-0.9 of the visible, a little more of the blue: Warren 1982; 0.93
-            // went to a flat clipped white under a high sun far off)
-            vec3 fresh = vec3(0.86, 0.885, 0.92);
-            vec3 trod = vec3(0.70, 0.74, 0.80);
-            diffuseColor.rgb = mix(fresh, trod, packed) * (0.94 + 0.06 * n) * (0.97 + 0.03 * nb);
-            diffuseColor.rgb *= mix(0.82, 1.0, smoothstep(0.0, 0.06, vDepth));
-          }`,
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-          // packed snow is smoother, a little glossy
-          roughnessFactor = mix(0.85, 0.55, clamp((vRho - 200.0) / 250.0, 0.0, 1.0));`,
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
-          {
-            // the ripples and the grain in its light, gone where they are under a pixel
-            vec2 sp = vSnowPos.xz;
-            float fw = length(fwidth(sp));
-            float soft = 1.0 - 0.6 * clamp((vRho - 200.0) / 250.0, 0.0, 1.0);
-            // (each scale by its own size in pixels: the grain near, the drifts' swell to the far slopes;
-            // a flat white far off was clipped by the tone mapping under a high sun, PLAN3 DK)
-            if (fw < 2.0) {
-              float e = max(0.05, fw);
-              float h0 = snowReliefLod(sp, fw);
-              vec3 dn = vec3(-(snowReliefLod(sp + vec2(e, 0.0), fw) - h0) / e, 0.0, -(snowReliefLod(sp + vec2(0.0, e), fw) - h0) / e) * soft;
-              normal = normalize(normal + mat3(viewMatrix) * dn);
-            }
-            // a crystal's facet (a cell of ~17 mm): one in seventy lit, while it is over a pixel or two
-            vec2 gc = floor(sp * 60.0);
-            float gsharp = 1.0 - smoothstep(0.01, 0.03, fw);
-            snowGlint = step(0.985, snowHash(gc)) * gsharp * 30.0 * soft;
-            snowGlintN = mat3(viewMatrix) * (vec3(snowHash(gc + 7.1), snowHash(gc + 3.7), snowHash(gc + 1.3)) - 0.5) * 0.5;
-          }`,
-        );
-    });
-    this.material.customProgramCacheKey = () => 'snow-v3';
+    this.tier = snowTier('high');
+    this.material = snowMaterial(U, false, this.tier.detail);
+    this.steepMaterial = snowMaterial(U, true, this.tier.detail);
+    U.uSnowFade.value.set(this.tier.near, this.tier.far);
     this.version = -1;
     this.geomVersion = -1;
     this.lastUpload = -1;
+  }
+
+  /**
+   * The tier's close layer (render/quality.js TIER_SECTIONS.snowLook, src/files/rules/snow.json tiers): its detail
+   * level (a define: the two snow programs again when it changes, nothing else's) and its near and far (m).
+   */
+  setTier(t) {
+    const T = typeof t === 'string' ? snowTier(t) : t ?? snowTier('high');
+    this.tier = T;
+    this.uniforms.uSnowFade.value.set(T.near, T.far);
+    for (const m of [this.material, this.steepMaterial])
+      if (m.defines.SNOW_DETAIL !== T.detail) {
+        m.defines.SNOW_DETAIL = T.detail;
+        m.needsUpdate = true;
+      }
   }
 
   setWorld(world) {
@@ -214,6 +183,10 @@ export class SnowRenderer {
     }
     this.tex?.dispose();
     this.tex = null;
+    this.tex2?.dispose();
+    this.tex2 = null;
+    this.uniforms.uSnow2.value = null;
+    this.look = null;
     this.field = null;
     this.version = this.geomVersion = -1;
     SNOW_MAP.uSnowMap.value = null;
@@ -248,6 +221,11 @@ export class SnowRenderer {
       this.tex = new THREE.DataTexture(this.data, S.sx, S.sz, THREE.RGBAFormat, THREE.FloatType);
       this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
       this.uniforms.uSnow.value = this.tex;
+      // (wet, dirt, berm, the edge's depth: render/snowLook.js cellExtras)
+      this.data2 = new Float32Array(S.sx * S.sz * 4);
+      this.tex2 = new THREE.DataTexture(this.data2, S.sx, S.sz, THREE.RGBAFormat, THREE.FloatType);
+      this.tex2.minFilter = this.tex2.magFilter = THREE.NearestFilter;
+      this.uniforms.uSnow2.value = this.tex2;
       this.uniforms.uCell.value = S.sh;
       SNOW_MAP.uSnowMap.value = this.tex;
       SNOW_MAP.uSnowMapK.value.set(1 / S.sh, 1);
@@ -274,7 +252,12 @@ export class SnowRenderer {
       }
       this.coverShare = cells ? covered / cells : 0;
       this.depthMean = cells ? sum / cells : 0;
+      // (what else it shows: wet, grey by traffic and roads, berms, its edge; the edge cells' bed where they stand)
+      const L = this.look;
+      cellExtras(S, L, this.data2, L?.bed);
+      if (L) for (const j of L.edges.cells) d[j * 4 + 2] = L.bed[j];
       this.tex.needsUpdate = true;
+      this.tex2.needsUpdate = true;
       this.version = S.version;
       this.lastUpload = now;
     }
@@ -385,27 +368,56 @@ export class SnowRenderer {
     // diamonds, the "dotted band" of round 5: PLAN3 FO)
     const land = (j) => S.top[j] >= 0 && SNOW_LAND.has(MATERIALS[w.mat[S.top[j]]].name);
     const landStep = Math.max(0.5, w.h * 4.2);
-    const idx = [];
+    // (FEAT-362, AAA-16 (2): the snow's own edge. Where its cover ends the quads run on over the cells next to it
+    // (edgeCells: their vertices on their neighbours' bed, their depth below 0), the edge where the depth crosses 0:
+    // smooth across the cells, not their squares. Steps of the ground over the joins above, up to edge.joinVoxels,
+    // joined in a second group cut where it is steeper than snow lies (the slits along them closed where the drawn
+    // ground is a slope; a smooth edge where it is a cliff))
+    const edges = edgeCells(S, w);
+    const edgeAt = new Uint8Array(n);
+    for (const j of edges.cells) edgeAt[j] = 1;
+    this.look = { edges, road: roadNear(S, pavedMask(S, w)), bed: new Float32Array(n) };
+    edges.cells.forEach((j, k) => (pos[j * 3 + 1] = edges.base[k]));
+    const steepStep = w.h * SNOW_LOOK.edge.joinVoxels;
+    const joined = (q, lim) => {
+      let lo = Infinity, hi = -Infinity;
+      for (const j of q) (lo = Math.min(lo, base[j])), (hi = Math.max(hi, base[j]));
+      const dh = hi - lo;
+      if (dh <= step) return 1;
+      if (dh <= w.h * 2.6 && q.every(ground)) return 1;
+      if (dh <= landStep && q.every(land)) return 1;
+      return lim && dh <= steepStep && q.every(ground) ? 2 : 0;
+    };
+    const idx = [], steep = [];
     for (let z = 0; z + 1 < sz; z++)
       for (let x = 0; x + 1 < sx; x++) {
         const a = x + sx * z;
         const b = a + 1;
         const c = a + sx;
         const d = c + 1;
-        if (!cover[a] || !cover[b] || !cover[c] || !cover[d]) continue;
-        const lo = Math.min(base[a], base[b], base[c], base[d]);
-        const hi = Math.max(base[a], base[b], base[c], base[d]);
-        if (hi - lo > step && !(hi - lo <= w.h * 2.6 && ground(a) && ground(b) && ground(c) && ground(d)) && !(hi - lo <= landStep && land(a) && land(b) && land(c) && land(d))) continue;
+        const q = [a, b, c, d];
+        const cov = q.filter((j) => cover[j]);
+        if (cov.length === 4) {
+          const k = joined(q, true);
+          if (k === 1) idx.push(a, c, b, b, c, d);
+          else if (k === 2) steep.push(a, c, b, b, c, d);
+          continue;
+        }
+        // (at the cover's edge: the rest edge cells, the covered ones joined among themselves)
+        if (!cov.length || !q.every((j) => cover[j] || edgeAt[j]) || joined(cov, false) !== 1) continue;
         idx.push(a, c, b, b, c, d);
       }
-    if (!idx.length) return;
+    if (!idx.length && !steep.length) return;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aCell', new THREE.BufferAttribute(cell, 2));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    const all = idx.concat(steep);
+    geo.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1));
+    geo.addGroup(0, idx.length, 0);
+    if (steep.length) geo.addGroup(idx.length, steep.length, 1);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...w.size.map((v) => v / 2)), Math.hypot(...w.size));
-    this.mesh = new THREE.Mesh(geo, this.material);
+    this.mesh = new THREE.Mesh(geo, [this.material, this.steepMaterial]);
     this.mesh.receiveShadow = true;
     this.mesh.castShadow = false;
     cullStatic(this.mesh); // (its geometry's sphere is the world's: the shader lifts it by the snow's depth)

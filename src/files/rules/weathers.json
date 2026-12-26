@@ -1,7 +1,7 @@
 {
  "format": "fireSim.weathers",
  "version": 1,
- "note": "Named weathers a place can start in (a variant scene file's at.weather names one, or holds its values): the lake house's autumn, its cold snap and its rain, the camp at night, dawn on the great forest's river. Weather › Presets › Cold snap is LAKESIDE_WINTER.",
+ "note": "Named weathers a place can start in (a variant scene file's at.weather names one, or holds its values): the lake house's autumn, its cold snap and its rain, the camp at night, dawn on the great forest's river, the city at night (its clock at 23:00). Weather › Presets › Cold snap is LAKESIDE_WINTER.",
  "weathers": {
   "LAKESIDE_AUTUMN": {
    "ambient": 19,
@@ -108,6 +108,9 @@
    "timeSpeed": 60,
    "seasonFollowsDate": false,
    "kp": 2
+  },
+  "CITY_NIGHT": {
+   "time": 23
   }
  }
 }

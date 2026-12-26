@@ -5,7 +5,7 @@ import {
   HAND_WEAPONS, WEAPON_CLASS, OFFHAND_KG,
 } from '../src/ai/agentKit.js';
 import { gearMunition, munitionE } from '../src/ai/gearRigs.js';
-import { KIT_PRESETS as KIT_EXAMPLES } from '../src/ai/kitPresets.js';
+import { exampleAgent } from '../src/ai/kitAgents.js';
 import { PRIMARY, fullKit } from '../src/ai/loadout.js';
 import { MISSILES, missileE } from '../src/ai/formations.js';
 import { WEAPONS } from '../src/sim/wounds.js';
@@ -93,8 +93,9 @@ test('the ninja: a human in dark clothes with the shuriken, its own sculpt, a ki
   assert.ok(S.outfit.some((g) => g.n === 'Soft boots'), 'soft boots');
   assert.equal(sculptKeyOf({ archetype: 'ninja' }), 'ninja');
   assert.ok(PERIOD_OUTFITS.has('ninja'), 'comms: his dress is a period outfit');
-  const ex = KIT_EXAMPLES.ninja;
-  assert.ok(ex && ex.archetype === 'ninja' && ex.kit.primary === 'shuriken' && ex.kit.gear.face === 'balaclava' && ex.kit.gear.head === 'hood', 'the ninja kit example');
+  // (the ninja kit that was is an agent: WP-KITS)
+  const ex = exampleAgent('ninja');
+  assert.ok(ex && ex.archetype === 'ninja' && ex.kit.primary === 'shuriken' && ex.kit.gear.face === 'balaclava' && ex.kit.gear.head === 'hood', 'the ninja agent example');
 });
 
 test('the throw animation: a 0.7 s flick, plays once, is labelled, the star leaves at 0.38 s', () => {
