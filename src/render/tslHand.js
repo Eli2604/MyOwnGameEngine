@@ -17,7 +17,7 @@ import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
  */
 
 /** A vec4 of a figure uniform's array (userData.U.<key>.value from its i-th vec4), in the shared object group, read each draw. */
-function slice4(key, i = 0) {
+export function slice4(key, i = 0) {
   const v = new THREE.Vector4();
   return uniform(v).onObjectUpdate(({ material }) => {
     const a = material?.userData?.U?.[key]?.value;

@@ -19,7 +19,7 @@ import { faceSurface, neckBlush, vec4s } from './tslFace.js';
 import { figureProcedural } from './tslFigure.js';
 import { bumpNormal, curvNode, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
 const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
-import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBody.js';
+import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaWaves, seaNode } from './tslShore.js';
@@ -474,6 +474,12 @@ export function figureSurface(m = null) {
     em = em.add(F.em);
   } else {
     if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK });
+    // (WP-GPUMARKS2: the neck's creases as the head turns, operator/neckShade.js: render/tslBody.js neckCreaseNode)
+    if (FU?.uFE) {
+      const C = neckCreaseNode(U('uFE'), vObj);
+      col = col.mul(float(1).sub(C.dark.mul(skinK)));
+      h = h.sub(C.depth.mul(skinK));
+    }
     // (FEAT-379: the bones and veins through his bare skin, operator/skinShader.js skinDetail's bodyRelief: render/skinRelief.js)
     if (FU?.uSkR) {
       const rk = U('uSkR');
@@ -485,10 +491,20 @@ export function figureSurface(m = null) {
     // (WP-GPUMARKS: the arms' own veins and the jugular, skinDetail's armVeins: render/tslBody.js skinVeinsNode, uSkL, uVn)
     if (FU?.uSkL && FU?.uVn) {
       const SkR = FU.uSkR ? U('uSkR') : vec4(0);
-      const V = skinVeinsNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
+      const Hd = FU.uHd ? U('uHd') : vec4(0);
+      const V = skinVeinsNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR, Hd });
       col = mix(col, V.color, skinK);
       const vh = V.h.mul(skinK);
       rh = rh ? rh.add(vh) : vh;
+      // (WP-GPUMARKS2: the tendons, the age's blotches, the scars, wounds and bruises in uScA, uScB: render/tslBody.js skinMarksNode)
+      if (FU.uScA && FU.uScB) {
+        const M = skinMarksNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), SkM: U('uSkM'), SkR, Hd });
+        pre.push([M.color, M.run()]);
+        col = mix(col, M.color, skinK);
+        sr = mix(sr, M.rough, skinK);
+        h = h.add(M.h.mul(skinK));
+        rh = rh.add(M.hr.mul(skinK));
+      }
     }
     // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
     const H = FU ? handSurface({ color: col, rough: sr, vId, vG }) : null;
