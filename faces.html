@@ -488,7 +488,7 @@ scI.oninput = () => lab.scars(+scI.value < 0 ? null : [{ x: 0.045, y: -0.025, le
 scL.append(scI);
 bar.append(scL);
 // (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
-// &hair=long|bob|curly|ponytail|longWoman for a style with strands)
+// &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
 lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
 // edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,

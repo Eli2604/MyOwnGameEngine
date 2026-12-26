@@ -11,6 +11,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
+import { HairChainSim, wornColliders, movedCollider, SIM as CHAIN_SIM } from './hairChains.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
@@ -331,7 +332,7 @@ function cached(geo, key, make) {
 export const HAIR_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./hairBuild.worker.js', import.meta.url), { type: 'module' }) };
 // (one of the page's workers, ui/workers.js; two at most; not the scene's: what it makes is kept by face and groom)
 workers.kind('hair', { make: () => HAIR_WORKER.make(), on: () => HAIR_WORKER.on, max: 2, perWorker: 1, scene: false });
-export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0 };
+export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0, chainSteps: 0 };
 /** (what is being made in a worker: face mesh → key → the callbacks waiting for it) */
 const PENDING = new WeakMap();
 let pendingN = 0;
@@ -502,7 +503,7 @@ const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Num
 
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
-const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3();
+const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _fm = new THREE.Matrix4();
 export class HairRig {
   constructor(fig) {
     this.fig = fig;
@@ -522,6 +523,8 @@ export class HairRig {
     this.browCards = null; // (FEAT-342) the brow cards on his ICT head: { mesh, B (the arrays), geo, ver }
     this.beardCards = null; // (FEAT-357) the beard's cards on his ICT head: { mesh, B, R, drawn, ver, n }; false: none for this head and groom
     this.level = 0; // (FEAT-342) the cards' level drawn now (render/quality.js figureLadder.hairCards, hairCards.js cardLevel)
+    this.chainRigs = null; // (WP-HAIR3) the long hair's chains: key → { ch, sim, bones, skel, group, mode }
+    this.chainTick = 0;
   }
   /** His looks (ai/agents.js LOOKS, with `groom`): the groom resolved, the meshes made again where it changed. */
   set(looks) {
@@ -602,7 +605,99 @@ export class HairRig {
   /** (the strands') his skeleton's head, neck and chest (the cards' bones by height). */
   boneIdx() {
     const b = this.fig.skel.bones.map((x) => x.name);
-    return { head: Math.max(0, b.indexOf('head')), neck: Math.max(0, b.indexOf('neck')), chest: Math.max(0, b.indexOf('chest')) };
+    // (WP-HAIR3: nFig, the figure's bones: the hair's chains' bones after them, hairChains.js chainSkin)
+    return { head: Math.max(0, b.indexOf('head')), neck: Math.max(0, b.indexOf('neck')), chest: Math.max(0, b.indexOf('chest')), nFig: b.length };
+  }
+  /**
+   * (WP-HAIR3) A card mesh bound to the skeleton its geometry's skin wants: his own, or his bones and the chains its hair that
+   * hangs is skinned to (geometry.userData.chains, hairChains.js chainRest): one rig of chain bones a chain set (the strands'
+   * and the clump cards' are the same guides, so the same chains), its bones under his person group, set each frame by chainStep.
+   * Every card mesh has as many bones (his and sim.chains × sim.links; a geometry without chains a rig whose links stay still
+   * and weigh nothing), so the head he wears swapping a geometry never changes the skinning's size.
+   */
+  chainBind(m) {
+    const skel = this.chainRig(m?.geometry?.userData?.chains ?? null)?.skel ?? this.fig.skel;
+    if (m.skeleton !== skel) m.bind(skel, IDENT);
+  }
+  chainRig(ch) {
+    this.chainRigs ??= new Map();
+    const key = ch?.key ?? 'none';
+    let R = this.chainRigs.get(key);
+    if (R) return R;
+    const parent = this.bodyMesh()?.parent;
+    if (!parent) return null;
+    const sim = ch ? new HairChainSim(ch) : null, group = new THREE.Group(), bones = [], inv = [];
+    const K = CHAIN_SIM.chains, N = CHAIN_SIM.links;
+    group.name = 'hairChains';
+    for (let i = 0; i < K; i++)
+      for (let j = 0; j < N; j++) {
+        const b = new THREE.Bone();
+        b.name = 'hairChain' + i + '_' + j;
+        b.matrixAutoUpdate = false;
+        if (sim) b.matrix.fromArray(sim.mats, (i * N + j) * 16);
+        group.add(b);
+        bones.push(b);
+        inv.push(sim ? new THREE.Matrix4().fromArray(sim.restInverse(i, j)) : new THREE.Matrix4());
+      }
+    parent.add(group);
+    const skel = new THREE.Skeleton([...this.fig.skel.bones, ...bones], [...this.fig.skel.boneInverses, ...inv]);
+    R = { ch, sim, bones, skel, group, mode: null };
+    this.chainRigs.set(key, R);
+    return R;
+  }
+  /** (WP-HAIR3) a bone's matrix in his figure's frame (its locals up to his group), and its skinning matrix (× its bind's inverse). */
+  figSkin(name) {
+    const bones = this.fig.skel.bones, i = (this.boneAt ??= Object.fromEntries(bones.map((b, k) => [b.name, k])))[name];
+    if (i == null) return null;
+    const b = bones[i];
+    b.updateMatrix();
+    const M = _fm.copy(b.matrix);
+    for (let p = b.parent; p && p !== this.fig.group && p.isObject3D; p = p.parent) {
+      p.updateMatrix();
+      M.premultiply(p.matrix);
+    }
+    return M.multiply(this.fig.skel.boneInverses[i]).toArray();
+  }
+  /** (WP-HAIR3) the colliders his hair rests on now: the body's, with what he wears (a collar, a coat's thickness), moved to his pose. */
+  chainColliders(S = {}) {
+    const c = this.fig.cloth, T = c && c.on !== false && c.cloth?.g ? c.cloth.g.map((g) => g.t) : [];
+    const key = T.join(',');
+    if (this.wornKey !== key) (this.wornKey = key), (this.worn = wornColliders(T, hairCapsules()));
+    return this.worn.map((k) => movedCollider(k, (S[k.bone] ??= this.figSkin(k.bone) ?? IDENT.elements)));
+  }
+  /**
+   * (WP-HAIR3) Each frame: the chains of the card meshes drawn now stepped (hairChains.js HairChainSim) by his head's pose and
+   * the colliders, by the level of detail (sim.modes: inertia close up, the pose and the colliders further, the pose alone
+   * far), their bones set. Nothing when none is drawn.
+   */
+  chainStep(dt, mode) {
+    if (!this.chainRigs?.size) return;
+    const drawn = new Set();
+    for (const m of [this.clump, this.cards]) if (m && m.visible && m.skeleton !== this.fig.skel) drawn.add(m.skeleton);
+    if (!drawn.size) return;
+    const md = CHAIN_SIM.modes[mode] ?? 'settle';
+    // (far off, every so many frames: sim.every)
+    this.chainDt = (this.chainDt ?? 0) + dt;
+    if (++this.chainTick < (CHAIN_SIM.every?.[md] ?? 1) && this.chainMode === md) return;
+    this.chainTick = 0;
+    this.chainMode = md;
+    const step = this.chainDt;
+    this.chainDt = 0;
+    const head = this.figSkin('head'), chest = this.figSkin('chest');
+    if (!head) return;
+    const cols = md === 'rigid' ? [] : this.chainColliders({ chest });
+    for (const R of this.chainRigs.values()) {
+      if (!R.sim || !drawn.has(R.skel)) continue;
+      // (from a far pose back near: no inertia carried over)
+      if (R.mode !== md && md === 'dyn') R.sim.fresh = true;
+      R.mode = md;
+      const M = R.sim.step(step, head, chest, cols, md);
+      HAIR_STATS.chainSteps++;
+      R.bones.forEach((b, l) => {
+        b.matrix.fromArray(M, l * 16);
+        b.matrixWorldNeedsUpdate = true;
+      });
+    }
   }
   ensureCards() {
     if (this.cards !== null || !this.cardFace) return this.cards;
@@ -625,6 +720,7 @@ export class HairRig {
     m.userData.hair = 'cards';
     bodyM.parent.add(m);
     m.bind(this.fig.skel, IDENT);
+    this.chainBind(m);
     this.meshes.push(m);
     this.cards = m;
     // (fitted to his ICT head, if he wears it: fitIct, the next frame)
@@ -689,6 +785,7 @@ export class HairRig {
     m.onBeforeRender = (r) => cardMsaa(U, r);
     bodyM.parent.add(m);
     m.bind(this.fig.skel, IDENT);
+    this.chainBind(m);
     this.meshes.push(m);
     this.clump = m;
     this.ictR = undefined;
@@ -855,6 +952,8 @@ export class HairRig {
   }
   clear() {
     for (const m of this.meshes) m.parent?.remove(m);
+    for (const R of this.chainRigs?.values() ?? []) R.group.parent?.remove(R.group);
+    this.chainRigs = null;
     if (this.beardIct) dropShared(this.beardIct.geometry);
     this.beardIct = null;
     this.browCards?.mesh.geometry.dispose();
@@ -919,6 +1018,7 @@ export class HairRig {
         const drop = ictShellDrop(this.G);
         m.geometry = fittedHair(drop.length ? this.withoutRegions(face, src, drop) : src, face, R);
       } else m.geometry = fittedHair(src, face, R);
+      if (m === this.clump || m === this.cards) this.chainBind(m);
     }
     this.fitBeard(R, D, drawn);
     this.fitBrows(R, D, drawn);
@@ -1013,6 +1113,8 @@ export class HairRig {
         this.cardMat.userData.hair.uCardW.value = Math.min(3, 1 / Math.sqrt(Math.max(0.05, want)));
       }
     }
+    // (WP-HAIR3: the long hair's chains, following his head and resting on his body and what he wears)
+    this.chainStep(dt, L.mode);
     // (FEAT-342: the brow cards at the close rung on high and ultra, following his face's shapes)
     if (this.browCards) {
       const nb = LR && L.mode === 'strands' ? LR.brows ?? 0 : 0;
@@ -1053,7 +1155,9 @@ export class HairRig {
     const clump = ku?.perCard ? Math.max(0, Math.round((Math.min(k.drawRange.count, k.index.count) - ku.capIndex) / ku.perCard)) : 0;
     const brows = this.browCards?.mesh.visible ? Math.round(this.browCards.mesh.geometry.drawRange.count / this.browCards.B.userData.perCard) : 0;
     const bm = this.beardCards?.mesh, beard = bm?.visible ? Math.round(bm.geometry.drawRange.count / this.beardCards.B.userData.perCard) : 0;
-    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard };
+    // (WP-HAIR3: the chains' rigs and how they were stepped last)
+    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode }));
+    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains };
   }
 }
 

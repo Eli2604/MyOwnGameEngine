@@ -57,7 +57,8 @@ test('hairstyles on the figure: short, long, ponytail, a beard; shells where it 
       for (let i = 1; i < P.length; i += 3) (lo = Math.min(lo, P[i])), (hi = Math.max(hi, P[i]));
       assert.ok(lo < 1.45 && hi < 1.9, `${hair}: ${lo.toFixed(2)}..${hi.toFixed(2)}`);
     }
-    for (const m of f.hair.meshes) assert.ok(m.isSkinnedMesh && m.skeleton === f.skel);
+    // (WP-HAIR3: the card meshes on his bones and the long hair's chains after them: his bones and inverses first)
+    for (const m of f.hair.meshes) assert.ok(m.isSkinnedMesh && (m.skeleton === f.skel || (m.skeleton.bones.length > f.skel.bones.length && f.skel.bones.every((b, i) => m.skeleton.bones[i] === b && m.skeleton.boneInverses[i] === f.skel.boneInverses[i]))));
   }
   assert.ok(f.skel.boneInverses.every((m, i) => m.equals(inv[i])), 'his body’s inverses kept');
   // a beard: more of the face grown than stubble

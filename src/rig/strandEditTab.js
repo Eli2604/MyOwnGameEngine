@@ -90,7 +90,7 @@ export function strandEditTab(env) {
     box.append(el('div', { className: 'row' }, btn(on ? '🧵 Strands: shown' : '🧵 Edit strands', () => api.setOn(!on), 'His hair\'s guide strands drawn over his head, to pick and tweak: drag a strand\'s point to move it, or pull it longer', on, 'strandsOn')));
     if (!on || !ov) return;
     if (!ov.guides.length) {
-      box.append(el('p', { className: 'hint', textContent: 'No guide strands: his hairstyle does not hang as strands (long, longWoman, bob, curly, ponytail do). Choose one in the style above, or brush the short hair.' }));
+      box.append(el('p', { className: 'hint', textContent: 'No guide strands: his hairstyle does not hang as strands (long, longWoman, bob, curly, ponytail, bun, braids, updo do). Choose one in the style above, or brush the short hair.' }));
       return;
     }
     const I = ov.info();
