@@ -34,6 +34,7 @@ export const RIDES = {
       A('adjustUp', 'Tilt mirror up', 'KeyI'), A('adjustDown', 'Tilt mirror down', 'KeyK'), A('adjustLeft', 'Turn mirror left', 'KeyJ'), A('adjustRight', 'Turn mirror right', 'KeyL'),
       A('fold', 'Fold mirrors', 'KeyM'),
       A('leftIndicator', 'Left indicator', 'KeyQ'), A('rightIndicator', 'Right indicator', 'KeyE'), A('hazard', 'Hazard lights', 'KeyB'), A('fog', 'Fog lights', 'KeyF'),
+      A('wipers', 'Wipers: auto, off, intermittent, slow, fast', 'KeyN'), A('wipeOnce', 'One wipe (the washer)', 'KeyT'),
     ],
   },
   tank: {
@@ -157,7 +158,7 @@ export const rideOf = (ks) => (ks === 'passenger' ? null : ALIAS[ks] ?? (RIDES[k
 
 /** The hint line of each keyset; {actionId} is the action's key, as mapped. */
 const HINTS = {
-  car: '{forward}/{back} on / brake ({back} at rest: reverse)  {left}/{right} steer  {handbrake} handbrake  {horn} horn  {engine} engine  {exit} get out  {leftIndicator} left indicator  {rightIndicator} right indicator  {hazard} hazard  {fog} fog lights',
+  car: '{forward}/{back} on / brake ({back} at rest: reverse)  {left}/{right} steer  {handbrake} handbrake  {horn} horn  {engine} engine  {exit} get out  {leftIndicator} left indicator  {rightIndicator} right indicator  {hazard} hazard  {fog} fog lights  {wipers} wipers  {wipeOnce} wipe once',
   carMirrors: '{view} seat view  {mirrorLeft}/{mirrorRight}/{mirrorInside} mirrors ({adjustUp}{adjustLeft}{adjustDown}{adjustRight} adjust)  {fold} fold',
   tank: '{forward}/{back} drive  {left}/{right} steer (on the spot too)  {turretLeft}/{turretRight} turret  {gunUp}/{gunDown} gun  {fire} fire  {horn} horn  {engine} engine  {exit} get out',
   rocketTruck: '{forward}/{back} drive  {left}/{right} steer  {podLeft}/{podRight} pod  {elevUp}/{elevDown} elevation  {fire} fire a ripple  {horn} horn  {engine} engine  {exit} get out',

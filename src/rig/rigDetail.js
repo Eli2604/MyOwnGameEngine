@@ -13,11 +13,20 @@
  *                      kind ('finger' | 'thumb' | 'toe': what a pose's curl falls back to), side,
  *                      joints: [{ name, at: [x, y, z] (m, the rig's bind frame), r (m: its thickness) }], tip,
  *                      axis: [x, y, z] (the curl's: a positive turn bends it to the palm, the sole), bind: [rad a joint:
- *                      how bent it is as modelled], min, max (rad: its range a joint), lod } }
+ *                      how bent it is as modelled], min, max (rad: its range a joint), axis2 (a thumb's: the root's
+ *                      second axis, opposition: the metacarpal swung across the palm; a finger sculpted out of the hand's
+ *                      plane, the right index along the trigger: its knuckle's side swing, WP-HANDS3), axes: [[x, y, z] a joint] (each
+ *                      joint's own hinge, in the bind frame: across its bone and along the knuckles' line, a finger's
+ *                      knuckle tilted by its converge so a fist's fingers close toward the wrist's thumb side; without
+ *                      it every joint turns about axis), converge (rad: that tilt), couple (the last joint's bend as a
+ *                      share of the one before's: a finger's 2/3), lod } }
  *   chains:  { <id>: { label, digits: [ids], lod, whole (the furthest rung its pose is kept as a whole: no joint simulated,
  *                      the hand drawn posed; the human's near rung; none: nothing past its lod) } }
- *   poses:   { <name>: { label, curl: { <digit id> | <role> | <kind> | '*': [rad a joint, root first] }, grip: true
- *                      (bent round what the hand holds: its rig file's grip radius), radius (m, the grip's default) } }
+ *   poses:   { <name>: { label, curl: { <digit id> | <role> | <kind> | '*': [rad a joint, root first] }, oppose: { <digit
+ *                      id> | <role> | <kind>: rad about the digit's axis2 (the thumb across the palm to the fingers; the right index
+ *                      swung in line with the others) }, grip: true
+ *                      (bent round what the hand holds: its rig file's grip radius), radius (m, the grip's default), uncouple: true (the
+ *                      last joints as the curl gives them, not by their digit's couple: a climber's crimp) } }
  *   muscles: { <id>: { label, joint (the bone whose turn it works: the elbow's is the forearm's), chain: [bones beyond
  *                      it, whose weight it holds], maxTorque (N·m: all it gives), bulge (m: how far it swells at its
  *                      most), slot (the human's shader region: bicepsR … neck), veins (where they rise: armR, armL,
@@ -31,6 +40,8 @@
  *   normalizeDetail(rig)             the tables kept whole (each item a lod, digits' joints numbers)
  *   detailItems(rig)                 [{ kind: 'bone' | 'digit' | 'chain' | 'muscle', id, label, lod, … }]: the LOD view's
  *   setDetailLod(rig, kind, id, lod) a new rig with one item's lod changed (the workbench's, the assistant's)
+ *   setPoseOppose(rig, pose, digit, rad) a new rig with a pose's opposition of a digit (a thumb: its role or its id) set
+ *                                    (the Rig's Skeleton › Hand poses row, FEAT-284 WP-HANDS3)
  *   detailAt(rig, rung, caps)        what runs at a rung: { bones, digits, joints, chains, muscles } (counts and ids)
  *   digitFrame(points)               a digit's curl axis and bind bends from its joints' points (the files are made so)
  *   poseCurl(rig, pose, digitId, o)  a pose's bends for a digit (rad a joint: its own, its role's, its kind's, '*')
@@ -95,6 +106,12 @@ export function normalizeDigit(id, d = {}) {
   return {
     label: String(d.label ?? id).slice(0, 60), parent: clean(d.parent) || null, role, kind, side: d.side === 'L' || d.side === 'R' ? d.side : null,
     joints, tip: vec(d.tip, joints.at(-1)?.at ?? [0, 0, 0]), axis: vec(d.axis, [1, 0, 0]),
+    // (a thumb's second axis at its root: opposition, its metacarpal swung across the palm; FEAT-284 WP-HANDS2)
+    ...(Array.isArray(d.axis2) ? { axis2: vec(d.axis2) } : {}),
+    // (each joint's own hinge, and the last joint's bend coupled to the one before's; WP-HANDS3)
+    axes: Array.from({ length: n }, (_, k) => unit(vec(Array.isArray(d.axes?.[k]) ? d.axes[k] : d.axis, [1, 0, 0]))),
+    ...(Number.isFinite(d.couple) ? { couple: d.couple } : {}),
+    ...(Number.isFinite(d.converge) ? { converge: d.converge } : {}),
     bind: arr(d.bind, 0), min: arr(d.min, kind === 'toe' ? -0.9 : -0.35), max: arr(d.max, kind === 'toe' ? 0.6 : 1.9),
     lod: LOD_RUNGS[rungIndex(d.lod, RUNG.CLOSE)],
   };
@@ -116,7 +133,9 @@ export function normalizeDetail(rig = {}) {
   for (const [id, p] of Object.entries(rig?.poses ?? {})) {
     const curl = {};
     for (const [k, v] of Object.entries(p?.curl ?? {})) curl[k] = (Array.isArray(v) ? v : [v]).map((x) => num(x));
-    poses[clean(id)] = { label: String(p?.label ?? id).slice(0, 60), curl, ...(p?.grip ? { grip: true, radius: Math.max(0.003, num(p.radius, 0.016)) } : {}) };
+    const oppose = {};
+    for (const [k, v] of Object.entries(p?.oppose ?? {})) oppose[k] = num(v);
+    poses[clean(id)] = { label: String(p?.label ?? id).slice(0, 60), curl, ...(Object.keys(oppose).length ? { oppose } : {}), ...(p?.grip ? { grip: true, radius: Math.max(0.003, num(p.radius, 0.016)) } : {}), ...(p?.uncouple ? { uncouple: true } : {}) };
   }
   const muscles = {};
   for (const [id, m] of Object.entries(rig?.muscles ?? {})) {
@@ -205,6 +224,34 @@ export function digitFrame(base, joints, tip, fallback = null, minSin = 0.25) {
   return { axis, bind, lens };
 }
 
+/**
+ * Each joint's own hinge and its bend as modelled (WP-HANDS3: one axis for the whole digit turned a finger not lying in
+ * its plane, the right index along the trigger, the thumb, sideways as it curled): the digit's axis laid across each
+ * joint's bone (a hinge square to its phalanx, along the knuckles' line), the root's turned by converge (rad) in the
+ * palm's plane, oblique to its bone (as a knuckle's own axis is), so the digit curls toward the point toward (a fist's fingers closing on the wrist's thumb side, not side by side).
+ * A joint past the root bent more than trueAbove (rad) as modelled turns on its own bones' hinge. base, joints, tip as
+ * digitFrame's. → { axes: [[x, y, z] a joint], bind: [rad a joint] }.
+ */
+export function digitHinges(base, joints, tip, axis, converge = 0, toward = null, trueAbove = 0.5) {
+  const P = [base, ...joints, tip];
+  const d = P.slice(1).map((p, i) => sub(p, P[i]));
+  const A = unit(axis);
+  const axes = joints.map((_, k) => {
+    const b = unit(d[k + 1]), a = unit(sub(A, b.map((x) => x * dot(A, b))));
+    // (a joint past the root bent more than trueAbove as modelled: its own bones' hinge (the thumb's last joint lies
+    // 20-25° off the thumb's axis), so straightening it lines its bones up)
+    const c = k ? cross(unit(d[k]), b) : null;
+    if (c && Math.asin(Math.min(1, len(c))) > trueAbove) return unit(dot(c, a) < 0 ? c.map((x) => -x) : c);
+    if (k || !converge || !toward) return a;
+    // (the root's hinge turned in the palm's plane, oblique to its bone by converge: as it bends, the bone swings toward
+    // the side of a its target is on by sin φ (1 − cos θ); a hinge turned about its own bone only twists the finger's
+    // plane, and the fist's tip came back beside its knuckle)
+    const f = Math.sign(dot(sub(toward, joints[0]), a)) * converge;
+    return unit(a.map((x, i) => x * Math.cos(f) + b[i] * Math.sin(f)));
+  });
+  return { axes, bind: joints.map((_, k) => bendAbout(d[k], d[k + 1], axes[k])) };
+}
+
 /** The bends (rad a joint, root first) that close a digit round a handle of radius r: each bone wrapped on it. */
 export function gripCurl(radius, lens, thick = 0.009) {
   const R = Math.max(0.003, radius) + thick;
@@ -247,7 +294,38 @@ export function poseCurl(rig, pose, digitId, o = {}) {
     c = gripCurl(o.radius ?? P.radius ?? 0.016, digitLens(d));
     if (d.kind === 'thumb') c = c.map((x) => x * 0.6);
   } else c = P?.curl?.[digitId] ?? P?.curl?.[d.role] ?? P?.curl?.[d.kind] ?? P?.curl?.['*'] ?? d.bind;
-  return fitCurl(c, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+  const out = fitCurl(c, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+  // (the last joint follows the one before, a finger's DIP its PIP (WP-HANDS3): not a grip's, wrapped on what it holds)
+  if (d.couple != null && n > 1 && !P?.grip && !P?.uncouple) out[n - 1] = Math.max(d.min[n - 1], Math.min(d.max[n - 1], d.couple * out[n - 2]));
+  return out;
+}
+/** A digit's opposition across the palm in a pose (rad about its axis2 at its root: its own id's, its role's, its kind's), 0 without an axis2. */
+export const OPPOSE_RANGE = [-0.6, 1.2];
+/**
+ * A new rig with one pose's opposition set (rad about the digit's axis2, within OPPOSE_RANGE): the key a digit's id or its
+ * role ('thumb': both hands'); 0 drops it. Throws when the pose is unknown or no digit of that key has an axis2.
+ */
+export function setPoseOppose(rig = {}, pose, key, rad) {
+  const R = clone(rig) ?? {};
+  if (!R.poses?.[pose]) throw new Error(`No pose “${pose}” (${Object.keys(R.poses ?? {}).join(', ') || 'none'}).`);
+  const D = normalizeDetail(rig);
+  if (!Object.entries(D.digits ?? {}).some(([id, d]) => d.axis2 && (id === key || d.role === key || d.kind === key))) throw new Error(`No digit “${key}” opposes (a thumb's axis2).`);
+  const v = Math.max(OPPOSE_RANGE[0], Math.min(OPPOSE_RANGE[1], Number(rad) || 0));
+  const O = { ...(R.poses[pose].oppose ?? {}) };
+  if (v) O[key] = Math.round(v * 1000) / 1000;
+  else delete O[key];
+  R.poses[pose] = { ...R.poses[pose] };
+  if (Object.keys(O).length) R.poses[pose].oppose = O;
+  else delete R.poses[pose].oppose;
+  return R;
+}
+export function poseOppose(rig, pose, digitId) {
+  const D = rig?.__norm ?? normalizeDetail(rig);
+  const d = D.digits?.[digitId];
+  if (!d?.axis2) return 0;
+  const O = D.poses?.[pose]?.oppose;
+  const v = O?.[digitId] ?? O?.[d.role] ?? O?.[d.kind] ?? 0;
+  return Math.max(OPPOSE_RANGE[0], Math.min(OPPOSE_RANGE[1], v));
 }
 /** A digit's bones' lengths (m: joint to joint, the last to its tip). */
 export function digitLens(d) {
@@ -273,8 +351,9 @@ function turnAbout(p, c, a, th, out) {
   return out;
 }
 /**
- * A digit's joints and tip where a curl puts them, in the rig's bind frame (each joint turned about the digit's axis by
- * its bend from the bind, root first: as operator/figureDetail.js turns its bones). d: a normalized digit. → [[x, y, z] × (n + 1)].
+ * A digit's joints and tip where a curl puts them, in the rig's bind frame (each joint turned about its own hinge (axes)
+ * by its bend from the bind, as operator/figureDetail.js turns its bones: each bone in the one before's frame, so the
+ * last joint is turned first, in the bind, and carried by those before it). d: a normalized digit. → [[x, y, z] × (n + 1)].
  */
 export function digitPoints(d, curl, out = null) {
   const P = out ?? [...d.joints.map((j) => j.at.slice()), d.tip.slice()];
@@ -282,11 +361,11 @@ export function digitPoints(d, curl, out = null) {
     d.joints.forEach((j, k) => ((P[k][0] = j.at[0]), (P[k][1] = j.at[1]), (P[k][2] = j.at[2])));
     (P[d.joints.length][0] = d.tip[0]), (P[d.joints.length][1] = d.tip[1]), (P[d.joints.length][2] = d.tip[2]);
   }
-  const a = unit(d.axis);
-  for (let k = 0; k < d.joints.length; k++) {
+  const ax = d.axes ?? d.joints.map(() => unit(d.axis));
+  for (let k = d.joints.length - 1; k >= 0; k--) {
     const th = (curl[k] ?? d.bind[k]) - d.bind[k];
     if (Math.abs(th) < 1e-9) continue;
-    for (let i = k + 1; i < P.length; i++) turnAbout(P[i], P[k], a, th, P[i]);
+    for (let i = k + 1; i < P.length; i++) turnAbout(P[i], P[k], ax[k], th, P[i]);
   }
   return P;
 }
@@ -479,7 +558,7 @@ export const rigDetailPlans = {
 export function digitJointList(rig) {
   const D = rig?.__norm ?? normalizeDetail(rig);
   const out = [];
-  for (const [id, d] of Object.entries(D.digits)) d.joints.forEach((j, k) => out.push({ digit: id, k, name: j.name, at: j.at, r: j.r, parent: k ? d.joints[k - 1].name : d.parent, axis: d.axis }));
+  for (const [id, d] of Object.entries(D.digits)) d.joints.forEach((j, k) => out.push({ digit: id, k, name: j.name, at: j.at, r: j.r, parent: k ? d.joints[k - 1].name : d.parent, axis: d.axes?.[k] ?? d.axis }));
   return out;
 }
 /** A tables' normalized copy kept on it (poseCurl's fast path, each frame). */

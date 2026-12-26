@@ -11,6 +11,11 @@
  *  - waterWheel: a water wheel, undershot (the current's drag on its paddles turns it: on a water path, the path's flow
  *                at its axle) or overshot under a flume (the water's weight in its buckets turns it); sim/river.js's mills
  *                (its race of its own, props/water/mill-race, retired in FEAT-235 W3: the path is its race)
+ *  - flume:      a timber trough on trestles (FEAT-325): its head at the end of a water path, it carries that path's water
+ *                (up to its own flow) to its lip and pours it there: into a pond (the waterWorks scene's is fed only by
+ *                one), onto a wheel, onto the ground. An overshot wheel's flume does the same from its head
+ *  - cistern:    a stone tank on a plinth (FEAT-325): its water a flume at its outlet takes, emptying it; refilled by its
+ *                pipe and a water path ending at its back wall; its keeper shuts the outlet when low, opens it when full
  *  - tipFrame:   the posts a tipping trough swings between
  *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank.
  *    On a path (FEAT-235 W3, sim/pathReaches.js) a gate, a weir and a lock hold back the path's own water: the path is cut
@@ -26,6 +31,7 @@
  * towards +x), y up, origin on the ground (on a path: on its bed).
  */
 import { layoutModel, layoutFilePrims } from './layoutModel.js';
+import { objectEntry } from './buildingFile.js';
 
 /** Their files (read with the buildings: models/buildingFile.js BUILDING_FILES). */
 export { WATER_FILES } from './buildingFile.js';
@@ -34,7 +40,13 @@ export { WATER_FILES } from './buildingFile.js';
 function gateOf(label, leaf, h, { openAt = 0, latch = 60, reclose = false } = {}) {
   const hinge = [leaf.min[0] + (leaf.max[0] - leaf.min[0]) / 2, leaf.max[1], (leaf.min[2] + leaf.max[2]) / 2];
   const width = leaf.max[2] - leaf.min[2];
-  return { label, p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width, height: leaf.max[1], y0: 0, leaf, openAt: openAt || null, latch: latch * 1000, reclose: reclose ? 0.15 : 0, mass: width * leaf.max[1] * Math.max(h, 0.12) * 650, damping: 400, stop: 1.35, angle: 0, omega: 0 };
+  // (its leaf's numbers on its hinge: the library entry's gate, FEAT-298)
+  const Gt = objectEntry('props/water/sluice-gate')?.gate ?? {};
+  return {
+    label, p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width, height: leaf.max[1], y0: 0, leaf, openAt: openAt || null, latch: latch * 1000,
+    reclose: reclose ? Gt.relatch ?? 0.15 : 0, mass: width * leaf.max[1] * Math.max(h, 0.12) * (Gt.wood ?? 650), damping: Gt.damping ?? 400, stop: Gt.stop ?? 1.35,
+    drag: Gt.waterDrag ?? 0, added: Gt.addedMass ?? 0, lag: Gt.levelLag ?? 0, angle: 0, omega: 0,
+  };
 }
 
 export const spout = layoutModel('props/water/spout', {
@@ -100,6 +112,53 @@ export const sluice = layoutModel('props/water/sluice-gate', {
   },
 });
 
+/**
+ * A water wheel as it is drawn, turning (FEAT-324: the wheel itself, not voxels): its shapes in its own frame (the axle
+ * along z, the wheel in x-y about its axle) from its radius, width, paddles and paddle depth (m) and the library entry's
+ * wheel block (S: props/water/water-wheel). Each { part, type: 'ring' (inner, outer, thick along z, at z) | 'torus'
+ * (r, tube, at z) | 'box' (size, pos, rz) | 'cylinder' (r, length, at z), look: one of S.looks }.
+ */
+export function wheelShapes(m, S) {
+  const R = m.radius, W = m.width, pd = m.paddle, n = m.paddles, over = m.kind === 'overshot';
+  const rIn = R - pd - S.rim.width; // (the felloe's inside: the arms meet it, the iron band round it)
+  const L = rIn - S.hub.r, c = S.hub.r + L / 2;
+  const out = [];
+  for (const z of [-W / 2, W / 2]) {
+    out.push({ part: 'rim', type: 'ring', inner: rIn, outer: R - pd, thick: S.rim.thick, z, look: 'timber' });
+    out.push({ part: 'band', type: 'torus', r: rIn, tube: S.band.r, z, look: 'iron' });
+    for (let k = 0; k < S.arms.count; k++) {
+      const a = (k / S.arms.count) * Math.PI * 2;
+      out.push({ part: 'arm', type: 'box', size: [L, S.arms.section[0], S.arms.section[1]], pos: [Math.cos(a) * c, Math.sin(a) * c, z], rz: a, look: 'timber' });
+    }
+    // (an overshot wheel's shrouds: the side boards closing each pair of paddles into a bucket)
+    if (over) out.push({ part: 'shroud', type: 'ring', inner: R - pd, outer: R, thick: S.shroud.thick, z, look: 'soaked' });
+  }
+  out.push({ part: 'hub', type: 'cylinder', r: S.hub.r, length: W + 2 * S.hub.past, z: 0, look: 'timber' });
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    out.push({ part: 'paddle', type: 'box', size: [pd, S.paddle.thick, W], pos: [Math.cos(a) * (R - pd / 2), Math.sin(a) * (R - pd / 2), 0], rz: a, look: 'soaked' });
+  }
+  // (and its buckets' floor: the sole board round the paddles' roots)
+  if (over) out.push({ part: 'sole', type: 'ring', inner: R - pd - S.sole.thick, outer: R - pd, thick: W, z: 0, look: 'soaked' });
+  return out;
+}
+
+/**
+ * A mill's wheel as it is drawn (render/waterworks.js): its shapes, the looks they take (the material library's kinds,
+ * render/materials.js) and its segments near and further off, from the water wheel's library entry; its axle the
+ * hidden one's (a cylinder prim along z, in the model's frame, from the wheel's centre at `centre`; none: the entry's). null:
+ * not read.
+ */
+export function wheelDrawn(m, axle = null, centre = [0, 0, 0]) {
+  const S = objectEntry('props/water/water-wheel')?.wheel;
+  if (!S) return null;
+  const shapes = wheelShapes(m, S);
+  if (axle) shapes.push({ part: 'axle', type: 'cylinder', r: axle.r, length: Math.abs(axle.b[2] - axle.a[2]), z: (axle.a[2] + axle.b[2]) / 2 - centre[2], look: 'timber' });
+  // (a wheel without one in its layout: the mill's, through its wall)
+  else shapes.push({ part: 'axle', type: 'cylinder', r: S.axle.r, length: m.width + 2 * S.axle.past, z: 0, look: 'iron' });
+  return { shapes, looks: S.looks, segments: S.segments };
+}
+
 /** A wheel's numbers its kind decides (its axle, its piers'): the layout's "$axle", "$b", "$T", "$wallTop". */
 function wheelDerive(p, h) {
   const R = p.radius, over = p.kind === 'overshot';
@@ -115,11 +174,15 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
   pass(out, p) {
     const R = p.radius, ww = p.width, over = p.kind === 'overshot';
     const Q = p.flow / 1000;
+    // (its piers, its flume and trestles: hidden voxels, drawn as their own boxes with the wheel, from its axle:
+    // render/waterworks.js; FEAT-298)
+    const frame = out.prims.filter((q) => q.hidden && q.shape === 'box').map((q) => ({ min: [q.min[0], q.min[1] - p.axle, q.min[2]], max: [q.max[0], q.max[1] - p.axle, q.max[2]], material: q.material, color: q.color }));
     out.spouts = [];
     if (over) {
-      // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot)
+      // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot); its
+      // head flumeLength m upstream: at a water path's end (a leat, FEAT-325) it carries that path's flow, up to its own
       const fy = p.axle + R + 0.22, fe = 0.35 * R;
-      out.spouts.push({ p: [fe + 0.02, fy + 0.05, 0], v: [0.7, 0, 0], Q, spread: ww * 0.7, from: p.from || null, kind: 'flume' });
+      out.spouts.push({ p: [fe + 0.02, fy + 0.05, 0], v: [0.7, 0, 0], Q, spread: ww * 0.7, from: p.from || null, kind: 'flume', head: [-p.flumeLength, fy, 0] });
     }
     // (undershot: the path's current at its axle turns it, sim/river.js stepMill)
     out.mills = [{
@@ -128,16 +191,68 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
       cd: 1.8, turn: -1,
       // (the wheel's own: ~250 kg of oak at its rim, its gearing; no millstones on it)
       // and its load: what it drives (a pump, a saw, a pair of stones) takes damping·ω² of its power
-      inertia: 250 * R * R + 120, friction: 10, damping: p.load,
+      inertia: 250 * R * R + 120, friction: 10, damping: p.load, frame,
+      // (the wheel itself drawn from its numbers, its axle the hidden one: FEAT-324)
+      drawn: wheelDrawn({ radius: R, width: ww, paddle: p.paddleDepth, paddles: p.paddles, kind: p.kind }, out.prims.find((q) => q.part === 'axle' && q.shape === 'cylinder'), [0, p.axle, 0]),
     }];
     return out;
   },
   params: {
     paddles: { value: 12, min: 6, max: 32, step: 1, label: 'Paddles / buckets' },
     paddleDepth: { value: 0.32, min: 0.1, max: 0.8, step: 0.02, label: 'Paddle / bucket depth (m)' },
-    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Water fed to it by its flume (l/s; overshot)' },
+    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Most its flume carries (l/s; overshot: its leat’s flow at its head, else this)' },
     from: { value: 0, min: 0, max: 600, step: 1, label: 'Water on at (s)' },
     load: { value: 40, min: 0, max: 600, step: 5, label: 'Its load (N·m per rad/s: the work it drives)' },
+  },
+});
+
+/**
+ * A flume (FEAT-325: the pond's feed, a visible thing): a trough from its head (x = 0, at the end of a water path) to its
+ * lip (x = length), pouring there. Its stream's `head`: where it takes its water (sim/waterForce.js: the path ending there,
+ * its flow, up to the flume's own; none there: its own flow). `feed`: shut while the flushing gate of the pond it pours
+ * into is open (its lip over the pond: sim/waterForce.js).
+ */
+export const flume = layoutModel('props/water/flume', {
+  label: 'Flume (a trough on trestles from a water path’s end, pouring at its lip)',
+  pass(out, p) {
+    out.spouts = [{ p: [p.length + 0.02, p.height + 0.05, 0], v: [p.speed, 0, 0], Q: p.flow / 1000, spread: p.width * 0.9, kind: 'flume', feed: true, head: [0, p.height, 0], from: p.from || null, until: p.until || null }];
+    return out;
+  },
+  params: {
+    flow: { value: 400, min: 0, max: 5000, step: 10, label: 'Flow (l/s; at most what its water path brings)' },
+    speed: { value: 0.9, min: 0.1, max: 4, step: 0.1, label: 'Speed over its lip (m/s)' },
+    from: { value: 0, min: 0, max: 600, step: 1, label: 'Opened at (s)' },
+    until: { value: 0, min: 0, max: 3600, step: 1, label: 'Shut at (s; 0: never)' },
+  },
+});
+
+/**
+ * A cistern (FEAT-325: a flume's source of its own): a stone tank on a plinth, its water the sheet's over its floor (laid
+ * to `depth` at the start: sim/cisterns.js). Its `cisterns` entry (sim/cisterns.js): its box inside, its floor, its walls'
+ * top, its outlet (the stub through its front wall, +x: a flume's head there takes its water, by its head over the sill,
+ * up to the flume's own), its inlet (its back wall's top, -x: a water path ending there feeds it), its pipe's refill and its
+ * keeper (the outlet shut at `low` m of water, opened again at `high`). The outlet's numbers: the library entry's cistern.
+ */
+export const cistern = layoutModel('props/water/cistern', {
+  label: 'Cistern (a stone tank holding water: a flume at its outlet takes it)',
+  pass(out, p, { h }) {
+    const E = objectEntry('props/water/cistern')?.cistern ?? {};
+    const L = p.length / 2, W = p.width / 2, T = Math.max(0.3, 2 * h), fl = p.plinth, top = fl + p.wallHeight;
+    const depth = Math.max(0, Math.min(p.depth, p.wallHeight - 0.05));
+    out.cisterns = [{
+      label: 'cistern', min: [-L, -W], max: [L, W], floor: fl, top, sill: fl + p.sill,
+      outlet: [L + T + 0.3, fl + p.sill, 0], inlet: [-L - T, top, 0],
+      cd: E.cd ?? 0.62, area: E.area ?? 0.06, reach: E.reach ?? 1.5, rise: E.rise ?? 1.2,
+      depth0: depth, refill: p.refill / 1000, keeper: p.keeper ? { low: p.low, high: Math.max(p.low + 0.05, p.high) } : null,
+    }];
+    return out;
+  },
+  params: {
+    depth: { value: 1.2, min: 0, max: 4, step: 0.05, label: 'Water in it at the start (m)' },
+    refill: { value: 20, min: 0, max: 2000, step: 5, label: 'Its pipe from a spring (l/s; 0: none)' },
+    keeper: { value: true, label: 'Its keeper shuts the outlet when it is low, opens it when it is full again' },
+    low: { value: 0.3, min: 0, max: 3.5, step: 0.05, label: 'Shut at (m of water)' },
+    high: { value: 1.1, min: 0.1, max: 4, step: 0.05, label: 'Opened again at (m of water)' },
   },
 });
 

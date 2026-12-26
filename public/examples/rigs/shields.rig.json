@@ -9,6 +9,7 @@
       "object": "kit/shields/round-shield",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the shield’s grip bar behind the boss"},
       "tuning": {
         "shape": {
           "value": "round",
@@ -67,6 +68,7 @@
       "object": "kit/shields/kite-shield",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.012, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the enarmes’ strap"},
       "tuning": {
         "shape": {
           "value": "kite",
@@ -125,6 +127,7 @@
       "object": "kit/shields/heater-shield",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.012, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the enarmes’ strap"},
       "tuning": {
         "shape": {
           "value": "heater",
@@ -183,6 +186,7 @@
       "object": "kit/shields/tower-shield",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.015, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the grip bar"},
       "tuning": {
         "shape": {
           "value": "tower",
@@ -241,6 +245,7 @@
       "object": "kit/shields/buckler",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.014, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the grip behind the boss"},
       "tuning": {
         "shape": {
           "value": "round",
@@ -299,6 +304,7 @@
       "object": "kit/shields/riot-shield",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.015, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the moulded handle"},
       "tuning": {
         "shape": {
           "value": "riot",
@@ -361,6 +367,7 @@
       "object": "kit/shields/scutum",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the horizontal grip behind the boss"},
       "tuning": {
         "shape": {
           "value": "scutum",
@@ -423,6 +430,7 @@
       "object": "kit/shields/aspis",
       "driver": "ai/gearRigs.js",
       "gear": "shield",
+      "grip": {"radius": 0.012, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the antilabe’s cord"},
       "tuning": {
         "shape": {
           "value": "round",

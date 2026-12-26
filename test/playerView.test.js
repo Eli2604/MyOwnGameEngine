@@ -34,7 +34,8 @@ function assets() {
   const mat = new THREE.MeshStandardMaterial();
   const sl = solve(Object.assign(pose0(), { sling: 1 })), sl2 = solve(Object.assign(pose0(), { sling2: 1 }));
   const body = mergeGeometries([skinnedBox(P.ER, BI.foreArmR, 0, 0.08), skinnedBox(P.EL, BI.foreArmL, 0, 0.08), skinnedBox([0, 1.3, 0], BI.chest, 17, 0.3)]);
-  const hands = mergeGeometries([skinnedBox(P.WR, BI.handR), skinnedBox(P.WL, BI.handL)]);
+  // (the hands' boxes on the palms: 3 cm before the wrists' pivots, which WP-HANDS3 moved back to a man's 8 cm behind the knuckles)
+  const hands = mergeGeometries([skinnedBox(P.WRc, BI.handR), skinnedBox(P.WLc, BI.handL)]);
   // the rifle: a long box along its barrel, in weapon-bone space (as operator/rig.js geometryOf(R.gun, REST.weapon))
   const rifle = new THREE.BoxGeometry(1, 0.06, 0.04).translate(0.49, 0.045, 0);
   const Rm = new THREE.Matrix4().makeBasis(new THREE.Vector3(...P.R.x), new THREE.Vector3(...P.R.y), new THREE.Vector3(...P.R.z));

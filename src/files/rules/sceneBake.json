@@ -1,0 +1,6 @@
+{
+ "format": "fireSim.sceneBake",
+ "version": 1,
+ "note": "A scene's bake (sim/bake.js): each place packed on its own in the file, unpacked when it is wanted (the start place as the file is read, a place the page builds ahead when it comes near: main.js wantPlace). unpacked: the most places kept unpacked at once (the least recently wanted let go first; packed, it is unpacked again when wanted). A Port city place unpacks to 4-52 MB (5 the median; its 132 places 1.7 GB unpacked, 157 MB packed).",
+ "unpacked": 4
+}

@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 2268
+   "size": 1932
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 1824
+   "size": 1764
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 1512
+   "size": 1628
   }
  ],
  "main": "object.glb",
@@ -205,7 +205,7 @@
    {
     "file": "lod1.glb",
     "triangles": 10,
-    "vertices": 7,
+    "vertices": 22,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -218,7 +218,7 @@
    {
     "file": "lod2.glb",
     "triangles": 4,
-    "vertices": 4,
+    "vertices": 12,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -252,5 +252,7 @@
   }
  ],
  "savedAt": "2026-12-17T18:44:16.719Z",
- "notes": "A steel strut of the solar park’s rack (models/solarPark.js), its file its source (FEAT-200): a 1 m length of tube, 4 cm in radius. render/campPower.js ParkDrawing makes the rack of it: each rail and post this strut stretched between its ends (the park’s layout), the rack one merged draw."
+ "notes": "A steel strut of the solar park’s rack (models/solarPark.js), its file its source (FEAT-200): a 1 m length of tube, 4 cm in radius. render/campPower.js ParkDrawing makes the rack of it: each rail and post this strut stretched between its ends (the park’s layout), the rack one merged draw.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

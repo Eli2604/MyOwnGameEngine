@@ -21,20 +21,22 @@
  * scene loads without the library.
  */
 import { PATROL_PARAMS } from '../ai/patrol.js';
-import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS, rigForMember, primaryModeOf } from '../ai/groups.js';
+import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS, groupSide, isFaction, rigForMember, primaryModeOf } from '../ai/groups.js';
 import { agentToMan } from '../ai/agents.js';
 import squad from './squad.js';
 import animal, { SPECIES } from './animal.js';
 import { BREEDS } from './dog.js';
 import formation from './formation.js';
 import { DRILLS } from '../ai/formations.js';
+import { FACTION_IDS } from '../ai/factions.js';
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params).map(([k, s]) => [k, s.value]));
 
 /** The members of a group's definition as the world takes them (a model's build: enemies, dogs, animals, props, seaLife). */
 export function expandGroup(p) {
   const G = normalizeGroup(p.def ?? {});
-  const side = SIDES[p.side ?? G.side]?.side ?? 'red';
+  // (its faction, FEAT-268: the scene's own over the group's; else a side changed in the scene, else the group's)
+  const side = isFaction(p.faction) ? p.faction : p.side && p.side !== G.side ? SIDES[p.side]?.side ?? 'red' : groupSide(G);
   const unit = p.unit ?? G.unit;
   const name = p.name || G.name;
   const L = placeMembers(G, []);
@@ -144,6 +146,7 @@ export default {
     groupId: { value: '', label: 'Group (its id in the library)' },
     kind: { value: 'squad', options: ['squad', 'patrol', 'crew', 'flock', 'herd', 'pack', 'school', 'troop', 'cohort', 'horse'], label: 'Kind' },
     side: { value: 'enemy', options: Object.keys(SIDES), label: 'Side (friend: yours; enemy; neutral: nobody’s)' },
+    faction: { value: '', options: ['', 'neutral', ...FACTION_IDS], label: 'Faction (empty: the group’s; its friends and foes: src/files/rules/factions.json, the Story’s Factions pane)' },
     unit: { value: 'Alpha', options: UNITS, label: 'Call sign (its men)' },
     threatX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Squad: threat offset X (m)' },
     threatZ: { value: -20, min: -60, max: 60, step: 0.5, label: 'Squad: threat offset Z (m)' },

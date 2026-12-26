@@ -163,7 +163,7 @@ test('an HE round on concrete: voxels broken out, chips and debris, the blast', 
   const imp = evs.find((e) => e.type === 'shellImpact');
   assert.ok(imp, 'it burst');
   assert.equal(imp.material, 'concrete');
-  assert.ok(evs.some((e) => e.type === 'explosion' && e.name === ROUNDS.he.label && e.energy === ROUNDS.he.E), 'the blast (sim/explosions.js)');
+  assert.ok(evs.some((e) => e.type === 'explosion' && e.name === ROUNDS.he.label && e.energy === ROUNDS.he.he), 'the blast (sim/explosions.js)');
   assert.ok(standing(w, 88, 92, 25, 35) <= before - 3, `concrete broken out (${before} → ${standing(w, 88, 92, 25, 35)})`);
   assert.ok(w.debris.filter((d) => d.chip).length >= 20, 'chips of the face in the air');
   assert.ok(w.debris.some((d) => d.dust), 'the dust ring');

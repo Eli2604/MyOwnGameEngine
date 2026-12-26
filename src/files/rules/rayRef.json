@@ -1,0 +1,42 @@
+{
+ "about": "RayEngine's path-traced reference pictures beside the look bench's shots (FEAT-331, docs/engine/rendering/rayengine-reference.md). rayengine: the user's binary (env RAYENGINE, never committed; RayEngine is Apache-2.0, nothing of it in the repo), the arguments scripts/rayRef.mjs passes it ({scene} the exported .gltf, {camera} x,y,z,tx,ty,tz in the world's metres, {fov} vertical degrees, {width} {height} px, {frames}, {output} the .pfm), the version the flags were written for; flags marked unverified come from no run (check them against the binary's --help and fix them here). export: what scripts/rayRefExport.mjs (src/render/rayRefScene.js) writes of a shot's scene: objects past maxDistance m from the camera left out, an InstancedMesh expanded up to maxInstances (the rest listed), textures to maxTextureSize px, the fallback colour and roughness of a material that maps to no plain PBR, the Phong shininess-to-roughness rule, glassOpacity (an opacity under it is glass), the names that are left out and listed (particles, media, water: not approximated). toneMap: the reference's linear .pfm to the PNG the page shows and the stats read (curve aces (Narkowicz's fit, its coefficients), reinhard or linear; exposure times the shot's own renderer exposure). stats: the grid of cells (cols, rows), the quantiles a cell's shade and sun are the mean below and above, luma the Rec. 709 weights, tolerance the ratios within which a cell is called matched, regions: named rectangles [x0, y0, x1, y1] (0..1 of the picture, from the top left) per shot id, beside the grid. diff: the difference picture, log2 of our luminance over the reference's clamped to ±range stops, darker blue, brighter red.",
+ "rayengine": {
+  "env": "RAYENGINE",
+  "version": "0.1.12",
+  "repo": "https://github.com/juggrnaute/rayengine",
+  "licence": "Apache-2.0",
+  "args": ["{scene}", "--headless", "--mode", "reference", "--frames", "{frames}", "--camera", "{camera}", "--fov", "{fov}", "--width", "{width}", "--height", "{height}", "--output", "{output}"],
+  "unverified": ["{scene} as the first argument", "--fov", "--width", "--height"],
+  "frames": 256,
+  "timeoutSec": 3600
+ },
+ "export": {
+  "maxDistance": 1500,
+  "maxInstances": 20000,
+  "maxTextureSize": 2048,
+  "defaultColor": [0.6, 0.6, 0.6],
+  "defaultRoughness": 0.8,
+  "phongRoughness": { "about": "roughness = sqrt(k / (shininess + k))", "k": 2 },
+  "glassOpacity": 0.5,
+  "skip": {
+   "particles": ["Points", "Sprite", "Line", "LineSegments", "LineLoop"],
+   "media": ["fog", "cloud", "smoke", "steam", "spray", "mist", "fire", "flame", "spark", "dust", "rain", "snowfall", "volume", "godray", "aurora", "stars", "moon"],
+   "water": ["water", "sea", "ocean", "wave", "foam", "swash", "pond", "river", "lake"],
+   "sky": ["sky", "dome"]
+  }
+ },
+ "toneMap": {
+  "curve": "aces",
+  "exposure": 1,
+  "aces": { "a": 2.51, "b": 0.03, "c": 2.43, "d": 0.59, "e": 0.14 }
+ },
+ "stats": {
+  "grid": [8, 4],
+  "shadeQuantile": 0.2,
+  "sunQuantile": 0.8,
+  "luma": [0.2126, 0.7152, 0.0722],
+  "tolerance": { "lum": 0.15, "shadow": 0.2 },
+  "regions": {}
+ },
+ "diff": { "range": 2 }
+}

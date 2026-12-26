@@ -53,6 +53,8 @@ export class AssistantPane {
       token: '',
       confirm: false,
       autoApply: false,
+      // (FEAT-7: the model's words shown as they come; ■ Stop keeps what came)
+      stream: true,
       tools: 'smart',
       fallbacks: [],
       remote: { allow: false, base: '', model: '', key: '', label: '' },
@@ -513,9 +515,18 @@ export class AssistantPane {
           // A retry after a context overflow starts a shorter conversation: the system prompt and this subtask only.
           const conv = c === 0 ? this.messages : [this.messages[0], ...this.messages.filter((m) => m.role === 'user').slice(-1)].filter(Boolean);
           if (c === 0) this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
+          // (FEAT-7: the reply streamed into one bubble, its words as they come; a tool call starts the next)
+          let live = null;
+          const liveText = (t, add = false) => {
+            live ??= this.say('bot', ' ');
+            const box = live.querySelector('.text');
+            box.textContent = add ? box.textContent.trimStart() + t : t;
+            this.log.scrollTop = this.log.scrollHeight;
+          };
           try {
             const common = {
               model: ch.model,
+              stream: S.stream !== false,
               messages: conv,
               tools: () => this.toolDefs(),
               signal: this.abort.signal,
@@ -528,13 +539,20 @@ export class AssistantPane {
               },
               onEvent: (e) => {
                 if (e.usage) subcard.setUsage(e.usage);
-                if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
-                else if (e.type === 'say' && e.content) {
+                if (e.type === 'delta') {
                   subcard.setPhase('Model is responding');
-                  this.say('bot', e.content);
+                  liveText(e.content, true);
+                } else if (e.type === 'tool') {
+                  live = null;
+                  this.showTool(e.name, e.args, e.result);
+                } else if (e.type === 'say' && e.content) {
+                  subcard.setPhase('Model is responding');
+                  live ? liveText(e.content) : this.say('bot', e.content);
+                  live = null;
                 } else if (e.type === 'reply') {
                   subcard.done('Completed', e.usage);
-                  this.say('bot', e.content || '(no answer)');
+                  live ? liveText(e.content || '(no answer)') : this.say('bot', e.content || '(no answer)');
+                  live = null;
                 }
               },
             };

@@ -1,0 +1,26 @@
+{
+  "about": "Light painting in the Rig's VFX (FEAT-365; rig/vfxTrail.js, rig/vfxStage.js). attach: where a new trail goes by default; props: the held props' tips (bone, at: the tip in the bone's frame, m); fingertip: the fingers' tips in the hands' frames; trail: a trail's settings, their ranges and the light-painting preset's; decimate: how the trail's points are kept (m, degrees); dark: the stage dimmed for a long exposure; preset: the light-painting effect's particles.",
+  "attach": { "bone": "handR", "offset": [0.015, -0.18, 0.03] },
+  "fingertip": { "handR": [0.015, -0.18, 0.03], "handL": [-0.015, -0.18, 0.03] },
+  "props": {
+    "torch": { "label": "Torch (its lens)", "bone": "handR", "at": [0.014, -0.087, 0.2] },
+    "sparkler": { "label": "Sparkler (its tip)", "bone": "handR", "at": [0.014, -0.087, 0.4] },
+    "lightStick": { "label": "Light stick (its tip)", "bone": "handR", "at": [0.014, -0.087, 0.3] }
+  },
+  "trail": {
+    "spec": {
+      "life": { "value": 3, "min": 0, "max": 600, "step": 0.1, "label": "Lifetime (s; 0: until cleared)" },
+      "width": { "value": 0.03, "min": 0.002, "max": 0.5, "step": 0.002, "label": "Width (m)" },
+      "glow": { "value": 2.5, "min": 0, "max": 20, "step": 0.1, "label": "Glow (× into the HDR)" },
+      "opacity": { "value": 1, "min": 0, "max": 1, "step": 0.01, "label": "Opacity" },
+      "fadePow": { "value": 1.5, "min": 0.2, "max": 6, "step": 0.1, "label": "Fade's curve" }
+    },
+    "colour": "#7fe8ff",
+    "colour2": "#ff4fd8",
+    "fades": ["age", "none"],
+    "lightPaint": { "on": true, "life": 0, "width": 0.025, "glow": 4, "opacity": 1, "fadePow": 1.5, "colour": "#9ff3ff", "colour2": "#ff5ad0", "fade": "none", "dark": true }
+  },
+  "decimate": { "minDist": 0.01, "maxDist": 0.08, "minAngle": 6, "breakDist": 0.6, "maxPoints": 2400 },
+  "dark": { "lights": 0.05, "env": 0.04, "background": 0.12 },
+  "preset": { "label": "🖌 Light painting", "params": { "rate": 40, "life": 0.35, "speed": 0.25, "gravity": 0, "spread": 0.01, "turbulence": 0.1, "size": 0.05, "sizeEnd": 0.3, "opacity": 1, "colour": "#ffffff", "colour2": "#9ff3ff", "blend": "additive" } }
+}

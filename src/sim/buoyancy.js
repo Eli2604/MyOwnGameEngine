@@ -10,6 +10,7 @@ import { isCore, vehicleWorld, stepVehicles } from '../physics/vehicleCore.js';
 import { shipsOf } from '../physics/shipCore.js';
 import { fetchLimited, shoalFactor, shoreWave } from './seaState.js';
 import { swellFn, swellMax } from './swells.js';
+import { shelterAt, seaShelter } from './seaShelter.js';
 import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
 
 /**
@@ -134,7 +135,7 @@ export function rowBoatHull({ length = 4.3, beam = 1.45, depth = 0.62, sheer = 0
  * there, ~11.3 m deep at ~100 000 t; the flight deck's overhang above is not hull under water).
  * Nearly vertical sides over a flat bottom with round bilges, a fine bow, a broad transom.
  */
-export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, transom = 0.45, fine = 0.8 } = {}) {
+export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, transom = 0.45, fine = 0.8, run = 0.32 * 11 } = {}) {
   const L = length, B = beam, D = depth;
   const tOf = (x) => (2 * x) / L;
   const width = (t, y) => {
@@ -145,7 +146,7 @@ export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, 
   };
   const keel = (x) => {
     const t = tOf(x);
-    return t < -0.7 ? 0.32 * 11 * ((-t - 0.7) / 0.3) ** 2 : 0; // the run aft lifts towards the transom
+    return t < -0.7 ? run * ((-t - 0.7) / 0.3) ** 2 : 0; // the run aft lifts towards the transom (`run` m at it: the carrier's 3.5; the ferry's its rig's, WP-FERRY)
   };
   return {
     kind: 'ship', L, B, D, x0: -L / 2, x1: L / 2, keel, sheer: () => D,
@@ -457,7 +458,8 @@ export function waveSpectrum(weather = {}, origin = null) {
 export function waveHeight(spec, x, z, t) {
   let y = 0;
   for (const w of spec.waves) y += w.amp * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
-  return y;
+  // (in a harbour, behind a breakwater: lower by the sea's shelter there, sim/seaShelter.js, FEAT-46)
+  return spec.shelterGrid ? y * shelterAt(spec.shelterGrid, x, z) : y;
 }
 
 /** The water surface an env gives: its level, plus its waves (a function, or a spectrum). */
@@ -1291,21 +1293,27 @@ export function stepFloats(sim, dt) {
     // (the sea's waves as the boat's people read them: sim/boatSeaway.js, its head to the seas)
     if (f.water.sea && w.waveSpec?.Hs > 0) env.seaSpec = w.waveSpec;
     if (f.water.sea) {
+      const W = sim.weather ?? {};
+      // (lower in a harbour, behind a breakwater: the sea's shelter where it floats, sim/seaShelter.js,
+      // FEAT-46; on the drawn waves too, which are the open sea's: in the page as in node, FEAT-49)
+      const sG = f.body ? floatShelter(w, W) : null;
+      const sf = sG ? Math.round(shelterAt(sG, f.body.X, f.body.Z) * 20) / 20 : 1;
       if (w.waveAt) {
-        env.surface = (x, z) => f.water.level + w.waveAt(x, z);
+        const lv = f.water.level;
+        env.surface = sf < 1 ? (x, z) => lv + sf * w.waveAt(x, z) : (x, z) => lv + w.waveAt(x, z);
         env.ampMax = 3;
       } else {
         // (no view drawing the sea: the weather's waves, shoaling and broken in the shallows by
         // the shore as render/ocean.js has them: sim/seaState.js shoalFactor; the floor's slope)
-        const W = sim.weather ?? {};
-        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
+        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || f.wavesS !== sf || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
+          f.wavesS = sf;
           f.wavesU = W.windSpeed;
           f.wavesD = W.windDir;
           f.wavesO = w.seaOrigin;
           f.wavesF = W.fetch;
           f.wavesL = f.water.level; // (the tide: sim/seaState.js)
           const sp = waveSpectrum(W, w.seaOrigin ?? null);
-          const shoal = shoalFactor(f.water.level - f.bottom, sp.Hs, sp.Tp, slopeUnder(w, f));
+          const shoal = sf * shoalFactor(f.water.level - f.bottom, sp.Hs * sf, sp.Tp, slopeUnder(w, f));
           f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })), open: { Hs: sp.Hs, Tp: sp.Tp } };
         }
         env.waves = f.waves;
@@ -1347,6 +1355,11 @@ export function stepFloats(sim, dt) {
       afterFloats(sim, afloat, dt);
     });
   } else afterFloats(sim, afloat, dt);
+}
+
+/** The sea's shelter grid for a float (sim/seaShelter.js): the waves' own (sim/waveSpray.js seaWaves) when worked out, else the weather's. */
+function floatShelter(w, W) {
+  return seaShelter(w, w.waveSpec?.Hs > 0 ? w.waveSpec : waveSpectrum(W, w.seaOrigin ?? null));
 }
 
 /** The sea floor's slope under a float (sim/seaState.js seaFloor), or a gentle beach's. */
@@ -1570,9 +1583,11 @@ function bottomUnder(w, x, z, level, f) {
   for (let y = Math.min(w.ny - 1, Math.floor(level / w.h)); y >= 0; y--) {
     const i = w.idx(cx, y, cz);
     const m = w.mat[i];
-    if (m && m !== MAT.water && !floatOwns(f, i)) return (y + 1) * w.h - rutAt(w, x, z); // (less a furrow cut in it: sim/groundContact.js)
+    // (a ship whose voxels stay as she was built, her drawing afloat: they are not the bottom under her, sim/shipAfloat.js)
+    if (m && m !== MAT.water && !floatOwns(f, i) && !(f?.hullStays && w.owner[i] === f.owner)) return (y + 1) * w.h - rutAt(w, x, z); // (less a furrow cut in it: sim/groundContact.js)
   }
-  return 0;
+  // (no floor under her keel: the deep water drawn, not voxels (a harbour's basin), her `deep` m of it)
+  return f?.hullStays ? level - f.deep : 0;
 }
 
 /** Cell i holds one of this float's own voxels (its planking, thwarts, oars: wherever it is now). */

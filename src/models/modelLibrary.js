@@ -49,6 +49,7 @@ import { normalizeGarment } from '../objects/garmentTag.js';
 import { normalizeObjectGroom } from '../objects/hairGroom.js';
 import { normalizeObjectHead } from '../objects/headFace.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
+import { normalizeCoatings } from './coatings.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -202,6 +203,12 @@ export function normalizeEntry(e = {}) {
     ...(e.generator && typeof e.generator === 'object' && typeof e.generator.model === 'string' ? { generator: JSON.parse(JSON.stringify(e.generator)) } : {}),
     // (a building's floor plan, its rooms, doors, units and stair core: a city building's, models/cityBuildingDesign.js; PLAN3 HI)
     ...(e.plan && typeof e.plan === 'object' && Array.isArray(e.plan.levels) ? { plan: JSON.parse(JSON.stringify(e.plan)) } : {}),
+    // (an airport's layout in its frame: runways, taxiways, apron and stands; placed, an airport station: models/transitRoutes.js, WP-AIR2)
+    ...(e.airport && typeof e.airport === 'object' && e.airport.custom && typeof e.airport.custom === 'object' ? { airport: JSON.parse(JSON.stringify(e.airport)) } : {}),
+    // (a vessel's numbers: its length, beam, depth to its main deck, draught, bays and rows; the container ship, FEAT-269)
+    ...(e.vessel && typeof e.vessel === 'object' && Number.isFinite(e.vessel.draft) ? { vessel: JSON.parse(JSON.stringify(e.vessel)) } : {}),
+    // (a gangway's numbers: its length, width, deck, rails and swing, rigged from a ship's deck to the quay: sim/shipAfloat.js, FEAT-269)
+    ...(e.gangway && typeof e.gangway === 'object' && Number.isFinite(e.gangway.length) ? { gangway: JSON.parse(JSON.stringify(e.gangway)) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)
@@ -221,11 +228,36 @@ export function normalizeEntry(e = {}) {
     ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
     // (its hair pieces as a groom, brushed in the Objects panel's Hair section: objects/hairGroom.js, FEAT-212)
     ...(normalizeObjectGroom(e.groom) ? { groom: normalizeObjectGroom(e.groom) } : {}),
+    // (its coatings, painted in the Objects editor: 🌿 ivy (climbable holds), 🪨 boulders (collision, cover); models/coatings.js, FEAT-309)
+    ...(normalizeCoatings(e.coatings).length ? { coatings: normalizeCoatings(e.coatings) } : {}),
     // (its head piece as a face: morph targets, a simple rig, a stored lip-sync track or speech line: objects/headFace.js, FEAT-213)
     ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
     ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
+    // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)
+    ...(typeof e.species === 'string' && SPECIES_KEY.test(e.species) ? { species: e.species } : {}),
+    ...(normalizeCoats(e.coats) ? { coats: normalizeCoats(e.coats) } : {}),
+    // (a bird's feather tracts: each tract's count, length, width, colour and bars, sim/featherCoat.js; FEAT-334)
+    ...(e.featherTracts && typeof e.featherTracts === 'object' && !Array.isArray(e.featherTracts) ? { featherTracts: JSON.parse(JSON.stringify(e.featherTracts)) } : {}),
+    // (an outfit: its garments, colours and gear, people/kit/outfits.js; a creature's outfits it can wear (their ids), what
+    // of the animal gear it wears, the agent a baked figure is (public/examples/agents/); WP-KITS, FEAT-274)
+    ...(e.outfit && typeof e.outfit === 'object' && !Array.isArray(e.outfit) ? { outfit: JSON.parse(JSON.stringify(e.outfit)) } : {}),
+    ...(Array.isArray(e.outfits) ? { outfits: [...new Set(e.outfits.filter((id) => typeof id === 'string' && id))] } : {}),
+    ...(e.wears && typeof e.wears === 'object' && !Array.isArray(e.wears) ? { wears: JSON.parse(JSON.stringify(e.wears)) } : {}),
+    ...(typeof e.agent === 'string' && e.agent ? { agent: e.agent.slice(0, 80) } : {}),
   };
+}
+
+const SPECIES_KEY = /^[A-Za-z][A-Za-z0-9]{0,40}$/;
+/** A creature's coats: { coat: { species?, label, groom } } (a coat of another species names it), as they are; null without one. */
+export function normalizeCoats(C) {
+  if (!C || typeof C !== 'object' || Array.isArray(C)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(C)) {
+    if (!SPECIES_KEY.test(k) || !v || typeof v !== 'object' || !v.groom || typeof v.groom !== 'object') continue;
+    out[k] = { ...(typeof v.species === 'string' && SPECIES_KEY.test(v.species) ? { species: v.species } : {}), label: String(v.label ?? k).slice(0, 80), groom: JSON.parse(JSON.stringify(v.groom)) };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** An object's looks: { default, note?, variants: { id: { name, maps: { part: file }, colors?: { part: '#rrggbb' }, … } } }; null without one. */

@@ -141,8 +141,16 @@ export function initBoat(f) {
     const p = toWorld(b, at);
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
     // (made fast ahead of its stem, with some slack: it swings on it)
-    const reach = 0.6 * f.moor.length;
+    // (fore and aft, alongside a stage: a line from each end made fast nearly taut, ahead and astern: it lies where it was
+    // put, its head where it was, not blown round its painter to lie across the stage: FEAT-277)
+    const reach = (f.moor.aft ? 0.9 : 0.6) * f.moor.length;
     f.mooring = { anchor: [p[0] + c * reach, p[1] + 0.3, p[2] - s * reach], length: f.moor.length, at };
+    if (f.moor.aft) {
+      const xa = b.hull.x0 + 0.1;
+      const ata = [xa, b.hull.sheer(xa) - 0.03, 0];
+      const q = toWorld(b, ata);
+      f.mooring.aft = { anchor: [q[0] - c * reach, q[1] + 0.3, q[2] + s * reach], length: f.moor.length, at: ata };
+    }
   } else f.mooring = null;
   return f;
 }
@@ -569,8 +577,7 @@ export function stepDrift(f, dt, env = {}) {
       }
     }
     // the mooring line (on the rigid-body core a rope joint holds it: physics/boatCore.js)
-    const m = f.mooring;
-    if (m && !(f.coreMooring && isCore(f, 'boat'))) {
+    for (const m of f.mooring && !(f.coreMooring && isCore(f, 'boat')) ? [f.mooring, f.mooring.aft].filter(Boolean) : []) {
       const p = toWorld(b, m.at);
       const rx = p[0] - b.X, rz = p[2] - b.Z;
       const dx = m.anchor[0] - p[0], dz = m.anchor[2] - p[2];

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import PIPE from '../files/rules/modelPipeline.json' with { type: 'json' };
 
 /**
  * Scanned CC0 PBR sets (Poly Haven, ambientCG) for the material library's main layers
@@ -14,6 +15,10 @@ import * as THREE from 'three';
  * no server, a test in node) bakes as before. The copy matches the scan's mean colour to the
  * layer's (PBR_LAYERS base: a voxel's colour is measured against it), keeping a little of the
  * scan's own hue; the runtime's hex tiling and large-scale variation break up the repeat.
+ *
+ * Texture rungs by tier (FEAT-330, the AAA plan's A8; src/files/rules/modelPipeline.json textures): the repo keeps
+ * the 1K files; a larger file (2K, 4K) only where a tier's tex asks for it, listed in the manifest under the layer's
+ * rungs ({ "2048": { "albedo": "albedo-2k.webp", … } }), WebP only where the browser decodes it. scanRung picks it.
  */
 
 export const SCAN_BASE = (() => {
@@ -53,12 +58,40 @@ function tex(url, srgb) {
   return cache.get(url);
 }
 
+/** Does this browser decode WebP (a canvas that writes it reads it; node and old browsers: no)? Asked once. */
+let webp = null;
+export function webpDecodes() {
+  if (webp === null) {
+    try {
+      webp = typeof document !== 'undefined' && document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+    } catch {
+      webp = false;
+    }
+  }
+  return webp;
+}
+
 /**
- * The scanned sets of the named layers (all in the manifest when names is null): a Map
+ * The file of a set's map (albedo, nh, arm) for a tier's texture size (render/quality.js tex): the largest of its
+ * rungs (the manifest entry's rungs: { "2048": { map: file } }) above the repo's size that the size asks for (not more),
+ * a WebP one only where it decodes; else the repo's file (map.jpg).
+ */
+export function scanRung(map, size, entry, { webp: canWebp = webpDecodes(), repoSize = PIPE.textures?.repoSize ?? 1024 } = {}) {
+  const R = entry?.rungs;
+  const own = `${map}.jpg`;
+  if (!R || !(size > repoSize)) return own;
+  const ok = (f) => typeof f === 'string' && (canWebp || !/\.webp$/i.test(f));
+  const sizes = Object.keys(R).map(Number).filter((n) => n > repoSize && n <= size && ok(R[n]?.[map])).sort((a, b) => b - a);
+  return sizes.length ? R[sizes[0]][map] : own;
+}
+
+/**
+ * The scanned sets of the named layers (all in the manifest when names is null), each map at the rung for size (a
+ * tier's tex: scanRung): a Map
  * layer name -> { albedo, nh, arm (THREE.Texture), tile, mean (linear rgb) }. A set that fails
  * to load is left out (its layer bakes procedurally).
  */
-export async function loadScans(names = null) {
+export async function loadScans(names = null, { size = PIPE.textures?.repoSize ?? 1024 } = {}) {
   const out = new Map();
   // (?scans=0: the procedural library only, to compare)
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('scans') === '0') return out;
@@ -68,7 +101,9 @@ export async function loadScans(names = null) {
       .filter(([n]) => !names || names.includes(n))
       .map(async ([n, e]) => {
         try {
-          const [albedo, nh, arm] = await Promise.all([tex(`${SCAN_BASE}${n}/albedo.jpg`, true), tex(`${SCAN_BASE}${n}/nh.jpg`, false), tex(`${SCAN_BASE}${n}/arm.jpg`, false)]);
+          // (each map at the rung the tier's size asks for: the 1K file unless a larger one is listed, FEAT-330)
+          const at = (map) => `${SCAN_BASE}${n}/${scanRung(map, size, e)}`;
+          const [albedo, nh, arm] = await Promise.all([tex(at('albedo'), true), tex(at('nh'), false), tex(at('arm'), false)]);
           out.set(n, { albedo, nh, arm, tile: e.tile, mean: e.mean });
         } catch {
           /* the procedural layer stands in */

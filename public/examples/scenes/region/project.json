@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "region",
+ "title": "The region: three cities, their airports, railways, roads and a coast",
+ "description": "A region along a coast (FEAT-272): Port City, Eastgate and Saltmere, each a city of streets, blocks and buildings with their insides, its residents, its cars and its hourly buses, a railway station on its north edge and a bus stop at its centre; over each its airport (converted into objects: the terminal with its check-in, security, a shopping mall and six gates, the parking tower, the paved runway, taxiways and apron, the landside road with its bus stop and the rail link with its station); the country between them, the coast below with a harbour at Port City and Saltmere. One airway runs over the three airports (RA 100 Port City – Saltmere and RA 200 Port City – Eastgate hourly, RA 7 a helicopter every two hours), the Coast Line and the Saltmere Line link the cities by train, two airport lines run to the airports by train, the X buses to the airports and between the cities along the coast roads, a ferry between the harbours. At the airports the travellers come by car (into the parking tower), bus and train, through the terminal to the gates and onto their flights, and the ones off the flights go out the other way. Each place is a place of its own (zoomed out, a box): you start over Port City Airport.",
+ "category": "Other examples",
+ "start": {
+  "scene": "region.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "region.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

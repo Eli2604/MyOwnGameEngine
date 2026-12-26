@@ -1,0 +1,259 @@
+{
+ "format": "fireSim.impostors",
+ "version": 1,
+ "note": "Octahedral impostors of the far trees (scripts/bakeImpostors.mjs; render/impostors.js). Pictures of our own procedural trees.",
+ "atlases": {
+  "apple-grown": {
+   "file": "apple-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.2563,
+   "centreK": 0.5556
+  },
+  "apple-old": {
+   "file": "apple-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.211,
+   "centreK": 0.5606
+  },
+  "apple-young": {
+   "file": "apple-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.4268,
+   "centreK": 0.638
+  },
+  "beech-grown": {
+   "file": "beech-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1336,
+   "centreK": 0.5248
+  },
+  "beech-old": {
+   "file": "beech-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.061,
+   "centreK": 0.4912
+  },
+  "beech-young": {
+   "file": "beech-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1269,
+   "centreK": 0.5217
+  },
+  "birch-grown": {
+   "file": "birch-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1043,
+   "centreK": 0.5113
+  },
+  "birch-old": {
+   "file": "birch-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0879,
+   "centreK": 0.5037
+  },
+  "birch-young": {
+   "file": "birch-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1663,
+   "centreK": 0.5399
+  },
+  "fir-grown": {
+   "file": "fir-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0614,
+   "centreK": 0.4914
+  },
+  "fir-old": {
+   "file": "fir-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0571,
+   "centreK": 0.4894
+  },
+  "fir-young": {
+   "file": "fir-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0688,
+   "centreK": 0.4948
+  },
+  "larch-grown": {
+   "file": "larch-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0614,
+   "centreK": 0.4914
+  },
+  "larch-old": {
+   "file": "larch-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0571,
+   "centreK": 0.4894
+  },
+  "larch-young": {
+   "file": "larch-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0666,
+   "centreK": 0.4938
+  },
+  "maple-grown": {
+   "file": "maple-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1358,
+   "centreK": 0.5258
+  },
+  "maple-old": {
+   "file": "maple-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1227,
+   "centreK": 0.5198
+  },
+  "maple-young": {
+   "file": "maple-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1631,
+   "centreK": 0.5385
+  },
+  "oak-grown": {
+   "file": "oak-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1745,
+   "centreK": 0.5437
+  },
+  "oak-old": {
+   "file": "oak-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1761,
+   "centreK": 0.5445
+  },
+  "oak-young": {
+   "file": "oak-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.2232,
+   "centreK": 0.5663
+  },
+  "pine-grown": {
+   "file": "pine-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0614,
+   "centreK": 0.4914
+  },
+  "pine-old": {
+   "file": "pine-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0571,
+   "centreK": 0.4894
+  },
+  "pine-young": {
+   "file": "pine-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0727,
+   "centreK": 0.4966
+  },
+  "plane-grown": {
+   "file": "plane-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1275,
+   "centreK": 0.522
+  },
+  "plane-old": {
+   "file": "plane-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0973,
+   "centreK": 0.508
+  },
+  "plane-young": {
+   "file": "plane-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1429,
+   "centreK": 0.5291
+  },
+  "poplar-grown": {
+   "file": "poplar-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1079,
+   "centreK": 0.5129
+  },
+  "poplar-old": {
+   "file": "poplar-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0818,
+   "centreK": 0.5008
+  },
+  "poplar-young": {
+   "file": "poplar-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.1565,
+   "centreK": 0.5354
+  },
+  "spruce-grown": {
+   "file": "spruce-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0595,
+   "centreK": 0.4905
+  },
+  "spruce-old": {
+   "file": "spruce-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0557,
+   "centreK": 0.4888
+  },
+  "spruce-young": {
+   "file": "spruce-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0658,
+   "centreK": 0.4934
+  },
+  "willow-grown": {
+   "file": "willow-grown.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0643,
+   "centreK": 0.4927
+  },
+  "willow-old": {
+   "file": "willow-old.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.0601,
+   "centreK": 0.4908
+  },
+  "willow-young": {
+   "file": "willow-young.webp",
+   "frames": 12,
+   "cell": 128,
+   "sizeK": 1.5194,
+   "centreK": 0.4929
+  }
+ }
+}

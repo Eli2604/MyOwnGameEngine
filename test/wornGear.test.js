@@ -271,6 +271,8 @@ test('an attach point moved in Skeleton & IK: in the rig def (and its file on sa
   const P = mountRigWorkbenchPanel({ host, storage: S, itemId: 'human', onAttach: (T) => ((told = T), useAttachPoints(T)) });
   assert.deepEqual(Object.keys(P.attachPoints()), ATTACH_KEYS);
   P.show('skeleton');
+  // (FEAT-381: the attach points folded under ▸ Attach points in Skeleton & IK)
+  P.skeletonFold('attach', true);
   assert.ok(P.panel.querySelectorAll('div').some((n) => n.getAttribute('data-attach') === 'wristL'), 'a row per point');
   const at = P.attachPoints().wristL.at;
   P.setAttachPoint('wristL', { at: [at[0], at[1] - 0.12, at[2]] });

@@ -9,6 +9,7 @@
       "object": "kit/weapons/mace",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the mace’s haft"},
       "tuning": {
         "group": {
           "value": "Maces and hammers",
@@ -34,6 +35,7 @@
       "object": "kit/weapons/war-hammer",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.017, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the war hammer’s haft"},
       "tuning": {
         "group": {
           "value": "Maces and hammers",

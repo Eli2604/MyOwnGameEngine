@@ -1,0 +1,38 @@
+{
+  "_": "The renderer's switch (FEAT-332, WP-GPUSWITCH; src/render/gpuChoice.js, render/gpuPath.js; docs/engine/rendering/renderer-core.md 'The switch'). Playing: Graphics > Renderer picks Auto, WebGPU or WebGL2 (ui/settings.js graphics.renderer). The editor: each of its surfaces (the world's view in an editor mode, the editor's stage, faces.html) remembers WebGL2 or WebGPU on its own (the View menu, faces.html's corner). The link's ?gpu= (the world's view) and ?stagegpu= (the stage) still override, for one visit. Every path falls back to WebGL2 where there is no WebGPU.",
+  "choices": ["auto", "webgpu", "webgl"],
+  "labels": {
+    "auto": "Auto (WebGPU where the graphics card is good for it, else WebGL2)",
+    "webgpu": "WebGPU (WebGL2 where the browser has none)",
+    "webgl": "WebGL2 (as ever)"
+  },
+  "play": {
+    "_": "The game's setting when none was saved. WebGL2 until the WebGPU path draws all the WebGL path draws (gpuPath.json notPorted): set 'auto' here to let good cards take WebGPU by default.",
+    "default": "webgl"
+  },
+  "editor": {
+    "_": "The editor's own choice per surface, kept in the browser (localStorage under storageKey), WebGL2 unless chosen. world: the world's view when the page is opened in one of editorModes (?mode=edit, rig, …); opened to play, the game's setting holds. stage: the editor's one stage (render/stage.js: the Rig, the Objects module, the Groups' preview, the camp, the pictures). faces: faces.html's stage. A change is taken at the next load (the renderer cannot be swapped under a running page safely: the world's and the stage's materials, targets and views are made for one).",
+    "storageKey": "fireSim.editorGpu",
+    "default": "webgl",
+    "choices": ["webgl", "webgpu"],
+    "surfaces": {
+      "world": "The world's view (Edit world, Terrain, Story, and behind the Rig)",
+      "stage": "The editor's stage (Rig, Objects, Groups, the pictures)",
+      "faces": "faces.html's head"
+    },
+    "editorModes": ["edit", "rig", "camp", "terrain", "story", "groups", "objects"],
+    "stageUrlKey": "stagegpu"
+  },
+  "auto": {
+    "_": "Auto's test of the adapter (navigator.gpu.requestAdapter, gpuPath.json adapter.powerPreference): WebGPU only where every rule holds, else WebGL2 with the reason. A software or fallback adapter (the browser drawing on the CPU) never; the adapter's name (info.vendor, architecture, device, description) containing a software name, or a vendor listed in webglVendors, never; each of minLimits at least this (the air grid in one storage buffer wants 1 GiB, render/tslAir.js; 16384 textures are a desktop card's; 256 compute invocations a workgroup the solvers' size); each of features present.",
+    "softwareNames": ["swiftshader", "llvmpipe", "lavapipe", "microsoft basic render", "software"],
+    "webglVendors": [],
+    "minLimits": {
+      "maxStorageBufferBindingSize": 1073741824,
+      "maxTextureDimension2D": 16384,
+      "maxComputeInvocationsPerWorkgroup": 256,
+      "maxSampledTexturesPerShaderStage": 16
+    },
+    "features": []
+  }
+}

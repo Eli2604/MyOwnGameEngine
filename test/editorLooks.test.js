@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { objectLooks, lookedId, splitLook, FIGURE_VARIANTS } from '../src/objects/objectLooks.js';
+import { objectLooks, lookedId, splitLook, FIGURE_VARIANTS, objectCoats, coatColors, coatPlacement } from '../src/objects/objectLooks.js';
 
 const frigate = JSON.parse(fs.readFileSync(new URL('../public/library/objects/ships/ships/frigate/entry.json', import.meta.url), 'utf8'));
 
@@ -88,7 +88,7 @@ test('the editor stage registers its renderer; the Objects panel and stage carry
   assert.match(lt, /pbrStageContext\(\)/, 'the Objects’ patterns: the same copies');
   const pn = fs.readFileSync(new URL('../src/objects/panel.js', import.meta.url), 'utf8');
   assert.match(pn, /'objLook'/);
-  assert.match(pn, /o\.place\?\.\(D\.entry, D\.look\)/);
+  assert.match(pn, /o\.place\?\.\(D\.entry, D\.look[,)]/);
   const os = fs.readFileSync(new URL('../src/objects/stage.js', import.meta.url), 'utf8');
   assert.match(os, /onLook: \(E, key\)/);
   const lib = fs.readFileSync(new URL('../src/objects/library.js', import.meta.url), 'utf8');
@@ -146,4 +146,33 @@ test('placedModel keeps a patched material (a dog’s fur, a library look): thre
   assert.deepEqual(patchesOf(ms[0]), ['dogs:39']);
   assert.notEqual(ms[1], plain, 'the others its own copies');
   assert.equal(ms[1].metalness, 0.4);
+});
+
+test('FEAT-275: a creature’s coats are its looks in 📦 Objects: listed, tinted on the stage, placed as the animal in it', async () => {
+  const tiger = JSON.parse(fs.readFileSync(new URL('../public/library/objects/creatures/animals/tiger/entry.json', import.meta.url), 'utf8'));
+  const C = objectCoats(tiger);
+  assert.deepEqual(C.list.map((l) => [l.key, l.species]), [['tiger', 'tiger'], ['leopard', 'leopard']]);
+  assert.equal(C.default, 'tiger');
+  assert.equal(objectCoats(frigate), null, 'no coats: none');
+  const cat = JSON.parse(fs.readFileSync(new URL('../public/library/objects/creatures/animals/cat/entry.json', import.meta.url), 'utf8'));
+  assert.deepEqual(objectCoats(cat).list.map((l) => l.key), ['tabby', 'black', 'ginger', 'white']);
+  assert.ok(objectLooks(cat), 'the cat keeps its figure’s variants beside its coats');
+  const tint = coatColors(cat, 'ginger');
+  assert.equal(tint.Trunk, cat.coats.ginger.groom.regions.trunk.root);
+  assert.equal(tint.Eyes, undefined, 'its eyes not tinted');
+  assert.deepEqual(coatPlacement(tiger, 'leopard'), { species: 'leopard', coat: 'leopard', body: tiger.id });
+  // the Objects' Place in a coat: the animal of its species in it
+  const { registerEntries } = await import('../src/models/modelLibrary.js');
+  const { Editor } = await import('../src/editor/editor.js');
+  registerEntries([{ ...tiger, shape: { min: [-1, 0, -1], max: [1, 2, 1], cell: 0.5, n: [4, 4, 4], cells: '', size: [2, 2, 2] } }]);
+  const objects = [];
+  const ed = Object.assign(Object.create(Editor.prototype), { ctx: { scene: { world: { size: [40, 10, 40] }, objects }, view: {} }, undo: [], redo: [], sel: -1 });
+  Object.assign(ed, { snapshot() {}, rebuild() {}, selectNode() {}, async setMode() {}, setHint() {} });
+  await ed.placeObject(tiger, null, 'leopard');
+  assert.equal(objects.at(-1).type, 'animal');
+  assert.equal(objects.at(-1).params.species, 'leopard');
+  assert.equal(objects.at(-1).params.coat, 'leopard');
+  assert.equal(objects.at(-1).params.body, tiger.id);
+  const pn = fs.readFileSync(new URL('../src/objects/panel.js', import.meta.url), 'utf8');
+  assert.match(pn, /'objCoat'/, 'the panel’s coat picker');
 });
