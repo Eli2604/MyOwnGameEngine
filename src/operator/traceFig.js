@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchShader } from '../render/shaderPatch.js';
+import { patchShader, glslVec } from '../render/shaderPatch.js';
 import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } from '../sim/traceMap.js';
 
 /**
@@ -21,7 +21,7 @@ import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } fro
  *   TRACE_GLSL                                the chart and the lookups (each program that reads a map)
  */
 
-const v3 = (a) => `vec3(${a.map((x) => (+x).toFixed(5)).join(',')})`;
+const v3 = (a) => glslVec(a);
 const arr = (t, list) => `const ${t} ${list.name}[18]=${t}[18](${list.v.join(',')});`;
 /**
  * The chart in GLSL (TR_CHART's numbers: the same texel on the CPU and the GPU) and its lookups:
@@ -35,8 +35,8 @@ export const TRACE_GLSL =
   arr('vec3', { name: 'TRD', v: TR_CHART.map((C) => v3(C.d)) }) +
   arr('vec3', { name: 'TRF', v: TR_CHART.map((C) => v3(C.F)) }) +
   arr('vec3', { name: 'TRS', v: TR_CHART.map((C) => v3(C.S)) }) +
-  arr('vec4', { name: 'TRT', v: TR_CHART.map((C) => `vec4(${C.tile.map((x) => x.toFixed(5)).join(',')})`) }) +
-  arr('vec2', { name: 'TRL', v: TR_CHART.map((C) => `vec2(${C.L.toFixed(5)},${C.span.toFixed(2)})`) }) +
+  arr('vec4', { name: 'TRT', v: TR_CHART.map((C) => glslVec(C.tile)) }) +
+  arr('vec2', { name: 'TRL', v: TR_CHART.map((C) => glslVec([+C.L.toFixed(5), +C.span.toFixed(2)])) }) +
   `
 float trH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float trN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(trH(i),trH(i+vec2(1.,0.)),f.x),mix(trH(i+vec2(0.,1.)),trH(i+1.),f.x),f.y);}

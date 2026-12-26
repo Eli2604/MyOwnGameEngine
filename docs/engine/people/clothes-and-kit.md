@@ -888,7 +888,10 @@ human of the Rig (`kit.gear.garments`).
   head, lifted off the wearer's crown if it would sink in.
 - **Cloth** (the rest: `fitGarment`): taken bone by bone from the source figure's pose (his bones guessed from his box:
   `sourceFrame`) to the wearer's bind pose, a sleeve kept to its arm; fitted to the skin (pushed out, taken in to its
-  ease, the hem loose), smoothed; weighted to his bones from the body (`weightsAt`); drawn as SkinnedMeshes on his
+  ease, the hem loose), smoothed; weighted to his bones from the body (`weightsAt`: what the arm's bones moved, its
+  sleeves, skinned as a sleeve, by its arm; the rest as the trunk's cloth, which never takes the forearm's weights: the
+  pirate's sleeves had kept his chest's from the elbow down and the cuff stayed by his belly as he raised his arm,
+  WP-FIX11); drawn as SkinnedMeshes on his
   skeleton with the fabric shader (operator/clothFigure.js `clothMaterial`), so it bends with his arms, crouches, walks
   and falls limp with him. Fits are cached and shared between men wearing the same.
 - **His own shape, cloth close up**: the fit is made on the body he is sculpted as (his muscle and fat layers, `growOf`;

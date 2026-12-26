@@ -457,6 +457,9 @@ elbow and side, ragged elbows, no body hair and 56 → 34 FPS. The shape numbers
   of `rlSeg`. render/skinRelief.js `reliefGLSL` is now one loop over const tables (the features sorted by region, the region
   picking its range, a bounding sphere skipping far ones; `uOpN` keeps the loop rolled): 2 calls, 86,423 chars, 6 samplers.
   The pixel shader no longer evaluates every feature of every region.
+  The 2026-12-26 round's merges (WP-SKIN7, WP-NECK2, WP-PERSONBODY) took it to 87,558, over the 87,500 budget; WP-FIX11
+  wrote the tables laid into it (the traces' chart, the head's and the hands' frames) in their fewest characters
+  (render/shaderPatch.js `glslNum` / `glslVec`: the same values) and dropped the hands' copy of `rgb24`: 86,409.
 
 **Tests:** test/bodyFix.test.js (the bake per side and the posed arm's area, the shoulder's and elbow's crossings, the pec's
 profile, the red's saturation across the clavicle and the shader's `shM`, the body hair's far darkening, the relief loop and

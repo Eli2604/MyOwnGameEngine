@@ -463,7 +463,8 @@ test('his glasses and his pack on and off: a toggle each in kit.gear, the assist
 test('his own clothes cut where a garment covers them: his skinned meshes only, not what hangs on a bone (his pack, rifle, helmet)', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../src/operator/shader.js', import.meta.url), 'utf8');
-  assert.match(src, /#ifdef USE_SKINNING\\nvSk=1\.;/, 'the skinned flag from the vertex shader');
+  // (1 for his skinned meshes, 0 for a rigid part drawn skinned: its negative weight the mark, operator/rigidSkin.js WP-RIGLOAD)
+  assert.match(src, /#ifdef USE_SKINNING\\nvSk=skinWeight\.y<-\.5\?0\.:1\.;/, 'the skinned flag from the vertex shader');
   assert.match(src, /void coverCut\(\)\{if\(vSk<\.5\)return;/, 'a mesh on a bone (its own frame) not cut');
 });
 

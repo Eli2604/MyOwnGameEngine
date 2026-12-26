@@ -38,6 +38,7 @@ import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AFTER } from './handShader.js';
 import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../render/skinRelief.js';
 import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf } from '../render/bodySkin.js';
+import { glslVec } from '../render/shaderPatch.js';
 
 const GF = SKIN_RULES.spotFade.goose;
 
@@ -52,7 +53,7 @@ const nz = (a) => {
   return a.map((x) => x / l);
 };
 const perp = (v, u) => nz(sub(v, u.map((x) => x * dot(v, u))));
-const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(',')})`;
+const v3 = (a) => glslVec(a);
 /** Per arm (0 right, 1 left): shoulder, elbow, wrist; the upper arm's along, front (the bend), out; the forearm's along, front, out. */
 export const VEIN_FRAMES = SC.ARMS.map((A, i) => {
   const sx = i ? 1 : -1;

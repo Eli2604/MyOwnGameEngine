@@ -37,6 +37,7 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 // (FEAT-351, WP-NECK2: the neck answering the head's turn, a few lines in this program: operator/neckShade.js)
 import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_GLSL } from './neckShade.js';
+import { glslVec } from '../render/shaderPatch.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
@@ -147,7 +148,7 @@ const f = (v) => {
   return s.endsWith('.') ? s + '0' : s;
 };
 const v3f = (a) => `vec3(${a.map(f).join(',')})`;
-const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
+const v3 = (a) => glslVec(a, 6);
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
 // program of its own: every figure the same program, its values its own)

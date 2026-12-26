@@ -15,13 +15,14 @@
 import { SC } from './sculpt.js';
 import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
 import HANDS from '../files/rules/hands.json' with { type: 'json' };
+import { glslVec } from '../render/shaderPatch.js';
 
 export const HAND_UNIFORMS = ['uHd', 'uNl'];
 export const handUniformValues = () => ({ uHd: { value: [0, 0, 0, 0] }, uNl: { value: new Float32Array(20) } });
 
 const R = SC.P.R;
 const fig = (q) => [0, 1, 2].map((k) => R.o[k] + R.x[k] * q[0] + R.y[k] * q[1] + R.z[k] * q[2]);
-const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(',')})`;
+const v3 = (a) => glslVec(a);
 const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(+x.toFixed(5)));
 /** Per hand (0 right, 1 left): the knuckles (the metacarpals' heads, figure space). */
 export const KNUCKLES = SC.HANDS.map((H) => H.bare.K.map(fig));
@@ -52,13 +53,13 @@ void handSkin(vec3 p){
  sh+=.0005*te*tk+.0011*kb*uHd.z;shM+=.0005*te*tk+.0011*kb*uHd.z;
  sc*=1.+.04*te*tk+.05*kb*max(uHd.z,0.);
 }
-vec3 nlRGB(float g){return vec3(floor(g/65536.),mod(floor(g/256.),256.),mod(g,256.))/255.;}
-// (FEAT-378) a nail: its bed, its free edge, its polish (uNl by its slot)
+// (FEAT-378) a nail: its bed, its free edge, its polish (uNl by its slot; its colour unpacked by rgb24, operator/faceTeeth.js
+// TEETH_FRAG, earlier in the same program: its own copy dropped, WP-FIX11)
 void nailSurf(vec3 p){
  float nm=smoothstep(.04,.22,vUV.x),fe=smoothstep(.33,.42,vUV.x);
  int k=clamp(int(vUV.y+.5)-1,0,9);vec4 P=uNl[k/2];vec2 q=(k-(k/2)*2)==0?P.xy:P.zw;
  vec3 nc=mix(sc,sc*vec3(${PL.bed.map(f).join(',')}),${f(PL.bedMix)});nc=mix(nc,lin(vec3(${PL.edge.map(f).join(',')})),fe);float nr=${f(PL.rough)};
- if(q.x>.5){nc=lin(nlRGB(q.x-1.))*(.94+.06*vn(p*2400.));nr=mix(.5,.06,q.y);}
+ if(q.x>.5){nc=lin(rgb24(q.x-1.))*(.94+.06*vn(p*2400.));nr=mix(.5,.06,q.y);}
  sc=mix(sc,nc,nm);sr=mix(sr,nr,nm);sSheen*=1.-nm;sSSS*=1.-.7*nm;sh*=1.-.85*nm;
 }
 `;
