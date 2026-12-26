@@ -1,0 +1,157 @@
+{
+  "about": "The other kinds' digits, muscles and per-bone lod (FEAT-202, WP-DIGITS; docs/engine/people/body.md#the-other-kinds-digits): what scripts/kindDigits.mjs lays on each kind's figure to write its rig file's bones, digits, chains, poses and muscles. Lengths in m at the figure's unit size (a dog: the shepherd's; a cat: the big cat's, a tiger's shoulder; a bird: the crow's; the horse: 1.6 m at the shoulder); a share is of the part it is laid on (a paw's length, a wing's hand). Angles in rad. A lod is the furthest rung it runs at (close, near, figure, crowd).",
+  "dog": {
+    "about": "A dog's paws (animals.rig.json dog, the shepherd's figure): four toes a foot bearing its weight (digitigrade: it stands on them), a dewclaw high on the inside of each fore leg; each toe two joints (its knuckle and the middle one) and its claw's tip.",
+    "file": "animals", "rig": "dog", "figure": "creatures/animals/dog-shepherd", "variant": "shepherd",
+    "toes": 4, "joints": 2, "spread": 0.72, "outerShort": 0.12, "root": 0.15, "mid": 0.55, "r": 0.011,
+    "dewclaw": { "joints": 1, "up": 0.035, "len": 0.022, "r": 0.006, "fore": true },
+    "min": [-0.6, -0.2], "max": [0.5, 0.9],
+    "lod": { "toes": "close", "dewclaw": "close", "chain": "close", "whole": "near" },
+    "bones": { "crowd": ["body", "neck", "head", "LFtop", "LFlow", "RFtop", "RFlow", "LHtop", "LHlow", "RHtop", "RHlow", "tail0"], "figure": ["jaw", "tail1", "tail2", "LFpaw", "RFpaw", "LHpaw", "RHpaw"], "near": ["ear0", "ear1"] },
+    "poses": {
+      "stand": { "label": "Standing (the toes flat, bearing its weight)", "curl": { "toe": [0.05, 0.08], "dewclaw": [0.1] } },
+      "dig": { "label": "Digging (the toes spread and the claws down)", "curl": { "toe": [-0.3, 0.6], "dewclaw": [0] } },
+      "curl": { "label": "Curled (asleep, the paws tucked)", "curl": { "toe": [0.4, 0.7], "dewclaw": [0.3] } }
+    },
+    "muscles": {
+      "shoulderL": { "label": "Left shoulder (the fore leg's reach)", "joint": "LFtop", "chain": ["LFtop", "LFlow", "LFpaw"], "maxTorque": 60, "bulge": 0.004 },
+      "shoulderR": { "label": "Right shoulder", "joint": "RFtop", "chain": ["RFtop", "RFlow", "RFpaw"], "maxTorque": 60, "bulge": 0.004 },
+      "haunchL": { "label": "Left haunch (the hind leg's drive)", "joint": "LHtop", "chain": ["LHtop", "LHlow", "LHpaw"], "maxTorque": 110, "bulge": 0.006 },
+      "haunchR": { "label": "Right haunch", "joint": "RHtop", "chain": ["RHtop", "RHlow", "RHpaw"], "maxTorque": 110, "bulge": 0.006 },
+      "neck": { "label": "Neck (pulling, holding a bite)", "joint": "head", "chain": ["head"], "maxTorque": 40, "bulge": 0.004 },
+      "jaw": { "label": "Jaw (the bite)", "joint": "jaw", "chain": ["jaw"], "maxTorque": 25, "bulge": 0.003 }
+    },
+    "muscleLod": "close"
+  },
+  "bigCat": {
+    "about": "A big cat's paws (animals.rig.json parted, the cat figure at its unit: a tiger's shoulder; the house cat and the leopard are the same shape smaller): four toes a foot and a dewclaw on each fore leg, each toe three joints, its last the claw's: sheathed (bent up, retracted) at rest, out in a strike or a climb.",
+    "file": "animals", "rig": "parted", "figure": "creatures/animals/cat", "variant": "tiger|tiger",
+    "toes": 4, "joints": 3, "spread": 0.75, "outerShort": 0.1, "root": 0.1, "mid": 0.7, "r": 0.016,
+    "dewclaw": { "joints": 2, "up": 0.06, "len": 0.04, "r": 0.01, "fore": true },
+    "min": [-0.5, -0.2, -1.2], "max": [0.6, 1, 0.5],
+    "lod": { "toes": "close", "dewclaw": "close", "chain": "close", "whole": "near" },
+    "bones": { "crowd": ["body", "neck", "head", "LFtop", "LFlow", "RFtop", "RFlow", "LHtop", "LHlow", "RHtop", "RHlow", "tail0", "tail1"], "figure": ["jaw", "tail2", "tail3", "LFpaw", "RFpaw", "LHpaw", "RHpaw"], "near": ["tail4", "tail5"] },
+    "poses": {
+      "stand": { "label": "Standing (the claws sheathed)", "curl": { "toe": [0.05, 0.05, -1], "dewclaw": [0.1, -0.8] } },
+      "claws": { "label": "Claws out (a strike, a climb: the toes spread, the claws down)", "curl": { "toe": [-0.35, 0.5, 0.4], "dewclaw": [0.2, 0.4] }, "uncouple": true },
+      "knead": { "label": "Kneading (the toes spread and gripping)", "curl": { "toe": [-0.2, 0.7, 0.2], "dewclaw": [0.1, 0] }, "uncouple": true },
+      "curl": { "label": "Curled (asleep)", "curl": { "toe": [0.4, 0.6, -0.6], "dewclaw": [0.3, -0.5] } }
+    },
+    "muscles": {
+      "shoulderL": { "label": "Left shoulder (the strike, the climb)", "joint": "LFtop", "chain": ["LFtop", "LFlow", "LFpaw"], "maxTorque": 650, "bulge": 0.012 },
+      "shoulderR": { "label": "Right shoulder", "joint": "RFtop", "chain": ["RFtop", "RFlow", "RFpaw"], "maxTorque": 650, "bulge": 0.012 },
+      "haunchL": { "label": "Left haunch (the spring)", "joint": "LHtop", "chain": ["LHtop", "LHlow", "LHpaw"], "maxTorque": 900, "bulge": 0.014 },
+      "haunchR": { "label": "Right haunch", "joint": "RHtop", "chain": ["RHtop", "RHlow", "RHpaw"], "maxTorque": 900, "bulge": 0.014 },
+      "neck": { "label": "Neck (holding and dragging a kill)", "joint": "head", "chain": ["head"], "maxTorque": 300, "bulge": 0.01 },
+      "jaw": { "label": "Jaw (the bite)", "joint": "jaw", "chain": ["jaw"], "maxTorque": 450, "bulge": 0.008 }
+    },
+    "muscleLod": "close"
+  },
+  "bird": {
+    "about": "A bird's feet and wings (animals.rig.json bird, the crow's figure): four toes a foot as its figure lays them (three forward, the hallux back: a perching bird), the forward toes three joints, the hallux two; each wing's digits at its wrist: the alula (the thumb, one joint), the major digit (two) and the minor (one).",
+    "file": "animals", "rig": "bird", "figure": "creatures/birds/crow", "variant": "crow|0",
+    "toeJoints": { "forward": 3, "hallux": 2 }, "toeR": 0.0025, "toeMin": [-0.3, -0.1, -0.1], "toeMax": [1.2, 1.3, 1.3],
+    "wing": {
+      "alula": { "joints": 1, "at": 0, "len": 0.22, "fwd": 0.35, "r": 0.003 },
+      "major": { "joints": 2, "at": 0.45, "len": 0.55, "fwd": 0, "r": 0.004 },
+      "minor": { "joints": 1, "at": 0.5, "len": 0.18, "fwd": -0.15, "r": 0.0025 },
+      "min": -0.3, "max": 1.2
+    },
+    "lod": { "toes": "close", "wing": "near", "chainFeet": "close", "wholeFeet": "near", "wholeWings": "figure" },
+    "bones": { "crowd": ["body", "shoulderL", "wristL", "shoulderR", "wristR"], "figure": ["neck", "head", "tail", "hipL", "footL", "hipR", "footR"] },
+    "poses": {
+      "stand": { "label": "Standing (the toes flat, the wings folded)", "curl": { "toe": [0.05, 0.05, 0.05], "alula": [0.6], "major": [0.9, 0.5], "minor": [0.6] } },
+      "perch": { "label": "Perched (the toes closed round a branch)", "grip": true, "radius": 0.008, "curl": { "alula": [0.6], "major": [0.9, 0.5], "minor": [0.6] } },
+      "spread": { "label": "Wings spread (gliding: the digits straight, the alula out)", "curl": { "toe": [0.6, 0.8, 0.8], "alula": [-0.2], "major": [0, 0], "minor": [0] } },
+      "land": { "label": "Landing (the toes spread wide, the alula raised)", "curl": { "toe": [-0.2, 0, 0], "alula": [-0.3], "major": [0.1, 0], "minor": [0] } }
+    },
+    "muscles": {
+      "pectoralL": { "label": "Left pectoral (the downstroke)", "joint": "shoulderL", "chain": ["shoulderL", "wristL"], "maxTorque": 0.6, "bulge": 0.002 },
+      "pectoralR": { "label": "Right pectoral", "joint": "shoulderR", "chain": ["shoulderR", "wristR"], "maxTorque": 0.6, "bulge": 0.002 },
+      "supracoracoideusL": { "label": "Left supracoracoideus (the upstroke)", "joint": "shoulderL", "chain": ["shoulderL", "wristL"], "maxTorque": 0.15, "bulge": 0.001 },
+      "supracoracoideusR": { "label": "Right supracoracoideus", "joint": "shoulderR", "chain": ["shoulderR", "wristR"], "maxTorque": 0.15, "bulge": 0.001 },
+      "gripL": { "label": "Left foot's flexors (the perching lock)", "joint": "footL", "chain": ["footL"], "maxTorque": 0.1, "bulge": 0.0005 },
+      "gripR": { "label": "Right foot's flexors", "joint": "footR", "chain": ["footR"], "maxTorque": 0.1, "bulge": 0.0005 }
+    },
+    "muscleLod": "close"
+  },
+  "horse": {
+    "about": "The horse's hooves (horse.rig.json horse, its skinned figure's bones): one digit a leg below the fetlock (its bone 3): the fetlock joint, the pastern joint and the coffin joint in the hoof, the hoof's toe its tip; the pastern sloped forward as a horse's is.",
+    "file": "horse", "rig": "horse", "figure": "creatures/animals/horse", "variant": "bay|0|0",
+    "hoof": { "pastern": 0.055, "short": 0.035, "toe": 0.07, "slope": 0.95, "r": [0.035, 0.032, 0.045] },
+    "min": [-0.6, -0.15, -0.1], "max": [1.8, 0.5, 0.35],
+    "lod": { "hoof": "near", "chain": "near", "whole": "figure" },
+    "bones": { "crowd": ["body", "hips", "chest", "neck", "neck2", "head", "LF0", "LF1", "LF2", "LF3", "RF0", "RF1", "RF2", "RF3", "LH0", "LH1", "LH2", "LH3", "RH0", "RH1", "RH2", "RH3", "tail0", "tail1"], "figure": ["jaw", "tail2", "tail3"], "near": ["earL", "earR"] },
+    "poses": {
+      "stand": { "label": "Standing (the fetlock let down under its weight)", "curl": { "toe": [-0.25, 0, 0] } },
+      "lift": { "label": "Lifted (the hoof folded back in the stride)", "curl": { "toe": [1.4, 0.35, 0.2] } },
+      "tip": { "label": "Resting a hind leg (on the toe of the hoof)", "curl": { "toe": [0.9, 0.3, 0.3] } }
+    },
+    "muscles": {
+      "shoulderL": { "label": "Left shoulder (the fore leg's reach)", "joint": "LF0", "chain": ["LF0", "LF1", "LF2", "LF3"], "maxTorque": 1200, "bulge": 0.012 },
+      "shoulderR": { "label": "Right shoulder", "joint": "RF0", "chain": ["RF0", "RF1", "RF2", "RF3"], "maxTorque": 1200, "bulge": 0.012 },
+      "haunchL": { "label": "Left haunch (the drive)", "joint": "LH0", "chain": ["LH0", "LH1", "LH2", "LH3"], "maxTorque": 2500, "bulge": 0.016 },
+      "haunchR": { "label": "Right haunch", "joint": "RH0", "chain": ["RH0", "RH1", "RH2", "RH3"], "maxTorque": 2500, "bulge": 0.016 },
+      "gaskinL": { "label": "Left gaskin (the hock's spring)", "joint": "LH2", "chain": ["LH2", "LH3"], "maxTorque": 900, "bulge": 0.01 },
+      "gaskinR": { "label": "Right gaskin", "joint": "RH2", "chain": ["RH2", "RH3"], "maxTorque": 900, "bulge": 0.01 },
+      "neck": { "label": "Neck (the head's weight, the bit's pull)", "joint": "neck", "chain": ["neck", "neck2", "head"], "maxTorque": 400, "bulge": 0.01 }
+    },
+    "muscleLod": "close"
+  },
+  "alien": {
+    "about": "A three-fingered alien (alien.rig.json, a new kind: no figure yet, a marker in the Rig): a slender humanoid 1.35 m tall on the human's bone names, its arms long and hanging; each hand three long fingers of four joints and one opposable thumb of two, each foot two toes of two joints. Its skeleton's places are laid out here (head, shoulder, hip and limb lengths) since no figure holds them.",
+    "file": "alien", "rig": "alien",
+    "label": "Alien (three fingers)",
+    "body": { "hipY": 0.68, "chestY": 0.98, "neckY": 1.08, "headY": 1.2, "shoulderX": 0.15, "hipX": 0.08, "upperArm": 0.3, "foreArm": 0.3, "thigh": 0.32, "shin": 0.3 },
+    "hand": { "fingers": 3, "joints": 4, "len": [0.035, 0.03, 0.025, 0.02], "palm": 0.05, "spread": 0.022, "r": 0.006, "thumb": { "joints": 2, "len": [0.03, 0.025], "at": 0.4, "r": 0.006 } },
+    "foot": { "toes": 2, "joints": 2, "len": [0.035, 0.03], "spread": 0.025, "r": 0.008, "foot": 0.06 },
+    "fingerMin": [-0.2, 0, 0, 0], "fingerMax": [1.4, 1.6, 1.6, 1.4], "thumbMin": [-0.3, 0], "thumbMax": [0.9, 1.2], "toeMin": [-0.6, -0.2], "toeMax": [0.6, 0.9],
+    "lod": { "fingers": "close", "thumb": "close", "toes": "close", "hand": "close", "whole": "near" },
+    "bones": { "crowd": ["root", "hips", "spine", "chest", "neck", "head", "upperArmR", "foreArmR", "handR", "upperArmL", "foreArmL", "handL", "thighR", "shinR", "footR", "thighL", "shinL", "footL"] },
+    "poses": {
+      "open": { "label": "Open (the fingers straight)", "curl": { "finger": [0.04, 0.04, 0.04, 0.02], "thumb": [0.05, 0.05] } },
+      "relaxed": { "label": "Relaxed (hanging, the long fingers half curled)", "curl": { "finger": [0.2, 0.3, 0.35, 0.25], "thumb": [0.3, 0.2] } },
+      "fist": { "label": "Fist (each long finger rolled in)", "curl": { "finger": [1.2, 1.4, 1.4, 1.2], "thumb": [0.6, 1] }, "oppose": { "thumb": 0.6 } },
+      "grip": { "label": "Grip (round what the hand holds)", "grip": true, "radius": 0.014 },
+      "pinch": { "label": "Pinch (the thumb to the middle finger)", "curl": { "finger": [0.3, 0.5, 0.5, 0.3], "middle": [0.5, 0.7, 0.4, 0.2], "thumb": [0.4, 0.4] }, "oppose": { "thumb": 0.9 } },
+      "point": { "label": "Point (the middle finger out)", "curl": { "finger": [1.2, 1.4, 1.4, 1.2], "middle": [0, 0, 0, 0], "thumb": [0.5, 0.8] } }
+    },
+    "muscles": {
+      "bicepsR": { "label": "Right biceps (slender: the elbow under load)", "joint": "foreArmR", "chain": ["foreArmR", "handR"], "maxTorque": 30, "bulge": 0.004 },
+      "bicepsL": { "label": "Left biceps", "joint": "foreArmL", "chain": ["foreArmL", "handL"], "maxTorque": 30, "bulge": 0.004 },
+      "forearmR": { "label": "Right forearm (the long fingers' grip)", "joint": "handR", "chain": ["handR"], "maxTorque": 9, "bulge": 0.003 },
+      "forearmL": { "label": "Left forearm", "joint": "handL", "chain": ["handL"], "maxTorque": 9, "bulge": 0.003 },
+      "quadR": { "label": "Right quadriceps", "joint": "shinR", "chain": ["shinR", "footR"], "maxTorque": 120, "bulge": 0.005 },
+      "quadL": { "label": "Left quadriceps", "joint": "shinL", "chain": ["shinL", "footL"], "maxTorque": 120, "bulge": 0.005 },
+      "neck": { "label": "Neck (the big head's weight)", "joint": "head", "chain": ["head"], "maxTorque": 18, "bulge": 0.002 }
+    },
+    "muscleLod": "close"
+  },
+  "robot": {
+    "about": "A robot's grippers (robot.rig.json, a new kind: no figure yet, a marker in the Rig): a service robot 1.75 m tall on the human's bone names, its arms hanging; each hand a three-jaw gripper, the jaws 120° apart round the wrist's axis, two joints each (the jaw's pivot and its finger's), closing toward the axis. Its actuators are its muscles: each a joint and its stall torque.",
+    "file": "robot", "rig": "robot",
+    "label": "Robot (grippers)",
+    "body": { "hipY": 0.92, "chestY": 1.3, "neckY": 1.45, "headY": 1.58, "shoulderX": 0.22, "hipX": 0.11, "upperArm": 0.3, "foreArm": 0.28, "thigh": 0.44, "shin": 0.44 },
+    "gripper": { "jaws": 3, "joints": 2, "len": [0.05, 0.04], "palm": 0.06, "radius": 0.03, "r": 0.012, "open": 0.35 },
+    "jawMin": [-0.4, -0.3], "jawMax": [0.9, 1.1],
+    "lod": { "jaws": "close", "hand": "close", "whole": "figure" },
+    "bones": { "crowd": ["root", "hips", "spine", "chest", "neck", "head", "upperArmR", "foreArmR", "handR", "upperArmL", "foreArmL", "handL", "thighR", "shinR", "footR", "thighL", "shinL", "footL"] },
+    "poses": {
+      "open": { "label": "Open (the jaws apart)", "curl": { "jaw": [-0.35, 0.1] } },
+      "closed": { "label": "Closed (the jaws' tips together)", "curl": { "jaw": [0.1, 0.35] } },
+      "grip": { "label": "Grip (round what the hand holds)", "grip": true, "radius": 0.025 },
+      "pinch": { "label": "Pinch (the tips only: a small part)", "curl": { "jaw": [0.05, 0.5] }, "uncouple": true }
+    },
+    "muscles": {
+      "shoulderR": { "label": "Right shoulder's actuator", "joint": "upperArmR", "chain": ["upperArmR", "foreArmR", "handR"], "maxTorque": 90, "bulge": 0 },
+      "shoulderL": { "label": "Left shoulder's actuator", "joint": "upperArmL", "chain": ["upperArmL", "foreArmL", "handL"], "maxTorque": 90, "bulge": 0 },
+      "elbowR": { "label": "Right elbow's actuator", "joint": "foreArmR", "chain": ["foreArmR", "handR"], "maxTorque": 45, "bulge": 0 },
+      "elbowL": { "label": "Left elbow's actuator", "joint": "foreArmL", "chain": ["foreArmL", "handL"], "maxTorque": 45, "bulge": 0 },
+      "gripR": { "label": "Right gripper's drive (the jaws' stall torque)", "joint": "handR", "chain": ["handR"], "maxTorque": 6, "bulge": 0 },
+      "gripL": { "label": "Left gripper's drive", "joint": "handL", "chain": ["handL"], "maxTorque": 6, "bulge": 0 },
+      "kneeR": { "label": "Right knee's actuator", "joint": "shinR", "chain": ["shinR", "footR"], "maxTorque": 160, "bulge": 0 },
+      "kneeL": { "label": "Left knee's actuator", "joint": "shinL", "chain": ["shinL", "footL"], "maxTorque": 160, "bulge": 0 }
+    },
+    "muscleLod": "figure"
+  }
+}

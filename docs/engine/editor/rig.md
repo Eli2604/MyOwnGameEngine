@@ -629,6 +629,10 @@ the dragon's spine; a kind without bones its parts' tree), its **hit zones** (th
 zones), its **IK handles**, its **physics parts** (each part's box; a ragdoll's bodies and joints: rig/ragdollView.js),
 and, off by default, **Forces**, **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint))
 and **👣 Ground traces (footprints)**.
+The **LOD** view draws a creature's or a new kind's bones and digit joints at its rig file's places when its meshes do
+not name them (the dog's, the cat's, the bird's toes, the horse's hooves, the alien's fingers, the robot's grippers:
+[the other kinds' digits](../people/body.md#the-other-kinds-digits)). `rig.html?pick=<a value of the Object list>`
+(e.g. `rig:dogBreeds`, `rig:partedAnimals`, `rig:birds`, `sp:horse`, `rig:alien`, `rig:robot`) opens the Rig on that pick.
 
 **Zones (hit areas)** and the top bar's **View › Show › Hit areas** are one switch, the item's (FEAT-317): on, the
 figure's own zones are drawn over him (operator/rig.js `figureZoneMeshes`: a see-through capsule per zone on its bone;

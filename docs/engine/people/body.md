@@ -696,6 +696,33 @@ on the bones up close and where they are on the hand farther off.
   force (internal: it holds the thing, it does not push him) where it touches; the forearm's load counts them (a 2 cm
   lever a finger).
 
+### The other kinds' digits
+
+The same tables, in each kind's own rig file (FEAT-202, WP-DIGITS, 2026-12-26): written by `node
+scripts/kindDigits.mjs` (`--check` says whether the files still match) from each kind's figure (the parts' places of
+the dog's, the cat's and the crow's figure.glb, the horse's skinned bones) and src/files/rules/kindDigits.json (how
+many toes, their joints, lengths, ranges, the lods, the poses, the muscles). A bone of these tables also carries its
+`at` (m, the figure's frame at its unit size), so the Rig's **View › LOD** draws a kind whose meshes do not name their
+bones (rig/rigBench.js `lodOfFile`: a bone or a digit's joint not found by name at its file's place). The far rungs
+drop the digit bones as the human's do (`detailAt`: no digit joint at the figure or the crowd rung on any kind).
+
+| kind (rig file) | digits | close | near | figure, crowd |
+|---|---|---|---|---|
+| dog (animals.rig.json `dog`, the shepherd's figure) | four toes a paw (two joints and the claw's tip; counted from the inside, 2 to 5), a dewclaw high inside each fore leg; poses stand, dig, curl; shoulders, haunches, the neck and the jaw (25 N·m) | 34 digit joints, 6 muscles | the paws posed whole | 19 bones at the figure rung (no ears), 12 in a crowd (the trunk, the legs, the tail's root) |
+| big cat (animals.rig.json `parted`, the cat figure at its unit: a tiger's shoulder; the house cat and the leopard the same shape smaller) | four toes a paw of three joints, the last the claw's: sheathed (bent up, −1 rad) standing, out (+0.4) in `claws`, `knead`, `curl`; a dewclaw of two joints on each fore leg; the jaw 450 N·m, the haunches 900 | 52 joints, 6 muscles | the paws whole | 20, 13 |
+| bird (animals.rig.json `bird`, the crow's figure) | four toes a foot as the figure lays them (three forward of three joints, the hallux back of two); each wing's alula, major and minor digit at the wrist; poses stand, perch (`grip`: the toes closed round a branch of 8 mm), spread, land; the pectorals, the upstroke's muscles, the feet's perching lock | 30 joints, 6 muscles | the wing digits only (8 joints), the feet whole | the wings posed whole at the figure rung; 5 bones in a crowd |
+| horse (horse.rig.json) | one digit a leg below the fetlock (its bone 3): the fetlock, the pastern and the coffin joint, the pastern sloped forward, the hoof's toe on the ground; poses stand (the fetlock let down), lift (folded back in the stride), tip (a hind leg resting); the shoulders 1200, the haunches 2500, the gaskins, the neck | 12 joints, 7 muscles | the hooves' joints still (12) | the hooves posed whole at the figure rung; 24 bones in a crowd (no ears, jaw, tail's end) |
+| alien (alien.rig.json, a new kind) | three long fingers of four joints (index, middle, outer) and an opposable thumb of two (`axis2`) a hand, two toes a foot; poses open, relaxed, fist, grip, pinch (the thumb to the middle finger), point; slender muscles | 36 joints, 7 muscles | the hands whole | the 18 bones |
+| robot (robot.rig.json, a new kind) | a three-jaw gripper a hand: the jaws 120° apart round the wrist's axis, a pivot and a finger joint each, closing on the axis; poses open, closed (the tips together), grip, pinch; its actuators as muscles (stall torques, no bulge), run out to the figure rung | 12 joints, 8 actuators | the grippers whole | the grippers whole at the figure rung |
+
+The alien and the robot have no figure yet: their skeleton is laid out by the rules (a 1.35 m and a 1.75 m humanoid on
+the human's bone names, the arms hanging) and the Rig shows them as a marker (its Object list: Creatures › Alien,
+Machines & props › Robot; `rig.html?pick=rig:alien`). Nothing draws the creatures' digit bones yet: the dogs, cats,
+birds and the horse are posed by their own code (render/dogs.js, render/animals.js, render/beasts.js), which does not
+read these tables; their meshes are not skinned to toes (left).
+
+Test: test/kindDigits.test.js.
+
 **Cost**: in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in headless Chrome on the
 laptop 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones added: the
 baked hands), nothing at figure and crowd; four figures close in bodyParade 0.95 ms, the GPU unchanged; the squad in
@@ -704,9 +731,11 @@ windowEntry at the game's view has none close: 0 ms. Draw calls and triangles ar
 **Files:** `src/operator/figureDetail.js` (`detailStep`, `handPoseOf`, `forcesNow`, `detailStats`, `DETAIL_COST`),
 `src/rig/rigDetail.js` (`poseCurl`, `gripCurl`, `jointTorque`, `muscleLoad`, `effectiveLod`, `lodOn`, `detailAt`,
 `gripOnMesh`, `solveGrip`, `gripForces`), `public/examples/rigs/human.rig.json`, `scripts/rigDigits.mjs`,
+`scripts/kindDigits.mjs`, `src/files/rules/kindDigits.json` (the other kinds': animals.rig.json, horse.rig.json,
+alien.rig.json, robot.rig.json),
 `src/operator/jiggleShader.js` (`uMus`), `src/operator/skinShader.js` (`uVn`)
 
-**Tests:** test/rigDetail.test.js
+**Tests:** test/rigDetail.test.js, test/kindDigits.test.js
 
 History: [PLAN3 phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
 

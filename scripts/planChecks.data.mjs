@@ -2481,4 +2481,13 @@ export const CHECKS = {
       answer: 'Does RayEngine run here (the error if not), how many seconds for 64 frames of its sample, which version, and does the pasture\'s reference show beside the bench\'s picture?', state: 'waiting',
       note: 'Without a supported GPU and driver (hardware ray tracing, Shader Model 6.10) it will not run: then FEAT-331\'s step 1 stays parked. Never commit the path.' },
   ],
+  // ---- the other kinds' digits by the LOD (WP-DIGITS, round 211)
+  'FEAT-202': [
+    { wp: 'WP-DIGITS', title: 'The dog\'s, the big cat\'s and the bird\'s toes in the Rig\'s LOD view', link: '/rig.html?pick=rig:dogBreeds',
+      steps: ['The page as linked (the dog\'s rig): the top bar\'s View › LOD on. Each paw has four toe dots in front of it and the fore legs a dewclaw dot higher up inside; close to the camera they are red (close), the legs and body green (crowd).', 'View › LOD preview: figure, then crowd: the toe dots go dim (off), the legs stay bright; the legend says 0 digit joints at those rungs.', 'Again with `?pick=rig:partedAnimals` (the big cat: three dots a toe, the claws) and `?pick=rig:birds` (four toes a foot, three forward and one back; three digits at each wing\'s wrist).', 'The workbench\'s Skeleton & IK › Level of detail lists each kind\'s bones, toes, chains and muscles with a lod each.'],
+      answer: 'Do the toe dots sit on the paws and feet (where not: which kind, which foot), and do they go off at the far rungs?', state: 'waiting' },
+    { wp: 'WP-DIGITS', title: 'The horse\'s hooves, the alien\'s three fingers and the robot\'s grippers in the Rig', link: '/rig.html?pick=sp:horse',
+      steps: ['The page as linked (the horse), View › LOD on: below each fetlock three dots (fetlock, pastern, coffin) sloping forward to the hoof\'s toe; at the near rung still bright, at figure dim.', '`?pick=rig:alien`: the marker with its skeleton\'s dots; each hand three long fingers of four dots and a thumb, each foot two toes.', '`?pick=rig:robot`: each hand three jaws round the wrist, two dots each; the Level of detail lists its actuators as muscles.'],
+      answer: 'Do the hooves, the alien\'s hands and the robot\'s grippers look right for what they are (what would you change: the alien\'s finger count, the gripper\'s jaws)?', state: 'waiting' },
+  ],
 };
