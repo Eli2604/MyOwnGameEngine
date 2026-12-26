@@ -1,0 +1,582 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "A three-fingered alien (alien.rig.json, a new kind: no figure yet, a marker in the Rig): a slender humanoid 1.35 m tall on the human's bone names, its arms long and hanging; each hand three long fingers of four joints and one opposable thumb of two, each foot two toes of two joints. Its skeleton's places are laid out here (head, shoulder, hip and limb lengths) since no figure holds them. Written by scripts/kindDigits.mjs from src/files/rules/kindDigits.json (FEAT-202, WP-DIGITS): its bones (each its lod and its place, m), digits, chains, poses and muscles, the human's format (rig/rigDetail.js).",
+  "rigs": {
+    "alien": {
+      "id": "alien",
+      "label": "Alien (three fingers)",
+      "driver": "rig/rigDetail.js (its tables: no figure draws it yet)",
+      "animations": [],
+      "events": [],
+      "bones": {
+        "root": {
+          "at": [0,0,0],
+          "lod": "crowd"
+        },
+        "hips": {
+          "at": [0,0.68,0],
+          "lod": "crowd"
+        },
+        "spine": {
+          "at": [0,0.83,0],
+          "lod": "crowd"
+        },
+        "chest": {
+          "at": [0,0.98,0],
+          "lod": "crowd"
+        },
+        "neck": {
+          "at": [0,1.08,0],
+          "lod": "crowd"
+        },
+        "head": {
+          "at": [0,1.2,0],
+          "lod": "crowd"
+        },
+        "upperArmR": {
+          "at": [-0.15,1.02,0],
+          "lod": "crowd"
+        },
+        "foreArmR": {
+          "at": [-0.17,0.72,0],
+          "lod": "crowd"
+        },
+        "handR": {
+          "at": [-0.18,0.42,0],
+          "lod": "crowd"
+        },
+        "upperArmL": {
+          "at": [0.15,1.02,0],
+          "lod": "crowd"
+        },
+        "foreArmL": {
+          "at": [0.17,0.72,0],
+          "lod": "crowd"
+        },
+        "handL": {
+          "at": [0.18,0.42,0],
+          "lod": "crowd"
+        },
+        "thighR": {
+          "at": [-0.08,0.68,0],
+          "lod": "crowd"
+        },
+        "shinR": {
+          "at": [-0.08,0.36,0.01],
+          "lod": "crowd"
+        },
+        "footR": {
+          "at": [-0.08,0.06,0],
+          "lod": "crowd"
+        },
+        "thighL": {
+          "at": [0.08,0.68,0],
+          "lod": "crowd"
+        },
+        "shinL": {
+          "at": [0.08,0.36,0.01],
+          "lod": "crowd"
+        },
+        "footL": {
+          "at": [0.08,0.06,0],
+          "lod": "crowd"
+        }
+      },
+      "digits": {
+        "indexR": {
+          "label": "Index finger, right",
+          "parent": "handR",
+          "role": "index",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "indexR1",
+              "at": [-0.18,0.37,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexR2",
+              "at": [-0.18,0.335,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexR3",
+              "at": [-0.18,0.305,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexR4",
+              "at": [-0.18,0.28,0.022],
+              "r": 0.006
+            }
+          ],
+          "tip": [-0.18,0.26,0.022],
+          "axis": [0,0,1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "middleR": {
+          "label": "Middle finger, right",
+          "parent": "handR",
+          "role": "middle",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "middleR1",
+              "at": [-0.18,0.37,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleR2",
+              "at": [-0.18,0.335,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleR3",
+              "at": [-0.18,0.305,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleR4",
+              "at": [-0.18,0.28,0],
+              "r": 0.006
+            }
+          ],
+          "tip": [-0.18,0.26,0],
+          "axis": [0,0,1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "outerR": {
+          "label": "Outer finger, right",
+          "parent": "handR",
+          "role": "outer",
+          "kind": "finger",
+          "side": "R",
+          "joints": [
+            {
+              "name": "outerR1",
+              "at": [-0.18,0.37,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerR2",
+              "at": [-0.18,0.335,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerR3",
+              "at": [-0.18,0.305,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerR4",
+              "at": [-0.18,0.28,-0.022],
+              "r": 0.006
+            }
+          ],
+          "tip": [-0.18,0.26,-0.022],
+          "axis": [0,0,1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "thumbR": {
+          "label": "Thumb, right (opposable)",
+          "parent": "handR",
+          "role": "thumb",
+          "kind": "thumb",
+          "side": "R",
+          "joints": [
+            {
+              "name": "thumbR1",
+              "at": [-0.18,0.4,0.0396],
+              "r": 0.006
+            },
+            {
+              "name": "thumbR2",
+              "at": [-0.18,0.382,0.0636],
+              "r": 0.006
+            }
+          ],
+          "tip": [-0.18,0.367,0.0836],
+          "axis": [0,0.8,0.6],
+          "axis2": [0,1,0],
+          "min": [-0.3,0],
+          "max": [0.9,1.2],
+          "lod": "close"
+        },
+        "toe1R": {
+          "label": "Toe 1, right foot",
+          "parent": "footR",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe1R_1",
+              "at": [-0.0925,0.012,0.06],
+              "r": 0.008
+            },
+            {
+              "name": "toe1R_2",
+              "at": [-0.0925,0.012,0.095],
+              "r": 0.008
+            }
+          ],
+          "tip": [-0.0925,0.008,0.125],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.6,0.9],
+          "lod": "close"
+        },
+        "toe2R": {
+          "label": "Toe 2, right foot",
+          "parent": "footR",
+          "role": "toe",
+          "kind": "toe",
+          "side": "R",
+          "joints": [
+            {
+              "name": "toe2R_1",
+              "at": [-0.0675,0.012,0.06],
+              "r": 0.008
+            },
+            {
+              "name": "toe2R_2",
+              "at": [-0.0675,0.012,0.095],
+              "r": 0.008
+            }
+          ],
+          "tip": [-0.0675,0.008,0.125],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.6,0.9],
+          "lod": "close"
+        },
+        "indexL": {
+          "label": "Index finger, left",
+          "parent": "handL",
+          "role": "index",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "indexL1",
+              "at": [0.18,0.37,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexL2",
+              "at": [0.18,0.335,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexL3",
+              "at": [0.18,0.305,0.022],
+              "r": 0.006
+            },
+            {
+              "name": "indexL4",
+              "at": [0.18,0.28,0.022],
+              "r": 0.006
+            }
+          ],
+          "tip": [0.18,0.26,0.022],
+          "axis": [0,0,-1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "middleL": {
+          "label": "Middle finger, left",
+          "parent": "handL",
+          "role": "middle",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "middleL1",
+              "at": [0.18,0.37,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleL2",
+              "at": [0.18,0.335,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleL3",
+              "at": [0.18,0.305,0],
+              "r": 0.006
+            },
+            {
+              "name": "middleL4",
+              "at": [0.18,0.28,0],
+              "r": 0.006
+            }
+          ],
+          "tip": [0.18,0.26,0],
+          "axis": [0,0,-1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "outerL": {
+          "label": "Outer finger, left",
+          "parent": "handL",
+          "role": "outer",
+          "kind": "finger",
+          "side": "L",
+          "joints": [
+            {
+              "name": "outerL1",
+              "at": [0.18,0.37,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerL2",
+              "at": [0.18,0.335,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerL3",
+              "at": [0.18,0.305,-0.022],
+              "r": 0.006
+            },
+            {
+              "name": "outerL4",
+              "at": [0.18,0.28,-0.022],
+              "r": 0.006
+            }
+          ],
+          "tip": [0.18,0.26,-0.022],
+          "axis": [0,0,-1],
+          "couple": 0.8,
+          "min": [-0.2,0,0,0],
+          "max": [1.4,1.6,1.6,1.4],
+          "lod": "close"
+        },
+        "thumbL": {
+          "label": "Thumb, left (opposable)",
+          "parent": "handL",
+          "role": "thumb",
+          "kind": "thumb",
+          "side": "L",
+          "joints": [
+            {
+              "name": "thumbL1",
+              "at": [0.18,0.4,0.0396],
+              "r": 0.006
+            },
+            {
+              "name": "thumbL2",
+              "at": [0.18,0.382,0.0636],
+              "r": 0.006
+            }
+          ],
+          "tip": [0.18,0.367,0.0836],
+          "axis": [0,-0.8,-0.6],
+          "axis2": [0,-1,0],
+          "min": [-0.3,0],
+          "max": [0.9,1.2],
+          "lod": "close"
+        },
+        "toe1L": {
+          "label": "Toe 1, left foot",
+          "parent": "footL",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe1L_1",
+              "at": [0.0675,0.012,0.06],
+              "r": 0.008
+            },
+            {
+              "name": "toe1L_2",
+              "at": [0.0675,0.012,0.095],
+              "r": 0.008
+            }
+          ],
+          "tip": [0.0675,0.008,0.125],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.6,0.9],
+          "lod": "close"
+        },
+        "toe2L": {
+          "label": "Toe 2, left foot",
+          "parent": "footL",
+          "role": "toe",
+          "kind": "toe",
+          "side": "L",
+          "joints": [
+            {
+              "name": "toe2L_1",
+              "at": [0.0925,0.012,0.06],
+              "r": 0.008
+            },
+            {
+              "name": "toe2L_2",
+              "at": [0.0925,0.012,0.095],
+              "r": 0.008
+            }
+          ],
+          "tip": [0.0925,0.008,0.125],
+          "axis": [1,0,0],
+          "min": [-0.6,-0.2],
+          "max": [0.6,0.9],
+          "lod": "close"
+        }
+      },
+      "chains": {
+        "handR": {
+          "label": "Right hand (its pose as a whole)",
+          "parent": "handR",
+          "digits": ["indexR","middleR","outerR","thumbR"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "footR": {
+          "label": "Right foot's toes",
+          "parent": "footR",
+          "digits": ["toe1R","toe2R"],
+          "lod": "close"
+        },
+        "handL": {
+          "label": "Left hand (its pose as a whole)",
+          "parent": "handL",
+          "digits": ["indexL","middleL","outerL","thumbL"],
+          "lod": "close",
+          "whole": "near"
+        },
+        "footL": {
+          "label": "Left foot's toes",
+          "parent": "footL",
+          "digits": ["toe1L","toe2L"],
+          "lod": "close"
+        }
+      },
+      "poses": {
+        "open": {
+          "label": "Open (the fingers straight)",
+          "curl": {
+            "finger": [0.04,0.04,0.04,0.02],
+            "thumb": [0.05,0.05]
+          }
+        },
+        "relaxed": {
+          "label": "Relaxed (hanging, the long fingers half curled)",
+          "curl": {
+            "finger": [0.2,0.3,0.35,0.25],
+            "thumb": [0.3,0.2]
+          }
+        },
+        "fist": {
+          "label": "Fist (each long finger rolled in)",
+          "curl": {
+            "finger": [1.2,1.4,1.4,1.2],
+            "thumb": [0.6,1]
+          },
+          "oppose": {
+            "thumb": 0.6
+          }
+        },
+        "grip": {
+          "label": "Grip (round what the hand holds)",
+          "grip": true,
+          "radius": 0.014
+        },
+        "pinch": {
+          "label": "Pinch (the thumb to the middle finger)",
+          "curl": {
+            "finger": [0.3,0.5,0.5,0.3],
+            "middle": [0.5,0.7,0.4,0.2],
+            "thumb": [0.4,0.4]
+          },
+          "oppose": {
+            "thumb": 0.9
+          }
+        },
+        "point": {
+          "label": "Point (the middle finger out)",
+          "curl": {
+            "finger": [1.2,1.4,1.4,1.2],
+            "middle": [0,0,0,0],
+            "thumb": [0.5,0.8]
+          }
+        }
+      },
+      "muscles": {
+        "bicepsR": {
+          "label": "Right biceps (slender: the elbow under load)",
+          "joint": "foreArmR",
+          "chain": ["foreArmR","handR"],
+          "maxTorque": 30,
+          "bulge": 0.004,
+          "lod": "close"
+        },
+        "bicepsL": {
+          "label": "Left biceps",
+          "joint": "foreArmL",
+          "chain": ["foreArmL","handL"],
+          "maxTorque": 30,
+          "bulge": 0.004,
+          "lod": "close"
+        },
+        "forearmR": {
+          "label": "Right forearm (the long fingers' grip)",
+          "joint": "handR",
+          "chain": ["handR"],
+          "maxTorque": 9,
+          "bulge": 0.003,
+          "lod": "close"
+        },
+        "forearmL": {
+          "label": "Left forearm",
+          "joint": "handL",
+          "chain": ["handL"],
+          "maxTorque": 9,
+          "bulge": 0.003,
+          "lod": "close"
+        },
+        "quadR": {
+          "label": "Right quadriceps",
+          "joint": "shinR",
+          "chain": ["shinR","footR"],
+          "maxTorque": 120,
+          "bulge": 0.005,
+          "lod": "close"
+        },
+        "quadL": {
+          "label": "Left quadriceps",
+          "joint": "shinL",
+          "chain": ["shinL","footL"],
+          "maxTorque": 120,
+          "bulge": 0.005,
+          "lod": "close"
+        },
+        "neck": {
+          "label": "Neck (the big head's weight)",
+          "joint": "head",
+          "chain": ["head"],
+          "maxTorque": 18,
+          "bulge": 0.002,
+          "lod": "close"
+        }
+      }
+    }
+  }
+}
