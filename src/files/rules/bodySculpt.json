@@ -31,5 +31,13 @@
     "deltoid": { "armpit": [-0.1, 0.4], "arm": 0.7 },
     "crease": { "t": [0.7, 0.85, 1.1, 1.3], "c": [-0.2, 0.4], "k": 0.9 }
   },
-  "person": { "fatness": [0.25, 0.75], "muscle": [0.3, 0.7] }
+  "person": {
+    "_": "A person by seed (sim/personLooks.js personOf; FEAT-379, FEAT-349 WP-PERSONBODY): his fatness and muscle (0..1, sim/bodyDesign.js setFatness, setMuscle), his height (a factor on his long bones, each by its share in length: the spine and limbs in full, the hands and feet most, the head a little; sexBody height) and his neck's length (a factor on sim/body.js neck: the 🗿 Body tab's), each evenly in its range, from a stream of its own. classes: what the figures drawn for agents take (sim/personLooks.js personBody): each of the four snapped to the nearest of its values, so a crowd shares a few bodies (a bake of the muscle and fat per fatness and muscle, a fit of the clothes per skeleton; nothing per frame). The ranges are within what the clothes and the kit are fitted to (test/figureOnePiece.test.js).",
+    "fatness": [0.25, 0.75],
+    "muscle": [0.3, 0.7],
+    "height": [0.955, 1.045],
+    "neck": [0.88, 1.14],
+    "heightOn": { "chest": 1, "waist": 1, "upperArm": 1, "foreArm": 1, "thigh": 1, "shin": 1, "neck": 0.6, "head": 0.3, "hand": 0.8, "foot": 0.8 },
+    "classes": { "fatness": [0.3, 0.5, 0.7], "muscle": [0.38, 0.62], "height": [0.965, 1, 1.035], "neck": [0.92, 1.08] }
+  }
 }

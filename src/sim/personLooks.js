@@ -6,7 +6,11 @@
  * Pure (no three.js): the figure's looks (operator/rig.js setLooks) and the body's preset (setBody) take it.
  *
  *   personOf(seed, rules)        → { variant, sex, body (FEAT-379: the female or the male body, sim/bodyDesign.js sexBody, its
- *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges; the body hair's growth in bodyHair.json's), looks, life: { freckles } }
+ *                                fatness and muscle drawn in src/files/rules/bodySculpt.json person's ranges, his height and neck's
+ *                                length too (FEAT-349); the body hair's growth in bodyHair.json's), build (those numbers), looks, life: { freckles } }
+ *   classBody(sex, build)        the body a figure wears for that build: snapped to bodySculpt.json person.classes (shared)
+ *   personBody(seed, sex)        a seed's person's class body (cached)
+ *   agentBodyOf(e, looks)        the body an agent's figure wears when he has none of his own (render/enemies.js, render/people.js)
  *   personLooks(looks, rules)    a figure's looks with what they leave out filled by their seed's person (looks.person
  *                                true: his own choices win, each one fixed where he sets it)
  */
@@ -125,15 +129,66 @@ export function personOf(seed, rules = RULES, o = {}) {
   drawMakeup(rng(variant * 3266489917 + 8191), sex, age, face, rules.makeup, !!life.freckles);
   // (FEAT-379: her or his body, the fatness and muscle drawn in a stream of their own: the rest as before)
   const RB = rng(variant * 2654435761 + 65537), PB = SCULPT.person;
-  let body = sexBody(woman ? 'female' : 'male', { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) });
+  const build = { fatness: within(RB, PB.fatness), muscle: within(RB, PB.muscle) };
+  // (FEAT-349 WP-PERSONBODY: his height and his neck's length, bodySculpt.json person's ranges; a stream of their own)
+  const RH = rng(variant * 668265263 + 262147);
+  build.height = PB.height ? within(RH, PB.height) : 1;
+  build.neck = PB.neck ? within(RH, PB.neck) : 1;
+  let body = sexBody(woman ? 'female' : 'male', build);
   // (FEAT-379 stage 2: the body hair's growth by chance in src/files/rules/bodyHair.json person's range for the sex; its own stream)
-  body = setBodyHair(body, personGrowth(rng(variant * 2246822519 + 3266489917), woman ? 'female' : 'male'));
+  build.hair = personGrowth(rng(variant * 2246822519 + 3266489917), woman ? 'female' : 'male');
+  body = setBodyHair(body, build.hair);
   // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
   drawTeeth(rng(variant * 2246822519 + 131071), age, face, rules.teeth);
   // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)
   const hands = crowdHands(rng(variant * 668265263 + 524287), sex);
   if (hands) looks.hands = hands;
-  return { variant, sex, body, looks, life };
+  return { variant, sex, body, build, looks, life };
+}
+
+/** (personBody's: the class bodies made, shared by every figure of the class; the agents' seeds' bodies) */
+const CLASS_BODIES = new Map(), SEED_BODIES = new Map();
+const nearest = (v, list) => (list?.length ? list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)) : v);
+/**
+ * The body a figure drawn for him wears (FEAT-349 WP-PERSONBODY): his person's build (personOf: fatness, muscle, height,
+ * neck) each snapped to the nearest of src/files/rules/bodySculpt.json person.classes, his body hair's growth his own; the
+ * same object for the same class (a figure's setBody runs once, a crowd shares a few bakes and fits). sex 'man' | 'woman'.
+ */
+export function classBody(sex, build) {
+  const C = SCULPT.person.classes ?? {};
+  const s = { fatness: nearest(build.fatness, C.fatness), muscle: nearest(build.muscle, C.muscle), height: nearest(build.height ?? 1, C.height), neck: nearest(build.neck ?? 1, C.neck) };
+  const key = [sex, s.fatness, s.muscle, s.height, s.neck, build.hair ?? ''].join('|');
+  let B = CLASS_BODIES.get(key);
+  if (!B) CLASS_BODIES.set(key, (B = setBodyHair(sexBody(sex === 'woman' ? 'female' : 'male', s), build.hair ?? null)));
+  return B;
+}
+/**
+ * An agent's body by his seed (his looks' seed, else his id or name: the face's) and sex (none: a man, as every figure
+ * without a body of his own was drawn): his person's (personOf) class body (classBody). Cached per seed and sex. null: no seed.
+ */
+export function personBody(seed, sex = 'man', rules = RULES) {
+  if (seed == null || seed === '') return null;
+  sex = sex === 'woman' ? 'woman' : 'man';
+  const k = sex + '|' + seed;
+  let B = SEED_BODIES.get(k);
+  if (B === undefined) {
+    if (SEED_BODIES.size > 4096) SEED_BODIES.clear();
+    const P = personOf(seed, rules, { sex });
+    SEED_BODIES.set(k, (B = classBody(sex, P.build)));
+  }
+  return B;
+}
+/**
+ * The body a figure drawn for an agent wears when he has none of his own (e: the world's record; L: the looks he is drawn
+ * with): his seed's person's class body (personBody), a woman's where his looks say so (looks.person: his person's sex;
+ * face.fem or the female head; looks.sex). null: no seed.
+ */
+export function agentBodyOf(e, L = null) {
+  const seed = L?.seed ?? e?.id ?? e?.name ?? L?.name;
+  if (seed == null) return null;
+  const f = L?.face;
+  const sex = L?.person ? L.sex ?? personOf(seed, RULES, {}).sex : L?.sex === 'woman' || f?.fem > 0 || f?.head === 'female' ? 'woman' : 'man';
+  return personBody(seed, sex);
 }
 
 /**

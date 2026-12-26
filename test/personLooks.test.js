@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { personOf, personLooks, seedHash, PERSON_RULES } from '../src/sim/personLooks.js';
+import { personOf, personLooks, seedHash, PERSON_RULES, personBody, classBody, agentBodyOf } from '../src/sim/personLooks.js';
+import { stature, BODY_FIELDS } from '../src/sim/body.js';
+import { layersKey } from '../src/sim/bodyLayers.js';
+import SCULPT from '../src/files/rules/bodySculpt.json' with { type: 'json' };
 import { HAIR_STYLES } from '../src/sim/groom.js';
 import { jewelEntry, jewelModelOf } from '../src/sim/headJewellery.js';
 
@@ -62,4 +65,40 @@ test('a seed is always the same person; a crowd shares its heads among the rules
   assert.equal(F.face.noseLength, 0.9);
   assert.ok(F.face.ident.length === PERSON_RULES.identity.modes, 'his identity modes from his person');
   assert.equal(F.seed, 46);
+});
+
+// FEAT-349 WP-PERSONBODY: "the neck's length is the body's, not drawn by seed for agents": personOf's body (height, build,
+// neck length) on the figures drawn for agents, as a few classes (bodySculpt.json person.classes): a crowd shares bakes and fits.
+test('every agent his own body: height, build and neck by his seed, within the ranges, a few classes shared, the same for a seed', () => {
+  const PB = SCULPT.person, C = PB.classes;
+  for (let s = 0; s < 48; s++) {
+    const P = personOf(s), b = P.build;
+    assert.ok(b.height >= PB.height[0] && b.height <= PB.height[1] && b.neck >= PB.neck[0] && b.neck <= PB.neck[1], 'within the ranges');
+    for (const k of Object.keys(BODY_FIELDS)) assert.ok(P.body[k] >= BODY_FIELDS[k].min && P.body[k] <= BODY_FIELDS[k].max, k + ' within its field');
+  }
+  const men = new Map(), women = new Map();
+  for (let s = 0; s < 200; s++) {
+    const B = personBody('agent' + s, 'man'), W = personBody('agent' + s, 'woman');
+    assert.equal(personBody('agent' + s, 'man'), B, 'the same object for his seed');
+    assert.equal(B.preset, 'average');
+    assert.equal(W.preset, 'woman');
+    men.set(B, stature(B));
+    women.set(W, stature(W));
+  }
+  // a few bakes (the muscle and fat) for a crowd: fatness × muscle classes a sex
+  const bakes = new Set([...men.keys(), ...women.keys()].map((B) => layersKey(B.layers)));
+  assert.ok(bakes.size >= 6 && bakes.size <= 2 * C.fatness.length * C.muscle.length, `${bakes.size} bakes`);
+  const H = [...men.values()], hs = new Set(H.map((h) => h.toFixed(3)));
+  assert.ok(hs.size >= 3, 'heights that differ: ' + [...hs].join(', '));
+  const span = Math.max(...H) - Math.min(...H);
+  assert.ok(span > 0.06 && span < 0.2, `about ±5 cm round a man's 1.8 m (${span.toFixed(3)} m)`);
+  assert.ok(new Set([...men.keys()].map((B) => B.neck)).size >= 2, 'necks that differ');
+  // a class's body: the same object for the same class
+  assert.equal(classBody('man', { fatness: 0.31, muscle: 0.4, height: 1.03, neck: 1.07 }), classBody('man', { fatness: 0.29, muscle: 0.37, height: 1.04, neck: 1.1 }));
+  // an agent: his looks' seed, else his id; a man unless his looks say a woman; no seed, none
+  assert.equal(agentBodyOf({ id: 5 }, null), personBody(5, 'man'));
+  assert.equal(agentBodyOf({ id: 5 }, { seed: 'x' }), personBody('x', 'man'));
+  assert.equal(agentBodyOf({ id: 5 }, { face: { fem: 1 } }).preset, 'woman');
+  assert.equal(agentBodyOf({ id: 5 }, { person: true }).preset, personOf(5).sex === 'woman' ? 'woman' : 'average');
+  assert.equal(agentBodyOf({}, null), null);
 });

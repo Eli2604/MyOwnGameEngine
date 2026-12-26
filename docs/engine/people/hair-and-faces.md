@@ -1115,7 +1115,8 @@ the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` in
   the eyes, the cheeks' fat, under the chin). The nose's width and length, the ears' size and how far out, the chin and
   the jaw were sliders already (the identity modes carry length, jaw, chin and the ears: [below](#the-face-sliders-behind-the-identity)).
 - **🦒 Neck**: `neckMuscles` (the sternocleidomastoids standing out, from behind the ear to the breastbone) and
-  `adamsApple`. The neck's length is the body's `neck` (the 🗿 Body tab, sim/body.js).
+  `adamsApple`. The neck's length is the body's `neck` (the 🗿 Body tab, sim/body.js); an agent's is drawn by his seed with
+  his height and build since WP-PERSONBODY ([every agent his own body](body.md#bodies-sculpted-feat-379)).
 - **⚖ Asymmetry**: `asym` (an amount: each of the sides below drawn from his seed, `looks.seed` or `face.asymSeed`, within
   ±amount wherever his face sets none) and the sides' own: `asymEye`, `asymBrow`, `asymMouth`, `asymNose`, `asymJaw`,
   `asymEar` (−1 his right, +1 his left).
@@ -1133,11 +1134,20 @@ the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` in
   Adam's apple and the neck's muscles more on men, the brow ridge heavier), a little asymmetry for everyone, the teeth's
   shade by his age (`base + age × age + sd × a normal draw`); drawn from a stream of their own, so the rest of a seed's
   person is as it was.
-- **Left**: the sculpted head (the fallback and the far meshes) does not take these moves; the gaze turns a moved eyeball
-  about its old middle (`asymEye` moves it ≤ 2.2 mm); the neck's length by seed for agents (personOf's body).
+- **The sculpted head** (the fallback where the ICT files cannot be read, and the far meshes; WP-PERSONBODY): the same
+  pulls in its vertex shader, written from the rules once (`sculptedShapeGlsl`: each pull its numbers, operator/garment.js
+  after the face's own shape; the ICT head, built with them at rest, left out). His values in one uniform of his material,
+  `uHS` (`headShapeUniforms`, 5 vec4s in `HS_KEYS`' order, set by rig.js `applyFace`: his age's sag and his seed's asymmetry
+  with them), so every figure keeps the one program. Its frame is the ICT head's (the eyes' middles within a millimetre);
+  its own landmarks (chin, nose tip, bridge) in `headShape.json sculpted.anchors`; the moves faded out down the neck
+  (`sculpted.fade`) so the head's mesh stays joined to the body's. An eyeball (and the far meshes' painted eyes) moved whole,
+  as its middle is; the lids' keep (no lid nearer the ball) is the ICT head's only. `sculptedShape` is the same on the CPU.
+- **Left**: the gaze turns an ICT eyeball moved by `asymEye` about its old middle (≤ 2.2 mm; the sculpted head's turns
+  about its new one); on the sculpted head the hair's shells and what is placed by the CPU (faceRig.js `faceShape`) do not
+  follow the region moves; the WebGPU path's sculpted head takes none of the face's shape (as before).
 
 **Files:** `src/files/rules/headShape.json`, `src/sim/headShape.js`, `src/operator/ictHead.js` (`ictHeadShape`,
-`ictShapeSpec`), `src/sim/faceSculpt.js`, `src/rig/facePanel.js`. **Tests:** test/headShape.test.js.
+`ictShapeSpec`), `src/sim/faceSculpt.js`, `src/rig/facePanel.js`, `src/operator/garment.js` (`uHS`), `src/operator/shader.js`. **Tests:** test/headShape.test.js.
 
 ### The head turned on the neck (FEAT-351)
 

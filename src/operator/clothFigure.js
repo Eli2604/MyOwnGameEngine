@@ -200,9 +200,10 @@ let ATTR_N = 0;
  */
 function fittedFor(V, geo, skel, maps = null, stamp = '') {
   const mk = (maps?.key ?? '') + stamp;
-  let F = V.fit.get(geo);
-  if (F?.mk === mk) return F;
-  if (F) for (const g of F.geo.values()) g.dispose();
+  // (kept per body mesh and skeleton: figures of one bake on builds of their own, FEAT-349 WP-PERSONBODY, each keep theirs)
+  const fk = geo.uuid + '|' + mk;
+  let F = V.fit.get(fk);
+  if (F) return (V.fit.delete(fk), V.fit.set(fk, F), F);
   const t0 = performance.now();
   let B = BODY_IX.get(geo);
   if (B?.mk !== mk) B = null;
@@ -223,8 +224,7 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
     B.mk = mk;
   }
   F = { D: softOn(fitDrapes(V.D, B, maps), geo), geo: new Map(), mk };
-  V.fit.delete(geo);
-  V.fit.set(geo, F);
+  V.fit.set(fk, F);
   if (V.fit.size > FITS_PER_DESIGN) {
     const [g0, F0] = V.fit.entries().next().value;
     V.fit.delete(g0);

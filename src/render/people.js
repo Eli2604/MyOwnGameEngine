@@ -3,6 +3,7 @@ import { lod } from './lod.js';
 import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
 import { seamanOutfit } from '../people/kit/outfits.js';
 import { PRIMARY } from '../ai/loadout.js';
+import { agentBodyOf } from '../sim/personLooks.js';
 
 /**
  * One way of drawing people (PLAN3 ED; docs/engine/engine-audit.md §9). Every renderer that draws a
@@ -355,6 +356,11 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   fig.dressedAs = D;
   fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
+  // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
+  if (who && typeof who === 'object' && who.body == null && fig.setBody) {
+    const B = agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null);
+    if (fig.bodyOf !== B) (fig.bodyOf = B), fig.setBody(B);
+  }
   if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);
   // (one in his own clothes that are no soldier's: none of the soldier's kit either; PLAN3 ET: a sitter's low meshes wore the carrier)
   // (a civilian of a side (the winter morning's driver: blue, neutral by default) is no soldier: FEAT-300, his helmet far

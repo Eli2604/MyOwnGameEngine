@@ -218,6 +218,11 @@ test('a figure in one piece: every example group’s men, their skin not through
     rows.push([who, r]);
     console.log(`# ${who}: garments ${r.garments}, skin through ${r.skinOut} (deepest ${(r.skinMax * 100).toFixed(1)} cm), feet drawn under boots ${r.feet} (${r.feetOut} through), kit ${r.kit} pieces ${(r.kitShare * 100).toFixed(2)} % inside (deepest ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst}), hair ${(r.hairShare * 100).toFixed(1)} % inside (deepest ${(r.hairMax * 100).toFixed(1)} cm)`);
   }
+  // (FEAT-349 WP-PERSONBODY: who has no body of his own wears his seed's person's class body: heights and necks differ, within
+  // the ceilings below)
+  const builds = new Set([...all.values()].map(({ f }) => f.body ? `${f.stature.toFixed(3)}/${f.body.neck}` : 'none'));
+  console.log(`# builds: ${[...builds].join(', ')}`);
+  assert.ok(builds.size >= 3 && !builds.has('none'), `the men's own builds (${[...builds].join(', ')})`);
   for (const [who, r] of rows) {
     assert.ok(r.garments >= 2, `${who}: built from scratch, in his own clothes by patterns, not the painted soldier (${r.garments} garments)`);
     assert.equal(r.feetOut, 0, `${who}: no foot through his boots`);
