@@ -28,7 +28,7 @@ const memStore = () => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
 };
 
-test('the file: every handle names real channels and real face sliders, the ranges are every channel\'s, no emotion shipped yet', () => {
+test('the file: every handle names real channels and real face sliders, the ranges are every channel\'s, the shipped emotions (WP-EMOTE2: smirk, skeptical) new ones', () => {
   assert.deepEqual(Object.keys(FILE.ranges).sort(), [...FE.EMOTION_KEYS].sort());
   for (const [k, H] of Object.entries(FILE.handles)) {
     assert.equal(H.at.length, 3, k);
@@ -45,34 +45,34 @@ test('the file: every handle names real channels and real face sliders, the rang
 
 test('a new emotion by name: in the one table, the face eases to it, the face test and faces.html list it, crowds take it by name', () => {
   assert.equal(FE.emotionName('9lives'), null);
-  assert.equal(FE.emotionName('smirk'), 'smirk');
-  const e = FE.defineEmotion('smirk', { pose: { corner: 0.6, squint: 0.3, browOut: 2 }, life: { flush: 0.1 }, shapes: { mouthDimple: 0.4 } }, { keep: false });
+  assert.equal(FE.emotionName('sly'), 'sly');
+  const e = FE.defineEmotion('sly', { pose: { corner: 0.6, squint: 0.3, browOut: 2 }, life: { flush: 0.1 }, shapes: { mouthDimple: 0.4 } }, { keep: false });
   assert.equal(e.pose.browOut, 1, 'kept in its range');
-  assert.equal(LIFE.emotions.smirk, e);
-  assert.equal(EXPRESSIONS.smirk.corner, 0.6);
-  assert.equal(EXPRESSIONS.smirk.jaw, 0, 'every channel');
-  assert.ok(near(FACE_LIFE.smirk.flush, 0.1));
-  assert.ok(FACE_TEST_EXPRESSIONS.includes('smirk'));
+  assert.equal(LIFE.emotions.sly, e);
+  assert.equal(EXPRESSIONS.sly.corner, 0.6);
+  assert.equal(EXPRESSIONS.sly.jaw, 0, 'every channel');
+  assert.ok(near(FACE_LIFE.sly.flush, 0.1));
+  assert.ok(FACE_TEST_EXPRESSIONS.includes('sly'));
   assert.deepEqual(FACE_TEST_EXPRESSIONS, Object.keys(LIFE.emotions));
-  assert.equal(expressionOf({ expression: 'smirk' }), 'smirk', 'a person\'s or a crowd\'s expression by name');
-  assert.equal(voiceOf('smirk'), 'neutral', 'no voice of its own: the neutral one');
+  assert.equal(expressionOf({ expression: 'sly' }), 'sly', 'a person\'s or a crowd\'s expression by name');
+  assert.equal(voiceOf('sly'), 'neutral', 'no voice of its own: the neutral one');
   const F = new FaceAnim(1);
-  F.setState('smirk');
+  F.setState('sly');
   for (let i = 0; i < 120; i++) F.update(1 / 60);
   assert.ok(F.B[2] > 0.5, `the corners up (${F.B[2]})`);
   // (its shapes on the ICT head by its share of the face)
-  const w = faceShapeWeights({ ew: { smirk: 1 } }, ['mouthDimple_L', 'mouthDimple_R']);
+  const w = faceShapeWeights({ ew: { sly: 1 } }, ['mouthDimple_L', 'mouthDimple_R']);
   assert.ok(near(w[0], 0.4) && near(w[1], 0.4));
   // (changed live: the face follows; taken away: gone everywhere, a face showing it falls back to calm)
-  FE.defineEmotion('smirk', { ...e, pose: { corner: -0.4 } }, { keep: false });
+  FE.defineEmotion('sly', { ...e, pose: { corner: -0.4 } }, { keep: false });
   for (let i = 0; i < 120; i++) F.update(1 / 60);
   assert.ok(F.B[2] < -0.3, 'edited live');
-  assert.equal(FE.removeEmotion('smirk', { keep: false }), true);
-  assert.equal(EXPRESSIONS.smirk, undefined);
-  assert.equal(LIFE.emotions.smirk, undefined);
-  assert.ok(!FACE_TEST_EXPRESSIONS.includes('smirk'));
+  assert.equal(FE.removeEmotion('sly', { keep: false }), true);
+  assert.equal(EXPRESSIONS.sly, undefined);
+  assert.equal(LIFE.emotions.sly, undefined);
+  assert.ok(!FACE_TEST_EXPRESSIONS.includes('sly'));
   F.update(1 / 60);
-  assert.equal(FE.removeEmotion('smirk'), false);
+  assert.equal(FE.removeEmotion('sly'), false);
 });
 
 test('a built-in tweaked keeps its life and shapes; put back as faceLife.json has it', () => {

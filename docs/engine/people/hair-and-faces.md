@@ -1779,8 +1779,10 @@ moves, as `[name, units per metre]`:
   `upperLip`, `chin` and jaw width. These are kept in the face's `looks.face`: with the agent in the Rig, with the figures
   in faces.html.
 
-The expressions are symmetric (the face's channels have no sides), so dragging a handle on either side moves both. Each
-handle is drawn where its part has moved to. A drag on the screen is turned into the head's frame at the handle
+With **⇔ Mirror** on (the default for an emotion with no side of its own, so every built-in one looks as it did),
+dragging a handle on either side moves both: the channel has no side. With it off, a handle moves its own side only
+(see [one side alone](#one-side-alone-sided-channels-wp-emote2) below). Each handle is drawn where its part has moved
+to. A drag on the screen is turned into the head's frame at the handle
 (`screenToHead`, from what 1 cm along the head's x and y covers on the screen), so the face can be dragged from any
 angle.
 
@@ -1804,7 +1806,42 @@ has:
 **The assistant** (editor/assistantEmotions.js, the `emotions` group): `listEmotions` lists every emotion with its pose
 and the channels' ranges (one emotion by name in full). `defineEmotion` makes a new emotion from another one with
 channels set, or tweaks a built-in one (`remove`: the new one goes, or the built-in one comes back). Both work
-immediately and keep their changes in this browser.
+immediately and keep their changes in this browser. A pose given to it may have a side's own channels too
+(`listEmotions`' `sides`).
+
+#### One side alone: sided channels (WP-EMOTE2)
+
+A pose's channels can have a side of their own: `<channel>L` (his left) and `<channel>R` (his right) are added on
+that side only, over the channel both sides have. A smirk is `cornerL`; one raised brow is `browInL` and `browOutL`.
+The channels that have sides are those whose ICT shapes come in pairs: `browIn`, `browOut`, `corner`, `wide`,
+`lipUp`, `squint`, `press` and `lid` (faceEmotions.json `sided`; a side's range -2..2, the sum then clamped
+by each shape). The jaw, the funnel and the gaze have no sides.
+
+- **On the ICT head only.** operator/faceShapes.js `sidedOf` adds each emotion's sides by its share of the face (`ew`,
+  eased as the expression is and scaled by its amount) into the paired pose rows (`browInnerUp_L`, `mouthSmile_R`, …).
+  The lid's side fades under a blink. A captured face keeps its own sides. The face's shader uniforms (the forehead's
+  lines, the sculpted head) stay symmetric.
+- **Nothing changes for an emotion without sides**: the pose rows are computed as before.
+  test/emotionSided.test.js compares every built-in emotion's face arrays and its 55 ICT weights with
+  test/fixtures/emotionWeightsGolden.json, made before the change.
+- **Shipped**: `smirk` (his left corner up, its cheek raised) and `skeptical` (his left brow up, the right one down,
+  that eye narrowed), in faceEmotions.json's `emotions` (faces.html `&expr=smirk`, `&expr=skeptical`).
+- **In the editor**, ⇔ Mirror off shows a slider for each side's own channel, and a dragged handle moves its side's
+  own channel. Picking an emotion turns the mirror on, unless the emotion already has sides
+  (faces.html `&emoteMirror=0`).
+
+#### An emotion's life and shapes edited (WP-EMOTE2)
+
+The editor edits all of the emotion picked, not only its pose. Each change is saved as that emotion: a built-in one
+becomes a tweak, kept in this browser and exported with ⇩ Export. **↺ Revert** puts back the built-in one whole.
+
+- **Life**: sliders for `flare`, `flush`, `tears`, `red` and `blush`, in the ranges in faceEmotions.json `life`.
+  operator/faceAnim.js `FACE_LIFE` follows each change.
+- **Ease**: how fast a face goes to the emotion (1/s, the share of the way covered each second). It is an emotion's
+  own `ease`, else `life.ease.of` for its name (pain, fear, shout and surprise: 11, as was in code), else
+  `life.ease.default` (5). `faceAnim.js` reads it through `easeOf`.
+- **Shapes**: a slider for each of its own ICT shapes. **＋ Shape** adds one from faceEmotions.json `shapeNames`: a
+  pair's name moves both sides, `_L` or `_R` moves one. A shape set to 0 is taken away.
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 
