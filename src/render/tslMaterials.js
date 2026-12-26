@@ -14,7 +14,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinPores, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, neckBlush, vec4s } from './tslFace.js';
+import { faceSurface, neckBlush, vec4s, skinRoughNode } from './tslFace.js';
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
@@ -48,6 +48,8 @@ export { aerialFogNode } from './tslAerial.js';
  *   TSL_PORTS                        the patch → via table (from the rules' `ported`)
  */
 export const TSL_PORTS = Object.fromEntries(RULES.ported.filter((p) => p.patch).map((p) => [p.patch, p.via]));
+// (WP-GPULOOK: patches whose material is not drawn while unported, three's plain conversion of it wrong: gpuPath.json hidden)
+const HIDDEN = new Set(RULES.hidden?.patches ?? []);
 const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [p.tag, p.via]));
 // (a material with several ported patches: the most specific first; the library's 'mat' and the PBR set's combine)
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
@@ -80,7 +82,7 @@ export function portOf(m) {
   const patches = patchesOf(m);
   const vias = patches.map((p) => TSL_PORTS[p]).filter(Boolean);
   const lost = patches.filter((p) => !TSL_PORTS[p]);
-  const via = ORDER.find((v) => vias.includes(v)) ?? (NODE_CLASS[m.type] ? 'three' : 'hidden');
+  const via = ORDER.find((v) => vias.includes(v)) ?? (NODE_CLASS[m.type] && !patches.some((p) => HIDDEN.has(p)) ? 'three' : 'hidden');
   return { via, patches, lost };
 }
 
@@ -425,10 +427,12 @@ export function figureSurface(m = null) {
   const covered = worn.and(vG.x.lessThan(2.5)).and(vG.x.lessThanEqual(1.5).or(gLegs.w.greaterThan(0))).or(worn.and(vG.x.greaterThan(4.5)));
   const skinK = select(is(1, 20).and(covered.not()), float(1), float(0)).toVar();
   const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
+  // (WP-GPULOOK: the bare skin's own roughness, garment.js skinSurf's, under the face's and the body's looks; elsewhere the material's)
+  const rough0 = mix(materialRoughness, skinRoughNode(varying(attribute('position', 'vec3'))), skinK);
   const FU = m?.userData?.U;
   if (FU && m.userData.head) {
     // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
-    const F = faceSurface(FU, { color: col, rough: materialRoughness, metal: materialMetalness, vId, vG, tone: liteSkin });
+    const F = faceSurface(FU, { color: col, rough: rough0, metal: materialMetalness, vId, vG, tone: liteSkin });
     const s = skinPores({ color: F.color, rough: F.rough, h: F.h }, skinK);
     return { ...s, color: flash(s.color), metal: F.metal, em: F.em, skin: skinK, pre: [[property('vec3', 'tsl_face'), F.run()]] };
   }
@@ -445,15 +449,15 @@ export function figureSurface(m = null) {
   // (WP-GPUMARKS: the arms' own veins and the jugular, skinDetail's armVeins: render/tslBody.js skinVeinsNode, uSkL, uVn)
   if (FU?.uSkL && FU?.uVn) {
     const SkR = FU.uSkR ? U('uSkR') : vec4(0);
-    const V = skinVeinsNode({ color: col, rough: materialRoughness }, { p: varying(attribute('position', 'vec3')), vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
+    const V = skinVeinsNode({ color: col, rough: rough0 }, { p: varying(attribute('position', 'vec3')), vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
     col = mix(col, V.color, skinK);
     const vh = V.h.mul(skinK);
     rh = rh ? rh.add(vh) : vh;
   }
   // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
-  const H = FU ? handSurface({ color: col, rough: materialRoughness, vId, vG }) : null;
+  const H = FU ? handSurface({ color: col, rough: rough0, vId, vG }) : null;
   let h = H ? (rh ? rh.add(H.h) : H.h) : rh;
-  let sc = H ? H.color : col, sr = H ? H.rough : materialRoughness;
+  let sc = H ? H.color : col, sr = H ? H.rough : rough0;
   // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
   // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into skinPores' relief)
   if (FU?.uBH && FU?.uWx) {
