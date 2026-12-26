@@ -59,7 +59,8 @@ const TR_CLEAR = (() => {
   return t;
 })();
 const trMap = (holder) => (holder.value && holder.value !== TR_BLANK ? holder.value : TR_CLEAR);
-function traceTap(holder, uv) {
+/** A level-0 tap of a figure's trace map that follows its holder (shared with the garments' and the figure's weather: render/tslWeather.js). */
+export function traceTap(holder, uv) {
   const t = texture(trMap(holder), uv, float(0));
   t.setUpdateMatrix?.(false);
   t.onRenderUpdate(() => {

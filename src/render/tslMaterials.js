@@ -26,6 +26,9 @@ import { seaWaves, seaNode } from './tslShore.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
 import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } from './tslPbr.js';
 import { furShellNode, featherCardNode } from './tslFur.js';
+// (the garments' weave, weather and holes: WP-WGPU3E)
+import { clothNode } from './tslCloth.js';
+import { weatherRows, traceLookups } from './tslWeather.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -470,6 +473,11 @@ export function figureSurface(m = null) {
   const U = (k) => arr4(`userData.U.${k}.value`);
   const hit = refF('userData.U.hit.value');
   const FP = figureProcedural({ vId, vG, vObj, vUV });
+  // (WP-WGPU3E: the body's weather by region, its stains and extras, the tattoos' boxes and the trace chart, one array, one
+  // buffer; the figure's own material only: its stand-in's GLSL has neither the weather's masks nor the tattoos by picture)
+  const FU0 = m?.userData?.U;
+  const full = !!FU0?.uWx && !m.userData.head && patchesOf(m).includes('shader:39');
+  const WX = full ? weatherRows([['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16]]) : null;
   const skinK = FP.skin, tone = FP.tone;
   const pre = [[property('vec3', 'tsl_proc'), FP.run()]];
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
@@ -530,7 +538,7 @@ export function figureSurface(m = null) {
     // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
-      const W = vec4s(FU.uWx, 18).element(int(wxRegionNode(vObj, vG).add(0.5)));
+      const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : vec4s(FU.uWx, 18).element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
       const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV });
@@ -543,7 +551,8 @@ export function figureSurface(m = null) {
     }
   }
   // (what shader.js lays over the surface after it: the painted hair line, the tattoo, the mud)
-  pre.push([property('vec3', 'tsl_after'), FP.after(col, sr)]);
+  const wx = WX && { W: WX, tr: traceLookups(FU0.uTr), on: arr4('userData.U.uTrOn.value'), tatN: refF('userData.U.tatN.value'), tatTex: FU0.tatTex, up: normalWorldGeometry.y };
+  pre.push([property('vec3', 'tsl_after'), FP.after(col, sr, wx)]);
   // the relief (shader.js: normal = bumpN(sh × 1.4); the red's by the bones', veins' and tendons' alone, RED_H)
   const N0 = surfaceNormalView();
   return {
@@ -552,7 +561,7 @@ export function figureSurface(m = null) {
     metal,
     normal: bumpNormal(h.mul(BUMP_K), N0),
     n0: rh ? bumpNormal(rh.mul(RED_K), N0) : N0,
-    em: em.mul(aoD).add(vec3(0.5, 0.02, 0.01).mul(hit).mul(0.35)),
+    em: (wx ? em.add(FP.ae) : em).mul(aoD).add(vec3(0.5, 0.02, 0.01).mul(hit).mul(0.35)),
     ao: aoD,
     sheen: FP.sheen,
     skin: skinK,
@@ -561,19 +570,14 @@ export function figureSurface(m = null) {
   };
 }
 
-/** operator/clothFigure.js clothMaterial: the print's second colour (stripes, check, dots) by the pattern's coordinates, the garment's wetness. */
-export function clothSurface(base) {
-  const q = varying(attribute('aCl', 'vec4')).xy;
-  const pr = refF('userData.cloth.uPrint.value');
-  const col2 = refC('userData.cloth.uCol2.value');
-  const wx = materialReference('userData.cloth.uWx.value', 'vec3');
-  const is = (k) => abs(pr.sub(k)).lessThan(0.5);
-  const stripes = step(0.5, fract(q.y.mul(14)));
-  const sx = step(0.5, fract(q.x.mul(10))), sy = step(0.5, fract(q.y.mul(10)));
-  const check = max(sx, sy).mul(0.6).add(sx.mul(sy).mul(0.4));
-  const dots = float(1).sub(smoothstep(0.18, 0.24, length(fract(q.mul(16)).sub(0.5))));
-  const m = select(is(1), stripes, select(is(2), check, select(is(4), dots, float(0))));
-  return matSurface({ ...base, color: mix(base.color, col2, m) }, wx.x);
+/**
+ * operator/clothFigure.js clothMaterial ('clothFigure:157'): the garment's holes, print, fabric (the scan or the weave, the
+ * wrinkles, the seams), his weather by region and his trace map, its roughness, relief, specular AA and sheer light
+ * (render/tslCloth.js clothNode, WP-WGPU3E); then the library's look over it (render/materials.js MAT_FRAG, after it on WebGL too).
+ */
+export function clothSurface(base, m) {
+  const c = clothNode(m, base);
+  return m.userData?.matU ? matSurface(c) : c;
 }
 
 /* --------------------------------------------------------------- the sea --------------------------------------------------------------- */
@@ -634,8 +638,8 @@ export function skyMaterial(m) {
 /** The base { color, rough, metal } of a classic material: three's own reads (its colour, map, roughness, metalness). */
 const baseOf = () => ({ color: materialColor, rough: materialRoughness, metal: materialMetalness });
 
-const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3', sheen: 'vec3' };
-const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode', sheen: 'sheenNode' };
+const TYPES = { rough: 'float', metal: 'float', normal: 'vec3', ao: 'float', em: 'vec3', sheen: 'vec3', opacity: 'float' };
+const SLOT = { rough: 'roughnessNode', metal: 'metalnessNode', normal: 'normalNode', ao: 'aoNode', em: 'emissiveNode', sheen: 'sheenNode', opacity: 'opacityNode' };
 /**
  * The surface's nodes on the material, worked out once: the colour's slot is one function (built first, at the top of
  * the fragment) that also puts the roughness, metalness, normal and occlusion into named properties the other slots
@@ -718,7 +722,7 @@ export function nodeMaterialFor(m, env = {}) {
     env.fill?.();
     s = pbrSurface(m, ctx);
   }
-  if (P.via === 'tsl:cloth') s = clothSurface(s);
+  if (P.via === 'tsl:cloth') s = clothSurface(s, m);
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);

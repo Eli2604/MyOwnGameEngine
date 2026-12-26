@@ -5,6 +5,7 @@ import {
 import { matVec4 } from './tslLook.js';
 import { vn, fbm, skinBase } from './tslSkin.js';
 import { headL, skinRoughNode } from './tslFace.js';
+import { tattooArtNode, wxSurfNode } from './tslWeather.js';
 
 /**
  * The figure's procedural surface on the WebGPU path (FEAT-332 A15, WP-WGPU3C; docs/engine/rendering/renderer-core.md "The
@@ -24,8 +25,8 @@ import { headL, skinRoughNode } from './tslFace.js';
  *
  * Each block's numbers are the GLSL's own: test/wgpu3c.test.js finds every literal of each GLSL block (shader.js camo, surf's
  * parts, garment.js cloth and garment, coverCut, the tattoo and the mud) in the port's block marked with the same name.
- * Not here (gpuPath.json notPorted): the tattoos by picture (uTatTex), the weather's masks on the clothes (wxSurf), the lens's
- * own reflection (three's environment reflects in it), the sculpted heads' lids, eyes, mouth and teeth (the ICT head's: tslFace).
+ * The tattoos by picture (uTatTex) and the weather's masks (wxSurf) in after(): render/tslWeather.js (WP-WGPU3E).
+ * Not here (gpuPath.json notPorted): the lens's own reflection (three's environment reflects in it), the sculpted heads' lids, eyes, mouth and teeth (the ICT head's: tslFace).
  */
 
 const one = float(1);
@@ -517,12 +518,19 @@ export function figureProcedural({ vId, vG, vObj, vUV }) {
   /* /glsl:cover */
   const mask = vSk.lessThan(0.5).or(cut.not());
 
-  const ac = property('vec3', 'tsl_ac'), ar = property('float', 'tsl_ar');
-  /** What shader.js lays over the surface after surf(): the painted hair line on a face, his tattoo, the mud. */
-  const after = (c0, r0) =>
+  const ac = property('vec3', 'tsl_ac'), ar = property('float', 'tsl_ar'), ae = property('vec3', 'tsl_ae');
+  /**
+   * What shader.js lays over the surface after surf(): the painted hair line on a face, his tattoo, the mud; with wx (WP-WGPU3E:
+   * { W, tr, on, tatN, tatTex, up }, the figure's own material, not its stand-in's) his tattoos by picture (TATTOO_ART) and the
+   * weather's masks (skinShader.js wxSurf: render/tslWeather.js), their glints into ae.
+   */
+  const after = (c0, r0, wx = null) =>
     Fn(() => {
-      const sc = vec3(c0).toVar('tsl_asc'), sr = float(r0).toVar('tsl_asr');
+      const sc = vec3(c0).toVar('tsl_asc'), sr = float(r0).toVar('tsl_asr'), se = vec3(0).toVar('tsl_ase');
       const q = vObj;
+      // (the bind point's gradients at the top, before any branch: TATTOO_ART's gOx, gOy)
+      const gOx = wx ? vec3(0).toVar('tsl_agOx') : null, gOy = wx ? vec3(0).toVar('tsl_agOy') : null;
+      if (wx) gOx.assign(dFdx(q)), gOy.assign(dFdy(q));
       // (a triangle reaching into the hair or the beard: its colour taken in by v, so their edge is smooth)
       /* glsl:hairline */
       If(out.face.greaterThan(0.5).and(is(1)).and(vUV.y.greaterThan(0.001)), () => {
@@ -539,6 +547,11 @@ export function figureProcedural({ vId, vG, vObj, vUV }) {
         const tt = smoothstep(0.55, 0.59, fbm(q.mul(26))).add(smoothstep(0.93, 0.97, abs(sin(q.y.mul(70).add(fbm(q.mul(8)).mul(5))))).mul(0.7));
         sc.assign(mix(sc, lin(0.08, 0.11, 0.18), clamp(tt, 0.0, 1.0).mul(0.85)));
       });
+      // (WP-WGPU3E: TATTOO_ART in the part 1 block, then wxSurf, before the mud: as shader.js)
+      if (wx) {
+        If(is(1), () => tattooArtNode(sc, { p: q, W: wx.W, n: wx.tatN, tex: wx.tatTex, gOx, gOy }));
+        If(skm.y.greaterThan(0.5), () => wxSurfNode({ sc, sr, em: se }, { p: q, vG, id: vId, up: wx.up, W: wx.W, tr: wx.tr, on: wx.on, mud }));
+      }
       If(mud.x.add(mud.y).add(mud.z).greaterThan(0), () => {
         const mn = fbm(q.mul(18)).mul(0.6).add(fbm(q.mul(55)).mul(0.4));
         const mf0 = mud.x.mul(smoothstep(0.2, 0.06, q.y)).add(mud.y.mul(smoothstep(0.7, 0.15, q.y)).mul(0.9)).add(mud.z.mul(0.7));
@@ -550,9 +563,10 @@ export function figureProcedural({ vId, vG, vObj, vUV }) {
       /* /glsl:after */
       ac.assign(sc);
       ar.assign(sr);
+      ae.assign(se);
       return sc;
     })();
-  return { ...out, tone, mask, run, after, ac, ar };
+  return { ...out, tone, mask, run, after, ac, ar, ae };
 }
 
 // (a select by a JS number or node: TSL's select wants nodes; the int forms for the parts and kinds)
