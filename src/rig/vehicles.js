@@ -941,12 +941,13 @@ export class VehicleRig {
     for (const e of this.ejected ?? []) {
       const c = e.c;
       const ground = () => ({ y: 0, water: !!e.water });
-      c.step(dt, e.input ?? chuteInput(c, c.p[1]), [0, 0], ground);
+      // (the rig's camera is on him: his canopy the cloth net, sim/parachute.js)
+      c.step(dt, e.input ?? chuteInput(c, c.p[1]), [0, 0], ground, { near: true });
       const f = e.fig;
       f.group.position.set(...c.p);
       f.group.rotation.y = c.heading;
       f.seat.visible = c.phase === 'seat';
-      f.setInflate(c.open ? c.inflate : 0);
+      f.drawCanopy(c);
       f.setPose(c.pose());
       f.update(dt);
       if (c.phase === 'seat') this.fx.emit(f.group.position.clone().add(new THREE.Vector3(0, -0.5, 0)), true, 0.8);
@@ -1154,7 +1155,7 @@ export class VehicleRig {
       fig.group.position.set(...c.p);
       fig.group.rotation.y = c.heading;
       fig.seat.visible = c.phase === 'seat';
-      fig.setInflate(c.open ? c.inflate : 0);
+      fig.drawCanopy(c);
       fig.setPose(this.ai.pilotPose(P));
       fig.update(dt);
     }

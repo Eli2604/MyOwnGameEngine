@@ -1,0 +1,49 @@
+{
+  "_": "Temporal anti-aliasing, the velocity target and the upscaling (FEAT-339, AAA roadmap A2; src/render/taa.js, src/render/velocity.js, render/post.js; docs/engine/rendering/temporal-aa.md). Every tier's numbers are in `tiers` (render/quality.js TIER_SECTIONS.taa, the tier table); the shared ones below.",
+  "jitter": {
+    "_": "The projection's sub-pixel offset each frame: Halton (2, 3), the sequence's first `count` points (from index 1), each in (-0.5, 0.5) of a rendered pixel; the tier's count (8 or 16) in tiers.",
+    "bases": [2, 3]
+  },
+  "resolve": {
+    "_": "The history's blend (render/taa.js TAA_RESOLVE). feedMax: how much of the history a still pixel keeps each frame (0.9: the last ~10 frames); feedMin: a pixel moving `fastPx` display pixels a frame or more keeps this much (motion blurs less, ghosts less); clipGamma: the variance clip's width in standard deviations of the 3×3 neighbourhood (YCoCg; intersected with its min-max box); filter: the reconstruction's Gaussian, exp(-filter × d²) with d in rendered pixels (Karis' Blackman-Harris fit, 2.29).",
+    "feedMax": 0.9,
+    "feedMin": 0.75,
+    "fastPx": 24,
+    "clipGamma": 1.25,
+    "filter": 2.29
+  },
+  "reactive": {
+    "_": "The reactive mask (velocity target's blue channel): how much less history a pixel keeps where it is set. k: the feedback × (1 − k × reactive). blend: what a transparent, blended surface writes (× its alpha: particles, smoke, glass); hair, fur and feather cards: the value their shaders write (velReactive), and the dithered fades' while they fade.",
+    "k": 0.7,
+    "blend": 0.8,
+    "hair": 0.5,
+    "feather": 0.5,
+    "fade": 0.9
+  },
+  "rigid": {
+    "_": "The motion of their own (WP-TAA3, render/velocity.js): a rigid object's last pose (prevObject, its matrixWorld at its first draw of the last frame: a car, a boat, a door, a wheel) and a CPU-written sheet's last positions (velPrevPositions: the cloths, the sails). maxStep: m an object or a vertex may move in one frame and still be a motion (more: laid out anew, a teleport, a pooled mesh reused: standing still; a jet at 300 m/s moves 5 m a frame at 60 fps).",
+    "maxStep": 8
+  },
+  "instances": {
+    "_": "Instances packed anew each frame by their owner (WP-TAA4, render/velocity.js InstanceMotion: the city's traffic, the road traffic, the transit's buses and travellers' cars, the crowds' figures): each one's last pose kept by its owner's id. maxStep: m one may move in a frame and still be a motion; maxTurn: rad it may turn about y in a frame (more: laid out anew, standing still).",
+    "maxStep": 8,
+    "maxTurn": 1.2
+  },
+  "reset": {
+    "_": "The history thrown away (a cut): the camera moved more than move m or turned more than turn radians in one frame, the tier or the size changed, the page asked (view.taa.reset(): the look bench before its frames).",
+    "move": 4,
+    "turn": 0.5
+  },
+  "upscale": {
+    "_": "TAAU: the tier renders at its scale and the TAA resolves up to the screen's resolution (the history at the screen's). confidence: a display pixel far from any rendered sample takes less of the new frame (alpha × mix(1, the nearest sample's weight, confidence)).",
+    "confidence": 0.75
+  },
+  "tiers": {
+    "_": "on: TAA instead of SMAA/FXAA (the tier's aa stays the fallback when TAA is off: ?taa=0, the cinema, the volume path); jitter: the Halton points in the cycle; sharpen: RCAS's strength in stops (0 the most, 2 a quarter; -1 none); upscale: TAAU (the canvas at the device's resolution, the scene at the tier's scale: render/quality.js scale); ultra and high at scale 1 render at the screen's size, so TAA alone.",
+    "ultra": { "on": true, "jitter": 16, "sharpen": 0.5, "upscale": false },
+    "high": { "on": true, "jitter": 8, "sharpen": 0.5, "upscale": false },
+    "medium": { "on": true, "jitter": 8, "sharpen": 0.3, "upscale": true },
+    "low": { "on": true, "jitter": 8, "sharpen": 0.25, "upscale": true },
+    "lowest": { "on": false, "jitter": 8, "sharpen": -1, "upscale": false }
+  }
+}

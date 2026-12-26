@@ -6,9 +6,11 @@ import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 /**
  * The drum and the crate are their files (FEAT-200, PLAN3 GZ): the library's props/containers/loose-drum and
  * props/containers/loose-crate (public/library/objects/), drawn at the thing's size (r its radius or half-width,
- * half its half-height: those the file was made at, FILE). One geometry each, shared.
+ * half its half-height: those the file was made at, FILE). One geometry each, shared. A loose log (WP-W5: a log in the
+ * stream, sim/stirrers.js hullOf) is the library's nature/trees/dead-log lying along its x: r its radius, half its half
+ * length (mid: the height of its middle over the file's base).
  */
-export const LOOSE_FILES = { drum: { id: 'props/containers/loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'props/containers/loose-crate', r: 0.45, half: 0.45 } };
+export const LOOSE_FILES = { drum: { id: 'props/containers/loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'props/containers/loose-crate', r: 0.45, half: 0.45 }, log: { id: 'nature/trees/dead-log', r: 0.29, half: 1.411, mid: 0.302, lying: true } };
 /**
  * The gas cylinder and the training dummy are the library's too (WP-L: one object for one kind of thing), drawn a
  * piece at a time in their own materials (pieces: piece → this.m's), at the thing's size as the drum is (r, half: the
@@ -23,7 +25,7 @@ const _shared = {};
 /** A loose thing's shape from its file, its middle at 0 (null until the file is in). */
 function looseGeometry(kind) {
   const F = LOOSE_FILES[kind];
-  return (_shared[kind] ??= fileModel(F.id).then((M) => cachedPieceGeometry(M, null, { at: [0, F.half, 0] })));
+  return (_shared[kind] ??= fileModel(F.id).then((M) => cachedPieceGeometry(M, null, { at: [0, F.mid ?? F.half, 0] })));
 }
 
 /**
@@ -71,8 +73,10 @@ export class LooseRenderer {
     if (LOOSE_FILES[o.kind] && !(o.box && o.kind !== 'drum')) {
       // (its file's shape, the size of this one; drawn once the file is in)
       const F = LOOSE_FILES[o.kind];
-      const m = add(new THREE.BufferGeometry(), o.kind === 'drum' ? this.m.drum : this.m.crate);
-      m.scale.set(o.r / F.r, o.half / F.half, o.r / F.r);
+      const m = add(new THREE.BufferGeometry(), o.kind === 'drum' ? this.m.drum : o.kind === 'log' ? this.m.post : this.m.crate);
+      // (a log lies along its x: its length by half, its girth by r)
+      if (F.lying) m.scale.set(o.half / F.half, o.r / F.r, o.r / F.r);
+      else m.scale.set(o.r / F.r, o.half / F.half, o.r / F.r);
       m.userData.shared = true;
       looseGeometry(o.kind).then((geo) => (m.geometry = geo));
     } else if (!o.box && o.kind !== 'pot') {

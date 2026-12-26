@@ -7,7 +7,8 @@ import { drawsFrom, objectModel } from './objectFiles.js';
  * cockpit, ejecting, tumbling away from the seat, hanging in the harness, pulling a toggle to steer
  * left or right, flaring with both, the parachute landing fall (a roll), standing, walking, afloat
  * in the life vest. With it the seat and the parachute (canopy, risers and toggle lines), which
- * inflates (setInflate). Light enough for a flight of eight. Frame: facing +x, up +y, origin at
+ * inflates (setInflate); near the eye its canopy is the parachute's cloth net (sim/parachute.js, FEAT-2: drawCanopy
+ * draws its whole panels and its lines where the simulation has them). Light enough for a flight of eight. Frame: facing +x, up +y, origin at
  * the seat of the pants (the pelvis).
  *
  *   const f = new PilotFigure();
@@ -51,7 +52,7 @@ export class PilotFigure {
     const visorM = new THREE.MeshStandardMaterial({ color: 0x302010, metalness: 0.8, roughness: 0.15 });
     const vestM = new THREE.MeshStandardMaterial({ color: 0xe6c21a, roughness: 0.6 });
     const packM = new THREE.MeshStandardMaterial({ color: 0x3a3f1c });
-    const canopyM = new THREE.MeshStandardMaterial({ color: 0xf07a1e, roughness: 0.8, side: THREE.DoubleSide });
+    const canopyM = (this.canopyM = new THREE.MeshStandardMaterial({ color: 0xf07a1e, roughness: 0.8, side: THREE.DoubleSide }));
     // (each piece in his own material: the file's geometry, shared, never disposed)
     const LOOK = { Torso: suitM, Harness: dark, Vest: vestM, Helmet: helmetM, Visor: visorM, Seat: dark, 'Seat pack': packM, Canopy: canopyM, 'Boot L': dark, 'Boot R': dark };
     for (const p of M.pieces.keys())
@@ -114,6 +115,57 @@ export class PilotFigure {
     this.dome.scale.set(s, 0.55 * (0.4 + 0.6 * x), s);
     this.dome.position.y = 1.5 + 1.8 * x;
     this.risers.scale.set(s, 0.4 + 0.6 * x, s);
+  }
+
+  /**
+   * The parachute as the simulation has it (sim/ejection.js Chute c): near, its net's whole panels and its
+   * lines (in his frame: the group at c.p turned to c.heading); far, the filled dome (setInflate).
+   */
+  drawCanopy(c) {
+    const D = c?.open || c?.down ? c.canopy?.drawn?.() : null;
+    if (!D) {
+      if (this.net) this.net.mesh.visible = this.net.lines.visible = false;
+      this.dome.visible = true;
+      this.risers.visible = true;
+      this.setInflate(c?.open ? c.inflate : 0);
+      return;
+    }
+    if (!this.net) {
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.canopyM);
+      mesh.frustumCulled = false;
+      const lines = new THREE.LineSegments(new THREE.BufferGeometry(), this.risers.material);
+      lines.frustumCulled = false;
+      this.group.add(mesh, lines);
+      this.net = { mesh, lines };
+    }
+    this.chute.visible = true;
+    this.dome.visible = false;
+    this.risers.visible = false;
+    const { x, quads, segs } = D;
+    const ch = Math.cos(c.heading), sh = Math.sin(c.heading);
+    const P = c.p;
+    // (the simulation's frame to his: less his place there, turned back by his heading)
+    const loc = (k, out, o) => {
+      const dx = x[k * 3] - P[0], dy = x[k * 3 + 1] - P[1], dz = x[k * 3 + 2] - P[2];
+      out[o] = dx * ch - dz * sh;
+      out[o + 1] = dy;
+      out[o + 2] = dx * sh + dz * ch;
+    };
+    const tri = new Float32Array((quads.length / 4) * 18);
+    for (let q = 0, o = 0; q < quads.length; q += 4) for (const k of [0, 1, 2, 1, 3, 2]) (loc(quads[q + k], tri, o), (o += 3));
+    const lin = new Float32Array(segs.length * 3);
+    for (let q = 0; q < segs.length; q++) loc(segs[q], lin, q * 3);
+    const set = (obj, arr, normals) => {
+      const g = obj.geometry;
+      const a = g.getAttribute('position');
+      if (!a || a.array.length !== arr.length) g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      else (a.array.set(arr), (a.needsUpdate = true));
+      if (normals) g.computeVertexNormals();
+      g.computeBoundingSphere();
+      obj.visible = true;
+    };
+    set(this.net.mesh, tri, true);
+    set(this.net.lines, lin, false);
   }
 
   update(dt) {

@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 9196
+   "size": 6288
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 6288
+   "size": 4848
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3984
+   "size": 3692
   }
  ],
  "main": "object.glb",
@@ -509,7 +509,7 @@
    {
     "file": "lod1.glb",
     "triangles": 48,
-    "vertices": 64,
+    "vertices": 92,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -522,7 +522,7 @@
    {
     "file": "lod2.glb",
     "triangles": 14,
-    "vertices": 23,
+    "vertices": 33,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -594,5 +594,7 @@
   }
  ],
  "notes": "A blade’s scabbard (a leather sheath, its brass chape and locket), made for a longsword (0.9 m): its mouth at the origin, the blade’s way up +y. A sheathed blade rides in it on the hip, back or thigh (gear.sheath); the kit draws it for each blade’s length (its Scabbard stretched, its Chape moved to the end; a katana’s and a wakizashi’s black lacquer).",
- "savedAt": "2026-12-23T18:03:02.417Z"
+ "savedAt": "2026-12-23T18:03:02.417Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

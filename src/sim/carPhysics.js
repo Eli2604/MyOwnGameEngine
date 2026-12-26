@@ -612,8 +612,12 @@ export function subStep(c, dt, env) {
   let vz = c.vz + (au * fz + av * rz) * dt;
   c.wz += (Mz / S.Iz) * dt;
   if (air) c.wz *= 1 - 0.5 * dt;
-  // ---- at rest: it stays (static friction) rather than creep on the tyres' smallest slip
-  if (!air && Math.abs(u) < 0.05 && Math.abs(v) < 0.05 && Math.abs(Tsh) < 1 && thr < 0.05 && (brake > 0.05 || hand) && Math.hypot(slopeF + A.fx, slopeR + A.fy) < Math.min(muF, muR) * m * G * 0.5) {
+  // ---- at rest: it stays (static friction) rather than creep on the tyres' smallest slip: as far as what its tyres
+  // bear holds it (on the core, the springs' loads: a car the water lifts bears little) against the slope, the wind and
+  // the water's push (c.waterPush, world [x, z] N: sim/waterForce.js carWater, FEAT-26)
+  const WP = c.waterPush, wpF = WP ? WP[0] * fx + WP[1] * fz : 0, wpR = WP ? WP[0] * rx + WP[1] * rz : 0;
+  const Fz = env.core ? FzF + FzR : m * G;
+  if (!air && Math.abs(u) < 0.05 && Math.abs(v) < 0.05 && Math.abs(Tsh) < 1 && thr < 0.05 && (brake > 0.05 || hand) && Math.hypot(slopeF + A.fx + wpF, slopeR + A.fy + wpR) < Math.min(muF, muR) * Fz * 0.5) {
     vx = 0;
     vz = 0;
     c.wz = 0;

@@ -308,8 +308,11 @@ test('the figure: his posture over every clip, his left against his right; taken
   const as = figureOf(normalizeBody({ asym: { arm: 0.08, armW: 0.2 } }));
   as.group.updateMatrixWorld(true);
   const len = (f, s) => f.bones['foreArm' + s].position.length() + f.bones['hand' + s].position.length();
-  assert.ok(Math.abs(len(as, 'L') / len(as, 'R') - 1.04 / 0.96) < 0.01, 'his left arm 8 % the longer');
-  assert.ok(Math.abs(len(up, 'L') - len(up, 'R')) < 1e-6);
+  // (each arm against his own plain one: since WP-HANDS3 moved the wrists back and kept the elbows, the rest forearms differ, 27.0 and 25.7 cm)
+  const rel = (s) => len(as, s) / len(up, s);
+  assert.ok(Math.abs(rel('L') / rel('R') - 1.04 / 0.96) < 0.01, 'his left arm 8 % the longer');
+  // (no asymmetry asked: his arms the rig's rest lengths)
+  for (const s of ['L', 'R']) assert.ok(Math.abs(len(up, s) - REST['foreArm' + s].distanceTo(REST['upperArm' + s]) - REST['hand' + s].distanceTo(REST['foreArm' + s])) < 1e-6, s);
 });
 
 test('the ladder and the shader: the jiggle is the close rung\'s, off at the lowest tier; one operator program carries it', () => {

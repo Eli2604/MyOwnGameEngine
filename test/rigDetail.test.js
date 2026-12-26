@@ -82,7 +82,9 @@ test('poses map to whatever digits a rig has: by digit, role, kind or *; a grip 
   const sum = (a) => a.reduce((s, x) => s + x, 0);
   assert.ok(sum(fist) > sum(relaxed) && sum(relaxed) > sum(open));
   assert.ok(sum(poseCurl(HUMAN, 'point', 'indexR')) < 0.1 && sum(poseCurl(HUMAN, 'point', 'middleR')) > 3, 'point: the index out, the rest closed');
-  assert.ok(poseCurl(HUMAN, 'crimp', 'ringL')[2] < 0, 'a crimp: the last joint back');
+  // (a crimp's last joint straight, not by its middle one's 2/3, and none past straight: WP-HANDS3)
+  const crimp = poseCurl(HUMAN, 'crimp', 'ringL');
+  assert.ok(crimp[2] === 0 && crimp[1] > 1.5, 'a crimp: the middle joint bent, the last straight');
   assert.deepEqual(poseCurl(HUMAN, 'grip', 'middleR', { bindGrip: true }), normalizeDetail(HUMAN).digits.middleR.bind, 'the rifle\'s grip: as sculpted');
   const thin = poseCurl(HUMAN, 'grip', 'middleR', { radius: 0.01 }), thick = poseCurl(HUMAN, 'grip', 'middleR', { radius: 0.04 });
   assert.ok(sum(thin) > sum(thick), 'a thin handle closes the hand more');

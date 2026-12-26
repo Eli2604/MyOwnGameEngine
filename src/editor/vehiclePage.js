@@ -1,4 +1,8 @@
 import { RIDE_GROUPS, RIDES, rideConfig, setRideHud, setRideKey, resetRide, hudCss, HUD_PLACES, keysetLine } from '../player/rideHud.js';
+import { renderWeaponPage } from './weaponPage.js';
+
+/** On foot: your weapons (editor/weaponPage.js, FEAT-225), listed before the vehicles. */
+const PLAYER = 'player';
 
 const CSS = `
 .vehst{position:absolute;inset:0;display:grid;grid-template-columns:220px 1fr 320px;gap:12px;padding:12px;box-sizing:border-box;background:#15181a;color:#eceae6;font:13px/1.4 system-ui,sans-serif}
@@ -35,9 +39,12 @@ export function mountVehicles(root, opts = {}) {
   preview.className = 'veh-preview';
   root.append(list, panel, preview);
 
-  let selected = (opts.initial && RIDES[opts.initial]) ? opts.initial : 'car';
+  let selected = (opts.initial && (RIDES[opts.initial] || opts.initial === PLAYER)) ? opts.initial : 'car';
 
   function updatePreview() {
+    if (selected === PLAYER) return;
+    preview.removeAttribute('style');
+    preview.replaceChildren();
     const R = RIDES[selected];
     const style = hudCss(R.theme, selected, { fixed: false });
     Object.assign(preview.style, style);
@@ -46,13 +53,13 @@ export function mountVehicles(root, opts = {}) {
 
   function renderList() {
     list.replaceChildren();
-    for (const [group, ids] of RIDE_GROUPS) {
+    for (const [group, ids] of [['On foot', [PLAYER]], ...RIDE_GROUPS]) {
       const h = document.createElement('h4');
       h.textContent = group;
       list.append(h);
       for (const id of ids) {
         const b = document.createElement('button');
-        b.textContent = RIDES[id].name;
+        b.textContent = id === PLAYER ? '🎯 Your weapons' : RIDES[id].name;
         b.dataset.id = id;
         if (id === selected) b.classList.add('on');
         b.addEventListener('click', () => select(id));
@@ -77,6 +84,7 @@ export function mountVehicles(root, opts = {}) {
   }
 
   function renderPanel() {
+    if (selected === PLAYER) return renderWeaponPage(panel, preview);
     panel.replaceChildren();
     const cfg = rideConfig(selected);
     const title = document.createElement('h3');
@@ -161,7 +169,7 @@ export function mountVehicles(root, opts = {}) {
   }
 
   function select(id) {
-    if (!RIDES[id]) return;
+    if (!RIDES[id] && id !== PLAYER) return;
     selected = id;
     renderList();
     renderPanel();

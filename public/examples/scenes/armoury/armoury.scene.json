@@ -79,7 +79,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "wizard",
+     "agent": "wizard",
      "seed": 20,
      "facing": 0,
      "expressions": "calm",
@@ -91,7 +91,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "shaman",
+     "agent": "shaman",
      "seed": 21,
      "facing": 0,
      "expressions": "calm",
@@ -103,7 +103,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "miner",
+     "agent": "miner",
      "seed": 22,
      "facing": 0,
      "expressions": "calm",
@@ -115,7 +115,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "climber",
+     "agent": "climber",
      "seed": 23,
      "facing": 0,
      "expressions": "calm",
@@ -127,7 +127,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "reveller",
+     "agent": "carnival-reveller",
      "seed": 24,
      "facing": 0,
      "expressions": "calm",
@@ -139,7 +139,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "veteran",
+     "agent": "veteran",
      "seed": 25,
      "facing": 0,
      "expressions": "calm",
@@ -151,7 +151,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "riot",
+     "agent": "riot-officer",
      "seed": 26,
      "facing": 0,
      "expressions": "calm",
@@ -163,7 +163,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "crossbowman",
+     "agent": "crossbowman",
      "seed": 27,
      "facing": 0,
      "expressions": "calm",
@@ -175,7 +175,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "crusader",
+     "agent": "crusader",
      "seed": 40,
      "facing": 0,
      "expressions": "calm",
@@ -187,7 +187,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "samuraiPair",
+     "agent": "two-sword-samurai",
      "seed": 41,
      "facing": 0,
      "expressions": "calm",
@@ -199,7 +199,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "standard",
+     "agent": "standard-bearer",
      "seed": 42,
      "facing": 0,
      "expressions": "calm",
@@ -211,7 +211,7 @@
    {
     "type": "portrait",
     "params": {
-     "kit": "viking",
+     "agent": "viking",
      "seed": 43,
      "facing": 0,
      "expressions": "calm",
@@ -460,26 +460,6 @@
              3,
              5,
              1
-            ]
-           ]
-          },
-          {
-           "t": "tabard",
-           "col": "#2e3366",
-           "col2": "#b38c40",
-           "print": "cross",
-           "s": [
-            [
-             0,
-             1,
-             1,
-             4
-            ],
-            [
-             0,
-             5,
-             1,
-             0
             ]
            ]
           },
@@ -832,26 +812,6 @@
              3,
              5,
              1
-            ]
-           ]
-          },
-          {
-           "t": "tabard",
-           "col": "#2e3366",
-           "col2": "#b38c40",
-           "print": "cross",
-           "s": [
-            [
-             0,
-             1,
-             1,
-             4
-            ],
-            [
-             0,
-             5,
-             1,
-             0
             ]
            ]
           },
@@ -1197,26 +1157,6 @@
            ]
           },
           {
-           "t": "tabard",
-           "col": "#2e3366",
-           "col2": "#b38c40",
-           "print": "cross",
-           "s": [
-            [
-             0,
-             1,
-             1,
-             4
-            ],
-            [
-             0,
-             5,
-             1,
-             0
-            ]
-           ]
-          },
-          {
            "t": "boots",
            "col": "#2a2018",
            "h": 0.32
@@ -1558,26 +1498,6 @@
              3,
              5,
              1
-            ]
-           ]
-          },
-          {
-           "t": "tabard",
-           "col": "#2e3366",
-           "col2": "#b38c40",
-           "print": "cross",
-           "s": [
-            [
-             0,
-             1,
-             1,
-             4
-            ],
-            [
-             0,
-             5,
-             1,
-             0
             ]
            ]
           },
@@ -3046,26 +2966,6 @@
              3,
              5,
              1
-            ]
-           ]
-          },
-          {
-           "t": "tabard",
-           "col": "#2e3366",
-           "col2": "#b38c40",
-           "print": "cross",
-           "s": [
-            [
-             0,
-             1,
-             1,
-             4
-            ],
-            [
-             0,
-             5,
-             1,
-             0
             ]
            ]
           },

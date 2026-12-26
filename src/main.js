@@ -1,5 +1,6 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
+import { placesTransitRoutes } from './models/transitRoutes.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -10,9 +11,13 @@ import { Walkthrough } from './player/walk.js';
 import { attachRail } from './world/transport/rail/trains.js';
 import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/transport/sea/voyages.js';
 import { carryFrigate, shipPlaceAt } from './vehicles/ship/frigateWorld.js';
-import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
+import { defaultStartPower, walkMarker, deployMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
+import { openRenderer } from './render/gpuPath.js';
+import { worldSetting } from './render/gpuChoice.js';
+import { prepareEditorStage } from './render/stage.js';
+import { setWebGPUModule } from './render/gpuAdapter.js';
 // (the scenes are their files, public/examples/scenes/: opened by key here, read once each; PLAN3 HE)
 import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './editor/sceneKeys.js';
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
@@ -31,7 +36,7 @@ import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
 import { initSnow } from './sim/snow.js';
 import { skyFolder } from './skyGui.js';
-import { dayOfDate } from './sim/sky.js';
+import { dayOfDate, clockAt, hhmm as hhmmOf } from './sim/sky.js';
 import { PATCH } from './sim/patches.js';
 import { lod } from './render/lod.js';
 import { levelOf, presetOf, AUTO_BEST, LIVE } from './render/quality.js';
@@ -44,11 +49,18 @@ import { vehicleOfVoxel } from './sim/inspectVehicles.js';
 import { heatmapCss, legendTemps } from './render/colors.js';
 import { ProxyRenderer } from './render/proxies.js';
 import { PlacesOverlay, placeNear } from './render/places.js';
+import { farGroup, farPlan, farRung, placeSwitch, boxGap, keptView } from './render/farView.js';
+import { TimePane } from './ui/timePane.js';
+import { CLOCK_RULES, clockSeconds, clockSpeed, setClockSpeed, setClockTo, lifeClock } from './sim/clockControl.js';
+import { comingDepartures, departureJump, tripVehicle } from './world/transport/routes/departures.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
+import { walkStartFromHit, setWalkStart, walkStartMessage } from './sim/walkStart.js';
+import { fireStartFromHit, setFireStart, setNoFire, useScenarioFire, fireStateOf, fireStartMessage, deployFromHit, setDeploy, deployMessage, deployTarget, deploySpawn } from './sim/sceneStarts.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
+import { setMotionSetting } from './operator/motionMatch.js';
 import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
 import { viewModeOf } from './player/view/viewMode.js';
@@ -64,6 +76,8 @@ import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
 import { preloadPatternAtlas } from './render/patterns.js';
 import { sceneStatus } from './render/sceneReady.js';
+import { pageQuery, parseBench } from './render/lookBench.js';
+import { runBench } from './ui/lookBench.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
@@ -102,6 +116,7 @@ import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
 import { cetaceanLooksPending } from './render/cetaceans.js';
 import { notify, fail } from './ui/dialogs.js';
+import { namedPlace } from './world/namedPlace.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -116,7 +131,32 @@ let pendingRiot = null;
 const shipCam = { on: false }; // ("follow the battle": src/render/followShips.js)
 
 const $ = (id) => document.getElementById(id);
-const view = new View($('view'));
+// the renderer's path (render/gpuPath.js, FEAT-332): WebGL2 as ever, or three's WebGPURenderer behind ?gpu=webgpu or
+// Graphics › Renderer (Auto, WebGPU, WebGL2), falling back to WebGL2 where there is no WebGPU. Its node materials and
+// post-processing loaded only on that path (render/tslMaterials.js, render/nodePost.js). A page opened in an editor
+// mode (?mode=edit, rig, …) takes the editor's own choice for the world's view instead (render/gpuChoice.js, the
+// editor's ▦ View menu: WP-GPUSWITCH)
+const gpuPick = worldSetting({ search: location.search, gameSetting: loadSettings().graphics.renderer });
+const gpuOpen = await openRenderer($('view'), { antialias: true }, {
+  setting: gpuPick.setting,
+  onWebGPU: (r, W) => setWebGPUModule(W),
+});
+gpuOpen.owner = gpuPick.owner;
+if (gpuOpen.want !== 'webgl' && gpuOpen.path !== 'webgpu') console.warn(`${gpuOpen.want === 'auto' ? 'Auto' : 'WebGPU asked for'}: WebGL2 drawn:`, gpuOpen.reason);
+// the editor's stage (render/stage.js: the Rig, the Objects, the pictures) on its own path, chosen in the editor's ▦ View
+// menu (WebGL2 unless chosen; ?stagegpu= for one visit): opened now, before anything draws through it
+await prepareEditorStage('stage');
+const gpuNodes =
+  gpuOpen.path === 'webgpu'
+    ? await Promise.all([import('./render/tslMaterials.js'), import('./render/nodePost.js'), import('./render/pbr.js'), import('./render/gpuPath.js')]).then(([T, P, B, G]) => ({ ...T, NodePost: P.NodePost, pbrContext: B.pbrContext, pbrContextFill: B.pbrContextFill, PBR_NAMES: B.PBR_NAMES, RULES: G.GPU_RULES }))
+    : null;
+// on the WebGPU path the air model's kernels run on the renderer's own device through three's node compute
+// (render/tslAir.js, ENG-15 stage 3; gpuSolvers.json air.onWebGPU), not on a second device (useSolver)
+const airGpu =
+  gpuOpen.path === 'webgpu'
+    ? await import('./render/tslAir.js').then((m) => (m.SOLVER_RULES.air.onWebGPU === 'tsl' ? m.rendererGpuContext(gpuOpen.renderer) : null))
+    : null;
+const view = new View($('view'), { renderer: gpuOpen.renderer, gpu: gpuOpen, nodes: gpuNodes });
 view.playerMageFound = () => sim?.playerMage ?? null;
 view.spellFx.meFound = () => sim?.playerMage ?? null;
 view.proxies = new ProxyRenderer(view.scene);
@@ -223,8 +263,11 @@ function zoneDesc(name) {
   // full one, so the world built ahead was refused at the door (prebuild.take: another signature) and the HQ
   // corridor voxelised again on the main thread as you went in)
   const weather = settingsOf(zd);
-  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
+  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects, travellers: zd.travellers };
+  // (a world of places with lines, the region's (FEAT-272): its lines and every place's routes in this one's frame, so
+  // a train, a bus or a flight runs from a station in one place to one in another: models/transitRoutes.js)
+  const transit = scene.transport?.lines?.length && zd.origin ? { transport: scene.transport, transitRoutes: placesTransitRoutes(scene, name) } : {};
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, fireStarts: zd.fireStarts, noFire: zd.noFire, deploy: zd.deploy, within: zd.within, zone: name, zones: { [name]: zone }, ...transit };
 }
 
 /** Where you are: the current zone, or the scene. */
@@ -320,12 +363,13 @@ function activateZone(name, keepView = false, soft = false) {
   view.setWorld(sim.world, zd.view?.camera, true, sim.markers);
   M.setWorld = performance.now();
   if (keepView && from && zd.origin) {
-    // the same spot in the world, in the new zone's frame; looking the same way, at the place
-    const d = new Vector3(...from.map((v, k) => v - zd.origin[k]));
-    view.camera.position.copy(cam.add(d));
-    const dir = target.add(d).sub(view.camera.position).normalize();
-    const c = new Vector3(...zd.world.size.map((v) => v / 2)).sub(view.camera.position);
-    view.controls.target.copy(view.camera.position).addScaledVector(dir, Math.max(1, c.dot(dir)));
+    // the same spot in the world, in the new zone's frame, looking at the same point: the camera and what it orbits
+    // moved together (FEAT-318: the target was put along the view at the depth of the new place's middle, a metre
+    // ahead of the camera when that middle was behind it, the region's start: the mouse then turned the view
+    // about the camera, zoomed by centimetres and panned by millimetres)
+    const K = keptView(cam.toArray(), target.toArray(), from, zd.origin);
+    view.camera.position.fromArray(K.camera);
+    view.controls.target.fromArray(K.target);
     view.controls.update();
   }
   fitPlaces();
@@ -375,7 +419,7 @@ function followTrain() {
     attachRail(sim, P.place, scene.zones[P.place].origin);
   }
   const ahead = R.places.find((q) => q.x0 > c.x && q.x0 - c.x < 450);
-  if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) prebuild.want(ahead.place, zoneDesc(ahead.place), 5000);
+  if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) wantBuilt(ahead.place, 5000);
 }
 
 /**
@@ -409,7 +453,7 @@ function followShip() {
     if (name === scene.zone || zoneSims[name] || !z.origin || z.interior || z.indoor) continue;
     const cx = Math.max(z.origin[0], Math.min(ahead[0], z.origin[0] + z.world.size[0]));
     const cz = Math.max(z.origin[2], Math.min(ahead[1], z.origin[2] + z.world.size[2]));
-    if (Math.hypot(cx - ahead[0], cz - ahead[1]) < 150 || name === to) prebuild.want(name, zoneDesc(name), 4000);
+    if (Math.hypot(cx - ahead[0], cz - ahead[1]) < 150 || name === to) wantBuilt(name, 4000);
   }
 }
 
@@ -434,7 +478,7 @@ function wantArea(name, priority = 1e6) {
   const t = performance.now();
   if (t - (areaStats.asked.get(name) ?? -1e9) < 1000) return;
   areaStats.asked.set(name, t);
-  prebuild.want(name, zoneDesc(name), priority);
+  wantBuilt(name, priority);
 }
 /**
  * What lies past the edge of the area you are in at (x, z) (its frame): { name, world, d } (d: that
@@ -664,7 +708,7 @@ function prepareNext(sch, overloaded) {
     // not in the crossing's; render/proxies.js prepare)
     else if (sim?.world) {
       const z = scene.zones[scene.zone];
-      view.proxies.prepare({ name: scene.zone, offset: [0, 0, 0], world: sim.world, sea: sim.world.sea?.level ?? z.proxy?.sea ?? 0, hint: z.proxy, size: z.world.size });
+      view.proxies.prepare({ name: scene.zone, offset: [0, 0, 0], world: sim.world, sea: sim.world.sea?.level ?? z.proxy?.sea ?? 0, hint: z.proxy, size: z.world.size, far: farOf(z) });
     }
   }
 }
@@ -710,6 +754,14 @@ const zonesApi = {
   activate: (name) => activateZone(name),
 };
 
+/** A place's far rung (render/farView.js farRung), made once a place; null for a place not of a far group. */
+const FAR_RUNGS = new WeakMap();
+function farOf(z) {
+  if (!farGroup(z)) return null;
+  if (!FAR_RUNGS.has(z)) FAR_RUNGS.set(z, farRung(z));
+  return FAR_RUNGS.get(z);
+}
+
 /** Distant stand-ins for the other open-air zones (what you see from the jet). */
 let proxyNext = 0;
 function updateProxies(now = false, light = false) {
@@ -741,14 +793,23 @@ function updateProxies(now = false, light = false) {
   view.setSurround(around ? surroundGround(around, zd) : null);
   if (!here) return view.proxies.update([]);
   const list = [];
+  // (a world seen from afar, the region's (render/farView.js, FEAT-318): its places built ahead only near the camera,
+  // the nearest first; the others their far rung. Each place a kilometre wide was big on the screen from anywhere:
+  // all twelve were built at the start, each drawn as hundreds of thousands of columns till its scenery came in)
+  const plan = !light && !around && lod.cam && farGroup(zd) ? new Map(farPlan(scene.zones, scene.zone, view.cameraLocal(), { built: new Set(Object.keys(scene.zones).filter((n) => prebuild.world(n))) }).map((q) => [q.name, q])) : null;
   for (const [name, z] of Object.entries(scene.zones)) {
     if (!z.origin || name === scene.zone) continue;
     const s = zoneSims[name];
     const offset = z.origin.map((v, k) => v - here[k]);
     // (a place in the open not built yet, big enough on the screen: built ahead, the biggest first)
     const ahead = s ? null : prebuild.world(name);
+    const P = plan?.get(name);
+    if (P?.far) {
+      if (!s && P.build) wantPlace(name, 10000 - P.gap);
+      else if (!s && !areaStats.near?.has(name)) prebuild.drop(name);
+    }
     // (not from inside a building: the places round it seen only through its windows stay their stand-ins)
-    if (!light && !s && !around && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
+    else if (!light && !s && !around && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
       const [sx, sy, sz] = z.world.size;
       const px = lod.size(offset[0] + sx / 2, offset[1] + sy / 2, offset[2] + sz / 2, 0.5 * Math.hypot(sx, sz));
       if (px > 36) wantPlace(name, px); // (as it comes up to its coarse level: render/scenery.js)
@@ -761,6 +822,7 @@ function updateProxies(now = false, light = false) {
       sea: (s?.world ?? ahead)?.sea?.level ?? z.proxy?.sea ?? 0,
       hint: z.proxy,
       size: z.world.size,
+      far: farOf(z),
     });
   }
   view.proxies.update(list);
@@ -777,7 +839,17 @@ function updateProxies(now = false, light = false) {
  */
 function wantPlace(name, priority) {
   if (zoneSims[name] || prebuild.rewant(name, priority)) return;
-  prebuild.want(name, zoneDesc(name), priority);
+  wantBuilt(name, priority);
+}
+
+/**
+ * A place built ahead (sim/prebuild.js) at `priority`, its description made now; and its bake, if the scene's has it, unpacked
+ * meanwhile (sim/bake.js BakeStore.want: a file's bake keeps its places packed, ENG-20), so that walking into it takes it.
+ */
+function wantBuilt(name, priority) {
+  const desc = zoneDesc(name);
+  bakes.want(desc);
+  return prebuild.want(name, desc, priority);
 }
 
 /**
@@ -833,11 +905,25 @@ function updatePlaces(dt) {
   // (nor while the intro movie plays: it takes its ship from place to place itself, public/examples/scenes/intro/)
   if (!group || editor.mode !== 'play' || walk.active || nearTimer > 0 || view.cinema?.kind === 'script') return;
   nearTimer = 0.4;
-  const near = placeNear(
-    list.filter((q) => q.active || (q.group === group && !q.schematic)).map((q) => ({ name: q.name, active: q.active, min: q.offset, max: q.offset.map((v, k) => v + q.size[k]) })),
-    cam,
-  );
-  if (near) activateZone(near, true);
+  const boxes = list.filter((q) => q.active || (q.group === group && !q.schematic)).map((q) => ({ name: q.name, active: q.active, min: q.offset, max: q.offset.map((v, k) => v + q.size[k]) }));
+  // (the place you look at (the orbit's target), not the one the camera hangs over (FEAT-318): the region's and
+  // Fantasy's start cameras stand outside their place, over or beside a neighbour, which took over at once; from
+  // 90 m up every neighbour was as near as the place you were in and it changed every 0.4 s, the orbit's point
+  // moved each time. A world seen from afar (render/farView.js): only with the camera near it and the place built,
+  // a place built on the main thread was a second's stall)
+  const farZ = farGroup(scene.zones[scene.zone]);
+  const tg = view.root.worldToLocal(view.controls.target.clone());
+  const near = placeNear(boxes, [tg.x, tg.y, tg.z]);
+  if (!near) return;
+  if (farZ) {
+    const b = boxes.find((q) => q.name === near);
+    const built = !!(zoneSims[near] || prebuild.world(near));
+    if (!placeSwitch({ dCam: boxGap(cam, b.min, b.max.map((v, k) => v - b.min[k])), built, far: farGroup(scene.zones[near]) })) {
+      if (!built) wantPlace(near, 4000);
+      return;
+    }
+  }
+  activateZone(near, true);
 }
 
 /** Go to a place of the world: it runs, the camera on it (a click on its box or in the outliner). */
@@ -855,18 +941,19 @@ function goToPlace(name) {
 
 /**
  * Put the player down at a place (a zone with `deploy`: the camp island's landing ground behind its
- * ridge): it runs, and you are walking from its walk-in start (its terrain's spawn, the carrier's file, zone camp).
- * The places list ("Deploy here"), the Play panel and ?deploy=<place> do it.
+ * ridge; a scene of one place with a deploy point): it runs, and you are walking from its deploy point (set by
+ * Edit world's 🪂 Deploy here, FEAT-380: sim/sceneStarts.js), else its walk-in start (its terrain's spawn, the
+ * carrier's file, zone camp). Edit world's ▶ beside 🪂, the Play panel and ?deploy=<place> do it.
  */
-function deploy(name = Object.keys(scene.zones ?? {}).find((k) => scene.zones[k].deploy)) {
-  const zd = scene.zones?.[name];
-  if (!zd?.deploy) return;
+function deploy(name = null) {
+  const t = deployTarget(scene, name);
+  if (!t) return;
   if (editor.mode !== 'play') editor.setMode('play'); // (walking is Play's)
   editor.select(-1);
   if (walk.active) walk.exit();
-  if (name !== scene.zone) activateZone(name);
-  startWalk();
-  walk.say(zd.deploy.label ?? zd.name, 4);
+  if (t.name && t.name !== scene.zone) activateZone(t.name);
+  startWalk(deploySpawn(t.host));
+  walk.say(t.host.deploy.label ?? t.host.name ?? scene.name ?? '', 4);
 }
 
 /** The place whose box (or name) is under the pointer, if it is nearer than the scenery there. */
@@ -923,8 +1010,9 @@ function switchZone(pt) {
  */
 function useSolver(s) {
   if (!s) return;
-  const ctx = sharedGpu();
-  if (state.solver !== 'cpu') initGpu(ctx);
+  // (the WebGPU path: the renderer's device, render/tslAir.js; else a device of the air's own, asked for once)
+  const ctx = airGpu ?? sharedGpu();
+  if (state.solver !== 'cpu' && !airGpu) initGpu(ctx);
   s.airSolver.configure(state.solver, ctx);
 }
 
@@ -952,6 +1040,8 @@ function load(desc, fresh = true) {
     useZone(fresh ? scene.startZone ?? Object.keys(scene.zones)[0] : scene.zone);
   }
   const wanted = { ...(scene.weather ?? {}) }; // copy first: on restart this is `weather` itself
+  // (a scene with life whose clock runs at no speed of its own: at real time, not the sky's default 60×; FEAT-319)
+  lifeClock(wanted, scene);
   drift.clock = 0; // (the sky's clock from its start again)
   weather = Object.assign(weather, defaultWeather(), wanted);
   scene.weather = weather;
@@ -1008,7 +1098,7 @@ function load(desc, fresh = true) {
   buildWeatherFolder();
   buildObjectsFolder();
   updateLegend();
-  deployCtl.show(Object.values(scene.zones ?? {}).some((z) => z.deploy));
+  deployCtl.show(!!deployTarget(scene));
 }
 
 function restart() {
@@ -1042,13 +1132,15 @@ const deployCtl = gui.add({ deploy: () => deploy() }, 'deploy').name('🪂 Deplo
 // --- fire starts: shown as markers; the "Set fire start" tool replaces them (Shift+click adds)
 const fFire = gui.addFolder('Fire start');
 fFire.add(state, 'markers').name('Show markers').onChange((v) => (view.markers.visible = v));
-fFire.add({ reset: () => { delete scene.fireStarts; delete scene.noFire; restart(); } }, 'reset').name("↺ Use the scenario's fire start");
+fFire.add({ reset: () => { useScenarioFire(scene); restart(); } }, 'reset').name("↺ Use the scenario's fire start");
 fFire.add({ pick: () => setTool('firestart') }, 'pick').name('🔥 Choose where it starts (click the scene)');
-fFire.add({ none: () => { scene.noFire = true; delete scene.fireStarts; restart(); setTool('ignite'); } }, 'none').name('No fire at start (light it yourself)');
+fFire.add({ none: () => { setNoFire(scene); restart(); setTool('ignite'); } }, 'none').name('No fire at start (light it yourself)');
 
 const fSim = gui.addFolder('Simulation');
 fSim.add(state, 'running').name('Running');
 fSim.add(state, 'timeScale', 0.1, 200, 0.1).name('Time scale (×)');
+// (the scene's clock, its speed and its departures: the time pane, ui/timePane.js, FEAT-301; also K and its ⏱ button)
+fSim.add({ time: () => timePane.toggle(true) }, 'time').name('⏱ Time pane: the clock, its speed, the departures (K)');
 fSim.add({ step: () => sim.advance(1) }, 'step').name('Advance 1 s');
 // the grid solvers (the air: gas temperature, flow, smoke, oxygen, the radiation field) on the
 // CPU or the GPU (WebGPU); what runs them now is shown below it (sim/solverBackend.js)
@@ -1466,7 +1558,7 @@ function airSolverText() {
   const a = sim.airSolver;
   const g = a.gpu;
   const cells = `${sim.world.NA.toLocaleString()} cells`;
-  if (a.active === 'gpu' && g) return `${a.label}, ${cells}: ${g.stats.roundTripMs.toFixed(1)} ms round trip, ${g.stats.uploadKB.toFixed(0)} KB up`;
+  if (a.active === 'gpu' && g) return `${a.label}, ${cells}: ${g.stats.roundTripMs.toFixed(1)} ms round trip, ${g.stats.uploadKB.toFixed(0)} KB up${g.stats.readKB !== undefined ? `, ${g.stats.readKB.toFixed(0)} KB back` : ''}`;
   return `${a.label}, ${cells}`;
 }
 
@@ -1537,7 +1629,7 @@ const HINTS = {
   ignite: 'Click to set fire to combustible material',
   torch: 'Hold the left mouse button to play a fire torch on a spot (right-drag rotates)',
   firestart: 'Click where the fire should start (Shift+click adds another); the scene restarts',
-  walkstart: 'Click where the walk-through should start; you will face the way the camera looks',
+  walkstart: 'Click the floor where the walk-through should start (the ground, a deck, a floor indoors; underground the roof over the galleries puts it on their floor; a wall: at its foot); you will face the way the camera looks',
   place: 'Click where the new object should go (choose its type under Scene objects › Add object); the scene restarts',
   grenade: 'Click to throw a hand grenade at a spot (it goes off after 2.5 s)',
   squadThreat: 'Click where the threat is: the fire teams report it on the radio and advance on it',
@@ -1548,6 +1640,81 @@ const HINTS = {
 };
 function updateToolHint() {
   $('toolhint').textContent = HINTS[state.tool];
+}
+
+// ---------------------------------------------------------------------------
+// The time pane (FEAT-301, ui/timePane.js): the scene's clock (the sky's: sim/clockControl.js), its speed, a jump to a
+// time or a departure (world/transport/routes/departures.js), the departure's vehicle followed by the camera.
+const timeClock = { weather: false, follow: null, name: null, placed: false, t: 0 };
+const simRate = () => (walk.active ? 1 : state.timeScale);
+/** The clock changed by hand: the sky, the light and the read-outs from it now. */
+function clockChanged() {
+  syncWeather(false);
+  if (sim) view.applySky(sim.weather);
+  skyCtl?.update();
+}
+function clockLabel(W) {
+  const c = clockAt(W, drift.clock);
+  const d = new Date(Date.UTC(c.year, 0, c.day));
+  const day = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ';
+  const s = Math.floor((c.time * 3600) % 60);
+  return `${day}${hhmmOf(c.time)}:${String(s).padStart(2, '0')}`;
+}
+function timeJump(t) {
+  const W = settingsNow();
+  drift.clock = setClockTo(W, drift.clock, t);
+  clockChanged();
+}
+const timePane = new TimePane({
+  shown: () => !!scene && (editor.mode === 'play' || editor.mode === 'edit') && !view.cinema?.active,
+  clock: () => {
+    const W = settingsNow();
+    return { t: clockSeconds(W, drift.clock), label: clockLabel(W), speed: clockSpeed(W, simRate()), running: W.clock === 'running' };
+  },
+  setSpeed: (sp) => {
+    drift.clock = setClockSpeed(settingsNow(), drift.clock, sp, simRate());
+    timeClock.weather = true;
+    clockChanged();
+  },
+  jumpTo: timeJump,
+  departures: () => comingDepartures(sim?.world?.transit?.svc, clockSeconds(settingsNow(), drift.clock)),
+  follow: (d) => {
+    timeJump(departureJump(d.dep));
+    Object.assign(timeClock, { follow: d.trip, name: `${d.line} ${d.time} (${d.from} → ${d.to})`, placed: false, t: 0 });
+  },
+  following: () => timeClock.name,
+  unfollow: () => Object.assign(timeClock, { follow: null, name: null }),
+});
+/** Each frame: the followed vehicle kept under the camera's orbit point (the offset you orbit to kept); the read-out. */
+function timeFrame(dt) {
+  if ((timeClock.t -= dt) <= 0) {
+    timeClock.t = 0.5;
+    timePane.update();
+  }
+  if (!timeClock.follow || walk.active || !sim) return;
+  const svc = sim.world?.transit?.svc;
+  const v = tripVehicle(svc, timeClock.follow);
+  if (!v) {
+    // (its trip run (done, or its vehicle on to the next): following ends; before it starts: waiting for it)
+    const trip = svc?.trips.find((q) => q.id === timeClock.follow);
+    if (timeClock.placed || trip?.done) Object.assign(timeClock, { follow: null, name: null });
+    return;
+  }
+  const tg = view.root.worldToLocal(view.controls.target.clone());
+  const at = view.root.localToWorld(new Vector3(v.x, v.y ?? tg.y, v.z));
+  if (!timeClock.placed) {
+    // (the camera behind it and over it, then kept where you orbit it to)
+    const C = CLOCK_RULES;
+    const back = new Vector3(-Math.cos(v.heading), 0, -Math.sin(v.heading)).multiplyScalar(C.followBack);
+    view.camera.position.copy(at).add(back).add(new Vector3(0, C.followHeight, 0));
+    view.controls.target.copy(at);
+    timeClock.placed = true;
+  } else {
+    const d = at.clone().sub(view.controls.target);
+    view.camera.position.add(d);
+    view.controls.target.add(d);
+  }
+  view.controls.update();
 }
 
 // ---------------------------------------------------------------------------
@@ -1585,6 +1752,61 @@ const stopSpray = () => {
 };
 canvas.addEventListener('pointerleave', stopSpray);
 
+/**
+ * The walk-in start where a click hit (FEAT-263): the floor there, under the roof clicked in a place
+ * underground or indoors, at a wall's foot (sim/walkStart.js); kept in the place (its zone), saved with
+ * the scene; you face the way the camera looks. Also the Terrain mode's 📍 tool (editor/terrainMode.js).
+ */
+function setWalkStartAt(hit) {
+  const w = sim.world;
+  const zd = scene.zones?.[scene.zone];
+  const cam = view.root.worldToLocal(view.camera.position.clone());
+  const r = walkStartFromHit(w, hit, [cam.x, cam.y, cam.z], { enclosed: exposureOf(zd ?? scene) !== 'outdoor' || !!zd?.interior });
+  notify(walkStartMessage(r), { key: 'walk-start', ms: 4500, error: !!r.refused });
+  if (r.refused) return null;
+  const start = setWalkStart(scene, r);
+  sim.spawn = { p: start.p.slice(), yaw: start.yaw };
+  sim.markers = [...sim.markers.filter((m) => m.kind !== 'walk'), walkMarker(sim)];
+  view.markers.setMarkers(sim.markers, w);
+  editor.files?.changed?.();
+  return start;
+}
+
+/**
+ * Edit world's 🔥 Fire at start dropped in the screen (FEAT-380): a fire start on what the click hit, in the place
+ * you are in (add: beside the ones placed). The scene is built again by the editor (it ignites when built).
+ * → the starts, or null (refused: said).
+ */
+function setFireStartAt(hit, { add = false } = {}) {
+  const r = fireStartFromHit(sim.world, hit);
+  if (r.refused) {
+    notify(fireStartMessage(r), { key: 'fire-start', ms: 4500, error: true });
+    return null;
+  }
+  const starts = setFireStart(scene, r, { add });
+  notify(fireStartMessage(r, starts.length), { key: 'fire-start', ms: 4500 });
+  return starts;
+}
+
+/**
+ * Edit world's 🪂 Deploy here dropped in the screen (FEAT-380): the deploy point on the floor a click hit (as the
+ * walk-in start: sim/walkStart.js), kept in the place you are in, saved with the scene; its marker drawn.
+ */
+function setDeployAt(hit) {
+  const w = sim.world;
+  const zd = scene.zones?.[scene.zone];
+  const cam = view.root.worldToLocal(view.camera.position.clone());
+  const r = deployFromHit(w, hit, [cam.x, cam.y, cam.z], { enclosed: exposureOf(zd ?? scene) !== 'outdoor' || !!zd?.interior });
+  notify(deployMessage(r), { key: 'deploy-point', ms: 4500, error: !!r.refused });
+  if (r.refused) return null;
+  const d = setDeploy(scene, r);
+  sim.markers = [...sim.markers.filter((m) => m.kind !== 'deploy'), deployMarker(sim, d)];
+  view.markers.setMarkers(sim.markers, w);
+  deployCtl.show(!!deployTarget(scene));
+  editor.files?.changed?.();
+  return d;
+}
+
 /** Point the extinguisher: the nozzle stands back from the target, up to the agent's range. */
 function aim(e) {
   const hit = view.pick(e.clientX, e.clientY);
@@ -1618,8 +1840,9 @@ canvas.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
   down = null;
   if (moved > 5) return;
-  // a place of the world (its box or its name): go there (Edit world: editor.js asks pickPlace)
-  if (editor.mode === 'play') {
+  // a place of the world (its box or its name): go there (Edit world: editor.js asks pickPlace); not while
+  // setting the walk-in start (a click past the catacombs' rock went to the island over them, FEAT-263)
+  if (editor.mode === 'play' && state.tool !== 'walkstart') {
     const pl = placeAt(e);
     if (pl) return goToPlace(pl);
   }
@@ -1637,6 +1860,8 @@ canvas.addEventListener('pointerup', (e) => {
     toggleDoor(sim, hit.thing.k);
     return;
   }
+  // the walk-in start: on any floor, a deck drawn only too (sim/walkStart.js, FEAT-263)
+  if (state.tool === 'walkstart') return void setWalkStartAt(hit);
   if (hit.voxel < 0) return;
   const w = sim.world;
   const [x, y, z] = w.coords(hit.voxel);
@@ -1653,17 +1878,6 @@ canvas.addEventListener('pointerup', (e) => {
     case 'ignite':
       sim.ignite(c, state.toolRadius);
       break;
-    case 'walkstart': {
-      // you face the way the camera looks
-      const d = [hit.point[0] - view.camera.position.x, hit.point[2] - view.camera.position.z];
-      const start = { p: hit.point.slice(), yaw: Math.atan2(d[1], d[0]) };
-      if (scene.zones) scene.zones[scene.zone].walkStart = start;
-      else scene.walkStart = start;
-      sim.spawn = start;
-      sim.markers = [...sim.markers.filter((m) => m.kind !== 'walk'), walkMarker(sim)];
-      view.markers.setMarkers(sim.markers, w);
-      break;
-    }
     case 'place': {
       const o = { type: addState.type, params: defaultParams(addState.type), x: hit.point[0], z: hit.point[2], rotation: 0, ignite: false };
       // on a deck, a roof or a hill: stand on what you clicked
@@ -1675,9 +1889,8 @@ canvas.addEventListener('pointerup', (e) => {
     }
     case 'firestart': {
       const start = { p: c, radius: Math.max(w.h * 2, state.toolRadius), power: defaultStartPower(w) };
-      const keep = (scene.fireStarts ?? []).filter((f) => f.power > 0);
-      scene.fireStarts = e.shiftKey ? [...keep, start] : [start];
-      delete scene.noFire;
+      // (kept in the place you are in, as Edit world's 🔥 Fire at start keeps it: sim/sceneStarts.js, FEAT-380)
+      setFireStart(scene, start, { add: e.shiftKey });
       for (const e of flattenObjects(scene.objects)) e.node.ignite = false;
       restart();
       break;
@@ -1770,7 +1983,8 @@ function frame(now) {
       }
     }
     if (W.vary && W.vary !== 'fixed' && outdoor) {
-      drift.step(simDt, W.vary);
+      // (the time pane's speed set (FEAT-301): the weather on the same clock as the schedules)
+      drift.step(timeClock.weather && W.clock === 'running' ? simDt * clockSpeed(W, 1) : simDt, W.vary);
       syncWeather(false);
       weatherClock += dt;
       if (weatherClock > 1) {
@@ -1794,6 +2008,7 @@ function frame(now) {
     sim.patches?.update(view.cameraLocal(), overloaded ? PATCH.work / 4 : PATCH.work);
   } else speed *= 0.9;
   lap('places, proxies, trains, ships');
+  timeFrame(dt); // (the time pane: the vehicle of a departure followed, its read-out: ui/timePane.js, FEAT-301)
   // (the follow cam put where its round is after the step: player/walk.js reframeFollow)
   if (walk.active && walk.follow) walk.reframeFollow?.();
   if (scene.zones) updateProxies();
@@ -1804,7 +2019,9 @@ function frame(now) {
   if (!overloaded) prebuild.pump();
   view.placeBusy = !!prebuild.busy; // (a place built in the background: not the scene's pace, render/view.js governQuality)
   updatePlaces(dt);
-  if (shipCam.on && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
+  // (the object ⌖ Focused in Edit world followed as it moves, FEAT-310: then not the battle)
+  const focusing = editor.followFocus(dt, editor.mode === 'edit' && !walk.active && !view.cinema?.active);
+  if (shipCam.on && !focusing && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
     const f = followShips(view.camera.position, view.controls.target, sim.world, dt, { state: shipCam });
     if (f) {
       view.controls.maxDistance = Math.max(view.controls.maxDistance, f.want * 1.3);
@@ -1867,13 +2084,22 @@ const editor = new Editor({
     if (walk.active) walk.exit();
     await loading.run(t('load.scene', { name: name ?? desc.name ?? '' }), [
       [t('load.world'), () => editor.open(desc, key), 4],
-      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+      [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
       [t('load.settle'), () => settleScene(), 2],
     ]);
   },
   activateZone,
   goToPlace,
   deploy,
+  // (the walk-in start on the floor a click hit: the Terrain mode's 📍 tool too, FEAT-263)
+  setWalkStartAt: (hit) => setWalkStartAt(hit),
+  // (Edit world's sub navigation: the fire at start and the deploy point dropped in the screen, FEAT-380)
+  setFireStartAt: (hit, o) => setFireStartAt(hit, o),
+  setDeployAt: (hit) => setDeployAt(hit),
+  setNoFire: () => setNoFire(scene),
+  useScenarioFire: () => useScenarioFire(scene),
+  fireState: () => fireStateOf(scene),
+  deployTarget: () => deployTarget(scene),
   pickPlace: (e) => {
     const pl = placeAt(e);
     if (pl) goToPlace(pl);
@@ -1892,6 +2118,8 @@ const walk = new Walkthrough(view, {
   // no firefighter's kit where the place (or the scene) says so (its walkKit 'civilian': the Port city's places)
   // (or none where the place is of a time before it: the arena's knights, audio/ambience.js sceneKit)
   civilian: () => (placeNow()?.walkKit ?? scene.walkKit ?? sceneKit(sim?.world)) === 'civilian',
+  // your loadout where the place (or the scene) gives one (its playerKit: ai/loadout.js fields over the firefighter's, ai/swim.js PLAYER_KIT)
+  playerKit: () => placeNow()?.playerKit ?? scene.playerKit ?? null,
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
     view.voxels.mode = on ? 'thermal' : state.mode;
@@ -1925,6 +2153,9 @@ const story = new StoryRunner({
   load: (k, place) => {
     const go = () => place && scene.zones?.[place] && activateZone(place);
     if (!k || k === state.scenario) return go();
+    // (a scene of the open project, `@<id>`: the editor's files open it, FEAT-9)
+    const own = editor.files.openSceneKey(k);
+    if (own) return void own.then(go).catch((e) => toast(`Could not open ${k}: ${e.message}`));
     // (its file read first: a scene of its own, not a page's nor a variant)
     SCENES.open(k)
       .then((o) => {
@@ -1991,6 +2222,8 @@ function playStoryMovie(m, done) {
 }
 const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
 const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
+// (the renderer drawing, named at the readout's head: WebGL2 or WebGPU and the GPU; FEAT-332)
+profiler.renderer = () => view.gpu.label + (view.gpu.want !== 'webgl' && view.gpu.path !== 'webgpu' ? ` (${view.gpu.want === 'auto' ? 'Auto' : 'WebGPU asked for'}: ${view.gpu.reason})` : view.gpu.want === 'auto' ? ' (Auto)' : '');
 function applySettings(s) {
   // language and accessibility (ui/i18n.js; style.css: the palette's colours, the interface's size)
   const A = s.access;
@@ -2007,7 +2240,7 @@ function applySettings(s) {
   walk.reduceMotion = !!A.reduceMotion;
   const G = s.graphics;
   // (...&quality=high: a level held for this page, whatever the settings say: captures on a loaded machine)
-  const urlQuality = levelOf(new URLSearchParams(location.search).get('quality'));
+  const urlQuality = levelOf(pageQuery(location.search).get('quality')); // (a look bench shot's tier too: render/lookBench.js)
   const level = urlQuality ?? levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
   view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
   view.forceNoShadows = !G.shadows;
@@ -2024,9 +2257,12 @@ function applySettings(s) {
   view.camera.far = G.viewDistance;
   view.camera.updateProjectionMatrix();
   view.setWaterReflections(G.waterReflections); // (render/waterMirror.js)
+  view.setVolumetricFog(G.volumetricFog); // (the volumetric fog: render/froxelFog.js, AAA-24)
+  view.toneSetting = G.tone; // (the tone curve: render/toneCurve.js; view.applyTone puts it on each frame)
   // Play's view option: a film look, lens flare, motion blur, depth of field over your view (cinema/director.js renderPlay)
   view.playLook = { look: G.look, flare: G.flare, motionBlur: G.motionBlur, dof: G.dof };
   view.playLookGate = () => walk.active;
+  setMotionSetting(G.motionMatching); // (people's motion matching and foot locking: operator/motionMatch.js)
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;
@@ -2035,13 +2271,21 @@ function applySettings(s) {
 }
 const gameMenu = new GameMenu({
   walk,
+  // (Graphics › Renderer's line under it: what this page draws with now, render/gpuPath.js via the view)
+  gpu: () => view.gpu,
   getSettings: () => settings,
   apply: (s) => applySettings(s),
-  scenes: Object.entries(scenarioNames).map(([name, k]) => [k, name]),
-  scene: () => state.scenario,
+  // (the open project's own scenes first, `@<id>`, then the examples': editor/fileMenu.js sceneChoices, FEAT-9)
+  get scenes() {
+    return editor.files.sceneChoices(Object.entries(scenarioNames).map(([name, k]) => [k, name]));
+  },
+  scene: () => editor.files.sceneKey() ?? state.scenario,
   chooseScene: (k) => {
     gameMenu.close();
     walk.exit();
+    // (one of the open project's scenes: opened from its folder by the editor's files)
+    const own = editor.files.openSceneKey(k);
+    if (own) return void own.catch((e) => toast(String(e?.message ?? e)));
     if (pageMode(k)) {
       editor.setMode(pageMode(k));
       state.scenario = k;
@@ -2051,7 +2295,7 @@ const gameMenu = new GameMenu({
     loading
       .run(t('load.scene', { name: SCENE_LIST.find((e) => e.id === k)?.title ?? k }), [
         [t('load.world'), async () => editor.open((await SCENES.open(k)).scene, k), 4],
-        [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex), 1],
+        [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex), 1],
         [t('load.settle'), () => settleScene(), 2],
       ])
       .catch((e) => toast(String(e?.message ?? e)));
@@ -2197,7 +2441,7 @@ const saves = {
         reboard(meta.ride);
         subtitles.world = null;
       }, 2],
-      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex)],
+      [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex)],
       [t('load.settle'), () => settleScene()],
     ]);
     if (walk.active) {
@@ -2248,17 +2492,25 @@ window.addEventListener('keydown', (e) => {
 });
 window.fireSaves = { saves, quickSave, quickLoad, profiler, loading, subtitles, gameRoot, opaqueSet };
 
-function startWalk() {
+/** Into the walk-through: at the walk-in start, or at `at` ({ p, yaw }: a deploy point, FEAT-380) this once. */
+function startWalk(at = null) {
   inspected = -1;
   inspectedCloth = null;
   inspectedThing = null;
   $('inspect').hidden = true;
-  walk.enter();
+  const keep = sim.spawn;
+  if (at) sim.spawn = at;
+  try {
+    walk.enter();
+  } finally {
+    sim.spawn = keep;
+  }
 }
 
 // deep links: ?scenario=catacombs&zone=catacombs&walk=1&at=x,y,z,yaw,pitch opens a scene
 // (and a zone of it) straight in the walk-through, standing at a given spot
-const qs = new URLSearchParams(location.search);
+// (...&bench=<shot>&tier=<tier>: the shot's own parameters filled in, render/lookBench.js pageQuery)
+const qs = pageQuery(location.search);
 /** A dry, sunny gale blowing north (off the sea onto the camp island's south beach): the sand blows (sim/sand.js). */
 const DRY_GALE = { windSpeed: 12, windDir: 270, rain: 0, humidity: 0.45, fog: 0, sunshine: 0.9 };
 // ...&voxel=1.5: every scene's voxels 1.5x their size; ...&detailvoxel=0.7: the close-up detail's
@@ -2302,6 +2554,17 @@ async function sceneOfQuery(qs) {
   const sc = own?.scene ?? (await SCENES.open(state.scenario)).scene;
   const zone = qs.get('zone');
   if (sc.zones && sc.zones[zone]) sc.startZone = zone;
+  // ...&place=park: started at a named place (a zone by its key or name, a city's park, station or building:
+  // world/namedPlace.js), the camera looking at it (FEAT-292: for the checks)
+  if (qs.get('place')) {
+    const P = namedPlace(sc, qs.get('place'));
+    if (!P) console.warn(`place: no place "${qs.get('place')}" in this scene`);
+    else {
+      if (P.zone && sc.zones?.[P.zone]) sc.startZone = P.zone;
+      const zd = sc.zones?.[sc.startZone] ?? sc;
+      if (P.camera) zd.view = { ...zd.view, camera: P.camera, ...(P.target ? { target: P.target } : {}), walk: false };
+    }
+  }
   // ...&cam=x,y,z&look=x,y,z: the camera (and what it looks at) in the place it starts in, its frame
   {
     const cam = (qs.get('cam') ?? '').split(',').map(Number);
@@ -2453,6 +2716,10 @@ window.addEventListener('keydown', (e) => {
   if (is('help')) {
     e.preventDefault();
     helpOverlay.toggle(helpTopic());
+  } else if (e.code === 'KeyK' && !walk.active && !e.ctrlKey && !e.metaKey && !e.altKey && timePane.host.shown()) {
+    // (the time pane, FEAT-301: K in Play and Edit world, not walking (the walk's K); its ⏱ button too)
+    e.preventDefault();
+    timePane.toggle();
   } else if (is('info')) {
     e.preventDefault();
     document.getElementById('hud').classList.toggle('shown');
@@ -2482,9 +2749,11 @@ function playIntro(opts = {}) {
     activateZone: (name) => activateZone(name),
     weatherHere: () => settingsNow(),
     syncWeather: () => syncWeather(),
-    prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && prebuild.want(name, zoneDesc(name), 4000),
+    prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && wantBuilt(name, 4000),
     dialogueBox,
     startWalk: (h) => {
+      // (a film that ends on the place as it is, no walk: the kraken's, its hand-over walk: false)
+      if (h?.walk === false) return;
       if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
       startWalk();
       walk.say(filmEndTitle(scene), 4);
@@ -2516,7 +2785,7 @@ requestAnimationFrame(frame);
 // the background meanwhile, render/asyncCompile.js; at most SETTLE_MAX_S)
 loading
   .run(t('load.title'), [
-    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}).then(() => loadMark('bake')), 1],
+    [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}).then(() => loadMark('bake')), 1],
     [t('load.settle'), () => settleScene(), 3],
   ])
   .catch(() => loading.hide());
@@ -2684,7 +2953,7 @@ async function openPage(search) {
   loadReset(); // (its own load measured: ui/loadTimes.js)
   await loading.run(t('load.scene', { name: S.name }), [
     [t('load.world'), async () => editor.open(await sceneOfQuery(q), asked.base ?? asked.id), 4],
-    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+    [t('load.bake'), () => bakePBR(view.pbrRenderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
     [t('load.settle'), () => settleScene(), 2],
   ]);
   await applyQuery(q);
@@ -2758,3 +3027,16 @@ if (sceneFileQuery(qs)) {
 }
 
 window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+// ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
+// render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
+// (warmDetail: the detail patches round the shot's camera woken and warmed with the world held, one frame's work a call: a
+// lit fire's fine logs and flames, not its coarse pile; true once none is still warming: sim/patches.js warming, WP-FIREFIX)
+const warmDetail = () => {
+  const P = sim?.patches;
+  if (!P || !state.detail) return true;
+  P.enabled = true;
+  P.reach = lod.bias;
+  P.update(view.cameraLocal(), PATCH.work);
+  return P.warming().length === 0;
+};
+if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor, warmDetail });

@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 13596
+   "size": 7892
   }
  ],
  "main": "object.glb",
@@ -598,5 +598,7 @@
   }
  ],
  "notes": "A bar through the right brow, its two balls showing (his looks’ piercings: brow), on the head (Brow bar @head (small)); in his looks’ metal.",
- "savedAt": "2026-12-23T18:03:02.471Z"
+ "savedAt": "2026-12-23T18:03:02.471Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

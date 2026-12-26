@@ -25,14 +25,20 @@
  * and a swimmer feel. The voxels follow the levels a layer at a time (the stations' levels moved,
  * the water above a lowered level taken out; a raised one filled by the source at its flow).
  *
+ * A reach's level is its volume's; its surface is not flat while water runs through it (WP-W5, reachProfile): it
+ * falls along the reach by the slope the flow needs, and a gate let go sends a wave down the reach below it.
+ * The numbers: src/files/rules/waterPaths.json.
+ *
  * The cost: the levels every river tick (0.25 s, in 4 steps), a few numbers per reach; the voxels only
  * when a reach's level crosses a layer.
  *
  *   stepReaches(sim, r, T)   a river's reaches over T s (sim/river.js updateRiver, before its stations)
+ *   reachProfile(r, X, T)    reach X's surface along it: its slope, its wave (X.off, X.front)
  *   lockStage(L)              a lock's stage: 'lowerOpen' | 'filling' | 'upperOpen' | 'emptying' | 'idle'
  */
 import { MAT } from './materials.js';
 import { nearestStation } from './river.js';
+import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 const G = 9.81;
 // (a keeper's gate let go or shut: sim/waterForce.js stepSluices does it, its leaf's voxels out or back)
@@ -77,15 +83,21 @@ function init(w, r) {
   const R = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const k0 = cuts[i], k1 = cuts[i + 1];
-    let A = 0, top = Infinity, floor = Infinity;
+    let A = 0, top = Infinity, floor = Infinity, len = 0;
+    // (each station's share of the reach's area, and how far along the reach it stands: its slope and its wave)
+    const a = [], along = [], ds = [];
     for (let k = k0; k < k1; k++) {
       const s = r.stations[k];
-      const ds = k + 1 < N ? Math.hypot(r.stations[k + 1].p[0] - s.p[0], r.stations[k + 1].p[2] - s.p[2]) : 0.5;
-      A += 2 * s.half * Math.max(0.1, ds);
+      const d = k + 1 < N ? Math.hypot(r.stations[k + 1].p[0] - s.p[0], r.stations[k + 1].p[2] - s.p[2]) : 0.5;
+      a.push(2 * s.half * Math.max(0.1, d));
+      along.push(len);
+      ds.push(d);
+      len += d;
+      A += 2 * s.half * Math.max(0.1, d);
       top = Math.min(top, s.p[1] + (s.bank ?? 0.3));
       floor = Math.min(floor, s.bed ?? s.p[1] - 1);
     }
-    R.push({ k0, k1, A: Math.max(0.5, A), top, floor, level: r.stations[k0].p[1], qin: 0, qout: 0, spilt: 0 });
+    R.push({ k0, k1, A: Math.max(0.5, A), top, floor, level: r.stations[k0].p[1], qin: 0, qout: 0, spilt: 0, a, along, ds, len, wave: null, off: new Float64Array(k1 - k0) });
   }
   // (each structure between reach i and i + 1)
   list.forEach((s, i) => ((s.up = R[i]), (s.dn = R[i + 1]), (s.sill = r.stations[s.k].bed ?? R[i].floor)));
@@ -232,6 +244,9 @@ export function stepReaches(sim, r, T) {
       const cap = (Math.abs(dh) * ((A * B) / (A + B))) / dt;
       Q = Q > 0 ? (dh > 0 ? Math.min(Q, cap) : 0) : dh < 0 ? Math.max(Q, -cap) : 0;
       q[j] = Q;
+      // (a gate let go: a wave down the reach below it, from its level as it stood: waveFront)
+      if (s.kind === 'gate' && s.g.open && s.wasShut) s.dn.wave = { x: 0, base: s.dn.level };
+      if (s.kind === 'gate') s.wasShut = !s.g.open;
     }
     // what runs out at the path's end, at its own flow at its own level
     const E = R[R.length - 1];
@@ -270,12 +285,14 @@ export function stepReaches(sim, r, T) {
     r.jetV[s.k] = Math.max(0, TMP.v);
     if (TMP.v <= 0 && s.k + 1 < N) r.reachQ[s.k] = 0;
   }
+  // its surface along each reach: the slope the flow through it needs, a wave running down it
+  for (const X of R) reachProfile(r, X, T);
   // the voxels: each reach's stations at its level, a layer at a time
   const h = w.h;
   let moved = false;
   for (const X of R) {
-    const y = Math.round(X.level / h) * h;
     for (let k = X.k0; k < X.k1; k++) {
+      const y = Math.round((X.level + X.off[k - X.k0]) / h) * h;
       const s = r.stations[k];
       if (Math.abs(s.p[1] - y) < h * 0.5) continue;
       if (y < s.p[1]) drain(w, r, k, y);
@@ -284,6 +301,63 @@ export function stepReaches(sim, r, T) {
     }
   }
   if (moved) r._sec = null;
+}
+
+/**
+ * Reach X's surface along it (X.off: m over or under its level at each of its stations; their mean, by the
+ * stations' areas, 0: its volume is its level's):
+ *  - the slope the flow through it needs (Manning: S = (n·Q)² / (A²·R^(4/3)), Q the flow at each station
+ *    (r.reachQ), A and R its section at the reach's level): it falls from its top to its foot; still water
+ *    (a gate shut at both ends, nothing coming in) lies level;
+ *  - a wave (X.wave, started by a gate let go above it): its front runs down the reach at √(g·y) + v (y the
+ *    reach's mean depth as it stood, v the flow's speed), the water let in since (its level over the wave's
+ *    base) standing behind the front, the water ahead still at the base; at the reach's foot it is spent.
+ *  → X.front: how far down the reach the wave's front is (m; null: no wave).
+ */
+export function reachProfile(r, X, T) {
+  const RR = RULES.reach;
+  const n = X.k1 - X.k0;
+  const off = X.off;
+  off.fill(0);
+  // the slope: up from the foot, station by station
+  let rise = 0, sum = 0, depthSum = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    const s = r.stations[X.k0 + i];
+    const b = 2 * s.half;
+    const y = Math.max(RR.minDepth, X.level - (s.bed ?? X.floor));
+    depthSum += y * X.a[i];
+    const A = b * y, P = b + 2 * y;
+    const Q = r.reachQ?.[X.k0 + i] ?? 0;
+    const nM = RULES.manning[s.lining] ?? RULES.manning.earth;
+    const S = Math.min(RR.maxSlope, (nM * Q) ** 2 / (A * A * Math.pow(A / P, 4 / 3)));
+    if (i < n - 1) rise += S * X.ds[i];
+    off[i] = rise;
+    sum += rise * X.a[i];
+  }
+  const meanDepth = depthSum / X.A;
+  // (no more than maxRise of its depth, top to foot)
+  const k = rise > RR.maxRise * meanDepth ? (RR.maxRise * meanDepth) / rise : 1;
+  const mean = sum / X.A;
+  for (let i = 0; i < n; i++) off[i] = (off[i] - mean) * k;
+  // the wave
+  const W = X.wave;
+  X.front = null;
+  if (!W) return off;
+  // (what has come in since it was let go: nothing yet, or the reach drawn down at its foot meanwhile: no step)
+  const d = Math.max(0, X.level - W.base);
+  const yb = Math.max(RR.minDepth, W.base - X.floor);
+  const v = X.qin / Math.max(0.01, (X.A / Math.max(0.5, X.len)) * yb);
+  W.x += (Math.sqrt(9.81 * yb) + v) * T;
+  if (W.x >= X.len) {
+    X.wave = null;
+    return off;
+  }
+  let behind = 0;
+  for (let i = 0; i < n; i++) if (X.along[i] <= W.x) behind += X.a[i];
+  const f = Math.max(RR.minBehind, behind / X.A);
+  for (let i = 0; i < n; i++) off[i] += X.along[i] <= W.x ? d * (1 / f - 1) : -d;
+  X.front = W.x;
+  return off;
 }
 
 /** The water over level y taken out of station k's columns (its reach lowered). */

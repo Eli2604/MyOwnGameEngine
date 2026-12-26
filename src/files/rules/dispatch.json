@@ -1,0 +1,24 @@
+{
+ "format": "fireSim.dispatch",
+ "version": 1,
+ "note": "FEAT-194: the dispatch behaviour for machine fleets (src/ai/dispatch.js): a job queue with priorities and dependencies, jobs handed to machines by cost, reservations of places and locks on lanes, the jobs of a broken or stuck machine handed on. One entry a fleet (the container terminal now; the shipyard and the railway next).",
+ "terminal": {
+  "_": "The container terminal (world/transport/port/terminal.js): the cranes' discharge and load moves (each crane its own), the carriers' import jobs (a box set down under a crane to a yard stack: ready when the crane has set it down) and export jobs (a box from a stack to a crane: the crane's load move waits for it). lookahead: the export boxes a crane asks for ahead of the one it works (1: each box fetched while the one before is worked; more: no faster, and two boxes booked after one quay slot can stall the calls); prio: imports before exports (the apron under a crane cleared first). A job's cost to a carrier: its travel time to the job's start at its empty speed (s) plus kindCost[its kind]. Places: the ship's stacks (a crane's), the yard's stacks (a job's, from its hand-out until the box is down or up), the quay slot under each crane (the box on the apron there: the crane's or the export carrier's). Lanes: the gaps between the blocks and the merges, one carrier at a time (shareGaps: a gap one way at a time, several in it; off, as one coming out of a row's mouth into a gap meets one already climbing it the same way side on), asked for askGap m before (the carrier's rig); one stopped in line before a carrier goes first; one waiting yieldAfter s the other way is let through. A job not begun in startTimeout s, or its carrier stopped stuckAfter s, is overdue (an event; handed on when its carrier is between routes); a broken carrier is towed off the lanes (tow: from the queue's far turn, m) and its job not begun handed on.",
+  "prio": {
+   "import": 1,
+   "export": 0
+  },
+  "kindCost": {
+   "straddleCarrier": 0
+  },
+  "startTimeout": 900,
+  "stuckAfter": 600,
+  "yieldAfter": 20,
+  "shareGaps": false,
+  "tow": [
+   14,
+   8
+  ],
+  "lookahead": 1
+ }
+}

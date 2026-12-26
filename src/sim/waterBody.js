@@ -761,6 +761,8 @@ export function bodyEnters(w, b, x, v) {
 export function waterForces(pw, w) {
   if (!pw || PW.has(pw)) return;
   PW.add(pw);
+  // (kept on the world: what sleeps in the water is woken when the voxel water starts to run, sim/voxelFlow.js)
+  (w.waterWorlds ??= []).push(pw);
   pw.addForceGenerator(buoyancy({ level: waterLevel(w), density: RHO_W, drag: 3, flow: waterFlow(w), onEnter: (b, x, v) => bodyEnters(w, b, x, v) }));
 }
 const PW = new WeakSet();
