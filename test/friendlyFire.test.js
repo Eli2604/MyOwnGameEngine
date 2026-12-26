@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { friendlyInLine, friendlyFireOn, teamLooks, TEAM } from '../src/ai/friendlyFire.js';
 
 test('team colours: blue and red soldiers wear their side over the camouflage; looks of his own stay', () => {
-  const b = teamLooks({ side: 'blue' }), r = teamLooks({}), own = { outfit: '#ffffff', outfitAmount: 1 };
-  assert.equal(b.outfit, TEAM.blue);
-  assert.equal(r.outfit, TEAM.red, 'a soldier with no side is red');
-  assert.notEqual(b.outfit, r.outfit);
+  const b = teamLooks({ side: 'blue' }), r = teamLooks({}), own = { skin: 'dark' };
+  assert.equal(b.team, TEAM.blue);
+  assert.equal(r.team, TEAM.red, 'a soldier with no side is red');
+  assert.ok(b.teamAmount > 0);
+  assert.notEqual(b.team, r.team);
   assert.equal(teamLooks({ side: 'blue' }), b, 'one object per side (the figure is not re-dressed each frame)');
   assert.equal(teamLooks({ side: 'blue', looks: own }), own);
 });

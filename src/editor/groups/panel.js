@@ -32,7 +32,7 @@
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, sideOfFaction, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, sideOfFaction, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, findGroup, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../../ai/archetypes.js';
 import { FACTIONS, FACTION_IDS, loadFactions } from '../../ai/factions.js';
 import { CUE_SOUNDS } from '../../audio/cues.js';
@@ -764,8 +764,13 @@ export function mountGroupsPanel(root, o = {}) {
   }
   function pick(id) {
     lib = groups();
-    const g = lib.find((q) => q.id === id) ?? lib.find((q) => q.name === id);
-    if (!g) return null;
+    const g = findGroup(lib, id);
+    if (!g) {
+      // (said, not passed over in silence: the group shown is still the one before; WP-FIX13)
+      status.text = `⚠ No group “${id}” in the library${G ? `: “${G.name}” shown` : ''}`;
+      draw();
+      return null;
+    }
     G = normalizeGroup(JSON.parse(JSON.stringify(g)));
     status.text = '';
     draw();

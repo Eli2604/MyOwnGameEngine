@@ -347,7 +347,7 @@ function populate(city) {
         id: `r${i}`, i, name: `${NAMES[Math.floor(R() * NAMES.length)]} ${SURN[Math.floor(R() * SURN.length)]}`, age,
         home: { bi: h.bi, unit: h.unit }, hh: m, seed: Math.floor(R() * 1e9), job: null, school: null, car: null,
         speed: age === 'senior' ? 1.0 + R() * 0.2 : LIFE.walk[0] + R() * (LIFE.walk[1] - LIFE.walk[0]),
-        looks: { outfit: '#555555', outfitAmount: 1, skin: SKIN[Math.floor(R() * 4)], hair: age === 'senior' && R() < 0.5 ? 'short' : HAIR[Math.floor(R() * HAIR.length)], hairColour: age === 'senior' ? '#b8b4ac' : ['#2a1d12', '#5a3a1e', '#c9a25a', '#151210', '#7a3a1a'][Math.floor(R() * 5)], tattoos: false, chains: false, ropes: false },
+        looks: { skin: SKIN[Math.floor(R() * 4)], hair: age === 'senior' && R() < 0.5 ? 'short' : HAIR[Math.floor(R() * HAIR.length)], hairColour: age === 'senior' ? '#b8b4ac' : ['#2a1d12', '#5a3a1e', '#c9a25a', '#151210', '#7a3a1a'][Math.floor(R() * 5)], tattoos: false },
         cloth: CLOTH[Math.floor(R() * CLOTH.length)],
         p: [0, 0, 0], yaw: 0, plan: [], planDay: -1, cur: null, trip: null, rec: null, near: false, inside: true, log: [], dead: false,
       };

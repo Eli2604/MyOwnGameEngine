@@ -103,6 +103,10 @@ const FIELDS = [
   ['doorTag', Int16Array, 1], ['tint', Uint8Array, 3],
 ];
 const SCALARS = FIELDS.filter((f) => f[2] === 1).map((f) => f[0]);
+// the per-voxel state a world has only once something needs it (null till then): a stud's wood in a
+// stud wall's skin cell (world.stud) and a stud's own voxel in its gap (world.studVoxel; FEAT-363,
+// WP-STUDS3). Carried by a body made in a world that has them, and in that world again where it is put.
+const OPTIONAL = [['stud', Float32Array], ['studVoxel', Uint8Array]];
 const GRANULAR = Uint8Array.from(MATERIALS, (m) => (m.granular ? 1 : 0));
 const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
@@ -190,6 +194,18 @@ export function makeMovingBody(w, cells0, localOf, { pose, tags, owner = -1, anc
     B.hiddenOwn[k] = w.flags[i] & F_HIDDEN ? 1 : 0;
     B.anchorOwn[k] = w.flags[i] & F_ANCHOR ? 1 : 0;
     for (const [f, , e] of FIELDS) for (let j = 0; j < e; j++) B.s[f][k * e + j] = w[f][i * e + j];
+  }
+  // (a stud's share or a stud's own voxel among its voxels: kept with it, else not carried at all)
+  B.opt = [];
+  for (const [f, T] of OPTIONAL) {
+    const a = w[f];
+    if (!a) continue;
+    let any = false;
+    for (let k = 0; k < n && !any; k++) if (a[cells[k]]) any = true;
+    if (!any) continue;
+    B.s[f] = new T(n);
+    for (let k = 0; k < n; k++) if (w.mat[cells[k]]) B.s[f][k] = a[cells[k]];
+    B.opt.push(f);
   }
   B.ref = new Float32Array(ND * n);
   for (let k = 0; k < n; k++) setRef(B, k);
@@ -318,6 +334,9 @@ export function syncBody(w, B) {
   B.vesselSum.clear();
   const src = SCALARS.map((f) => w[f]), dst = SCALARS.map((f) => S[f]);
   const nf = src.length;
+  const ofs = B.opt ?? [];
+  const osrc = ofs.map((f) => w[f]), odst = ofs.map((f) => S[f]);
+  const no = ofs.length;
   const dsrc = DELTA.map((d) => w[d[0]]), ddst = DELTA.map((d) => S[d[0]]), dsign = DELTA.map((d) => d[1]);
   const msrc = MOST.map((f) => w[f]), mdst = MOST.map((f) => S[f]);
   const nm = MOST.length;
@@ -334,6 +353,7 @@ export function syncBody(w, B) {
   const take = (c, k, prim) => {
     if (!seen[k]) {
       for (let f = 0; f < nf; f++) dst[f][k] = src[f][c];
+      for (let f = 0; f < no; f++) odst[f][k] = osrc[f] ? osrc[f][c] : 0;
       st[3 * k] = wt[3 * c];
       st[3 * k + 1] = wt[3 * c + 1];
       st[3 * k + 2] = wt[3 * c + 2];
@@ -436,6 +456,7 @@ function lift(w, c) {
   w.crack[c] = 0;
   w.temp[c] = w.ambient;
   w.skin[c] = w.ambient;
+  for (const [f] of OPTIONAL) if (w[f]) w[f][c] = 0;
 }
 
 /** The world cells of its envelope at a pose (opts.inside over the box opts.bounds), with fn(cell). */
@@ -608,6 +629,10 @@ export function restamp(w, B, pose, opts = {}) {
   const anchor = opts.anchor ?? B.anchor;
   const fsrc = SCALARS.map((f) => S[f]), fdst = SCALARS.map((f) => w[f]);
   const nf = fsrc.length;
+  // (its studs: into the world's own arrays, made if this world has none yet)
+  const ofs = B.opt ?? [];
+  const osrc = ofs.map((f) => S[f]), odst = ofs.map((f) => (w[f] ??= new (OPTIONAL.find((o) => o[0] === f)[1])(w.N)));
+  const no = ofs.length;
   const [LX, LY, LZ] = B.latLo, [DX, DY, DZ] = B.latDim;
   const L = B.latIdx;
   const ih = 1 / h;
@@ -663,6 +688,7 @@ export function restamp(w, B, pose, opts = {}) {
       displaced++;
     } else if (!lifted.has(c)) added.push(c);
     for (let f = 0; f < nf; f++) fdst[f][c] = fsrc[f][k];
+    for (let f = 0; f < no; f++) odst[f][c] = osrc[f][k];
     w.tint[3 * c] = S.tint[3 * k];
     w.tint[3 * c + 1] = S.tint[3 * k + 1];
     w.tint[3 * c + 2] = S.tint[3 * k + 2];

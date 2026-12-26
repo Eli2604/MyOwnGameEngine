@@ -1,6 +1,6 @@
 // The figure's skin on the WebGPU path (FEAT-332, WP-GPUSKIN; docs/engine/rendering/renderer-core.md "The WebGPU path"):
 // faces.html on WebGPU drew the ICT face, the ears and both hands solid black. The figure's port (render/tslMaterials.js
-// figureSurface) sets the material's normal (normalNode: the pores' relief, render/tslLook.js skinPores) and worked it out
+// figureSurface) sets the material's normal (normalNode: the pores' relief, now render/tslSkin.js bumpNormal) and worked it out
 // from normalView, but on the WebGPU path normalView IS the material's normalNode: three wrote normalView = tsl_normal at
 // its first read, at the top of the colour's function, before tsl_normal was set, so the whole light had a zero normal
 // (normalize(0) = NaN in normalWorld: the hemisphere, the probes, the caustics; the face's own Nv NaN too). The stage's
@@ -168,8 +168,12 @@ test('the ports work a normal out from the surface\'s own (tslLook.js surfaceNor
   const look = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   const face = readFileSync(new URL('../src/render/tslFace.js', import.meta.url), 'utf8');
   assert.match(look, /export const surfaceNormalView = \(\) => normalize\(negateOnBackSide\(normalViewGeometry\)\)/);
-  const pores = look.slice(look.indexOf('export function skinPores'));
-  assert.match(pores, /s\.normal \?\? surfaceNormalView\(\)/);
-  assert.doesNotMatch(pores, /normalView\)/);
+  // (WP-WGPU3C: the relief by render/tslSkin.js bumpNormal, on the surface's own normal the figure's port hands it)
+  const skin = readFileSync(new URL('../src/render/tslSkin.js', import.meta.url), 'utf8');
+  const mats = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
+  const bump = skin.slice(skin.indexOf('export function bumpNormal'), skin.indexOf('/* -----', skin.indexOf('export function bumpNormal')));
+  assert.doesNotMatch(bump, /normalView/);
+  assert.match(mats, /const N0 = surfaceNormalView\(\);/);
+  assert.match(mats, /normal: bumpNormal\(h\.mul\(BUMP_K\), N0\)/);
   assert.doesNotMatch(face, /\bnormalView\b/, 'the face (its fragment\'s top, before the normal is set) reads no normalView');
 });

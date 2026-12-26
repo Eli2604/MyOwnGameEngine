@@ -31,7 +31,10 @@ import { terraceRamp, GROUND_RAMP } from '../sim/groundRamp.js';
  *   a height field blurred over 17×17 columns where it faces up), opts.h: metres per sample, opts.step: samples are step voxels apart
  *   (a coarser mesh far off: positions in metres = sample coords × step × h), opts.thinAt(x, y, z) -> a solid sample's
  *   slab (render/thinVoxels.js thinCode; 0 a whole cube): the surface crosses its edges across the slab where the slab
- *   ends (thinFace), not halfway, so a sheet of the failure rule is drawn at its thickness (WP-STUDS2)
+ *   ends (thinFace), not halfway, so a sheet of the failure rule is drawn at its thickness (WP-STUDS2); a coarse
+ *   chunk's (opts.step 2) its 2³ fine samples' slabs as one (coarseThinCell's span code; WP-STUDS3). A face can be put
+ *   no further in than its sample's middle (one vertex a dual cell): a slab in one half of its cell is drawn from its
+ *   outer face to the middle
  * expandMesh(m) -> flat triangles (three corners each, no sharing): per corner its vertex, normal
  *   (smooth or split by angle) and the triangle's three materials (for blending between them).
  */
@@ -73,11 +76,92 @@ export const THIN_STEPS = 27;
  */
 export function thinFace(code, b, dir) {
   if (!code) return -1;
+  // (a span code, a coarse sample's: its axis and its slab's two faces from the cell's low side in SPAN_STEPS-ths; WP-STUDS3)
+  if (code >= THIN_SPAN) {
+    const c = code - THIN_SPAN;
+    if (c % 3 !== b) return -1;
+    const q = (c / 3) | 0, lo = (q % (SPAN_STEPS + 1)) / SPAN_STEPS, hi = ((q / (SPAN_STEPS + 1)) | 0) / SPAN_STEPS;
+    return Math.max(0, dir > 0 ? hi - 0.5 : 0.5 - lo);
+  }
   const c = code - 1;
   if (c % 3 !== b) return -1;
   const side = (((c / 3) | 0) % 3) - 1, t = (((c / 9) | 0) + 1) / THIN_STEPS;
   const o = (side * (1 - t)) / 2;
-  return dir > 0 ? o + t / 2 : t / 2 - o;
+  // (a face past its sample's middle, a slab against its cell's other side: as far in as the middle, WP-STUDS3)
+  return Math.max(0, dir > 0 ? o + t / 2 : t / 2 - o);
+}
+
+/** Codes from here up are span codes (THIN_SPAN + axis + 3 · (lo + 33 · hi), lo and hi in SPAN_STEPS-ths of the cell). */
+export const THIN_SPAN = 256;
+/** A span code's steps (even: a coarse cell's middle, where its fine halves meet, is one). */
+export const SPAN_STEPS = 32;
+
+/** A thin code's slab along its axis: { a, lo, hi } (shares of the cell from its low side), or null (a whole cube). */
+export function thinSpan(code) {
+  if (!code) return null;
+  if (code >= THIN_SPAN) {
+    const c = code - THIN_SPAN, q = (c / 3) | 0;
+    return { a: c % 3, lo: (q % (SPAN_STEPS + 1)) / SPAN_STEPS, hi: ((q / (SPAN_STEPS + 1)) | 0) / SPAN_STEPS };
+  }
+  const c = code - 1;
+  const side = (((c / 3) | 0) % 3) - 1, t = (((c / 9) | 0) + 1) / THIN_STEPS;
+  const o = (side * (1 - t)) / 2;
+  return { a: c % 3, lo: 0.5 + o - t / 2, hi: 0.5 + o + t / 2 };
+}
+
+/**
+ * A coarse sample's slab from the 2³ fine samples under it (WP-STUDS3): solid(k), code(k) for k = dx + 2·dy + 4·dz.
+ * A whole cube (0) if any solid one is; else the axis most of them are thin across, and the span from the lowest
+ * face to the highest of those along it (the others, thin another way, a stud in a wall's gap, left out), as a span
+ * code (THIN_SPAN). None solid: 0.
+ */
+export function coarseThinCell(solid, code) {
+  let na = 0, nb = 0, nc = 0, any = false;
+  for (let k = 0; k < 8; k++) {
+    if (!solid(k)) continue;
+    const t = code(k);
+    if (!t) return 0;
+    any = true;
+    const a = t >= THIN_SPAN ? (t - THIN_SPAN) % 3 : (t - 1) % 3;
+    if (a === 0) na++;
+    else if (a === 1) nb++;
+    else nc++;
+  }
+  if (!any) return 0;
+  const a = na >= nb && na >= nc ? 0 : nb >= nc ? 1 : 2;
+  let lo = 1, hi = 0;
+  for (let k = 0; k < 8; k++) {
+    if (!solid(k)) continue;
+    const sp = thinSpan(code(k));
+    if (sp.a !== a) continue;
+    const d = (k >> a) & 1;
+    lo = Math.min(lo, (d + sp.lo) / 2);
+    hi = Math.max(hi, (d + sp.hi) / 2);
+  }
+  const L = Math.max(0, Math.floor(lo * SPAN_STEPS + 1e-6)), H = Math.min(SPAN_STEPS, Math.max(L + 1, Math.ceil(hi * SPAN_STEPS - 1e-6)));
+  if (L === 0 && H === SPAN_STEPS) return 0;
+  return THIN_SPAN + a + 3 * (L + (SPAN_STEPS + 1) * H);
+}
+
+/**
+ * A coarse chunk's thin codes from the fine samples' (fine, fineThin: the fine box's, fn = 2 × n), in coarseSamples'
+ * layout: coarseThinCell over each 2³. → Uint16Array, or null (none thin).
+ */
+export function coarseThin(fine, fineThin, fn, n) {
+  const out = new Uint16Array(n[0] * n[1] * n[2]);
+  const fx = fn[0], fxy = fn[0] * fn[1];
+  let any = 0, base = 0;
+  const at = (k) => base + (k & 1) + fx * ((k >> 1) & 1) + fxy * ((k >> 2) & 1);
+  const solid = (k) => fine[at(k)] !== 0, code = (k) => fineThin[at(k)];
+  for (let z = 0, j = 0; z < n[2]; z++)
+    for (let y = 0; y < n[1]; y++)
+      for (let x = 0; x < n[0]; x++, j++) {
+        base = 2 * x + fx * 2 * y + fxy * 2 * z;
+        // (only where a fine one is thin: most of the world is whole)
+        if (!(fineThin[base] | fineThin[base + 1] | fineThin[base + fx] | fineThin[base + fx + 1] | fineThin[base + fxy] | fineThin[base + fxy + 1] | fineThin[base + fxy + fx] | fineThin[base + fxy + fx + 1])) continue;
+        if ((out[j] = coarseThinCell(solid, code))) any++;
+      }
+  return any ? out : null;
 }
 
 export function meshChunk(sample, box, opts = {}) {
@@ -94,7 +178,7 @@ export function meshChunk(sample, box, opts = {}) {
   let laid = null;
   // (thin samples, a sheet of the failure rule drawn at its thickness: opts.thinAt(x, y, z) → thinCode's byte; WP-STUDS2)
   const thinAt = opts.thinAt ?? null;
-  const thin = thinAt ? new Uint8Array(NN) : null;
+  const thin = thinAt ? new Uint16Array(NN) : null;
   let any = 0;
   for (let z = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
@@ -684,7 +768,7 @@ export const SAMPLE_MARGIN_Y = GROUND_R + 3;
 /**
  * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
  * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
- * x fastest), thin (optional, a fine chunk's: render/thinVoxels.js thinCode per sample, the same layout) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
+ * x fastest), thin (optional: render/thinVoxels.js thinCode per sample, the same layout; a coarse chunk's per fine sample) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
  * (opts.ramp; GROUND_RAMP if none) }.
  * The same mesh as meshChunk over the world's own samples, as long as sub covers sampleMargin(ramp) (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
@@ -723,8 +807,9 @@ export function meshFromSamples(job) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`sample outside the job's samples (${x + ox}, ${y + oy}, ${z + oz})`);
     return D[x + sx * (y + sy * z)];
   };
-  // (its thin samples, a fine chunk's: render/thinVoxels.js thinCode, the same layout as its samples)
-  const T = !sub.fine && sub.thin ? sub.thin : null;
+  // (its thin samples: a fine chunk's render/thinVoxels.js thinCode, the same layout as its samples; a coarse one's
+  // made from its fine samples' as its samples are, WP-STUDS3)
+  const T = sub.thin ? (sub.fine ? coarseThin(sub.data, sub.thin, sub.fine, sub.n) : sub.thin) : null;
   const thinAt = T ? (x, y, z) => T[x - ox + sx * (y - oy + sy * (z - oz))] : null;
   const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp, thinAt });
   return m ? { m, e: expandMesh(m) } : null;

@@ -89,7 +89,8 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
-  if (merged) m.userData.furU = U;
+  // (its uniforms, read by its WebGPU port too: render/tslFur.js furShellNode, WP-WGPU3A)
+  m.userData.furU = U;
   // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
   if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.3, 'animal');
   patchShader(m, 'animals:56', (sh) => {

@@ -7,7 +7,9 @@ import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits } from '../sim/hairGuid
  * The strands' editor (FEAT-374, WP-HAIRSTRAND): his hair's guide strands drawn as an overlay on his head
  * (operator/hairGuideOverlay.js), picked and tweaked there: grab a point and drag it (Move: the strand's polyline), pull a
  * strand out or in along itself (Lengthen), the strands round the picked one with it (the clump's radius); its thickness,
- * cross-section (flat, round, ribbon), a step longer or shorter, reset. Saved with his groom (its `guides`). The Rig's
+ * cross-section (flat, round, ribbon), a step longer or shorter, reset; ⇋ Mirror (WP-HAIRSTRAND2: each edit made on the
+ * strands across the head's middle too). Short hair has guides too (WP-HAIRSTRAND2: hairBuild.js shortGuideArrays: combing or
+ * lengthening them combs and lengthens the shells round them). Saved with his groom (its `guides`). The Rig's
  * Groom tab shows it as its 🧵 Strands block (rig/groomPanel.js); the face lab (faces.html) as its own panel
  * (mountStrandPanel), the groom saved to and read from a file there.
  *
@@ -15,7 +17,8 @@ import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits } from '../sim/hairGuid
  *   env: { fig, scene, camera, viewH() (the view's pixels high), edits() (the groom's edits now: default his hair's looks'),
  *   apply(edits) (the edits drawn and kept: default fig.hair.setGuides), changed() (after each change: a readout) }.
  * mountStrandPanel({ fig, scene, camera, canvas, bar }) → the face lab's: a 🧵 Strands button on its bar, the panel, the
- *   pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom), save() }.
+ *   pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom), save(), open(o) } (open: the panel
+ *   shown, o { mirror, pick (a guide's index) }; faces.html &strands=1&mirror=1&strandPick=N).
  */
 export function strandEditTab(env) {
   let ov = null, on = false, raf = 0, box = null;
@@ -90,7 +93,7 @@ export function strandEditTab(env) {
     box.append(el('div', { className: 'row' }, btn(on ? '🧵 Strands: shown' : '🧵 Edit strands', () => api.setOn(!on), 'His hair\'s guide strands drawn over his head, to pick and tweak: drag a strand\'s point to move it, or pull it longer', on, 'strandsOn')));
     if (!on || !ov) return;
     if (!ov.guides.length) {
-      box.append(el('p', { className: 'hint', textContent: 'No guide strands: his hairstyle does not hang as strands (long, longWoman, bob, curly, ponytail, bun, braids, updo do). Choose one in the style above, or brush the short hair.' }));
+      box.append(el('p', { className: 'hint', textContent: 'No guide strands: he has no hair on his scalp (or it is not made yet). Choose a style above.' }));
       return;
     }
     const I = ov.info();
@@ -99,8 +102,13 @@ export function strandEditTab(env) {
       btn('↕ Lengthen', () => (ov.setMode('length'), draw()), 'Drag a strand out along itself: as much longer (in: shorter)', ov.mode === 'length', 'strandLength'),
     ));
     const R = GUIDE_EDIT.clump.radius;
+    // (WP-HAIRSTRAND2: the mirror switch, as the brushes' symmetry)
+    const mir = el('input', { type: 'checkbox', checked: ov.mirror });
+    mir.dataset.id = 'strandMirror';
+    mir.addEventListener('change', () => (ov.setMirror(mir.checked), draw()));
+    box.append(el('label', { className: 'sl ag', title: 'Each edit made on the strands across the middle of his head too (left to right)' }, el('span', { textContent: '⇋ Mirror' }), mir));
     box.append(slider('Clump (mm)', { value: Math.round(ov.radius * 1000), min: R[0] * 1000, max: R[1] * 1000, step: 1, id: 'strandRadius', live: false, commit: true, title: 'The strands whose roots are this near the picked one\'s edited with it (0: the one alone)' }, (v) => (ov.setRadius(v / 1000), draw())));
-    box.append(el('p', { className: 'hint', textContent: I ? `Strand ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
+    box.append(el('p', { className: 'hint', textContent: I ? `Strand ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump${I.mirrored ? ` (+ ${I.mirrored} mirrored)` : ''} · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
     if (!I) return;
     const W = GUIDE_EDIT.width;
     box.append(slider('Thickness ×', { value: I.w, min: W[0], max: W[1], step: 0.05, id: 'strandWidth', live: false, commit: true, show: (v) => v.toFixed(2), title: 'The picked clump\'s cards as much wider (thicker) or narrower' }, (v) => ov.setWidth(v)));
@@ -190,5 +198,16 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
     tab.up();
     e.stopImmediatePropagation();
   }, { capture: true });
-  return { tab, groom, load, save, panel };
+  /** The panel shown and the overlay on; o.mirror the mirror switch, o.pick a guide picked (its index). → whether it has guides. */
+  const open = (o = {}) => {
+    panel.style.display = 'block';
+    tab.setOn(true);
+    const ov = tab.overlay;
+    if (!ov?.guides.length) return false;
+    if (o.mirror != null) ov.setMirror(o.mirror);
+    if (o.pick != null && o.pick >= 0 && o.pick < ov.guides.length) ov.select(o.pick);
+    tab.draw(box);
+    return true;
+  };
+  return { tab, groom, load, save, open, panel };
 }

@@ -90,8 +90,6 @@
     "shootWhileRiding"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "dark",
@@ -100,8 +98,6 @@
     "beard": "clean",
     "age": 0.25,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {

@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "campHome",
+ "title": "A group at home: a camp, a campfire and a herd, each keeping to its place",
+ "description": "A summer evening in a quiet valley, the clock running (a minute of the day every second). Three groups each keep to a place drawn on the ground (FEAT-232): a squad at home in its military camp (three crew tents and the command tent round a fire, logs to sit on, supply stacks, a wood pile, two sentry posts of sandbags), two guards at their campfire by the stream, and a flock of sheep grazing the meadow. At 21:30 the squad sits round the fire talking and drinking while its two sentries keep the posts; the fire is fed from the wood pile when it burns low. At 22:00 they go to bed: each man walks round his tent to its door and in to his bed, one man keeps the night watch by the fire; at 23:00 the fire is doused. Walk up to a sentry from in front of him and he notices you (his own eyes: the light, the dark, his field of view): the camp is up and the men come out of their tents, running. The set-ups are files (public/library/setups/), set on each place from the Terrain editor (Home set-up). sim/homeCamp.js, models/homeSetups.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "campHome.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "campHome.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

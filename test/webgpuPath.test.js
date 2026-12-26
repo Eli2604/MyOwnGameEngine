@@ -304,7 +304,9 @@ test('the voxel surface, the figure, its stand-in, the cloth, the sea and the sk
   const terrain = onWebGPU(new WorldSurface(new THREE.Group()).material, tg);
   assert.equal(terrain.via, 'tsl:terrain');
   assert.deepEqual(terrain.errors, []);
-  assert.ok(samples(terrain.fs) <= 60, `terrain: ${samples(terrain.fs)} taps`);
+  // (three layers × three projections × three hex taps × two arrays, the decals' two, the clouds' shadow's three, and the
+  // macro variation's far look-up a layer as WebGL's pbrMacroVary: WP-WGPU3D)
+  assert.ok(samples(terrain.fs) <= 63, `terrain: ${samples(terrain.fs)} taps`);
 
   const { makeOperatorMaterial } = await import('../src/operator/shader.js');
   const og = new THREE.BoxGeometry();

@@ -30,6 +30,7 @@ import { roundThroughLines } from './lines.js';
 import { tyreShot, holeTyre } from './tyres.js';
 import { FAILURE, failureOf, studShareAt } from './failure.js';
 import { raiseDust } from './groundDust.js';
+import { markHit } from './hitMarks.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -227,6 +228,8 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   // the place it went in (in his own frame: where the wound is on him, wherever he goes)
   const rec = anatomyRecord(e, zone, kind, p, dir);
   if (rec) (e.woundList ??= []).push({ ...rec, t: w.time });
+  // (what it leaves on him where it struck: the wound on his skin, the blood, the hole in his clothes; FEAT-273, sim/hitMarks.js)
+  markHit(e, p, kind, { dir, dmg: W.dmg * dmgK, t: w.time });
   e.bleed = (e.bleed ?? 0) + Z.bleed * W.bleed;
   e.lastHitT = w.time;
   e.stains ??= [];

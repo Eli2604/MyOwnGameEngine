@@ -79,9 +79,32 @@ streets and blocks are not painted over).
 builds the routes of all its places in that place's frame (main.js `zoneDesc`: `transport` and `transitRoutes`; the
 voxelizer's `transitOf`), so the service in any place runs every line, from a station in one place to one in another,
 over the network of its mode; each place's service keeps to the same clock. The routing pane and the assistant read the
-same (`sceneTransitRoutes`). A vehicle in another place is drawn where it is, on the ground of this place's nearest edge
-(render/transit.js); the airports of the other places and their flights are drawn by render/airports.js. The ferry is
-the service's (not the voyages' launch, which runs in a world of one place).
+same (`sceneTransitRoutes`). The airports of the other places and their flights are drawn by render/airports.js. The
+ferry is the service's (not the voyages' launch, which runs in a world of one place).
+
+## Across the places: the service carried, the vehicles beside (WP-REGION2, round 224)
+
+**One service handed on.** Each place's world runs every line with a service of its own; one begun from the clock
+(`warmService`) puts the vehicles where the timetable has them, but not as the place you came from had them (a train
+late, a flight held short, a bus's riders, the vehicles numbered in their own order). So when another place becomes
+the one that runs (main.js activateZone: crossing a border, or the camera's place taking over), it takes over the
+service of the place it takes over from, moved into its frame (src/world/transport/routes/carryService.js
+`carryTransit`): every vehicle on the same trip, at the same distance along the same leg (its place less the offset
+between the two origins), as late, with its riders; a flight with its plan (its legs, descent and landing moved), its
+runway and gate those of the new frame's airports; the trips, the queues at the stations, the runways' bookings and the
+gates the same. The new place's own service is let go, so no vehicle is doubled: one a trip, under the ids it had. Its
+lines' legs are kept (made for it when it had none); a ferry afloat is floated again where it lies (ferryAfloat.js); an
+airport's travellers waiting at their gate stay in the carried queue (world/life/travellers.js `travellersCarried`).
+The carried log begins empty. Two places that do not run the same lines keep their own. Side by side for twenty minutes
+the carried service and the one it came from stay in step (the same places to 1e-6 m, the same departures and arrivals).
+
+**The vehicles beside.** A vehicle of the service in another place stands on that place's ground (render/transit.js
+`yAt`): the other place's own ground when it is built and within `groundNear` (450 m) of the camera (main.js
+`builtBeyond`, which never asks for it to be built), else its land's height, or a coast's sea for a ferry
+(render/farView.js `placeLands`, `landAt`: the place's terrain base and a voxel, its origin's height), no longer the
+ground at this place's nearest edge. By its distance from the camera (src/files/rules/farView.json `vehicles`):
+farther than `otherPlain` (250 m) a plain body whatever its kind (one instanced mesh), farther than `otherHide` (3 km)
+not drawn.
 
 ## Life in and out of the airports
 
@@ -152,15 +175,21 @@ day made again from then: src/world/life/life.js `activityAt`, before which they
 `test/farView.test.js` (FEAT-318): from the region's and Fantasy's start views no other place takes over and a place
 taking over keeps the orbit; the region's start view builds three places, the rest their far rung, one draw each,
 within the budget. `test/timePane.test.js` (FEAT-301): jumping to a flight two hours on starts it.
+`test/regionCarry.test.js` (WP-REGION2): a service carried from Port City Airport into Port City with a flight in the
+air, and from Eastgate into Saltmere's coast with one landing: the same vehicles on the same trips, in step for twenty
+minutes, a vehicle crossing from one place into another on the trip it had, the same departures and arrivals; the
+airport's own service let go (none doubled), its travellers at their gate still queued and boarding; the places' land
+and sea heights, a vehicle beside on the other place's ground (built and near, or its land's height), plain and hidden
+by distance.
 
 ## Limits
 
-- The service runs in the place you are in (and its neighbours as they step): each place begins its own from the clock,
-  so a vehicle crossing into the next place is that place's own, where the timetable puts it (not carried over).
+- The service is carried into the place that takes over, not shared: a neighbour running near steps a service of its
+  own (not drawn), and a place you come back to after a jump of the clock begins its own from the clock again.
 - A link's piece in a city is a record only: the road or track is not drawn over the city's own streets there (it
-  meets them at the edge). The Saltmere Line runs round Eastgate's north by its airport's rail link: there is no through
-  station; trains turn at a junction as a point (no turning radius).
-- The travellers walk straight from point to point inside the terminal (through its walls' corners where a straight
+  meets them at the edge; later). The Saltmere Line runs round Eastgate's north by its airport's rail link: there is no through
+  station; trains turn at a junction as a point (no turning radius; the junctions' shapes later).
+- The travellers walk straight from point to point inside the terminal (their paths later) (through its walls' corners where a straight
   line crosses one), take the lift as a jump between decks, and are not the service's own passengers' count (18 of a
   flight's, not all); the shops and the food court have no one of their own working there; the travellers' cars do not
   meet the road traffic. The parking tower's bays are laid out by the rules (two rows a deck), not its file's.

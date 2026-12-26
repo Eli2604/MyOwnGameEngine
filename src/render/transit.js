@@ -13,7 +13,7 @@ import { objectFile, objectModel, wantObjectFile } from './objectFiles.js';
 import { tuningOf } from '../rig/rigTuning.js';
 import { stationBoards } from '../world/transport/routes/routing.js';
 import { boardPlaces, boardText, boardTuning } from '../world/transport/routes/boards.js';
-import { vehicleFar, boardFar } from './farView.js';
+import { vehicleFar, boardFar, otherFar, groundNear, landAt } from './farView.js';
 
 /**
  * The scene's lines running (FEAT-238; world/transport/routes/service.js, stepped by sim/simulation.js stepTransit, or the
@@ -42,6 +42,10 @@ import { vehicleFar, boardFar } from './farView.js';
  * its decks, out again) are the city traffic's car (vehicles/road/city-sedan), instanced; the travellers near the camera
  * are told where it is (their focus: who of them are people of the world).
  * One instanced mesh each for the plain bodies, their bands and the buses' three pieces; a train a group of its cars.
+ * A vehicle in another place of a world of places (the region, FEAT-272 WP-REGION2: every place's service runs every
+ * line) stands on that place's ground: its own when it is built and near (world.beyondBuilt, main.js), else its land's
+ * height (world.placeLands: render/farView.js placeLands); by its distance a plain body, or not drawn (farView.json
+ * vehicles otherPlain, otherHide).
  */
 const COLOURS = [0xd8a21a, 0x2f7fd0, 0xc8402e, 0x3a9a4a, 0x8a4ac0, 0xe07a20];
 /** The travellers' cars' paints. */
@@ -324,18 +328,37 @@ export class TransitRenderer {
     }
   }
 
+  /** Whether (x, z) lies outside this world's box (in another place of a world of places). */
+  outside(x, z) {
+    const W = this.world;
+    return W?.nx > 0 && (x < 0 || z < 0 || x > W.nx * W.h || z > W.nz * W.h);
+  }
+
   /** The height a vehicle of mode `mode` stands at, at (x, z). */
   yAt(mode, x, z) {
-    if (mode === 'sea') return this.world.sea?.level ?? 0;
     if (mode === 'air') return this.world.transit?.routes?.find((r) => r.mode === 'air')?.altitude ?? 300;
-    // (a vehicle in another place of a world of places, the region's (FEAT-272): the ground at this world's edge nearest it)
-    const W = this.world, e = (W?.h ?? 1) * 0.5;
+    const W = this.world;
+    if (this.outside(x, z)) {
+      // (a vehicle in another place (the region, WP-REGION2): on that place's ground, its own when it is built and near
+      // the camera, else its land's (or its sea's) height; no longer the ground at this world's edge nearest it)
+      const land = W.placeLands ? landAt(W.placeLands, x, z, mode) : null;
+      const cam = this.cam;
+      if (mode !== 'sea' && W.beyondBuilt && (!cam || groundNear(Math.hypot(x - cam[0], z - cam[2])))) {
+        const B = W.beyondBuilt(x, z);
+        if (B?.world) return routeGroundY(B.world, x - B.d[0], z - B.d[2], land != null ? land - B.d[1] : 0) + B.d[1];
+      }
+      if (land != null) return land;
+    }
+    if (mode === 'sea') return W.sea?.level ?? 0;
+    // (outside every place: the ground at this world's edge nearest it)
+    const e = (W?.h ?? 1) * 0.5;
     if (W?.nx > 0) (x = Math.max(e, Math.min(W.nx * W.h - e, x))), (z = Math.max(e, Math.min(W.nz * W.h - e, z)));
     return routeGroundY(W, x, z, 0);
   }
 
   update(world = this.world, cam = null) {
     if (world !== this.world) this.setWorld(world);
+    this.cam = cam;
     // (an airport's travellers: the camera their focus, their cars drawn)
     const T = this.world?.travellers;
     if (T && cam) T.focus = [cam[0], cam[1], cam[2]];
@@ -351,7 +374,11 @@ export class TransitRenderer {
       colour(v.line);
       // (a ferry line's boats are the voyages': render/voyages.js draws them)
       if (v.voyage) continue;
-      if (look === 'bus' && this.buses() && buses.length < BUS_CAP) buses.push(v);
+      // (a vehicle in another place: by its distance from the camera a plain body, or not drawn; WP-REGION2)
+      const far = cam && this.outside(v.x, v.z) ? otherFar(Math.hypot(v.x - cam[0], cam[1] - (v.y ?? 0), v.z - cam[2])) : null;
+      if (far === 'hide') continue;
+      if (far === 'plain') plain.push(v);
+      else if (look === 'bus' && this.buses() && buses.length < BUS_CAP) buses.push(v);
       else if ((look === 'tram' || look === 'ferry') && v.y == null && this.objMesh(look)) objs.push(v);
       // (a train far from the camera a plain body, one instanced mesh for all: its cars' models were each several
       // draws, a dozen trains on the region's lines seen from anywhere; render/farView.js, FEAT-318)

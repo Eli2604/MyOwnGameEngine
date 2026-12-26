@@ -2,8 +2,8 @@
 // path"): the face's scars' and moles' colour as render/tslFace.js builds its nodes evaluated in node, and the same lines of
 // operator/faceMakeup.js MK_FN's GLSL evaluated by a small interpreter of their text, for the same inputs (an old scar, a
 // healing one, a fresh one, a mole): they agree; the bare skin's roughness on this path garment.js skinSurf's, not the
-// material's matte 0.8 (the old scar's smooth line a white streak on it); the groom's shells and older lock cards, which
-// have no port, not drawn (three's plain conversion of their material drew them white: the patch in the hair above the ear).
+// material's matte 0.8 (the old scar's smooth line a white streak on it); the groom's shells and older lock cards, hidden here
+// while they had no port (three's plain conversion drew them white), ported by WP-GPUSHELLS (test/webgpuShells.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -211,22 +211,23 @@ test('the bare skin\'s roughness on the WebGPU path: garment.js skinSurf\'s (its
   const R = FACE_GLSL_NUMBERS.skinRough;
   assert.ok(GARMENT_FRAG_FN.includes(R.glsl), R.glsl);
   assert.deepEqual([R.base, R.vary, R.freq], [0.5, 0.12, 90]);
+  // (WP-WGPU3C: the bare skin's surface, render/tslFigure.js figureProcedural's skinSurf, its roughness from it; each part's own elsewhere)
+  const fig = readFileSync(new URL('../src/render/tslFigure.js', import.meta.url), 'utf8');
+  assert.ok(fig.includes('skinBase({ p, t: tone, cr, aF, vA, rough: skinRoughNode(p) })'), 'the skin\'s base where the skin is');
   const src = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
-  assert.match(src, /const rough0 = mix\(materialRoughness, skinRoughNode\(/, 'the skin\'s base where skinK, the material\'s elsewhere');
-  for (const use of ['faceSurface(FU, { color: col, rough: rough0', 'handSurface({ color: col, rough: rough0', 'sr = H ? H.rough : rough0'])
+  for (const use of ['let col = FP.color, sr = FP.rough', 'faceSurface(FU, { color: col, rough: sr', 'handSurface({ color: col, rough: sr'])
     assert.ok(src.includes(use), use);
 });
 
-test('the groom\'s shells and older lock cards: not drawn on the WebGPU path (no port; three\'s plain conversion of them was white), the clump cards still ported, the WebGL patches as they were', async () => {
-  assert.deepEqual(GPU_RULES.hidden.patches, ['hairGroom:409', 'hairGroom:485']);
+test('the groom\'s shells and older lock cards: hidden by WP-GPULOOK, ported now (WP-GPUSHELLS: tsl:shells, tsl:locks), the clump cards still ported, the WebGL patches as they were', async () => {
+  assert.deepEqual(GPU_RULES.hidden.patches, [], 'nothing hidden while unported now');
   const groom = readFileSync(new URL('../src/operator/hairGroom.js', import.meta.url), 'utf8');
-  for (const p of GPU_RULES.hidden.patches) assert.ok(groom.includes(`patchShader(m, '${p}'`), `hairGroom.js still patches ${p}`);
-  // (their materials: a white MeshStandardMaterial under the patch)
-  for (const p of GPU_RULES.hidden.patches) {
+  for (const [p, via] of [['hairGroom:409', 'tsl:shells'], ['hairGroom:485', 'tsl:locks']]) {
+    assert.ok(groom.includes(`patchShader(m, '${p}'`), `hairGroom.js still patches ${p}`);
+    // (their materials: a white MeshStandardMaterial under the patch; the port reads its userData.hair: test/webgpuShells.test.js)
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff });
     patchShader(m, p, (sh) => sh);
-    assert.equal(portOf(m).via, 'hidden', p);
-    assert.equal(nodeMaterialFor(m, {}).name, 'tsl:hidden', p);
+    assert.equal(portOf(m).via, via, p);
     // (the WebGL path: the material and its patch untouched)
     assert.equal(m.color.getHex(), 0xffffff);
     assert.equal(typeof m.onBeforeCompile, 'function');
@@ -238,5 +239,5 @@ test('the groom\'s shells and older lock cards: not drawn on the WebGPU path (no
   const { hairCardMaterial } = await import('../src/operator/hairCardMaterial.js');
   assert.equal(portOf(hairCardMaterial()).via, 'tsl:hair');
   const left = JSON.stringify(GPU_RULES.notPorted);
-  assert.ok(left.includes("'hairGroom:409'") && left.includes('not drawn'), 'listed as left, with its fallback');
+  assert.ok(!left.includes("'hairGroom:409'"), 'no longer listed as left');
 });

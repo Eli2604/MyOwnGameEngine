@@ -502,6 +502,50 @@ Tests: test/kitFix2.test.js (the clothed man's hands' occlusion as the bare sail
 a box at each hip hit only his body, his hands and his outfit's cloth, his hand there at 0.5 or lighter; the fingertips'
 nails of the skin, their occlusion 0.85 or lighter on average, none under 0.5). Not yet seen in a browser.
 
+### The collar and the kerchief fitted to any neck (WP-NECKFIT)
+
+WP-PERSONFIX (FEAT-291) found the faces page's collar and kerchief passing or failing by one vertex as the neck's lengths
+(`head.neckOwn*`, `head.seamKeep*` in the rig file) moved a millimetre: the collar's count over the ICT neck at 20 against
+a bound of more than 20 (test/garmentJoins.test.js), the kerchief 2 vertices within 1.5 mm of the shirt against a limit
+of 1 (test/kitFix.test.js), and seed 5 already over it. Measured on the faces page's figure by seed (3, 5, 7, 9, 11) and
+build (the average man, the heavy preset, the woman's), what was wrong and what changed (sim/clothDrape.js, the fit to his
+body as drawn, `fitDrapes`):
+- *The collar 1-2 cm inside the ICT neck on some seeds* (up to 11 of its 33 measured vertices): the body it is fitted to
+  (operator/clothFigure.js `bodyWithNeck`) leaves out the faces of the bare body's own neck inside the ICT one, but its
+  vertices stayed in the fit's search grid (`bodyIndex`); the nearest to the collar was one of them, on no face, and read
+  the collar as outside, unpushed. A vertex on no triangle is not in the grid now.
+- *The collar fitted to no neck*: the drape wraps it round the average man's neck and the fit only pushed out what lay in
+  his, so it stood 1-3 cm off the ICT neck in places. `ringFit` (garments.json `ring`) measures each of its vertices
+  along the level ray from the ring's own axis (its vertices' centre by height) to his skin, and puts it `ring.collar`
+  (6 mm) off his skin by the normal there, by its height in its panel (its top all the way, none of the lower half
+  sewn to the neckline, `ring.foot`).
+- *The collar's front turned down at his throat lies in two layers* whose faces faced both ways, and the kerchief's knot
+  over them was read inside the lower one. It is drawn two-sided, so each of a collar's faces is turned to face out from
+  the neck (`turnOut`), not one lying near level (`ring.turn`) nor a sliver (`ring.sliver`), whose way a millimetre of
+  his pose turns.
+- *The kerchief pushed into the collar and the shirt*: `clearOver` took a face's front from the kerchief's own way out,
+  which at its edges (turned down over the shoulder, curled under at the throat) lay across the faces under it: it now
+  goes by the faces' own normals where that way is within `clear.facing` of across them, and the wrap's way is its way
+  out from the neck. The wrap is put at least its gap over the garments under it and his body along the same level rays,
+  over a window of heights round each vertex (`ring.window`, `ring.rays`: the collar's two layers below its knot).
+- *The kerchief crossed the collar as he stood*: skinned as his body where it was near it and as the drape's neck
+  elsewhere, while the collar under it took the ICT throat's head weights. The whole kerchief is skinned as the faces it
+  lies over now, within `ring.blend` of the nearest (posed, the two move as one).
+
+Measured after (the tests' own measures): the faces page's collar 0 of 53 vertices in his neck at rest; as he stands, on
+the three builds by seeds 3, 5, 7 and 11, at most 2 of 53 (the bound 8 %, 4); the kerchief nowhere within 1.5 mm of the
+shirt on those 12 figures, its least 6.9 mm (before: 1 to 3 within it, down to 5 mm inside; on 60 figures, seeds 1-20,
+one vertex on one figure, the woman's seed 13); with any of `head.neckOwn`, `neckOwnFade`, `neckOwnFront`,
+`seamKeepFront` moved a millimetre either way both tests still pass. The collar's count over the neck is taken over its
+faces and the edges between them (garmentJoins' `over`, `open`): the ICT neck is a fine, uneven mesh of 3 mm faces, and
+half the collar's vertices were nearest an edge or a corner of one and left out; only the neck's open edges are.
+
+Tests: test/garmentJoins.test.js (the collar round the neck as he stands on the heavy man, the woman and the average man
+by seeds 3, 5, 11), test/kitFix.test.js (the seaman's kerchief over the collar and the shirt on the same nine).
+
+**Limits:** a pose far from the idle (his head turned or bowed) is not checked; the collar's front is still the drape's
+turned-down one, only its faces turned; a garment's collar other than `neck` panels (a coat's lapels) is not fitted this way.
+
 ## What an agent carries and wears
 
 Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),
@@ -523,6 +567,39 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
   (`body.layers.skin.scars`, sim/bodyLayers.js, sculpt mode's own; `scarAt` makes one at a spot).
 - So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
   scene files and the world's man.
+
+### The older looks as garments and kit (WP-OLDLOOKS)
+
+FEAT-273, round 223. The older clothing looks of an agent were fields of his looks drawn by code of their own: a colour
+over the soldier's camouflage (`looks.outfit`, `outfitAmount`: the shader's `uCloth`), chains across his chest
+(`looks.chains`: 23 torus links on his chest bone) and a rope coil over his shoulder (`looks.ropes`: one torus). They
+are real garments and objects now, and the fields and that code are gone:
+- **A clothing colour** → a shirt and trousers by patterns in that colour (`looks.cloth`: the templates `shirt` and
+  `trousers`, the library's kit/garments/shirt and trousers), when the colour was asked for at `outfit.min` (0.5) or
+  more on a man deployed as a soldier with no clothes by patterns of his own. Below that, on another archetype (a
+  knight's tabard keeps its colours) or over clothes of his own it is dropped: his garments say his colours. Every
+  example that had one (the civilian, Jonas, Ines, Lena, Ravi, Tom, the medic, the officer, the sniper, the knight;
+  their groups and the rescue team's scene) already wore its own garments, the colour only tinting the painted body
+  under them, so their figures are unchanged.
+- **The chains** → the kit's mail (`kit.gear.armour` `'mail'`, kit/armour/mail: the hauberk in his metal with its
+  rings, its coif left off under a helm), added to his own armour layers, or, when he has none of his own, to what his
+  outfit wears (people/kit/outfits.js `outfitEntry`: the knight's breastplate, plate arms and legs), since his own
+  layers stand in for his outfit's. The knight: mail, breastplate, plate arms, plate legs. It weighs and protects as
+  the kit's mail does (ai/agentKit.js `ARMOUR_LAYERS.mail`).
+- **The rope** → a rope coil worn as kit (`kit.gear.tools` `{ id: 'rope', at: 'belt' }`, kit/tools/rope: slung across
+  his chest, operator/kitGear.js; he carries a coil, `m.ropes`). The rifleman, and the sniper team's.
+- **The move** (ai/oldLooks.js `fromOldLooks`; its rules src/files/rules/oldLooks.json): ai/agents.js `normalizeAgent`
+  reads every agent through it first, so an old file or a library entry in the browser loads in its new clothes; the
+  example agents, groups and scenes were moved by it (and the agents' fixture, test/fixtures/agentPresetsMoved.json).
+- **What stays**: the shader's `uCloth` for an outfit's own cloth and a side's colour over the camouflage
+  (ai/friendlyFire.js `teamLooks`: `team`, `teamAmount`, no longer `outfit`); the period garment and the forearms'
+  tattoos (`looks.garment`, `looks.tattoos`) are still older looks, shown in the Rig with ✕ Take off. The Rig's list of
+  what he wears names his tools with their objects (rig/rigReferences.js `wearsOf`); the Open dialog's picture of an
+  agent takes his outermost garment's colour (editor/libraryFiles.js).
+- **Tests**: test/oldLooks.test.js (the move's cases; no example file carrying the old fields; no code reading them; the
+  knight's mail over his plate, the rifleman's coil, the objects there); test/rigLooksMoved.test.js, rigOverlay,
+  rigAgents, agents, friendlyFire, agentPresetsMoved brought to it; the fit tests (figureOnePiece, kitFix, kitFix2,
+  garmentJoins, clothFigure, armouryDress, outfitFiles) as before.
 
 ### What it does
 

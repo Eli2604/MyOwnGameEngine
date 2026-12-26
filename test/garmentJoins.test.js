@@ -6,6 +6,7 @@ import { installFakeDom } from './fakeDom.js';
 import { normalizeCloth, layered, templateGarment, encodeCloth } from '../src/sim/clothPattern.js';
 import { drapeCloth, drapeGarment, seamTakes, legsWaist, TUCK, OVER } from '../src/sim/clothDrape.js';
 import { outfitDress } from '../src/people/kit/outfits.js';
+import { presetBody } from '../src/sim/body.js';
 
 // FEAT-353 (WP-CLOTHFIX): the user's browser check of faces.html?quality=high&head=ict&dist=1, a man in the period
 // outfit (shirt, waistcoat, breeches): the shoulders' seams open on his skin, the skin at the collar, skin through the
@@ -26,9 +27,17 @@ const gap = (D, P = D.pos) => {
   return w;
 };
 
-/** Signed distance of each listed point over the nearest triangle of mesh (pos, idx): its face's interior only (not an open edge). */
-function over(points, mesh, near = 0.015) {
+/**
+ * Signed distance of each listed point over the nearest triangle of mesh (pos, idx): its face's interior only (not an open
+ * edge). open: only a point nearest an open edge of the mesh (one used by one triangle) left out, not one nearest an edge
+ * between two of its faces (the ICT head's neck is a fine, uneven mesh: half the collar's vertices were nearest an edge or
+ * a corner of its 3 mm faces and were left out, and the count measured flipped with a millimetre of the neck's lengths;
+ * FEAT-291 WP-NECKFIT).
+ */
+function over(points, mesh, near = 0.015, open = false) {
   const P = mesh.pos, I = mesh.idx, H = 0.05, cell = new Map(), K = (x, y, z) => `${Math.floor(x / H)},${Math.floor(y / H)},${Math.floor(z / H)}`;
+  const uses = new Map(), ek = (a, b) => (a < b ? a * 4294967296 + b : b * 4294967296 + a);
+  if (open) for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) uses.set(ek(I[t + k], I[t + ((k + 1) % 3)]), (uses.get(ek(I[t + k], I[t + ((k + 1) % 3)])) ?? 0) + 1);
   for (let t = 0; t < I.length; t += 3) {
     const k = K(...[0, 1, 2].map((q) => (P[I[t] * 3 + q] + P[I[t + 1] * 3 + q] + P[I[t + 2] * 3 + q]) / 3));
     (cell.get(k) ?? cell.set(k, []).get(k)).push(t);
@@ -48,7 +57,8 @@ function over(points, mesh, near = 0.015) {
         best = d2;
         const bc = T.getBarycoord(q, new THREE.Vector3());
         // (on its rim: an open edge, a hem's, where the cloth under it is seen past it)
-        d = Math.min(bc.x, bc.y, bc.z) < 0.02 ? null : T.getNormal(n).dot(q.sub(p).negate());
+        const w = [bc.x, bc.y, bc.z], rim = open ? [0, 1, 2].some((k) => w[k] < 0.02 && uses.get(ek(I[t + ((k + 1) % 3)], I[t + ((k + 2) % 3)])) === 1) : Math.min(...w) < 0.02;
+        d = rim ? null : T.getNormal(n).dot(q.sub(p).negate());
       }
     if (d != null) out.push(d);
   }
@@ -135,6 +145,7 @@ const SE = skinEndOf(ICT);
 const { loadSailorAssets, loadAnatAssets, OperatorFigure } = await import('../src/operator/rig.js');
 const { stripKit } = await import('../src/render/bareFigure.js');
 const CF = await import('../src/operator/clothFigure.js');
+const GARMENTS = JSON.parse(readFileSync(new URL('../src/files/rules/garments.json', import.meta.url), 'utf8'));
 const S = await loadSailorAssets({ lod: 'game', sync: true });
 const AN = await loadAnatAssets({ lod: 'game', sync: true });
 CF.prefetchAnat(() => AN, 'game');
@@ -144,10 +155,11 @@ const settle = async (f, n) => {
     f.update(1 / 30);
   }
 };
-async function figure(outfit, looks = null) {
+async function figure(outfit, looks = null, body = null) {
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   f.autoDetail = false;
   stripKit(f, S);
+  if (body) f.setBody(presetBody(body));
   f.setOutfit(outfit);
   f.setLooks({ skin: 'light', hair: 'short', seed: 7, ...(looks ?? {}) });
   f.play('idle', { fade: 0 });
@@ -180,7 +192,7 @@ test('on the faces page\'s figure: the collar round the ICT neck, the seams shut
   const neck = { pos: hg.getAttribute('position').array, idx: Uint32Array.from(nIdx) };
   const sh = by.shirt, D = sh.mesh.geometry.userData.drape, SP = sh.mesh.geometry.getAttribute('position').array, col = [];
   for (let i = 0; i < D.n; i++) if (sh.g.panels[D.panel[i]].part === 'neck') col.push(SP[i * 3], SP[i * 3 + 1], SP[i * 3 + 2]);
-  const cd = over(Float32Array.from(col), neck, 0.03);
+  const cd = over(Float32Array.from(col), neck, 0.03, true);
   const inside = cd.filter((d) => d < -0.002).length;
   assert.ok(cd.length > 20 && inside <= cd.length * 0.08, `the collar in his neck: ${inside} of ${cd.length}`);
   // the seams as he stands (the armholes parted 4.4 cm, the waistcoat's shoulders 1.8 cm)
@@ -196,6 +208,28 @@ test('on the faces page\'s figure: the collar round the ICT neck, the seams shut
   for (let j = 0; j < B0.length / 3; j++) if (Math.round(ID[j]) === 1 && !CF.skinCovered(C, G[j * 2], G[j * 2 + 1], B0[j * 3 + 1])) skin.push(BP[j * 3], BP[j * 3 + 1], BP[j * 3 + 2]);
   const through = over(Float32Array.from(skin), meshOf(sh)).filter((d) => d > 0.002);
   assert.equal(through.length, 0, 'his skin through the shirt');
+});
+
+// FEAT-291 (WP-NECKFIT): the collar fitted to the neck it sits on (sim/clothDrape.js ringFit), on every build and look:
+// WP-PERSONFIX found the count above flipping with a millimetre of the neck's lengths. Each figure as he stands, the
+// collar and his neck both posed; the same bounds.
+const SWEEP = [['average', null], ['heavy', 'heavy'], ['woman', 'woman']].flatMap(([k, b]) => [3, 5, 11].map((seed) => ({ k, b, seed })));
+test('the collar round the neck it sits on, as he stands, on the heavy man, the woman and the average man, by look', async () => {
+  const rows = [];
+  for (const { k, b, seed } of SWEEP) {
+    const f = await figure(PERIOD, { seed }, b);
+    assert.ok(f.ictOn && f.cloth.fitGeo?.userData?.neckOf, `${k} ${seed}: his ICT head, the cloth fitted with its neck`);
+    const sh = f.cloth.items.find((it) => it.g.t === 'shirt'), D = sh.mesh.geometry.userData.drape, SP = posed(sh.mesh), col = [];
+    for (let i = 0; i < D.n; i++) if (sh.g.panels[D.panel[i]].part === 'neck') col.push(SP[i * 3], SP[i * 3 + 1], SP[i * 3 + 2]);
+    const HI = f.ictMesh.geometry.index.array, nIdx = [];
+    for (let t = 0; t < HI.length; t += 3) if (HI[t] < SE && HI[t + 1] < SE && HI[t + 2] < SE) nIdx.push(HI[t], HI[t + 1], HI[t + 2]);
+    const cd = over(Float32Array.from(col), { pos: posed(f.ictMesh), idx: Uint32Array.from(nIdx) }, 0.03, true);
+    const inside = cd.filter((d) => d < -0.002).length;
+    rows.push(`${k} ${seed}: ${inside} of ${cd.length} in it`);
+    assert.ok(cd.length > 20 && inside <= cd.length * 0.08, `the collar in his neck: ${rows.at(-1)}`);
+    // (fitted to it: each of its vertices moved to his neck within the ring's reach)
+    assert.ok(D.fit.ring > 0 && D.fit.ringWorst <= GARMENTS.ring.reach + GARMENTS.ring.collar, `${k} ${seed}: ${D.fit.ring} moved, the most ${D.fit.ringWorst}`);
+  }
 });
 
 test('an untucked shirt over trousers: its tail skinned as the trousers under it', async () => {

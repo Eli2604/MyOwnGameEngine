@@ -1,4 +1,4 @@
-import { InterleavedBuffer, InterleavedBufferAttribute } from 'three';
+import { InterleavedBuffer, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 
 /**
@@ -12,7 +12,9 @@ import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
  * as ever: hairBuild.js, rig.js, sculptLayers.js…); the draws see some of them through one interleaved copy, kept in step
  * with them each frame by their versions. What is packed: the attributes the draw reads that are Float32 and not
  * normalized (their format, and so the WGSL already built for them, unchanged), the rules' `keep` (position, normal,
- * tangent: rewritten by the CPU most often) last; so the packed buffer is one where there were many.
+ * tangent: rewritten by the CPU most often) last; so the packed buffer is one where there were many. The instanced ones
+ * (a pool's per-instance Float32 attributes: the feathers' cards read seven, WP-WGPU3A) are packed the same way into
+ * one instanced interleaved copy of their own (a vertex buffer stepped by instance): a plan has one or two parts.
  *
  *   vertexBufferLimitOf(renderer)            -> the device's maxVertexBuffers, else the rules' (WebGPU's default, 8)
  *   vertexBuffersOf(nodeAttributes, geometry, object, attrOf?)
@@ -60,6 +62,15 @@ export function vertexBuffersOf(nodeAttributes, geometry, object = null, attrOf 
   return { count: bufs.size, names };
 }
 
+/**
+ * Whether an instanced attribute can be packed (into the plan's instanced part): a plain Float32 InstancedBufferAttribute, not
+ * normalized, not interleaved, not storage (WP-WGPU3A: the feathers' cards' seven per-card attributes).
+ */
+export function packableInstanced(a) {
+  return !!a && a.isInstancedBufferAttribute === true && !a.isInterleavedBufferAttribute && !a.isStorageBufferAttribute && a.array instanceof Float32Array && !a.normalized;
+}
+const isInst = (a) => a?.isInstancedBufferAttribute === true;
+
 /** Whether an attribute can be packed: a plain Float32 vertex attribute, not normalized, not instanced, not storage. */
 export function packable(a) {
   return !!a && a.isBufferAttribute === true && !a.isInterleavedBufferAttribute && !a.isInstancedBufferAttribute && !a.isStorageBufferAttribute && a.array instanceof Float32Array && !a.normalized;
@@ -68,32 +79,44 @@ export function packable(a) {
 /** The geometry's plan or null. */
 export const packedOf = (geometry) => (geometry ? PLANS.get(geometry) ?? null : null);
 
-/** A plan: the named attributes of the geometry copied into one interleaved Float32 buffer, followed by their versions. */
+/**
+ * A plan: the named attributes of the geometry copied into one interleaved Float32 buffer (the vertex ones) and one
+ * instanced interleaved buffer (the instanced ones), followed by their versions. data: the first part's buffer, datas: all.
+ */
 function makePlan(geometry, names) {
   const src = names.map((n) => geometry.attributes[n]);
-  const n = src[0].count;
-  const offs = [];
-  let stride = 0;
-  for (const a of src) offs.push(stride), (stride += a.itemSize);
-  const data = new InterleavedBuffer(new Float32Array(n * stride), stride);
-  const attrs = new Map(names.map((nm, i) => [nm, new InterleavedBufferAttribute(data, src[i].itemSize, offs[i], false)]));
-  const plan = { names, src, offs, stride, data, attrs, versions: src.map(() => -1), count: n };
+  const parts = [];
+  for (const inst of [false, true]) {
+    const idx = src.map((_, i) => i).filter((i) => isInst(src[i]) === inst);
+    if (!idx.length) continue;
+    const n = src[idx[0]].count;
+    let stride = 0;
+    const offs = new Map();
+    for (const i of idx) offs.set(i, stride), (stride += src[i].itemSize);
+    const data = inst ? new InstancedInterleavedBuffer(new Float32Array(n * stride), stride, src[idx[0]].meshPerAttribute ?? 1) : new InterleavedBuffer(new Float32Array(n * stride), stride);
+    parts.push({ inst, idx, n, stride, offs, data });
+  }
+  const partOf = src.map((_, i) => parts.find((p) => p.idx.includes(i)));
+  const offs = src.map((_, i) => partOf[i].offs.get(i));
+  const attrs = new Map(names.map((nm, i) => [nm, new InterleavedBufferAttribute(partOf[i].data, src[i].itemSize, offs[i], false)]));
+  const P0 = parts[0];
+  const plan = { names, src, offs, stride: P0.stride, data: P0.data, datas: parts.map((p) => p.data), parts, attrs, versions: src.map(() => -1), count: P0.n };
   plan.copy = (i) => {
-    const a = src[i], A = a.array, D = data.array, k = a.itemSize, o = offs[i];
-    for (let v = 0; v < n; v++) for (let c = 0; c < k; c++) D[v * stride + o + c] = A[v * k + c];
+    const P = partOf[i], a = src[i], A = a.array, D = P.data.array, k = a.itemSize, o = offs[i], st = P.stride;
+    for (let v = 0; v < P.n; v++) for (let c = 0; c < k; c++) D[v * st + o + c] = A[v * k + c];
   };
   /** In step with the geometry's own: a changed one copied (true: still valid; false: one replaced, re-plan). */
   plan.sync = () => {
-    let changed = false;
+    const changed = new Set();
     for (let i = 0; i < src.length; i++) {
-      if (geometry.attributes[names[i]] !== src[i] || src[i].count !== n) return false;
+      if (geometry.attributes[names[i]] !== src[i] || src[i].count !== partOf[i].n) return false;
       if (src[i].version !== plan.versions[i]) {
         plan.copy(i);
         plan.versions[i] = src[i].version;
-        changed = true;
+        changed.add(partOf[i].data);
       }
     }
-    if (changed) data.needsUpdate = true;
+    for (const d of changed) d.needsUpdate = true;
     return true;
   };
   plan.sync();
@@ -110,21 +133,28 @@ export function packFor(geometry, nodeAttributes, object, limit, rules = RULES) 
   const V = rules.vertexBuffers;
   const old = packedOf(geometry);
   const { names } = vertexBuffersOf(nodeAttributes, geometry, object, (n) => geometry.getAttribute(n));
-  const can = names.filter((n) => packable(geometry.attributes[n]));
+  // (the instanced ones of the same count and step as the first of them: one instanced part, WP-WGPU3A)
+  const inst0 = geometry.attributes[names.find((n) => packableInstanced(geometry.attributes[n]))];
+  const can = names.filter((n) => packable(geometry.attributes[n]) || (packableInstanced(geometry.attributes[n]) && geometry.attributes[n].count === inst0.count && (geometry.attributes[n].meshPerAttribute ?? 1) === (inst0.meshPerAttribute ?? 1)));
   const keep = new Set(V.keep);
-  const JOINED = {};
-  const trial = (S) => vertexBuffersOf(nodeAttributes, geometry, object, (n) => (S.has(n) ? JOINED : geometry.getAttribute(n))).count;
-  const floats = (S) => [...S].reduce((t, n) => t + geometry.attributes[n].itemSize, 0);
+  const JOINED = {}, JOINED_I = {};
+  const trial = (S) => vertexBuffersOf(nodeAttributes, geometry, object, (n) => (S.has(n) ? (isInst(geometry.attributes[n]) ? JOINED_I : JOINED) : geometry.getAttribute(n))).count;
+  const floats = (S, inst) => [...S].filter((n) => isInst(geometry.attributes[n]) === inst).reduce((t, n) => t + geometry.attributes[n].itemSize, 0);
   const S = new Set([...(old?.names ?? []).filter((n) => can.includes(n)), ...can.filter((n) => !keep.has(n))]);
   for (const n of can.filter((n) => keep.has(n))) {
     if (trial(S) <= limit) break;
     S.add(n);
   }
-  // (the joined buffer's stride within WebGPU's maxVertexBufferArrayStride)
+  // (each joined buffer's stride within WebGPU's maxVertexBufferArrayStride)
   const U = new Set([...(old?.names ?? []), ...S]);
   for (const n of [...S].reverse()) {
-    if (floats(U) * 4 <= V.maxStride) break;
+    if (floats(U, false) * 4 <= V.maxStride && floats(U, true) * 4 <= V.maxStride) break;
     if (!old?.names.includes(n)) (S.delete(n), U.delete(n));
+  }
+  // (a part of one attribute saves nothing: left out unless the old plan had it)
+  for (const inst of [false, true]) {
+    const part = [...U].filter((n) => isInst(geometry.attributes[n]) === inst);
+    if (part.length === 1 && !old?.names.includes(part[0])) (S.delete(part[0]), U.delete(part[0]));
   }
   if (U.size < 2) return old;
   let plan = old;
@@ -223,7 +253,7 @@ export function guardVertexBuffers(r, onSkip = null, rules = RULES) {
       listeners: [],
       release(plan) {
         try {
-          freeOf()?.delete?.(plan.data);
+          for (const d of plan.datas ?? [plan.data]) freeOf()?.delete?.(d);
         } catch {
           // (never uploaded)
         }

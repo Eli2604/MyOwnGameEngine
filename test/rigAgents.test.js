@@ -44,8 +44,8 @@ test('the presets: humans who are not all one soldier (each his own tree, gear, 
   assert.equal(by.Knight.kit.primary, 'longsword');
   assert.equal(by.Knight.kit.armour, 'plates');
   assert.equal(by.Knight.looks.beard, 'full');
-  // each one his own: no two share their tree, gear, looks and build
-  const sig = (a) => JSON.stringify([a.skills, a.kit, a.looks.hair, a.looks.beard, a.looks.skin, a.looks.outfit, (a.body?.preset ?? 'average')]);
+  // each one his own: no two share their tree, gear, looks and build (FEAT-273: his clothes by patterns, his older clothing colour gone)
+  const sig = (a) => JSON.stringify([a.skills, a.kit, a.looks.hair, a.looks.beard, a.looks.skin, JSON.stringify(a.looks.cloth ?? null), (a.body?.preset ?? 'average')]);
   const seven = ['Foot soldier', 'Sniper', 'Knight', 'Samurai', 'Medic', 'Officer', 'Civilian'].map((n) => by[n]);
   assert.equal(new Set(seven.map(sig)).size, 7);
   assert.ok(new Set(seven.map((a) => (a.body?.preset ?? 'average'))).size >= 4, 'builds: tall, stocky, heavy, a woman...');

@@ -79,7 +79,7 @@ test('the rules: stage 2\'s ports listed, the shared layers and what is still le
   // what stage 2 ported is no longer listed as left out
   const left = JSON.stringify(GPU_RULES.notPorted);
   for (const gone of ['the moon, volume clouds', 'the moon,', 'flames\' lit smoke', 'snow cover', 'cloud shadows', 'the material library\'s settled cover', 'the decals (streaks']) assert.ok(!left.includes(gone), `still listed: ${gone}`);
-  for (const still of ['volume clouds', 'the sea\'s shore wave', 'feathers', 'the editor\'s stage']) assert.ok(left.includes(still), `left out, listed: ${still}`);
+  for (const still of ['volume clouds', 'the sea\'s ships\' foam', 'feathers', 'the editor\'s stage']) assert.ok(left.includes(still), `left out, listed: ${still}`);
 });
 
 /* ---------------------------------------------------------------- the look ---------------------------------------------------------------- */

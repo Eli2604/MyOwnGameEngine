@@ -3,7 +3,7 @@ import { resolveGroom, hairLod } from '../sim/groom.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
-import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir } from './hairBuild.js';
+import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays } from './hairBuild.js';
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
@@ -129,7 +129,8 @@ varying vec3 vTip;
 varying float vOut;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${FUR_FRAG_DECL}`;
-function shellMaterial() {
+/** (exported for the tests: the WebGPU path's port, render/tslGroom.js groomShellNode, reads the same uniforms) */
+export function shellMaterial() {
   const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]), ...traceUniformValues() };
   // (alpha to coverage, FEAT-284: a strand's edge by its cover of the pixel, sharp, neither blurred nor shimmering)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, alphaToCoverage: true });
@@ -218,7 +219,8 @@ ${FUR_FRAG_LIGHT}`);
   m.customProgramCacheKey = () => 'hair-shells-v6';
   return m;
 }
-function cardMaterial() {
+/** (exported for the tests: render/tslGroom.js groomLockNode) */
+export function cardMaterial() {
   const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, uStrands: { value: 14 }, ...furUniforms([80, 0.2, 0.25, 0.7]), ...traceUniformValues() };
   // (alpha to coverage, FEAT-284: each strand's edge by how much of the pixel it covers, so a strand stays sharp close up and
   // thins (not blurs, not shimmers) further out; where the target has no samples a fragment is drawn or not at its alpha's 2 %)
@@ -739,13 +741,14 @@ export class HairRig {
   /**
    * (FEAT-374) his guide strands as grown on the head he wears now (the ICT head's own scalp, else the sculpted head's), the
    * edits by hand on them: { guides (head-local: pts, len, r.h the root, raw and base where edited), collide, style } or
-   * null (a style that does not hang as strands, his face not made yet).
+   * null (no hair on his scalp, his face not made yet). WP-HAIRSTRAND2: short hair's too (hairBuild.js shortGuideArrays: its
+   * edits comb and lengthen the shells round them).
    */
   guideSet() {
-    if (!strandStyle(this.style) || !this.cardFace) return null;
+    if (!this.cardFace) return null;
     const R = this.ictRest(), D = R ? ictHeadReady() : null;
     const src = R && D ? ictSrc(R, D, this.boneIdx()) : sculptSrc(this.cardFace, this.boneIdx());
-    const g = strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true });
+    const g = strandStyle(this.style) ? strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true }) : shortGuideArrays(src, this.G, this.style, { seed: this.cardSeed() });
     return g?.guides ? { guides: g.guides, collide: g.collide, style: this.style, ict: !!(R && D) } : null;
   }
   /** (FEAT-374) his guides edited by hand: the groom's `guides` (sim/hairGuideEdits.js) set, his strands and cards grown again. */

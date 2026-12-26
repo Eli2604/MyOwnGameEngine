@@ -17,7 +17,9 @@ import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
  * node pipeline (RenderPipeline and pass nodes), in its order:
  *
  *   scene     pass(scene, camera): drawn into a half-float target (linear HDR); with TAA, the velocity as its second
- *             output (three's velocity node: the skinning's previous bones and each object's previous matrix)
+ *             output (three's velocity node: the skinning's previous bones and each object's previous matrix); every
+ *             material in it writes every output (WP-GPUWORLD: render/tslFx.js's ports by outputNode, the hidden stand-ins
+ *             not drawn: tslMaterials.js), single-sampled where its depth is read (passPlan)
  *   so        (AAA-24, WP-FOG) specular occlusion where the tier has it (volumetricFog.json specOcc; high, ultra) and the
  *             TAA is on: three's GTAONode over the scene's depth and view normal, the frame × Lagarde's so on its specular
  *             share (the metalness, a dielectric's Fresnel: render/tslFog.js soNode), the SSR's reflection with it; the
@@ -44,7 +46,20 @@ import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
  * the senses. The same surface as PostFX where the view reads it (configure, setSize, render, grade's uNight,
  * programsReady, precompile); `free()` to let it go (not dispose: render/rendererSet.js would take it for a renderer).
  */
-export const GRADE_DEFAULTS = { contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };
+/**
+ * The scene pass for a chain's options (pure, WP-GPUWORLD): names, its MRT outputs in order; samples, 0 where a node
+ * reads its depth (TRAA copies it into a single-sampled history: a multisampled depth cannot be copied there), null
+ * for the renderer's own (its MSAA); key, a new pass when it changes.
+ */
+export function passPlan(o) {
+  const names = ['output'];
+  if (o.taa) names.push('velocity');
+  if (o.ssr || o.so) names.push('normal', 'metalrough');
+  const samples = o.taa || o.ssr || o.so || o.vfog ? 0 : null;
+  return { names, samples, key: `${names.join(',')}|${samples}` };
+}
+
+export const GRADE_DEFAULTS ={ contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };
 
 export class NodePost {
   constructor(renderer, scene, camera) {
@@ -54,7 +69,9 @@ export class NodePost {
     this.pipeline = new RenderPipeline(renderer);
     // (tone mapping and sRGB in the graph, before the grade: post.js has OutputPass before GRADE)
     this.pipeline.outputColorTransform = false;
-    this.scenePass = pass(scene, camera);
+    // (the scene's pass: made by graph() for its outputs and samples, passPlan)
+    this.scenePass = null;
+    this.passKey = '';
     const G = GRADE_DEFAULTS;
     this.U = {
       uNight: uniform(0),
@@ -111,6 +128,17 @@ export class NodePost {
     if (o.ssr || o.so) {
       outs.normal = directionToColor(normalView);
       outs.metalrough = vec2(metalness, roughness);
+    }
+    // WP-GPUWORLD: a pass keeps every texture it was ever asked for, so the chain built again with fewer outputs (the
+    // tier stepped down, the TAA off) left targets no material wrote (an invalid pipeline, MRTNode's missing member);
+    // and three's TRAA copies the scene's depth into its single-sampled history, so the pass is not multisampled where
+    // its depth is read (TAA, SSR, the specular occlusion, the fog: their own AA, or FXAA's). A new pass when either
+    // changes (passPlan).
+    const plan = passPlan(o);
+    if (plan.key !== this.passKey) {
+      this.scenePass?.dispose?.();
+      this.scenePass = pass(this.scene, this.camera, plan.samples === null ? undefined : { samples: plan.samples });
+      this.passKey = plan.key;
     }
     this.scenePass.setMRT(Object.keys(outs).length > 1 ? mrt(outs) : null);
     const S = this.scenePass;
@@ -229,6 +257,6 @@ export class NodePost {
 
   free() {
     this.pipeline.dispose?.();
-    this.scenePass.dispose?.();
+    this.scenePass?.dispose?.();
   }
 }

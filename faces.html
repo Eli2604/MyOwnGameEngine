@@ -490,6 +490,13 @@ bar.append(scL);
 // (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
 // &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
 lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
+// (WP-HAIRSTRAND2: &strands=1 the panel open on load, &mirror=1 its mirror switch on, &strandPick=N guide N picked: its clump and,
+// mirrored, its partners across the head coloured; tried again till his hair is made)
+if (qs.get('strands') === '1') {
+  let tries = 0;
+  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
+  setTimeout(tryOpen, 500);
+}
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
 // edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
 // &emoteMode=rest, &emotion=<name> the one edited)

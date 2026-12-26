@@ -219,8 +219,6 @@
      "offroad"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "medium",
@@ -229,8 +227,6 @@
      "beard": "stubble",
      "age": 0.25,
      "tattoos": false,
-     "chains": false,
-     "ropes": false,
      "groom": {
       "v": 1,
       "regions": {
@@ -568,8 +564,6 @@
      "shootWhileRiding"
     ],
     "looks": {
-     "outfit": "#3d4630",
-     "outfitAmount": 0.65,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "medium",
@@ -578,8 +572,6 @@
      "beard": "clean",
      "age": 0.75,
      "tattoos": false,
-     "chains": false,
-     "ropes": false,
      "groom": {
       "v": 1,
       "regions": {

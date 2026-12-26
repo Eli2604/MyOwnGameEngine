@@ -206,8 +206,6 @@
      "knife"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "tan",
@@ -216,8 +214,6 @@
      "beard": "full",
      "age": 0.35,
      "tattoos": false,
-     "chains": false,
-     "ropes": false,
      "groom": {
       "v": 1,
       "regions": {

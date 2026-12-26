@@ -1,6 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { WATER_UNIFORMS } from './waterSurface.js';
+import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 
 /**
  * Water's reflection and refraction (PLAN3 AD), for the surfaces' shaders (WATER_SURFACE_GLSL in
@@ -76,6 +77,10 @@ const _box = new THREE.Box3();
 export class WaterMirror {
   constructor(renderer) {
     this.renderer = renderer;
+    // (the WebGPU path, FEAT-332 stage 3: the mirror drawn there too, the sea's port reads it, render/tslShore.js; the copy
+    // of the scene behind the water is a GL blit, not taken there)
+    this.gpu = !!renderer?.isWebGPURenderer;
+    this.gpuOff = this.gpu && !GPU_RULES.sea.mirror;
     this.mode = 'planar';
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: false });
     this.behind = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: false, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
@@ -154,22 +159,22 @@ export class WaterMirror {
     U.uWRefr.value = U.uWMirrorOn.value = 0;
     this.stats.mirror = this.stats.captured = false;
     for (const o of hide) if (o?.isMesh) this.attach(o);
-    if (this.mode === 'off' || !view.world) return void (this.lastOK = false);
+    if (this.mode === 'off' || !view.world || this.gpuOff) return void (this.lastOK = false);
     cam.updateMatrixWorld();
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    this.frustum.setFromProjectionMatrix(this.vp);
+    this.frustum.setFromProjectionMatrix(this.vp, cam.coordinateSystem);
     const waters = this.waters(view);
     if (!waters.length) return void (this.lastOK = false);
     this.mainCam = cam;
     U.uWViewProj.value.copy(this.vp);
     // the copy of the scene behind the water: the size it is drawn at
     const size = r.getDrawingBufferSize(_size);
-    if (this.behind.width !== size.x || this.behind.height !== size.y) {
+    if (!this.gpu && (this.behind.width !== size.x || this.behind.height !== size.y)) {
       this.behind.setSize(size.x, size.y);
       r.initRenderTarget?.(this.behind);
     }
     U.uWBehindRes.value.set(size.x, size.y);
-    this.armed = !this.failed;
+    this.armed = !this.failed && !this.gpu;
     if (this.mode === 'planar') this.mirrorOK = this.mirrorDue(cam) ? (this.drawn = this.lastOK = this.renderMirror(view, waters, hide, size)) : true;
     this.stats.mirror = this.mirrorOK;
   }
@@ -257,6 +262,8 @@ export class WaterMirror {
     vc.near = cam.near;
     vc.far = cam.far;
     vc.zoom = cam.zoom;
+    // (the renderer's clip space: WebGPU's depth 0..1; set before the matrix is made, or the renderer remakes it, oblique plane lost)
+    vc.coordinateSystem = cam.coordinateSystem;
     vc.clearViewOffset();
     vc.updateMatrixWorld();
     // only the part of the screen the water at that level covers
@@ -292,10 +299,11 @@ export class WaterMirror {
     const clip = _clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
     const pm = vc.projectionMatrix.elements;
     const q = _q.set((Math.sign(clip.x) + pm[8]) / pm[0], (Math.sign(clip.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]);
-    clip.multiplyScalar(2 / clip.dot(q));
+    const zeroOne = vc.coordinateSystem === THREE.WebGPUCoordinateSystem;
+    clip.multiplyScalar((zeroOne ? 1 : 2) / clip.dot(q));
     pm[2] = clip.x;
     pm[6] = clip.y;
-    pm[10] = clip.z + 1 - 0.003;
+    pm[10] = zeroOne ? clip.z - 0.003 : clip.z + 1 - 0.003;
     pm[14] = clip.w;
     vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
     // draw it: the water itself hidden, the shadows as they are; and what is too small to tell in
@@ -308,12 +316,17 @@ export class WaterMirror {
     const prevTarget = r.getRenderTarget();
     const shadowAuto = r.shadowMap.autoUpdate;
     r.shadowMap.autoUpdate = false;
+    // (WebGPU: a light's shadow map is drawn again for each camera; the mirror's camera keeps the frame's)
+    const sh = this.gpu ? view.sun?.shadow : null;
+    const shWas = sh ? [sh.autoUpdate, sh.needsUpdate] : null;
+    if (sh) sh.autoUpdate = sh.needsUpdate = false;
     r.setRenderTarget(T);
-    r.state.buffers.depth.setMask(true);
+    r.state?.buffers?.depth.setMask(true);
     r.clear();
     r.render(view.scene, vc);
     r.setRenderTarget(prevTarget);
     r.shadowMap.autoUpdate = shadowAuto;
+    if (sh) [sh.autoUpdate, sh.needsUpdate] = shWas;
     hide.forEach((o, k) => o && (o.visible = was[k]));
     return true;
   }

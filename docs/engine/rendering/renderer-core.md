@@ -241,7 +241,7 @@ offers a reload.
   (test/webgpuVertexBuffers.test.js).
 - *The skin's normal* (WP-GPUSKIN): on the WebGPU path `normalView` is the material's own normal: three's `normalView`
   reads `material.normalNode` outside its own NORMAL sub-build. The figure's port sets the normal (render/tslMaterials.js
-  `apply`: the pores' relief from render/tslLook.js `skinPores`, a property `tsl_normal` worked out in the colour's
+  `apply`: the pores' relief (then render/tslLook.js `skinPores`, now render/tslSkin.js `bumpNormal`), a property `tsl_normal` worked out in the colour's
   function) and worked it out from `normalView`, so it read itself: three wrote `normalView = tsl_normal` at its first
   read, at the top of the fragment before `tsl_normal` was set. The whole light had a zero normal (`normalize(0)` = NaN
   in `normalWorld`: the hemisphere, the probes, the caustics; the ICT face's own `Nv`, render/tslFace.js, NaN too), and
@@ -264,11 +264,11 @@ material's own uniforms (`materialReference` on its `userData`), so the code tha
 | Patch | Via | What the port carries |
 |---|---|---|
 | `mat` (render/materials.js) | `tsl:mat` | colour and roughness wandering, wear, dirt, the scene's and the material's wetness |
-| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out |
-| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights, the voxel's colour, the wet sheen |
+| `pbr:1232` (render/pbr.js) | `tsl:pbr` | the baked layers triplanar and hex-tiled, tint, roughness, metalness, the relief's normal, occlusion, cut-out; the weathering (dirt, moss) and the large-scale variation (render/tslPbr.js, WP-WGPU3D: below) |
+| `worldSurface:116` | `tsl:terrain` | the triangle's three layers blended by the corners' weights and heights (pbrHB), the voxel's colour, the weathering, the wet sheen, the light under a roof (render/tslPbr.js, WP-WGPU3D: below) |
 | `shader:39`, `shader:lite` (operator/shader.js) | `tsl:figure` | each part's colour by its id as the stand-in draws it (skin tone, outfit, hair), the hit flash; on the ICT head's material the head's look (render/tslFace.js: [the head and the sky](#the-head-and-the-sky-on-webgpu)) |
 | `clothFigure:157` | `tsl:cloth` | the fabric with the print's second colour (stripes, check, dots), the garment's wetness |
-| `ocean:805` (render/ocean.js) | `tsl:sea` | the open sea's Gerstner waves (SEA_WAVES) on position and normal, the colour by the sky's, gloss, Fresnel; the coast's foam line (render/tslSea.js, WP-COAST) |
+| `ocean:805` (render/ocean.js) | `tsl:sea` | the whole patch but what is listed below (render/tslShore.js, WP-WGPU3B: [the sea's shore on WebGPU](#the-seas-shore-on-webgpu)): the waves damped by the depth, the shore's wave, the swash, the water's colour by its depth, the foam, ripples and rain rings, the mirror, Fresnel, the sun's glitter |
 | the sky dome (tag `sky`) | `tsl:sky` | gradient, under the horizon, the sun's glow, band, disc and limb, the flat cloud layer (stage 2), lightning's flash; the sky-view LUT by day, the Milky Way, the eclipse (WP-HEADGPU, render/tslFx.js `skyPhysical`) |
 | `vpaint` (render/vertexPaintShader.js) | `tsl:vpaint` | a placed copy's vertex paint (FEAT-367): four layers by the mesh's `aPaint` weights, laid over the base's own port (`tsl:mat`, `tsl:pbr`) or three's colour (render/tslVertexPaint.js; [vertex paint](../world/modular-kit.md#vertex-paint)) |
 | `hairCards:card` (operator/hairCardMaterial.js) | `tsl:hair` | stage 2: the strand atlas or the cap's combed strands, the tips' fade, an alpha test against a still dither, the card's width before skinning and the wind's bend, wet, snow, rime; R and TRT lobes along the strand (its tangent from the card's v on the screen), the self-shadow, the scatter, the inner layers' indirect; WP-HAIR2: each card's and strand's value, darker roots, the highlight's shift a strand, the flyaways, the hairline in hairs, low's hard cut (the moving dither and the outward back-face normal are the WebGL path's only) |
@@ -290,10 +290,9 @@ shared light: it wraps a node material's lighting model so the clouds' shadow (`
 cuts the directional lights where the WebGL patch calls addCloudShadow (gpuPath.json `cloudShadow`), the irradiance
 probes (`probeGI`, render/probeGI.js's atlas read as a 3D texture, its header decoded on the CPU once a frame) scale the
 indirect light of every lit material, ours and three's own conversions (the view hands the grid over with
-`setProbeGrid` and keeps it out of the scene there: three's node lights would take it for a light), a skin's wrap is
-added per channel (gpuPath.json `look.skin`), and a card's own direct light replaces three's (the hair's lobes). The
-figure's stand-in gets the bare skin's pores (one average of the face's regions, gpuPath.json `look.pores`) as a
-relief by the screen derivatives. TAA was already three's TRAANode with the velocity in stage 1.
+`setProbeGrid` and keeps it out of the scene there: three's node lights would take it for a light), the skin's light is
+added (render/tslSkin.js `skinDirect`: [the figure's skin on WebGPU](#the-figures-skin-on-webgpu)), and a card's own direct light replaces three's (the hair's lobes). The
+figure's surface, its pores and its relief: [the figure's skin on WebGPU](#the-figures-skin-on-webgpu). TAA was already three's TRAANode with the velocity in stage 1.
 
 **The aerial perspective** (WP-WGPU4; render/tslAerial.js `aerialFogNode`; gpuPath.json `shared`): the far land fading
 to the sky's colour that way, the blue lost first ([FEAT-345](../weather/sky-and-clouds.md#the-aerial-perspective)), as a
@@ -306,14 +305,37 @@ once a render with the scene's exp² or range fog; no fog, no aerial perspective
 same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 
 **Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
-patches (the fur shells, feathers, scales, grooms, the road's ice, the dust layer, …) are drawn as three's node material
+patches (the apes' and the hoofed beasts' coats, the birds' feathered panels, scales, the brows' and objects' grooms (the human groom's shells and lock cards, the dogs' and animals' fur shells and the feathers' cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
-the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
-macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
-skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
-wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
+the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
+parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's SSS pass and vertex shader (its procedural surface and pre-integrated skin are ported: below); the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
+wakes, rings, whirlpools and the scene seen through it; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
 only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
+
+### The PBR weathering, macro variation and roofs on WebGPU
+
+WP-WGPU3D (FEAT-332, A15 stage 3) ports the rest of PBR_GLSL's surface to TSL in render/tslPbr.js, each function a twin
+of the GLSL one driven by the same uniforms, so a WebGPU frame matches the WebGL one:
+
+- **pbrMacroVary** (in tslMaterials.js pbrLookup, over the baked layer only): brightness, warmth, a darker stain and a
+  bleached patch over the face's plane in metres, the roughness with them, and where a tile is a few pixels across the
+  layer at a quarter of its frequency blended in by its brightness (one more tap a layer, as WebGL's); by the tier's
+  `uPbrMacro` (setPBRQuality).
+- **pbrWeather**: dirt in the crevices (the height map's hollows, the mesh's occlusion) and near the ground, moss on what
+  faces up; the layer's susceptibility (`uPbrInfo` y, z), the material's (`uPbrWeather` x, y; 1 on the voxel surface),
+  the world's `uPbrMoss`. On the PBR sets before the decals and the tint, on the voxel surface by the layer that shows most
+  (WebGL's Ltop) with `aPbrMisc`'s occlusion and height, then the decals, the settled cover and the wet sheen.
+- **pbrHB** (pbrHeightK): the voxel surface's layers blended by their height maps and `uPbrHB` (groundBlend.js's power and
+  sharpness, written as the GLSL writes them), a pane crisp by the weights alone.
+- **The roof** (PBR_ROOF_GLSL, withRoof): under a roof (`aPbrRoof`, not on a pane) the indirect light greyed warm and
+  dimmed, after three's own indirect light and its occlusion, as WebGL's after its aomap chunk.
+- The relief's share (`uPbrNrm`, the material's normalScale) is read too.
+
+The GLSL's literals the ports repeat are listed in `PBR_GLSL_HELD` and held to pbr.js's text (test/wgpu3d.test.js).
+Left (gpuPath.json `notPorted`): the parallax occlusion on paths and paving (pbrPom), the dominant projection on the
+tiers without full triplanar (`uPbrTri`), the voxel surface's projections by the face's normal (pbrWN), a PBR set's uv
+lookup (`uv: true`); the voxel char, glow and crust and the road's ice as before.
 
 ### The head and the sky on WebGPU
 
@@ -339,17 +361,174 @@ programs' keys, test/webgpuPath.test.js).
 | the arms' own veins (WP-GPUMARKS, FEAT-379) | operator/skinShader.js `skinDetail`'s veins on the body's material: the arm's (the cephalic, basilic and median cubital, the forearm's median, its back and the branch across, by `VEIN_FRAMES`) and the external jugular, as strong as `uSkL.x` or the strain's `uVn`, only where the GLSL runs `skinDetail` (`SKIN_AFTER`'s gate), raised (the bump's `RELIEF_BUMP`) and bluish; the GLSL's own shapes in `VEIN_GLSL`, held to its text by test/webgpuMarks.test.js | render/tslBody.js `skinVeinsNode` (WGSL functions `tsl_armVeins0/1`, `tsl_jugular`, `tsl_skinVeins`), tslMaterials.js `figureSurface` | a hand not sculpted (`uHd.w` 0: its network, skinDetail's `handVeins`), the tendons and the age's blotches (`uSkL.y`, `.z`), the body's scars and bruises (`uScA`, `uScB`) |
 | the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
 
-The relief (wrinkles, tears' beads, pimples and warts, scars and moles, the veins) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
+The relief (wrinkles, tears' beads, pimples and warts, scars and moles, the veins) goes on the normal with the pores' (render/tslSkin.js `bumpNormal`, its `h`); the
 mouth's light through the lips as the material's emission. (WP-GPULOOK) The bare skin's roughness under the face's and the
 body's looks is garment.js `skinSurf`'s (`FACE_GLSL_NUMBERS.skinRough`, tslFace.js `skinRoughNode`: 0.5 and the value
 noise's 0.12 at 90 m⁻¹), not the figure material's matte 0.8: on that, the old scar's smooth line (roughness 0.33) stood
 out as a white streak. A scar's and a mole's colour are tslFace.js `scarColour` and `moleColour`, which
 test/webgpuLook.test.js evaluates as nodes beside an interpreter of MK_FN's own GLSL lines (old, healing, fresh, a
-mole: they agree). The groom's shells and older lock cards (operator/hairGroom.js 'hairGroom:409', 'hairGroom:485')
-have no port and are not drawn on this path (gpuPath.json `hidden`): three's plain conversion of their white material
-laid white shells in the scalp that showed through the cap's hairline above the ear; the hair here is the clump cards
-and the cap. The head's fragment is about twice the body's (WGSL, the noise
+mole: they agree). The groom's shells and older lock cards were hidden by WP-GPULOOK while they had no port (three's
+plain conversion of their white material laid white shells in the scalp); they are ported now (WP-GPUSHELLS, below:
+[The groom's shells and lock cards on WebGPU](#the-grooms-shells-and-lock-cards-on-webgpu)). The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
+
+### The sea's shore on WebGPU
+
+(WP-WGPU3B, FEAT-332 stage 3, AAA A15) The sea's patch ('ocean:805') in TSL, one port with the shore's wave and swash
+(render/oceanShore.js), the coast's line (render/coastFoam.js) and the shared water's optics (render/waterOptics.js through
+render/waterSurface.js's `WATER_UNIFORMS`): render/tslShore.js `seaNode`, dispatched by render/tslMaterials.js for `tsl:sea`.
+Each GLSL function has its TSL namesake (`oDepth`, `oElev`, `oShoalDamp`, `oShore`, `oShoreFoam`, `swashAt`, `swThick`,
+`wFresnel`, `wReflection`, …), the same numbers (the rules' own: seaCoast.json, sim/seaState.js `SWASH_RUN`, written with
+the GLSL's rounding), reading the same holders (the Ocean's `uniforms` through `userData.seaU`, `SHORE_UNIFORMS`,
+`WATER_UNIFORMS`, `SEA_WAVES`): the code that drives the WebGL sea drives this one.
+
+- *The vertex*: the open sea's waves damped by the depth (shoaling, broken at 0.78 of it), in a hull's lee and under ice;
+  the shore's wave taking over in the shallows (refracted, shoaling, spilling or plunging); a cenote's pool stilled; the
+  swash lifting the surface up the sand on the same wave (far off, where the mesh is coarse, the vertices just past its
+  front lifted, as `oSwashFar`). One function sets the moved point and the fragment's varyings (`varyingProperty`),
+  so the vertex is worked out once.
+- *The fragment*: one function (as tslMaterials.js `apply`) works out the surface and puts the normal, foam, Fresnel and
+  opacity into properties the other slots read: the cuts (the hull's footprint, the ice, the swash's backwash baring the
+  sand), the shore's normal, the swash's sheet, foam band and carried white water, ripples and rain rings, the water's
+  colour by its depth and turbidity, every foam of the WebGL patch but those listed below, the clearness by the depth.
+  The mirror and the sun's glitter go in after the light and before the fog (the material's `setupLighting` wrapped),
+  where WebGL's `opaque_fragment` has them. The hash and the noise are WGSL functions (a hundred inlined hashes before).
+- *The mirror*: render/waterMirror.js draws the scene mirrored at the water's level on this path too (gpuPath.json
+  `sea.mirror`; false: the sky's colour): the mirrored camera in the renderer's clip space (WebGPU's depth is 0..1: its
+  oblique near plane as three's ReflectorNode makes it there), the sun's shadow map not drawn again for it. three flips a
+  render target's v on WebGPU itself, so the lookup is WebGL's. The copy of the scene behind the water (the refraction) is
+  a GL blit and is not taken on this path: the water keeps its own colour over its floor, as WebGL drawn straight to the
+  screen.
+- *Maps*: the depth map, the island group's floor, the ice and the shore's texture, each followed when swapped, a linear
+  stand-in of one texel until there is one (three builds a nearest-filtered texture as a `textureLoad`, and the program
+  would keep that).
+- *Left* (gpuPath.json `notPorted`): the ships' and the spray's foam, the wakes' waves, the wading, splash and still-water
+  rain rings, a breath's bubbles, blood, the whirlpools, the kraken's swells, the hull mask (FEAT-320), the TAA's motion
+  of the waves, the refraction; and on the voxel ground the wet sand and ripple marks the swash leaves
+  (render/waterSurface.js `addUnderwater`).
+
+The sea's stages read three uniform buffers each (WebGPU allows 12) and the mesh's own attributes;
+test/webgpuShore.test.js compiles it in node, holds every uniform it reads to the WebGL patch's own holder by name,
+and checks the mirror's near plane cuts what is under the water in both clip spaces. Not seen on a GPU here: the
+lead's shots of the harbour, the fantasy island's shore and the sea battle, with `gpu=webgpu` and without.
+
+### The groom's shells and lock cards on WebGPU
+
+(WP-GPUSHELLS, FEAT-368) operator/hairGroom.js's two GLSL patches, the shells ('hairGroom:409': the scalp's cover, the
+ICT head's shell beard, the brows', the body's hair) and the older lock cards ('hairGroom:485': a long style's locks past
+the clump cards' reach), have their TSL ports in render/tslGroom.js (`groomShellNode`, `groomLockNode`; gpuPath.json
+`ported`: tsl:shells, tsl:locks). WP-GPULOOK had hidden them (gpuPath.json `hidden`, now empty): the lead's WebGPU shot
+of faces.html then showed bare scalp above the ear where WebGL's shells cover it. Each port reads the material's own
+`userData.hair` (the same uniforms HairRig.update, the weather and traceFig.js `bind` set), so nothing drives them
+differently:
+
+- **the shells**: one instanced draw, each instance a layer (`instanceIndex`: hs = (instance + 1) / `uShells`) moved
+  out along the strand before skinning (the length, lift and droop by the wet and frizz), the wind's bend (`uFlow`)
+  after it; the strands cut out of each layer (cells across the comb, never finer than a pixel or two, clumped into locks
+  of five, waved by the curl, each its own length and thinning to its tip), the colour root to tip (`aRoot`, `aTip`),
+  the pattern's spots;
+- **the lock cards**: the card's width before skinning (`uCardW`, narrower wet, wider frizzed), the bend and the flutter
+  after it (`uTime`), the strands across the card (`uStrands`), each its own length, fading to its tip;
+- **both**: the trace map's hair layer read at the vertex (`traceHair`: TRACE_HAIR's lookup of region 0, the head, with
+  TR_CHART's numbers; its wet dried from the roots, the stains and mud, sand, the snow lying and the frizz), sampled
+  filtered as WebGL samples it (built on a clear texel filtered linearly: three builds TR_BLANK, a nearest texture, as an
+  unfiltered load); furShade.js FUR_FRAG_COLOUR and TRACE_HAIR_AFTER on the colour; three's light with FUR_FRAG_LIGHT's
+  two Kajiya-Kay lobes and the backlight added for each directional light (`uFurKK`), the probes and caustics as on
+  every lit material. The strand's tangent is the skinned one, worked out in the fragment: on the lock cards from the way
+  the card's root-to-tip coordinate runs on the screen (as the hair cards'), on the shells by carrying the comb's
+  direction through the surface's own map from its bind pose to the view (the derivatives of the bind-pose and view
+  positions: the skinning and the layer's offset as drawn) and lifting it off the skin as the strand rises. The base
+  normal is `surfaceNormalView()` throughout.
+
+There is no MSAA on this path, so no alpha to coverage: the strand's cover is tested against a still dither (as the hair
+cards' port), where WebGL's coverage blends it. The light's colour in the lobes is the shadowed one (as the hair cards'
+port); WebGL's FUR_FRAG_LIGHT reads the light's unshadowed colour. test/webgpuShells.test.js compiles both from
+hairGroom.js's own materials (skinned, the shells instanced), checks the uniforms they read, the map followed to the
+figure's own, the uniform and vertex buffers within the limits, and the GLSL's numbers line by line.
+
+### The fur shells and feather cards on WebGPU
+
+(WP-WGPU3A, FEAT-332 stage 3) The dogs' and animals' fur shells (render/dogs.js and render/animals.js `furMaterial`:
+'dogs:39', 'animals:56', tsl:fur) and the birds' feather cards (render/feathers.js `cardMaterial`: 'feathers:card',
+tsl:feathers) have their TSL ports in render/tslFur.js (`furShellNode`, `featherCardNode`), sharing the groom's helpers
+(render/tslGroom.js: `furWeather` for FUR_FRAG_COLOUR, `furLit` for FUR_FRAG_LIGHT's lobes and backlight, `strandTangent`,
+`furProps`). Until now they were three's plain node material of their kind (their colour, no strands, no lobes). Each
+reads the material's own uniforms, as the GLSL is given them (`userData.furU`, `userData.featherU`), so the weather, the
+wind, the coat's trace map and the feathers' per-card data drive both paths alike:
+
+- **the fur shells**: one instanced draw, each instance one shell out along the normal by its `aShell` before skinning,
+  drooping; a creature's merged coat (render/furGroom.js) adds its groom by vertex (`aGroom`, `aComb`, `aGCol`: length,
+  density, clump, curl, the comb's lean, the paint), the mood's fur up and the winter coat, the coat's trace map read at
+  the vertex (`uCt` followed to the creature's own as render/coatTraceFx.js swaps it; nearest, as the map is), the wind's
+  bend after skinning (`uFlow`); the strands cut out of each shell, the colours by part, a tabby's, tiger's or leopard's
+  pattern (the rosettes' 27-cell Worley as in the GLSL, in a branch), the markings; on the merged coat (as the GLSL has
+  them only there) FUR_FRAG_COLOUR, the two lobes and the backlight along the strand (its tangent, which the GLSL skins
+  from object space, carried to the view through the surface's own map: `strandTangent`) and furSelfShadow, the coat's
+  own shade, applied to what each directional light adds by that light's direction (WebGL: the whole diffuse by the
+  first light's);
+- **the feather cards**: the vane arched and bent by its kind, a contour feather's lift and flutter, wet narrower and
+  drooping, its normal tilted by its seed, all before the card's matrix: the port reads the instance matrix itself
+  (as three's instancing does, one binding a build) and applies it, so the card's width over its length (VERT_BEGIN's
+  `vWr`) is the matrix's own; the outline, barbs, frayed edge, splits, wet clumps and shell strands cut out (`featherCut`,
+  written without branches so its derivatives stay in uniform control flow: a TSL `select` is a branch in WGSL); the
+  colours front and back, bars, tip, rachis, the per-card trace (`aTrace`: the stain unpacked in its colour, mud
+  flaking dry, sand's grains, its snow), the stack's occlusion and contact shade; the light through the vane, the film's
+  colour, shine and sheen in the sky's light, a small bird's rim, the fur's lobes along the barbs (their way from the
+  card's own axes, worked out from its uv's gradients on the screen); the library's MAT_FRAG over it (the card is
+  `matUnique('organic')`: tsl:mat's `matSurface`).
+
+WebGPU's limits: the cards read seven per-card vec4s besides position, uv and normal (14 of WebGL's 16 attribute
+locations with the instance matrix's four): eleven vertex buffers on WebGPU (8 allowed). render/gpuVertexBuffers.js
+now packs a draw's instanced Float32 attributes as it packs its vertex ones, into one instanced interleaved copy kept
+in step by their versions (`packableInstanced`; a plan has a vertex part and an instanced part): the cards draw from
+five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
+14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
+their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
+undisplaced place, so the flat cards' and the skin's), the apes' and the hoofed beasts' coats and the birds' feathered
+panels. The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
+very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
+skinned, the cards' pools of 400 and 2400), checks the uniforms and attributes they read, the coat's map followed, the
+uniform buffers, vertex buffers (packed) and inter-stage variables within the limits, and the GLSL's numbers line by line.
+
+### The figure's skin on WebGPU
+
+(WP-WGPU3C, FEAT-332 stage 3, AAA A15) The figure's own surface, operator/shader.js's 'shader:39' patch, was drawn on this
+path as its stand-in's flat colour per part with an averaged pore relief and the GJ wrap. It is now ported to TSL beside
+the head's look, each piece from the figure material's own uniforms (`userData.U`) and the same rules:
+
+- **The procedural surface** (render/tslFigure.js `figureProcedural`): shader.js `surf()`'s parts by their id (the
+  camouflage's five patches over a warp, the carrier's MOLLE rows and tacks, the trousers' seams and dust; the beard, the
+  helmet, gloves, the polymers, worn metal, the lens with the eye behind it, ear cups, the shemagh's weave, tan rails,
+  boots with their laces and dust, webbing, the flag, hair, the pack), the cloth's sheen per part (the physical material's
+  `sheenNode`), an outfit's cloth over the camouflage; garment.js's period clothes (`garment`, `cloth`, `metal`: each
+  garment's part by region, its weave by kind, the folds, the seams, the gold lace, the buttons and a shoe's buckle);
+  the bare skin wherever no garment covers it; the hair's colour and its edge into the skin; the painted hair line on a
+  face, the tattoo, the mud; uClay's bare sculpt; and `coverCut` (his own drawn clothes and skin discarded where a worn
+  garment covers them). The fragment's derivatives are taken once at its top (the footprint `gFw` for the band-limited
+  noise), so nothing in a branch needs one; camo, fbm and the noise are WGSL functions of their own.
+- **The bare skin** (render/tslSkin.js `skinBase`, garment.js `skinSurf`'s body part): the tone's mottling and blotches, the
+  fine grain, the close rung's pores and criss-cross lines (faded by their own size, skin.json `spotFade`), the glow under
+  it (the emission); on the ICT head (render/tslFace.js) the nose's and cheeks' larger pores (`facePores`), the T-zone's
+  shine and the pores by region (`regionPores`, skinA6.js a6Pores: skin.json `pores.regions` on the head's own frame, at
+  skinShade 3). This replaces stage 2's one average of the regions (`skinPores`, gpuPath.json `look.pores`: gone).
+- **The relief**: everything's height on the surface's own normal (`bumpNormal`, shader.js bumpN, × 1.4 as WebGL), the
+  red's normal by the bones', veins' and tendons' relief alone (`RED_K`: skinRelief.json `redFollow`).
+- **The skin's light** (`skinDirect`, through tslLook.js `litWith`'s `skin`): WebGL's `sIrr` over three's diffuse: the GJ
+  wrap at skinShade 0 (gpuPath.json `look.skin.wrap`), from 1 the pre-integrated table (skinA6.js `preIntTexture`, read at
+  its one level) by the baked curvature (`aCurv`, or skin.json's fallback), the red at the normal before the relief; the
+  light through the thin parts (skin.json `transmission`); two specular lobes from skinShade 2 (three's single lobe taken
+  back out, the two mixed in its place: skin.json `specular`). `skinIndirect` makes the occlusion warmer on skin; three's
+  `aoNode` takes the vertex occlusion as WebGL's aomap step does.
+
+The GLSL's own literals are held to its text: `SKIN_GLSL_NUMBERS` (tslSkin.js) entry by entry, and each block of
+tslFigure.js marked `glsl:<name>` against the GLSL block of the same name, every number both ways
+(test/wgpu3c.test.js, which also compiles the stage's sailor's body, hands and ICT head to WGSL in node: the uniforms
+read, the table bound, 12 uniform buffers a stage, 16 inter-stage variables: the body's 12 now, one bind-pose varying
+shared by every layer). The body's fragment grew from ~131 k to ~169 k WGSL characters, the ICT head's from ~92 k to
+~136 k. Left (gpuPath.json `notPorted`): the tendons and the age's blotches, a hand not sculpted, the body's scars and
+bruises, the neck's crease, the weather's masks on the clothes (`wxSurf`), the tattoos by picture, the lens's own
+reflection, the sculpted (non-ICT) heads' face on the body's material, the SSS mask and pass, and the vertex shader
+(the garments' thickness, the face's rig, the jiggle).
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
@@ -358,6 +537,16 @@ three's TRAANode where the tier has TAA (the scene pass's velocity as its second
 (gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
+
+Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
+when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
+`outputNode` or `colorNode`, never `fragmentNode` (three leaves a fragmentNode out of the MRT: the particles and the
+moon, render/tslFx.js); a ShaderMaterial with no port is skipped before its pipeline is made (tslMaterials.js
+`skipHidden`: three makes the pipeline from the classic material's blending, depth write and colour mask, not the
+stand-in's); the pass is made again when the chain's outputs change (`passPlan`: a pass keeps every texture it was
+asked for, so a tier stepping down left targets no material wrote), and it is single-sampled where a node reads its
+depth (TRAA copies the depth into its single-sampled history; the MSAA stays where nothing reads it). Test:
+test/webgpuWorld.test.js.
 
 **Stage 3: the grid solvers** (render/tslAir.js; src/files/rules/gpuSolvers.json): the air model's compute kernels
 run on this renderer's device through three's node compute, not on a second device, and read back to the sim only the
@@ -389,7 +578,9 @@ each picture was drawn with); compare with the same shots with `--gpu`. Stage 2'
 WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
 faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
 WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
-glossier on WebGPU now, as on WebGL; no white in the hair above the ear).
+glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
+WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
+bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
 
 ## Shapes from library files
 

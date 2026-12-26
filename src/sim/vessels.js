@@ -961,6 +961,8 @@ export function launchVoxel(w, i, vel) {
     dens: w.dens[i],
     // (a stud's wood in a skin cell: its weight goes with it, sim/failure.js cellMass; WP-STUDS2)
     ...(w.stud?.[i] > 0 ? { stud: w.stud[i] } : {}),
+    // (a stud's own voxel from a wall's gap lands a stud still, never a sheet: sim/failure.js isStudVoxel; WP-STUDS3)
+    ...(w.studVoxel?.[i] ? { studVoxel: true } : {}),
     owner: w.owner[i],
     tint: [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]],
     age: 0,
@@ -1083,7 +1085,7 @@ export function stepDebris(sim, dt) {
 }
 
 function place(w, j, d) {
-  w.setVoxel(j, d.mat, { temp: d.temp, moisture: d.moist, owner: d.owner, density: d.dens, ...(d.stud ? { stud: d.stud } : {}) });
+  w.setVoxel(j, d.mat, { temp: d.temp, moisture: d.moist, owner: d.owner, density: d.dens, ...(d.stud ? { stud: d.stud } : {}), ...(d.studVoxel ? { studVoxel: true } : {}) });
   w.skin[j] = d.skin;
   w.fuel[j] = d.fuel;
   w.melt[j] = d.melt;

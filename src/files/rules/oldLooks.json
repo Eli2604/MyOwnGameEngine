@@ -1,0 +1,14 @@
+{
+  "_": "FEAT-273 (WP-OLDLOOKS): the older clothing looks of an agent (looks.outfit and outfitAmount, a colour over the soldier's camouflage; looks.chains; looks.ropes) turned into real garments and kit as a file is read (ai/oldLooks.js fromOldLooks, by ai/agents.js normalizeAgent), the old fields then gone. outfit: a colour asked for at min or more (outfitAmount) on a man deployed as one of archetypes (the soldier's uniform it was painted over) and with no clothes by patterns of his own becomes these garments (sim/clothPattern.js templates; their library garments in object) in that colour; below min, on another archetype (its outfit keeps its own colours) or over clothes of his own, it is dropped (his garments say his colours). chains: the kit's armour layer armour (its library object kit/armour/mail) added to his own layers, or to his outfit's when he has none of his own (so the knight keeps his plate). ropes: the kit's tool (kit/tools/rope, the coil slung across his chest, operator/kitGear.js) added to his tools.",
+  "keys": ["outfit", "outfitAmount", "chains", "ropes"],
+  "outfit": {
+    "min": 0.5,
+    "archetypes": ["soldier"],
+    "garments": [
+      { "t": "shirt", "object": "kit/garments/shirt" },
+      { "t": "trousers", "object": "kit/garments/trousers" }
+    ]
+  },
+  "chains": { "armour": "mail" },
+  "ropes": { "tool": { "id": "rope", "at": "belt" } }
+}

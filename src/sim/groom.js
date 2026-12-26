@@ -181,12 +181,14 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   // edit; seedKey the style base's alone: the strands' seed, so brushing or editing grows the same guides again and an edit
   // finds its own)
   const guides = g?.guides ?? null, ek = guides ? '|ge' + guideEditsKey(guides) : '', seedKey = groomKey(kind, ctx, null);
+  // (WP-HAIRSTRAND2: short hair's guides are drawn by its shells, operator/hairBuild.js guideField: their edits in the shells' key)
+  const sk = kind === 'human' && !HAIR_RULES.styles[ctx?.hair] ? ek : '';
   if (doc) {
-    const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size;
-    return { kind, regions, doc, guides, shapeKey, seedKey, key: shapeKey + ek };
+    const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size + sk;
+    return { kind, regions, doc, guides, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
   }
-  const shapeKey = groomKey(kind, ctx, g);
-  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, shapeKey, seedKey, key: shapeKey + ek };
+  const shapeKey = groomKey(kind, ctx, g) + sk;
+  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
 }
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {

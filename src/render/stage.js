@@ -42,7 +42,7 @@ import './lightLoops.js'; // (three's chunks as the view has them: the point lig
  *   await S.thumb(object, { size: 128 })                // a picture (data URL), queued: one a frame
  *   S.stats()   // { views, thumbs, queued, canvas: [w, h], rig }
  *   S.compileAsync(scene)   // a view's scene whose new programs compile in the background (render/asyncCompile.js;
- *                           // plain stand-ins drawn meanwhile): the Groups' preview with ?groupsAsync=1 (PLAN3 GA); → its stats
+ *                           // plain stand-ins drawn meanwhile): the Groups' preview (?groupsAsync=0: not, WP-FIX13); → its stats
  *   disposeEditorStage()                                // the editor gone (editor.js: its life)
  *   await prepareEditorStage(surface)                   // its path chosen before it is made (WP-GPUSWITCH): 'stage' (the
  *                                                       // editor's, main.js) or 'faces' (faces.html); → S.gpu's record
@@ -421,7 +421,8 @@ class EditorStage {
    * drawn yet waits, a plain stand-in drawn in its place, while the driver compiles it on its own
    * threads (render/asyncCompile.js, the world's view does the same); only the scenes asked for (the
    * thumbs, the Rig, the Objects as before). Without KHR_parallel_shader_compile it does nothing. On a cold
-   * shader cache it moved the Groups' stop rather than shortening it (PLAN3 GA): opt-in there. → its stats.
+   * shader cache it once moved the Groups' stop rather than shortening it (PLAN3 GA); since the figures' own
+   * stand-ins (WP-RIGLOAD) it is on there too (WP-FIX13). → its stats.
    */
   compileAsync(scene) {
     this.acScenes ??= new Set();
