@@ -6,6 +6,7 @@ import { installFakeDom } from './fakeDom.js';
 import { normalizeCloth, layered, templateGarment } from '../src/sim/clothPattern.js';
 import { drapeCloth, legsWaist, clearOver, CLEAR_RULE } from '../src/sim/clothDrape.js';
 import { dressFor, outfitDress, outfitEntry } from '../src/people/kit/outfits.js';
+import { presetBody } from '../src/sim/body.js';
 
 // FEAT-361 (WP-KITFIX): the user's browser check of faces.html?quality=high&head=ict&dist=2.2&outfit=pirate
 // (2026-12-25): "&pirate results in sailor being drawn?!"; the red scarf flickering, stuck inside the shirt, and
@@ -177,13 +178,14 @@ const shown = (o) => {
   return true;
 };
 
-/** The faces page's figure in an outfit by its id (faces.html?outfit=<id>), his ICT head, idle, his cloth fitted. */
-async function figure(id) {
+/** The faces page's figure in an outfit by its id (faces.html?outfit=<id>), his ICT head, idle, his cloth fitted (seed: his look's and his outfit's; body: a build's preset). */
+async function figure(id, seed = 7, body = null) {
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   f.autoDetail = false;
   stripKit(f, S);
-  f.setOutfit(dressFor(id, 7));
-  f.setLooks({ skin: 'light', hair: 'short', seed: 7 });
+  if (body) f.setBody(presetBody(body));
+  f.setOutfit(dressFor(id, seed));
+  f.setLooks({ skin: 'light', hair: 'short', seed });
   f.play('idle', { fade: 0 });
   await settle(f, 6);
   await f.setHeadModel('ict');
@@ -209,6 +211,24 @@ test('on the faces page\'s seaman: the kerchief round the ICT neck clear of the 
   assert.ok(d.every((x) => Math.abs(x) > 0.0005), 'no coplanar faces');
   const b = over(posed(by.waistband.mesh), sh, 0.02, true);
   assert.ok(b.filter((x) => x < 0.0005).length <= Math.max(2, b.length * 0.02), `the waistband in the shirt: ${b.filter((x) => x < 0.0005).length} of ${b.length}`);
+});
+
+// FEAT-291 (WP-NECKFIT): WP-PERSONFIX found the kerchief at 2 vertices within 1.5 mm of the shirt against a limit of 1 when
+// the neck's lengths moved a millimetre, and seed 5 already over it. Its wrap fitted round the collar it goes over and
+// skinned as it (sim/clothDrape.js ringFit), the collar's faces turned out from the neck: on every build and look, the
+// same bounds.
+test('the seaman\'s kerchief clear of the collar and the shirt as he stands, on the heavy man, the woman and the average man, by look', async () => {
+  for (const body of [null, 'heavy', 'woman'])
+    for (const seed of [3, 5, 11]) {
+      const f = await figure('seaman', seed, body);
+      const by = Object.fromEntries(f.cloth.items.map((it) => [it.g.t, it]));
+      const sh = { pos: posed(by.shirt.mesh), idx: by.shirt.mesh.geometry.index.array };
+      const d = over(posed(by.scarf.mesh), sh, 0.02, true);
+      const close = d.filter((x) => x < 0.0015).length, who = `${body ?? 'average'} ${seed}`;
+      assert.ok(d.length > 40 && close <= Math.max(1, d.length * 0.01), `${who}: the scarf within 1.5 mm of the shirt: ${close} of ${d.length}, the least ${(Math.min(...d) * 1000).toFixed(1)} mm`);
+      assert.ok(d.every((x) => Math.abs(x) > 0.0005), `${who}: no coplanar faces`);
+      assert.ok(by.scarf.mesh.geometry.userData.drape.fit.ring >= 0, `${who}: its ring fitted`);
+    }
 });
 
 test('on the faces page\'s pirate: his sash over the shirt as he stands, and nothing of his belt\'s kit through his thighs as he walks and runs', async () => {
