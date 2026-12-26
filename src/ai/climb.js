@@ -3,6 +3,7 @@ import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
 import { GRIPS, gripFor, flagOptions, footEdges, supportOf, footFrame } from './climbTech.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { tuningOf } from '../rig/rigTuning.js';
+import STEEP from '../files/rules/climbSteep.json' with { type: 'json' };
 
 /**
  * The climber on a rock face (docs/plans/history/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -459,6 +460,9 @@ export function bodyPosition(contacts, F, opts = {}) {
   const fy = feet.length ? mean(feet, 1) : null;
   const hm = hands.length ? [mean(hands, 0), hy, mean(hands, 2)] : null;
   const overhang = F.t > OVERHANG;
+  // (a face leaning out past STEEP.steep°: his body along it, his feet below his hips up the face, not in height; in height
+  // a foot had to be 0.6 m below his hips up the 45° cave, and he cut loose to reach on: FEAT-306)
+  const steepF = F.t > Math.tan((STEEP.steep * Math.PI) / 180);
   const feetOn = feet.length > 0;
   let cy;
   if (hy != null && fy != null) cy = fy + Math.max(0.45, Math.min(0.95, (hy - fy) * 0.55));
@@ -494,7 +498,7 @@ export function bodyPosition(contacts, F, opts = {}) {
         if (dl > BD.leg + 0.04) return false;
         // (his feet below his hips: a high step, no higher; a hook out to the side, up to above them)
         const hook = tech[k.limb] === 'heel' || tech[k.limb] === 'toeHook';
-        if (!hook && k.p[1] > com[1] - BD.footBelow) return false;
+        if (!hook && (steepF ? (k.p[1] - com[1]) * F.U[1] + (k.p[2] - com[2]) * F.U[2] : k.p[1] - com[1]) > -BD.footBelow) return false;
         // (and as his hip and knee let him: not so near that the knee would fold past its range, nor out past the hip's
         // range from the line down his body, which leans with him: FEAT-267)
         if (JL && (dl < JL.legMin * BD.leg || Math.acos(Math.max(-1, Math.min(1, -dot(v, up) / (dl || 1)))) > (hook ? JL.hookCone : JL.footCone))) return false;
