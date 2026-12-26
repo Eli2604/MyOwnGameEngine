@@ -205,6 +205,77 @@ export function deformHead(H, spec, vals, R = HEAD_SHAPE) {
   return H;
 }
 
+/* ------------------------------------------------------------------ the sculpted head (the fallback, the far meshes) */
+
+/** The region sliders the sculpted head takes, in its uniform's order (those with pulls; FEAT-349 WP-PERSONBODY). */
+export const HS_KEYS = SHAPE_KEYS.filter((k) => HEAD_SHAPE.fields[k].pulls?.length || HEAD_SHAPE.fields[k].neg?.length);
+/** Its uniform's size (vec4s): uHS (operator/garment.js). */
+export const HS_N = Math.max(1, Math.ceil(HS_KEYS.length / 4));
+/** The sculpted head's landmarks (head-local m; the rules' sculpted: its eyes' middles, chin, nose tip, bridge). */
+export const SCULPTED_ANCHORS = HEAD_SHAPE.sculpted?.anchors ?? {};
+/** The values (shapeValues) into the sculpted head's uniform (HS_N vec4s, in HS_KEYS' order). → out. */
+export function headShapeUniforms(face, ctx = {}, out = new Float32Array(HS_N * 4), R = HEAD_SHAPE) {
+  out.fill(0);
+  const V = shapeValues(face, ctx, R);
+  HS_KEYS.forEach((k, i) => (out[i] = V[k] ?? 0));
+  return out;
+}
+/**
+ * The same moves on the sculpted head at rest (r head-local: its frame matches the ICT head's, the eyes' middles within a
+ * millimetre), its landmarks the rules' sculpted ones: d += the move (the eyeballs, id eye, moved as their middles are). → d.
+ */
+export function sculptedShape(r, vals, d = [0, 0, 0], eye = false, R = HEAD_SHAPE) {
+  const tmp = [0, 0, 0], m = [0, 0, 0], Fd = R.sculpted?.fade ?? [-1, -1];
+  const t = Math.min(1, Math.max(0, (r[1] - Fd[0]) / (Fd[1] - Fd[0]))), fade = t * t * (3 - 2 * t);
+  for (const Q of shapePulls(vals, SCULPTED_ANCHORS, R)) {
+    if (eye && !Q.eyes) continue;
+    const e = eye ? SCULPTED_ANCHORS.eye?.[r[0] < 0 ? 0 : 1] : null;
+    pullAt(Q, e ? e[0] : r[0], e ? e[1] : r[1], e ? e[2] : r[2], m, tmp);
+  }
+  for (let k = 0; k < 3; k++) d[k] += m[k] * fade;
+  return d;
+}
+const gf = (v) => {
+  const s = (+v).toFixed(6).replace(/0+$/, '');
+  return s.endsWith('.') ? s + '0' : s;
+};
+const gv = (a) => `vec3(${a.map(gf).join(',')})`;
+/**
+ * The sculpted head's moves in GLSL (operator/garment.js puts it after the face's own shape, FACE_SHAPE_GLSL): written from
+ * the rules once (each pull its numbers), with r the vertex at rest (head-local), fid its part, fIct (the ICT head: built
+ * with them at rest already, left out), uName the uniform; leaves the move in d2. The eyeballs (fid eye, id 16 the painted
+ * ones) moved as their middles are by the pulls that move the eyes; the eye's keep (no lid nearer the ball) not here.
+ */
+export function sculptedShapeGlsl(uName = 'uHS', eyeIds = [], R = HEAD_SHAPE) {
+  const A = SCULPTED_ANCHORS, E = A.eye?.[1] ?? [0.031, 0.017, 0.0765];
+  const isEye = eyeIds.length ? eyeIds.map((i) => `fid==${i}`).join('||') : 'false';
+  let s = `if(!fIct&&(${Array.from({ length: HS_N }, (_, i) => `${uName}[${i}]!=vec4(0.)`).join('||')})){bool hsE=${isEye};vec3 hsR=hsE?vec3((r.x<0.?-1.:1.)*${gf(E[0])},${gf(E[1])},${gf(E[2])}):r;vec3 hq,hd=vec3(0.);float hg;\n`;
+  HS_KEYS.forEach((k, i) => {
+    const F = R.fields[k], V = `${uName}[${i >> 2}].${'xyzw'[i & 3]}`;
+    const lists = [[F.pulls, F.neg ? `max(${V},0.)` : V], [F.neg, `max(-${V},0.)`]];
+    let body = '';
+    for (const [list, val] of lists)
+      for (const P of list ?? [])
+        for (const sd of P.mirror ? [1, -1] : [1]) {
+          const Q = sidePull(P, sd, A, 1);
+          if (!Q) continue;
+          const p = Q.eyes ? 'hsR' : 'r';
+          if (Q.sg) body += `{vec3 a=${gv(Q.c)},ab=${gv(Q.sg.map((v, j) => v - Q.c[j]))};hq=${p}-(a+clamp(dot(${p}-a,ab)/${gf(Q.sg.reduce((t, v, j) => t + (v - Q.c[j]) ** 2, 0))},0.,1.)*ab);hg=exp(-dot(hq,hq)/${gf(Q.r[0] ** 2)});}`;
+          else body += `hq=${p}-${gv(Q.c)};hg=exp(-dot(hq*hq,${gv(Q.r.map((x) => 1 / (x * x)))}));`;
+          if (!Q.eyes) body += 'if(hsE)hg=0.;';
+          const terms = [];
+          if (Q.mv.some((x) => x)) terms.push(gv(Q.mv));
+          if (Q.sc.some((x) => x)) terms.push(`${gv(Q.sc)}*hq`);
+          const [rx, ry, rz] = Q.rt;
+          if (rx || ry || rz) terms.push(`vec3((${gf(ry)})*hq.z-(${gf(rz)})*hq.y,(${gf(rz)})*hq.x-(${gf(rx)})*hq.z,(${gf(rx)})*hq.y-(${gf(ry)})*hq.x)`);
+          if (terms.length) body += `hd+=hg*(${gf(Q.k)})*${val}*(${terms.join('+')});`;
+        }
+    if (body) s += ` if(${V}!=0.){${body}}\n`;
+  });
+  const Fd = R.sculpted?.fade ?? [-1, -1];
+  return s + ` d2+=hd*smoothstep(${gf(Fd[0])},${gf(Fd[1])},r.y);}`;
+}
+
 /* ------------------------------------------------------------------ the teeth's colour */
 
 const toLin = (c) => Math.pow(c, 2.2);

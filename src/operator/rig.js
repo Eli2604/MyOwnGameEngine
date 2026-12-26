@@ -92,7 +92,7 @@ import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
-import { shapeValues } from '../sim/headShape.js';
+import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
@@ -6848,6 +6848,9 @@ export class OperatorFigure {
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
+    // (FEAT-349 WP-PERSONBODY: the head's region moves on his sculpted head too, the fallback and his far meshes: garment.js uHS)
+    const HSU = this.mat?.userData?.garment?.uHS;
+    if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
     // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it; no set, or
     // not read yet: a human's; operator/faceTeeth.js)

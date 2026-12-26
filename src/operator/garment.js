@@ -30,7 +30,7 @@ import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './
 import { WRINKLE_GLSL, WRINKLES } from './faceWrinkles.js';
 // (FEAT-360: the age the wrinkles read goes on past 85 years: face.json wrinkles.age over, max)
 const FACE_AGE = WRINKLES.age;
-import { teethShadeGlsl } from '../sim/headShape.js';
+import { teethShadeGlsl, HS_N, sculptedShapeGlsl } from '../sim/headShape.js';
 import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
 import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
@@ -151,13 +151,15 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
 // program of its own: every figure the same program, its values its own)
-const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR,uFE;uniform vec4 uFX[${FX_N}];uniform vec4 uTD[${TEAR_SLOTS}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
+const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR,uFE;uniform vec4 uFX[${FX_N}];uniform vec4 uHS[${HS_N}];uniform vec4 uTD[${TEAR_SLOTS}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
 // (PLAN3 ET, operator/faceAnim.js FaceAnim L, M: uFL the nostrils' flare, the ears' twitch, tears, red eyes; uFM a blind
 // eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles; FEAT-233 T3: uFT the tongue (up, out) and the
 // lips' funnel and press, uFR the lips rolled in (upper, lower) and the tongue's side and flicker (FEAT-233 T9): faceRig.js;
 // FEAT-347: uFE (FaceAnim E) the blush, the static age-wrinkle amount; uTD his tears close up: operator/faceTears.js)
 /** The face's sculpt's uniform (an array of FX_N vec4s: sim/faceSculpt.js faceUniforms). */
 export const FACE_FX_UNIFORM = 'uFX';
+/** (FEAT-349 WP-PERSONBODY) the head's region moves on the sculpted head (HS_N vec4s: sim/headShape.js headShapeUniforms; each figure's material its own as uFX). */
+export const HEAD_SHAPE_UNIFORM = 'uHS';
 /**
  * The teeth's uniforms close up (FEAT-233 T2, operator/faceTeeth.js teethUniforms: a figure's set and its fade; uTE in both
  * shaders, uTP the vertex's): their names and sizes (vec4s), each figure's material its own as uFX.
@@ -208,6 +210,8 @@ export const GARMENT_VERT_NORMAL = NECK_VERT_PRE + FACE_VERT.replace('FACE_SHAPE
  if(fid==16)d2+=normalize(r-vec3(sign(r.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
  // (the face as sculpted: sim/faceSculpt.js, faceRig.js faceShape)
  ${FACE_SHAPE_GLSL}
+ // (FEAT-349 WP-PERSONBODY: the head's region moves, sim/headShape.js: built into the ICT head at rest, here the sculpted head's)
+ ${sculptedShapeGlsl('uHS', [FID.eye, 16])}
  // (its life, PLAN3 ET: the nostrils' wings flared and lifted (effort, anger, disgust's wrinkle), the ears' twitch up and back)
  if(uFL.x+uFL.y!=0.&&fid!=${FID.eye}&&fid!=${FID.lid}){float gN=exp(-(r.x*r.x/.0003+sq(r.y+.022)/.00006))*smoothstep(.07,.085,r.z);d2.x+=r.x*.25*uFL.x*gN;d2.y+=.0006*uFL.x*gN;
   float gE=exp(-(sq(abs(r.x)-.085)/.0002+sq(r.y-.004)/.0012+sq(r.z+.014)/.0005));d2.y+=.0012*uFL.y*gE;d2.z-=.001*uFL.y*gE;}

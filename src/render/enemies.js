@@ -1,5 +1,6 @@
 import { CUSTOM } from '../ai/customReg.js';
 import { NECK_TURN } from '../sim/neckTurn.js';
+import { agentBodyOf } from '../sim/personLooks.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
@@ -51,6 +52,16 @@ import { dressGate, undressed } from '../operator/dressing.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { liveTouch } from '../sim/handContacts.js';
 import { mat, matUnique } from './materials.js';
+
+/** (driveOperator's) his seed's person's body for the looks he is drawn with, kept per man while they are the same. */
+const SEEDED = new WeakMap();
+function seededBody(e, looks) {
+  const c = SEEDED.get(e);
+  if (c && c.looks === looks && c.id === e.id) return c.body;
+  const body = agentBodyOf(e, looks);
+  SEEDED.set(e, { looks, id: e.id, body });
+  return body;
+}
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -1040,10 +1051,13 @@ export class EnemyRenderer {
     }
     // what he carries of the 📦 Objects library, as designed in the Rig (objects/carry.js: on its socket, his grip)
     if (f.bones && f.carryOf !== (e.props ?? null) && (e.props || f.carried?.length)) carryOn(f, e.props ?? null);
-    // his body as designed (sim/body.js: his skeleton's proportions; a pooled figure takes each man's)
-    if (f.bodyOf !== (e.body ?? null)) {
-      f.bodyOf = e.body ?? null;
-      f.setBody?.(f.bodyOf);
+    // his body as designed (sim/body.js: his skeleton's proportions; a pooled figure takes each man's); none of his own: his
+    // seed's person's, one of a few classes (FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf: the same object for the
+    // same class, so setBody runs once a man, never a frame)
+    const body = e.body ?? seededBody(e, looks);
+    if (f.bodyOf !== body) {
+      f.bodyOf = body;
+      f.setBody?.(body);
     }
     adjustFigure(f, e);
     g.visible = !e.devoured;

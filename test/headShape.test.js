@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BI } from '../src/operator/rig.js';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, ictHeadShape, ictShapeSpec, ictRest, ictRelease, ictFaceKey } from '../src/operator/ictHead.js';
-import { HEAD_SHAPE, SHAPE_FIELDS, shapeValues, shapeKey, segPoint, teethShadeRgb, teethShadeOf, teethShadeGlsl } from '../src/sim/headShape.js';
+import { HEAD_SHAPE, SHAPE_FIELDS, shapeValues, shapeKey, segPoint, teethShadeRgb, teethShadeOf, teethShadeGlsl, HS_KEYS, HS_N, SCULPTED_ANCHORS, headShapeUniforms, sculptedShape, sculptedShapeGlsl } from '../src/sim/headShape.js';
 import { FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, normalizeFace, applyFacePreset, faceUniforms, faceKey, isBaseFace } from '../src/sim/faceSculpt.js';
 import { personOf } from '../src/sim/personLooks.js';
 import { HUMAN_TEETH, teethUniforms } from '../src/operator/faceTeeth.js';
 import { shadeOf } from '../src/models/teethSet.js';
-import { GARMENT_FRAG } from '../src/operator/garment.js';
+import { GARMENT_FRAG, GARMENT_VERT_DECL, GARMENT_VERT_NORMAL, HEAD_SHAPE_UNIFORM } from '../src/operator/garment.js';
 
 // FEAT-349 (WP-FACESHAPE): heads that differ: the eyes' opening and the epicanthic fold, a brow ridge, a hooked nose, a
 // pointed and a double chin, the ears' angle and height, sagging by age, the neck's muscles and Adam's apple, asymmetry
@@ -180,4 +180,44 @@ test('agents by seed: the shape sliders drawn, a man\'s Adam\'s apple more than 
   const old = P.filter((p) => p.looks.age > 0.6), young = P.filter((p) => p.looks.age < 0.4);
   assert.ok(mean(old, (p) => p.looks.face.teethShade) > mean(young, (p) => p.looks.face.teethShade) + 0.1, 'older: yellower');
   assert.deepEqual(personOf(5), personOf(5));
+});
+
+// WP-PERSONBODY (round 199): "the sculpted head (the fallback, the far meshes) does not take the region moves": it does, in its
+// vertex shader, from the same rules (sim/headShape.js sculptedShapeGlsl; its uniform uHS, rig.js applyFace).
+test('the sculpted head takes the region moves: its landmarks where the ICT head has them, each slider a few millimetres, written into its shader', () => {
+  // (its frame the ICT head's: the eyes' middles within a millimetre of the ICT head's)
+  const Si = ictShapeSpec(D);
+  Si.eyes.forEach(([s0, c], j) => {
+    const a = [1, 1, 1], b = [-1, -1, -1];
+    for (let i = s0; i < s0 + c; i++) for (let k = 0; k < 3; k++) (a[k] = Math.min(a[k], H0[i * 3 + k])), (b[k] = Math.max(b[k], H0[i * 3 + k]));
+    const m = a.map((v, k) => (v + b[k]) / 2);
+    assert.ok(Math.hypot(...m.map((v, k) => v - SCULPTED_ANCHORS.eye[j][k])) < 0.002, "the eyes' middles");
+  });
+  // the uniform: every region slider in its slot, his age's sag and his seed's asymmetry with it; none: all 0
+  assert.equal(HS_N, Math.ceil(HS_KEYS.length / 4));
+  assert.ok(headShapeUniforms(null).every((x) => x === 0));
+  const U = headShapeUniforms({ doubleChin: 0.6, asym: 0.5 }, { age: 0.9, seed: 7 });
+  assert.ok(Math.abs(U[HS_KEYS.indexOf('doubleChin')] - 0.6) < 1e-6);
+  assert.ok(U[HS_KEYS.indexOf('sag')] > 0 && U[HS_KEYS.indexOf('asymEye')] !== 0, 'his age and seed');
+  // each slider moves the sculpted head a few millimetres, where the ICT head moves (its middle of the move within 2 cm)
+  const grid = [];
+  for (let x = -0.1; x <= 0.1; x += 0.004) for (let y = -0.2; y <= 0.12; y += 0.004) for (let z = -0.06; z <= 0.13; z += 0.004) grid.push([x, y, z]);
+  for (const k of HS_KEYS) {
+    const F = HEAD_SHAPE.fields[k];
+    let mx = 0;
+    for (const r of grid) mx = Math.max(mx, Math.hypot(...sculptedShape(r, { [k]: F.max })));
+    assert.ok(mx > 0.001 && mx < 0.01, `${k}: at most ${(mx * 1000).toFixed(2)} mm (anywhere in the head's box)`);
+  }
+  // an eyeball moved whole by asymEye (as its middle is), not stretched; the moves faded out at the neck's foot (joined to the body)
+  const e = SCULPTED_ANCHORS.eye[1], a = sculptedShape([e[0] + 0.01, e[1], e[2] + 0.01], { asymEye: 1 }, [0, 0, 0], true), b = sculptedShape([e[0] - 0.01, e[1] + 0.005, e[2]], { asymEye: 1 }, [0, 0, 0], true);
+  assert.ok(Math.abs(a[1] - b[1]) < 1e-9 && Math.abs(a[1]) > 0.002, 'the ball whole');
+  assert.deepEqual(sculptedShape([0.05, -0.2, 0.03], { neckMuscles: 1, adamsApple: 1 }), [0, 0, 0]);
+  // in the figure's shader (the ICT head left out: built with them at rest): one uniform, the rules' numbers
+  assert.equal(HEAD_SHAPE_UNIFORM, 'uHS');
+  assert.ok(GARMENT_VERT_DECL.includes(`uniform vec4 uHS[${HS_N}];`));
+  const G = sculptedShapeGlsl('uHS', [23, 16]);
+  assert.ok(GARMENT_VERT_NORMAL.includes(G) && G.startsWith('if(!fIct&&'));
+  // (balanced, and no sign glued to a minus: GLSL reads -- as a decrement)
+  const n = (c) => G.split(c).length - 1;
+  assert.ok(n('(') === n(')') && n('{') === n('}') && !/--|\+-|\*\*/.test(G));
 });

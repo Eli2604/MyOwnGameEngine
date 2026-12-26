@@ -218,13 +218,22 @@ export function setMuscle(B, m) {
 /**
  * The female or the male body (sex 'female' | 'male'; 'woman', 'man' too): her or his bones and proportions (the shoulders,
  * hips, torso, neck and limbs), fat and muscle at the sex's own (or as given, 0..1), the skin's own. keep: a body whose
- * brush sculpt, posture and asymmetry stay. → the body (normalized).
+ * brush sculpt, posture and asymmetry stay. height (FEAT-349 WP-PERSONBODY): a factor on the long bones, each by its share
+ * in src/files/rules/bodySculpt.json person.heightOn; neck: a factor on the neck's length. → the body (normalized).
  */
-export function sexBody(sex, { fatness = null, muscle = null, keep = null } = {}) {
+export function sexBody(sex, { fatness = null, muscle = null, keep = null, height = 1, neck = 1 } = {}) {
   const k = sex === 'woman' || sex === 'female' ? 'female' : 'male';
   const S = SEX_BODIES[k];
   const base = BODY_PRESETS[S.bones.preset] ?? {};
-  let B = normalizeBody({ ...base, ...S.bones, layers: { skin: S.skin ?? {} }, ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}) });
+  const bones = { ...base, ...S.bones };
+  if (height !== 1 || neck !== 1) {
+    const W = SCULPT.person.heightOn ?? {};
+    for (const b of new Set([...Object.keys(W), 'neck'])) {
+      const F = BODY_FIELDS[b];
+      if (F) bones[b] = clamp((bones[b] ?? 1) * (1 + (height - 1) * (W[b] ?? 0)) * (b === 'neck' ? neck : 1), F.min, F.max);
+    }
+  }
+  let B = normalizeBody({ ...bones, layers: { skin: S.skin ?? {} }, ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}) });
   // (the bones alone normalize to a body with no layers: its sex by its preset all the same)
   B ??= { preset: S.bones.preset };
   B = setFatness(B, fatness ?? S.fatness);

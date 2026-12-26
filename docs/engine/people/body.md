@@ -290,6 +290,21 @@ src/files/rules/bodySculpt.json (the bodies, fatness, muscle) and src/files/rule
   unchanged. His clothes are draped over the body as it is ([the bare body and the clothes over it](#the-bare-body-and-the-clothes-over-it)).
 - **A person's looks** (sim/personLooks.js `personOf`): every person by seed has her or his body, with the fatness and
   muscle drawn in the rules' `person` ranges (a stream of its own, so the face and the rest stay as they were).
+- **Every agent his own body** (FEAT-349, WP-PERSONBODY): `personOf` also draws his height (`person.height`, 0.955..1.045:
+  a factor on his long bones, each by its share in `person.heightOn`: the spine and limbs in full, the neck 0.6, the hands
+  and feet 0.8, the head 0.3; sim/bodyDesign.js `sexBody { height, neck }`) and his neck's length (`person.neck`,
+  0.88..1.14, the 🗿 Body tab's `neck`), from a stream of their own, and returns the four numbers as `build`. The figures
+  drawn for agents with no body of their own wear it (render/enemies.js `driveOperator`, render/people.js `dressFigure`:
+  `agentBodyOf(e, looks)`), by the face's seed (his looks' seed, else his id or name); a man's unless his looks say a
+  woman's (`looks.person`: his person's sex; `face.fem`, the female head). A body he has (his file's, the Rig's, a ragdoll's)
+  wins. **The cost**: each of the four is snapped to the nearest of `person.classes` (fatness 0.3, 0.5, 0.7; muscle 0.38,
+  0.62; height 0.965, 1, 1.035; neck 0.92, 1.08: `classBody`), so a crowd shares 6 bakes of the muscle and fat a sex
+  (operator/sculptLayers.js, keyed by the layers) and 6 skeletons (his bones' places and the bind's inverses: no bake);
+  his body hair's growth stays his own (the skin's, no bake); a class with a growth is one object, so `setBody` runs once a man (when he is first drawn, or his looks change), never a
+  frame. His clothes' fit (operator/clothFigure.js `fittedFor`, near only) is kept per body mesh and skeleton, so two men
+  of one bake on two skeletons keep theirs. Men 1.73 to 1.87 m, women 1.63 to 1.75 m (the neck's length in it); the ranges are within
+  what the clothes and the kit are fitted to (test/figureOnePiece.test.js: every example group's man on his own build,
+  the ceilings as they were). Tests: test/personLooks.test.js.
 
 ### The bones and veins through the skin
 
