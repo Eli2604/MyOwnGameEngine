@@ -306,9 +306,9 @@ once a render with the scene's exp² or range fog; no fog, no aerial perspective
 same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 
 **Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
-patches (the fur shells, feathers, scales, grooms, the road's ice, the dust layer, …) are drawn as three's node material
+patches (the fur shells, feathers, scales, the brows' and objects' grooms (the human groom's shells and lock cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
-the stars, meteors and aurora, the bake) are not drawn; the hair's trace map and alpha to coverage; the PBR weathering,
+the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR weathering,
 macro variation, roof and parallax; the voxel char, glow and crust; the figure's procedural surface, pre-integrated
 skin, SSS pass and vertex shader; the weighted probe lookup; the garment's weave; the sea's shore wave, swash, foam,
 wakes and mirror; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
@@ -345,11 +345,44 @@ body's looks is garment.js `skinSurf`'s (`FACE_GLSL_NUMBERS.skinRough`, tslFace.
 noise's 0.12 at 90 m⁻¹), not the figure material's matte 0.8: on that, the old scar's smooth line (roughness 0.33) stood
 out as a white streak. A scar's and a mole's colour are tslFace.js `scarColour` and `moleColour`, which
 test/webgpuLook.test.js evaluates as nodes beside an interpreter of MK_FN's own GLSL lines (old, healing, fresh, a
-mole: they agree). The groom's shells and older lock cards (operator/hairGroom.js 'hairGroom:409', 'hairGroom:485')
-have no port and are not drawn on this path (gpuPath.json `hidden`): three's plain conversion of their white material
-laid white shells in the scalp that showed through the cap's hairline above the ear; the hair here is the clump cards
-and the cap. The head's fragment is about twice the body's (WGSL, the noise
+mole: they agree). The groom's shells and older lock cards were hidden by WP-GPULOOK while they had no port (three's
+plain conversion of their white material laid white shells in the scalp); they are ported now (WP-GPUSHELLS, below:
+[The groom's shells and lock cards on WebGPU](#the-grooms-shells-and-lock-cards-on-webgpu)). The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
+
+### The groom's shells and lock cards on WebGPU
+
+(WP-GPUSHELLS, FEAT-368) operator/hairGroom.js's two GLSL patches, the shells ('hairGroom:409': the scalp's cover, the
+ICT head's shell beard, the brows', the body's hair) and the older lock cards ('hairGroom:485': a long style's locks past
+the clump cards' reach), have their TSL ports in render/tslGroom.js (`groomShellNode`, `groomLockNode`; gpuPath.json
+`ported`: tsl:shells, tsl:locks). WP-GPULOOK had hidden them (gpuPath.json `hidden`, now empty): the lead's WebGPU shot
+of faces.html then showed bare scalp above the ear where WebGL's shells cover it. Each port reads the material's own
+`userData.hair` (the same uniforms HairRig.update, the weather and traceFig.js `bind` set), so nothing drives them
+differently:
+
+- **the shells**: one instanced draw, each instance a layer (`instanceIndex`: hs = (instance + 1) / `uShells`) moved
+  out along the strand before skinning (the length, lift and droop by the wet and frizz), the wind's bend (`uFlow`)
+  after it; the strands cut out of each layer (cells across the comb, never finer than a pixel or two, clumped into locks
+  of five, waved by the curl, each its own length and thinning to its tip), the colour root to tip (`aRoot`, `aTip`),
+  the pattern's spots;
+- **the lock cards**: the card's width before skinning (`uCardW`, narrower wet, wider frizzed), the bend and the flutter
+  after it (`uTime`), the strands across the card (`uStrands`), each its own length, fading to its tip;
+- **both**: the trace map's hair layer read at the vertex (`traceHair`: TRACE_HAIR's lookup of region 0, the head, with
+  TR_CHART's numbers; its wet dried from the roots, the stains and mud, sand, the snow lying and the frizz), sampled
+  filtered as WebGL samples it (built on a clear texel filtered linearly: three builds TR_BLANK, a nearest texture, as an
+  unfiltered load); furShade.js FUR_FRAG_COLOUR and TRACE_HAIR_AFTER on the colour; three's light with FUR_FRAG_LIGHT's
+  two Kajiya-Kay lobes and the backlight added for each directional light (`uFurKK`), the probes and caustics as on
+  every lit material. The strand's tangent is the skinned one, worked out in the fragment: on the lock cards from the way
+  the card's root-to-tip coordinate runs on the screen (as the hair cards'), on the shells by carrying the comb's
+  direction through the surface's own map from its bind pose to the view (the derivatives of the bind-pose and view
+  positions: the skinning and the layer's offset as drawn) and lifting it off the skin as the strand rises. The base
+  normal is `surfaceNormalView()` throughout.
+
+There is no MSAA on this path, so no alpha to coverage: the strand's cover is tested against a still dither (as the hair
+cards' port), where WebGL's coverage blends it. The light's colour in the lobes is the shadowed one (as the hair cards'
+port); WebGL's FUR_FRAG_LIGHT reads the light's unshadowed colour. test/webgpuShells.test.js compiles both from
+hairGroom.js's own materials (skinned, the shells instanced), checks the uniforms they read, the map followed to the
+figure's own, the uniform and vertex buffers within the limits, and the GLSL's numbers line by line.
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
