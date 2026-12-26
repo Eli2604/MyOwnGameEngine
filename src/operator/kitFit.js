@@ -56,6 +56,11 @@ export function kitPieces(fig, skip = []) {
 }
 
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m = new THREE.Matrix4(), _m3 = new THREE.Matrix3();
+/** A vertex where it is drawn (the mesh's frame): skinned only while its geometry has its skin (a geometry filled in place may be without it for a moment: three's bone transform would read a missing attribute). */
+function vertexAt(m, i, t) {
+  const at = m.geometry.attributes;
+  return m.isSkinnedMesh && at.skinIndex && at.skinWeight && m.skeleton ? m.getVertexPosition(i, t) : t.fromBufferAttribute(at.position, i);
+}
 /** A mesh's surface where it is drawn now (world): positions and normals (a skinned mesh's normal turned by its strongest bone). */
 function surfaceOf(m, P, N) {
   const g = m.geometry, n = g.attributes.position.count, na = g.attributes.normal;
@@ -63,7 +68,7 @@ function surfaceOf(m, P, N) {
   const skinned = m.isSkinnedMesh && si && sw && m.skeleton;
   const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
   for (let i = 0; i < n; i++) {
-    m.getVertexPosition(i, _v);
+    vertexAt(m, i, _v);
     _v.applyMatrix4(m.matrixWorld);
     P.push(_v.x, _v.y, _v.z);
     if (!na) {
@@ -163,7 +168,7 @@ export function fitKit(fig, surfaces, pieces = kitPieces(fig, surfaces)) {
     const measure = () => {
       let sx = 0, sy = 0, sz = 0, cnt = 0, worst = 0;
       for (let i = 0; i < n; i++) {
-        (skinned ? m.getVertexPosition(i, w) : w.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld).toArray(W, i * 3);
+        (skinned ? vertexAt(m, i, w) : w.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld).toArray(W, i * 3);
         const j = (J[i] = near(w.x, w.y, w.z));
         if (j < 0) continue;
         const nx = N[j * 3], ny = N[j * 3 + 1], nz = N[j * 3 + 2];
