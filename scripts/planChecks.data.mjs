@@ -148,6 +148,12 @@ export const CHECKS = {
         'The head on WebGPU: the skin, the eyes (iris, pupil, the tear film\'s gloss), the teeth and the hair drawn, no white or black slabs; compare with WebGL2 in a second tab (`&stagegpu=webgl`).'],
       answer: 'Does faces.html switch to WebGPU and draw the head without broken parts? What differs most?', state: 'waiting',
       note: 'The lead\'s bench first: `node scripts/lookBench.mjs --label gpuswitch-webgl --gpu --group rig` (unchanged), then faces.html and the Rig with `&stagegpu=webgpu` by hand: rig-face and coats on the stage\'s WebGPU path. If a part is drawn plain white or the view is black, the console\'s `stageGpu().errors` names it (WP-GPUSWITCH3: `skipped <material>: N uniform buffers in its fragment stage`; WP-GPUSWITCH4: `<material> on <object>: N vertex buffers (the device allows 8), not drawn`; or the GPU\'s validation error). Since WP-GPUSWITCH4 the ICT head and the hair cards draw from packed vertex buffers: the console should show no `Vertex buffer count (9)` and no `writeBuffer` error. Since WP-GPUSKIN the face, the ears and the hands are shaded (their light no longer has a zero normal): lit from the key light\'s side, not solid black, at `quality=high` and at `quality=medium`.' },
+    { wp: 'WP-WGPU3A', title: 'Fur and feathers on WebGPU', link: '/?scenario=wildlife&quality=high&gpu=webgpu',
+      steps: ['In Edge or Chrome (WebGPU on): F3 says `WebGPU · <your GPU>`. Walk up to a dog or a cat (or a deer) until its fur shows strands at the edge of its outline.',
+        'The fur: strands standing off the body, the coat\'s colours and pattern (a tabby\'s stripes, a tiger\'s), a soft highlight along the hair in the sun, darker deep in the coat on its shaded side; nothing white or black.',
+        'Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards: separate feathers with their barbs and pale rachis, a starling\'s or pigeon\'s neck shimmering, light glowing through a wing against the sun.',
+        'Compare each with the same place in a second tab without `&gpu=webgpu` (WebGL).'],
+      answer: 'Do the fur and the feathers look like WebGL\'s on WebGPU (what differs: the strands, the highlight, the feathers\' shape or shimmer)?', state: 'waiting' },
   ],
   'ENG-15': [
     { wp: 'WP-WGPU3', title: 'The air on the renderer\'s device (WebGPU path)', link: '/?scenario=campIsland&gpu=webgpu', also: ['FEAT-332'],
