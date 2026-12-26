@@ -25,6 +25,25 @@
     "maxKg": 0.15,
     "snowColor": [0.88, 0.9, 0.94]
   },
+  "grid": {
+    "_": "the wings' push written into the air grid's own cells (sim/wingAir.js, each air step: sim/air.js), so what the grid carries (smoke, steam, gas) and what reads it moves with it; airAt (sim/airAt.js) leaves the field's 'wing' push out in a cell written (not counted twice). Bounded: each source's push in a cell at most maxU m/s, out to reach m round it (and 7 of its radii), up to column m over the ground under it, beyond its disc the wall jet only jetDepth of its thickness (0.25 r + 2 m) deep and none under minU; decaying: a source gone keeps pushing for hold s, then fades as e^(-t / fade), dropped under minK. trust: s the marks of the cells written are believed (the air on the GPU writes none)",
+    "maxU": 20,
+    "reach": 20,
+    "column": 16,
+    "jetDepth": 1.2,
+    "minU": 0.3,
+    "hold": 0.25,
+    "fade": 1.2,
+    "minK": 0.05,
+    "trust": 0.5
+  },
+  "snow": {
+    "_": "the snow a wash blows (sim/snowDrift.js washDrift, with its sweep, once a second): over the snow round each wash (a rotor's, a flyer's: within reach m and 5 of its radii) the air read where it blows (sim/airAt.js: the grid's wind with the wings' push in it, z m over the snow); where its friction speed passes the snow's threshold it carries the snow's flux (Pomeroy & Gray, Tabler) away along the air, at most half the column's snow a time, and lays it where the air no longer can (marched column by column along it, at most hop m): scoured under the wash, a ring banked round it. At most maxCols columns a wash a time (more: every n-th, the mass by n squared)",
+    "reach": 16,
+    "z": 0.5,
+    "hop": 6,
+    "maxCols": 20000
+  },
   "water": {
     "_": "the air over water (sim/airOverWater.js): its speed at the surface sampled on an n x n grid round each wash over water (2 to 4 of its radii) and round the eye (reach eyeReach m) every `every` s, the weather's mean wind taken off (its own ripples are the water's wind already); the disturbance d = ((U - U0) / (U1 - U0)) clamped 0..1, ^ power: ripples at U0 (cat's paws, Beaufort 1), the water roughened all over by U1; at most maxPatches patches into the water's shaders (render/waterOptics.js wAirRipples); spray lifted where it blows faster than sprayU, every sprayEvery s a patch",
     "U0": 0.8,

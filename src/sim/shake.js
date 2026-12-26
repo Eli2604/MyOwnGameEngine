@@ -323,37 +323,52 @@ export function cameraShake(w, p) {
   return clamp(Math.log10(g.ppv / 0.3) * 0.16, 0, 0.6);
 }
 
+/** A wash's wall jet's thickness (m) r m out from under it (its push e^(−y / δ) up from the ground). */
+export const washDepth = (r) => 0.25 * r + 2;
+
+/**
+ * A rotor's or a flyer's wash (s: a source with air { type: 'rotor' | 'wing', R, vi, kH }, s.p the ground under
+ * it, s.alt its height) at p added into out [x, y, z] (m/s), × k: under the disc down, out along the ground
+ * beyond it (a wall jet, ~vi R / r, thicker further out). Also what sim/wingAir.js writes into the air grid.
+ */
+export function washAirAt(s, p, out, k = 1) {
+  const A = s.air;
+  const dx = p[0] - s.p[0], dz = p[2] - s.p[2];
+  const r = Math.hypot(dx, dz);
+  const R = A.R;
+  if (r > 7 * R) return out;
+  const y = p[1] - s.p[1]; // over the ground under it
+  if (y > s.alt + 1) return out;
+  // under the disc: down; out along the ground beyond it (a wall jet, thicker further out)
+  if (r < 1.2 * R) {
+    const kd = 1 - clamp((r - 0.8 * R) / (0.4 * R), 0, 1);
+    out[1] -= k * A.vi * (1.3 - 0.4 * A.kH) * kd * Math.exp(-Math.max(0, s.alt - y) / (3 * R)) * (y < 0.5 ? 0.3 : 1);
+  }
+  const U = 1.4 * A.vi * A.kH * (r < R ? r / R : R / r) * (1 - clamp((r - 5 * R) / (2 * R), 0, 1));
+  const delta = washDepth(r);
+  const u = k * U * Math.exp(-Math.max(0, y) / delta);
+  if (r > 1e-3) {
+    out[0] += (dx / r) * u;
+    out[2] += (dz / r) * u;
+  }
+  return out;
+}
+
 /**
  * The push of the air at p from the field (rotor wash, a jet's wake, a blast's wind) added into
- * out [x, y, z] (m/s). Nothing (and at once) when it is quiet.
+ * out [x, y, z] (m/s). Nothing (and at once) when it is quiet. skip: an air type left out (airAt: 'wing'
+ * in an air cell the wings' push is written into already, sim/wingAir.js: not counted twice).
  */
-export function airShakeAt(w, p, out) {
+export function airShakeAt(w, p, out, skip = null) {
   const S = w?.shake;
   if (!S || (!S.src.length && !S.blasts.length)) return out;
   const now = w.time ?? 0;
   for (const s of S.src) {
     const A = s.air;
-    if (!A) continue;
+    if (!A || A.type === skip) continue;
     if (A.type === 'rotor' || A.type === 'wing') {
       // (a flyer's wing beats push the air down and out as a rotor does: sim/wingWash.js)
-      const dx = p[0] - s.p[0], dz = p[2] - s.p[2];
-      const r = Math.hypot(dx, dz);
-      const R = A.R;
-      if (r > 7 * R) continue;
-      const y = p[1] - s.p[1]; // over the ground under it
-      if (y > s.alt + 1) continue;
-      // under the disc: down; out along the ground beyond it (a wall jet, thicker further out)
-      if (r < 1.2 * R) {
-        const k = 1 - clamp((r - 0.8 * R) / (0.4 * R), 0, 1);
-        out[1] -= A.vi * (1.3 - 0.4 * A.kH) * k * Math.exp(-Math.max(0, s.alt - y) / (3 * R)) * (y < 0.5 ? 0.3 : 1);
-      }
-      const U = 1.4 * A.vi * A.kH * (r < R ? r / R : R / r) * (1 - clamp((r - 5 * R) / (2 * R), 0, 1));
-      const delta = 0.25 * r + 2;
-      const u = U * Math.exp(-Math.max(0, y) / delta);
-      if (r > 1e-3) {
-        out[0] += (dx / r) * u;
-        out[2] += (dz / r) * u;
-      }
+      washAirAt(s, p, out);
     } else if (A.type === 'jet') {
       const T = A.trail;
       let bd = 1e9, bq = null;
@@ -392,10 +407,10 @@ export function airShakeAt(w, p, out) {
 }
 
 const _air = [0, 0, 0];
-/** airAt's hook (sim/airAt.js): the field's push into its { vx, vy, vz, speed }. */
-export function addShakeAir(w, p, o) {
+/** airAt's hook (sim/airAt.js): the field's push into its { vx, vy, vz, speed } (skip: as airShakeAt's). */
+export function addShakeAir(w, p, o, skip = null) {
   _air[0] = _air[1] = _air[2] = 0;
-  airShakeAt(w, p, _air);
+  airShakeAt(w, p, _air, skip);
   if (_air[0] === 0 && _air[1] === 0 && _air[2] === 0) return o;
   o.vx += _air[0];
   o.vy += _air[1];

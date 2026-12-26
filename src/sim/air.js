@@ -8,6 +8,7 @@
 import { O2_AIR } from './world.js';
 import { conserveO2 } from './oxygen.js';
 import { stirAir } from './stirrers.js';
+import { stirWingAir } from './wingAir.js';
 import { applyDrag } from './bodyAir.js';
 import { stepWindPressure } from './airPressure.js';
 import { windProfile } from './wind.js';
@@ -296,6 +297,8 @@ export function stepAir(w, W, D, dt, sim) {
   applyDrag(w);
   // wind hoses and jets (sim/stirrers.js): their own air on top
   stirAir(w, dt);
+  // the flyers' wing beats (sim/wingAir.js, FEAT-364): their wash into the awake cells under them
+  stirWingAir(w);
   // gravity and time zones (sim/timeZones.js): the rise of hot gas by the local pull, the flow by the rate there
   // (the weather's wind at a cell, apart from what the fire drives there)
   if (w.gravityZones || w.timeZones)

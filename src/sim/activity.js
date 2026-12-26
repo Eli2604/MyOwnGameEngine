@@ -1,5 +1,6 @@
 import { F_BURNING, F_SMOLDER, F_LIQUID, F_FALLING, O2_AIR } from './world.js';
 import { MATERIALS } from './materials.js';
+import { wingLive, wingMarkR } from './wingAir.js';
 
 // materials that are drying (wet laundry): awake while they are still wet
 const DRIES = Uint8Array.from(MATERIALS, (m) => (m.dries ? 1 : 0));
@@ -155,6 +156,9 @@ export function updateActivity(sim, D) {
   for (const q of w.furnitureHot ?? []) mark(q.p, q.r); // (burning furniture: sim/furniture.js)
   for (const l of w.leaks) mark(l.p, 1);
   for (const s of w.stirrers ?? []) if (s.kind !== 'vortex') mark(s.p, s.kind === 'hose' ? Math.max(s.radius * 6, s.height) : s.range); // (wind hoses, jets: sim/stirrers.js)
+  // (the flyers' wing beats, their push written into the air: sim/wingAir.js; those gathered now and those fading)
+  for (const s of w.wingSrc ?? []) mark(s.p, wingMarkR(s));
+  for (const { s } of wingLive(w)) mark(s.p, wingMarkR(s));
   // wake the neighbours (further downwind: the air moves ~wind·dt a step)
   // (one block every way; downwind, as far as the wind carries the air in a step: not upwind,
   // up or across, which woke 5³ blocks round every wisp of a campfire's smoke drifting over a
