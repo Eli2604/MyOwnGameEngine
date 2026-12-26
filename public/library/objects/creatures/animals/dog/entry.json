@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 50612
+   "size": 29680
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 33136
+   "size": 21764
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 11832
+   "size": 7440
   }
  ],
  "main": "object.glb",
@@ -876,7 +876,7 @@
    {
     "file": "lod1.glb",
     "triangles": 458,
-    "vertices": 261,
+    "vertices": 746,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -889,7 +889,7 @@
    {
     "file": "lod2.glb",
     "triangles": 136,
-    "vertices": 100,
+    "vertices": 327,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1271,5 +1271,19 @@
    ]
   }
  ],
- "savedAt": "2026-12-17T07:09:53.217Z"
+ "savedAt": "2026-12-17T07:09:53.217Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "coat",
+   "harness",
+   "blanket"
+  ],
+  "bags": [
+   "pack",
+   "pouches"
+  ]
+ }
 }

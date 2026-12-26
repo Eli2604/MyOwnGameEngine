@@ -113,6 +113,8 @@ export class RockClimb {
       this.failed = 'You cannot get on here';
       return;
     }
+    // (your hands on their first holds with the grips they suit, as every hold you take after)
+    for (const l of ['handL', 'handR']) if (this.cl.limbs[l]?.hold) this.cl.limbs[l].grip ??= gripFor(this.cl.limbs[l].hold, l, this.cl.com, this.cl);
     this.anim = null; // the move under way: { limb, from, to, t }
     this.level = level;
     this.readRoute();
@@ -424,7 +426,7 @@ export class RockClimb {
       return;
     }
     try {
-      this.rag = new RigidWorld({ collider: VoxelGridCollider.fromWorld(w), substeps: 3 });
+      this.rag = new RigidWorld({ collider: VoxelGridCollider.fromWorld(w, { floors: true }), substeps: 3 });
       // (the body off the face, clear of the holds it would catch on)
       this.fig.group.position.set(F.start[0], F.start[1] - 0.97, F.start[2]);
       this.fig.group.updateMatrixWorld(true);

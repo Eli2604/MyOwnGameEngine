@@ -3,6 +3,7 @@ import { lod } from './lod.js';
 import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
 import { seamanOutfit } from '../people/kit/outfits.js';
 import { PRIMARY } from '../ai/loadout.js';
+import { agentBodyOf } from '../sim/personLooks.js';
 
 /**
  * One way of drawing people (PLAN3 ED; docs/engine/engine-audit.md §9). Every renderer that draws a
@@ -86,6 +87,7 @@ export class People {
   begin(frame = this.frame + 1) {
     const T = peopleTier();
     const all = [...this.now.values()];
+    this.prevAll = all;
     const ds = all.map((a) => a.d).sort((a, b) => a - b);
     this.cutDetail = ds.length > T.full ? ds[T.full - 1] : Infinity;
     const far = all.filter((a) => a.crowd).map((a) => a.d).sort((a, b) => a - b);
@@ -111,6 +113,22 @@ export class People {
     this.now.clear();
     this.counts.clear();
     this.frame = frame;
+  }
+
+  /**
+   * This frame's people of an owner, known before any of them is asked (render/enemies.js splitFar: ds their distances):
+   * the cut-offs taken over them and last frame's others too, so one new this frame (a scene's first frame, a figure
+   * just built) gets the level he will keep, not full detail and the close rung for a frame or two and then less (the
+   * armoury's and the arena's figures flickered as they came in: FEAT-262). Only ever tightens last frame's cut-offs.
+   */
+  plan(owner, ds) {
+    this.roll(null);
+    if (this.force != null || !ds.length) return;
+    const T = peopleTier();
+    const all = (this.prevAll ?? []).filter((a) => a.owner !== owner).map((a) => a.d).concat(ds).sort((a, b) => a - b);
+    if (all.length > T.full) this.cutDetail = Math.min(this.cutDetail, all[T.full - 1]);
+    if (all.length > T.cap) this.cutFull = Math.min(this.cutFull, T.cap > 0 ? all[T.cap - 1] : -1);
+    if (all.length > T.closeN) this.cutClose = Math.min(this.cutClose, T.closeN > 0 ? all[T.closeN - 1] : -1);
   }
 
   roll(who) {
@@ -316,7 +334,12 @@ function dressNow(who, world) {
   const P = who.kit ? PRIMARY[who.kit.primary] : null;
   const lo = who.loadout ?? (P ? P.loadout ?? 'rifle' : 'rifle');
   const armed = lo !== 'unarmed' && lo !== 'none';
-  if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) return { outfit: null, looks: who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+  // (built from scratch, not the painted soldier with its boots, headset and gloves: his sculpt's body and
+  // clothes by patterns, his own looks' fields over them, and only the kit his own file lists: WP-FIT, the armoury)
+  if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) {
+    const key = sculptKeyOf(who);
+    return { outfit: null, looks: !bare && SCULPTS[key] ? sculptedLooks(key, who.looks ?? null) : who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+  }
   const k = seedNum(who.id ?? who.name);
   if (C.era != null && C.era < 1900) return { outfit: seamanOutfit(k, { skin: who.looks?.skin ?? 'medium' }), looks: who.looks ?? null, kit: { ...CIVIL_KIT }, bare: true, source: 'seaman' };
   const D = dressedAs(C.cold ? 'winter' : 'home', k);
@@ -333,9 +356,16 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   fig.dressedAs = D;
   fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
+  // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
+  if (who && typeof who === 'object' && who.body == null && fig.setBody) {
+    const B = agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null);
+    if (fig.bodyOf !== B) (fig.bodyOf = B), fig.setBody(B);
+  }
   if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);
   // (one in his own clothes that are no soldier's: none of the soldier's kit either; PLAN3 ET: a sitter's low meshes wore the carrier)
-  if (D.source !== 'soldier' && (D.source !== 'own' || (D.outfit && D.outfit.id !== 'soldier' && !who?.squad && !who?.side))) {
+  // (a civilian of a side (the winter morning's driver: blue, neutral by default) is no soldier: FEAT-300, his helmet far
+  // off and his hair close up)
+  if (D.source !== 'soldier' && (D.source !== 'own' || (D.outfit && D.outfit.id !== 'soldier' && (who?.civilian || (!who?.squad && !who?.side))))) {
     fig.setArmour?.(false);
     if (fig.parts?.helmet) fig.parts.helmet.visible = false;
     if (fig.parts?.pack) fig.parts.pack.visible = false;

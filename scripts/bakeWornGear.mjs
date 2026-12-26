@@ -16,14 +16,17 @@
  *    radio's antenna, the rope coil and its strap, the bedroll, the manpack and its whip) its pieces;
  *  - the rest of what kitGear and the looks drew in code (WP-F198): the balaclava, the carnival and ritual masks, the
  *    riding boots, climbing shoes and sandals, the scabbard, the crutch, a spear's banner, the crossbow's string (added
- *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here.
+ *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here;
+ *  - made here from numbers (WP-ARMS2, FEAT-216): the archer's quiver (kit/tools/quiver: a leather tube, its rim, six
+ *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver).
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
  *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate;
  *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
- *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet,
- *                                             nose-ring, brow-bar, lip-ring)
+ *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet, quiver,
+ *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
+ *                                             across the stock's deck and its string to the prod's tips, WP-XBOW)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -186,7 +189,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'banner', 'crossbow', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -298,6 +301,34 @@ if (REST_KEYS.some(want)) {
         ];
       },
     },
+    quiver: {
+      id: 'kit/tools/quiver', name: 'Quiver', kg: 0.9, tags: ['gear', 'quiver', 'archery', 'tool'], levels: true,
+      notes: 'An archer’s hip quiver (WP-ARMS2, FEAT-216: made by script from numbers): its mouth at the origin, the tube down −y (0.55 m of leather, wider at the mouth), a brass Rim round the mouth, a Belt loop at its back (−z), six Arrows standing 0.14 m out of it, their Fletching. Worn at the archer’s right hip, tipped back (operator/bowRig.js wearQuiver: the bow’s rig file’s carry.quiver), where the string hand takes an arrow.',
+      pieces: () => {
+        const L = 0.55, out = 0.14;
+        const lea = mat('leather', { color: '#4a2e1a', rough: 0.6 });
+        const ash = mat('wood', { color: '#b08a5a', rough: 0.7 });
+        const feather = mat('fabric', { color: '#e6e0d2', rough: 0.9 });
+        // (the arrows: on a ring inside the mouth, a little splayed; each its shaft and three vanes at its nock)
+        const arrows = [], vanes = [];
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2, r = k ? 0.022 : 0;
+          const x = Math.cos(a) * r, z = Math.sin(a) * r;
+          arrows.push(at(new THREE.CylinderGeometry(0.004, 0.004, L * 0.85 + out, 5), ash, [x, (out - L * 0.85) / 2, z]));
+          for (let v = 0; v < 3; v++) {
+            const b = a + (v / 3) * Math.PI * 2;
+            vanes.push(at(new THREE.BoxGeometry(0.001, 0.07, 0.012), feather, [x + Math.cos(b) * 0.007, out - 0.045, z + Math.sin(b) * 0.007], { rot: [0, -b, 0] }));
+          }
+        }
+        return [
+          ['Quiver', [at(C(0.045, 0.036, L, 14, false), lea, [0, -L / 2, 0])]],
+          ['Rim', [at(new THREE.TorusGeometry(0.045, 0.004, 5, 18), brass, [0, -0.01, 0], { rot: [Math.PI / 2, 0, 0] })]],
+          ['Belt loop', [at(new THREE.BoxGeometry(0.05, 0.09, 0.012), lea, [0, -0.1, -0.05])]],
+          ['Arrows', arrows],
+          ['Fletching', vanes],
+        ];
+      },
+    },
     banner: {
       id: 'kit/weapons/banner', name: 'Spear banner', kg: 0.3, tags: ['gear', 'banner', 'cloth', 'flag'], levels: true,
       notes: 'A swallow-tailed banner on its bar, hung below a spear’s head (the spear with a banner, HAND_WEAPONS bannerSpear): in the spear’s grip frame (the fist at the origin, the head up +y). Its cloth (Banner) in the colour the kit chooses (gear.banner), stiff with a little wave; its Bar of ash.',
@@ -353,6 +384,15 @@ if (REST_KEYS.some(want)) {
       id: 'kit/jewellery/lip-ring', name: 'Lip ring', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
       notes: 'A ring at the lip’s left corner (his looks’ piercings: lip), on the head (Lip ring @head (small)); in his looks’ metal.',
       pieces: () => [['Lip ring @head (small)', [at(new THREE.TorusGeometry(0.005, 0.001, 5, 16), gold, headToFig(0.017, -0.062, 0.092), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
+    },
+    tricorne: {
+      id: 'kit/headgear/tricorne', name: 'Cocked hat (tricorne)', kg: 0.35, tags: ['garment', 'helmet', 'cloth', 'hat', 'worn:head'], levels: true,
+      notes: 'A cocked hat of black felt, the tricorne of the 1700s (the pirate’s, the gentleman’s; FEAT-361): its round Crown, and its Brim turned up on three sides into walls, so that seen from above it is a triangle with one point over his brow and two behind his ears; a Band round the crown’s foot. Worn at the head point as the felt hat is (its brim’s foot at the origin, +z his front). Before it the pirate and the gentleman wore the brimmed felt hat, a flat disc like a sombrero (the lead’s shots, 2026-12-25).',
+      pieces: () => {
+        const felt = mat('fabric', { color: '#161412', rough: 0.95 });
+        const G = tricorneGeometry(THREE);
+        return [['Crown', [at(G.crown, felt, [0, 0, 0])]], ['Brim', [at(G.brim, felt, [0, 0, 0])]], ['Band', [at(G.band, mat('fabric', { color: '#0c0b0a', rough: 0.7 }), [0, 0, 0])]]];
+      },
     },
   };
   for (const [k, D] of Object.entries(REST_GEAR)) {
@@ -424,8 +464,169 @@ if (REST_KEYS.some(want)) {
     await writeOut(id, { notes: entry.notes, category: entry.category });
     }
   }
+
+  /* the crossbow's prod across the deck (WP-XBOW): the old code's torus stood up over the stock (turned a quarter about x,
+     its tips 0.15 m above the deck), its string drawn to where no tips were; laid flat across the stock's front, its
+     belly forward, a little flatter (FLAT: a steel prod's shallow curve, its section wider than thick), its tips back
+     on the deck; the String piece again, from those tips to the latch (the crossbow's rig file's draw.latch), spanned */
+  if (want('crossbow-prod')) {
+    const id = 'kit/weapons/crossbow';
+    const E = JSON.parse(await readFile(base(id, 'entry.json'), 'utf8'));
+    const M = readGlbMesh(new Uint8Array(await readFile(base(id, E.main ?? 'object.glb'))));
+    const R = (n) => M.regions.findIndex((r) => r.name === n);
+    const iP = R('Prod'), iS = R('String');
+    const prodV = [...new Set(M.regions[iP].index)];
+    const [lo, hi] = boxOf(Float32Array.from(prodV.flatMap((v) => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]])));
+    if (hi[2] - lo[2] < 0.1) console.log('bakeWornGear: the crossbow\'s prod lies on the deck already');
+    else {
+      const RIG = JSON.parse(await readFile(join(ROOT, 'public/examples/rigs/bows.rig.json'), 'utf8')).rigs.crossbow.tuning;
+      const LATCH = RIG['draw.latch'].value;
+      const APEX = 0.5, DECK = 0.012, FLAT = 0.55;
+      const r = (hi[1] - lo[1]) / 2, yc = (lo[1] + hi[1]) / 2, zApex = hi[2] - r;
+      const pos = Float32Array.from(M.pos), nrm = M.nrm ? Float32Array.from(M.nrm) : null;
+      for (const v of prodV) {
+        const y = M.pos[v * 3 + 1], z = M.pos[v * 3 + 2];
+        // (a quarter turn about x: its height over the stock now its way forward, flattened; its thickness the deck's)
+        pos[v * 3 + 1] = APEX + (z - zApex) * FLAT;
+        pos[v * 3 + 2] = DECK - (y - yc);
+        if (nrm) {
+          const n = V(nrm[v * 3], nrm[v * 3 + 2] / FLAT, -nrm[v * 3 + 1]).normalize();
+          nrm.set([n.x, n.y, n.z], v * 3);
+        }
+      }
+      // (its tips: the points at its ends, averaged)
+      const xMax = Math.max(...prodV.map((v) => Math.abs(pos[v * 3])));
+      const tip = (side) => {
+        const T = prodV.filter((v) => pos[v * 3] * side > xMax - 0.012);
+        return V(...[0, 1, 2].map((k) => T.reduce((a, v) => a + pos[v * 3 + k], 0) / T.length));
+      };
+      const nut = V(0, LATCH, 0.03);
+      const cord = (a, b) => {
+        const g = new THREE.CylinderGeometry(0.0012, 0.0012, a.distanceTo(b), 5, 1, true);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+        g.translate(...a.clone().lerp(b, 0.5).toArray());
+        return g;
+      };
+      const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+      const S = mergeGeometries([cord(tip(-1), nut), cord(nut, tip(1))]);
+      // (the mesh again: the old string's points gone, the new string's at the end)
+      const keepV = new Map();
+      const idx = [], reg = [];
+      M.regions.forEach((rg, k) => {
+        if (k === iS) return;
+        for (let i = 0; i < rg.index.length; i++) {
+          const v = rg.index[i];
+          if (!keepV.has(v)) keepV.set(v, keepV.size);
+          idx.push(keepV.get(v));
+        }
+        for (let t = 0; t < rg.index.length / 3; t++) reg.push(k < iS ? k : k - 1);
+      });
+      const n0 = keepV.size, ns = S.attributes.position.count;
+      const take = (A, w) => {
+        if (!A) return null;
+        const o = new Float32Array((n0 + ns) * w);
+        for (const [v, j] of keepV) for (let c = 0; c < w; c++) o[j * w + c] = A[v * w + c];
+        return o;
+      };
+      const P2 = take(pos, 3), N2 = take(nrm, 3), C2 = take(M.col, 3), U2 = take(M.uv ? Float32Array.from(M.uv, (x, i) => (i % 2 ? 1 - x : x)) : null, 2);
+      P2.set(S.attributes.position.array, n0 * 3);
+      N2?.set(S.attributes.normal.array, n0 * 3);
+      const sc = new THREE.Color('#e8e2d0');
+      if (C2) for (let i = 0; i < ns; i++) C2.set([sc.r, sc.g, sc.b], (n0 + i) * 3);
+      for (let i = 0; i < S.index.count; i++) idx.push(S.index.getX(i) + n0);
+      const byName = new Map(E.parts.map((p) => [p.name.replace(/^object \/ /, ''), p]));
+      const regions = M.regions.filter((_, k) => k !== iS).map((rg) => {
+        const p = byName.get(rg.name) ?? {};
+        return { name: rg.name, color: p.color ?? rg.color, material: p.material ?? rg.material, ...(p.look ? { look: p.look } : {}), ...(p.phys ? { phys: p.phys } : {}) };
+      });
+      const sp = byName.get('String') ?? {};
+      regions.push({ name: 'String', color: '#e8e2d0', material: 'fabric', look: sp.look ?? { name: 'rope', kind: 'rope', color: '#e8e2d0', draw: { color: '#e8e2d0' } }, phys: sp.phys ?? { ...RIGID } });
+      for (let t = 0; t < S.index.count / 3; t++) reg.push(regions.length - 1);
+      const mesh = { pos: P2, nrm: N2, col: C2, uv: U2, idx: Uint32Array.from(idx), reg: Uint8Array.from(reg), regions, texture: null };
+      // (the pieces' regions as the mesh's now; the prod's hit zone where it lies)
+      const at = new Map(regions.map((rg, k) => [rg.name, k]));
+      const pieces = (E.pieces ?? []).map((p) => ({ ...p, regions: p.regions.map((k) => at.get(M.regions[k]?.name)).filter((k) => k != null) }));
+      const [plo, phi] = boxOf(Float32Array.from(prodV.flatMap((v) => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]])));
+      const r3 = (x) => Math.round(x * 1000) / 1000;
+      const hitZones = (E.hitZones ?? []).map((z) => (z.linkedPart === 'Prod' ? { ...z, center: plo.map((a, k) => r3((a + phi[k]) / 2)), size: plo.map((a, k) => r3(phi[k] - a)) } : z));
+      const { lod, files: _f, shape: _s, ...keep } = E;
+      const entry = { ...keep, pieces, hitZones, notes: 'A crossbow as an object of pieces: Stock, Prod (across the stock’s front, on its deck), Trigger, its String from the prod’s tips spanned back to the latch, and a Bolt laid (Bolt, Bolt head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y, the deck +z; operator/crossbowRig.js draws its string, bends its prod and lays its bolt).' };
+      await store.save(entry, { register: false });
+      await saveDesign(store, mesh, { entry, name: entry.name, design: E.design });
+      const L = lod ? { levels: lod.levels, thresholds: lod.thresholds } : exampleLevelsOf(id, entry);
+      if (L) await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
+      await writeOut(id, { notes: entry.notes, category: entry.category });
+    }
+  }
 }
 
 await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1) + '\n');
 await rename(base('index.json') + '.tmp', base('index.json'));
 console.log('bakeWornGear: index written');
+
+/**
+ * The cocked hat's shape (FEAT-361; three.js geometries in the hat's frame: y up, +z his front, the brim's foot at y 0):
+ * its crown (a lathe, a little longer front to back than across), its brim a band round the crown's foot turned up
+ * along its width (a quarter bend after its first 1.5 cm), its length and turn by the way round: on three sides (his
+ * back and his two front quarters) a long brim turned up near upright into a wall, at the three corners between them
+ * (one over his brow, two behind his ears) a longer one turned up less, a point; felt 4 mm thick (its two faces and
+ * its edge); a band round the crown's foot.
+ */
+function tricorneGeometry(THREE) {
+  const SX = 0.96, SZ = 1.08, R0 = 0.104, T = 0.004;
+  const prof = [[R0, 0], [0.106, 0.035], [0.104, 0.07], [0.096, 0.098], [0.078, 0.114], [0.045, 0.123], [0, 0.126]];
+  const crown = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  crown.scale(SX, 1, SZ);
+  const band = new THREE.CylinderGeometry(R0 + 0.003, R0 + 0.003, 0.022, 36, 1, true);
+  band.translate(0, 0.014, 0);
+  band.scale(SX, 1, SZ);
+  // the brim: NA ways round (from his front, +z), NS steps along its width; top face, under face, the edge between
+  const NA = 72, NS = 8, deg = Math.PI / 180;
+  const top = [], bot = [];
+  for (let a = 0; a < NA; a++) {
+    const al = (a / NA) * Math.PI * 2;
+    // (how near a corner: 1 at one (his front, and 120 degrees either way), 0 mid-side)
+    const be = ((((al / deg) % 120) + 120) % 120) - 60;
+    const c = (Math.abs(be) / 60) ** 2;
+    const L = 0.095 + 0.04 * c, A = (82 - 52 * c) * deg, flat = 0.015;
+    const dx = Math.sin(al) * SX, dz = Math.cos(al) * SZ;
+    let r = R0, y = 0.006;
+    for (let s = 0; s <= NS; s++) {
+      const u = (s / NS) * L;
+      // (its turn along the width: flat at the crown, bent up over the next 3 cm, then straight)
+      const k = Math.min(1, Math.max(0, (u - flat) / 0.03));
+      const ang = A * k * k * (3 - 2 * k);
+      if (s > 0) {
+        const du = L / NS;
+        r += Math.cos(ang) * du;
+        y += Math.sin(ang) * du;
+      }
+      // (the felt's two faces: along its normal in the profile's plane, half its thickness each way)
+      const nr = -Math.sin(ang), ny = Math.cos(ang);
+      top.push([dx * (r + nr * T / 2), y + ny * T / 2, dz * (r + nr * T / 2)]);
+      bot.push([dx * (r - nr * T / 2), y - ny * T / 2, dz * (r - nr * T / 2)]);
+    }
+  }
+  const pos = [], idx = [];
+  const id = (a, s) => ((a + NA) % NA) * (NS + 1) + s;
+  for (const p of top) pos.push(...p);
+  for (const p of bot) pos.push(...p);
+  const B = NA * (NS + 1);
+  for (let a = 0; a < NA; a++)
+    for (let s = 0; s < NS; s++) {
+      const i0 = id(a, s), i1 = id(a + 1, s), i2 = id(a, s + 1), i3 = id(a + 1, s + 1);
+      // (the top facing up and out, the under face the other way)
+      idx.push(i0, i2, i1, i1, i2, i3);
+      idx.push(B + i0, B + i1, B + i2, B + i1, B + i3, B + i2);
+    }
+  // its edge: the outer rim's top joined to its under side
+  for (let a = 0; a < NA; a++) {
+    const t0 = id(a, NS), t1 = id(a + 1, NS);
+    idx.push(t0, B + t0, t1, t1, B + t0, B + t1);
+  }
+  const brim = new THREE.BufferGeometry();
+  brim.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  brim.setIndex(idx);
+  brim.computeVertexNormals();
+  return { crown, brim, band };
+}

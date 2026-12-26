@@ -3,6 +3,7 @@ import { sideOf } from '../ai/sides.js';
 import { periodMan } from '../ai/comms.js';
 import { groundAt } from './ground.js';
 import { weatherWind } from './wind.js';
+import { chuteDrift, steadyGlide, airDensity } from './parachute.js';
 
 /**
  * The flare gun (pure logic, no three.js): a signal flare to call for help, an illumination
@@ -11,7 +12,10 @@ import { weatherWind } from './wind.js';
  *  - The shot (fireFlare): a star fired steeply up from a man's raised hand (FLARE[kind].v0 m/s,
  *    a pop heard a long way), lit a moment after it leaves the barrel. It rises against gravity
  *    and the air, and at the top of its climb its small parachute opens: it then falls slowly
- *    (FLARE[kind].fall m/s) and drifts with the wind while it burns (FLARE[kind].burn s). A signal
+ *    and drifts with the wind while it burns (FLARE[kind].burn s): its chute the shared air law's
+ *    far form (FEAT-2: sim/parachute.js chuteDrift; its kind, src/files/rules/chutes.json signalFlare,
+ *    illumFlare: no fixed fall speed, the drag of its canopy on its star's weight in the air's density
+ *    and the wind; FLARE[kind].fall, ~4.2 and ~2.4 m/s, is what that comes to at sea level). A signal
  *    star is red or green; an illumination flare white, bigger, burning longer under a bigger
  *    parachute. Fired under a roof it strikes it and falls from there.
  *  - Its light: a moving light (render/signalFlares.js draws the star, its glow, its smoke and its
@@ -42,12 +46,11 @@ import { weatherWind } from './wind.js';
 export const FLARE = {
   // v0 (m/s), the delay before the star lights (s), its burn (s), its fall under the parachute (m/s),
   // how far its light is useful on the ground (m), the lamp it is (cd, for the renderer)
-  signal: { v0: 46, lit: 0.35, burn: 9, fall: 4.2, range: 110, candela: 30000, colour: 'red' },
-  illum: { v0: 58, lit: 0.5, burn: 38, fall: 2.4, range: 240, candela: 250000, colour: 'white' },
+  signal: { v0: 46, lit: 0.35, burn: 9, fall: steadyGlide('signalFlare', undefined, undefined, 0).sink, chute: 'signalFlare', range: 110, candela: 30000, colour: 'red' },
+  illum: { v0: 58, lit: 0.5, burn: 38, fall: steadyGlide('illumFlare', undefined, undefined, 0).sink, chute: 'illumFlare', range: 240, candela: 250000, colour: 'white' },
   /** How far a burning flare is seen (m): by day, by night. */
   seen: { day: 900, night: 2500 },
   drag: 0.012, // 1/m (the star on its way up)
-  chuteDrag: 1.6, // 1/s (how fast it takes up the wind and its fall speed once the parachute is open)
   ember: 0.35, // m: the radius it lights where it lies
   emberEvery: 0.5, // s
   hand: 2.15, // m above his feet: the gun held up
@@ -55,6 +58,7 @@ export const FLARE = {
 export const FLARE_COLOURS = { red: [1, 0.12, 0.08], green: [0.15, 1, 0.25], white: [1, 0.96, 0.86] };
 const G = 9.81;
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const _wind = [0, 0, 0];
 const BEARING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const windOf = (sim) => {
   const v = weatherWind(sim.weather);
@@ -163,11 +167,10 @@ export function stepSignalFlares(sim, dt) {
           (w.events ??= []).push({ type: 'flareChute', pos: F.p.slice(), time: now, kind: F.kind });
         }
       } else {
-        // under the parachute: down at its fall speed, sideways with the wind
-        const a = Math.min(1, FLARE.chuteDrag * dt);
-        F.v[0] += (wind[0] - F.v[0]) * a;
-        F.v[2] += (wind[1] - F.v[2]) * a;
-        F.v[1] += (-K.fall - F.v[1]) * a;
+        // under the parachute: its weight against its canopy's drag in the air, sideways with the wind (sim/parachute.js)
+        _wind[0] = wind[0];
+        _wind[2] = wind[1];
+        chuteDrift(F.v, K.chute, null, dt, _wind, airDensity(F.p[1]));
       }
       const q = [F.p[0] + F.v[0] * dt, F.p[1] + F.v[1] * dt, F.p[2] + F.v[2] * dt];
       // into a roof or a wall: it stops there and falls

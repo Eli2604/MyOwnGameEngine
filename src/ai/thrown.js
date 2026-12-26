@@ -122,6 +122,13 @@ function lie(T, now) {
   T.spin = 0;
 }
 
+/** The first flat tilt (lying: π/2 + kπ) a body turning from tilt at spin comes to (null: not turning). */
+export function flatAfter(tilt, spin) {
+  if (!spin) return null;
+  const k = spin > 0 ? Math.floor((tilt - Math.PI / 2) / Math.PI) + 1 : Math.ceil((tilt - Math.PI / 2) / Math.PI) - 1;
+  return Math.PI / 2 + k * Math.PI;
+}
+
 /** The tilt he comes to rest at: on his front (π/2) or his back (3π/2), whichever he is nearer. */
 export function lyingTilt(t) {
   const a = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -148,6 +155,9 @@ export function stepThrown(m, dt, host, now) {
     T.from = m.p[1];
     T.tilt = F.tilt ?? 0;
     T.spin = (F.spin ?? 0) * T.power;
+    // (thrown, he turns over as far as flat, on his back, and no further: a harder throw sends him
+    // further and turns him sooner, not round again head over heels: FEAT-242 11)
+    T.tiltEnd = flatAfter(T.tilt, T.spin);
     m.limp = { v: T.v.slice() };
     ev.push({ type: 'release', pos: T.c.slice(), v: T.v.slice() });
   }
@@ -179,6 +189,7 @@ function step(T, h, host, ev) {
   // (in a gravity zone, host.gravity: the pull there, any way: sim/gravity.js)
   if (T.phase === 'air') {
     T.tilt = (T.tilt ?? 0) + (T.spin ?? 0) * h;
+    if (T.tiltEnd != null && (T.spin ?? 0) * (T.tilt - T.tiltEnd) >= 0) (T.tilt = T.tiltEnd), (T.spin = 0);
     if (host.gravity) {
       const g = host.gravity(c);
       for (let a = 0; a < 3; a++) v[a] += g[a] * h;

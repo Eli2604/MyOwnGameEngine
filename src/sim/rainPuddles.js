@@ -1,6 +1,7 @@
 import { MATERIALS, MAT } from './materials.js';
 import { F_LIQUID, F_HIDDEN } from './world.js';
 import { flowSheet, layoutGround, stepEarth, handOff } from './runoff.js';
+import SHEET from '../files/rules/waterSheet.json' with { type: 'json' };
 import { evaporationRate, ledgerOf } from './openWater.js';
 
 /**
@@ -248,7 +249,8 @@ export class PuddleField {
       this.layout(w);
     }
     this.acc += dt;
-    if (this.acc < 1 / PUDDLE.hz) return;
+    // (running: a flood, a surge; stepped more often, files/rules/waterSheet.json: FEAT-298)
+    if (this.acc < 1 / (this.running ? SHEET.hzRunning : PUDDLE.hz)) return;
     const t = this.acc;
     this.acc = 0;
     if (rainRate <= 0 && !field && this.total <= 0 && !this.sedAny) return;
@@ -292,9 +294,17 @@ export class PuddleField {
     this.flow(t);
     stepEarth(this, w, t);
     handOff(this, w);
-    let tot = 0;
-    for (let c = 0; c < depth.length; c++) tot += depth[c];
+    let tot = 0, v2 = 0;
+    const vx = this.vx, vz = this.vz;
+    for (let c = 0; c < depth.length; c++) {
+      tot += depth[c];
+      if (vx && depth[c] > 0.01) {
+        const s = vx[c] * vx[c] + vz[c] * vz[c];
+        if (s > v2) v2 = s;
+      }
+    }
     this.total = tot * this.h * this.h;
+    this.running = v2 > SHEET.runningSpeed ** 2;
     this.version++;
   }
 

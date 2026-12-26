@@ -1,0 +1,96 @@
+{
+  "_": "The buildings' trim by rule (FEAT-345, AAA A13; render/buildingTrim.js; docs/engine/world/models.md#trim-and-windows): what the voxel buildings' windows and roofs are given as drawn geometry, too thin for the voxels (a sill, a frame round the opening, a lintel, the fascia under the roof's edge, a gutter and its downpipes, quoins on the corners), and a room behind each window's glass (interior mapping) with a card or two of furniture, the glass reflecting the street box-projected. Read from the world's voxels, so every building has it: the house generator's, the city's, the village's. Sizes in m.",
+  "rebuildS": 5,
+  "panes": {
+    "_": "a window: a flat run of glass voxels one or two thick in a wall (x or z), filling `fill` of its box, between minM and maxW × maxH; its outside the side open to the sky probeOut m off (the other roofed); larger glass (a greenhouse, a shop's front) none. Hidden glass (drawn by its own object: a church's, a train's) none, but a placed window's (sim/windows.js: drawn by render/windows.js, its own frame) gets the sill, lintel and room, not the frame",
+    "minM": 0.3,
+    "maxW": 3.5,
+    "maxH": 4,
+    "fill": 0.6,
+    "probeOut": 0.8,
+    "maxVoxels": 4000,
+    "maxPanes": 4000
+  },
+  "sill": { "_": "under the opening, past the wall's face by project, past the opening's sides by ext, thick", "thick": 0.06, "project": 0.06, "ext": 0.05 },
+  "frame": { "_": "the architrave round the opening on the wall's face: its width, how far it stands off the face", "width": 0.07, "project": 0.025 },
+  "lintel": { "_": "over the opening (masonry walls: brick, stone, concrete): its height, past the sides, off the face", "height": 0.12, "ext": 0.08, "project": 0.015, "walls": ["brick", "stone", "concrete", "rock"] },
+  "eaves": {
+    "_": "a fascia board on the roof's lower edge (a roof voxel of these materials over air two deep, open out and down): its height and thickness; at most max",
+    "materials": ["tiles", "shingles"],
+    "fascia": [0.2, 0.025],
+    "max": 30000
+  },
+  "gutters": {
+    "_": "a gutter along each straight run of the eaves (the fascia's edge at one height, at least minRun m: not a verge's steps), hung on the fascia: its width out, its height, how far under the roof's top; in the paint's draw, tinted colour",
+    "width": 0.11,
+    "height": 0.09,
+    "drop": 0.04,
+    "minRun": 1.2,
+    "colour": "#5b5f62"
+  },
+  "downpipes": {
+    "_": "a downpipe at a gutter's end (both ends when the run is longer than bothOver m), down the wall found within reach m in from the eave, to the ground (at least minLength m): a square pipe size m, off m from the wall, a neck from the gutter to it, inset m from the run's end; in the paint's draw",
+    "size": 0.08,
+    "off": 0.02,
+    "inset": 0.15,
+    "bothOver": 6,
+    "reach": 1.5,
+    "minLength": 1.5,
+    "colour": "#4f5356"
+  },
+  "quoins": {
+    "_": "quoins on the outside corners of masonry walls (a wall voxel open out on two sides and between them, its column at least minH m: a door's jamb is shorter): stone blocks course m high with a gap between, alternately long and short along each face, standing project m proud; at most max; in the stone's draw, tinted by the wall's colours.quoin",
+    "walls": ["brick", "stone", "concrete"],
+    "course": 0.26,
+    "gap": 0.02,
+    "long": 0.42,
+    "short": 0.24,
+    "project": 0.018,
+    "minH": 3,
+    "max": 20000
+  },
+  "colours": {
+    "_": "the trim's tint by the wall's material (sRGB): sills and lintels in the library's stone, frames and fascia in its paint, quoins in its stone",
+    "brick": { "sill": "#d2cbbb", "frame": "#f1eee6", "quoin": "#d9d2c2" },
+    "wood": { "sill": "#efece4", "frame": "#f4f2ec", "quoin": "#d3ccbe" },
+    "concrete": { "sill": "#bdbab2", "frame": "#e6e4de", "quoin": "#c8c5bd" },
+    "_default": { "sill": "#cfc9bd", "frame": "#efece5", "quoin": "#d3ccbe" }
+  },
+  "interior": {
+    "_": "the room behind the glass (interior mapping, van Dongen 2008): a box depth m deep (between the two, by the window) drawn in a quad at the glass, its walls the library's plaster, its floor its wood, its ceiling paler; lit by the irradiance probe inside the window (the room's light, no sun), a lamp in `lit` of them by night; faded out between fade[1] and fade[0] m (a real room's inside seen near). The quad stands proud m outside a voxel window's glass (the voxels' glass is opaque: the quad is that window's glass and room) and inset m inside a placed window's (sim/windows.js: its own translucent pane in front, render/windows.js)",
+    "depth": [2.5, 4.5],
+    "inset": 0.02,
+    "proud": 0.012,
+    "fade": [6, 10],
+    "lit": 0.35,
+    "lamp": 0.6,
+    "ceiling": 1.12,
+    "back": 0.8,
+    "furniture": {
+      "_": "cards in the room (WP-TRIM2): up to two flat silhouettes standing at depths (fractions of the room's depth): a table, a standard lamp, a shelf, or a person in `person` of them; each card there in `chance` of the rooms; drawn to a room roomH m high (the box's own height is the window's), in the library's wood darkened by tone",
+      "chance": 0.75,
+      "person": 0.22,
+      "depth": [0.3, 0.8],
+      "roomH": 2.6,
+      "tone": 0.55
+    }
+  },
+  "reflect": {
+    "_": "the glass's reflection (WP-TRIM2), in the rooms' patch: the sky's environment map (scene.environment; without one the water's sky colour) sampled box-projected (a parallax-corrected cube: the street before the window a box from the ground under it out to the facing building, found in the voxels up to maxDepth m, the probe's eye eye m over the ground in its middle), so the horizon and the street sit where they are; a hit on the facing building's plane tinted towards facadeColour by facade; Fresnel from f0 (glass 0.04) times strength; rough the reflection's blur",
+    "f0": 0.04,
+    "strength": 1,
+    "maxDepth": 30,
+    "eye": 1.7,
+    "facade": 0.45,
+    "facadeColour": "#8a8378",
+    "rough": 0.06
+  },
+  "tiers": {
+    "_": "trim: the sills, frames, lintels and fascia, the gutters, downpipes and quoins; interior: the rooms behind the glass, their furniture cards and the glass's box-projected reflection",
+    "ultra": { "trim": 1, "interior": 1 },
+    "high": { "trim": 1, "interior": 1 },
+    "medium": { "trim": 1, "interior": 0 },
+    "low": { "trim": 1, "interior": 0 },
+    "lowest": { "trim": 0, "interior": 0 }
+  }
+}

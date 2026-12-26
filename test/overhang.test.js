@@ -196,10 +196,13 @@ test('a climber who comes off falls limp (a ragdoll), lands hurt by the height, 
   while (w.time < 120) {
     sim.step(sim.dt);
     const C = e.onRock;
-    // high enough: his hands give (pumped out; his planned route tops out from lower than the old
-    // greedy one did: ai/climbPlan.js)
-    if (!let_go && C && !C.fall && !C.topOut && C.cl.com[1] > 2.85) {
+    // high enough, at a stance (not mid-move, not reading): his hands give, pumped out (as
+    // ai/climbAI.js lets a pumped hand go). Only the pump set was not enough once the planner
+    // (WP-GYM3) kept his feet on to the top: on good holds with his feet on, his forearms recover
+    // below 1 before the check, and he topped out instead of coming off.
+    if (!let_go && C && !C.fall && !C.topOut && !C.from && !C.reading && C.cl.com[1] > 2.78) {
       C.cl.pump.handL = C.cl.pump.handR = 1;
+      C.cl.limbs.handL = C.cl.limbs.handR = null;
       let_go = true;
     }
     if (C?.fall && !C.fall.landed) {

@@ -9,7 +9,7 @@ import { passable } from '../src/sim/undergrowth.js';
 import { groundAt } from '../src/sim/ground.js';
 import { pathTo } from '../src/sim/nav.js';
 import { dispelAt } from '../src/ai/zoneMagic.js';
-import { ruleOf, magicNodes } from '../src/cinema/spellRules.js';
+import { readFileSync } from 'node:fs';
 import { SPELL_ORDER } from '../src/player/walk.js';
 
 // sim/passThrough.js (PLAN3 ER): a doorway of a wall made fluid for a while.
@@ -61,8 +61,12 @@ test('a node of the Magic branch; a spell with its cost and cooldown; cast by th
   assert.equal(knows({ skills: ['gust'] }, 'passThrough'), false);
   assert.equal(knows({ skills: ['ward', 'blink', 'passThrough'] }, 'passThrough'), true);
   assert.ok(SPELL_ORDER.includes('passThrough'), 'in the player’s spells (U)');
-  assert.ok(magicNodes().some((n) => n.id === 'passThrough'), 'in the spell hall’s film by itself');
-  assert.equal(ruleOf('passThrough').target, 'stoneWall', 'its own rule in the spell hall: at the stone wall');
+  // (the spell hall's film, its scene file's: cast at the stone wall's south face)
+  const film = JSON.parse(readFileSync(new URL('../public/examples/scenes/spellHall/spellHall.scene.json', import.meta.url), 'utf8')).scene.film;
+  const B = film.beats.find((b) => b.id === 'spell:passThrough');
+  assert.ok(B, 'in the spell hall’s film');
+  const cast = B.cues.flatMap((c) => c.do).find((a) => a.act === 'cast' && a.spell === 'passThrough');
+  assert.deepEqual([cast.at.x, cast.at.z], [6, 4.77], 'cast in the spell hall at the stone wall');
 });
 
 test('cast on a brick wall: a doorway through its thickness turns fluid; walkers, the ground and the nav see an opening; it sets again', () => {

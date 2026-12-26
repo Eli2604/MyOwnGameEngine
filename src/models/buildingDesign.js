@@ -5,8 +5,9 @@
  * then its source (models/buildingFile.js voxelizes it). Shared by tools/authoring/makeBuildingFiles.mjs (the fixed buildings)
  * and the editor's house generator (models/houseGenerator.js: its parameters write a house file).
  *
- *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow, mesh }:
- *                                 a building being made
+ *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow, studWall,
+ *                                 mesh }: a building being made (studWall: a partition as two plasterboard skins over
+ *                                 its stud gap, FEAT-363: src/files/rules/failure.json studWall)
  *   standBuilding(b)              stood as the bake stands it (a building made about its own origin): → p ↦ baked p
  *   bakeBuilding(id, R, old)      → { entry, files: [{ name, data (base64) }] }: R is what a maker returns:
  *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator?,
@@ -15,6 +16,7 @@
  */
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import FAILURE from '../files/rules/failure.json' with { type: 'json' };
 // (the bake's modules read when a building is baked, not when a scene loads: models/house.js reads this)
 const baking = () => Promise.all([import('../objects/bakedObjects.js'), import('../objects/library.js'), import('../objects/exampleLevels.js'), import('../editor/modelStore.js')]);
 /** A part's look: a plain material of its colour (the bake's, objects/library.js bakeMaterial, made the same way). */
@@ -146,6 +148,25 @@ export function Building() {
         }
       }
   };
+  /**
+   * A stud partition (FEAT-363 stage 3) in the box min..max: two plasterboard skins (failure.json studWall.skin, 12.5 mm)
+   * on its two faces across its thinner horizontal axis, the stud gap between them left empty, its holes through both.
+   * Voxelized, each skin is a voxel filled to its thickness: a sheet the one failure rule punches through (a man at a
+   * run, a car's front, a round), where a solid 15 cm of plaster was a wall. A box no thicker than its two skins is solid.
+   */
+  const studWall = (name, min, max, holes = [], skin = FAILURE.studWall.skin) => {
+    // (its part's studs laid in its gap when it is voxelized: models/meshVoxels.js layStuds, FEAT-363 stage 4)
+    const P = parts.get(name);
+    if (P && !P.tags.includes('studs')) P.tags = [...P.tags, 'studs'];
+    const a = max[0] - min[0] <= max[2] - min[2] ? 0 : 2;
+    if (max[a] - min[a] <= 2 * skin + 1e-6) return hollow(name, min, max, holes);
+    // (each skin a plate round the holes that cross it: the fewest boxes, a city's files no bigger for two skins)
+    const u = 2 - a;
+    for (const [n0, n1] of [[min[a], min[a] + skin], [max[a] - skin, max[a]]]) {
+      const cut = holes.filter(([l, h]) => l[a] < n1 && h[a] > n0).map(([l, h]) => [l[u], h[u], l[1], h[1]]);
+      plate(name, [u, 1, a], [min[u], max[u]], [min[1], max[1]], [n0, n1], cut);
+    }
+  };
   /** Any closed geometry (a sphere, a capsule, an extruded outline), its triangles turned outward if they were not. */
   const mesh = (name, geo) => {
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -160,7 +181,7 @@ export function Building() {
     g.computeVertexNormals();
     add(name, g);
   };
-  return { root, parts, part, box, hexa, prism, gable, plate, wall, cylinder, hollow, mesh };
+  return { root, parts, part, box, hexa, prism, gable, plate, wall, cylinder, hollow, studWall, mesh };
 }
 
 /**

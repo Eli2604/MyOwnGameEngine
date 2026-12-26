@@ -19,7 +19,12 @@
  * Pure: no three.js, no DOM. Tests drive it as it is.
  */
 import { SPECIES, COATS } from '../models/animal.js';
-import { speciesPreset } from '../sim/groomPresets.js';
+import { speciesPreset, presetSpecies } from '../sim/groomPresets.js';
+import { GC } from '../sim/contactImage.js';
+import { TRACES } from '../sim/traceRigs.js';
+import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
+
+const speciesPresetsRead = () => presetSpecies().length > 0;
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -27,24 +32,74 @@ export const RIG_SECTIONS = [
   { id: 'events', label: 'Events', note: 'What starts an animation: start, press, enterArea, signal' },
   { id: 'hitZones', label: 'Hit zones', note: 'Zones of the item with their damage and effect' },
   { id: 'view', label: 'View', note: 'What is drawn: object, skeleton, zones, IK handles, physics parts' },
-  { id: 'hit', label: 'Hit it', note: 'Choose a force and see what a hit does' },
+  { id: 'hit', label: 'Test physics', note: 'Try it on the stage: a hit, a push, a splat, going limp, a force clip; where and how hard chosen on it (FEAT-315)' },
   { id: 'skeleton', label: 'Skeleton & IK', note: 'Bones, chains, targets and limits' },
-  { id: 'physics', label: 'Physics & environment', note: 'Where it is, gravity, buoyancy, wind, a force' },
+  { id: 'physics', label: 'Environment', note: 'Where it is: gravity, buoyancy, wind, drag, the weather (a push or a hit: Test physics)' },
   { id: 'tuning', label: 'Tuning', note: 'Its rig file’s numbers: each value with its unit, range and note (PLAN3 HH)' },
-  { id: 'layout', label: 'Layout', note: 'Where things are on it: frames, points, boxes, spaces, parts placed by a table (PLAN3 HH)' },
+  { id: 'munitions', label: 'Munitions', note: 'What it fires: its rounds, shells, rockets and missiles (calibre, mass, v0, drag, motor, warhead), edited live (FEAT-243)' },
+  { id: 'layout', label: 'Layout', note: NAV.text.layoutNote },
+  { id: 'io', label: 'Import/Export', note: 'Its rig file: load, save, export, import, back to the built-in (FEAT-381: the sub navigation, as the other editors’)' },
 ];
 export const RIG_SECTION_IDS = RIG_SECTIONS.map((s) => s.id);
 
 export const SECTION_CATEGORY = {
-  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', layout: 'all',
+  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', munitions: 'all', layout: 'all', io: 'all',
 };
-export function sectionApplies(section, kind) {
-  const k = String(kind ?? 'human');
-  if (section === 'skeleton') return k !== 'plant';
-  if (section === 'physics') return true;
-  if (section === 'hitZones' || section === 'hit') return k !== 'plant';
-  return true;
+/**
+ * FEAT-381 (the user's Rig check): where each section sits. The right pane's tabs are rigNav's groups; the left pane
+ * (the outliner) holds the animations, the events and the hit zones; the sub navigation (the bar under the top bar)
+ * Import/Export, Physics (Test physics) and Environment; the View is the top bar's View menu.
+ */
+export const LEFT_IDS = NAV.left.sections.map((s) => s.id);
+export const SUBNAV_IDS = NAV.subnav.sections.map((s) => s.id);
+export const MENU_IDS = NAV.menu.sections.slice();
+/** Where a section sits: 'left' | 'subnav' | 'menu' | 'right'. */
+export const sectionPlace = (id) => (LEFT_IDS.includes(id) ? 'left' : SUBNAV_IDS.includes(id) ? 'subnav' : MENU_IDS.includes(id) ? 'menu' : 'right');
+/** The left pane's sections for an item of this kind (those its layout hides left out): [{ id, label, note }]. */
+export function leftSections(kind) {
+  const hide = new Set(rigLayoutOf(kind).hide);
+  return NAV.left.sections.filter((s) => !hide.has(s.id));
 }
+/** The sub navigation's sections for an item of this kind: [{ id, label, note }]. */
+export function subnavSections(kind) {
+  const hide = new Set(rigLayoutOf(kind).hide);
+  return NAV.subnav.sections.filter((s) => !hide.has(s.id));
+}
+/**
+ * FEAT-273: the Rig's navigation by what rigging is (src/files/rules/rigLayout.json): its groups in order (the item;
+ * skeleton and IK; animations and events; hits and forces; physics; the view; what it wears and looks like, shown as
+ * references), and one layout per kind of item (a person, an animal, a creature, a vehicle, a machine, a plant) hiding
+ * what does not apply to it.
+ */
+export const RIG_NAV = NAV;
+/** The layout of an item's kind (rigLayout.json layouts): { id, label, hide }. */
+export function rigLayoutOf(kind) {
+  const id = NAV.kinds[String(kind ?? 'human')] ?? NAV.default;
+  return { id, ...NAV.layouts[id] };
+}
+export function sectionApplies(section, kind) {
+  return !rigLayoutOf(kind).hide.includes(section);
+}
+/**
+ * The sections shown for an item of this kind, grouped in the navigation's order: [{ id, label, note, sections }]
+ * (each section one of `all`: the shared ones and its own; those the kind's layout hides left out; one placed in no
+ * group in a last group of its own).
+ */
+export function rigNav(kind, all = RIG_SECTIONS) {
+  // (FEAT-381: the left pane's, the sub navigation's and the View menu's sections are not the right pane's tabs)
+  const hide = new Set([...rigLayoutOf(kind).hide, ...LEFT_IDS, ...SUBNAV_IDS, ...MENU_IDS]);
+  const by = new Map(all.filter((s) => s && !hide.has(s.id)).map((s) => [s.id, s]));
+  const out = [];
+  for (const g of NAV.groups) {
+    const secs = g.sections.map((id) => by.get(id)).filter(Boolean);
+    for (const s of secs) by.delete(s.id);
+    if (secs.length) out.push({ id: g.id, label: g.label, note: g.note, sections: secs });
+  }
+  if (by.size) out.push({ id: 'other', label: 'More', note: 'Its other sections', sections: [...by.values()] });
+  return out;
+}
+/** The sections shown for its kind, in the navigation's order (rigNav flattened). */
+export const rigNavIds = (kind, all = RIG_SECTIONS) => rigNav(kind, all).flatMap((g) => g.sections.map((s) => s.id));
 
 /**
  * A kind's own sections (FEAT-170): clearly its own, after the shared ones, never in their place. An agent (a
@@ -54,7 +109,7 @@ export function sectionApplies(section, kind) {
  */
 export const OWN_SECTIONS = [
   { id: 'agent', label: 'Agent', note: 'Its name, kind and notes in the agent library; the squad designer' },
-  { id: 'looks', label: 'Looks', note: 'Clothing, hair, skin, age, coat and markings: shown on it as they are set' },
+  { id: 'looks', label: 'Looks', note: 'How it looks: its garments and its head shown here, each made where it is made (📦 Objects; the head’s face and groom); an animal’s breed, coat and markings' },
   { id: 'body', label: 'Body', note: 'His skeleton’s proportions, the x-ray of his anatomy, 🗿 Sculpt…' },
   { id: 'skills', label: 'Skills', note: 'Its skill tree and what it is deployed as' },
   { id: 'gear', label: 'Gear & loadout', note: 'What it carries and its weight, the weapon in hand, armour, the gear that comes off' },
@@ -106,9 +161,9 @@ import { normalizeZones } from '../models/hitZones.js';
 
 /* ------------------------------------------------------------------ view (FEAT-173) */
 
-export const VIEW_PARTS = ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod'];
-/** The parts off until asked for (FEAT-202: its hit zones, the forces on it and its level of detail). */
-export const VIEW_OFF = ['zones', 'forces', 'lod'];
+export const VIEW_PARTS = ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod', 'ground'];
+/** The parts off until asked for (FEAT-202: its hit zones, the forces on it and its level of detail; FEAT-246: the ground under it). */
+export const VIEW_OFF = ['zones', 'forces', 'lod', 'ground'];
 export function normalizeView(v = {}) {
   const o = {};
   for (const k of VIEW_PARTS) o[k] = VIEW_OFF.includes(k) ? v?.[k] === true : v?.[k] !== false;
@@ -121,6 +176,35 @@ export function toggleView(v, part) {
   o[part] = !o[part];
   if (!VIEW_PARTS.some((k) => o[k])) o.object = true;
   return o;
+}
+
+/* ------------------------------------------------------------------ View › Ground (FEAT-246) */
+
+/** The soils View › Ground offers (public/library/ground/contact.json soils: snow, dust, mud, sand, grass, wet ground). */
+export const GROUND_SOILS = Object.keys(GC.soils);
+/** The scenes View › Ground can play on its bed instead (public/library/ground/traces.json: a horse pulling a cart, …). */
+export const GROUND_SCENES = Object.keys(TRACES.examples);
+/** The ground under it as set: { soil, depth (m: the snow's height, the mud's …) } in the soil's range; scene: one of GROUND_SCENES played on it (else the thing on the stage). */
+export function normalizeGround(g = {}) {
+  const soil = GROUND_SOILS.includes(g?.soil) ? g.soil : GROUND_SOILS[0];
+  const S = GC.soils[soil];
+  const d = Number.isFinite(+g?.depth) && g?.depth !== null && g?.depth !== '' ? +g.depth : S.depth;
+  const out = { soil, depth: Math.max(S.min ?? 0, Math.min(S.max ?? 1, d)) };
+  if (GROUND_SCENES.includes(g?.scene)) out.scene = g.scene;
+  return out;
+}
+/**
+ * Why View › Ground is not offered for it, or null: not for sky or underwater motions (the user, 2026-12-24): in the
+ * air, on the sea or in space; a thing of the water (contact.json noGround.water: a fish, a whale, a boat); a flyer
+ * while it flies (o.airborne). o: { item, environment, airborne }.
+ */
+export function groundWhyNot(o = {}) {
+  const env = o.environment?.environment ?? o.environment ?? 'land';
+  if (env === 'air' || env === 'space') return 'it is in the air: no ground under it';
+  if (env === 'sea' || (GC.noGround?.water ?? []).includes(o.item)) return 'it moves in the water: no ground to leave traces in';
+  if ((GC.noGround?.sky ?? []).includes(o.item)) return 'it flies: no ground under it';
+  if (o.airborne) return 'it is flying now: the ground shows again when it lands';
+  return null;
 }
 
 /* ------------------------------------------------------------------ pivot rigs (FEAT-176) */
@@ -242,13 +326,14 @@ export const SPECIES_KEYS = Object.keys(SPECIES_GROOM_PRESETS);
 
 /**
  * A species as a groom preset (FEAT-180): its coat's colours and markings as the groom's region fields (root, tip,
- * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else
- * public/library/grooms/species.groom.json), so it opens in Groom and can be brushed further.
+ * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else the coat in the
+ * creature's 📦 library entry, FEAT-275), so it opens in Groom and can be brushed further. The entries are read
+ * first: await loadSpeciesPresets() (sim/groomPresets.js; the panel's applySpecies does).
  */
 export function speciesGroomPreset(species, coat = null) {
   if (!SPECIES[species]) throw new Error(`No species “${species}” (${SPECIES_KEYS.join(', ')}).`);
   const P = speciesPreset(species, coat);
-  if (!P) throw new Error(`No groom preset for ${species}`);
+  if (!P) throw new Error(`No groom preset for ${species}${speciesPresetsRead() ? '' : ' (the creatures’ coats not read yet: loadSpeciesPresets)'}`);
   return { species: P.species, coat: P.coat, label: P.label, groom: P.groom, kept: P.kept };
 }
 
@@ -268,6 +353,7 @@ export function normalizeWorkbenchItem(d = {}, id = 'human') {
     entry: { hitZones: normalizeZones(d.entry?.hitZones) },
     view: normalizeView(d.view),
     environment: normalizeEnvironment(d.environment),
+    ground: normalizeGround(d.ground),
     ...(sp ? { species: sp, coat } : {}),
   };
 }

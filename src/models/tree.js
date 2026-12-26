@@ -17,12 +17,18 @@
  *         dead ones; (bamboo) a clump of jointed culms, branches from the upper nodes, sprays of
  *         narrow leaves (PLAN3 DE)
  *
+ * A forest's crowns (AAA-8, models/crownForm.js, src/files/rules/crowns.json `form`): each tree of the kinds
+ * varied leans a little its own way, its crown off its stem towards the light, taller or broader, starting higher or
+ * lower (by its seed); a broadleaf of the clump kinds (oak, maple, plane, beech, apple, fig, kapok, jungle giant, sakura)
+ * forks into limbs that reach into clumps of foliage on its crown's outer shell, with sky between them (clumped).
+ *
  * Branches thinner than a voxel get an effective density (real cross-section /
  * voxel cross-section), so they carry the right fuel and burn through quickly.
  * Leaves hang on their twigs: when a branch breaks off (charred past its
  * species' strength), everything beyond it falls.
  */
-import { TREE_KINDS, treeKind } from './treeKinds.js';
+import { TREE_KINDS, GROWTH, treeKind } from './treeKinds.js';
+import { FORM, formOf, clumpKind, shapeOf, crownShape, crownClumps, leanPoints } from './crownForm.js';
 
 export default {
   label: 'Tree',
@@ -40,6 +46,9 @@ export default {
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
     // (a flowering tree held in bloom whatever the date: the castle's cherry avenue; sim/foliage.js)
     bloom: { value: -1, min: -1, max: 1, step: 0.05, label: 'Blossom (-1: by the calendar; 0..1: held in bloom)' },
+    // (what is placed stays exact, what is procedural is known to vary: the user, 2026-12-25. 1: its own lean, crown
+    // shape and offset by its seed, as a scattered tree has (models/vegetation.js, a city's street trees); 0: at rest)
+    varied: { value: 0, min: 0, max: 1, step: 1, label: 'Varied by its seed (1: a scattered tree’s own lean and crown; 0: exactly as placed)' },
   },
   build(p, ctx) {
     return foliageOverTwigs(growTree(p, ctx), ctx.h);
@@ -69,7 +78,22 @@ function foliageOverTwigs(out, h) {
   return out;
 }
 
-function growTree(p, { h, rng }) {
+/** A tree grown, then bent its own way (its trunk's foot where it was, upright there). */
+function growTree(p, ctx) {
+  const out = growForm(p, ctx);
+  const L = out.shape;
+  delete out.shape;
+  if (L?.lean) {
+    const pts = [];
+    for (const q of out.prims) pts.push(q.c, q.a, q.b);
+    for (const s of out.tree.skeleton) pts.push(s.a, s.b);
+    if (out.ignite?.p) pts.push(out.ignite.p);
+    leanPoints(pts, L.lean, L.leanDir, p.height);
+  }
+  return out;
+}
+
+function growForm(p, { h, rng }) {
     // (older scenes used 'deciduous' / 'conifer')
     const kind = treeKind(p.species);
     const S = TREE_KINDS[kind];
@@ -78,7 +102,13 @@ function growTree(p, { h, rng }) {
     // the skeleton (every trunk and branch segment): drawn as bark by render/trees.js
     const skeleton = [];
     const H = p.height;
-    const CR = Math.min(p.crownRadius, H * 0.6);
+    // (its crown's shape and lean by its seed and its age: models/crownForm.js; a kind not varied: at rest)
+    const age = Math.min(1, H / (GROWTH[kind]?.max ?? H));
+    // (a tree placed by hand, p.varied 0, stands exactly as placed: its kind's form at rest; a scattered one varies,
+    // AAA-12. Drawn either way, so the rest of its build is the same random stream)
+    const drawn = formOf(kind) ? shapeOf(kind, rng, age) : null;
+    const shape = p.varied >= 0.5 ? drawn : null;
+    const CR = Math.min(p.crownRadius, H * 0.6) / Math.sqrt(shape?.aspect ?? 1);
     const moist = p.trunkMoisture;
     // a branch segment; thin ones get their real cross-section as density
     const seg = (a, b, r, material = S.wood) => {
@@ -119,15 +149,16 @@ function growTree(p, { h, rng }) {
     let ignite;
 
     const tree = (o = {}) => ({ species, kind, skeleton, seed: p.seed, ...(p.bloom >= 0 ? { bloom: p.bloom } : {}), ...o });
-    const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree, skeleton };
-    if (S.form === 'branching') return branching(G);
+    const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree, skeleton, kind, shape, age };
+    const leant = (o) => ({ ...o, shape });
+    if (S.form === 'branching') return leant(branching(G));
     if (S.form === 'bamboo') return bamboo(G);
     if (S.form === 'palm') return palm(G);
     if (S.form === 'ancientOak') return ancientOak(G);
 
     if (S.form === 'pine') {
       trunk(H * 0.97, p.trunkRadius, p.trunkRadius * 0.35);
-      const crownBase = H * 0.3;
+      const crownBase = Math.min(H * 0.6, H * 0.3 * (shape?.base ?? 1));
       // dead, self-pruned branches low on the trunk
       for (let k = 0; k < (p.deadBranches ?? 4); k++) {
         const y = H * (0.12 + k * 0.045);
@@ -155,7 +186,7 @@ function growTree(p, { h, rng }) {
       }
       leafBall([0, H * 0.96, 0], 0.35);
       ignite = { p: [0, H * 0.14, 0], radius: Math.max(0.3, h * 2), power: 20000 };
-      return { prims, ignite, tree: tree() };
+      return { prims, ignite, tree: tree(), shape };
     }
 
     if (S.form === 'willow') {
@@ -195,7 +226,14 @@ function growTree(p, { h, rng }) {
       return { prims, ignite, tree: tree() };
     }
 
-    // oak: trunk forking into heavy limbs that branch again; leaf clusters at the ends
+    // oak: trunk forking into heavy limbs that reach into clumps of leaves (AAA-8: clumped)
+    if (clumpKind(kind)) {
+      const base = clumped(G, S);
+      if (p.deadBranches > 0) deadBranches(p.deadBranches, base * 0.3, base * 0.85);
+      ignite = { p: [0, base * 0.6, 0], radius: Math.max(0.3, h * 2), power: 20000 };
+      return { prims, ignite, tree: tree(), shape };
+    }
+    // (the oak as it grew before the clumps: its kind taken out of crowns.json form.clumps.kinds)
     const tTop = H * 0.35;
     trunk(tTop, p.trunkRadius * 1.1, p.trunkRadius * 0.85);
     const grow = (start, dir, len, r, depth) => {
@@ -227,14 +265,7 @@ function growTree(p, { h, rng }) {
 
 const DEG = Math.PI / 180;
 
-/** How far a lateral reaches (of the crown radius) at height f (0 crown base .. 1 top). */
-function crownShape(shape, f) {
-  if (shape === 'cone') return 1 - f;
-  if (shape === 'column') return 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, f * 1.1 + 0.05));
-  if (shape === 'ovoid') return Math.sqrt(Math.max(0, 1 - ((f - 0.35) / 0.68) ** 2));
-  if (shape === 'umbrella') return 0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - ((f - 0.72) / 0.5) ** 2)); // (a flat wide top: a rainforest emergent)
-  return Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)); // round
-}
+// (crownShape, how far a lateral reaches at a height: models/crownForm.js)
 
 /** A direction `angle` away from axis u, at azimuth `az` round it. */
 function spreadFrom(u, angle, az, norm) {
@@ -250,6 +281,85 @@ function spreadFrom(u, angle, az, norm) {
 }
 
 /**
+ * A broadleaf's crown as clumps (AAA-8; numbers: src/files/rules/crowns.json form.clumps): its envelope (the kind's
+ * shape from its crown base, × the tree's own, to the top; its radius) filled with clumps on its outer shell
+ * (models/crownForm.js crownClumps), sky between them and holes through it; the bole up to the fork, the limbs (the
+ * tree's branches) out of it each reaching into its share of the clumps (by their way round the stem; those over the
+ * stem to a leader), a branch from the limb into each clump, twigs out of it and leaf balls on them. → the crown's base.
+ */
+function clumped({ p, h, rng, H, CR, seg, leafBall, trunk, add, norm, shape, age }, K) {
+  const F = FORM.clumps;
+  const base = Math.min(H * 0.7, H * (K.crownBase ?? 0.33) * (shape?.base ?? 1));
+  const radius = Math.max(0.3, CR);
+  const sh = shape?.shift ?? [0, 0];
+  const env = { base, top: H, radius, shape: K.shape ?? 'round', shift: [sh[0] * radius, sh[1] * radius] };
+  const clumps = crownClumps(env, rng, age);
+  // the bole up to the fork, at the crown's base (the lowest clumps reached by limbs out and a little down)
+  const fork = Math.max(h, base * 0.97);
+  const rTop = p.trunkRadius * (K.taper ?? 0.8);
+  trunk(fork, p.trunkRadius * 1.05, rTop);
+  const F0 = [0, fork, 0];
+  // the limbs round the stem; each clump to the limb nearest its way round (over the stem: the leader)
+  const nL = Math.max(2, p.branches);
+  const a0 = rng() * Math.PI * 2;
+  const limbAz = Array.from({ length: nL }, (_, k) => a0 + (k / nL) * Math.PI * 2 + (rng() - 0.5) * 0.5);
+  const groups = Array.from({ length: nL + 1 }, () => []);
+  const angle = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v)));
+  for (const q of clumps) {
+    const out = Math.hypot(q.c[0], q.c[2]);
+    if (out < radius * 0.28) {
+      groups[nL].push(q);
+      continue;
+    }
+    const az = Math.atan2(q.c[2], q.c[0]);
+    let best = 0;
+    for (let k = 1; k < nL; k++) if (angle(az, limbAz[k]) < angle(az, limbAz[best])) best = k;
+    groups[best].push(q);
+  }
+  const rL = Math.max(0.02, rTop / Math.sqrt(nL) * 1.25);
+  groups.forEach((G, k) => {
+    if (!G.length) return;
+    // the limb: to its clumps' middle (limbReach of the way), bent once
+    const m = [0, 1, 2].map((e) => G.reduce((s, q) => s + q.c[e], 0) / G.length);
+    const E = [0, 1, 2].map((e) => F0[e] + (m[e] - F0[e]) * F.limbReach);
+    const M = [(F0[0] + E[0]) / 2 + (rng() - 0.5) * 0.3, (F0[1] + E[1]) / 2 + (E[1] - F0[1]) * 0.12 * (rng() - 0.3), (F0[2] + E[2]) / 2 + (rng() - 0.5) * 0.3];
+    const r = k === nL ? rL * 0.9 : rL;
+    seg(F0, M, r);
+    seg(M, E, Math.max(0.015, r * 0.7));
+    for (const q of G) {
+      // (from the limb's nearest point, at least part way out along it)
+      const A = nearOnLimb(q.c, F0, M, E);
+      seg(A, q.c, Math.max(0.015, r * 0.38));
+      // twigs out of the clump's middle, away from the stem, each a leaf ball at its end
+      const outDir = norm([q.c[0] - env.shift[0] * 0.5, (q.c[1] - (base + H) / 2) * 0.6 + q.r * 0.6, q.c[2] - env.shift[1] * 0.5]);
+      const nt = F.twigs + (rng() < 0.4 ? 1 : 0);
+      for (let t = 0; t < nt; t++) {
+        const d = spreadFrom(outDir, 0.5 + rng() * 0.7, (t / nt) * Math.PI * 2 + rng(), norm);
+        const e = add(q.c, d, q.r * F.twigLength * (0.75 + rng() * 0.4));
+        seg(q.c, e, 0.018);
+        leafBall(e, q.r * F.ball * (0.8 + rng() * 0.35));
+      }
+      leafBall(q.c, q.r * F.core);
+    }
+  });
+  return base;
+}
+
+/** The nearest point to c on a limb F0–M–E, at least 0.35 of the way out along it. */
+function nearOnLimb(c, F0, M, E) {
+  const on = (a, b, lo) => {
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const L = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1;
+    const t = Math.max(lo, Math.min(1, ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1] + (c[2] - a[2]) * ab[2]) / L));
+    return [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t];
+  };
+  const p = on(F0, M, 0.7);
+  const q = on(M, E, 0);
+  const d = (u) => Math.hypot(u[0] - c[0], u[1] - c[1], u[2] - c[2]);
+  return d(p) < d(q) ? p : q;
+}
+
+/**
  * The general tree: a leader to the top with laterals (excurrent: conifers, birch, poplar),
  * or a bole that breaks up into limbs (decurrent: maple, plane, fruit trees). Every branch
  * carries `kids` branches of the next order at `branchAngle` from it, turned round it by the
@@ -257,7 +367,8 @@ function spreadFrom(u, angle, az, norm) {
  * the sky (+) or the ground (-) along its length. Leaves (or needles) at the tips, and along
  * the branches for conifers.
  */
-function branching({ p, S: K, h, rng, H, CR, seg, leafBall, trunk, deadBranches, add, norm, tree, prims }) {
+function branching(G) {
+  const { p, S: K, h, rng, H, CR, seg, leafBall, trunk, deadBranches, add, norm, tree, prims, shape } = G;
   const div = (K.divergence ?? 137.5) * DEG;
   const ang = (K.branchAngle ?? 45) * DEG;
   let phase = rng() * Math.PI * 2;
@@ -287,7 +398,7 @@ function branching({ p, S: K, h, rng, H, CR, seg, leafBall, trunk, deadBranches,
   const S = 1 + K.lengthRatio + K.lengthRatio ** 2; // (how far a limb and its children reach, in limb lengths)
   let crownBase;
   if (K.excurrent) {
-    crownBase = H * K.crownBase;
+    crownBase = H * Math.min(0.6, K.crownBase * (shape?.base ?? 1));
     trunk(H * 0.97, p.trunkRadius, p.trunkRadius * K.taper);
     const top = H * 0.95;
     // where the laterals leave the leader: in whorls, or one by one round it by the divergence
@@ -311,6 +422,9 @@ function branching({ p, S: K, h, rng, H, CR, seg, leafBall, trunk, deadBranches,
       limb([0, y, 0], d, reach / (1 + K.lengthRatio * 0.5), r, K.orders);
     }
     leafBall([0, H * 0.96, 0], leaf);
+  } else if (clumpKind(G.kind)) {
+    // the bole forking into limbs that reach into clumps of foliage (AAA-8)
+    crownBase = clumped(G, K);
   } else {
     // the bole, then limbs from its top reaching out to the crown's edge and up to its top
     crownBase = H * K.crownBase;

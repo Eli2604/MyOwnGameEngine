@@ -1,0 +1,54 @@
+{
+  "_": "Volumetric fog and specular occlusion (AAA-24, WP-FOG; src/render/froxelFog.js, src/render/specularOcclusion.js, the WebGPU path's src/render/tslFog.js; docs/engine/rendering/lighting-and-frame.md 'Volumetric fog' and 'Specular occlusion'). The fog: a froxel volume (the view's frustum cut into a grid of cells, slices along the depth) from the eye to `far` m, filled each frame with the weather's local medium (fog, mist, rain, dust, the fire's smoke) by height, lit by the sun through its shadow map and by the nearest lamps and the fire, integrated front to back and laid over the frame; the material fog and the aerial perspective (the far look) unchanged. Every tier's numbers in `tiers` (render/quality.js TIER_SECTIONS.vfog); the shared ones below.",
+  "slices": {
+    "_": "The slices' depths (froxelFog.js sliceDepth): exponential in (z + offset) from near to the tier's far, so the slices near the eye are thin and the far ones long, the offset (m) keeping the first ones from being needlessly thin. A slice's sample is jittered along its depth each frame (the temporal blend averages them).",
+    "near": 0.5,
+    "offset": 4
+  },
+  "medium": {
+    "_": "The weather's local medium (froxelFog.js weatherMedium): each term a density (extinction per m) at the ground, × its share of the weather (fog 0..1, mist by the humidity from mistFrom to 1, rain per mm/h, dust 0..1, snow falling per mm/h), thinning with the height above the ground by exp(-h / height m); albedo its colour of the scattered light (0..1). A floor of `haze` per m everywhere (the air's own, under the aerial perspective's). The cells past fadeFrom × far thin to nothing at far: no edge where the volume ends and the material fog alone carries on.",
+    "fog": { "density": 0.03, "height": 14, "albedo": [0.92, 0.94, 0.96] },
+    "mist": { "density": 0.012, "height": 4, "albedo": [0.9, 0.92, 0.95], "mistFrom": 0.75 },
+    "rain": { "density": 0.0012, "height": 120, "albedo": [0.8, 0.83, 0.88] },
+    "dust": { "density": 0.02, "height": 10, "albedo": [0.78, 0.66, 0.5] },
+    "snow": { "density": 0.002, "height": 80, "albedo": [0.95, 0.96, 0.98] },
+    "haze": 0.0004,
+    "noise": 0.45,
+    "fadeFrom": 0.6
+  },
+  "smoke": {
+    "_": "The fire's smoke (render/view.js fireLight: where a fire burns): a column over it, density × the fire's strength (its light's intensity / ref, at most 1) × exp(-(r / radius)^2) × exp(-(height above it) / height); albedo grey.",
+    "density": 0.25,
+    "radius": 2.5,
+    "height": 7,
+    "ref": 6,
+    "albedo": [0.42, 0.4, 0.38]
+  },
+  "light": {
+    "_": "The light the cells scatter toward the eye. phaseG: Henyey-Greenstein's asymmetry (forward scattering: the shafts brightest looking toward the sun); sun: × the sun's colour and intensity, its shadow map read at each cell (the shafts through the trees and the windows); sky: × the sky's light, even; lamps: × each lamp's (the rig's nearest point and spot lights and the fire: intensity / d², their range's window), even. carve: the material fog's own light is the sun's in part (sunShare at most, by the sun's share of the light): in the sun's shadow that part is taken away (the fog under the canopy and in a room darker, the shafts left bright); 0 none.",
+    "phaseG": 0.55,
+    "sun": 1,
+    "sky": 0.6,
+    "lamps": 1,
+    "carve": 0.6
+  },
+  "temporal": {
+    "_": "The cells reprojected into the last frame's grid and blended (the jitter averaged, a cheap volume steady): history the share kept (0: none); reset: the history thrown away when the camera moved more than move m or turned more than turn radians in a frame.",
+    "history": 0.9,
+    "move": 4,
+    "turn": 0.5
+  },
+  "tiers": {
+    "_": "on: the volume (off at low and lowest, and with Graphics › Volumetric fog off); rows: the grid's cells down the screen (across: rows × the aspect); slices: along the depth; far m: its depth; lights: the lamps (and the fire) lighting it at most; history: the temporal blend (as temporal.history). The WebGPU path (render/tslFog.js) marches each pixel instead: steps along the ray, the same medium, phase and lamps, no shadow (gpuPath.json postLeft).",
+    "ultra": { "on": true, "rows": 90, "slices": 64, "far": 128, "lights": 8, "history": 0.9, "steps": 32 },
+    "high": { "on": true, "rows": 72, "slices": 48, "far": 96, "lights": 4, "history": 0.9, "steps": 24 },
+    "medium": { "on": true, "rows": 45, "slices": 32, "far": 64, "lights": 2, "history": 0.85, "steps": 12 },
+    "low": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "history": 0, "steps": 0 },
+    "lowest": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "history": 0, "steps": 0 }
+  },
+  "specOcc": {
+    "_": "Specular occlusion (render/specularOcclusion.js): Lagarde's so = saturate((NdotV + ao)^exp2(-16 roughness - 1) - 1 + ao) from the screen's ambient occlusion (GTAO), on the share of each pixel's light that is specular (its metalness; a dielectric's Fresnel), and on the screen-space reflections, so creases and the underside of eaves do not shine. A baked aoMap's is three's own (aomap_fragment), the large scale's the probes' (render/probeGI.js). strength 0..1 per tier; on where the tier's ambient occlusion is (high, ultra); f0 a dielectric's reflectance.",
+    "f0": 0.04,
+    "tiers": { "ultra": 1, "high": 1, "medium": 0, "low": 0, "lowest": 0 }
+  }
+}

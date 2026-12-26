@@ -294,7 +294,13 @@
        "control": "yard.brace",
        "by": "share",
        "rate": 1
-      }
+      },
+      "preempt": [
+       {
+        "after": 0,
+        "below": 61
+       }
+      ]
      },
      {
       "id": "letGo",

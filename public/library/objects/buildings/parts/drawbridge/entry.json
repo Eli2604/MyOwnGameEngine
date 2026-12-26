@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 23340
+   "size": 13496
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 13296
+   "size": 8728
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 7120
+   "size": 5068
   }
  ],
  "main": "object.glb",
@@ -423,7 +423,7 @@
    {
     "file": "lod1.glb",
     "triangles": 264,
-    "vertices": 142,
+    "vertices": 275,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -436,7 +436,7 @@
    {
     "file": "lod2.glb",
     "triangles": 78,
-    "vertices": 49,
+    "vertices": 158,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -546,5 +546,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.185Z",
- "notes": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley, Winch."
+ "notes": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley, Winch.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

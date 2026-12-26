@@ -271,7 +271,12 @@ export const portLand = {
     seaOnly: { value: false, label: 'Only the sea (the place has its own ground layer)' },
   },
   build(p, { h }) {
-    if (p.seaOnly) return { prims: [], sea: { level: SEA_Y - p.wy, box: [0, 0, 0, 0] } };
+    // (the sea only: the place's ground its own (a city's layer, a baked coast's terrain: src/world/gen/port/coastBake.js);
+    // the ramp up to the city's level still walked on, CITY_RAMP)
+    if (p.seaOnly) {
+      const ramp = cityRampBoxes({ ...p, h });
+      return { prims: [], sea: { level: SEA_Y - p.wy, box: [0, 0, 0, 0] }, ...(ramp.length ? { walkBodies: [{ id: 'cityRamp', boxes: ramp, origin: [0, 0, 0], yaw: 0 }] } : {}) };
+    }
     const nx = Math.max(1, Math.round(p.width / h));
     const nz = Math.max(1, Math.round(p.depth / h));
     const N = nx * nz;

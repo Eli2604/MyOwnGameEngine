@@ -1,5 +1,5 @@
 import { extractHolds } from '../models/climbRock.js';
-import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY, bodyPosition, contactOf, sideX } from './climb.js';
+import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY, bodyPosition, contactOf, sideX, climbJoints, shoulderAt } from './climb.js';
 import { requestPlan, PLAN } from './climbPlan.js';
 import { gripFor, handFrame, footFrame, stepTired } from './climbTech.js';
 import { knows } from './skills.js';
@@ -39,7 +39,7 @@ export function climbLanes(rec, level = 'regular', allow = () => true) {
   for (let i = 0; i < LANES; i++) {
     const x = -S.w / 2 + (S.w * (i + 0.5)) / LANES;
     if (Math.abs(x) > S.w / 2 - 0.4) continue;
-    const st = startHolds(H, [x, 0, 0], allow);
+    const st = startHolds(H, [x, 0, 0], allow, { level });
     let ok = false, moves = 0;
     if (st.handL && st.handR && st.footL && st.footR) {
       const cl = newClimber(H, st, { level });
@@ -96,7 +96,7 @@ export const topped = (cl, S) => ['handL', 'handR'].some((l) => (cl.limbs[l]?.ho
 /** The holds he starts on at the foot of a lane, by his skills (null: none there). */
 export function laneStart(m, rec, lane) {
   const allow = allowsOf(m);
-  const st = startHolds(holdsOf(rec), [lane.x, 0, 0], allow);
+  const st = startHolds(holdsOf(rec), [lane.x, 0, 0], allow, { level: climbLevel((a) => knows(m, a)), body: m.body });
   return st.handL && st.handR && st.footL && st.footR ? st : null;
 }
 /**
@@ -120,7 +120,7 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   if (!level) return false;
   const allow = allowsOf(m);
   const H = holdsOf(rec);
-  const st = startHolds(H, [lane.x, 0, 0], allow);
+  const st = startHolds(H, [lane.x, 0, 0], allow, { level, body: m.body });
   if (!st.handL || !st.handR || !st.footL || !st.footR) return false;
   const cl = newClimber(H, st, { level, body: m.body });
   if (!cl.body.ok) return false;
@@ -130,7 +130,9 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   // his route: the plan he read at the foot (it starts where he is), else he reads it now, on his
   // first holds (a squad's man)
   const C = m.onRock;
-  if (plan?.ok && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
+  // (a route read only part of the way, a tall wall's or one he cannot see the whole of: as far as it goes, then read on
+  // from there, FEAT-306)
+  if (planned(plan) && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
   else C.reading = { R: requestPlan(H, cl.limbs, { level, body: m.body ?? null, crimp: knows(m, 'crimp'), route: m.route ?? null }), t: 0 };
   showPlan(m);
   m.path = null;
@@ -140,6 +142,8 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
 }
 /** How long he reads (or reads again) his route on the rock before he climbs on as he sees fit (s). */
 export const READ_T = 6;
+/** A route read (ai/climbPlan.js) he can follow: all the way up, or part of it (its steps so far: he reads on at their end). */
+const planned = (res) => !!(res?.ok || res?.steps?.length);
 /** His route for the view (render/climbRoute.js): m.climbPlan { rec, res, i } (none: not shown). */
 function showPlan(m) {
   const C = m.onRock;
@@ -208,7 +212,7 @@ export function stepAIClimb(m, dt) {
     if (C.reading.R.step(PLAN.budget)) {
       const res = C.reading.R.result;
       C.reading = null;
-      if (res?.ok && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res, i: 0 };
+      if (planned(res) && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res, i: 0 };
       C.moveT = Math.min(C.moveT, 0.5);
       showPlan(m);
     } else if (C.reading.t < READ_T || C.from) {
@@ -233,6 +237,12 @@ export function stepAIClimb(m, dt) {
     // the next move: his route's (if its hold is there and the stance holds him), else as he sees fit
     let m2 = null, step = null;
     const P = C.plan;
+    // (the end of a route read only part of the way: he reads on from where he is)
+    if (P && P.i >= P.res.steps.length && !P.res.ok && !C.reading) {
+      C.replan = true;
+      poseOf(m, dt);
+      return 'climbing';
+    }
     if (P && P.i < P.res.steps.length) {
       step = P.res.steps[P.i];
       if (step.hold?.broken) {
@@ -504,7 +514,8 @@ function stepRope(m, dt) {
   // (his arms rest while he hangs)
   for (const h of ['handL', 'handR']) cl.pump[h] = Math.max(0, cl.pump[h] - 0.12 * dt);
   if (F.lowering) {
-    F.at[1] -= ROPE.lower * dt;
+    // (lowered: the belayer paying out rope at his pace, the gym's GYM.lower; the auto-belay's the same)
+    F.at[1] -= (C.lowerV ?? ROPE.lower) * dt;
     F.at[2] = Math.max(F.at[2], F.at[1] * Math.tan(C.rec.spec.lean) + ROPE.off);
     if (F.at[1] - 0.97 <= 0) {
       m.onRock = null;
@@ -515,7 +526,7 @@ function stepRope(m, dt) {
     hangPose(m, F.at);
     return 'lowering';
   }
-  if (F.caught.t < ROPE.hang) {
+  if (F.caught.t < (F.restT ?? ROPE.hang)) {
     // (the swing in under the anchor, damped out)
     const k = Math.min(1, dt * 2.5);
     for (let i = 0; i < 3; i += 2) F.at[i] += (R.hang[i] - F.at[i]) * k;
@@ -523,7 +534,8 @@ function stepRope(m, dt) {
     return 'hanging';
   }
   // back on where he hangs, or lowered
-  const fresh = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn;
+  // (one who has given up on the route, his tries spent: "Take!", lowered: C.giveUp, sim/climbGym.js)
+  const fresh = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn && !C.giveUp;
   if (fresh) {
     const st = startHolds(cl.H, [F.at[0], F.at[1] - 0.97, 0], C.allow);
     if (st.handL && st.handR && st.footL && st.footR) {
@@ -534,8 +546,13 @@ function stepRope(m, dt) {
         C.fall = null;
         C.from = null;
         C.swing = null;
+        // (a rest he came off in ends with the fall: its shaken hand not put back on the hold it left, WP-CLIMB3)
+        C.rest = C.restNext = null;
         C.moveT = 1.2;
         m.climbFall = null;
+        // (his route read again from where he is back on: FEAT-306, shown again)
+        C.plan = null;
+        C.replan = true;
         poseOf(m, 0);
         return 'climbing';
       }
@@ -597,6 +614,7 @@ export function poseOf(m, dt = 0) {
   const pts = {};
   for (const l of LIMBS) pts[l] = cl.limbs[l] ? (cl.limbs[l].hold?.p ?? cl.limbs[l].p) : null;
   let com = cl.com, up = b.up ?? F.U;
+  let air = null; // (the foot (or the hand) on its way through the air, not yet on its hold)
   if (C.from && C.moveDur) {
     C.moveE = Math.min(1, (C.moveE ?? 0) + dt / C.moveDur);
     const t = C.moveE;
@@ -641,6 +659,7 @@ export function poseOf(m, dt = 0) {
       to = add(to, mul([sideX(C.from.limb) * 0.05, 0.035, 0], miss));
     }
     if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * el + F.N[i] * Math.sin(Math.PI * el) * 0.1);
+    if (el < 1) air = C.from.limb;
     // (a foot taken off to flag for this reach: eased out to the flag in the weight shift)
     if (C.from.flag && b.flag?.limb === C.from.flag.limb && t < 0.45) {
       const k = smooth(t / 0.45);
@@ -650,6 +669,16 @@ export function poseOf(m, dt = 0) {
       C.from = null;
       C.moveE = 0;
     }
+  }
+  // (a foot that comes up before his hips do, or a hand in close: his hips no nearer it than his knee (his elbow) lets
+  // them be, eased on towards where they go after the move, else straight away from it: FEAT-267, ai/climb.js climbJoints)
+  let inner = null; // (how far in to the face his hips may be drawn back for a foot: where they were before kneeRoom)
+  if (!b.hang) {
+    // (feet on under an overhang, his core holds his hips in: no further out than CLEAR.overhang, a move from a hang too)
+    if (F.t > 0.05 && outOf(F, com) > CLEAR.overhang[1]) com = add(com, mul(F.N, CLEAR.overhang[1] - outOf(F, com)));
+    com = jointRoom(com, up, pts, cl, b.tech);
+    inner = outOf(F, com);
+    com = kneeRoom(com, pts, cl, b.tech);
   }
   // hanging, feet off: a swing under his hands, damped, kept clear of the rock
   const hands = ['handL', 'handR'].map((l) => pts[l]).filter(Boolean);
@@ -680,15 +709,28 @@ export function poseOf(m, dt = 0) {
   } else C.swing = null;
   // shaking out on a rest: that arm hanging straight down from his shoulder, shaken
   const R = C.rest;
-  if (R?.hand) {
+  const shake = () => {
     const D = cl.dims ?? BODY;
     const sh = add(add(com, mul(up, D.shoulderUp)), [sideX(R.hand) * (D.shoulderW + 0.04), 0, 0]);
     const tt = cl.t;
     pts[R.hand] = add(add(sh, [Math.sin(tt * 17) * 0.035, -D.arm * 0.92, 0]), mul(F.N, 0.1 + Math.sin(tt * 11) * 0.02));
-  }
+  };
+  if (R?.hand) shake();
   C.drawn = { com, up };
   if (C.flagEase && !C.from) C.flagEase = null;
   C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null, flagAt: C.flagEase });
+  // (a foot on its hold whose ankle his drawn leg does not reach: his hips drawn towards it; a foot in the air drawn in
+  // within his leg: WP-CLIMB3)
+  if (!b.hang) {
+    const c2 = legRoom(com, up, pts, C.pose, W, cl, air, inner, R?.hand ?? null);
+    if (c2 !== com) {
+      com = c2;
+      if (R?.hand) shake();
+      C.drawn = { com, up };
+      C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null, flagAt: C.flagEase });
+    }
+  }
+  legIn(com, up, pts, C.pose, W, cl, air);
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
   return C.pose;
@@ -754,11 +796,178 @@ export function climbPose(cl, W, com, up, pts, o = {}) {
     hang: !!b.hang,
     out,
     yaw: Math.atan2(-out[0], -out[2]),
+    // (a point of the face: the limbs drawn out of it, render/enemies.js climbIK)
+    wall: W.toWorld([0, 0, 0]),
     hands: { L: pts.handL && W.toWorld(pts.handL), R: pts.handR && W.toWorld(pts.handR) },
     feet: { L: pts.footL && W.toWorld(pts.footL), R: pts.footR && W.toWorld(pts.footR) },
   };
 }
 
+/** His hip joint (local) on side l for his hips at com, his torso along up, his pelvis turned by twist about it. */
+function hipAt(com, up, l, D, twist = 0) {
+  const x = unit(sub([1, 0, 0], mul(up, up[0])));
+  const y = [up[1] * x[2] - up[2] * x[1], up[2] * x[0] - up[0] * x[2], up[0] * x[1] - up[1] * x[0]];
+  const k = sideX(l) * D.hipW;
+  return add(com, add(mul(x, k * Math.cos(twist)), mul(y, k * Math.sin(twist))));
+}
+/**
+ * His hips (com, local) drawn towards each foot on its hold whose ankle (the pose's, back and up from the toes on the
+ * hold) lies past his drawn leg's reach from its hip (ai/climb.js climbJoints legReach, less footLand), and towards each
+ * hand on its hold past his drawn arm's reach to the grip from its drawn shoulder (climbJoints armReach, less handLand;
+ * ai/climb.js shoulderAt: WP-CLIMB4): back in towards the face no further than inner (m out: where they were before
+ * kneeRoom took them out for his knees), a hand in the air or shaken out (shake) no further from its shoulder than the
+ * drawn reach (one already past it no further than it was), under an overhang no further out than CLEAR.overhang: the
+ * planner's leg reaches the hold, the drawn leg only the ankle (WP-CLIMB3). A foot or a hand in the air (air, a flag,
+ * hanging) moves no hips (legIn draws a foot in). Straight towards the limbs first, then a search across the face.
+ */
+function legRoom(com, up, pts, P, W, cl, air, inner = null, shake = null) {
+  const J = climbJoints();
+  if (!J?.legReach) return com;
+  const D = cl.dims ?? BODY, F = cl.F;
+  const R = J.legReach * D.leg - J.footLand;
+  const tw = P.twist ?? 0;
+  const ank = [];
+  for (const [l, s] of [['footL', 'L'], ['footR', 'R']]) if (pts[l] && l !== air && P.feet[s]) ank.push([l, W.toLocal(P.feet[s])]);
+  const shoulder = (c, l) => shoulderAt(c, up, l, D, tw);
+  // (each hand on its hold: its grip within his drawn arm's reach of its shoulder (climbJoints armReach, less handLand:
+  // WP-CLIMB4); one in the air, shaken out or off a hold no further from it than the planner's reach, or than it was)
+  const Ra = J.armReach ? J.armReach * D.arm - J.handLand : Infinity;
+  const grips = ['handL', 'handR'].filter((l) => pts[l] && l !== air && cl.limbs[l]?.hold && l !== shake && Number.isFinite(Ra));
+  if (!ank.length && !grips.length) return com;
+  const hands = ['handL', 'handR'].filter((l) => pts[l] && !grips.includes(l) && l !== shake).map((l) => [l, Math.max(len(sub(pts[l], shoulder(com, l))) + 1e-3, Math.min(D.arm + 0.04, Ra))]);
+  const handsOk = (c) => hands.every(([l, d]) => len(sub(pts[l], shoulder(c, l))) <= d);
+  const lo = Math.min(inner ?? Infinity, outOf(F, com));
+  const over = (c) => ank.reduce((t, [l, a]) => t + Math.max(0, len(sub(a, hipAt(c, up, l, D, tw))) - R), 0) + grips.reduce((t, l) => t + Math.max(0, len(sub(pts[l], shoulder(c, l))) - Ra), 0);
+  // (under an overhang no further out than his core holds his hips, CLEAR.overhang, or than they were)
+  const hi = F.t > 0.05 ? Math.max(CLEAR.overhang[1], outOf(F, com)) : Infinity;
+  const ok = (c) => outOf(F, c) >= lo - 1e-6 && outOf(F, c) <= hi + 1e-6 && handsOk(c);
+  let c = com, e = over(c);
+  if (e <= 1e-4) return com;
+  // (straight towards the feet, back in towards the face no nearer than lo)
+  for (let i = 0; i < 4 && e > 1e-4; i++) {
+    let v = [0, 0, 0];
+    for (const [l, a] of ank) {
+      const h = hipAt(c, up, l, D, tw), d = len(sub(a, h)) - R;
+      if (d > 0) v = add(v, mul(unit(sub(a, h)), d + 1e-3));
+    }
+    for (const l of grips) {
+      const h = shoulder(c, l), d = len(sub(pts[l], h)) - Ra;
+      if (d > 0) v = add(v, mul(unit(sub(pts[l], h)), d + 1e-3));
+    }
+    const o = outOf(F, add(c, v));
+    if (o < lo) v = add(v, mul(F.N, lo - o));
+    else if (o > hi) v = add(v, mul(F.N, hi - o));
+    let k = 1;
+    while (k > 0.06 && !(ok(add(c, mul(v, k))) && over(add(c, mul(v, k))) < e - 1e-5)) k /= 2;
+    if (k <= 0.06) break;
+    c = add(c, mul(v, k));
+    e = over(c);
+  }
+  // (else a search across the face, up and down it, in and out, his hands held: the least that brings the feet on)
+  const dirs = [[1, 0, 0], [-1, 0, 0], F.U, mul(F.U, -1), F.N, mul(F.N, -1)];
+  for (let st = 0.08; st > 0.004 && e > 1e-4; st /= 2)
+    for (let n = 0, moved = true; moved && n < 8 && e > 1e-4; n++) {
+      moved = false;
+      for (const dv of dirs) {
+        const c2 = add(c, mul(dv, st));
+        if (!ok(c2)) continue;
+        const e2 = over(c2);
+        if (e2 < e - 1e-5) (c = c2), (e = e2), (moved = true);
+      }
+    }
+  return c;
+}
+/** A foot in the air (on its way, a flag, hanging) drawn in along the line to its hip to within his drawn leg (P.feet, world). */
+function legIn(com, up, pts, P, W, cl, air) {
+  const J = climbJoints();
+  if (!J?.legReach) return;
+  const D = cl.dims ?? BODY;
+  const R = J.legReach * D.leg - J.footLand;
+  for (const [l, s] of [['footL', 'L'], ['footR', 'R']]) {
+    if (!P.feet[s] || (pts[l] && l !== air)) continue;
+    const a = W.toLocal(P.feet[s]), h = hipAt(com, up, l, D, P.twist ?? 0), d = len(sub(a, h));
+    if (d > R) P.feet[s] = W.toWorld(add(h, mul(sub(a, h), R / d)));
+  }
+}
+/** His hips (com, local) moved, if they must, so no foot is nearer its hip and no hand its shoulder than the joints let it be. */
+function jointRoom(com, up, pts, cl, tech = {}) {
+  const J = climbJoints();
+  if (!J) return com;
+  const D = cl.dims ?? BODY;
+  const short = (c) => {
+    let worst = 0, from = null, cone = false;
+    for (const l of LIMBS) {
+      cone = false;
+      const q = pts[l];
+      if (!q) continue;
+      const hand = l.startsWith('hand');
+      const root = hand ? add(add(c, mul(up, D.shoulderUp)), [sideX(l) * D.shoulderW, 0, 0]) : add(c, [sideX(l) * D.hipW, 0, 0]);
+      const v = sub(q, root), dl = len(v);
+      let k = (hand ? J.armMin * D.arm : J.legMin * D.leg) - dl;
+      // (a foot out past his hip's range from the line down his body: as far as that, round it)
+      if (!hand) {
+        const hook = tech[l] === 'heel' || tech[l] === 'toeHook';
+        const a = Math.acos(Math.max(-1, Math.min(1, -(v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / (dl || 1))));
+        const kc = (a - (hook ? J.hookCone : J.footCone)) * dl;
+        if (kc > k) k = kc, cone = true;
+      }
+      if (k > worst) (worst = k), (from = cone ? null : sub(root, q));
+    }
+    return { worst, from };
+  };
+  let s = short(com);
+  if (s.worst <= 1e-4) return com;
+  // (towards where he settles, as far as needed)
+  // (or the nearest it gets to it)
+  const to = cl.com;
+  let bestC = com;
+  for (let k = 0.2; k <= 1.001 && to; k += 0.2) {
+    const c = com.map((v, i) => v + (to[i] - v) * k);
+    const sc = short(c);
+    if (sc.worst <= 1e-4) return c;
+    if (sc.worst < s.worst - 1e-4) (s = sc), (bestC = c);
+  }
+  com = bestC;
+  // (else away from the limb that is in too close)
+  for (let i = 0, moved = 0; i < 4 && s.worst > 1e-4 && s.from && moved < 0.3; i++) {
+    const k = Math.min(s.worst + 0.005, 0.3 - moved);
+    com = add(com, mul(unit(s.from), k));
+    moved += k;
+    s = short(com);
+  }
+  return com;
+}
+/**
+ * His hips drawn out from the face as far as his knees need to bend between them and his feet without going into it
+ * (a knee bent forward, turned out no further than his hip turns: ai/climb.js climbJoints): on a vertical face with his
+ * feet high the hips come out a little, his knees out to the sides. At most KNEE_ROOM m, and under an overhang no
+ * further out than his core holds them (CLEAR.overhang).
+ */
+export const KNEE_ROOM = 0.25;
+function kneeRoom(com, pts, cl, tech = {}) {
+  const J = climbJoints();
+  const F = cl.F;
+  if (!J?.thigh) return com;
+  const D = cl.dims ?? BODY;
+  const a = J.thigh * D.leg, b = D.leg - a;
+  let need = 0;
+  for (const l of ['footL', 'footR']) {
+    const q = pts[l];
+    if (!q || tech[l] === 'heel' || tech[l] === 'toeHook' || /^flag/.test(tech[l] ?? '')) continue;
+    const hip = add(com, [sideX(l) * D.hipW, 0, 0]);
+    const dl = len(sub(q, hip));
+    const c = Math.max(-1, Math.min(1, (a * a + dl * dl - b * b) / (2 * a * (dl || 1))));
+    const r = a * Math.sqrt(1 - c * c);
+    const ho = outOf(F, hip), fo = outOf(F, q);
+    // (the knee's circle: its middle out from the face, less how far in the knee may point)
+    const mid = ho + (fo - ho) * ((a * c) / (dl || 1));
+    need = Math.max(need, (J.wallClear - (mid - r * Math.cos(J.hipTwist))) / Math.max(0.3, 1 - (a * c) / (dl || 1)));
+  }
+  if (need <= 0) return com;
+  let k = Math.min(need, KNEE_ROOM);
+  if (F.t > 0.05) k = Math.min(k, Math.max(0, CLEAR.overhang[1] - outOf(F, com)));
+  return k > 0 ? add(com, mul(F.N, k)) : com;
+}
 const smooth = (t) => t * t * (3 - 2 * t);
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

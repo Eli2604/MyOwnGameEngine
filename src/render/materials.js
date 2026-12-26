@@ -37,6 +37,8 @@ import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
  *                (default 0.6); untextured only (a garment's own weave: operator/clothFigure.js clothMaterial)
  *   maps         false: never the PBR library's textures (the tier decides otherwise)
  *   scale        the texture's size (× the layer's tile)
+ *   instMotion   true: drawn on instances packed anew each frame by their owner (the city's traffic: their last poses by
+ *                id, render/velocity.js InstanceMotion; the define VEL_INST_PREV, one program per three.js variant still)
  *   side, transparent, opacity, depthWrite, flatShading, vertexColors, map, alphaTest, envMapIntensity,
  *   … any other MeshStandardMaterial field is passed on (and is part of the cache key)
  *
@@ -250,7 +252,7 @@ export function physicalAlbedo(c, metal) {
 }
 
 // the options handled here; any other is a MeshStandardMaterial field passed on
-const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'settle', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name', 'sheen', 'sheenRough']);
+const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'settle', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name', 'sheen', 'sheenRough', 'instMotion']);
 const keyVal = (v) => (v == null ? '' : v.isTexture ? `T${v.uuid}` : v.isColor ? v.getHexString() : typeof v === 'object' ? JSON.stringify(v) : String(v));
 const CACHE = new Map();
 const STATS = { made: 0, shared: 0, hits: 0, unique: 0, kinds: {} };
@@ -284,11 +286,13 @@ function resolve(kind, o) {
     sheenRough: Math.max(0.05, Math.min(1, o.sheenRough ?? 0.6)),
     emissive: o.emissive != null ? new THREE.Color(o.emissive) : null,
     emissiveIntensity: o.emissiveIntensity ?? 1,
+    instMotion: !!o.instMotion,
   };
 }
 
 function keyOf(r) {
   const parts = [r.kind, r.color.getHexString(), r.rough.toFixed(3), (+r.metal).toFixed(3), r.transparent ? 1 : 0, r.opacity.toFixed(3), r.side, r.depthWrite ? 1 : 0, r.wet.toFixed(2), r.rain.toFixed(2), r.settle.toFixed(2), r.dirt.toFixed(2), r.wear.toFixed(2), r.vary.toFixed(2), r.scale.toFixed(3), r.textured ? 1 : 0, r.emissive ? r.emissive.getHexString() : '', r.emissive ? r.emissiveIntensity.toFixed(3) : '', r.sheen ? `s${r.sheen.toFixed(2)}/${r.sheenRough.toFixed(2)}` : ''];
+  if (r.instMotion) parts.push('inst');
   for (const f of Object.keys(r.extra).sort()) parts.push(`${f}=${keyVal(r.extra[f])}`);
   return parts.join('|');
 }
@@ -323,6 +327,8 @@ function build(r) {
     m.emissiveIntensity = r.emissiveIntensity;
   }
   if (Object.keys(r.extra).length) m.setValues(r.extra);
+  // (instances re-packed each frame: their last poses by their owner, read by the velocity's chunk; WP-TAA4)
+  if (r.instMotion) m.defines = { ...(m.defines ?? {}), VEL_INST_PREV: '' };
   m.name = `mat:${r.kind}`;
   m.userData.matKind = r.kind;
   const under = k.under ? toColor(k.under.slice(0, 3)) : r.color.clone().multiplyScalar(1.35);
