@@ -1,4 +1,5 @@
 import { MATERIALS, MAT } from './materials.js';
+import { cellMass } from './failure.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 
 // loose ground a blast digs a crater in (soil, sand, grass, gravel; weathered rock only cracks)
@@ -146,7 +147,7 @@ export function blastVoxels(sim, center, E, opts = {}) {
     }
     // (thin built-in sheets: deck and hull plating, floorboards, boards: blown out further off)
     if (w.flags[i] & F_ANCHOR && d > blastR * (w.dens[i] < 0.15 ? 0.4 : 0.25)) continue;
-    const m = M.density * w.dens[i] * V;
+    const m = cellMass(w, i);
     let speed = v0 * (1 - d / blastR) ** 2 * Math.min(1, Math.sqrt(2 / Math.max(m, 1e-3)));
     // carved stone (a statue): close to a blast it does not have to be thrown whole to break,
     // the shock shatters it: pieces break off and fly (not too fast: they are heavy)

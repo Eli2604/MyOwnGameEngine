@@ -1,6 +1,7 @@
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
 import { MATERIALS, MAT, cpAt, heatTo } from './materials.js';
+import { studDensity } from './failure.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { airStirAt } from './stirrers.js';
 import { breachFlowAt } from './breach.js';
@@ -783,7 +784,7 @@ function rupture(sim, v, a, gauge, Tf) {
  */
 function impact(sim, d, x, y, z, M) {
   const w = sim.world;
-  const m = M.density * d.dens * w.h ** 3;
+  const m = (M.density * d.dens + (d.stud ? d.stud * studDensity() : 0)) * w.h ** 3;
   const E = 0.5 * m * (d.v[0] ** 2 + d.v[1] ** 2 + d.v[2] ** 2);
   d.impactE = E;
   let hitName = 'soil';
@@ -958,6 +959,8 @@ export function launchVoxel(w, i, vel) {
     // fixed podium lands as rubble, held by what it lands on)
     flags: w.flags[i] & ~F_FALLING & ~64 & ~F_ANCHOR,
     dens: w.dens[i],
+    // (a stud's wood in a skin cell: its weight goes with it, sim/failure.js cellMass; WP-STUDS2)
+    ...(w.stud?.[i] > 0 ? { stud: w.stud[i] } : {}),
     owner: w.owner[i],
     tint: [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]],
     age: 0,
@@ -1080,7 +1083,7 @@ export function stepDebris(sim, dt) {
 }
 
 function place(w, j, d) {
-  w.setVoxel(j, d.mat, { temp: d.temp, moisture: d.moist, owner: d.owner, density: d.dens });
+  w.setVoxel(j, d.mat, { temp: d.temp, moisture: d.moist, owner: d.owner, density: d.dens, ...(d.stud ? { stud: d.stud } : {}) });
   w.skin[j] = d.skin;
   w.fuel[j] = d.fuel;
   w.melt[j] = d.melt;

@@ -61,6 +61,7 @@ import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
  *  hidden     simulated, but drawn by a mesh of its own (wall torches)
  *  densityAt  (x, y, z) → its density there, in its own frame (a part from a file's mesh: models/meshVoxels.js)
  *  studAt     (x, y, z) → the share of the voxel there that is a stud's wood (a stud wall's skin: world.stud)
+ *  studVoxel  true: its voxels are a stud's own in a wall's gap (world.studVoxel: never a sheet, WP-STUDS2)
  */
 
 const EPS = 1e-6;
@@ -1015,6 +1016,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
             finish: p.finish,
             density: p.densityAt ? p.densityAt(lx, ly, lz) : p.density,
             ...(p.studAt ? { stud: p.studAt(lx, ly, lz) } : {}),
+            ...(p.studVoxel ? { studVoxel: true } : {}),
             group,
             paint: p.paint,
             owner: ownerIndex,

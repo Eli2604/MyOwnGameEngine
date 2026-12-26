@@ -29,7 +29,9 @@ import { terraceRamp, GROUND_RAMP } from '../sim/groundRamp.js';
  *   box [x0, y0, z0, x1, y1, z1]: the samples whose +x/+y/+z edges this chunk owns
  *   opts.sharpOf(mat) -> 0..1, opts.groundOf(mat) -> the ground (its terraces of voxel steps laid onto
  *   a height field blurred over 17×17 columns where it faces up), opts.h: metres per sample, opts.step: samples are step voxels apart
- *   (a coarser mesh far off: positions in metres = sample coords × step × h)
+ *   (a coarser mesh far off: positions in metres = sample coords × step × h), opts.thinAt(x, y, z) -> a solid sample's
+ *   slab (render/thinVoxels.js thinCode; 0 a whole cube): the surface crosses its edges across the slab where the slab
+ *   ends (thinFace), not halfway, so a sheet of the failure rule is drawn at its thickness (WP-STUDS2)
  * expandMesh(m) -> flat triangles (three corners each, no sharing): per corner its vertex, normal
  *   (smooth or split by angle) and the triangle's three materials (for blending between them).
  */
@@ -62,6 +64,22 @@ const GROUND_W = (() => {
 const WX = new Float64Array(2 * GROUND_R + 1), WZ = new Float64Array(2 * GROUND_R + 1);
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
+/** A thin sample's thickness steps (render/thinVoxels.js thinCode: its thickness in THIN_STEPS-ths of the cell). */
+export const THIN_STEPS = 27;
+/**
+ * Where a thin sample's face lies along axis b going dir (±1) from its middle (in samples), or -1 when it is not thin
+ * across b (code: render/thinVoxels.js thinCode's byte; 0 a whole cube). Its slab is t thick, its middle o off the
+ * sample's: o + t/2 up, t/2 - o down (a sheet against its twin or what it lies on reaches its cell's side there).
+ */
+export function thinFace(code, b, dir) {
+  if (!code) return -1;
+  const c = code - 1;
+  if (c % 3 !== b) return -1;
+  const side = (((c / 3) | 0) % 3) - 1, t = (((c / 9) | 0) + 1) / THIN_STEPS;
+  const o = (side * (1 - t)) / 2;
+  return dir > 0 ? o + t / 2 : t / 2 - o;
+}
+
 export function meshChunk(sample, box, opts = {}) {
   const [x0, y0, z0, x1, y1, z1] = box;
   const sharpOf = opts.sharpOf ?? (() => 0);
@@ -74,6 +92,9 @@ export function meshChunk(sample, box, opts = {}) {
   const occ = new Float32Array(NN);
   // (the samples laid as ground: a terrain's paving; made on the first one)
   let laid = null;
+  // (thin samples, a sheet of the failure rule drawn at its thickness: opts.thinAt(x, y, z) → thinCode's byte; WP-STUDS2)
+  const thinAt = opts.thinAt ?? null;
+  const thin = thinAt ? new Uint8Array(NN) : null;
   let any = 0;
   for (let z = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
@@ -88,6 +109,7 @@ export function meshChunk(sample, box, opts = {}) {
         if (m) {
           occ[i] = 1;
           any++;
+          if (thin) thin[i] = thinAt(gx0 + x, gy0 + y, gz0 + z);
         }
       }
   if (!any || any === NN) return null;
@@ -315,11 +337,15 @@ export function meshChunk(sample, box, opts = {}) {
         const bs = B5[L(sx, sy, sz)], be = B5[L(ex, ey, ez)];
         let t = 0.5;
         if (bs > 0.5 && be < 0.5) t = Math.max(0.08, Math.min(0.92, (bs - 0.5) / (bs - be)));
+        // (a thin solid across this edge: its face where its slab ends, not halfway; render/thinVoxels.js thinCode)
+        const tf = thin ? thinFace(thin[L(sx, sy, sz)], b, (ex - sx) + (ey - sy) + (ez - sz)) : -1;
+        if (tf >= 0) t = Math.max(0.02, tf);
         ax += sx + (ex - sx) * t;
         ay += sy + (ey - sy) * t;
         az += sz + (ez - sz) * t;
         an++;
-        const px = (sx + ex) / 2, py = (sy + ey) / 2, pz = (sz + ez) / 2;
+        const tm = tf >= 0 ? t : 0.5;
+        const px = sx + (ex - sx) * tm, py = sy + (ey - sy) * tm, pz = sz + (ez - sz) * tm;
         mx += px;
         my += py;
         mz += pz;
@@ -658,7 +684,7 @@ export const SAMPLE_MARGIN_Y = GROUND_R + 3;
 /**
  * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
  * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
- * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
+ * x fastest), thin (optional, a fine chunk's: render/thinVoxels.js thinCode per sample, the same layout) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
  * (opts.ramp; GROUND_RAMP if none) }.
  * The same mesh as meshChunk over the world's own samples, as long as sub covers sampleMargin(ramp) (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
@@ -697,6 +723,9 @@ export function meshFromSamples(job) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`sample outside the job's samples (${x + ox}, ${y + oy}, ${z + oz})`);
     return D[x + sx * (y + sy * z)];
   };
-  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp });
+  // (its thin samples, a fine chunk's: render/thinVoxels.js thinCode, the same layout as its samples)
+  const T = !sub.fine && sub.thin ? sub.thin : null;
+  const thinAt = T ? (x, y, z) => T[x - ox + sx * (y - oy + sy * (z - oz))] : null;
+  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp, thinAt });
   return m ? { m, e: expandMesh(m) } : null;
 }

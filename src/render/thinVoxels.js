@@ -1,5 +1,6 @@
 import { FAILURE } from '../sim/failure.js';
 import { MATERIALS } from '../sim/materials.js';
+import { THIN_STEPS } from './mesher.js';
 
 /**
  * A thin voxel drawn at its thickness (FEAT-363 stage 3; docs/engine/physics/destruction.md). A sheet of the one failure
@@ -12,6 +13,8 @@ import { MATERIALS } from '../sim/materials.js';
  *   sheetAt(w, i)        is voxel i a sheet (drawn thin when its plane is found)
  *   thinCell(w, i, out?) → null (a whole cube) or { s: [sx, sy, sz] (share of h each way), o: [ox, oy, oz] (its middle's
  *                        offset, share of h), axis (0 x, 1 y, 2 z: across it), torn }
+ *   thinCode(w, i)       → its slab as one byte for the smooth surface's mesher (0: a whole cube; render/mesher.js
+ *                        thinFace reads it): the city's worldSurface walls drawn thin where the rule has them thin
  *   tornDecals(w)        → the torn edge's decals round the holes punched (w.tornCells): [{ p, n, r, kind: 'torn', tone,
  *                        seed, t }] on both faces of a share of the torn cells, at the edge as drawn (FEAT-363 stage 4;
  *                        failure.json sheet.tornDecal; render/blood.js draws them with the world's decals)
@@ -71,6 +74,20 @@ export function tornDecals(w) {
     }
   }
   return out;
+}
+
+const TCODE = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false };
+/**
+ * Voxel i's slab for the smooth world surface (render/worldSurface.js → render/mesher.js thinFace; WP-STUDS2): 0 a whole
+ * cube, else a byte: its axis across (0-2), its side (-1 low, 0 middle, 1 high: thinCell's) and its thickness in
+ * 27ths of the cell (THIN_STEPS), the torn edge left out.
+ */
+export function thinCode(w, i) {
+  if (!w.dens || !sheetAt(w, i) || !thinCell(w, i, TCODE)) return 0;
+  const a = TCODE.axis, t = TCODE.s[a];
+  const side = TCODE.o[a] > 1e-6 ? 1 : TCODE.o[a] < -1e-6 ? -1 : 0;
+  const q = Math.max(1, Math.min(THIN_STEPS, Math.round(t * THIN_STEPS)));
+  return 1 + a + 3 * (side + 1) + 9 * (q - 1);
 }
 
 export function thinCell(w, i, out = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false }) {

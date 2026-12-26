@@ -6,7 +6,7 @@ import { raiseDust } from './groundDust.js';
 import { simRandom } from './rng.js';
 import { tiersOf } from '../render/quality.js';
 import { emit } from './events.js';
-import { FAILURE, failureOf, voxelWork, sheetWork, sheetAnswer, lineStrength, isSheet, wetShare, studShareAt, studWork } from './failure.js';
+import { FAILURE, failureOf, voxelWork, sheetWork, sheetAnswer, lineStrength, isSheet, wetShare, studShareAt, studWork, cellMass } from './failure.js';
 
 /**
  * The debris of a ram by the quality tier (render/quality.js: the presets' `debris`): `chunks`
@@ -266,15 +266,15 @@ function faceCells(sim, p, n, width, height, depth, skip, foot = false) {
 
 /**
  * The sheet in a face (the voxels thinner than their cell in the first layer met, of its material): its thickness
- * (h · dens, their mean), its rim (the face's, no wider than the sheet there), what it takes to punch through
+ * (h · dens, their mean), its rim (rimOf: each piece of it round its own outline in the face), what it takes to punch through
  * (sim/failure.js sheetWork, less what cracks have done), its line strength (σt · t). → null when none.
  */
 function sheetOf(w, F, width, height, first = F.cand[0]) {
   const h = w.h;
   const [, i0, a0] = first;
   const m0 = w.mat[i0];
-  const cells = [], across = new Map();
-  let t = 0, crack = 0, b0 = Infinity, b1 = -Infinity, e0 = Infinity, e1 = -Infinity;
+  const cells = [], across = new Map(), up = new Map();
+  let t = 0, crack = 0;
   const M0 = MATERIALS[m0];
   for (const [, i, a, b, e] of F.cand) {
     if (w.mat[i] !== m0 || !isSheet(w, i) || Math.abs(a - a0) > h * 0.5) continue;
@@ -283,15 +283,67 @@ function sheetOf(w, F, width, height, first = F.cand[0]) {
     t += h * Math.min(1, w.dens[i] ?? 1);
     // (cracked, and soaked: a wet plasterboard weaker, sim/failure.js wetShare)
     crack += 1 - Math.max(0, 1 - Math.min(1, w.crack[i] ?? 0)) * wetShare(M0, w.moist?.[i] ?? 0);
-    b0 = Math.min(b0, b), b1 = Math.max(b1, b), e0 = Math.min(e0, e), e1 = Math.max(e1, e);
+    up.set(i, e);
   }
   if (!cells.length) return null;
   t /= cells.length;
   crack /= cells.length;
   const fl = failureOf(M0);
-  const rim = 2 * (Math.min(width, b1 - b0 + h) + Math.min(height, e1 - e0 + h));
+  const rim = rimOf(w, cells, across, up, F, width, height);
   const weak = Math.max(0, 1 - crack);
   return { cells, set: new Set(cells), b: across, t, rim, f: fl, work: sheetWork(fl, t, rim) * weak, strength: lineStrength(fl, t) * weak };
+}
+
+/**
+ * A sheet's rim in a face (WP-STUDS2): each piece of it (its cells joined in its plane; a wall punched before leaves the
+ * strips between its holes, a held stud's column) round its own outline, no wider than the face, and no longer than
+ * where it holds on to something (its edges against a hole cost nothing to tear). A whole sheet is one piece held all
+ * round: the face's rim as before.
+ */
+const NEARS = new Map();
+const NEAR = (nx, ny) => {
+  const key = nx * 1e6 + ny;
+  let L = NEARS.get(key);
+  if (!L) {
+    L = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy || dz) L.push(dx + nx * (dy + ny * dz));
+    NEARS.set(key, L);
+  }
+  return L;
+};
+function rimOf(w, cells, across, up, F, width, height) {
+  const h = w.h, { nx, ny } = w;
+  const set = new Set(cells);
+  // (its plane's two axes: across the push and up, or x and z under a push from above)
+  const f = F.f;
+  const steps = f[1] ? [1, nx * ny] : Math.abs(f[0]) >= Math.abs(f[2]) ? [nx * ny, nx] : [1, nx];
+  const N = w.mat.length;
+  const seen = new Set();
+  let rim = 0;
+  for (const c0 of cells) {
+    if (seen.has(c0)) continue;
+    seen.add(c0);
+    const piece = [c0];
+    let held = 0, b0 = Infinity, b1 = -Infinity, e0 = Infinity, e1 = -Infinity;
+    for (let k = 0; k < piece.length; k++) {
+      const i = piece[k];
+      const b = across.get(i), e = up.get(i);
+      b0 = Math.min(b0, b), b1 = Math.max(b1, b), e0 = Math.min(e0, e), e1 = Math.max(e1, e);
+      // (held: its edges in its plane against something standing, not in the face's sheet)
+      for (const st of steps)
+        for (const d of [st, -st]) {
+          const j = i + d;
+          if (j >= 0 && j < N && !set.has(j) && w.mat[j] && !(w.flags[j] & F_FALLING)) held++;
+        }
+      // (joined: any cell of it round this one, corners too: a wall at a slant is a staircase of cells, one piece)
+      for (const d of NEAR(nx, ny)) {
+        const j = i + d;
+        if (set.has(j) && !seen.has(j)) seen.add(j), piece.push(j);
+      }
+    }
+    rim += Math.min(2 * (Math.min(width, b1 - b0 + h) + Math.min(height, e1 - e0 + h)), held * h);
+  }
+  return rim;
 }
 
 /** What a ram or a push broke: its dust, its pieces thrown on, the place marked for the load check. */
@@ -306,7 +358,8 @@ function landBroken(sim, out, broke, p, f, s, width, height, speed, ahead = null
     const col = [0, 0, 0];
     for (const i of broke) {
       const M = MATERIALS[w.mat[i]];
-      const m = M.density * h ** 3 * Math.min(1, w.dens[i] ?? 1);
+      // (a stud's wood in it too: sim/failure.js cellMass, WP-STUDS2)
+      const m = cellMass(w, i);
       kg += m;
       for (let k = 0; k < 3; k++) col[k] += (M.color?.[k] ?? 0.5) * m;
     }

@@ -386,7 +386,8 @@ export function meshParts(mesh, parts, h, memo = null) {
     const c = i + G.n[0] * (j + G.n[1] * k);
     return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c], s: G.stud?.[c] ?? 0 } : null;
   };
-  const studParts = studs.map((S) => ({ material: STUD.material, color: MATERIALS[MAT[STUD.material]]?.color, pb: pb[S.of] }));
+  // (a stud's own voxels in the gap: thin along the wall, never a sheet of the rule, world.studVoxel; WP-STUDS2)
+  const studParts = studs.map((S) => ({ material: STUD.material, color: MATERIALS[MAT[STUD.material]]?.color, pb: pb[S.of], studVoxel: true }));
   const prims = [...parts, ...studParts]
     .map((P, q) => {
       const { regions: _r, cover: _c, studs: _s, pb: _pb, density, ...rest } = P;
