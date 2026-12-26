@@ -9,13 +9,39 @@
     "lowest": { "on": false, "spacing": 8, "maxProbes": 0, "rays": 0, "reach": 0, "sunReach": 0, "budget": 0, "weighted": false, "specOcc": 0 }
   },
   "trace": {
-    "_": "the grid the rays march (render/probeTrace.js buildTraceGrid): a cell of at least one voxel, at most spacing / div, grown until there are at most maxCells; a cell's opacity Σ(voxels × their see-through weight) / (voxels a side)² (a wall one voxel thick across the cell closes it), its colour the voxels' average. seeThrough: the stuffs light passes partly through (a voxel's weight; the rest 1). openUnder: the sky a surface's bounce sees where something stands over it (its column's top above it). invalid: a probe whose own cell is this opaque is inside a solid (flagged, skipped by the lookup, filled from its neighbours for the hardware path). stop: the ray's transmittance at which it ends.",
+    "_": "the grid the rays march (render/probeTrace.js buildTraceGrid): a cell of at least one voxel, at most spacing / div, grown until there are at most maxCells; a cell's opacity Σ(voxels × their see-through weight) / (voxels a side)² (a wall one voxel thick across the cell closes it), its colour the voxels' average. seeThrough: the stuffs light passes partly through (a voxel's weight; the rest 1). openUnder: the sky a surface's bounce sees where something stands over it (its column's top above it). invalid: a probe whose own cell is this opaque is inside a solid: moved to the nearest free cell centre within relocate × half its cell on each axis (DDGI's relocation; WP-GI2), flagged only if there is none (skipped by the lookup, filled from its neighbours for the hardware path); a cell this opaque also ends a probe's free box (the leak test). stop: the ray's transmittance at which it ends.",
     "div": 4,
     "maxCells": 2000000,
     "seeThrough": { "leaves": 0.35, "water": 0.12, "glass": 0.1, "ice": 0.6, "seagrass": 0.3 },
     "openUnder": 0.3,
     "invalid": 0.5,
+    "relocate": 0.9,
     "stop": 0.03
+  },
+  "lights": {
+    "_": "the near lights' bounce (WP-GI2): the light rig's lights (render/lightRig.js: the fire's, the torches, the lamps, the lanterns; a flash fading or lasting less than minTtl s left out) light what the probes' rays meet, each with its own shadow ray. At most max lights (the strongest), looked at every everyS s; a light's reach where its light falls under minE (in the sky's units: the open sky's irradiance is about π), at most maxReach m and its own cutoff; a probe takes the perProbe strongest within reach + probeReach m of it, and costs 1 + cost each of the budget. Traced again round a light that moved moveM m or changed by step (a share): the fire's flicker (15 %) is not a change. maxShare: the most a probe's local share (the near lights' and the glowing voxels' bounce over the open sky's) raises the factor's ceiling (look.factor[1]).",
+    "max": 8,
+    "perProbe": 4,
+    "minE": 0.05,
+    "maxReach": 24,
+    "probeReach": 8,
+    "cost": 0.5,
+    "moveM": 0.5,
+    "step": 0.3,
+    "everyS": 0.25,
+    "minTtl": 2,
+    "maxShare": 24
+  },
+  "emit": {
+    "_": "the glowing voxels as the probes' light (WP-GI2): the world's solids over minT °C (render/colors.js blackbody: faint from ~525 °C) gathered into the trace grid's cells, slice solids a frame, a pass every everyS s; a cell's radiance its voxels' glow (blackbody × the material's emissivity, as render/voxels.js shadeVoxel; lava's crust dark but for its cracks: crack) over a face of the cell, at most maxGlow, in the sky's units; a cell under minE left out. The probes within reach m of a cell whose glow changed by step (a share) traced again.",
+    "minT": 520,
+    "slice": 100000,
+    "everyS": 0.5,
+    "crack": 0.24,
+    "maxGlow": 6,
+    "minE": 0.02,
+    "step": 0.3,
+    "reach": 8
   },
   "update": {
     "_": "when the probes are traced again: the sun moved past sunStepDeg, or its light against the sky's changed by more than envStep (a share); the voxels changed (the world's geomVersion), looked at most every rebuildS s, the trace grid built a slice of sliceSolids voxels a frame, the probes within dirtyReach m of a changed cell (all of them past dirtyAll changed cells); the texture sent to the GPU at most every uploadMs ms. The nearest dirty probes to the camera first.",
@@ -28,9 +54,10 @@
     "uploadMs": 100
   },
   "look": {
-    "_": "the shader (render/probeGI.js PROBE_GI_PARS): the old ambient × clamp(E_probe(n) / E_openSky(n), factor[0], factor[1]), mixed in by strength; the sample point offset along the normal by normalOffset × the probe spacing; faded to the old ambient over a cell outside the grid's box.",
+    "_": "the shader (render/probeGI.js PROBE_GI_PARS): the old ambient × clamp(E_probe(n) / E_openSky(n), factor[0], factor[1] + the probes' local share (lights.maxShare)), mixed in by strength; the sample point offset along the normal by normalOffset × the probe spacing; faded to the old ambient over a cell outside the grid's box. leak: the weighted lookup's leak test (high, ultra): a probe's weight × max(1e-4, 1 − leak × how far (in spacings) the point lies outside the probe's free box), 0 off.",
     "factor": [0.12, 2.5],
     "strength": 1,
-    "normalOffset": 0.5
+    "normalOffset": 0.5,
+    "leak": 4
   }
 }
