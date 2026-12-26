@@ -9,9 +9,10 @@
  *    environment, the example agent (the shot's kit and looks over its own) on the Rig's stage framed by the Rig's shot
  *    (editor.benchFigure), the field of view.
  *
- *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor, warmDetail })
+ *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor, warmWorld, warmDetail, benchInfo })
  *
- * window.lookBench: { shot, tier, ready, error, rect: { x, y, width, height } (CSS px of the canvas), camera, target, fov }.
+ * window.lookBench: { shot, tier, ready, error, rect: { x, y, width, height } (CSS px of the canvas), camera, target, fov,
+ * detail: { worldTime, shown, warming, fireLight } (a scene shot's), worldWarming / detailWarming (not done in time) }.
  */
 import * as THREE from 'three';
 import { editorStage } from '../render/stage.js';
@@ -168,7 +169,13 @@ export async function runBench(B, ctx) {
       // patch had had a frame and a lit fire was its coarse pile (25 cm voxels, a smoothed cone: a dark hood over the
       // logs, its burning voxels' glow an orange rim), its flames inside it; the feast-fire shot, WP-FIREFIX. Not warm
       // in time: shot as it is, and said so)
-      if (ctx.warmDetail && !(await framesUntil(() => ctx.warmDetail(), S.detailSec ?? 20))) out.detailWarming = true;
+      // (first the world run on, still held from the page's loop, the shot's worldSec of its own time: a fire lit at the start
+      // has no flames in the air before it has run, and its light is made from them (render/view.js updateFireLight). Held as
+      // the loading left it, the feast fire's light was out on a slow machine, the firebox grey; WP-FIREFIX2)
+      if (B.worldSec > 0 && ctx.warmWorld && !(await framesUntil(() => ctx.warmWorld(B.worldSec, S.stepMs ?? 100), S.timeoutSec))) out.worldWarming = true;
+      // (at most stepMs of updates a frame, not one: one a frame for detailSec was fewer than the fire's 9 on the script's
+      // software renderer with the machine busy, and the coarse pile was shot; WP-FIREFIX2)
+      if (ctx.warmDetail && !(await framesUntil(() => ctx.warmDetail(S.stepMs ?? 100), S.detailSec ?? 20))) out.detailWarming = true;
       await frames(S.frames);
       await sleep(S.ms);
       // (the TAA on the bench (render/taa.js TemporalAA.bench) holds the plain average of one jitter cycle from the last
@@ -182,6 +189,8 @@ export async function runBench(B, ctx) {
         T.reset();
         await frames((T.seq?.length ?? 8) + 4);
       }
+      // (what it was shot with: the world's time, the patches shown and still warming, the fire's light; for the lead)
+      if (ctx.benchInfo) out.detail = ctx.benchInfo();
     }
     const r = canvas.getBoundingClientRect();
     Object.assign(out, {

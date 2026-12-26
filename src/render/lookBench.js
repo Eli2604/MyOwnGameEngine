@@ -138,6 +138,8 @@ export function parseBench(search, rules = RULES) {
       target: vec3(shot.target) ? [...shot.target] : null,
       time: hoursOf(shot.time),
       weather: { ...(shot.weather ?? {}) },
+      // (the seconds the world is run on before the shot, held from the page's loop: a fire lit at the start standing up)
+      worldSec: Number.isFinite(shot.worldSec) && shot.worldSec > 0 ? shot.worldSec : 0,
     });
   }
   return out;
