@@ -1,0 +1,159 @@
+{
+  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted.",
+  "fingers": [
+    "thumb",
+    "index",
+    "middle",
+    "ring",
+    "little"
+  ],
+  "len": {
+    "_": "a finger's length × the sculpt's (its three bones, the knuckle kept)",
+    "min": 0.8,
+    "max": 1.25,
+    "default": 1
+  },
+  "thick": {
+    "_": "a finger's thickness × the sculpt's (round its bones; fading in over its first bone's first third)",
+    "min": 0.75,
+    "max": 1.4,
+    "default": 1
+  },
+  "nails": {
+    "len": {
+      "_": "the free edge past the nail's end (m): 0 trimmed as sculpted",
+      "min": 0,
+      "max": 0.02,
+      "default": 0
+    },
+    "shapes": [
+      "rounded",
+      "square",
+      "pointed"
+    ],
+    "shape": "rounded",
+    "plate": {
+      "_": "the free edge's plate (m): its thickness, how far under the nail it starts, its droop over each cm past the tip, the curve across it (its sides down by this at its edges), the grid (rows along, columns across)",
+      "thick": 0.00045,
+      "rootIn": 0.0018,
+      "droop": 0.0015,
+      "curve": 0.0008,
+      "rows": 10,
+      "cols": 7,
+      "lift": 0.00004
+    },
+    "mask": {
+      "_": "a vertex on the nail: its footprint (sculpt.js nail frame hx, hy, the corner's radius), the soft edge (m), how far under it and how much it faces out",
+      "corner": 0.0015,
+      "soft": 0.0005,
+      "below": 0.002,
+      "facing": [
+        0.15,
+        0.45
+      ]
+    }
+  },
+  "polish": {
+    "_": "a polish's gloss by default (0 matte .. 1 a gel's)",
+    "gloss": 0.85,
+    "colours": [
+      "#b0122a",
+      "#7a0f2e",
+      "#e0a0a8",
+      "#d23c3c",
+      "#2a1a24",
+      "#c46a4a",
+      "#f0e6e0",
+      "#1c2a4a"
+    ]
+  },
+  "fat": {
+    "_": "the hand's fat (0 lean .. 1 plump): neutral is the sculpt's; inflate (m) the skin out along its normal at 1 over neutral (in at 0), faded to none at the wrist (wrist: along the hand from the wrist, its knuckles 1); the body's fat (sim/bodyLayers.js fat.total) read as the hand's when the hand sets none (fromBody: the fat at each body fat; the relief only)",
+    "min": 0,
+    "max": 1,
+    "neutral": 0.4,
+    "inflate": 0.0032,
+    "wrist": [
+      -0.05,
+      0.25
+    ],
+    "fromBody": {
+      "at": [
+        0.04,
+        0.18,
+        0.45
+      ],
+      "fat": [
+        0.08,
+        0.4,
+        0.95
+      ]
+    }
+  },
+  "cache": {
+    "_": "shaped hand meshes kept at once (shared by every figure of the same hands); past it a figure keeps the sculpt's",
+    "budget": 24
+  },
+  "plain": {
+    "_": "a bare nail (no polish): the bed over the skin's own tone, the free edge, its roughness",
+    "bed": [
+      1.06,
+      0.86,
+      0.86
+    ],
+    "bedMix": 0.6,
+    "edge": [
+      0.92,
+      0.89,
+      0.83
+    ],
+    "rough": 0.3
+  },
+  "crowd": {
+    "_": "a crowd's hands by chance (sim/personLooks.js personOf, a stream of its own): one of the types by weight (their fingers), polish by sex's chance (a colour of polish.colours), long nails with it by their chance (one length and shape: few meshes shared by the crowd, hands.json cache), the fat left to the body's (the relief only)",
+    "types": [
+      {
+        "w": 5,
+        "label": "as sculpted"
+      },
+      {
+        "w": 2,
+        "label": "long fingers",
+        "fingers": {
+          "all": {
+            "len": 1.1,
+            "thick": 0.92
+          }
+        }
+      },
+      {
+        "w": 2,
+        "label": "short, broad fingers",
+        "fingers": {
+          "all": {
+            "len": 0.92,
+            "thick": 1.12
+          }
+        }
+      },
+      {
+        "w": 1,
+        "label": "a long index",
+        "fingers": {
+          "index": {
+            "len": 1.06
+          }
+        }
+      }
+    ],
+    "polish": {
+      "woman": 0.35,
+      "man": 0.03
+    },
+    "longNails": {
+      "chance": 0.3,
+      "len": 0.003,
+      "shape": "rounded"
+    }
+  }
+}

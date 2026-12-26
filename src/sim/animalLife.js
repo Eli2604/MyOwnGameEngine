@@ -70,6 +70,7 @@ export const RHYTHMS = {
   horse: { a: [0.85, 1, 0.85, 0.3], sleep: 0.4, graze: true, coat: 0.8 },
   cattle: { a: [0.85, 1, 0.85, 0.25], sleep: 0.4, graze: true, coat: 0.5 },
   sheep: { a: [0.85, 1, 0.85, 0.25], sleep: 0.4, graze: true, young: [75, 110], coat: 0.3 },
+  goat: { a: [0.85, 1, 0.8, 0.2], sleep: 0.4, graze: true, young: [60, 120], coat: 0.5 },
   elephant: { a: [0.8, 1, 0.8, 0.4], sleep: 0.35, graze: true, coat: 0 },
   cat: { a: [0.9, 0.35, 0.9, 0.6], sleep: 0.45, coat: 0.4 },
   tiger: { a: [0.9, 0.3, 0.9, 0.8], sleep: 0.4, coat: 0.3 },

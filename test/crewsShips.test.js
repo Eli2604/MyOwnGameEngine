@@ -15,7 +15,7 @@ import { DECK_Y } from '../src/vehicles/ship/frigateLayout.js';
 import { damageOf, rigStruck, hullStruck, stepDamage, repair } from '../src/vehicles/ship/damage.js';
 import { stepShipFire } from '../src/vehicles/ship/fire.js';
 import { stepShipParts, partsState, mastLoads, cutLine, igniteSail, arrowAboard, blastAboard, lowSide, dropMast, PARTS } from '../src/vehicles/ship/parts.js';
-import { partAt, vehiclePartHit, partsOf } from '../src/sim/vehicleParts.js';
+import { partAt, vehiclePartHit, partsOf } from '../src/vehicles/core/damage.js';
 import { wreckInput } from '../src/sim/suvParts.js';
 import { makeTank, tankSpec, stepTank } from '../src/sim/tankDynamics.js';
 import { dangling } from '../src/render/shipWreckage.js';

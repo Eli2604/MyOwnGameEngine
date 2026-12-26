@@ -1,4 +1,6 @@
 import { lap, PROF } from './profile.js';
+// (what smoke and steam in a place's air still count as next to none, for Simulation.quiet: a city's traffic exhaust, FEAT-319)
+import QUIET from '../files/rules/quiet.json' with { type: 'json' };
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { stepFragments } from './fragments.js';
 import { stepCollapse, watchBuilt } from './collapse.js';
@@ -10,10 +12,12 @@ import { stepActs, stepActors, puffDart } from './acts.js';
 import { stepDarts, stepAllTips } from './darts.js';
 import { stepCenotes } from './cenote.js';
 import { gravityAt } from './gravity.js';
+import { stepZoneModelled } from './zoneModelled.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
 import { stepZoneWater } from './zoneWater.js';
-import { stepWaterForce } from './waterForce.js';
+import { stepWaterForce, carsInWater } from './waterForce.js';
+import { stepVoxelFlow, VOXEL_FLOW } from './voxelFlow.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
@@ -25,18 +29,22 @@ import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
 import { stepSeaState } from './seaState.js';
 import { stepFoliage } from './foliage.js';
+import { stepMoss } from './mossLife.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
+import { findSigns, followSigns } from './tracking.js';
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
 import { stepWaterFx } from './waterWake.js';
+import { stepSeaBodies } from './seaDisplace.js';
 import { stepBloodWater } from './bloodWater.js';
 import { runWorldSteps } from './worldSteps.js';
 import { stepKrakens } from './kraken.js';
 import { stepSubs } from '../vehicles/sub/world.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
+import { laySigns, stepGroundSigns } from './groundSigns.js';
 import { stepSand } from './sand.js';
 import { footfall, stampMark, stepMarks } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
@@ -47,8 +55,10 @@ import { stepDogs } from './dogs.js';
 import { stepAnimalLife, stepMoods } from './animalLife.js';
 import { stepBoatPatrols } from './boatPatrol.js';
 import { stepVoyages } from '../world/transport/sea/voyages.js';
-import { stepTransit } from '../world/transport/service.js';
+import { stepTransit } from '../world/transport/routes/service.js';
+import { stepTravellers } from '../world/life/travellers.js';
 import { stepAnimals } from './animals.js';
+import { stepGroundProps, groundLoadOf } from './groundProps.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
 import { stepSea } from './seaLife.js';
@@ -91,6 +101,7 @@ import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
 import { stepFeasts } from './feast.js';
+import { stepHomeCamps } from './homeCamp.js';
 import { stepClimbGyms } from './climbGym.js';
 import { stepBodies } from './bodies.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
@@ -104,6 +115,7 @@ import { stepLines } from './lines.js';
 import { stepSoftBodies } from './softBodies.js';
 import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
+import { sheetAhead, bargeBlocked, bargeSlowK } from './crush.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
@@ -113,11 +125,13 @@ import { dangers } from '../ai/evade.js';
 import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
 import { stepFlyerLift } from './flyerLift.js';
+import { stepWingWash } from './wingWash.js';
+import { stepAirOverWater } from './airOverWater.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
 import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
-import { stepWallMoves } from './wallMoves.js';
+import { stepWallMoves, wallGrip, failWall } from './wallMoves.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { stepFallingThroughTrees } from './trees.js';
 import { passDrag } from './passThrough.js';
@@ -138,6 +152,7 @@ import { stepRoadIce, initRoadIce } from './roadIce.js';
 import { stepCups } from './tea.js';
 import { stepExhaust } from './exhaust.js';
 import { stepCarWinter } from './carWinter.js';
+import { stepCarWipers } from './carWipers.js';
 import { stepFurniture, igniteFurniture } from './furniture.js';
 import { stepSmithies } from './smithy.js';
 import { stepPower } from './power.js';
@@ -505,7 +520,7 @@ export class Simulation {
     if (w.roadIce) stepRoadIce(this, dt, D);
     stepCups(this, dt, D); // cups of tea: they cool, steam, freeze
     stepExhaust(this, dt, D); // the cars' exhaust into the air: heat, steam, soot (sim/exhaust.js)
-    stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater, the wipers (sim/carWinter.js)
+    stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater (sim/carWinter.js)
     stepPower(this, dt, D); // wind turbines, solar parks and the camps they power (sim/power.js)
     // the clouds forming, growing and merging, raining themselves out (sim/clouds.js, PLAN3 DE)
     this.cloudLife = stepCloudLife(this.cloudLife, this.weather, dt);
@@ -543,7 +558,7 @@ export class Simulation {
     this.stats.hrr += extra;
     // quiet: nothing burning, no heat released, next to no smoke or steam in the air, most of it
     // asleep (sim/activity.js), nothing sprayed: the next heat steps at QUIET_HZ (step)
-    this.quiet = !this.noSleep && !(this.stats.hrr > 0) && !((this.stats.smoke ?? 0) > 1e-4) && !((this.stats.steam ?? 0) > 1e-4) && (w.asleep ?? 0) > 0.5 && !this.spray && !(w.furnitureStats?.burning > 0) && !w.sprinklers.some((s) => s.active);
+    this.quiet = !this.noSleep && !(this.stats.hrr > 0) && !((this.stats.smoke ?? 0) > QUIET.smoke) && !((this.stats.steam ?? 0) > QUIET.steam) && (w.asleep ?? 0) > 0.5 && !this.spray && !(w.furnitureStats?.burning > 0) && !w.sprinklers.some((s) => s.active);
   }
 
   /** What moves: falling voxels, debris, projectiles, water, the soldiers, the dragon. */
@@ -560,7 +575,17 @@ export class Simulation {
     if (w.waterDrops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
     lap('structure (collapse)');
     this.structure(dt);
+    // the voxel water's own flow on its columns: a breach floods with a front, the current pushes what is in it (sim/voxelFlow.js, FEAT-26)
+    if (this.movers.length || w.voxelFlow?.awake) stepVoxelFlow(this, dt, this.movers);
+    // (the cars standing in it: their hulls' lift, a parked one woken to float off: sim/waterForce.js carsInWater)
+    if (w.cars?.length && w.voxelFlow?.stats.wet > 0 && (w._carsWetAcc = (w._carsWetAcc ?? 0) + dt) >= VOXEL_FLOW.car.check) {
+      w._carsWetAcc = 0;
+      carsInWater(this);
+    }
     lap('debris, rigid bodies, furniture');
+    // (what moves in a gravity zone moves as a modelled thing, before the voxels' debris fly: loose things as bodies, debris as
+    // fragments, a basin's water across the pull: sim/zoneModelled.js, FEAT-261)
+    if (w.gravityZones) stepZoneModelled(this, dt);
     stepDebris(this, dt);
     if (w.blastFrags?.length) stepFragments(this, dt); // a blast's tracked fragments (sim/fragments.js)
     if (w.collapse || w.buried?.length) stepCollapse(this, dt); // walls failing under their load, men buried (sim/collapse.js)
@@ -607,8 +632,10 @@ export class Simulation {
     stepLights(this, dt); // the light the eyes see by: the sky (sun, moon, clouds), fires, lamps, torches, flashes, headlights (sim/lights.js)
     stepSurveil(this, dt); // security cameras, their power and server, mirrors the agents see by and break (sim/surveil.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
+    stepMoss(this, dt); // the mosses on the trees growing over wet days and drying in dry ones (sim/mossLife.js; AAA-12)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
+    stepGroundSigns(this, dt); // the rain and wind on bent grass, kicked leaves, mud splashes (sim/groundSigns.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)
     if (w.sea) stepSeaState(this, dt); // the tide on the sea, its floor's field for the waves near the shore (sim/seaState.js)
     if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
@@ -621,9 +648,11 @@ export class Simulation {
     lap('boats, ships, kraken');
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/transport/sea/voyages.js)
-    if (w.transit) stepTransit(this, dt); // the scene's lines: buses, trams, trains, ferries between their stations by their timetables (src/world/transport/service.js)
+    if (w.transit) stepTransit(this, dt); // the scene's lines: buses, trams, trains, ferries between their stations by their timetables (src/world/transport/routes/service.js)
+    if (w.travellers) stepTravellers(this, dt); // an airport's travellers on them: through the terminal to the gates, off the flights, cars in the tower (src/world/life/travellers.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
+    if (w.frigates?.length || w.floats?.length || w.seaBodies?.size || w.seaSwirls?.length) stepSeaBodies(this, dt); // big bodies going down: their air, their swirl; the field's scale (sim/seaDisplace.js, FEAT-265)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
     if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
     if (w.bubbles?.n) stepBubbles(w, dt); // the air let go under water rising, bursting at the surface (sim/waterBody.js)
@@ -635,16 +664,18 @@ export class Simulation {
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
+    if (w.homeCamps?.length) stepHomeCamps(this, dt); // a group at home in its camp: asleep in the tents, eating round the fire, sentries at the posts (sim/homeCamp.js, FEAT-251)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/transport/rail/trains.js)
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/transport/port/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
-    if (w.roadTraffic) runWorldSteps('roads', this, dt); // the traffic on the routes drawn in the Terrain editor (src/world/life/flow.js, registered: sim/worldSteps.js)
+    if (w.roadTraffic) runWorldSteps('roads', this, dt); // the traffic on the routes drawn in the Terrain editor (src/world/transport/routes/flow.js, registered: sim/worldSteps.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
+    if (w.cars?.length) stepCarWipers(this, dt, D); // their wipers by the rain on the glass or as set, clearing it (sim/carWipers.js, FEAT-356)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     lap('close combat');
@@ -715,6 +746,7 @@ export class Simulation {
     if (w.dogs?.length || w.animals?.length) stepAnimalLife(this, dt), stepMoods(this, dt); // their days, years and moods: sleep, hunt, graze, the seasons; ears, tails, hackles (sim/animalLife.js)
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
+    if (w.groundProps?.length) stepGroundProps(this, dt); // carts behind their horses, balls kicked, crates pushed and dragged: their traces (sim/groundProps.js, FEAT-258)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
     stepInsects(this, dt); // bees round the flowers and their hive, flies round the herds, the dung and the dead (sim/insects.js)
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
@@ -737,7 +769,10 @@ export class Simulation {
     // (the flyers' lift, the wind on them, their flight answering: their rig files' physics, as on the Rig's stage; FEAT-201)
     if (w.dragons.length || w.phoenixes.length || w.helis?.length) stepFlyerLift(this, dt);
     stepNature(this, dt); // earthquakes, tsunamis, tornadoes and dust devils, meteors (sim/nature.js, PLAN3 CZ): nothing while none is on
-    if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, blasts (sim/shake.js)
+    // (the flyers' wing beats pushing the air: dragons, phoenixes, birds and flocks, sim/wingWash.js, FEAT-364)
+    if (w.dragons.length || w.phoenixes.length || w.animals?.length) stepWingWash(this, dt);
+    if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length || w.wingSrc?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, wings, blasts (sim/shake.js)
+    stepAirOverWater(this, dt); // the air blowing hard over water: ripples, cat's paws, spray (sim/airOverWater.js, FEAT-364)
     lap('vehicle physics');
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);
@@ -756,7 +791,8 @@ export class Simulation {
     const trees = !!w.trees?.length;
     w.enemies.forEach((e, k) => {
       const q = prev[k];
-      if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar || e.onBike) return;
+      // (a rider on his horse or in a howdah: his mount's feet press the ground, not his: FEAT-278)
+      if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar || e.onBike || e.mount) return;
       const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
       const d = Math.hypot(dx, dz);
       if (d > 2 || dt <= 0) return;
@@ -800,12 +836,14 @@ export class Simulation {
         e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, slide: sliding ? 1 : 0, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
       } else if (e.mud && wd.depth > 0.1) e.mud = stepIn(w, { mud: e.mud, wading: wd.depth }, e.p, 0, 0, dt);
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight });
+      // (the small signs of his way for a tracker: bent grass, kicked leaves, mud splashes, sim/groundSigns.js)
+      if (d > 1e-3) laySigns(w, (e.signSt ??= {}), e.p, Math.atan2(dx, dz), d, d / dt, e);
       if (sliding) {
         // sliding: a wide drag trail pressed by his weight, smeared, grass flattened, mud thrown
         stampMark(w, { kind: 'slide', by: 'person', x: e.p[0], y: e.p[1], z: e.p[2], yaw: Math.atan2(dx, dz), dist: d, dt, weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
       } else {
         // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
-        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
+        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', src: e, weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0, traction: groundLoadOf(e, w.time ?? 0).traction });
       }
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
@@ -2370,6 +2408,9 @@ export class Simulation {
       squadSkills: squad[0]?.squadSkills ?? null,
       // rock faces a climber can go up (models/climbRock.js; ai/climbAI.js), and a fall off one
       climbRocks: () => w.climbRocks ?? [],
+      // a wall's grip (its material, wet: sim/wallMoves.js) and a wall move that failed (down as a body: failWall)
+      wallMu: (x, y, z) => wallGrip(this, x, y, z),
+      wallFail: (m) => failWall(this, m),
       fallen: (m, h) => {
         if (h > 2) this.ai?.damage(m, (h - 2) * 13);
         bodyLanding(this, m, { height: h });
@@ -2390,6 +2431,9 @@ export class Simulation {
       // trails in the grass (sim/trails.js)
       findTrail: (p, r, o) => findTrail(w, p, r, o),
       followTrail: (p, o) => followTrail(w, p, o),
+      // the tracking core (FEAT-338, sim/tracking.js): the signs a man of the team reads, by his skill tree
+      findSigns: (m, p, o) => findSigns(this, m, p, o),
+      followSigns: (m, p, o) => followSigns(this, m, p, o),
       floor: (x, z, m) => {
         const from = m ? m.p[1] : refY();
         const y = this.ai.floorAt(x, z, from + 1.2);
@@ -2591,6 +2635,11 @@ export class Simulation {
       // turn it aside (ai/skills.js kendo)
       // cloth hanging in a man's way (sim/clothCut.js): what he does about it, the share of his pace he keeps
       clothAhead: (m, dt, sp) => (w.lines?.length ? clothAhead(this, m, dt, { speed: sp }) : 1),
+      // a thin wall across a man's way (plasterboard, a pane: FEAT-363, sim/crush.js): is one there, his shove at it by the
+      // one failure rule, the share of his pace he keeps just after
+      sheetAhead: (m, dir, reach) => sheetAhead(w, m.p, dir, reach),
+      barge: (m, dir, sp) => bargeBlocked(this, m, dir, sp),
+      bargeSlowK: (m) => (m.bargeSlow ? bargeSlowK(m, w.time) : 1),
       slash: (e, h, move) => {
         const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
         const hp = h?.p;

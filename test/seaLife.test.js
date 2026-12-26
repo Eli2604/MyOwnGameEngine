@@ -7,6 +7,7 @@ import { stepSea, waterColumn, bedKind } from '../src/sim/seaLife.js';
 import { emitSound } from '../src/ai/perception.js';
 import { shoot } from '../src/sim/wounds.js';
 import seaLifeModel from '../src/models/seaLife.js';
+import { seed } from './seed.js';
 
 /**
  * A stretch of reef coast (models/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
@@ -130,6 +131,9 @@ test('a hard splash, and a round into the water, drive a circling shark off', ()
 });
 
 test('a school of fish scatters from a swimmer and comes together again', () => {
+  // (seeded: the simulation's stream is seeded from Math.random at load, src/sim/rng.js; where the
+  // school wanders, and so whether the swimmer gets in among it, changed from run to run)
+  seed(1);
   const sim = reef({ sharks: 0, octopi: 0 });
   const w = sim.world;
   const s = w.marine.schools[0];

@@ -8,6 +8,8 @@
  * A part's tags say what else it is in the world (objects/pieces.js tags, lower case):
  *   anchored        it never falls (a slab, a wall on its footing)
  *   cover           a covering (a roof's tiles, shingles): where it shares a voxel with what it lies on, the voxel is it
+ *   studs           a stud partition (models/buildingDesign.js studWall): its timber studs laid in its gap when voxelized
+ *                   (models/meshVoxels.js layStuds; failure.json studWall.stud), not in its file
  *   finish:<name>   not voxels of its own: the surface of the voxels of its material it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
  *   ctx.colors      { <part name>: colour }: its colour the scene's (a city building's walls by its seed)
@@ -36,7 +38,7 @@
  *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
  *           furniture files exist: models/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
- *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture);
+ *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: files/furniturePieces.js; buildingFurniture);
  *           or a shape ({ shape: 'box' | 'cylinder' | 'wedge', …, material, color }: sized by the ctx's numbers, laid as
  *           the voxelizer's prims after the rest: src/rig/rigLayout.js layoutShapes; FEAT-235 W2, models/layoutModel.js).
  *           An entry of data only (`main` null, no files: its shapes and pieces are it) is read with no mesh of its own
@@ -59,14 +61,18 @@
  *   buildingFurniture(id, ctx)         its furniture pieces placed (bodies: sim/furniture.js), in its maker's frame
  *   buildingDrawing(id, ctx)           its drawing part by part (its `drawing` point's pieces, its instances): the village's
  */
-import { meshParts } from './meshVoxels.js';
+import { meshParts, voxelMemo } from './meshVoxels.js';
 import { readGlbMesh } from '../objects/glbRead.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 import { layoutParts, layoutPoints, readParts, layoutHolds, layoutShapes } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
-import { placed as placedPiece } from './furniturePieces.js';
+import { placed as placedPiece } from '../files/furniturePieces.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { PRIM_FILES } from './generatedFiles.js';
+import VOXELS from '../files/rules/buildingVoxels.json' with { type: 'json' };
+
+/** The claim grids kept between builds (FEAT-220: a city's buildings rebuilt read their voxels' claims kept; rules/buildingVoxels.json). */
+const MEMO = voxelMemo(VOXELS.memoCells);
 
 /** The houses the scenes place (written by the house generator: tools/authoring/makeBuildingFiles.mjs, models/houseGenerator.js). */
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
@@ -79,7 +85,7 @@ export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile
 /** The drone camp's bastion and tents (models/droneCamp.js lays them; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
 /** The water works' structures, library objects with parameters (models/waterWorks.js; FEAT-235 W2). */
-export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert'].map((k) => `props/water/${k}`);
+export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert', 'flume', 'cistern'].map((k) => `props/water/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
@@ -92,18 +98,35 @@ const ENTRIES = new Map(); // id → entry (read without its mesh)
 const LIB = typeof document === 'undefined' && typeof self !== 'undefined' && typeof self.importScripts === 'function' ? new URL('../../library/objects/', import.meta.url).href : 'library/objects/';
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
+/**
+ * The library's index (library/objects/index.json: { items: [{ id }] }), read once: → its ids (a Set), or null when it
+ * cannot be read (then each file is asked for). A file it does not list is not asked for: a city's building the
+ * library has not got (made in memory then) leaves no 404 in the console (FEAT-296).
+ */
+let listing = null;
+function libraryIndex() {
+  return (listing ??= fetch(`${LIB}index.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null));
+}
+async function libraryListed() {
+  const m = await libraryIndex();
+  return Array.isArray(m?.items) ? new Set(m.items.map((x) => x.id)) : null;
+}
+
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
 export async function loadBuildingFiles(ids = null) {
+  const listed = await libraryListed();
   if (ids == null) {
     // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
     // read with the scene that places them: models/cityBuilding.js loadCityFiles)
-    const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/houses\//.test(id))])];
+    ids = [...new Set([...BUILDING_FILES, ...[...(listed ?? [])].filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
       if (FILES.has(id)) return;
+      if (listed && !listed.has(id)) throw new Error(`${id}: not in the library`);
       const get = async (n) => {
         const r = await fetch(`${LIB}${objectPath(id)}/${encodeURIComponent(n)}`);
         if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);
@@ -260,7 +283,7 @@ function unshift(prims, o) {
   const sh = (f) => (f ? (x, y, z) => f(x + o[0], y + o[1], z + o[2]) : f);
   return prims.map((p) => {
     if (p.shape !== 'custom') throw new Error('building: a prim of its own shape in a file with an origin');
-    return { ...p, bounds: p.bounds.map((b) => b.map((v, a) => v - o[a])), test: sh(p.test), ...(p.densityAt ? { densityAt: sh(p.densityAt) } : {}) };
+    return { ...p, bounds: p.bounds.map((b) => b.map((v, a) => v - o[a])), test: sh(p.test), ...(p.densityAt ? { densityAt: sh(p.densityAt) } : {}), ...(p.studAt ? { studAt: sh(p.studAt) } : {}) };
   });
 }
 
@@ -268,15 +291,29 @@ function unshift(prims, o) {
 const FINISH_NAMES = new Map('stoneAshlar stoneRubble brick plaster timberPlanks timberBeam floorTiles roofTiles concrete paving clay paintedSteel nonSkid'.split(' ').map((n) => [n.toLowerCase(), n]));
 const finishName = (t) => (t ? FINISH_NAMES.get(t.toLowerCase()) ?? t : t);
 
+/** Each read file's own number in the memo's keys (a file read or kept anew: its grids not the old one's). */
+let revs = 0;
+
+/**
+ * Its pieces laid in for a ctx, kept: → { key, mesh, parts }. Its colours (ctx.colors) are not its shape: the buildings of
+ * one file in many colours share it (FEAT-220).
+ */
+function assembledOf(F, ctx) {
+  F.asm ??= new Map();
+  const { colors: _c, ...shape } = ctx;
+  const key = JSON.stringify(shape);
+  if (!F.asm.has(key)) F.asm.set(key, { key, ...assembled(F, ctx) });
+  return F.asm.get(key);
+}
+
 /** The prims of a building's parts from its file at voxel size h (null: its file is not read); ctx: what its scene says. */
 export function buildingPrims(id, h, ctx = {}) {
   const F = fileOf(id);
   if (!F?.mesh) return null;
   // (its pieces laid in once for each ctx: the same at any voxel size)
-  F.asm ??= new Map();
-  const key = JSON.stringify(ctx);
-  if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
-  const { mesh, parts: P0 } = F.asm.get(key);
+  const { key, mesh, parts: P0 } = assembledOf(F, ctx);
+  // (its voxels' claims kept between builds: the same file read once, its pieces, voxel size and grid read them again)
+  const memo = VOXELS.memoCells > 0 ? { memo: MEMO, key: `${resolveObjectId(id)}#${(F.rev ??= ++revs)}|${key}` } : null;
   const parts = [], finishes = [], carves = [];
   const doors = new Map((Array.isArray(F.entry.layout) ? [] : layoutPoints(F.entry, 'door', ctx)).filter((D) => D.door).map((D) => [String(D.door).toLowerCase(), D]));
   // (a part that is a run of a code model's prims (gen.kind 'prim': models/primFile.js, tools/authoring/primFiles.mjs): its prim's
@@ -295,6 +332,8 @@ export function buildingPrims(id, h, ctx = {}) {
     if (cc) q.color = Array.isArray(cc) ? cc : rgb(cc);
     if (tags.includes('anchored')) q.anchored = true;
     if (tags.includes('cover')) q.cover = true;
+    // (a stud partition: its studs laid in its gap when voxelized, models/meshVoxels.js layStuds, FEAT-363 stage 4)
+    if (tags.includes('studs')) q.studs = true;
     if (tags.includes('fill')) q.mode = 'fill';
     if (tags.includes('hidden')) q.hidden = true;
     if (tags.includes('doors')) q.doors = true;
@@ -324,11 +363,11 @@ export function buildingPrims(id, h, ctx = {}) {
     if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
-  const { prims: P1 } = meshParts(mesh, parts, h);
+  const { prims: P1 } = meshParts(mesh, parts, h, memo);
   for (const q of runs) {
     // (each run its own grid: its voxels not shared out among the others, as a prim's were not)
     const air = q.mode === 'carve';
-    for (const r of meshParts(mesh, [air ? { ...q, material: 'wood' } : q], h).prims) {
+    for (const r of meshParts(mesh, [air ? { ...q, material: 'wood' } : q], h, memo).prims) {
       if (!air) P1.push(r);
       else {
         const { densityAt: _d, material: _m, ...rest } = r;
@@ -350,10 +389,10 @@ export function buildingPrims(id, h, ctx = {}) {
         }),
   );
   // (its air first: it clears the world's (a hill's) voxels, and its own are laid after it)
-  if (carves.length) prims.unshift(...meshParts(mesh, carves, h).prims.map(({ densityAt: _d, material: _m, ...rest }) => rest));
+  if (carves.length) prims.unshift(...meshParts(mesh, carves, h, memo).prims.map(({ densityAt: _d, material: _m, ...rest }) => rest));
   // (a finish: the surface of the voxels under it drawn as it says, their material left)
   for (const f of finishes) {
-    const { prims: P } = meshParts(mesh, [{ ...f, regions: f.regions }], h);
+    const { prims: P } = meshParts(mesh, [{ ...f, regions: f.regions }], h, memo);
     for (const p of P) {
       // (only on its own material's voxels: a room's plaster on the brick, not on a pane in it)
       const { densityAt: _d, ...rest } = p;
@@ -429,7 +468,7 @@ const optOf = (v, ctx) => {
 
 /**
  * Its furniture, laid in by its layout's parts { model: 'piece', kind, at, yaw (°), o (its options: "$name" the ctx's),
- * when }: each a piece of models/furniturePieces.js placed as a body (sim/furniture.js), what stands on it with it; in
+ * when }: each a piece of files/furniturePieces.js placed as a body (sim/furniture.js), what stands on it with it; in
  * its maker's frame. [] when it has none.
  */
 export function buildingFurniture(id, ctx = {}) {
@@ -465,10 +504,7 @@ function trianglesOf(mesh, r, k, n, o) {
 export function assembledDrawing(id, ctx = {}) {
   const F = fileOf(id);
   if (!F?.mesh) return null;
-  F.asm ??= new Map();
-  const key = JSON.stringify(ctx);
-  if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
-  const { mesh, parts: P0 } = F.asm.get(key);
+  const { mesh, parts: P0 } = assembledOf(F, ctx);
   const o = originOf(F.entry, ctx) ?? [0, 0, 0];
   const pieces = [];
   for (const P of P0) {

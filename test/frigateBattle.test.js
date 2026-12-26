@@ -57,6 +57,9 @@ test('two ships of different flags meet: their lookouts see each other, they bea
   // (a gun fires about 1.5 s after its order: her turning since may take it a little off)
   assert.ok(Math.max(...off) < 0.35, `every gun fired bearing on the enemy (worst ${(Math.max(...off) * 57.3).toFixed(0)}°)`);
   const hits = damageOf(A).hits + damageOf(B).hits;
+  // (her first lookout's phase from her seed and her place, battle.js lookPhase: 0.44 and 0.13 of a sweep here,
+  // the same every run. The first pass's hits depend on it: 2 to 14 over the phases, fewer than 4 when the British
+  // first looks at about 0.6 of a sweep and the Spaniard sooner; 4 to 6 around these, docs/engine/sim-core.md)
   assert.ok(hits >= 4, `${hits} strikes on their hulls`);
   assert.ok(Math.min(damageOf(A).hull, damageOf(B).hull) < 1);
   assert.ok(w.events.some((e) => e.type === 'seaBattle' && /beat to quarters/.test(e.name)));

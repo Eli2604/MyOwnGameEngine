@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { resolveGroom, groomBase, groomAt, CREATURE_REGIONS, PATTERNS } from '../sim/groom.js';
-import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, CREATURE_WX } from './furShade.js';
+import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, CREATURE_WX, furSelfShadow } from './furShade.js';
+import { FUR_RULES, kindFlows, flowLean } from '../sim/kindGroom.js';
+import { furShellDepth } from './furShadow.js';
 
 /**
  * The dogs' and animals' coats from their groom (sim/groom.js; the sculpting tool's phase 3): their
@@ -93,7 +95,10 @@ ${FUR_VERT_DECL}`;
  * and its tail bushed: the trunk's upper side and the tail, standing out and not hanging) and the
  * winter coat (uCoatWx.z: longer all over).
  */
-export const groomVertex = (droop = 0.3) => `${COAT_VERTEX}
+export const groomVertex = (droop = 0.3) => `${groomOffset(droop)}
+${furVertTan('normal + aComb.xyz * 1.5 + vec3(0.0, -0.3, 0.0)')}`;
+/** The shells' place alone (groomVertex but the strand's tangent: the fur's shadow pass, render/furShadow.js, has no view normal). */
+export const groomOffset = (droop = 0.3) => `${COAT_VERTEX}
 float gWet = clamp(max(uFurWx.x, vCtA.x), 0.0, 1.0);
 float gPart = floor(aFurA.y + 0.5);
 float gRaise = clamp(uFurMood.x, 0.0, 3.0) * (gPart < 0.5 ? smoothstep(0.1, 0.7, normal.y) : (abs(gPart - 3.0) < 0.5 ? 1.0 + uFurMood.y : 0.0));
@@ -104,8 +109,13 @@ vGCol = aGCol;
 vMark = aComb.w;
 vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);
 transformed += gDir * aShell * gFur;
-transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);
-${furVertTan('normal + aComb.xyz * 1.5 + vec3(0.0, -0.3, 0.0)')}`;
+transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);`;
+/**
+ * A merged coat's shells' depth (render/furShadow.js, WP-FUR): placed as groomOffset places them (its groom, mood, weather, the
+ * wind), U the coat material's own uniforms (render/dogs.js, render/animals.js furMaterial merged).
+ */
+export const groomShellDepth = (U, droop, key) =>
+  furShellDepth({ key, decl: 'attribute float aShell;\nattribute vec4 aFurA;\n' + GROOM_VERT_DECL, vertex: 'float uFur = aFurA.x;\n' + groomOffset(droop) + '\n' + GROOM_PROJECT, uniforms: U });
 /** Before project_vertex: the wind and its motion bend the shells by the square of how far out. */
 export const GROOM_PROJECT = 'transformed += uFlow * aShell * aShell * gFur * 1.5;';
 export const GROOM_FRAG_DECL = `varying vec4 vGroom;
@@ -123,12 +133,16 @@ float gN(vec3 p) {
   return mix(mix(mix(gH(i), gH(i + vec3(1, 0, 0)), f.x), mix(gH(i + vec3(0, 1, 0)), gH(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(gH(i + vec3(0, 0, 1)), gH(i + vec3(1, 0, 1)), f.x), mix(gH(i + vec3(0, 1, 1)), gH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }`;
-/** The strand's place (gP) for the cell lookup: circling by the curl, drawn into its lock by the clump. D: the strands' density. */
+/**
+ * The strand's place (gP) for the cell lookup: circling by the curl, drawn into its lock by the clump. D: the strands' density.
+ * The lock's cell and pull: rules fur.json clump (WP-FUR: smaller locks, less pulled: not the patchy coat of before).
+ */
+const CLUMP = FUR_RULES.clump;
 export const groomStrandPoint = (D) => `vec3 gP = vFP;
   gP.xz += vec2(cos(vShell * 9.0), sin(vShell * 9.0)) * vGroom.w * 0.7 / ${D};
   {
-    vec3 gc = (floor(gP * ${D} * 0.25) + 0.5) / (${D} * 0.25);
-    gP = gc + (gP - gc) / max(0.25, 1.0 - vGroom.z * vShell * 0.85);
+    vec3 gc = (floor(gP * ${D} * ${CLUMP.cell.toFixed(3)}) + 0.5) / (${D} * ${CLUMP.cell.toFixed(3)});
+    gP = gc + (gP - gc) / max(0.25, 1.0 - vGroom.z * vShell * ${CLUMP.pull.toFixed(3)});
   }`;
 /** After the strand's own test: fewer strands where it is thinned (q: its cell). */
 export const GROOM_DISCARD = 'if (vShell > 0.01 && gH(q + 9.1) > vGroom.y) discard;';
@@ -145,7 +159,7 @@ export const GROOM_COLOUR = `c = mix(c, vGCol.rgb, vGCol.a);
     else mk = smoothstep(0.55, 0.9, vShell);
     c = mix(c, uMark, clamp(vMark * mk, 0.0, 1.0));
   }`;
-export const GROOM_LIGHT = { colour: `\nfloat furOut = vShell;\nfurWetL = vCtA.x;\nfurSnowL = vCtB.w;\n${FUR_FRAG_COLOUR}`, light: FUR_FRAG_LIGHT };
+export const GROOM_LIGHT = { colour: `\nfloat furOut = vShell;\nfurWetL = vCtA.x;\nfurSnowL = vCtB.w;\n${FUR_FRAG_COLOUR}`, light: FUR_FRAG_LIGHT + furSelfShadow('vShell') };
 /** The merged fur material's own uniforms (its weather, wind and markings: each creature's). */
 export const groomUniforms = (mark = [0.08, 0.07, 0.06]) => ({ uFlow: { value: new THREE.Vector3() }, uMark: { value: new THREE.Color(...mark) }, uMarkKind: { value: 0 }, uFurMood: { value: new THREE.Vector2() }, uCoatWx: CREATURE_WX, ...furUniforms([40, 0.1, 0.2, 0.5]), ...coatUniforms() });
 /** A creature's fur up by its mood (0..1; bush: the tail's more, a cat's): each merged fur of F (render/dogs.js, render/animals.js). */
@@ -183,6 +197,8 @@ export function applyCreatureGroom(F, kind, ctx, stored, models, doc = null) {
   let n = 0;
   const f = {}, p = [0, 0, 0];
   // the markings: the first region with a pattern of its own sets the kind and colour (else spots, the coat's darkest)
+  // (the way the coat lies by region, WP-FUR: the rules' flow, a kind's own over it; laid on its brushes' comb by the region's lie)
+  const flows = kindFlows(ctx?.flow ?? null), FK = FUR_RULES.hide.lean;
   const withPat = Object.values(G.regions).find((r) => r.pattern && r.pattern !== 'none');
   const patCol = Object.values(G.regions).find((r) => r.patCol)?.patCol;
   for (const m of F.shells ?? []) {
@@ -204,7 +220,8 @@ export function applyCreatureGroom(F, kind, ctx, stored, models, doc = null) {
       A[v * 4 + 3] = f.curl;
       // the comb into the part's own frame (its rotation's transpose)
       const k = R.bone[v] * 9, M = R.rot;
-      const cx = f.comb[0], cy = f.comb[1], cz = f.comb[2];
+      const fl = flows[name] ? flowLean([R.nrm[v * 3], R.nrm[v * 3 + 1], R.nrm[v * 3 + 2]], flows[name], (reg?.lie ?? 0.6) * FK) : [0, 0, 0];
+      const cx = f.comb[0] + fl[0], cy = f.comb[1] + fl[1], cz = f.comb[2] + fl[2];
       C[v * 4] = Math.round(127 * Math.max(-1, Math.min(1, M[k] * cx + M[k + 1] * cy + M[k + 2] * cz)));
       C[v * 4 + 1] = Math.round(127 * Math.max(-1, Math.min(1, M[k + 3] * cx + M[k + 4] * cy + M[k + 5] * cz)));
       C[v * 4 + 2] = Math.round(127 * Math.max(-1, Math.min(1, M[k + 6] * cx + M[k + 7] * cy + M[k + 8] * cz)));

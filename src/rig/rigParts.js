@@ -20,6 +20,8 @@
  *     person: { w: [[t, v]] (0 at the stand outside .. 1 in the seat), up: [[t, m]] (over that line:
  *               a climb), turn: [[t, v]] (0 facing in, 1 along the vehicle, 2 facing out) } | null,
  *     poses: [[t, figure clip]] (each played from its key to the next),
+ *     hand: { outside: [[t, w]], inside: [[t, w]] } (FEAT-260: how much his hand is on the door's outside
+ *           and inside handle, 0..1: sim/occupants.js puts it there, on the door as it swings),
  *     end: 'in' | 'out' | null (seated at the end, or out), cues: [audio/cues.js cue] }
  *   The values between keys are eased (smoothstep), so a door swings as a door does. '@door' is the
  *   door of the seat being got into (its side, front or back: doorFor); '@hatch' its hatch.
@@ -149,7 +151,8 @@ export function anchors(k, at, o = {}) {
   const drop = o.drop ?? (k === 'car' || k === 'suv' || k === 'van' ? 0.45 : 0);
   const W = o.W ?? dims[2];
   const off = k === 'tank' ? 0.7 : k === 'boat' ? 0.75 : k === 'helicopter' ? 0.9 : 0.55;
-  const sx = k === 'tank' ? Math.max(-1.6, Math.min(1.6, at[0])) : at[0] - 0.15;
+  // (o.sx: where the door's opening has him stand, FEAT-260 sim/carDoors.js standX)
+  const sx = o.sx ?? (k === 'tank' ? Math.max(-1.6, Math.min(1.6, at[0])) : at[0] - 0.15);
   return { stand: [sx, o.ground ?? 0, side * (W / 2 + off)], seat: [at[0], at[1] - drop, at[2]], side };
 }
 /** A person's place and heading (vehicle frame: h the angle of his front, 0 forward (+x), +π/2 to its right (+z)) on the line at w, up, turn. */
@@ -188,7 +191,17 @@ export function normalizePartClip(c = {}) {
   o.poses = (Array.isArray(c.poses) ? c.poses : []).filter((p) => Array.isArray(p) && typeof p[1] === 'string').map((p) => [clamp(num(p[0], 0), 0, L), p[1].slice(0, 40)]).sort((a, b) => a[0] - b[0]);
   if (c.base) o.base = String(c.base);
   if (c.seatAt != null && Number.isFinite(+c.seatAt)) o.seatAt = clamp(+c.seatAt, 0, L);
+  // (how fast he turns from the way he walked up to the clip's first heading, rad/s: FEAT-299, sim/boarding.js)
+  if (c.approachTurn != null && Number.isFinite(+c.approachTurn)) o.approachTurn = clamp(+c.approachTurn, 0.5, 20);
   // (named stretches of it: the world's code and tests follow the phases of getting in by them)
+  // (the hand on the door's handles, FEAT-260)
+  if (c.hand && typeof c.hand === 'object') {
+    o.hand = {};
+    for (const k of ['outside', 'inside']) {
+      const T = tkeys(c.hand[k], L).map(([t, v]) => [t, clamp(v, 0, 1)]);
+      if (T.length) o.hand[k] = T;
+    }
+  }
   if (Array.isArray(c.phases)) o.phases = c.phases.filter((p) => Array.isArray(p) && typeof p[1] === 'string').map((p) => [clamp(num(p[0], 0), 0, L), p[1].slice(0, 20)]).sort((a, b) => a[0] - b[0]);
   return o;
 }
@@ -244,20 +257,24 @@ export function poseAt(c, t) {
 }
 /**
  * A clip at t: each part's value (rad or m, within its limits) by part id (the seat's door for
- * '@door'), the person's w, up and turn, his figure clip and phase. at: the seat (vehicle frame).
+ * '@door'), the person's w, up and turn, his figure clip and phase, his hand on the door's handles. at: the seat
+ * (vehicle frame); door: the seat's door when the vehicle says which (FEAT-260 sim/carDoors.js: a shaped car's, a
+ * part of its body; its value then its openness, unless the rig has the part).
  */
-export function samplePartClip(c, t, at = DEFAULT_SEAT[c.kind] ?? [0, 0, -1]) {
+export function samplePartClip(c, t, at = DEFAULT_SEAT[c.kind] ?? [0, 0, -1], door = null) {
   const tt = clamp(t, 0, c.length);
   const parts = {}, open = {};
   for (const [k, K] of Object.entries(c.parts)) {
-    const id = trackPart(c.kind, k, at);
+    const own = door && k === '@door';
+    const id = own ? door : trackPart(c.kind, k, at);
     const P = id && partDef(c.kind, id);
-    if (!P) continue;
+    if (!P && !own) continue;
     open[id] = clamp(evalTrack(K, tt), 0, 1);
-    parts[id] = partValue(P, open[id]);
+    parts[id] = P ? partValue(P, open[id]) : open[id];
   }
   const person = c.person ? { w: evalTrack(c.person.w, tt), up: evalTrack(c.person.up, tt), turn: evalTrack(c.person.turn, tt) } : null;
-  return { t: tt, parts, open, person, pose: poseAt(c, tt) };
+  const hand = c.hand ? { outside: c.hand.outside ? evalTrack(c.hand.outside, tt) : 0, inside: c.hand.inside ? evalTrack(c.hand.inside, tt) : 0 } : null;
+  return { t: tt, parts, open, person, pose: poseAt(c, tt), hand };
 }
 /** When the person takes his seat (in: the first time w reaches 1) or leaves it (out: the last time w is 1; or the clip's seatAt); null for a one-actor clip. */
 export function seatTime(c) {

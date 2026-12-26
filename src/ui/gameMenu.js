@@ -1,5 +1,6 @@
 import { LOOK_MENU } from '../cinema/filmLook.js';
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { SWITCH_RULES } from '../render/gpuChoice.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, TONES, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
@@ -373,11 +374,30 @@ export class GameMenu {
     this.slider(body, t('g.fov'), G, 'fov', 50, 110, 1, (v) => `${v}°`);
     this.slider(body, t('g.viewDistance'), G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
     this.select(body, t('g.water'), G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
+    // the tone curve (render/toneCurve.js, FEAT-371): auto (ACES) or AgX or PBR Neutral, its exposure matched at mid-grey;
+    // a film look's own and ?tone= in the link come first
+    this.select(body, t('g.tone'), G, 'tone', TONES.map((q) => [q, { auto: 'Auto (ACES filmic)', aces: 'ACES filmic', agx: 'AgX (hues kept in the highlights)', neutral: 'PBR Neutral (colours as made, soft roll-off)' }[q] ?? q]));
+    // the volumetric fog (render/froxelFog.js, AAA-24): the tier's (medium and up) unless turned off here
+    this.check(body, t('g.vfog'), G, 'volumetricFog');
+    // the renderer (render/gpuPath.js, FEAT-332; WP-GPUSWITCH): Auto, WebGPU or WebGL2 (gpuSwitch.json), taken at the next
+    // load; ?gpu= in the link overrides for one visit. Under it: what this page draws with now (host.gpu: the view's record)
+    this.select(body, t('g.renderer'), G, 'renderer', RENDERERS.map((q) => [q, SWITCH_RULES.labels[q] ?? q]));
+    const g = this.host.gpu?.();
+    if (g) {
+      const now = document.createElement('p');
+      now.className = 'gm-tip';
+      now.dataset.gpuNow = g.path;
+      const why = g.from === 'url' ? ` · ${t('g.rendererUrl')}` : g.want !== 'webgl' && g.path !== 'webgpu' ? ` · ${g.reason}` : g.want === 'auto' ? ' · Auto' : '';
+      now.textContent = `${t('g.rendererNow')}: ${g.label || g.path}${why}`;
+      body.appendChild(now);
+    }
     // a film look over your view and the lens's effects (cinema/director.js renderPlay; the techniques of a film are left out)
     this.select(body, t('g.look'), G, 'look', [['', 'None'], ...LOOK_MENU.filter(([g]) => g !== 'Technique').flatMap(([g, names]) => names.map((n) => [n, `${g}: ${n}`]))]);
     this.check(body, t('g.flare'), G, 'flare');
     this.check(body, t('g.motionBlur'), G, 'motionBlur');
     this.check(body, t('g.dof'), G, 'dof');
+    // how people move close by (operator/motionMatch.js, FEAT-340): matched to where they go, their feet held where they are down
+    this.select(body, t('g.motionMatching'), G, 'motionMatching', MOTION_MATCHING.map((q) => [q, { auto: 'Auto (matched on high and ultra; feet held from medium)', on: 'On (matched, feet held)', off: 'Off (the clips as they are)' }[q]]));
   }
 
   render_sound(body) {

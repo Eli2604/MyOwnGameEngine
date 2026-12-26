@@ -29,8 +29,11 @@ RIG_BONES.push('trunk0', 'trunk1', 'trunk2', 'trunk3', 'lance', 'shield');
 export const RIG_PARENT = { trunk0: 'head', trunk1: 'trunk0', trunk2: 'trunk1', trunk3: 'trunk2', lance: 'body', shield: 'body', body: null, hips: 'body', chest: 'body', neck: 'chest', neck2: 'neck', head: 'neck2', jaw: 'head', earL: 'head', earR: 'head', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2' };
 for (const L of RIG_LEGS) for (let k = 0; k < 4; k++) RIG_PARENT[L + k] = k ? L + (k - 1) : L[1] === 'F' ? 'chest' : 'hips';
 
-/** The animals a rig can move as (their gaits and acts: render/beasts.js poseBeast, sim/animals.js). */
-export const RIG_LIKE = ['horse', 'deer', 'cattle', 'sheep'];
+/**
+ * The animals a rig can move as (their gaits and acts: render/beasts.js poseBeast, sim/animals.js); a boar and an
+ * elephant their own (FEAT-215: not a sheep's and a cow's; their gait numbers in rigs/animals.rig.json hoofed).
+ */
+export const RIG_LIKE = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'elephant'];
 
 // the horse's legs (render/beasts.js BODIES.horse fore.j, hind.j): each joint's height as a share of
 // the leg's (hoof 0, top 1) and how far ahead of the hoof it is (× the leg's length)
@@ -60,6 +63,44 @@ const pct = (arr, q) => {
   return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * (s.length - 1))))];
 };
 const mean = (arr) => arr.reduce((s, v) => s + v, 0) / Math.max(1, arr.length);
+const midOf = (arr) => (Math.min(...arr) + Math.max(...arr)) / 2;
+
+/**
+ * Of the points near the ground (ks: their indices; X, Z: a point's across and along), those of its feet (FEAT-215):
+ * the points in pieces (touching cells of a grid seen from above, 2 % of its length), and only the pieces of a fifth of
+ * the biggest's points or more: a hoof, a sole, each toe of a cloven hoof; not a trunk's tip, a tail's or an ear's
+ * that reaches down (a few points apart). All of them when that would leave none.
+ */
+export function feetOnly(ks, X, Z, len) {
+  if (ks.length < 8) return ks;
+  const c = 0.02 * Math.max(1e-3, len);
+  const cell = new Map();
+  for (const k of ks) {
+    const key = Math.floor(X(k) / c) + ',' + Math.floor(Z(k) / c);
+    if (!cell.has(key)) cell.set(key, []);
+    cell.get(key).push(k);
+  }
+  const seen = new Set(), pieces = [];
+  for (const start of cell.keys()) {
+    if (seen.has(start)) continue;
+    seen.add(start);
+    const todo = [start], pts = [];
+    while (todo.length) {
+      const key = todo.pop();
+      pts.push(...cell.get(key));
+      const [i, j] = key.split(',').map(Number);
+      for (let di = -1; di <= 1; di++)
+        for (let dj = -1; dj <= 1; dj++) {
+          const nk = i + di + ',' + (j + dj);
+          if (cell.has(nk) && !seen.has(nk)) seen.add(nk), todo.push(nk);
+        }
+    }
+    pieces.push(pts);
+  }
+  const most = Math.max(...pieces.map((p) => p.length));
+  const out = pieces.filter((p) => p.length >= 0.2 * most).flat();
+  return out.length ? out : ks;
+}
 const r3 = (v) => v.map((x) => Math.round(x * 1000) / 1000);
 
 /** Which way its head is (in its entry's frame): '+x' | '-x' | '+z' | '-z'. */
@@ -101,9 +142,14 @@ export function fitQuadruped(pos, o = {}) {
   const len = zMax - zMin;
   const X = (k) => P[k * 3] - xMid, Y = (k) => P[k * 3 + 1], Z = (k) => P[k * 3 + 2];
 
-  // its feet: what is near the ground, front and hind (2-means along it), left and right
-  const low = [];
-  for (let k = 0; k < n; k++) if (Y(k) < y0 + 0.08 * H) low.push(k);
+  // its feet: what is near the ground, front and hind (2-means along it), left and right; only the soles of its legs
+  // (FEAT-215: an elephant's trunk tip on the ground is not a foot: a small piece apart, see feetOnly)
+  const low = feetOnly(
+    Array.from({ length: n }, (_, k) => k).filter((k) => Y(k) < y0 + 0.08 * H),
+    X,
+    Z,
+    len,
+  );
   let cF = zMax - 0.3 * len, cH = zMin + 0.3 * len;
   for (let it = 0; it < 12; it++) {
     const f = [], h = [];
@@ -118,9 +164,12 @@ export function fitQuadruped(pos, o = {}) {
   for (const id of RIG_LEGS) {
     const front = id[1] === 'F', left = id[0] === 'L';
     const ks = low.filter((k) => (Math.abs(Z(k) - cF) < Math.abs(Z(k) - cH)) === front && X(k) > 0 === left);
+    // (its sole's middle: the middle of its extent, not the mean of its points, which a sole's dense toe pulls ahead)
     const zs = ks.map(Z), xs = ks.map(X);
-    feet[id] = [ks.length ? mean(xs) : (left ? 1 : -1) * 0.08 * len, y0 + 0.02 * H, ks.length ? mean(zs) : front ? cF : cH];
+    feet[id] = [ks.length ? midOf(xs) : (left ? 1 : -1) * 0.08 * len, y0 + 0.02 * H, ks.length ? midOf(zs) : front ? cF : cH];
   }
+  // (the shoulders and the hips over the feet's middles)
+  if (low.length) (cF = (feet.LF[2] + feet.RF[2]) / 2), (cH = (feet.LH[2] + feet.RH[2]) / 2);
 
   // its belly and back, in the middle (between its legs); its back over the shoulders and the hips
   const span = Math.abs(cF - cH);

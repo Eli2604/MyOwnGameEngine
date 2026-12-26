@@ -133,4 +133,4 @@ test('no hand-made lit materials crept back: the count in src/ under its budget'
   assert.ok(n <= BUDGET, `${n} hand-made lit materials in src/ (the budget ${BUDGET}: render/materials.js mat() instead)`);
 });
 // (520 before PLAN3 EI; what is left: creatures, skin, water, snow, the surface, effects, the editor stages)
-const BUDGET = 119;
+const BUDGET = 120; // +1 WP-RAYREF: render/rayRefScene.js standardOf, the glTF export's plain PBR material (written to the file, never drawn)

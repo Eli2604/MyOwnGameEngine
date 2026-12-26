@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "frigateShipyard",
+ "title": "Fantasy world – Frigate (at the docks) (the shipyard)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "frigateShipyard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "frigateShipyard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "frigate",
+ "uses": [
+  "fantasy"
+ ]
+}

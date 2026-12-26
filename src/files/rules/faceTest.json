@@ -1,0 +1,28 @@
+{
+  "_": "(FEAT-373) lips: the 👄 Lips buttons' weather (cold: an hour out at T degC, RH, wind m/s; indoors: an hour healing; step s: the exposure's step, sim/lipCracks.js). The face test on the character in the editor (FEAT-354, WP-FACESTUDIO; rig/faceTest.js, the 😀 Face tab's first block). frame: the camera brought up front to his face (faceFrame): half and halfW the metres shown above and below and each side of the face's middle (the distance from the view's field of view and shape; FEAT-355: the brow to the chin, 0.145 m, fills about three quarters of the height, it was 0.3 m shown: the whole head and neck), middle the face's middle on his head (head-local m: x his left, y up, z forward; operator/rig.js headPoint: between the brows and the chin, a little in front of the eyes), lift the face's middle above the head bone where the head has no such point (m), camLift the camera a little higher still (m); while framed the Rig's overlays (the collision boxes, the hit areas, the bone lines, the IK handles, the selection ring) are hidden, put back on Back or close (FEAT-355); views the turns round him (degrees from his front: + toward his left) offered as buttons, pitch (degrees) the view raised. fill: a soft light from the camera's side while the face is framed (its colour, intensity: the stage's own light is kept; the eyes count it, operator/eyeAim.js). amount: an expression's strength (faceAnim.js setState's amount: min, max, step, 1 as written). play: an expression played once is held this long (s), then calm. gaze: the eyes' look (yaw, pitch: the most, degrees) and the focus distance (m: min, max, the start: eyes.json pupil idleFocus); look: the point he looks at is kept this far out when only a direction is given (m). light: the stage's lights scaled (min, max, step; 1 as they are) to see the pupils answer (eyes.json pupil). readEvery: s between the read-out's updates (lux, pupil, fps). speech: each expression's voice (audio/speechLines.js EMOTION_VOICES; any not listed: neutral) and the lines offered to say (the first the default). lamp (FEAT-360, WP-FACELAB: the user, 'add to editor light which we can move around and dim so to see effect'): a test light that exists only while the face test has it on (a directional light, counted by the eyes: the pupils answer, the skin's light and the wet look): around (degrees round his face from his front, + toward his left), height (degrees up), strength (its intensity), kelvin (its colour temperature, K: candle 1900, tungsten 2700-3200, daylight 5600, shade 7500+); each { min, max, step, start }; dist (m: the handle drawn that far from the face's middle, toward the light), handle (m: the handle's size). wet (FEAT-360: wet hair, beard and skin in the head simulation; sim/headWet.js): the regions wetted (sim/bodyWeather.js BW_REGIONS: head, neck: the hair, the beard, the face's skin) to the wetness set (0..1; step), drying by the scenes' own model (sim/bodyWeather.js stepBodyWeather) in the air env (T °C, RH 0..1, sun W/m², wind m/s) at speed × real time (min, max, start: to watch it dry in a minute); creature: an animal's fur (the Rig's Groom tab on a dog or an animal, render/furGroom.js creatureWeather) dries at dry × the same air's rate (render/furShade.js darker and glossier wet, the gloss capped by fur.json wet).",
+  "frame": { "half": 0.1, "halfW": 0.085, "lift": 0.03, "middle": [0, -0.03, 0.06], "camLift": 0.005, "views": { "front": 0, "threeQuarter": 35, "profile": 90, "otherSide": -35 }, "pitch": 0 },
+  "fill": { "colour": "#fff4e8", "intensity": 1.2 },
+  "amount": { "min": 0, "max": 1.5, "step": 0.05 },
+  "play": { "hold": 2.5 },
+  "gaze": { "yaw": 35, "pitch": 25, "focus": { "min": 0.15, "max": 10, "start": 6 }, "look": 6 },
+  "light": { "min": 0.02, "max": 3, "step": 0.01 },
+  "readEvery": 0.25,
+  "lamp": { "around": { "min": -180, "max": 180, "step": 1, "start": 40 }, "height": { "min": -40, "max": 85, "step": 1, "start": 25 }, "strength": { "min": 0, "max": 8, "step": 0.05, "start": 2.5 }, "kelvin": { "min": 1800, "max": 10000, "step": 100, "start": 5600 }, "dist": 0.35, "handle": 0.04 },
+  "lips": { "cold": { "T": -8, "RH": 0.3, "wind": 8, "hours": 1 }, "indoors": { "hours": 1 }, "step": 30 },
+  "wet": { "regions": ["head", "neck"], "step": 0.05, "env": { "T": 20, "RH": 0.55, "sun": 0, "wind": 0 }, "speed": { "min": 1, "max": 120, "step": 1, "start": 10 }, "creature": { "dry": 1.0 } },
+  "speech": {
+    "voices": {
+      "calm": "neutral", "content": "neutral", "alert": "cautious", "joy": "happy", "surprise": "surprised", "fear": "scared", "worried": "cautious",
+      "pain": "pain", "strain": "pain", "anger": "angry", "threat": "angry", "frown": "angry", "disgust": "angry", "shout": "shouting", "hoot": "shouting",
+      "sad": "sad", "crying": "sad", "tired": "sad", "embarrassed": "whispering", "asleep": "whispering", "dead": "neutral"
+    },
+    "lines": [
+      "Good evening to you, Captain. Is it your ship that sails on the evening tide?",
+      "Aye, and what of it? Open your mouth and say ah!",
+      "I'm sorry. I didn't mean for any of this to happen.",
+      "Get down! They're coming over the ridge!",
+      "Oh, that's wonderful news, thank you so much!",
+      "Peter Piper picked a peck of pickled peppers."
+    ]
+  }
+}

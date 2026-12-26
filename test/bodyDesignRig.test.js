@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { ageOf } from '../src/sim/ageYears.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
@@ -47,8 +48,9 @@ test('the design block: whole designs, a random body, the build, body fat, age, 
   assert.ok(Math.abs(buildOf(B) - 0.2) < 0.03);
   slide(el, 'designFat', 0.3);
   assert.equal(B.layers.fat.total, 0.3);
-  slide(el, 'designAge', 0.6);
-  assert.equal(B.layers.skin.age, 0.6);
+  // (FEAT-355: the age in years, kept 0..1: sim/ageYears.js)
+  slide(el, 'designAge', 58);
+  assert.equal(B.layers.skin.age, +ageOf(58).toFixed(3));
   // a muscle group, a fat region, posture, his left against his right
   slide(el, 'muscle-arms', 0.9);
   assert.equal(groupOf(B, 'arms').v, 0.9);

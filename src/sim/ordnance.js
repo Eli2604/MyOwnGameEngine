@@ -30,7 +30,7 @@
  *   stepVehicleFires(ctx, dt)    burning cars: the men get out, the tank bursts
  */
 import { springLatch } from './suvParts.js';
-import { partAt, vehiclePartHit, hitSev } from './vehicleParts.js';
+import { partAt, vehiclePartHit, hitSev } from '../vehicles/core/damage.js';
 import { SUV_PARTS, suvPartRay } from '../models/suv.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
@@ -113,7 +113,8 @@ export function stepOrdnance(ctx, dt) {
     g.t += dt;
     const S = g.spec ?? {};
     if (g.type === 'flare') {
-      // a flare: falls slowly under its little chute of drag, burns out (sim/projectiles.js)
+      // a flare (a helicopter's IR decoy: no parachute, FEAT-2's audit): its burning pellet slowed by its own
+      // drag as it falls, burns out (sim/projectiles.js)
       stepProjectile(g, dt, { decay: 1.6 });
       if (g.t < (S.burn ?? 4.5)) keep.push(g);
       continue;
@@ -484,7 +485,7 @@ export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
   c.lastHitT = w.time ?? 0;
   const heavy = o.he || o.big || amount >= VEHICLE_WEAPONS.shell;
   const S = c.spec;
-  // what makes it go, piece by piece: a wheel, a track, the engine, the steering (sim/vehicleParts.js)
+  // what makes it go, piece by piece: a wheel, a track, the engine, the steering (vehicles/core/damage.js)
   const part = partAt(c, k, l);
   if (part) vehiclePartHit(c, part, hitSev(part, amount), { heavy });
   // an EV's or a hybrid's pack: in the floor, under the cabin

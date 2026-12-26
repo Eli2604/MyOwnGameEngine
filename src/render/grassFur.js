@@ -6,6 +6,9 @@ import { SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { alwaysDrawn } from './culling.js';
+import { prevTime } from './velocity.js';
+import { SPECIES } from '../models/animal.js';
+import { FEATHER_GRASS } from '../sim/featherCoat.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -18,7 +21,9 @@ import { alwaysDrawn } from './culling.js';
  * over the ground's columns: where there is grass and its top (uGround: the turf's top, the blades'
  * length: taller in a tall patch), its colour (uGrassCol: the voxel's tint, dried, burnt), the trail
  * trodden into it (uTrail, sim/trails.js: the blades laid over the way walked, paler), and bends it
- * in the wind (gusts rolling across) and round the people pushing through (uPush, sim/undergrowth.js).
+ * in the wind (gusts rolling across) and round the people pushing through (uPush, sim/undergrowth.js), and parted
+ * and laid down round the birds on the ground (uBirds, birdNests: WP-FEATHERS2, a robin no longer hidden in grass
+ * taller than it is).
  */
 
 const PATCH = 2;
@@ -29,6 +34,27 @@ export const FUR_RINGS = [
   { density: 320, width: 0.0045, radius: 7 },
   { density: 70, width: 0.009, radius: 15 },
 ];
+
+/**
+ * The birds on the ground the close grass parts round (WP-FEATHERS2; rules coats.json feathers.grass): the nearest count
+ * of them to the eye within near m, at most maxLength m long (models/animal.js SPECIES length × its size), on the
+ * ground (not in the air, not perched, not hidden). → [[x, z, r (reach × its length), press], ...] nearest first.
+ */
+export function birdNests(animals, cam, G = FEATHER_GRASS) {
+  if (!cam || !animals?.length) return [];
+  const out = [];
+  for (const a of animals) {
+    const S = SPECIES[a?.species];
+    if (S?.kind !== 'bird' || a.air || a.mode === 'air' || a.perch || a.hidden || a.dead || !a.p) continue;
+    const len = (S.length ?? 0.3) * (a.size ?? 1);
+    if (len > G.maxLength) continue;
+    const d = Math.hypot(a.p[0] - cam[0], a.p[2] - cam[2]);
+    if (d > G.near) continue;
+    out.push({ d, v: [a.p[0], a.p[2], G.reach * len, G.press] });
+  }
+  out.sort((x, y) => x.d - y.d);
+  return out.slice(0, G.count).map((e) => e.v);
+}
 
 function rnd(seed) {
   let s = seed >>> 0;
@@ -86,10 +112,12 @@ attribute vec2 aRoot;
 attribute vec4 aBlade;
 uniform sampler2D uGround, uGrassCol, uTrail;
 uniform float uCell, uTime, uWindStr, uBladeW, uRingIn, uRingOut;
+uniform float uTimePrev; // (the velocity target's: the wind's time at the last frame, render/velocity.js)
 uniform vec2 uWindDir, uGridN;
 uniform vec3 uCam;
 uniform vec4 uPush[4];
 uniform float uPushR[4];
+uniform vec4 uBirds[${FEATHER_GRASS.count}];
 ${SHAKE_GLSL}
 uniform vec4 uSeason;
 varying vec3 vFur;
@@ -121,16 +149,32 @@ if (uSnowMapK.y > 0.5) {
 vec2 ld = vec2(cos(la), sin(la)) * (0.15 + 0.45 * fract(seed * 3.71));
 float gust = 0.65 + 0.35 * sin(dot(wxz, uWindDir) * 0.45 - uTime * 1.9) + 0.18 * sin(wxz.x * 2.1 + uTime * 3.3) * sin(wxz.y * 1.7 - uTime * 2.7);
 vec2 bend = ld + uWindDir * uWindStr * gust * 0.8 + 0.05 * vec2(sin(uTime * 5.0 + seed * 40.0), cos(uTime * 4.3 + seed * 31.0)) * (0.3 + uWindStr);
+#ifdef VEL_ON
+// (the velocity target, FEAT-339: the wind's bend at the last frame's time; the rest of the bend as standing still)
+float velGust = 0.65 + 0.35 * sin(dot(wxz, uWindDir) * 0.45 - uTimePrev * 1.9) + 0.18 * sin(wxz.x * 2.1 + uTimePrev * 3.3) * sin(wxz.y * 1.7 - uTimePrev * 2.7);
+vec2 velWD = bend - (ld + uWindDir * uWindStr * velGust * 0.8 + 0.05 * vec2(sin(uTimePrev * 5.0 + seed * 40.0), cos(uTimePrev * 4.3 + seed * 31.0)) * (0.3 + uWindStr));
+#endif
 vec4 Tr = texelFetch(uTrail, cell, 0);
 float press = Tr.r;
 float tdir = Tr.g * 6.2831853;
 bend = mix(bend, vec2(sin(tdir), cos(tdir)) * 1.6 + ld * 0.3, clamp(press * 1.3, 0.0, 1.0));
+#ifdef VEL_ON
+velWD *= 1.0 - clamp(press * 1.3, 0.0, 1.0);
+#endif
 for (int k = 0; k < 4; k++) {
   vec4 P = uPush[k];
   if (P.w == 0.0) continue;
   vec2 pd = wxz - P.xz;
   float pl = length(pd) + 1e-4;
   bend += pd / pl * P.w * 3.0 * (1.0 - smoothstep(0.15, uPushR[k], pl));
+}
+// (the birds on the ground: the blades round each parted and laid down, out from it: birdNests)
+for (int k = 0; k < ${FEATHER_GRASS.count}; k++) {
+  vec4 Bd = uBirds[k];
+  if (Bd.z <= 0.0) continue;
+  vec2 bd = wxz - Bd.xy;
+  float bdl = length(bd) + 1e-4;
+  bend += bd / bdl * Bd.w * 3.0 * (1.0 - smoothstep(${FEATHER_GRASS.inner.toFixed(3)} * Bd.z, Bd.z, bdl));
 }
 // (and the shake field's: a rotor's wash, a jet's wake, a blast flattening it out; the ground's tremble: render/shakeFx.js)
 {
@@ -160,6 +204,19 @@ vFur = mix(root, tip * 1.3, smoothstep(0.0, 0.8, t));
 vFur = mix(vFur, vec3(0.7, 0.74, 0.48), 0.65 * pk * (0.4 + 0.6 * t));
 vFur = mix(vFur, vec3(0.26, 0.19, 0.12), 0.75 * mk * (1.0 - 0.5 * t));
 if (alive < 0.5) transformed = vec3(aRoot.x, -1000.0, aRoot.y);
+#ifdef VEL_ON
+// (the blade as the last frame's wind bent it: the velocity's previous position)
+{
+  vec2 bp = bend - velWD;
+  float blp = length(bp);
+  vec2 hdp = blp > 1e-4 ? bp / blp : vec2(1.0, 0.0);
+  float angp = min(1.45, blp) * t;
+  float hgtp = Lp * t * cos(angp * (0.7 + 0.45 * pk));
+  vec2 offp = hdp * Lp * t * sin(angp * (0.8 + 0.3 * pk));
+  velPrev = transformed + vec3(offp.x - off.x, hgtp - hgt, offp.y - off.y);
+  velBase = transformed;
+}
+#endif
 `;
 
 export class GrassFur {
@@ -174,6 +231,7 @@ export class GrassFur {
       uGround: { value: null }, uGrassCol: { value: null }, uTrail: { value: null },
       uCell: { value: 0.25 }, uGridN: { value: new THREE.Vector2(1, 1) }, uCam: { value: new THREE.Vector3() },
       uSeason: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uBirds: { value: Array.from({ length: FEATHER_GRASS.count }, () => new THREE.Vector4()) },
     };
   }
 
@@ -253,7 +311,7 @@ export class GrassFur {
       const RU = { uBladeW: { value: R.width }, uRingIn: { value: k ? FUR_RINGS[k - 1].radius : 0 }, uRingOut: { value: R.radius } };
       patchShader(mat, 'grassFur:205', (sh) => {
         Object.assign(sh.uniforms, this.U, RU, SNOW_MAP, {
-          uTime: this.shared.uTime, uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR, uShk: this.shared.uShk, uShkT: this.shared.uShkT, uShkTime: this.shared.uShkTime,
+          uTime: this.shared.uTime, uTimePrev: prevTime(this.shared.uTime), uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR, uShk: this.shared.uShk, uShkT: this.shared.uShkT, uShkTime: this.shared.uShkTime,
         });
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\n' + HEAD)
@@ -261,7 +319,7 @@ export class GrassFur {
           .replace('#include <begin_vertex>', VERT);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFur;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
       });
-      mat.customProgramCacheKey = () => 'grass-fur-v3';
+      mat.customProgramCacheKey = () => 'grass-fur-v4';
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);
       mesh.count = 0;
@@ -328,6 +386,9 @@ export class GrassFur {
     const w = this.world;
     if (!w || !this.meshes.length || !cam || !this.ground) return;
     this.U.uCam.value.set(cam[0], cam[1], cam[2]);
+    // the birds on the ground: the grass parted round them (birdNests)
+    const nests = birdNests(w.animals, cam);
+    this.U.uBirds.value.forEach((v, k) => (nests[k] ? v.set(...nests[k]) : v.set(0, 0, 0, 0)));
     // the grass changed (burnt, torn up by wheels): the columns again (at most every 2 s)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (w.geomVersion !== this.geomSeen && now - (this.scanT ?? 0) > 2000) {

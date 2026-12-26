@@ -1,11 +1,11 @@
-import { sendCar } from '../../world/life/traffic.js';
+import { sendCar } from '../../world/transport/routes/traffic.js';
 import { lanePos } from '../../world/gen/city/streets.js';
 
 /**
  * A stolen car chased on the road (PLAN3 AJ; no three.js): when a car theft is called in while the
  * thief is still at its wheel, the patrol car sent goes after the car itself instead of to where it
  * was taken (src/world/life/police.js dispatchUnit → startPursuit), lights and siren, on the road graph
- * of src/world/life/traffic.js: its way planned again to the stolen car's lane every PURSUIT.replan s,
+ * of src/world/transport/routes/traffic.js: its way planned again to the stolen car's lane every PURSUIT.replan s,
  * through red lights, the cars ahead pulling over for it. The thief flees (the car `flee`: through
  * red lights, a little over the road's speed, pulling over for nobody, by the cars pulled over).
  *

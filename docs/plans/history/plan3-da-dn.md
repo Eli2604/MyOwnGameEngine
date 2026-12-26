@@ -441,7 +441,7 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   and splicing lines at sea. Speed (each sail's `keep`), steering (`rudderK`) and heel (`partLoads`)
   follow what is left. Drawn by [render/shipWreckage.js](../../../src/render/shipWreckage.js): a mast
   falling and lying alongside, a sail burning, a parted line hanging.
-- **Vehicles piece by piece** ([sim/vehicleParts.js](../../../src/sim/vehicleParts.js)): each hit finds the part it struck
+- **Vehicles piece by piece** ([sim/vehicleParts.js](../../../src/vehicles/core/damage.js)): each hit finds the part it struck
   (`partAt`): a tyre flat or a wheel broken (it pulls, drags, slower), a tank's track thrown (it only
   slews round it), the engine (its power falls), the steering (sluggish, then jammed); whoever drives
   feels it (sim/suvParts.js `wreckInput`).

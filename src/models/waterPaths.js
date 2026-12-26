@@ -1,3 +1,4 @@
+import PATH_RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 /**
  * Water paths (FEAT-235 W1): the Terrain editor's 〰 River tool grown into water along waypoints.
  * A path (kept in the terrain's brush layer as one of `rivers`, models/terrainLayer.js) is:
@@ -34,8 +35,10 @@ export const PATH_KIND_DEFAULTS = {
   canal: { lining: 'stone', bankHeight: 0.5, bankWidth: 2 },
 };
 export const PATH_LIMITS = { width: [0.3, 60], depth: [0.2, 6], bankHeight: [0, 4], level: [-30, 60], fall: [0, 60], flow: [0, 1000] };
-/** Manning's roughness of a lining (s/m^⅓). */
-export const MANNING = { earth: 0.03, stone: 0.017, timber: 0.013 };
+/** Manning's roughness of a lining (s/m^⅓): src/files/rules/waterPaths.json's. */
+export const MANNING = PATH_RULES.manning;
+/** A stone or timber path's lining drawn as a mesh of its own (render/pathLinings.js): src/files/rules/waterPaths.json's lining. */
+export const LINING_RULES = PATH_RULES.lining;
 /** The surface painted under the water by the lining, and on its banks (models/terrain.js SURFACES). */
 export const LINING_SURFACE = { earth: 'water', stone: 'channelStone', timber: 'channelTimber' };
 export const LINING_BANK = { earth: null, stone: 'masonry', timber: 'planking' };
@@ -236,7 +239,7 @@ export function pathRivers(D, F, base = 1, step = 0.5) {
       const L = stations[stations.length - 1];
       for (let j = 1; j <= 4; j++) stations.push({ ...L, p: [L.p[0] + L.t[0] * j, L.p[1], L.p[2] + L.t[2] * j], kind: 'sea' });
     }
-    out.push({ id: r.id, name: r.name, flow: pathFlow(r, D.water ?? -0.2), path: { kind: r.kind, source: r.source, sourceArea: r.sourceArea, mouth: r.mouth, mouthArea: r.mouthArea }, stations });
+    out.push({ id: r.id, name: r.name, flow: pathFlow(r, D.water ?? -0.2), path: { kind: r.kind, source: r.source, sourceArea: r.sourceArea, mouth: r.mouth, mouthArea: r.mouthArea, bankWidth: r.bankWidth ?? PATH_KIND_DEFAULTS[r.kind]?.bankWidth ?? 1 }, stations });
   }
   return out;
 }

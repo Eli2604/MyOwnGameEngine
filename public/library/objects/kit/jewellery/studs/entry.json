@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 13592
+   "size": 7888
   }
  ],
  "main": "object.glb",
@@ -592,5 +592,7 @@
   }
  ],
  "notes": "A stud in each ear lobe (his looks’ jewellery: studs), on the head (Studs @head (small)); in his looks’ metal.",
- "savedAt": "2026-12-23T18:03:02.455Z"
+ "savedAt": "2026-12-23T18:03:02.455Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }
