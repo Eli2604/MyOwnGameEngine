@@ -120,7 +120,7 @@ test("a lightning flash through a world camera is capped by the camera's exposur
   const old = flashLight(1, { exposure: 1.7, sun: 0.02, hemi: 0.6 });
   assert.ok(old.sun * 1.7 * 2.46 > FLASH.cap * 2, 'the camera\'s gain left out, it was over twice the cap');
   const src = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
-  assert.match(src, /flashExposure\(this\.renderer\.toneMappingExposure, cineGain\)/);
+  assert.match(src, /flashExposure\(this\.exposure, cineGain\)/);
 });
 
 test("a beach's land carried on past the box (the dunes' world edge): its own cross-section out from each side of land, facing up, the sea's side left to the ocean", async () => {

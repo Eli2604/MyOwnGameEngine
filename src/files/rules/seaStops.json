@@ -1,0 +1,21 @@
+{
+ "format": "fireSim.seaStops",
+ "version": 1,
+ "note": "Stops on drawn sea routes and the lines that sail them (FEAT-236, WP-SEASTOP): the Terrain › Polyline › 🚏 Station tool on a sea route (editor/transitTools.js, world/transport/sea/seaStops.js), the way a sea line's legs are planned where none was drawn (world/transport/routes/service.js, world/transport/sea/drawnRoute.js planViaRoute) and the voyages' boats on a line (world/transport/routes/voyageLine.js). Lengths in m, times in s.",
+ "reach": 40,
+ "reachNote": "a click this far beyond a sea route's half width is a stop on it (a quay is often well off the line the boats sail)",
+ "step": 1,
+ "stepNote": "the moor point looked for this often round the click (the nearest water deep enough for the route's vessel)",
+ "shore": 30,
+ "shoreNote": "the shore looked for this far round the moor point: the boat lies along it (its heading); none so near: along the route",
+ "draught": {
+  "boat": 0.6,
+  "ship": 4.8,
+  "ferry": 1.8
+ },
+ "draughtNote": "the keel's depth a sea line's legs are planned for, by its vehicle (a ferry's: transit.rig.json rig ferry `draught` when it reads)",
+ "planBox": 2,
+ "planBoxNote": "a leg is planned only when its ends are this far inside the world's box (beyond it the world's voxels say nothing of the sea: a region's lines run from place to place)",
+ "late": 3600,
+ "lateNote": "a line's boat in late at one of its ends leaves for the slot it missed (if no other of its boats has taken it) up to this long after it, as a late train does: the boards show it late; later, it takes the next (world/transport/sea/voyages.js keepTimetable)"
+}

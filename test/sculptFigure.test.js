@@ -255,11 +255,12 @@ test('the builds: each preset its own silhouette, the muscles\' forms where anat
   assert.ok(P.obese.bellyZ > P.heavy.bellyZ + 0.02 && P.heavy.bellyZ > P.average.bellyZ + 0.015 && P.skinny.bellyZ < P.average.bellyZ, 'the belly');
   assert.ok(P.bodybuilder.chestW > P.average.chestW + 0.01, 'the lats\' V');
   assert.ok(P.woman.bustZ > P.average.bustZ + 0.025 && P.woman.armR < P.average.armR && P.old.bellyZ > P.average.bellyZ, 'the breasts and slighter arms of the woman, the belly of the old man');
-  // the shares: the pectorals' shelf (a muscle's middle 1, its lower edge falling to 0 within a few cm)
+  // the shares: the pectorals' plate (a muscle's middle 1, its lower edge falling to 0 within several cm; WP-BODYFIX: that edge
+  // under the nipple's line and soft, src/files/rules/bodySculpt.json shape.pec: at 1.19 the plate's edge, no longer below it)
   const { surfaceWeights, CHANNELS, NCH } = await import('../src/sim/bodyLayers.js');
   const w = new Float32Array(NCH), F = SL.bindFrames();
   const ch = (p, nn, gg, k) => surfaceWeights(p, nn, gg, F, w)[CHANNELS.indexOf(k)];
-  assert.ok(ch([0.08, 1.26, 0.11], [0, 0, 1], [0, 1.26], 'chest') > 0.6 && ch([0.08, 1.19, 0.11], [0, 0, 1], [0, 1.19], 'chest') < 0.1, 'the pectoral\'s lower edge');
+  assert.ok(ch([0.08, 1.26, 0.11], [0, 0, 1], [0, 1.26], 'chest') > 0.6 && ch([0.08, 1.13, 0.11], [0, 0, 1], [0, 1.13], 'chest') < 0.1, 'the pectoral\'s lower edge');
   assert.ok(ch([0.04, 1.08, 0.1], [0, 0, 1], [0, 1.08], 'abs') > ch([0.04, 1.115, 0.1], [0, 0, 1], [0, 1.115], 'abs') + 0.2, 'the abs\' blocks and the lines between');
 });
 

@@ -35,15 +35,18 @@ import { nearestPoint, pointLabel } from './attachPoints.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
+import { RIG_OVERLAYS, loadOverlays, saveOverlays } from './viewToggles.js';
 import { mountVfxPanel } from './vfxPanel.js';
+import { stepRigVfx } from './vfxStage.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
-import { openCreatureGroom } from './groomPanel.js';
+import { headSculptQuery, readyHead } from './headSculpt.js';
+import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
-import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
+import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
 import { DragonRig, dragonChains } from './dragon.js';
 import { DRAGON_ACTS } from './dragonStage.js';
@@ -57,6 +60,8 @@ import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
 import { editorStage } from '../render/stage.js';
+import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
+import { programVariants } from '../render/programVariants.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { DRAG_OFF } from '../operator/rig.js';
 import { rootAt, MOVES as PK_MOVES } from '../ai/parkour.js';
@@ -87,6 +92,8 @@ import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { BodyDrips } from '../render/bodyDrips.js';
+import { drainTears } from '../operator/faceTears.js';
+import { CreatureSplat } from './creatureSplat.js';
 import { bindToWorld } from '../render/traceFx.js';
 import { LIVE } from '../render/quality.js';
 import { openNewClip, openClipEditor } from './overlays.js';
@@ -110,6 +117,9 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { gesture, dragDirection, pickZoneByRay } from './testPhysics.js';
+import { benchPropsStage } from './benchPropsStage.js';
+import { benchPropsWiring } from './benchPropsWire.js';
 import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
@@ -282,6 +292,7 @@ const CSS = `
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
 .rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
+.rigst .rigWbLeft .wbOwnBox [data-id="openAnims"]{display:none!important}
 .rigst.ed .rig-strip .transport.transport{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
 .rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]):not([data-section="parts"]) .rig-strip{display:none}
@@ -315,10 +326,10 @@ body[data-mode="rig"] #editHint{display:none}
 const HTML = `
 <div class="stage" data-id="stage"></div>
 <div class="build" data-id="build" role="status" aria-live="polite">
-  <div class="l lab"><span>Sculpting torso &amp; kit</span><span data-id="pb-body">0%</span></div><div class="bar"><i data-id="bb-body"></i></div>
-  <div class="l lab"><span>Sculpting legs</span><span data-id="pb-legs">0%</span></div><div class="bar"><i data-id="bb-legs"></i></div>
-  <div class="l lab"><span>Sculpting head &amp; helmet</span><span data-id="pb-head">0%</span></div><div class="bar"><i data-id="bb-head"></i></div>
-  <div class="l lab"><span>Sculpting carbine &amp; hands</span><span data-id="pb-rifle">0%</span></div><div class="bar"><i data-id="bb-rifle"></i></div>
+  <div class="l lab"><span>His body</span><span data-id="pb-body">0%</span></div><div class="bar"><i data-id="bb-body"></i></div>
+  <div class="l lab"><span>Legs</span><span data-id="pb-legs">0%</span></div><div class="bar"><i data-id="bb-legs"></i></div>
+  <div class="l lab"><span>Head</span><span data-id="pb-head">0%</span></div><div class="bar"><i data-id="bb-head"></i></div>
+  <div class="l lab"><span>Hands</span><span data-id="pb-hands">0%</span></div><div class="bar"><i data-id="bb-hands"></i></div>
 </div>
 <div class="fps" data-id="fps" aria-label="Performance"><b data-id="fpsN" class="g">--</b> fps<div data-id="fpsD">-- ms</div><div data-id="fpsT">--</div><canvas data-id="fpsG" width="150" height="28"></canvas></div>
 <div class="toast" data-id="toast" role="status" aria-live="polite"></div>
@@ -603,7 +614,10 @@ export function mountRig(root, opts = {}) {
     const actsBox = document.createElement('div');
     actsBox.className = 'actsBox';
     const bottom = document.createElement('div');
-    list.append(top, actsHead, actsBox, bottom);
+    // (FEAT-381: the workbench's left pane: 🎬 Animations, ⚡ Events, 🎯 Hit zones, under what is on the stage)
+    const wbLeft = document.createElement('div');
+    wbLeft.className = 'wbLeftHost';
+    list.append(top, actsHead, actsBox, bottom, wbLeft);
     const acts = {};
     for (const [k, id] of [['dragon', 'dAnims'], ['phoenix', 'pAnims'], ['heli', 'hActs'], ['vehicle', 'vActs']]) {
       acts[k] = $(id);
@@ -613,7 +627,10 @@ export function mountRig(root, opts = {}) {
       actsBox.append(acts[k]);
     }
     statsEl.className = 'info';
-    if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, statsEl);
+    // (FEAT-381: the sub navigation's Import/Export, Physics, Environment: the workbench fills it)
+    const subnav = document.createElement('span');
+    subnav.className = 'rigSubNavHost';
+    if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, subnav, statsEl);
     // the layout rule (docs/engine/editor-and-tools.md): the FPS read-out in the bar, beside the stats;
     // the stage's own tools (the transport, the Force box) in one strip along the bottom, between the docks
     if (opts.toolbar) {
@@ -631,7 +648,7 @@ export function mountRig(root, opts = {}) {
     siTr.dataset.id = 'siTransport';
     strip.append(siTr);
     tabsEl.className = 'rigTabs';
-    ED = { list, props, gui, acts, top, actsHead, bottom, strip, zoneKey: null };
+    ED = { list, props, gui, acts, top, actsHead, bottom, wbLeft, subnav, strip, zoneKey: null };
     // the VFX pane: particle effect shaders, their settings and animation keys (rig/vfxPanel.js)
     if (!globalThis.__rigVfxPanel) {
       try {
@@ -661,6 +678,27 @@ export function mountRig(root, opts = {}) {
         }
         globalThis.__rigWorkbenchPanel = mountRigWorkbenchPanel({
           host: ED.top,
+          // (FEAT-381: its left pane in the outliner, its sub navigation in the top bar's second row)
+          left: ED.wbLeft,
+          subnav: ED.subnav,
+          // (FEAT-381: ＋ New animation, a person's: his clip form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH); made, in the list)
+          newAnimation: () => {
+            if (!(kind === 'human' || kind === 'squad') || standInFor || !selected) return null;
+            openNew({ onMade: (id, length) => globalThis.__rigWorkbenchPanel?.addAnimation({ name: LABELS[id] ?? customLibrary().clips[id]?.label ?? id, target: 'agent', clip: id, length: +length || 1 }) });
+            return true;
+          },
+          openClips: { why: () => ((kind === 'human' || kind === 'squad') && (selected || standInFor) ? null : 'its clips are its acts (the list above)'), open: () => openAnims() },
+          // (FEAT-381: a hit zone's right-click menu: Test physics' tools at it, as a click on it would)
+          zoneWorld: (z) => (bench ? bench.zoneWorld(z).toArray() : null),
+          zoneScreen: (z) => {
+            if (!bench) return null;
+            const p = bench.zoneWorld(z).clone().project(camera), r = renderer.domElement.getBoundingClientRect();
+            return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+          },
+          viewDir: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
+          canSplat: () => !!globalThis.__rigSplat?.fig,
+          canLimp: () => !!bench?.ragdoll?.(),
+          onZonePick: (z) => bench?.setHover?.(z),
           // (FEAT-170: one Rig UI: docked in the properties for every kind, its sections the only ones)
           dock: ED.gui.$children,
           onSection: (sec) => wbSection(sec),
@@ -675,8 +713,12 @@ export function mountRig(root, opts = {}) {
           kindOf: (id) => kindOfItem(id),
           zones: (id) => seedZones(id),
           onZones: (id, zones) => zonesInForce(id, zones),
-          onView: (v) => bench?.setView(v),
-          onHit: (r, it, force) => bench?.hit(r, force) ?? null,
+          onView: (v) => (bench?.setView(v), viewOptionsChanged('rig')),
+          // (FEAT-246: View › Ground: the soil under it, its depth; not while a flyer flies)
+          onGround: (g) => bench?.setGround(g),
+          airborne: () => bench?.T?.flyer?.airborne?.() ?? false,
+          groundReadout: () => bench?.groundText?.() ?? null,
+          onHit: (r, it, force, aim) => bench?.hit(r, force, aim) ?? null,
           // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
           onForces: (f) => bench?.drawForces(f),
           // (FEAT-202: View › LOD's rung forced; an item's lod changed in Skeleton & IK: the figures on the stage take it)
@@ -690,13 +732,22 @@ export function mountRig(root, opts = {}) {
           onEnvironment: (env) => bench?.setEnvironment(env),
           onPush: (dv) => bench?.impulse(dv),
           onTow: (on) => bench?.tow(on),
+          // (FEAT-316: other 📦 objects on the bench animated with it: drawn, posed at the transport's time, his hands on them)
+          onProps: (def) => (propsStage ??= benchPropsStage({ scene })).set(def),
+          carrier: (bone, t) => propsStage?.carrier(bone, t) ?? null,
+          propNow: (id) => propsStage?.now(id) ?? null,
+          // (WP-BENCHOBJ: the gizmo on an object or a grip point, his own clips, his clip read for the grab: rig/benchPropsWire.js)
+          ...propsWire.panelHooks(),
+          libraryObjects: () => libraryEntries().filter((e) => e?.id && !e.rig).map((e) => ({ id: e.id, name: e.name ?? e.id })).sort((a, b) => a.name.localeCompare(b.name)),
+          objectName: (id) => getEntry(id)?.name ?? null,
+          objectShape: (id) => getEntry(id)?.shape ?? null,
           // (FEAT-203: 🫠 Go limp from its rig file's ragdoll; the ragdoll as edited here)
           onLimp: (on) => bench?.goLimp(on) ?? null,
           onRagdoll: (sec) => bench?.setRagdoll(sec),
           ragdollOf: () => bench?.ragdoll() ?? null,
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(libraryId(id))?.rig ?? null,
-          ownPane: (sec) => ownPaneFor(sec),
+          ownPane: (sec, it, opt) => ownPaneFor(sec, opt),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
           // (FEAT-175: its skeleton edited: a figure rigged by its own skeleton rebuilt on it; the weights brush)
@@ -757,6 +808,15 @@ export function mountRig(root, opts = {}) {
   const renderer = sv.renderer;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
+  // (WP-RIGLOAD, FEAT-372: its programs compiled in the background, the driver's threads, KHR_parallel_shader_compile: a
+  // stand-in drawn till each is in (the figure his own, operator/shader.js makeOperatorLite), the page never waiting on one;
+  // the lead's timing of the open had it frozen 148 of 150 s in three's first query of each new program. ?rigAsync=0: as three does)
+  const rigAsync = SHADER_RULES.rig.asyncCompile !== false && qs.get('rigAsync') !== '0';
+  const compileStats = rigAsync ? editorStage().compileAsync?.(scene) ?? null : null;
+  /** Nothing compiling for the stage's scene (a bench shot's, a script's wait): every program it has drawn in, nothing new for ms. */
+  const compileIdle = (ms = 500) => !compileStats?.on || (compileStats.pending === 0 && !!editorStage().ac?.idle(ms));
+  // (the programs its scene asks for now, by render/programVariants.js's key: the lead's list of what the Rig compiles)
+  globalThis.__rigPrograms = () => [...programVariants(scene)].map(([k, e]) => ({ key: k, type: e.type, name: e.name, n: e.objects.length, physical: e.physical }));
   let flashPool = null;
   {
     const c = document.createElement('canvas');
@@ -1022,7 +1082,7 @@ export function mountRig(root, opts = {}) {
     }
     makeFigure() {
       const old = this.fig;
-      const f = (this.fig = new OperatorFigure(A, { loadout: this.loadout }));
+      const f = (this.fig = new OperatorFigure(A, { loadout: this.loadout, rigidSkin: SHADER_RULES.rig.rigidSkin !== false }));
       f.group.userData.enemy = this;
       f.zones.forEach((m) => (m.userData.enemy = this));
       f.onRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)));
@@ -1041,6 +1101,8 @@ export function mountRig(root, opts = {}) {
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
       if (this.body) f.setBody(this.body), (this.d.body = this.body);
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
+      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
       // what he carries of the 📦 Objects library (objects/carry.js: on a socket as the kit, his grip)
@@ -1508,7 +1570,10 @@ export function mountRig(root, opts = {}) {
   }
 
   /* ================= UI ================= */
-  let selected = null, allMode = false, fireMode = false, pullOn = false;
+  // (benchShot: the look bench's shot, the figure alone (ui/lookBench.js cleanRigShot through setBenchShot): no selection
+  // ring, no IK handles or bone gizmos, no motion paths or ghosts, no objects on the bench beside him; the user's Rig
+  // keeps them all, its View › Overlays untouched)
+  let selected = null, allMode = false, fireMode = false, pullOn = false, benchShot = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), new THREE.MeshBasicMaterial({ color: '#f1ead8', transparent: true, opacity: 0.8, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
@@ -1828,6 +1893,13 @@ export function mountRig(root, opts = {}) {
       S?.setTab?.('groom');
       return S;
     },
+    // (FEAT-273: his head made on the head: the sculpt mode's Face tab, its preset, skin and age; a garment in 📦 Objects)
+    openFace: () => {
+      const S = agentOpts?.openSculpt?.();
+      S?.setTab?.('face');
+      return S;
+    },
+    openObject: opts.openObject ? (id) => opts.openObject(id) : null,
     openSculpt: () => {
       const man = selected;
       if (!man) return null;
@@ -1837,6 +1909,8 @@ export function mountRig(root, opts = {}) {
       return openSculpt({
         renderer, camera, controls, scene, man, host: root,
         reframe: () => resize(),
+        // (FEAT-355: the face test's clean view while his face is framed)
+        cleanView: (on) => setCleanView(on),
         onClose: () => (root.classList.remove('sculpting'), resize()),
         setBody: (B, { live } = {}) => {
           man.body = man.d.body = B;
@@ -1854,23 +1928,72 @@ export function mountRig(root, opts = {}) {
           for (const s of soldiers) s.fig.showAnatomy(m);
         },
         anatomyMode: () => anatomyMode,
+        // (FEAT-383: the 🙂 Head tab's 💾 Save as preset: this browser's 📦 library, then the project's)
+        store: async () => (await import('../editor/modelStore.js')).modelStore(),
       });
     },
   }));
-  // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel)
+  // (View › Overlays, FEAT-255: what is drawn over the figure, the user's choice kept in localStorage)
+  var rigOverlays = loadOverlays();
+  function setOverlay(key, on) {
+    rigOverlays = saveOverlays({ ...rigOverlays, [key]: on });
+    bench?.setOverlays(rigOverlays);
+    showHitZones();
+    viewOptionsChanged('rig');
+  }
+  globalThis.__rigOverlays = { get: () => ({ ...rigOverlays }), set: setOverlay };
+  /**
+   * (FEAT-355) the face test's clean view: while his face is framed close, the Rig's overlays off (the collision boxes, the
+   * bone lines, the IK handles, the hit areas, the selection ring and the gizmos: the bench shot's), the user's View ›
+   * Overlays untouched and put back as it ends.
+   */
+  function setCleanView(on) {
+    benchShot = !!on;
+    if (on) {
+      ring.visible = false;
+      if (ikDrag.object) ikDrag.detach();
+      if (boneDrag.object) boneDrag.detach();
+      if (TR.gizmos) (TR.gizmos.visible = false), (TR.gizmos.mark.visible = false);
+      if (TR.lines) TR.lines.visible = false;
+      bench?.setOverlays(Object.fromEntries(Object.keys(rigOverlays).map((k) => [k, false])));
+      showZones(false);
+    } else {
+      bench?.setOverlays(rigOverlays);
+      showHitZones();
+    }
+  }
+  // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
+  // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
   registerViewOptions('rig', () => [
+    // (FEAT-381: what was the workbench's View button: what is drawn of the item, Follow, LOD, the ground)
+    ...(globalThis.__rigWorkbenchPanel?.viewMenu?.() ?? []),
+    {
+      title: 'Overlays',
+      items: RIG_OVERLAYS.map(({ key, label, hint }) => ({
+        key: 'overlay-' + key,
+        label,
+        hint,
+        on: rigOverlays[key],
+        select: () => setOverlay(key, !rigOverlays[key]),
+      })),
+    },
     {
       title: 'Show',
       items: [
         {
           key: 'hitAreas',
           label: 'Hit areas',
-          hint: 'the hit zones drawn on the figures',
-          on: zonesByHand,
-          select: () => {
-            zonesByHand = !zonesByHand;
-            showHitZones();
-          },
+          hint: 'the hit zones drawn on the figures (the same switch as the workbench’s View › Zones)',
+          on: hitAreasOn(),
+          select: () => setHitAreas(!hitAreasOn()),
+        },
+        {
+          // (FEAT-314: the ground traces plain to find: the workbench's View › Ground, its footprints and marks)
+          key: 'footprints',
+          label: '👣 Footprints',
+          hint: 'the traces it leaves in a bed of soil under it as its clips play (the workbench’s View › Ground)',
+          on: !!globalThis.__rigWorkbenchPanel?.curItem?.().view?.ground,
+          select: () => globalThis.__rigWorkbenchPanel?.toggleView?.('ground'),
         },
       ],
     },
@@ -1905,6 +2028,8 @@ export function mountRig(root, opts = {}) {
       renderer, camera, controls, scene, host: root, A,
       reframe: () => resize(),
       setGroom: (g, base) => agentUI?.setGroom?.(g, base),
+      // (Save as species preset: the coat written into the creature's 📦 entry too, this browser's library saved to the project: FEAT-275)
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
       // (the men on the stage out of the way meanwhile)
       hideOthers: (on) => ((standInGroom = on), soldiers.forEach((s) => (s.fig.group.visible = !on))),
       // (its stand-in built again with its coat as groomed)
@@ -2389,7 +2514,22 @@ export function mountRig(root, opts = {}) {
       wbDriving = false;
     }
   }
-  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on. */
+  /**
+   * FEAT-317: View › Show › Hit areas and the workbench's View › Zones are one switch, the item's (its view.zones):
+   * before, the menu set a flag of its own that the workbench's view put back off whenever it was applied again (an
+   * overlay switched, the item synced), and Overlays › Boxes off hid them too, so on the soldier they never showed.
+   */
+  function hitAreasOn() {
+    const P = globalThis.__rigWorkbenchPanel;
+    return P?.curItem ? !!P.curItem().view?.zones : zonesByHand;
+  }
+  function setHitAreas(on) {
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.curItem && !!P.curItem().view?.zones !== on) return P.toggleView('zones');
+    zonesByHand = on;
+    showHitZones();
+  }
+  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Hit areas is on. */
   function showHitZones() {
     const on = zonesBySection || zonesByHand;
     // (over the body, the one picked lit: operator/rig.js showZones)
@@ -2592,6 +2732,7 @@ export function mountRig(root, opts = {}) {
       create: (spec) => {
         // (motion capture from a video: tracked and retargeted first, then made as any other clip)
         if (spec.from === 'video') return createFromVideo(spec, pre);
+        if (spec.from === 'bvh') return createFromBvh(spec, pre);
         const info = spec.source ? clipInfo(spec.source) : null;
         const c = newClip(spec, info);
         // (a name taken: a number after it)
@@ -2606,6 +2747,7 @@ export function mountRig(root, opts = {}) {
         }
         customLibrary().clips[id] = c;
         keepCustom();
+        pre.onMade?.(id, c.length);
         // (made from a skill node's card: on that node of his tree, he knows it through it)
         if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
         openClipEdit(id);
@@ -2638,6 +2780,39 @@ export function mountRig(root, opts = {}) {
     if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
     openClipEdit(id);
     return `Made from ${r.seen} of ${r.frames} frames (${r.length.toFixed(1)} s): ${V.file?.name ?? 'the video'}.`;
+  }
+  /**
+   * A new animation from a BVH file the user brings (FEAT-340): parsed and retargeted onto the rig (rig/bvhImport.js). Or an
+   * FBX / GLB (FEAT-369: a Mixamo or Agora download): its skeleton's motion by its map (rig/skeletonMotion.js); a Mixamo
+   * clip, or one marked so, is local-only (kept in this browser, never written to the project).
+   */
+  async function createFromBvh(spec, pre = {}) {
+    const e = selected;
+    if (!e) return 'Select a figure first';
+    const F = spec.bvh ?? {};
+    if (!F.file) return 'Pick a .bvh or .fbx file';
+    const { motionFromFile, retargetMotion } = await import('./skeletonMotion.js');
+    let r;
+    try {
+      r = retargetMotion(await motionFromFile(F.file), { rest: REST, restLocal: restLocalOf(A.clips._rest), travel: !!F.travel });
+    } catch (err) {
+      return err?.message ?? String(err);
+    }
+    const c = newClip({ name: spec.name, label: spec.label, group: spec.group, length: r.length, loop: false });
+    let id = c.id, n = 2;
+    while (customLibrary().clips[id] || LABELS[id]) id = c.id + n++;
+    c.id = id;
+    c.length = r.length;
+    c.bones = r.bones;
+    c.root = r.root;
+    const local = !!(F.localOnly || r.localOnly);
+    if (local || r.skeleton) c.source = { from: r.skeleton ?? 'file', file: String(F.file.name ?? '').slice(0, 120), licence: r.licence ?? F.licence ?? null, localOnly: local };
+    customLibrary().clips[id] = c;
+    keepCustom();
+    pre.onMade?.(id, r.length);
+    if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
+    openClipEdit(id);
+    return `${local ? '🔒 Local-only (its licence does not allow sharing: never written to the project). ' : ''}Made from ${r.frames} frames (${r.length.toFixed(1)} s) of ${F.file.name ?? 'the BVH'}${F.travel ? ', its travel kept' : ''}.`;
   }
   /** A new animation in its editor beside him: he plays it at the editor's time. */
   function openClipEdit(id) {
@@ -2814,24 +2989,24 @@ export function mountRig(root, opts = {}) {
       const K = animEdOv?.ui?.keyPhases?.() ?? [];
       const prev = [...K].reverse().find((k) => k < u - 1e-3), next = K.find((k) => k > u + 1e-3);
       [prev, next].forEach((k, i) => {
-        A.onion[i].visible = k != null;
+        A.onion[i].visible = k != null && rigOverlays.ghosts && !benchShot;
         if (k != null) A.onion[i].poseAt(e.fig.current.getClip(), cus, k);
       });
     } else for (const g of A.onion ?? []) g.visible = false;
     // the ghost: the clip as made, over him
     if (A.ghostOn && !A.ghost) A.ghost = new AnimGhost(e.fig, scene);
     if (A.ghost) {
-      A.ghost.visible = A.ghostOn;
+      A.ghost.visible = A.ghostOn && rigOverlays.ghosts && !benchShot;
       if (A.ghostOn) A.ghost.sync();
     }
     A.gizmos ??= new IKGizmos(scene);
     const on = {};
     for (const t in IK_TARGETS) on[t] = cus ? !!cus.ik[t]?.keys.length : !!a.ik?.[t];
-    A.gizmos.visible = A.gizmosOn;
+    A.gizmos.visible = A.gizmosOn && rigOverlays.ik && !benchShot;
     if (e.fig.adjLayer) A.gizmos.place(e.fig.adjLayer, on, camera);
-    if (!A.gizmosOn && ikDrag.object) ikDrag.detach();
+    if (!A.gizmos.visible && ikDrag.object) ikDrag.detach();
     const mk = A.gizmos.mark;
-    mk.visible = !!A.bone;
+    mk.visible = !!A.bone && !benchShot;
     if (A.bone) e.fig.bones[A.bone].getWorldPosition(mk.position);
     animEdOv?.ui?.tick();
   }
@@ -3230,22 +3405,22 @@ export function mountRig(root, opts = {}) {
       const D = TR.drafts[TR.id];
       const pins = {};
       for (const t in IK_TARGETS) pins[t] = !!D?.clip.ik?.[t]?.keys.length;
-      TR.gizmos.visible = TR.gizmosOn;
+      TR.gizmos.visible = TR.gizmosOn && rigOverlays.ik && !benchShot;
       TR.gizmos.place(e.fig.adjLayer, pins, camera);
       const mk = TR.gizmos.mark;
-      mk.visible = !!TR.bone;
+      mk.visible = !!TR.bone && !benchShot;
       if (TR.bone) e.fig.bones[TR.bone].getWorldPosition(mk.position);
     } else if (TR.gizmos) {
       TR.gizmos.visible = false;
       TR.gizmos.mark.visible = false;
     }
     // the picked bone's rotate gizmo, with the bone
-    if (on && TR.bone && !TR.boneDragging) {
+    if (on && TR.bone && !TR.boneDragging && !benchShot) {
       const b = e.fig.bones[TR.bone];
       b.getWorldPosition(boneProxy.position);
       b.getWorldQuaternion(boneProxy.quaternion);
       if (boneDrag.object !== boneProxy && !ikDrag.dragging) boneDrag.attach(boneProxy);
-    } else if ((!on || !TR.bone) && boneDrag.object) boneDrag.detach();
+    } else if ((!on || !TR.bone || benchShot) && boneDrag.object) boneDrag.detach();
     trPaths(e);
   }
   /**
@@ -3271,7 +3446,7 @@ export function mountRig(root, opts = {}) {
       TR.flow.root.add(TR.lines);
     }
     const c = e && trClip(e);
-    TR.lines.visible = !!c && TR.pathsOn;
+    TR.lines.visible = !!c && TR.pathsOn && rigOverlays.paths && !benchShot;
     for (const l of TR.lines.children) if (l.userData.base) l.visible = TR.flowF.base !== false;
     if (c && (TR.pathsOn || flowOn()) && TR.pathsDirty && performance.now() - TR.pathsAt > 150) trSampleNow(e, c);
     trFlow(e, c);
@@ -3882,7 +4057,7 @@ export function mountRig(root, opts = {}) {
     // the animation editor open: a target ball takes the drag gizmo, a bone of his is picked
     // the transport paused on a clip: a hand or foot ball takes the drag gizmo, a bone of his is picked (the rotate gizmo on it)
     if (!animEd && TR.held && TR.e) {
-      const g = TR.gizmosOn && TR.gizmos ? ray.intersectObjects(Object.values(TR.gizmos.balls), false)[0] : null;
+      const g = TR.gizmosOn && rigOverlays.ik && TR.gizmos ? ray.intersectObjects(Object.values(TR.gizmos.balls), false)[0] : null;
       if (g) {
         boneDrag.detach();
         ikDrag.attach(g.object);
@@ -4208,6 +4383,12 @@ export function mountRig(root, opts = {}) {
   // the simulation's: sim/zoneTables.js puts them into its tables, saved with the item's rig definition)
   // eslint-disable-next-line no-var
   var bench = null, benchKey = null;
+  // (FEAT-316: the objects on the bench, rig/benchPropsStage.js; made when the workbench first names them)
+  // eslint-disable-next-line no-var
+  var propsStage = null;
+  // (WP-BENCHOBJ: the stage's side of the objects' gizmo, his clips and their hands: rig/benchPropsWire.js)
+  // eslint-disable-next-line no-var
+  var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -4258,12 +4439,28 @@ export function mountRig(root, opts = {}) {
           const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);
           return m ? m.getWorldPosition(new THREE.Vector3()) : null;
         },
+        // (FEAT-273: what it played before the first hit kept: a reset plays that again, not the hit or the fall)
         hit: () => {
-          S()?.play?.('hit');
+          const s = S();
+          if (s) s.beforeHit ??= { clip: s.clip, playing: s.playing };
+          s?.play?.('hit');
           return `${standInName ?? 'It'} is hit.`;
         },
-        kill: () => S()?.play?.('die'),
-        reset: () => S()?.play?.(S()?.clip ?? 'idle'),
+        kill: () => {
+          const s = S();
+          if (s) s.beforeHit ??= { clip: s.clip, playing: s.playing };
+          s?.play?.('die');
+        },
+        reset: () => {
+          const s = S();
+          if (!s) return;
+          const b = s.beforeHit;
+          s.beforeHit = null;
+          if (!b) return;
+          s.play?.(b.clip ?? 'stand');
+          if (!b.playing) s.pause?.();
+          s.t = 0;
+        },
       });
     }
     if (man) {
@@ -4336,7 +4533,8 @@ export function mountRig(root, opts = {}) {
         kill: () => {
           for (let i = 0; i < 30 && st.dragon.health > 0; i++) st.hitZone('head', 'rocket');
         },
-        reset: () => st.revive(),
+        // (FEAT-273: whole again, and its blood washed off the ground)
+        reset: () => (st.revive(), st.clean?.()),
       });
     }
     if (kind === 'phoenix' && phoenixRig) {
@@ -4412,15 +4610,16 @@ export function mountRig(root, opts = {}) {
     if (man) return null;
     return root.querySelector(`section[data-pane="${OWN_PANE[kind] ?? 'vehicle'}"]`);
   }
-  function ownPaneFor(sec) {
-    // (the controls moved out for another section back in their pane first: none left out of the page)
-    ownPanesBack();
+  function ownPaneFor(sec, { keep = false } = {}) {
+    // (the controls moved out for another section back in their pane first: none left out of the page; the left
+    // pane's (keep, FEAT-381) leave the right pane's where they are)
+    if (!keep) ownPanesBack();
     const man = kind === 'human' || kind === 'squad';
     // (a person's: his Clips under Animations, his hit zones under Hit zones, his own sections theirs: FEAT-170)
     const id = man ? (sec === 'animations' ? 'anim' : sec === 'hitZones' ? 'hit' : OWN_SECTION_IDS.includes(sec) ? sec : null) : null;
     const P = man ? id && root.querySelector(`section[data-pane="${id}"]`) : ownPaneEl();
     if (!P) return null;
-    P.__kids = [...P.children];
+    P.__kids = [...new Set([...(keep ? P.__kids ?? [] : []), ...P.children])];
     const box = document.createElement('div');
     box.className = 'wbOwnBox';
     box.style.cssText = 'display:grid;gap:6px;width:100%';
@@ -4478,6 +4677,7 @@ export function mountRig(root, opts = {}) {
   function recordMocap(spec = {}) {
     let made = null;
     const name = String(spec.name || (spec.file?.name ?? 'Motion capture').replace(/\.[^.]+$/, '')).trim() || 'Motion capture';
+    if (spec.bvh) return createFromBvh({ name, label: name, group: 'Moving', bvh: { file: spec.file, travel: !!spec.travel, localOnly: !!spec.localOnly } }, { onMade: (id, length) => (made = { id, length }) }).then((msg) => ({ ...(made ?? {}), msg }));
     return createFromVideo({ name, label: name, group: 'Moving', video: { file: spec.file, model: spec.model ?? 'full', mirror: !!spec.mirror, onProgress: spec.onProgress } }, { onMade: (id, length) => (made = { id, length }) }).then((msg) => ({ ...(made ?? {}), msg }));
   }
   /**
@@ -4541,34 +4741,106 @@ export function mountRig(root, opts = {}) {
     if (scene.fog?.isFog) (scene.fog.near = Math.max(22, dc * 0.8)), (scene.fog.far = Math.max(80, dc * 1.6 + r * 4));
   }
   /**
-   * FEAT-174: the workbench's Hit it open, a click on the item hits the zone nearest the ray (its own
-   * place: on its bones, its parts), with the force chosen there.
+   * FEAT-174, FEAT-315: the workbench's Test physics open, the item is the target: the hit zone under the cursor lit; a
+   * click on it uses the tool chosen there (a hit, a push, a splat, go limp, a force clip) at that zone; a drag from it
+   * aims (an arrow from where it comes to the point: along the drag in the view plane) and sets how hard (its length:
+   * rigLayout.json testPhysics). The camera does not orbit while aiming; a drag off the item orbits as before.
    */
   {
-    let wbDown = null;
-    renderer.domElement.addEventListener('pointerdown', (ev) => (wbDown = [ev.clientX, ev.clientY]));
-    renderer.domElement.addEventListener('pointerup', (ev) => {
+    let wbDown = null, wbAim = null, held = false;
+    const testOn = () => {
       const P = globalThis.__rigWorkbenchPanel;
-      if (!P?.open || P.section !== 'hit' || !bench?.T || !wbDown || Math.hypot(ev.clientX - wbDown[0], ev.clientY - wbDown[1]) > 6) return;
+      return P?.open && P.section === 'hit' && bench?.T ? P : null;
+    };
+    const basis = () => {
+      camera.updateMatrixWorld();
+      const e = camera.matrixWorld.elements;
+      return { right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], forward: [-e[8], -e[9], -e[10]] };
+    };
+    renderer.domElement.addEventListener('pointerdown', (ev) => {
+      wbDown = [ev.clientX, ev.clientY];
+      wbAim = null;
+      const P = testOn();
+      if (!P || ev.button !== 0) return;
       const z = benchPick(ev.clientX, ev.clientY);
-      // (FEAT-197: with Splat on the click, a throw at the figure where it was clicked instead)
-      if (P.splatClick && globalThis.__rigSplat?.fig) {
-        P.splat({ x: ev.clientX, y: ev.clientY });
-        return;
+      if (z) {
+        wbAim = { z, at: bench.zoneWorld(z) };
+        held = controls.enabled;
+        controls.enabled = false;
       }
-      if (z) P.hit(z.id, P.force ?? 'bullet');
+    });
+    renderer.domElement.addEventListener('pointermove', (ev) => {
+      const P = testOn();
+      if (!P) return bench?.setHover?.(null);
+      if (wbAim && wbDown) {
+        const g = gesture(wbDown, [ev.clientX, ev.clientY]);
+        bench.aim(wbAim.at, dragDirection(g.drag ? g.screen : [0, 0], basis()), g.strength);
+        bench.setHover(wbAim.z);
+      } else if (!wbDown || ev.buttons === 0) bench.setHover(benchPick(ev.clientX, ev.clientY));
+    });
+    // (FEAT-381: a right-click on a hit zone of the figure: Hit it, Push, Splat, Go limp at it: rig/rigWorkbenchPanel.js zoneMenu)
+    let rDown = null;
+    renderer.domElement.addEventListener('pointerdown', (ev) => ev.button === 2 && (rDown = [ev.clientX, ev.clientY]));
+    renderer.domElement.addEventListener('contextmenu', (ev) => {
+      const P = globalThis.__rigWorkbenchPanel;
+      const d = rDown, still = !d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) < 6;
+      rDown = null;
+      if (!P?.zoneMenu || !bench?.T || !still) return;
+      const z = benchPick(ev.clientX, ev.clientY);
+      if (!z) return;
+      ev.preventDefault();
+      P.zoneMenu(z.id, ev.clientX, ev.clientY, { x: ev.clientX, y: ev.clientY });
+    });
+    renderer.domElement.addEventListener('pointerup', (ev) => {
+      const P = testOn();
+      const down = wbDown, aim = wbAim;
+      wbDown = wbAim = null;
+      if (aim) controls.enabled = held || controls.enabled;
+      bench?.aim?.(null);
+      if (!P || !down) return;
+      const g = gesture(down, [ev.clientX, ev.clientY]);
+      const dir = dragDirection(g.drag ? g.screen : [0, 0], basis());
+      // (a drag off the item orbited the camera: nothing done)
+      if (!aim && g.drag) return;
+      // (a splat lands where the figure was clicked, a zone or not)
+      if (!aim && !(P.tool === 'splat' && globalThis.__rigSplat?.fig)) return;
+      P.stageAct({ zone: aim?.z ?? null, point: aim?.at.toArray() ?? null, dir, strength: g.strength, x: down[0], y: down[1] });
     });
   }
   /**
    * FEAT-197: the workbench's Splat (beside Hit it) on the figure on the stage: a throw (a preset of
    * sim/traceMap.js THROWS, or what and how much at where the canvas was clicked), his trace map stepped
-   * at the chosen speed (0: paused), drips off him, a readout, Reset to clean. Also the assistant's splat.
+   * at the chosen speed (0: paused), drips off him, a readout, reset (with the hits': FEAT-273). Also the assistant's splat.
    */
   const SPLAT = { speed: 1, drips: null };
-  const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && m.visible !== false && m.parent);
+  const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && !m.isRigidSkin && m.visible !== false && m.parent);
+  // (FEAT-243: a creature stand-in's coat: a dog, an animal, an ape or a monkey: rig/creatureSplat.js)
+  const CSPLAT = new CreatureSplat();
+  const creatureFig = () => (standIn && ['dog', 'animal', 'creature'].includes(standIn.kind) && standIn.figure?.root ? standIn.figure : null);
+  /** A creature's throw by a click on it: the point hit, from the camera's side (the world). */
+  const creatureAim = (F, o) => {
+    if (o.x == null || o.y == null) {
+      const { from, at, ...rest } = o; // (the panel's are a man's bind pose: its own middle instead)
+      return rest;
+    }
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((o.x - r.left) / r.width) * 2 - 1, -((o.y - r.top) / r.height) * 2 + 1), camera);
+    const meshes = [];
+    F.root.traverse((m) => m.isMesh && m.visible !== false && meshes.push(m));
+    const hit = rc.intersectObjects(meshes, false)[0];
+    if (!hit) return null;
+    // (FEAT-315: aimed by a drag on the stage, o.dir; else from the camera)
+    const p = hit.point, d = o.dir ? new THREE.Vector3(...o.dir).normalize() : rc.ray.direction;
+    return { ...o, world: true, at: p.toArray(), from: [p.x - d.x * 0.8, p.y - d.y * 0.8, p.z - d.z * 0.8] };
+  };
   globalThis.__rigSplat = {
     get fig() {
-      return people() ? selected?.fig ?? null : null;
+      return creatureFig() ?? (people() ? selected?.fig ?? null : null);
+    },
+    /** The creature on the stage (its coat takes the throw), or null. */
+    get creature() {
+      return creatureFig();
     },
     get speed() {
       return SPLAT.speed;
@@ -4578,8 +4850,15 @@ export function mountRig(root, opts = {}) {
     },
     /** o: { preset, fluid, amount, spread, colour, from/at (bind pose), x/y (the canvas, px), fresh } → { hits, readout } */
     throw(o = {}) {
+      const C = creatureFig();
+      if (C) {
+        CSPLAT.speed = SPLAT.speed;
+        const q = creatureAim(C, o);
+        if (!q) return { hits: 0, readout: 'Missed it: click on the creature.' };
+        return CSPLAT.throw(C, q, Math.max(48, Math.min(64, LIVE.traceN || 64)));
+      }
       const f = this.fig;
-      if (!f) throw new Error('No figure on the stage (the Splat tool works on the Rig’s people).');
+      if (!f) throw new Error('No figure on the stage (the Splat tool works on the Rig’s people and creatures).');
       let at = o.at, from = o.from;
       if (o.x != null && o.y != null) {
         const r = renderer.domElement.getBoundingClientRect();
@@ -4587,7 +4866,7 @@ export function mountRig(root, opts = {}) {
         rc.setFromCamera(new THREE.Vector2(((o.x - r.left) / r.width) * 2 - 1, -((o.y - r.top) / r.height) * 2 + 1), camera);
         const hit = rc.intersectObjects(splatMeshes(f), false)[0];
         if (!hit) return { hits: 0, readout: 'Missed him: click on the figure.' };
-        const B = bindOfHit(hit.object, hit, rc.ray.direction);
+        const B = bindOfHit(hit.object, hit, o.dir ? new THREE.Vector3(...o.dir).normalize() : rc.ray.direction);
         at = B.p;
         from = B.from;
       }
@@ -4596,15 +4875,28 @@ export function mountRig(root, opts = {}) {
       return { hits: hits.length, readout: this.readout() };
     },
     reset() {
-      selected?.fig?.traces?.map.clear();
+      if (creatureFig()) CSPLAT.reset();
+      else selected?.fig?.traces?.map.clear();
       SPLAT.drips?.clear();
       return this.readout();
     },
     readout() {
+      if (creatureFig()) return (CSPLAT.bind(creatureFig()), CSPLAT.readout());
       const m = selected?.fig?.traces?.map;
       return m ? splatReadout(m) : 'Clean and dry.';
     },
     step(dt) {
+      const C = creatureFig();
+      if (C || CSPLAT.F) {
+        CSPLAT.bind(C);
+        CSPLAT.speed = SPLAT.speed;
+        if (C?.coatTrace) {
+          SPLAT.drips ??= new BodyDrips(scene);
+          CSPLAT.step(dt, SPLAT.drips, C.root.position.y);
+          SPLAT.drips.update(dt * SPLAT.speed, 800);
+        }
+        if (C) return;
+      }
       const f = selected?.fig;
       if (!f?.traces) return;
       const m = stepTraces(f, dt * SPLAT.speed);
@@ -4628,16 +4920,8 @@ export function mountRig(root, opts = {}) {
     rc.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
     const P = globalThis.__rigWorkbenchPanel;
     const zones = P?.curItem ? listZonesOf(P.curItem().entry) : [];
-    const k = bench.T?.frameScale ?? 1;
-    let best = null;
-    for (const z of zones) {
-      const at = bench.zoneWorld(z);
-      const d = rc.ray.distanceToPoint(at);
-      const reach = Math.max(0.12, (Math.max(...z.size) * k) / 2) * 1.2;
-      const score = d / reach;
-      if (score <= 1 && (!best || score < best.score - 1e-3 || (Math.abs(score - best.score) < 1e-3 && z.size[0] < best.z.size[0]))) best = { z, score };
-    }
-    return best?.z ?? null;
+    // (rig/testPhysics.js: the zone nearest the ray within its reach; its place on its bones or parts)
+    return pickZoneByRay(zones, { origin: rc.ray.origin.toArray(), dir: rc.ray.direction.toArray() }, (z) => bench.zoneWorld(z).toArray(), bench.T?.frameScale ?? 1);
   }
   globalThis.__rigBenchPick = (x, y) => (bench ? benchPick(x, y) : null);
   // (FEAT-175: the weights brush on a figure rigged by its own skeleton, the bat's: rig/weightPaint.js, from Skeleton & IK)
@@ -4651,6 +4935,7 @@ export function mountRig(root, opts = {}) {
   /** The workbench on what is on the stage now (its item, its zones in force, its view, its environment). */
   function syncBench() {
     bench ??= new RigBench({ scene, camera, renderer });
+    bench.setOverlays(rigOverlays);
     const T = benchTarget();
     bench.setTarget(T);
     const P = globalThis.__rigWorkbenchPanel;
@@ -4781,7 +5066,7 @@ export function mountRig(root, opts = {}) {
       const box = mk('div', 'list tree');
       box.append(btn('on', 'Its clips in the Clips section, its skills in Skills', () => clickTab('anim'), mk('span', 'n', '1'), nm, mk('span', 'tag', standIn ? standIn.clip : '…')));
       ED.top.append(box);
-      ED.top.append(mk('div', 'tools', btn('add', 'Its clips, as a human’s are, beside it: a card plays it on it', () => openAnims(), '🎬 Clips…')));
+      // (its clips: the left pane's 🎬 Animations, ＋ New animation and 🎬 Open clips…: FEAT-381)
     } else if (man) {
       ED.top.append(mk('h4', '', kind === 'squad' ? 'The team' : 'On the stage'));
       const box = mk('div', 'list tree');
@@ -4795,7 +5080,7 @@ export function mountRig(root, opts = {}) {
         mk(
           'div',
           'tools',
-          btn('add', 'Every clip, in groups as the skill tree is, beside the figure: a card plays it on him', () => $('openAnims').click(), '🎬 Clips…'),
+          // (his clips: the left pane's 🎬 Animations, ＋ New animation and 🎬 Open clips…: FEAT-381)
           btn('', 'His skill tree, over the stage beside him: a skill clicked shows its card (learn it, its animations)', () => $('openTree').click(), '🌳 Skills…'),
           btn('', 'The man selected as a .glb: his skinned body and kit on his skeleton, his clips as animations (sampled at 30 fps as he plays them): for Blender and any glTF reader', () => exportManGlb(), '⤓ .glb'),
         ),
@@ -4811,7 +5096,8 @@ export function mountRig(root, opts = {}) {
     ED.bottom.replaceChildren();
     // (only in the Hit zones section: its own list, not always in the outliner)
     // (a stand-in's zones are its own, in the workbench's Hit zones: not the man's list)
-    if (zs?.options?.length && (!man || (root.dataset.section === 'hit' && !standInFor))) {
+    // (FEAT-381: the workbench docked: its left pane's 🎯 Hit zones are the list)
+    if (zs?.options?.length && !root.classList.contains('wbDocked') && (!man || (root.dataset.section === 'hit' && !standInFor))) {
       ED.bottom.append(mk('h4', '', man || kind === 'dragon' || kind === 'phoenix' ? 'Hit zones' : 'Hit parts'));
       const zl = mk('div', 'list zones');
       for (const op of zs.options)
@@ -4838,12 +5124,15 @@ export function mountRig(root, opts = {}) {
     el.textContent = v;
     $('bb-' + n).style.width = v;
   }
-  const BAR = { person: 'body', carrier: 'body', pack: 'body', legs: 'legs', face: 'head', helmet: 'head', hands: 'rifle', gun: 'rifle', mag: 'rifle' };
+  // (the body's parts only: the kit is added as it comes, once he shows (operator/rig.js loadOperatorBody, askKit))
+  const BAR = { person: 'body', legs: 'legs', face: 'head', hands: 'hands' };
   const prog = {};
   const LATER = [];
   let disposed = false, ready = false;
-  // the soldiers' sculpt only when a human or a squad is shown (a dog's, an animal's, a vehicle's stand-in, the dragon,
-  // a jet need none of it); kept in this browser after the first time (operator/sculptCache.js)
+  // the soldiers' body only when a human or a squad is shown (a dog's, an animal's, a vehicle's stand-in, the dragon,
+  // a jet need none of it); read from its baked files (files/figureSculpt.js: no sculpt, WP-RIGFAST, FEAT-372), his kit
+  // (armour, helmet, carbine) only as a man shows it (OperatorFigure.askKit); sculpted only where a part has no file of
+  // the sculpt's code now (kept in this browser then: operator/sculptCache.js)
   // (var: asked for by the panels being set up above, before this runs: then once it has)
   // eslint-disable-next-line no-var
   var readyOk = null, humansAsked = false, humansInit = false, humansEarly = false;
@@ -4853,14 +5142,15 @@ export function mountRig(root, opts = {}) {
     if (!humansInit) return void (humansEarly = true);
     if (humansAsked || disposed) return;
     humansAsked = true;
-    $('build').hidden = false;
+    // (the progress only if it takes a while: read from the files, the body is up at once)
+    setTimeout(() => !A && !disposed && ($('build').hidden = false), 300);
     loadHumans().then(() => readyOk());
   }
   humansInit = true;
   if (humansEarly) setTimeout(needHumans, 0);
   // (nothing asked for once the editor has said what to show: a human, as ever)
   setTimeout(() => !standInFor && (kind === 'human' || kind === 'squad') && needHumans(), 0);
-  const loadHumans = () => loadOperatorAssets({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), onProgress: (n, p) => {
+  const loadHumans = () => loadOperatorBody({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), kit: [], onProgress: (n, p) => {
     prog[n] = p;
     const groups = {};
     for (const [k, b] of Object.entries(BAR)) (groups[b] ??= []).push(prog[k] ?? 0);
@@ -4902,6 +5192,36 @@ export function mountRig(root, opts = {}) {
     if (pending) selectWhat(pending);
     pending = null;
     ready = true;
+    // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
+    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
+    if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
+    // (FEAT-383: ?mode=rig&sculpt=head&head=<preset id>: 📦 Objects › Heads' way in: the selected man wearing that head preset,
+    // in 🗿 sculpt mode on its 🙂 Head tab, framed on his head: rig/headSculpt.js)
+    const HQ = headSculptQuery(qs);
+    if (HQ && (selected ?? soldiers[0])) {
+      selected || select(soldiers[0]);
+      readyHead(HQ.head).then(() => {
+        const m = selected;
+        if (!m || disposed) return;
+        if (HQ.head) {
+          const L = { ...(m.looks ?? {}), face: { ...(m.looks?.face ?? {}), head: HQ.head } };
+          m.looks = L;
+          m.fig.setLooks?.(L);
+        }
+        const S = agentOpts?.openSculpt?.();
+        S?.setTab?.('head');
+        Promise.resolve(S?.ready).then(() => S?.frameFace?.());
+      });
+    }
+    // (FEAT-360: ?mode=rig&groomDog=<breed>&wet=0.9: a dog groomed on its stand-in, its fur wet and drying: the wet fur's showcase)
+    if (qs.get('groomDog'))
+      import('../ai/agents.js').then(async ({ normalizeAgent }) => {
+        const G = await openGroomStandIn(normalizeAgent({ kind: 'dog', name: 'Wet dog', dog: { breed: qs.get('groomDog') } }));
+        const w = +(qs.get('wet') ?? 0.9);
+        if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
+      });
+    // (ready (a script's, a bench shot's) once the kit the men show is in too: each asks for his, the rest never read)
+    return Promise.all(soldiers.map((e) => e.fig.askKit?.())).then(() => !disposed && (kind === 'human' || kind === 'squad') && (statsEl.textContent = humanStats()));
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
   if (['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
@@ -5187,6 +5507,7 @@ export function mountRig(root, opts = {}) {
   const hist = [];
   let acc = 0, frames = 0, lastShown = performance.now();
   const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
+  let tearDrips = null;
   let fixedT = qs.get('t') ? +qs.get('t') : null, frozen = false, now = 0;
   function tick(dt) {
     now += dt;
@@ -5227,7 +5548,7 @@ export function mountRig(root, opts = {}) {
     if (A) trAfter();
     if (selected) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
-      ring.visible = !selected.d.dead && people();
+      ring.visible = !selected.d.dead && people() && !benchShot;
     }
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
@@ -5259,6 +5580,14 @@ export function mountRig(root, opts = {}) {
         syncBench();
       }
       bench?.update(frozen ? 0 : dt);
+      // (FEAT-316: the objects on the bench at the transport's time, the figure's hands on them: after his pose)
+      if (propsStage && globalThis.__rigWorkbenchPanel?.curRig) {
+        const P = globalThis.__rigWorkbenchPanel;
+        const r = bench?.root?.();
+        propsStage.step({ def: P.curRig(), anim: P.propAnim(), t: P.transport.t, fig: selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected.fig : r ? { group: r, bones: null } : null, clipCarrier: propsWire.clipCarrier(P.propAnim()) });
+        // (the look bench's shot: the figure alone, not the objects beside him)
+        if (benchShot) for (const h of propsStage.holders.values()) h.group.visible = false;
+      }
       // (the workbench's animation transport on with the stage: FEAT-171)
       if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
       // (FEAT-201: its force clip against the test object, on with the stage)
@@ -5266,7 +5595,12 @@ export function mountRig(root, opts = {}) {
     }
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
-    if (selected?.fig?.traces) globalThis.__rigSplat.step(frozen ? 0 : dt);
+    if (selected?.fig?.traces || globalThis.__rigSplat.creature) globalThis.__rigSplat.step(frozen ? 0 : dt);
+    // (FEAT-347: tears falling off his chin, operator/faceTears.js: the drops of the stage's own)
+    for (const e of soldiers) if (e.fig.tearOut?.length) drainTears(e.fig, (tearDrips ??= new BodyDrips(scene)), scene, 0);
+    tearDrips?.update(frozen ? 0 : dt, 800);
+    // (FEAT-365: the VFX fixed to his bones or a held prop, their light trails, at the transport's time: rig/vfxStage.js)
+    stepRigVfx(scene, people() ? selected?.fig ?? null : null, frozen ? 0 : dt, TR.e ? TR.clock.t : null, { storage: opts.storage, hidden: benchShot });
     viewFit(dt);
     controls.update();
     renderer.render(scene, camera);
@@ -5279,7 +5613,7 @@ export function mountRig(root, opts = {}) {
       fpsN.textContent = n;
       fpsN.className = n >= 50 ? 'g' : n >= 30 ? 'y' : 'r';
       fpsD.textContent = (1000 / fps).toFixed(1) + ' ms frame · ' + (acc / frames).toFixed(1) + ' ms cpu';
-      fpsT.textContent = (renderer.info.render.triangles / 1e6).toFixed(2) + 'M tris · ' + renderer.info.render.calls + ' calls';
+      fpsT.textContent = (renderer.info.render.triangles / 1e6).toFixed(2) + 'M tris · ' + renderer.info.render.calls + ' calls' + (compileStats?.pending ? ' · ' + compileStats.pending + ' compiling' : '');
       hist.push(fps);
       if (hist.length > 40) hist.shift();
       fpsG.clearRect(0, 0, 150, 28);
@@ -5396,6 +5730,12 @@ export function mountRig(root, opts = {}) {
     get kind() {
       return kind;
     },
+    /** Its programs compiling in the background (render/asyncCompile.js stats: on, pending, compiled, slowest), null when off (?rigAsync=0). */
+    get compiling() {
+      return compileStats;
+    },
+    /** Every program its scene has drawn is in and nothing new for ms (true when the background compile is off). */
+    compileIdle,
     /** Its view (the assistant's screenshot, camera and recording: editor/assistantStudio.js): renderer, camera, controls, scene. */
     renderer,
     camera,
@@ -5404,6 +5744,25 @@ export function mountRig(root, opts = {}) {
     /** The figure selected ({ name, fig, body, looks, … }), or null. */
     get selected() {
       return selected;
+    },
+    /**
+     * The look bench's shot (ui/lookBench.js cleanRigShot): the figure alone, without the Rig's helpers (the selection
+     * ring, the IK handles' balls and the bone gizmos, the motion paths and ghosts, the objects on the bench beside him).
+     * For the page's bench only: the user's View › Overlays are not changed.
+     */
+    setBenchShot(on = true) {
+      benchShot = !!on;
+      if (!benchShot) return;
+      ring.visible = false;
+      if (ikDrag.object) ikDrag.detach();
+      if (boneDrag.object) boneDrag.detach();
+      // (the clip editor's balls: hidden at its next frame, stepAnimEdit)
+      if (TR.gizmos) (TR.gizmos.visible = false), (TR.gizmos.mark.visible = false);
+      if (TR.lines) TR.lines.visible = false;
+      for (const h of propsStage?.holders?.values() ?? []) h.group.visible = false;
+    },
+    get benchShot() {
+      return benchShot;
     },
     /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
     openSculpt: () => agentOpts?.openSculpt?.() ?? null,

@@ -297,11 +297,20 @@ export async function buildStandIn(A) {
     root = new THREE.Group();
     root.name = `rigItem:${A.rigItem?.item ?? A.rigItem?.id}`;
     const id = A.rigItem?.object;
+    // (FEAT-243: a rig whose joints carry the object's pieces, the container crane's: drawn with them, its keyed
+    // animations played on them, rig/jointPieces.js)
+    let rig = null;
+    try {
+      rig = A.rigItem?.file ? (await import('./rigFiles.js')).rigOf(A.rigItem.file, A.rigItem.id) : null;
+    } catch {
+      rig = null;
+    }
+    const jointed = rig?.joints && Object.values(rig.joints).some((J) => J?.pieces?.length);
     if (id)
       try {
         const OF = await import('../render/objectFiles.js');
         await OF.wantObjectFile(id);
-        M = OF.objectModel(id);
+        M = OF.objectModel(id, jointed ? { joints: rig.joints } : {});
       } catch (e) {
         console.warn('[rig] its object not read', id, e?.message ?? e);
         M = null;
@@ -310,7 +319,8 @@ export async function buildStandIn(A) {
     else root.add(rigItemMarker(THREE));
     const box = new THREE.Box3().setFromObject(root);
     tall = Math.max(0.5, box.max.y - box.min.y);
-    poseFn = () => {};
+    const JP = jointed && M?.group ? (await import('./jointPieces.js')).jointPoser(rig, M.group) : null;
+    poseFn = JP ? (m, t) => JP(m.anim, t) : () => {};
   } else {
     const t = A.vehicle?.type ?? 'car';
     const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};

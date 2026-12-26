@@ -1,0 +1,67 @@
+{
+  "_": "Heads that differ (FEAT-349, WP-FACESHAPE; sim/headShape.js): the face sliders no identity mode carries, as region moves of the ICT head built at rest (operator/ictHead.js ictRest: once per face, shared, nothing per frame). Each field: its slider (group: the Face tab's, rig/facePanel.js; label; min, max) and its pulls. A pull moves the head's skin (and its sockets and lashes; with eyes true the eyeballs too, rigidly) near a point by a gaussian (r: its radii, head-local metres; at: the point, from: 'eye' its side's eyeball middle, or a landmark of the head: chin, noseTip, bridge), by the slider's value v times: move (metres) + scale (relative, about the point) + rot (radians, a small turn about the point; x up-down nods, y turns, z rolls). mirror: on both sides (x mirrored); anti: the two sides opposite (left +, right -); seg: a ridge from at to seg (its r a single radius). neg: the pulls a value below 0 takes (by its size) in place of the pulls by a negative v. eyeKeep: no lid or socket vertex within this of an eyeball's middle comes nearer to it than it was (the ball never pokes through). age: the sagging his age adds (looks.age past from, up to k at 1). asym: the amount slider draws each listed side's difference from the figure's seed (looks.seed, or face.asymSeed) within ±amount, where the face sets none of its own. teeth: the teeth's colours (sRGB): bleach (the slider's -1: the old pure white), natural (0, every head's default: an off-white), stained (+1); operator/garment.js's strip and operator/faceTeeth.js's close-up mix them in linear light. sliders (FEAT-337, WP-HEADID): the face sliders of sim/faceSculpt.js no identity mode carries well (faceIdentity.json modes null: the nose's width, bridge and tip, the cheekbones) as shape modes of the ICT head, pulls as the fields' (their value faceValue's: a woman's deltas in); on the ICT head the shader's field for them is left out (operator/ictHead.js ictCarries), the sculpted head keeps it. mhTeeth: MakeHuman's teeth painted from his looks (operator/mhEyesTeeth.js mhTeethPaint): gold (sRGB, a gold crown), gap (each tooth narrowed along the arch by gap x this at teethGap 1, about its middle: the gaps between them).",
+  "eyeKeep": 0.022,
+  "age": { "field": "sag", "from": 0.45, "k": 0.8 },
+  "asym": { "field": "asym", "sides": ["asymEye", "asymBrow", "asymMouth", "asymNose", "asymJaw", "asymEar"] },
+  "teeth": { "bleach": [0.9, 0.88, 0.8], "natural": [0.86, 0.82, 0.72], "stained": [0.72, 0.6, 0.38] },
+  "mhTeeth": { "gold": [0.83, 0.65, 0.25], "gap": 0.32 },
+  "sliders": {
+    "noseWidth": { "pulls": [{ "from": "noseTip", "at": [0, 0.0015, -0.016], "r": [0.02, 0.009, 0.018], "scale": [0.35, 0, 0] }] },
+    "noseBridge": { "pulls": [{ "from": "bridge", "at": [0, -0.008, 0.003], "r": [0.0078, 0.019, 0.015], "move": [0, 0, 0.0035] }] },
+    "noseTip": { "pulls": [{ "from": "noseTip", "at": [0, 0.0015, -0.006], "r": [0.0134, 0.011, 0.016], "move": [0, 0.0015, 0.004] }] },
+    "cheekbones": { "pulls": [{ "at": [0.05, -0.004, 0.08], "r": [0.0173, 0.0158, 0.03], "move": [0.0025, 0.0007, 0.0037], "mirror": true }] }
+  },
+  "fields": {
+    "eyeWidth": { "group": "eyes", "label": "Eye width (the opening)", "min": -1, "max": 1,
+      "pulls": [{ "from": "eye", "at": [0.0015, -0.002, 0.012], "r": [0.02, 0.011, 0.016], "scale": [0.2, 0, 0], "mirror": true }] },
+    "eyeOpening": { "group": "eyes", "label": "Eye height (the opening)", "min": -1, "max": 1,
+      "pulls": [{ "from": "eye", "at": [0.0015, -0.002, 0.012], "r": [0.017, 0.013, 0.016], "scale": [0, 0.28, 0], "mirror": true }] },
+    "epicanthic": { "group": "eyes", "label": "Epicanthic fold (over the inner corner)", "min": 0, "max": 1,
+      "pulls": [
+        { "from": "eye", "at": [-0.0105, 0.003, 0.012], "r": [0.0055, 0.0045, 0.007], "move": [0.0018, -0.0016, 0.0006], "mirror": true },
+        { "from": "eye", "at": [-0.002, 0.008, 0.012], "r": [0.01, 0.004, 0.008], "move": [0, -0.0008, 0.0005], "mirror": true }
+      ] },
+    "browRidge": { "group": "face", "label": "Brow ridge", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.028, 0.038, 0.1], "r": [0.024, 0.008, 0.016], "move": [0, -0.0012, 0.0045], "mirror": true }] },
+    "noseHook": { "group": "face", "label": "Nose: hooked (a bump, the tip down)", "min": -1, "max": 1,
+      "pulls": [
+        { "at": [0, 0.002, 0.122], "r": [0.008, 0.009, 0.014], "move": [0, 0, 0.0035] },
+        { "from": "noseTip", "at": [0, -0.002, 0], "r": [0.011, 0.008, 0.012], "move": [0, -0.0045, -0.0008] }
+      ] },
+    "chinPoint": { "group": "face", "label": "Chin: pointed (narrow, out, down)", "min": -1, "max": 1,
+      "pulls": [{ "from": "chin", "at": [0, -0.004, -0.004], "r": [0.016, 0.012, 0.02], "move": [0, -0.0035, 0.004], "scale": [-0.3, 0, 0] }] },
+    "doubleChin": { "group": "face", "label": "Double chin (the fat under the jaw)", "min": 0, "max": 1,
+      "pulls": [
+        { "at": [0, -0.118, 0.068], "r": [0.03, 0.012, 0.026], "move": [0, -0.006, 0.006] },
+        { "at": [0.035, -0.105, 0.045], "r": [0.014, 0.012, 0.02], "move": [0.002, -0.003, 0.002], "mirror": true }
+      ] },
+    "earAngle": { "group": "face", "label": "Ears: angle (top back .. forward)", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.084, 0.004, -0.016], "r": [0.012, 0.03, 0.024], "rot": [0.3, 0, 0], "mirror": true }] },
+    "earHeight": { "group": "face", "label": "Ears: height", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.084, 0.004, -0.016], "r": [0.011, 0.032, 0.026], "move": [0, 0.005, 0], "mirror": true }] },
+    "sag": { "group": "face", "label": "Sagging (over his age)", "min": 0, "max": 1,
+      "pulls": [
+        { "at": [0.046, -0.084, 0.068], "r": [0.014, 0.012, 0.02], "move": [0.0012, -0.0045, 0], "mirror": true },
+        { "from": "eye", "at": [0.001, -0.015, 0.008], "r": [0.012, 0.0045, 0.008], "move": [0, -0.0012, 0.0014], "mirror": true },
+        { "at": [0.036, -0.03, 0.09], "r": [0.016, 0.016, 0.02], "move": [0, -0.003, 0.0006], "mirror": true },
+        { "at": [0, -0.118, 0.06], "r": [0.026, 0.01, 0.02], "move": [0, -0.0025, 0.002] }
+      ] },
+    "neckMuscles": { "group": "neck", "label": "Neck muscles (sternocleidomastoid)", "min": 0, "max": 1,
+      "pulls": [{ "at": [0.058, -0.06, -0.025], "seg": [0.014, -0.19, 0.036], "r": [0.009], "move": [0.0016, 0, 0.0024], "mirror": true }] },
+    "adamsApple": { "group": "neck", "label": "Adam's apple", "min": 0, "max": 1,
+      "pulls": [{ "at": [0, -0.136, 0.035], "r": [0.009, 0.013, 0.014], "move": [0, 0.0006, 0.0045] }] },
+    "asym": { "group": "asym", "label": "Asymmetry (by his seed)", "min": 0, "max": 1, "pulls": [] },
+    "asymEye": { "group": "asym", "label": "Eyes: right higher .. left higher", "min": -1, "max": 1,
+      "pulls": [{ "from": "eye", "at": [0, 0, 0], "r": [0.022, 0.02, 0.03], "move": [0, 0.0022, 0], "mirror": true, "anti": true, "eyes": true }] },
+    "asymBrow": { "group": "asym", "label": "Brows: right higher .. left higher", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.03, 0.042, 0.095], "r": [0.022, 0.009, 0.02], "move": [0, 0.0035, 0], "mirror": true, "anti": true }] },
+    "asymMouth": { "group": "asym", "label": "Mouth: right corner up .. left", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.027, -0.057, 0.096], "r": [0.012, 0.009, 0.014], "move": [0, 0.0028, 0], "mirror": true, "anti": true }] },
+    "asymNose": { "group": "asym", "label": "Nose: to his right .. left", "min": -1, "max": 1,
+      "pulls": [{ "from": "noseTip", "at": [0, 0.008, -0.01], "r": [0.012, 0.022, 0.025], "move": [0.0035, 0, 0] }] },
+    "asymJaw": { "group": "asym", "label": "Jaw: to his right .. left", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.055, -0.08, 0.035], "r": [0.018, 0.02, 0.03], "move": [0.004, 0, 0], "mirror": true, "anti": true }] },
+    "asymEar": { "group": "asym", "label": "Ears: right higher .. left higher", "min": -1, "max": 1,
+      "pulls": [{ "at": [0.084, 0.004, -0.016], "r": [0.012, 0.032, 0.026], "move": [0, 0.005, 0], "mirror": true, "anti": true }] }
+  }
+}

@@ -1,0 +1,57 @@
+{
+ "id": "anatomy/heads/ict-face",
+ "name": "Head: ICT-FaceKit (real proportions; 55 expression shapes, 32 identity modes)",
+ "tags": [
+  "head",
+  "face",
+  "anatomy",
+  "ict",
+  "blendshapes"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [
+  {
+   "name": "head.json",
+   "type": "application/json",
+   "size": 30259
+  },
+  {
+   "name": "head.bin",
+   "type": "application/octet-stream",
+   "size": 5852784
+  },
+  {
+   "name": "LICENSE.txt",
+   "type": "text/plain",
+   "size": 1338
+  }
+ ],
+ "main": "head.json",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Anatomy: heads",
+ "design": {
+  "from": "ictHead"
+ },
+ "rev": 0,
+ "about": "The head of real proportions (AAA-1 step A5, src/operator/ictHead.js): the ICT Face Model Light (USC ICT, MIT: LICENSE.txt), fitted to the rig's head by tools/authoring/ictHead.mjs; a figure wears it at the close rung (OperatorFigure.setHeadModel('ict')). Data only, no model.",
+ "licence": "MIT"
+}

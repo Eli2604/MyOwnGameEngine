@@ -1,0 +1,46 @@
+{
+  "kind": "fireSim.groundTraces",
+  "version": 1,
+  "note": "FEAT-246: scenes of things moving together over the ground, each part of each one drawn into one contact image and applied to the surface (sim/traceRigs.js; sim/contactImage.js). A body is a rig (its mass, gait and ground contacts from its rig file: rig 'file#rig') a thing of the world (prop 'ground-props#cart': its mass, cargo and parts on the ground from public/examples/rigs/ground-props.rig.json, as sim/groundProps.js has it in the world, FEAT-258) or a library object (its mass the library entry's kg, else mass here; cargo kg more on it) with its parts on the ground here. links: carry (a rider's weight onto his horse), hitch (a cart's tongue weight onto the horse, its rolling resistance pulled by it), push (a crate's friction pushed through the man's feet), pull. look: what the Rig's View › Ground draws for it while the scene plays (a box [width, height, length] lifted off the ground by lift, a sphere's radius, a cart's wheels' radius): stand-ins, not its model. Hand-written, the source.",
+  "image": { "size": 128, "note": "texels a side of a scene's image (of the cell in contact.json: 6.4 m), framed round the scene's middle each step" },
+  "examples": {
+    "horseCart": {
+      "label": "A horse pulling a cart",
+      "bodies": [
+        { "id": "horse", "rig": "horse#horse", "speed": 1.4, "look": { "box": [0.55, 1.1, 2.1], "lift": 0.75 } },
+        {
+          "id": "cart", "look": { "box": [1.15, 0.45, 1.8], "lift": 0.55, "wheels": 0.45 }, "prop": "ground-props#cart", "follow": "horse", "hitch": 1.0, "behind": 1.9
+        }
+      ],
+      "links": [{ "kind": "hitch", "from": "cart", "to": "horse", "share": 0.1 }]
+    },
+    "football": {
+      "label": "A man playing with a football",
+      "bodies": [
+        { "id": "man", "rig": "human#human", "speed": 1.5, "chase": "ball", "look": { "box": [0.45, 1.75, 0.28] } },
+        {
+          "id": "ball", "prop": "ground-props#football", "look": { "sphere": 0.11 }, "ball": { "start": 1.2, "reach": 0.55, "kick": 4.5, "rest": 0.08 }
+        }
+      ],
+      "links": []
+    },
+    "crate": {
+      "label": "A man pushing a crate",
+      "bodies": [
+        { "id": "man", "rig": "human#human", "speed": 0.8, "look": { "box": [0.45, 1.7, 0.28] } },
+        {
+          "id": "crate", "look": { "box": [0.6, 0.6, 0.6] }, "prop": "ground-props#crate", "lead": "man", "ahead": 0.85
+        }
+      ],
+      "links": [{ "kind": "push", "from": "man", "to": "crate" }]
+    },
+    "rider": {
+      "label": "A man riding a horse",
+      "bodies": [
+        { "id": "horse", "rig": "horse#horse", "speed": 1.4, "look": { "box": [0.55, 1.1, 2.1], "lift": 0.75 } },
+        { "id": "rider", "rig": "human#human", "on": "horse", "look": { "box": [0.4, 0.9, 0.3], "lift": 1.85 } }
+      ],
+      "links": [{ "kind": "carry", "from": "rider", "to": "horse" }]
+    }
+  }
+}

@@ -22,6 +22,9 @@ import { el } from '../ui/dom.js';
 import { foldHeadings } from '../ui/tree.js';
 import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from './project.js';
 import { fail } from '../ui/dialogs.js';
+import THUMBS from '../files/rules/objectThumbs.json' with { type: 'json' };
+
+const LIVE = THUMBS.live;
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
 /** A category in a category (the 📦 library's folders, PLAN3 HC: objects/libraryIds.js folderLabel). */
@@ -77,7 +80,7 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
   const yours = D.yours ? await D.yours() : null;
   return new Promise((done) => {
     const back = el('div', { class: 'fileDialogBack openDialogBack' });
-    const close = (v = null) => (back.remove(), document.removeEventListener?.('keydown', onKey, true), done(v));
+    const close = (v = null) => (back.remove(), seen?.disconnect(), document.removeEventListener?.('keydown', onKey, true), done(v));
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -176,9 +179,24 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       return [el('div', { class: 'openFilter' }, search), chips, grid];
     }
 
+    /**
+     * A tile with no picture file (a library object's, FEAT-270): its picture drawn when it comes into view (fn: the
+     * source's, editor/objectThumb.js liveThumb, a few at a time, kept in this browser); the dialog never waits for it.
+     */
+    const seen = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => es.forEach((q) => q.isIntersecting && (seen.unobserve(q.target), q.target._live?.())), { rootMargin: `${LIVE.rootMarginPx}px` }) : null;
+    function later(img, fn) {
+      if (!seen) return;
+      img._live = () =>
+        fn({ wanted: () => back.isConnected && img.isConnected })
+          .then((url) => url && img.isConnected && (img.src = url))
+          .catch(() => {});
+      seen.observe(img);
+    }
+
     function card(e, mine) {
       const c = (mine ? D.yourCard ?? D.card : D.card)(e, go);
       const img = el('img', { src: e.thumbnailUrl ?? `${D.thumbBase ?? EXAMPLES_DIR}${e.thumbnail}`, alt: '', loading: 'lazy', width: 160, height: 100 });
+      if (e.thumbLive) later(img, e.thumbLive);
       return el(
         'div',
         { class: 'exCard', 'data-id': e.id, title: e.summary ?? e.title },

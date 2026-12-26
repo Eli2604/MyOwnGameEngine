@@ -7,6 +7,10 @@
  *   lookedId(E, key)        → '<id>#<key>' (its default, or none: its id)
  *   splitLook('a/b#c')      → ['a/b', 'c'] (no look: [id, null])
  *   FIGURE_VARIANTS         by object id: the creature pick's kind (objects/creatures.js) and its variants, the first its default
+ *   objectCoats(E)          → a creature's coats as its looks (FEAT-275: entry.coats, each a groom preset of its species):
+ *                             { default, list: [{ key, label, species }] }, or null; beside its looks or variants
+ *   coatColors(E, key)      → { part: '#rrggbb' } its parts tinted with the coat's colours (the stage's preview of it)
+ *   coatPlacement(E, key)   → the animal it is placed as in that coat: { species, coat, body } (body: its id, rigged)
  *
  * Pure: node and the page.
  */
@@ -49,4 +53,38 @@ export function lookedId(E, key) {
   const L = objectLooks(E);
   if (!L || !key || key === L.default || !L.list.some((l) => l.key === key)) return id;
   return `${id}#${key}`;
+}
+
+/** A creature's coats (entry.coats: FEAT-275), as a picker offers them; null without any. */
+export function objectCoats(E) {
+  const C = E?.coats;
+  if (!E?.id || !C || typeof C !== 'object' || typeof E.species !== 'string') return null;
+  const list = Object.entries(C)
+    .filter(([, v]) => v?.groom)
+    .map(([key, v]) => ({ key, label: String(v.label ?? cap(key)), species: typeof v.species === 'string' ? v.species : E.species }));
+  return list.length ? { default: list[0].key, list } : null;
+}
+
+// (a part's name to the groom region whose colours it shows: sim/groom.js CREATURE_REGIONS; eyes, beaks, hooves untinted)
+const UNTINTED = /eye|pupil|beak|bill|claw|talon|hoof|horn|antler|tusk|teeth|tooth|tongue|nail/i;
+const regionOfPart = (n) => (/tail/i.test(n) ? 'tail' : /leg|foot|feet|paw|arm/i.test(n) ? 'leg' : /head|neck|jaw|ear|muzzle|snout|face/i.test(n) ? 'head' : 'trunk');
+/** Its parts tinted with a coat's colours (each part its region's root colour): { part: '#rrggbb' }; none: {}. */
+export function coatColors(E, key) {
+  const R = E?.coats?.[key]?.groom?.regions;
+  if (!R) return {};
+  const out = {};
+  for (const p of E.parts ?? []) {
+    const part = String(p?.name ?? '').replace(/^object \/ /, '');
+    if (!part || UNTINTED.test(part)) continue;
+    const c = R[regionOfPart(part)]?.root ?? R.trunk?.root;
+    if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) out[part] = c;
+  }
+  return out;
+}
+
+/** The animal a creature is placed as in one of its coats: { species, coat, body } (body: its id when it is rigged to move as one), or null. */
+export function coatPlacement(E, key) {
+  const L = objectCoats(E)?.list.find((l) => l.key === key);
+  if (!L) return null;
+  return { species: L.species, coat: key, body: E.rig?.kind === 'quadruped' ? E.id : '' };
 }

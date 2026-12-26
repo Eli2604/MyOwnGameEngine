@@ -1,0 +1,13 @@
+{
+  "_": "FEAT-47 (WP-SEABOATS): following the battle (src/render/followShips.js; docs/engine/vehicles/sea-battle.md#the-view). ease: how fast (1/s) the orbit eases to where it wants to be; lift: m over the ships' level it looks at; min: the closest it frames them from (m). Together (the ships near enough that all of them framed from at most apart m are more than specks): backed off to their spread × margin × 2, in again slowly (closer, a share of the way a second) unless you have just zoomed or moved the camera (userHold s, either way). Apart (all of them framed would be farther than apart m, the opening a mile off): the ship nearest the view held near, near m off her behind her on the line from the others, raised by rise (its height over the distance across), the others on the horizon ahead over her; the change between the two kept from flickering by hysteresis (a share either side of apart).",
+  "ease": 1.6,
+  "margin": 1.5,
+  "min": 60,
+  "lift": 4,
+  "closer": 0.35,
+  "userHold": 8,
+  "apart": 450,
+  "hysteresis": 0.15,
+  "near": 110,
+  "rise": 0.32
+}

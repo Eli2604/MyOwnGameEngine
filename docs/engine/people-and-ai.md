@@ -266,6 +266,9 @@ Humans, archetypes, the operator figure and the Rig: [people/humans-and-archetyp
 
 ### What an agent carries and wears (ai/agentKit.js, operator/kitGear.js; PLAN3 EV)
 
+(FEAT-313: a tool in hand with a grip rig, the miner's pickaxe and the shaman's torch, `tools.rig.json` `pickaxe`,
+`torch`, is held by its grips as the weapons are: `operator/heldItems.js` `GRIP_RIGS`, `shaftGrip`.)
+
 [people/clothes-and-kit.md, what an agent carries and wears](people/clothes-and-kit.md#what-an-agent-carries-and-wears).
 
 ### Worn objects: the library's, at attach points (FEAT-198; PLAN3 GU)

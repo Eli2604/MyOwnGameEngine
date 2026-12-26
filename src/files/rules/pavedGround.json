@@ -1,0 +1,117 @@
+{
+ "format": "fireSim.pavedGround",
+ "version": 1,
+ "note": "The paved ground close up (FEAT-302): what an airport's ground (render/airports.js) and a terrain road's markings (render/routeProps.js) are drawn in. surfaces: each layer of an airport's ground its material library layer (render/pbr.js: the scanned CC0 asphalt and concrete of assets/textures/, Poly Haven, at their real size: scale × the scan's tile), its tint over the scan's own colour (a runway darker with rubber, a stand paler); the detail by distance is the library's own (its hex tiling, its large-scale variation and, far off, the same surface at a quarter of its frequency). markings: the paint over them (its colours; widths and lengths in metres): a taxiway's yellow centre line (and its lead-in to each stand), a runway's threshold stripes (piano keys: so many, each so wide, so long, from so far in), its dashed white centre line and its side stripes, its aiming points (so far in, so long, so wide, their inner edges so far apart). terminal: the library object an airport laid out by its parameters stands as its terminal (a placed airport's buildings are its object's own). road: a terrain road's markings (its dashed centre line between its two ways, the edge lines so far in from its edge; a line's width). noObject: what the airfield draws that has no library object, and why.",
+ "airport": {
+  "surfaces": {
+   "apron": {
+    "layer": "concrete",
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "scale": 1
+   },
+   "stand": {
+    "layer": "concrete",
+    "tint": [
+     1.1,
+     1.1,
+     1.08
+    ],
+    "scale": 1
+   },
+   "taxiway": {
+    "layer": "asphalt",
+    "tint": [
+     1.05,
+     1.05,
+     1.05
+    ],
+    "scale": 1
+   },
+   "runway": {
+    "layer": "asphalt",
+    "tint": [
+     0.82,
+     0.82,
+     0.84
+    ],
+    "scale": 1
+   }
+  },
+  "paint": {
+   "white": "#ecebe4",
+   "yellow": "#dcb22a",
+   "rough": 0.55
+  },
+  "taxiway": {
+   "width": 18,
+   "join": 9,
+   "centre": 0.3
+  },
+  "stand": {
+   "width": 30,
+   "leadIn": 0.3
+  },
+  "runway": {
+   "threshold": {
+    "from": 6,
+    "length": 30,
+    "stripes": 8,
+    "stripe": 1.8
+   },
+   "centre": {
+    "dash": 30,
+    "gap": 20,
+    "width": 0.9,
+    "margin": 60
+   },
+   "edge": {
+    "width": 0.9
+   },
+   "aiming": {
+    "at": 300,
+    "length": 45,
+    "width": 9,
+    "apart": 18
+   }
+  },
+  "terminal": "buildings/airport/terminal"
+ },
+ "road": {
+  "line": 0.12,
+  "dash": 3,
+  "gap": 5,
+  "edge": 0.3,
+  "colour": "#e8e6dc",
+  "rough": 0.62
+ },
+ "noObject": [
+  {
+   "what": "the runways, taxiways, aprons and stands",
+   "why": "paved ground: drawn in the material library's scanned asphalt and concrete, not an object"
+  },
+  {
+   "what": "the runway and taxiway markings, the road's lines",
+   "why": "paint over the paved ground"
+  },
+  {
+   "what": "the air route's dashed line and the far flights' arrows",
+   "why": "map symbols seen from afar"
+  },
+  {
+   "what": "the rail link's rails",
+   "why": "the library has a sleeper (props/rail/sleeper) but no rail; a terrain railway is its ballast bed painted on the ground"
+  },
+  {
+   "what": "the train station's name board lettering and the bus stop's sign face",
+   "why": "text drawn on the library's sign post and station"
+  },
+  {
+   "what": "an aircraft while its file is being read",
+   "why": "a stand-in for the first frames only: its library object once read"
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+import FAR from '../files/rules/farView.json' with { type: 'json' };
+import CITY from '../files/rules/cityRules.json' with { type: 'json' };
+import { screenSize, REF_PROJECTION } from './lod.js';
+
+/**
+ * A world of many places seen from afar (FEAT-318, the region): which places are built and drawn as they are, which
+ * only as their far rung, and what that costs. Plain numbers only (no three.js), so a node test can plan the start
+ * view's load and draw list as the page does. Its numbers: src/files/rules/farView.json.
+ *
+ *   farGroup(zone)                 whether a place's group is drawn so (rules `groups`)
+ *   placeRadius(zone)              its radius for its size on the screen (render/scenery.js place's)
+ *   placePx(offset, size, cam, proj, bias)   that radius on the screen (px) from the camera (the place's frame offset)
+ *   farPlan(zones, current, cam, opts)       each other place in the open: { name, px, build, far }
+ *   farRung(zone)                  the far rung's boxes: the ground (and a coast's sea) and the buildings
+ *   farCost(boxes)                 its draws and triangles (one instanced mesh of boxes)
+ *   placeSwitch(...)               whether the camera's target may make another place the one that runs
+ *   vehicleFar(distance) / boardFar(distance)   a train drawn plain, a departure board hidden
+ */
+export const FAR_VIEW = FAR;
+
+/** Whether a place (a zone of a world of places) is drawn from afar as its far rung (its group listed). */
+export const farGroup = (zone) => !!zone?.group && FAR.groups.includes(zone.group);
+
+/** Its radius for its size on the screen: half its diagonal (a flat place: mostly its footprint). */
+export const placeRadius = (zone) => {
+  const [sx, sy, sz] = zone.world.size;
+  return 0.5 * Math.hypot(sx, sz, sy * 0.5);
+};
+
+/** A place's radius on the screen (px), its box at `offset` (in the frame the camera `cam` is in). */
+export function placePx(offset, size, cam, proj = REF_PROJECTION, bias = 1) {
+  const [sx, sy, sz] = size;
+  const r = 0.5 * Math.hypot(sx, sz, sy * 0.5);
+  const d = Math.hypot(offset[0] + sx / 2 - cam[0], offset[1] + sy * 0.3 - cam[1], offset[2] + sz / 2 - cam[2]);
+  return screenSize(r, d, proj, bias);
+}
+
+/** A place's origin in the world of places (a building's inside: none, it is not drawn from afar). */
+const originOf = (z) => (z?.interior ? null : z?.origin ?? null);
+
+/** The distance from a point to a box [min, min + size] (0 inside it). */
+export function boxGap(p, min, size) {
+  return Math.hypot(...[0, 1, 2].map((k) => Math.max(0, min[k] - p[k], p[k] - (min[k] + size[k]))));
+}
+
+/**
+ * The plan for the places of a world seen from the camera (`cam` in the frame of the place `current`): for each other
+ * place in the open, its size on the screen (`px`), the camera's distance to its box (`gap`) and whether it is built
+ * ahead (`build`: within buildNear, or already built (`built` names those) and not yet beyond dropFar) or drawn as its
+ * far rung only. Places not of a far group (`far` false) keep the old rule: built from 36 px (main.js updateProxies).
+ * Nearest first.
+ */
+export function farPlan(zones, current, cam, { proj = REF_PROJECTION, bias = 1, built = null } = {}) {
+  const here = originOf(zones?.[current]);
+  if (!here || !cam) return [];
+  const out = [];
+  for (const [name, z] of Object.entries(zones)) {
+    const o = originOf(z);
+    if (!o || name === current) continue;
+    const offset = o.map((v, k) => v - here[k]);
+    const px = placePx(offset, z.world.size, cam, proj, bias);
+    const gap = boxGap(cam, offset, z.world.size);
+    const far = farGroup(z);
+    const has = built?.has?.(name) ?? false;
+    const build = far ? gap <= FAR.buildNear || (has && gap <= FAR.dropFar) : px > 36;
+    out.push({ name, offset, px, gap, build, far });
+  }
+  return out.sort((a, b) => a.gap - b.gap);
+}
+
+/** A seed's pick of a list. */
+const pick = (list, seed) => list[Math.abs(Math.round(seed ?? 0)) % list.length];
+
+/**
+ * The far rung of a place, in its own frame: boxes { x, y, z, w, h, d, rot (rad about y), color '#rrggbb' } (x, z the
+ * box's middle, y its foot): the ground a plate at its land (a coast: its land strip and its sea), its buildings as
+ * boxes their height in their walls' colour, a darker band for their roofs.
+ */
+export function farRung(zone) {
+  const R = FAR.farRung;
+  const [sx, , sz] = zone.world.size;
+  const hint = zone.proxy ?? {};
+  // (its land: its terrain's base and one voxel over it, as the place's own ground stands)
+  const ter = (zone.objects ?? []).find((o) => o.type === 'terrain')?.params;
+  const land = ter?.base != null ? ter.base + (zone.world.h ?? 1) : hint.height ?? 2;
+  const out = [];
+  if (hint.sea != null) {
+    // (a coast: its land along its inland (north) edge, the sea beyond it at its level)
+    const L = Math.min(sz, R.coastLand);
+    out.push({ x: sx / 2, y: hint.sea, z: sz / 2 + L / 2, w: sx, h: R.plateH, d: sz - L, rot: 0, color: R.sea });
+    out.push({ x: sx / 2, y: hint.sea, z: L / 2, w: sx, h: Math.max(R.plateH, land - hint.sea), d: L, rot: 0, color: hint.color ?? '#777777' });
+  } else out.push({ x: sx / 2, y: land - R.plateH, z: sz / 2, w: sx, h: R.plateH, d: sz, rot: 0, color: hint.color ?? '#777777' });
+  for (const o of zone.objects ?? []) {
+    if (o.type !== 'cityBuilding') continue;
+    const P = o.params ?? {};
+    const h = Math.max(R.minFloors, P.floors ?? 1) * (P.floorH ?? CITY.floorH ?? 3);
+    const walls = CITY.walls?.[P.kind]?.[1] ?? ['#9a9a9a'];
+    const rot = ((o.rotation ?? 0) * Math.PI) / 180;
+    const y = o.y ?? land;
+    out.push({ x: o.x, y, z: o.z, w: P.width ?? 8, h: h * (1 - R.roof), d: P.depth ?? 8, rot, color: pick(walls, P.seed) });
+    out.push({ x: o.x, y: y + h * (1 - R.roof), z: o.z, w: P.width ?? 8, h: h * R.roof, d: P.depth ?? 8, rot, color: shade(pick(walls, P.seed), 0.6) });
+  }
+  return out;
+}
+
+/** A colour '#rrggbb' darker by k (0..1: its share kept). */
+function shade(hex, k) {
+  const n = parseInt(String(hex).slice(1), 16);
+  const c = (s) => Math.round(((n >> s) & 255) * k);
+  return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
+}
+
+/** A far rung's cost: one instanced mesh of boxes (one draw; 12 triangles a box). */
+export const farCost = (boxes) => ({ draws: boxes.length ? 1 : 0, triangles: boxes.length * 12 });
+
+/**
+ * Whether the place under the camera's target (`to`, its box distance from the target `dTarget`, from the camera
+ * `dCam`) may become the one that runs: within switchNear of the camera, and built (or being of no far group).
+ */
+export function placeSwitch({ dCam, built, far }) {
+  if (!far) return true;
+  return dCam <= FAR.switchNear && !!built;
+}
+
+/** A train this far from the camera is drawn as a plain body (not its cars' models). */
+export const vehicleFar = (d) => d > FAR.vehicles.modelFar;
+/** A departure board this far from the camera is hidden (and not painted). */
+export const boardFar = (d) => d > FAR.vehicles.boardFar;
+
+/**
+ * The boxes of a world's places in the open, in the frame of the place `current` (its group's and itself): the
+ * boxes main.js updatePlaces hands render/places.js placeNear (there from its overlay's list). A place without an origin (below deck, the catacombs) none.
+ */
+export function placeBoxes(zones, current) {
+  const here = originOf(zones?.[current]);
+  if (!here) return [];
+  const group = zones[current].group;
+  return Object.entries(zones)
+    .filter(([name, z]) => originOf(z) && (name === current || (group && z.group === group)))
+    .map(([name, z]) => {
+      const min = z.origin.map((v, k) => v - here[k]);
+      return { name, active: name === current, min, max: min.map((v, k) => v + z.world.size[k]) };
+    });
+}
+
+/**
+ * The view kept as another place takes over (main.js activateZone keepView): the camera and the point it orbits
+ * ([x, y, z] in the old place's frame) moved together into the new place's frame (its origin `to`, the old one's
+ * `from`): the same spot, looking at the same point. FEAT-318: the orbit's point had been put along the view at the
+ * depth of the new place's middle, a metre ahead of the camera when that middle was behind it.
+ */
+export function keptView(camera, target, from, to) {
+  const d = from.map((v, k) => v - to[k]);
+  return { camera: camera.map((v, k) => v + d[k]), target: target.map((v, k) => v + d[k]) };
+}

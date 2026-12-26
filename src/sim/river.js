@@ -1,6 +1,7 @@
 import { MAT } from './materials.js';
 import { waterStirAt } from './stirrers.js';
 import { stepReaches } from './pathReaches.js';
+import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 /**
  * Running water: a stream, a waterfall, a river down to the sea (world.rivers, from the island's
@@ -29,7 +30,8 @@ import { stepReaches } from './pathReaches.js';
  * The Terrain editor's water paths are rivers too (FEAT-235 W1, models/waterPaths.js pathRivers). What
  * stands in a river and pierces its surface (a rock, a pier, a wreck, a heavy thing sunk on its bed) the
  * stream goes round (findObstacles, every second; roundObstacles in riverCurrent: potential flow past a
- * disc, faster beside it, a slack eddy behind it), and it is white water there (r.foam).
+ * disc, faster beside it, a slack eddy behind it; a rock under the surface by the share of the depth it takes, the
+ * water over it faster: WP-W5), and it is white water there (r.foam).
  *
  * A water wheel (undershot: its paddles dip into the current): the water pushes on the
  * immersed paddles with the drag of the flow relative to them, F = ½ ρ Cd A (v − u)|v − u|, u = ωR
@@ -382,7 +384,9 @@ const OBS_EVERY = 1; // s between looks at what stands in a river (rocks, piers,
 /**
  * What stands in a river and pierces its surface: solid voxels at its top water layer, inside its
  * channel (not its banks), gathered in clumps (a rock, a pier, a wreck: each a disc of its area), and
- * heavy loose things lying on its bed (sunk, too heavy to float). → r.obstacles [{ x, z, R, k }], k the
+ * heavy loose things lying on its bed (sunk, too heavy to float); and a rock under its surface taking a share f of its
+ * depth (from waterPaths.json obstacles.submergedMin: WP-W5), the stream bent round it by that share and faster over
+ * it. → r.obstacles [{ x, z, R, k, f (1: it pierces the surface) }], k the
  * station it stands at; r.foam[k] 0..1 (white water where the stream meets one: render/waterworks.js).
  * A clump that fills most of the width is a weir or a dam, not an obstacle: the section's area has it.
  */
@@ -391,7 +395,7 @@ export function findObstacles(w, r) {
   const sec = sections(w, r);
   const water = MAT.water;
   const N = r.stations.length;
-  const seen = new Map(); // column → the station it was found at
+  const seen = new Map(); // column → { k: the station it was found at, top: its highest solid layer, f: the share of the depth it takes }
   // (a water wheel's own race and frame are not in its way: its mill's voxels left out)
   const mills = new Set((w.mills ?? []).map((m) => m.owner).filter((o) => o != null));
   for (const [col, k] of channelColumns(w, r)) {
@@ -400,8 +404,23 @@ export function findObstacles(w, r) {
     const x = col % nx;
     const z = (col - x) / nx;
     const i = x + nx * (y + ny * z);
-    const m = mat[i];
-    if (m && m !== water && !(mills.size && w.owner && mills.has(w.owner[i]))) seen.set(col, k);
+    const solid = (j) => {
+      const q = x + nx * (j + ny * z);
+      const m = mat[q];
+      return m && m !== water && !(mills.size && w.owner && mills.has(w.owner[q]));
+    };
+    if (solid(y)) {
+      seen.set(col, { k, top: y, f: 1 });
+      continue;
+    }
+    // (under the surface: a rock on the bed taking a share of the depth bends the stream by that share, WP-W5)
+    const y0 = sec[k].y0;
+    for (let j = y - 1; j >= y0; j--)
+      if (solid(j)) {
+        const f = (j - y0 + 1) / (y - y0 + 1);
+        if (f >= RULES.obstacles.submergedMin) seen.set(col, { k, top: j, f });
+        break;
+      }
   }
   // the clumps (4-neighbours), each a disc of its area
   const out = [];
@@ -410,12 +429,13 @@ export function findObstacles(w, r) {
     if (!left.has(c0)) continue;
     left.delete(c0);
     const stack = [c0];
-    let n = 0, sx = 0, sz = 0, kk = seen.get(c0);
+    let n = 0, sx = 0, sz = 0, kk = seen.get(c0).k, top = 0, fm = 0;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     while (stack.length) {
       const c = stack.pop();
       const x = c % nx, z = (c - x) / nx;
       n++;
+      (top = Math.max(top, seen.get(c).top)), (fm = Math.max(fm, seen.get(c).f));
       sx += x;
       sz += z;
       (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z0 = Math.min(z0, z)), (z1 = Math.max(z1, z));
@@ -434,14 +454,15 @@ export function findObstacles(w, r) {
     // (in the stream, not a bump of its bank: open water on both sides of it, the stream splits round it)
     const cxw = (sx / n + 0.5) * h, czw = (sz / n + 0.5) * h;
     const R0 = h * (Math.sqrt(n / Math.PI) + 0.15);
-    const y = sec[kk].y1;
+    // (round it at its top: the stream's surface, or the rock's top under it)
+    const y = top;
     const wetAt = (sg) => {
       const e = sg * (R0 + 1.5 * h);
       const X = Math.floor((cxw - s.t[2] * e) / h), Z = Math.floor((czw + s.t[0] * e) / h);
       return X >= 0 && Z >= 0 && X < nx && Z < w.nz && mat[X + nx * (y + ny * Z)] === water;
     };
     if (!wetAt(1) || !wetAt(-1)) continue;
-    out.push({ x: cxw, z: czw, R: R0, k: kk });
+    out.push({ x: cxw, z: czw, R: R0, k: kk, f: fm });
   }
   // heavy loose things on its bed
   for (const o of w.loose ?? []) {
@@ -450,14 +471,14 @@ export function findObstacles(w, r) {
     if (k < 0) continue;
     const s = r.stations[k];
     const lat = Math.abs(-(o.p[0] - s.p[0]) * s.t[2] + (o.p[2] - s.p[2]) * s.t[0]);
-    if (lat < s.half && o.p[1] + o.half > s.p[1] - h) out.push({ x: o.p[0], z: o.p[2], R: o.r, k, loose: o });
+    if (lat < s.half && o.p[1] + o.half > s.p[1] - h) out.push({ x: o.p[0], z: o.p[2], R: o.r, k, f: 1, loose: o });
   }
   r.obstacles = out;
   const foam = (r.foam ??= new Float32Array(N));
   foam.fill(0);
   for (const b of out) {
     const reach = Math.ceil((b.R * 3) / 0.5);
-    for (let j = Math.max(0, b.k - 1); j <= Math.min(N - 1, b.k + reach); j++) foam[j] = Math.max(foam[j], Math.min(1, (b.R / Math.max(0.3, r.stations[j].half)) * 1.5) * (1 - (j - b.k) / (reach + 1)));
+    for (let j = Math.max(0, b.k - 1); j <= Math.min(N - 1, b.k + reach); j++) foam[j] = Math.max(foam[j], Math.min(1, (b.R / Math.max(0.3, r.stations[j].half)) * 1.5) * (b.f ?? 1) * (1 - (j - b.k) / (reach + 1)));
   }
   return out;
 }
@@ -534,20 +555,28 @@ function roundObstacles(r, x, z, ux, uz, out) {
     const dx = x - b.x, dz = z - b.z;
     const R = b.R;
     if (dx * dx + dz * dz > 64 * R * R) continue;
+    // (a rock under the surface: the stream bent by the share of the depth it takes, faster over it)
+    const f = b.f ?? 1;
     const xi = dx * ex + dz * ez; // along the stream
     const eta = -dx * ez + dz * ex; // across it
     const r2 = xi * xi + eta * eta;
-    if (r2 < R * R) return out; // (inside it: still)
+    if (r2 < R * R) {
+      if (f >= 1) return out; // (inside it: still)
+      const over = Math.min(RULES.obstacles.overMax, 1 / (1 - 0.5 * f)) - 1;
+      vx += ux * over;
+      vz += uz * over;
+      continue;
+    }
     const k = (R * R) / (r2 * r2);
     // (W' = U (1 − R²/z²): its change from the free stream, 0.6 of it)
-    let du = -U * k * (xi * xi - eta * eta) * 0.6;
-    let dv = -U * k * 2 * xi * eta * 0.6;
+    let du = -U * k * (xi * xi - eta * eta) * 0.6 * f;
+    let dv = -U * k * 2 * xi * eta * 0.6 * f;
     // the wake: behind it, a slack eddy
     if (xi > 0) {
       const bw = R * (1 + (0.15 * xi) / R);
       const a = Math.abs(eta) / bw;
       if (a < 1 && xi < 7 * R) {
-        const g = Math.exp(-Math.max(0, xi - R) / (2.5 * R)) * (1 - a * a);
+        const g = Math.exp(-Math.max(0, xi - R) / (2.5 * R)) * (1 - a * a) * f;
         const slack = U * 1.15 * g; // (more than the stream's speed at its middle: it turns back there)
         du -= slack;
         dv += -Math.sign(eta) * U * 0.25 * g * a; // (the eddy's water drawn in behind it)

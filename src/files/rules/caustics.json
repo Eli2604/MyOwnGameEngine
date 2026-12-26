@@ -1,0 +1,52 @@
+{
+  "_": "Caustics on what is under and above the water (FEAT-370, WP-CAUSTICS; src/render/caustics.js on WebGL, render/tslCaustics.js on the WebGPU path; docs/engine/rendering/caustics.md). The sun's (and the moon's) light focused by the waves into a moving net on everything lit under the water's surface (the bed of a lake shore, a river, the harbour, the shallow sea; legs wading, stones, hulls), and the light the surface throws back up flickering on hulls, quay walls and bridge undersides close over it. One addition to three's lights chunk (the directional lights' loop), as the probes' and the aerial perspective's: every lit material gets it with no patch of its own. Where the water is comes from a window of cells round the eye (the water's level in each: the inland water's columns, the sea); the numbers of the light here, the tiers' at the end (render/quality.js TIER_SECTIONS.caustics).",
+  "window": {
+    "_": "The cells round the eye (render/caustics.js causticGrid): cells a side (compiled into the shaders: cells² / 4 vec4s more in every lit program), cell m. The window moves by whole cells (the net does not swim with the eye); within it, the water's highest level in each cell (the inland water's columns; a cell is the sea's where the ground in it is under the open sea's level, or outside the place).",
+    "cells": 16,
+    "cell": 5
+  },
+  "under": {
+    "_": "Under the surface (caUnder): the direct light × (1 + fade × (gain × net − dim)): the net's bright lines over a slightly dimmer floor. The fade: in over the first fadeIn m below the surface (no net at the waterline itself), then exp(−depth × the water's attenuation (render/waterOptics.js waterOptics: absorbed green plus scattered, the turbidity, the clarity, a stirred shore's silt) × attK). The net: its lines' sharpness (the power of wCaustic's), × boost (its brightest lines near 1, its mean then about `mean`); blurred the deeper, mixed towards its mean by blur × depth / blurDepth (at most blur): the lines' contrast lost as they spread. tile: m across the net's tile (render/waterOptics.js wCaustic's net, made tileable: the same everywhere, not finer near the place's corner), speed: × its clock. Out by distance from the eye: full to near m, none past far m (and never past the window's edge).",
+    "gain": 1.5,
+    "dim": 0.22,
+    "fadeIn": 0.12,
+    "attK": 1.2,
+    "sharp": 8,
+    "boost": 1.8,
+    "mean": 0.15,
+    "blur": 0.7,
+    "blurDepth": 6,
+    "tile": 3.5,
+    "speed": 1,
+    "near": 22,
+    "far": 36
+  },
+  "sea": {
+    "_": "On the open sea the net follows the actual waves (render/ocean.js SEA_WAVES: the swells' first `waves`): the net carried over by where the refracted ray enters (the slope's shift, d × (1 − 1/1.333) × ∇h) and brighter under a swell's focus (1 / |det J| of that shift, at most focusMax); the waterline rides the swells. Inland the net is the tiled one alone, quicker in the wind (windSpeed: × the clock per m/s, at most windMax).",
+    "waves": 4,
+    "focusMax": 2.5,
+    "windSpeed": 0.05,
+    "windMax": 1.6
+  },
+  "above": {
+    "_": "Over the surface (caAbove): the sun mirrored in the water lights what faces it (a second light from the sun's direction mirrored in the water's level, its colour the sun's unshadowed one at the point, since it comes from the water), × the water's Fresnel at the sun's angle (Schlick, f0), × (base + gain × the net, larger and blurred: tile m, speed, blur its share mixed towards the net's mean), fading with the height over the water (exp(−h / height); none past maxH m) and with the eye's distance as the under-water net. nudge: × a cell, the point stepped out along its normal before the water under it is looked up (a quay wall's face is the land's cell). strength: × all of it (faint).",
+    "f0": 0.02,
+    "base": 0.35,
+    "gain": 1.6,
+    "tile": 6,
+    "blur": 0.5,
+    "speed": 0.7,
+    "height": 1.6,
+    "maxH": 6,
+    "nudge": 0.5,
+    "strength": 1
+  },
+  "tiers": {
+    "_": "on: the caustics at all (off: the water's own shader draws the old net on the floor seen through it, as before); above: the light thrown up onto walls and hulls; k: × both. Off on low and lowest; under the water from medium; over it too from high.",
+    "ultra": { "on": true, "above": true, "k": 1 },
+    "high": { "on": true, "above": true, "k": 1 },
+    "medium": { "on": true, "above": false, "k": 0.85 },
+    "low": { "on": false, "above": false, "k": 0 },
+    "lowest": { "on": false, "above": false, "k": 0 }
+  }
+}

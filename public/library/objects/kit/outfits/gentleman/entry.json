@@ -1,0 +1,130 @@
+{
+ "id": "kit/outfits/gentleman",
+ "name": "Outfit: gentleman of the 1780s (long coat, brocade waistcoat, shirt and stock, breeches, buckled shoes; a tricorne or a round hat)",
+ "tags": [
+  "outfit",
+  "kit",
+  "period"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A townsman of the 1780s (the intro movie's passengers; the feast's lords): his long coat (`cloth`) with its skirts to the knee, the waistcoat of brocade, the white shirt, knee breeches, white stockings, buckled shoes; a tricorne or a round hat (the hat). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "gentleman",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "body": "kit/garments/shirt",
+   "legs": "kit/garments/trousers",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.2,
+    0.25,
+    0.45
+   ],
+   "waistcoat": [
+    0.7,
+    0.6,
+    0.4
+   ],
+   "breeches": [
+    0.2,
+    0.18,
+    0.15
+   ]
+  },
+  "wear": [
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "#e6e0d4",
+    "tuck": true
+   },
+   {
+    "slot": "waistcoat",
+    "t": "waistcoat",
+    "object": null,
+    "col": "$waistcoat",
+    "print": "check",
+    "col2": "#b89a50"
+   },
+   {
+    "slot": "coat",
+    "t": "periodCoat",
+    "object": null,
+    "col": "$cloth"
+   },
+   {
+    "slot": "legs",
+    "t": "breeches",
+    "object": "kit/garments/trousers",
+    "col": "$breeches"
+   },
+   {
+    "slot": "band",
+    "t": "waistband",
+    "object": null,
+    "n": "Waistband",
+    "col": "$breeches"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Buckled shoes",
+    "col": "#141210",
+    "h": 0.07
+   }
+  ],
+  "gear": {},
+  "gearIf": [
+   {
+    "if": "hat=tricorne",
+    "gear": {
+     "head": "tricorne"
+    }
+   },
+   {
+    "if": "hat=round",
+    "gear": {
+     "head": "hat"
+    }
+   }
+  ],
+  "look": {
+   "_": "What he wears when the outfit is asked for by its id alone (people/kit/outfits.js dressFor): the tricorne.",
+   "hat": "tricorne"
+  }
+ }
+}

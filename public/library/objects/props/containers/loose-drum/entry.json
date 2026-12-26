@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 24832
+   "size": 13300
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 13472
+   "size": 7672
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5552
+   "size": 3712
   }
  ],
  "main": "object.glb",
@@ -841,7 +841,7 @@
    {
     "file": "lod1.glb",
     "triangles": 262,
-    "vertices": 133,
+    "vertices": 377,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -854,7 +854,7 @@
    {
     "file": "lod2.glb",
     "triangles": 84,
-    "vertices": 44,
+    "vertices": 136,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -888,5 +888,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:54.074Z",
- "notes": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents."
+ "notes": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

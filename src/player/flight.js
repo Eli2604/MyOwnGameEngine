@@ -983,7 +983,8 @@ export class Flight {
     const ev = c.step(dt, input, [D.windX * 1, D.windZ * 1], (x, z) => {
       const g = this.groundAt(new THREE.Vector3(x, c.p[1], z));
       return { y: g.y, water: !!g.sea };
-    });
+      // (you are near the eye: your canopy is its cloth net: sim/parachute.js)
+    }, { near: true });
     pl.heading = c.heading;
     pl.p.set(...c.p);
     pl.v.set(...c.v);
@@ -994,7 +995,7 @@ export class Flight {
     }
     const fig = this.pilotFig;
     fig.seat.visible = c.phase === 'seat';
-    fig.setInflate(c.open ? c.inflate : 0);
+    fig.drawCanopy(c);
     fig.setPose(c.pose());
     fig.update(dt);
     // close to the ground: make sure the zone under you exists

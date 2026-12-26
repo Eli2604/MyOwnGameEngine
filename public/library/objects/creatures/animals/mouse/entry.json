@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 58736
+   "size": 34216
   },
   {
    "name": "figure.glb",
@@ -23,12 +23,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 33116
+   "size": 22444
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 11148
+   "size": 7168
   }
  ],
  "main": "object.glb",
@@ -868,7 +868,7 @@
    {
     "file": "lod1.glb",
     "triangles": 338,
-    "vertices": 434,
+    "vertices": 743,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -881,7 +881,7 @@
    {
     "file": "lod2.glb",
     "triangles": 94,
-    "vertices": 158,
+    "vertices": 238,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -976,5 +976,166 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.394Z",
- "notes": "The mouse the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a house mouse’s and a wood mouse’s coats its looks (models/animal.js COATS)."
+ "notes": "The mouse the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a house mouse’s and a wood mouse’s coats its looks (models/animal.js COATS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "mouse",
+ "coats": {
+  "houseMouse": {
+   "label": "Mouse — houseMouse",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#665c4f",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.002,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#665c4f",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0024,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#665c4f",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#665c4f",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.001,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#9e9485",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#665c4f",
+      "tip": "#574d42",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0024,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#9e9485",
+      "tip": "#574d42",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "woodMouse": {
+   "label": "Mouse — woodMouse",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#855c33",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.002,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#855c33",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0024,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#855c33",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#855c33",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.001,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#e6e0d6",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.004,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#855c33",
+      "tip": "#6b4729",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0024,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#e6e0d6",
+      "tip": "#6b4729",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }
