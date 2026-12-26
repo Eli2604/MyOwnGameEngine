@@ -1,0 +1,555 @@
+import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
+
+/**
+ * Long hair that follows the head (FEAT-289, WP-HAIR3). The hair that hangs below the nape is skinned to a few light chains
+ * (a ring of `sim.chains` round the neck, each `sim.links` links down to the lowest tip), not to the head, neck and chest by
+ * height: turned, the head takes its chains' roots with it, each link turned by the head's twist about the vertical and a
+ * share of its swing (the tips keep more of gravity), pushed out of the body's colliders and kept at its length; close up
+ * with a little inertia (verlet towards that pose), further off the pose alone, far off without the colliders (the level of
+ * detail: hairStyles.json sim.modes by the groom's mode). The cards are skinned to the links (their own bones, after the
+ * figure's) by the vertex's angle round the neck and its height, so a turned head no longer shears the hair over the
+ * shoulders. And the colliders: the ragdoll's capsules, the torso's fitted to the back (an elliptic section, its own cap:
+ * collide.fit), a coat's collar and its thickness when worn (collide.worn). Pure (no three.js).
+ *
+ *   bodyColliders(ragdoll, C)             → the colliders the hair rests on (figure space, the bind)
+ *   wornColliders(templates, cols, C)     → those with what he wears (a collar, a thicker torso)
+ *   pushOut(p, c, pad) / depthIn(p, c)    → p pushed out of one collider (→ moved) / how far inside it (m, > 0 inside)
+ *   heightSkin(q, B)                      → the cards' old skin by height (head, neck, chest)
+ *   chainRest(polys, caps)                → the chains from the guides (figure space polylines) or null (nothing hangs)
+ *   chainSkin(q, ch, B)                   → a vertex's skin: the head above the chains' root, the links below
+ *   HairChainSim                          → step(dt, headSkin, colliders, mode): the links' bone matrices (figure space)
+ */
+export const SIM = RULES.sim;
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const norm = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/* ---------- the colliders ---------- */
+/** A collider's frame: its axis u (a → b), its length, ex (figure x at the bind, across), ez (its depth). */
+function frame(c) {
+  const ab = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]], L = Math.hypot(...ab) || 1e-6;
+  const u = ab.map((x) => x / L);
+  let ex = c.ex ?? [1, 0, 0];
+  ex = ex.map((x, k) => x - u[k] * dot(ex, u));
+  if (Math.hypot(...ex) < 1e-4) ex = [0, 0, 1];
+  ex = norm(ex);
+  return { ...c, u, L, ex, ez: cross(ex, u) };
+}
+/**
+ * The colliders the hair falls onto (figure space, the bind): the ragdoll's parts named in collide.parts (each radius × its
+ * scale: round), the torso's (and any in collide.fit) shape fitted to the body: a, b its axis, rx across, rz deep, ry its
+ * caps' height; each on its bone (fit's, else the part's, else its name).
+ */
+export function bodyColliders(ragdoll, C = RULES.collide) {
+  const out = [];
+  for (const [name, k] of Object.entries(C.parts)) {
+    const p = ragdoll?.parts?.[name];
+    if (!p) continue;
+    const r = p.r ?? p.radius * k, F = C.fit?.[name] ?? {};
+    out.push(frame({ name, bone: F.bone ?? p.bone ?? name, a: F.a ?? p.a, b: F.b ?? p.b, rx: F.rx ?? r, rz: F.rz ?? r, ry: F.ry ?? r, cap: F.cap ?? true }));
+  }
+  return out;
+}
+/** The colliders with what he wears (collide.worn by garment template): its collar (an open elliptic cylinder) and the torso thicker by its pad. */
+export function wornColliders(templates, cols, C = RULES.collide) {
+  const W = (templates ?? []).map((t) => C.worn?.[t]).filter(Boolean);
+  if (!W.length) return cols;
+  const pad = Math.max(0, ...W.map((w) => w.torso ?? 0));
+  const out = cols.map((c) => (c.name === 'torso' && pad > 0 ? { ...c, rx: c.rx + pad, rz: c.rz + pad, ry: c.ry + pad } : c));
+  // (the tallest collar of what he wears)
+  const K = W.filter((w) => w.collar).sort((x, y) => y.collar.b[1] - x.collar.b[1])[0]?.collar;
+  if (K) out.push(frame({ name: 'collar', bone: K.bone ?? 'chest', a: K.a, b: K.b, rx: K.rx, rz: K.rz, ry: K.rz, cap: false }));
+  return out;
+}
+/** The collider moved by a 4 × 4 (column-major, figure space): its points and its frame. */
+export function movedCollider(c, M) {
+  const P = (p) => [M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14]];
+  const D = (v) => norm([M[0] * v[0] + M[4] * v[1] + M[8] * v[2], M[1] * v[0] + M[5] * v[1] + M[9] * v[2], M[2] * v[0] + M[6] * v[1] + M[10] * v[2]]);
+  const a = P(c.a), b = P(c.b);
+  return { ...c, a, b, u: D(c.u), ex: D(c.ex), ez: D(c.ez) };
+}
+// (p in the collider's frame, normalized by its radii: e < 1 inside)
+function local(p, c, pad) {
+  const d = [p[0] - c.a[0], p[1] - c.a[1], p[2] - c.a[2]];
+  const s = dot(d, c.u), Rx = c.rx + pad, Rz = c.rz + pad, Ry = c.ry + pad;
+  let ds = 0;
+  if (s < 0 || s > c.L) {
+    if (!c.cap) return null;
+    ds = s < 0 ? s : s - c.L;
+  }
+  const px = dot(d, c.ex), pz = dot(d, c.ez);
+  return { s: clamp(s, 0, c.L), px, pz, ds, Rx, Rz, Ry, e: Math.sqrt((px / Rx) ** 2 + (pz / Rz) ** 2 + (ds / Ry) ** 2) };
+}
+/** p (figure space) pushed out of the collider by pad (radially in its normalized frame: a round capsule's nearest point). → whether it moved. */
+export function pushOut(p, c, pad = 0) {
+  // (inline, no garbage: called for every link and collider each frame)
+  const a = c.a, u = c.u, ex = c.ex, ez = c.ez, dx = p[0] - a[0], dy = p[1] - a[1], dz = p[2] - a[2];
+  const R = Math.max(c.rx, c.rz, c.ry) + pad;
+  // (a quick reject: further from its axis's middle than half its length and its largest radius)
+  const hl = c.L * 0.5, mx = dx - u[0] * hl, my = dy - u[1] * hl, mz = dz - u[2] * hl;
+  if (mx * mx + my * my + mz * mz > (hl + R) * (hl + R)) return false;
+  let s = dx * u[0] + dy * u[1] + dz * u[2], ds = 0;
+  if (s < 0 || s > c.L) {
+    if (!c.cap) return false;
+    ds = s < 0 ? s : s - c.L;
+    s = s < 0 ? 0 : c.L;
+  }
+  const Rx = c.rx + pad, Rz = c.rz + pad, Ry = c.ry + pad;
+  let px = dx * ex[0] + dy * ex[1] + dz * ex[2], pz = dx * ez[0] + dy * ez[1] + dz * ez[2];
+  const e = Math.sqrt((px / Rx) * (px / Rx) + (pz / Rz) * (pz / Rz) + (ds / Ry) * (ds / Ry));
+  if (e >= 1) return false;
+  if (e < 1e-6) (px = 0), (pz = -Rz), (ds = 0);
+  else (px /= e), (pz /= e), (ds /= e);
+  const t = s + ds;
+  for (let k = 0; k < 3; k++) p[k] = a[k] + u[k] * t + ex[k] * px + ez[k] * pz;
+  return true;
+}
+const _t = [0, 0, 0];
+/**
+ * p pushed out of all the colliders at once (each one's push from the same point, summed, a few times over): in the crease
+ * between two (the torso and an arm) it goes out between them, and it moves as smoothly as p does (one after another, the
+ * pushes flipped it from one to the other frame by frame). → whether it moved.
+ */
+export function pushAll(p, cols, pad = 0, passes = 3) {
+  let moved = false;
+  for (let it = 0; it < passes; it++) {
+    let x = 0, y = 0, z = 0, any = false;
+    for (const c of cols) {
+      _t[0] = p[0];
+      _t[1] = p[1];
+      _t[2] = p[2];
+      if (!pushOut(_t, c, pad)) continue;
+      any = true;
+      x += _t[0] - p[0];
+      y += _t[1] - p[1];
+      z += _t[2] - p[2];
+    }
+    if (!any) break;
+    p[0] += x;
+    p[1] += y;
+    p[2] += z;
+    moved = true;
+  }
+  return moved;
+}
+/** How far p (figure space) is outside the nearest of the colliders (m, roughly: < 0 inside; Infinity with none near). */
+export function clearOf(p, caps) {
+  let best = Infinity;
+  for (const c of caps) {
+    const q = local(p, c, 0);
+    if (q) best = Math.min(best, (q.e - 1) * Math.min(q.Rx, q.Rz, q.Ry));
+  }
+  return best;
+}
+/** How far p (figure space) is inside the collider (m, > 0 inside; a round capsule's own depth). */
+export function depthIn(p, c) {
+  const q = local(p, c, 0);
+  if (!q) return -Infinity;
+  return (1 - q.e) * Math.min(q.Rx, q.Rz, q.Ry);
+}
+
+/* ---------- the skin ---------- */
+/** The cards' skin by height (figure m, bind): the head above, the chest below, the neck between (hairStyles.json skin). */
+export function heightSkin(q, B, SK = RULES.skin) {
+  const wH = sstep(SK.head[0], SK.head[1], q[1]), wC = sstep(SK.chest[0], SK.chest[1], q[1]), wN = Math.max(0, 1 - wH - wC);
+  const W = [[B.head, wH], [B.neck, wN], [B.chest, wC]].filter((e) => e[1] > 1e-4).sort((x, y) => y[1] - x[1]);
+  const s = W.reduce((x, e) => x + e[1], 0) || 1;
+  return W.map(([b, w]) => [b, w / s]);
+}
+
+/* ---------- the chains ---------- */
+const TAU = 2 * Math.PI;
+/** The angle round the neck's axis (atan2(x, z): 0 in front, a half behind) as a share of the ring, 0..1. */
+const ringAt = (x, z, S) => (((Math.atan2(x - S.axis[0], z - S.axis[1]) / TAU) % 1) + 1) % 1;
+/**
+ * The chains from the guides: polys (figure space polylines, the bind). The ring's K chains at the angles i / K round the neck,
+ * each N links from the root's height (sim.rootY) down to the lowest point of any guide, a level every dy: each level's point
+ * the mean of where the guides cross that height near its angle (a hat over the neighbouring chains' angles), a chain with
+ * none straight down from its last; then kept out of the body's colliders (caps), so at rest none moves. Each point's own pad
+ * (pads): how much nearer the body the guides about it lie than it does (+ sim.spread for the cards round them), so the hair
+ * under it, kept out by it, stays out of the body. null where no guide hangs below the root by sim.minDrop (a bun, an updo,
+ * a bob above the chin).
+ */
+export function chainRest(polys, caps = [], S = SIM, pad = RULES.collide.pad) {
+  const K = S.chains, N = S.links, y0 = S.rootY;
+  let ymin = Infinity;
+  for (const L of polys) for (const p of L) ymin = Math.min(ymin, p[1]);
+  if (!(ymin < y0 - S.minDrop)) return null;
+  const dy = (y0 - ymin) / N;
+  const acc = new Float64Array(K * (N + 1) * 4);
+  for (const L of polys)
+    for (let s = 1; s < L.length; s++) {
+      const p = L[s - 1], q = L[s];
+      if (p[1] === q[1]) continue;
+      const j0 = Math.ceil((y0 - Math.max(p[1], q[1])) / dy), j1 = Math.floor((y0 - Math.min(p[1], q[1])) / dy);
+      for (let j = Math.max(0, j0); j <= Math.min(N, j1); j++) {
+        const y = y0 - j * dy, t = (y - p[1]) / (q[1] - p[1]);
+        if (t < 0 || t > 1) continue;
+        const x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t;
+        const f = ringAt(x, z, S) * K, i0 = Math.floor(f) % K, w = f - Math.floor(f);
+        for (const [i, wi] of [[i0, 1 - w], [(i0 + 1) % K, w]]) {
+          if (wi < 1e-4) continue;
+          const o = (i * (N + 1) + j) * 4;
+          acc[o] += x * wi;
+          acc[o + 1] += y * wi;
+          acc[o + 2] += z * wi;
+          acc[o + 3] += wi;
+        }
+      }
+    }
+  const pts = new Float32Array(K * (N + 1) * 3), used = new Uint8Array(K * N);
+  for (let i = 0; i < K; i++)
+    for (let j = 0; j <= N; j++) {
+      const o = (i * (N + 1) + j) * 4, v = (i * (N + 1) + j) * 3, w = acc[o + 3];
+      if (w > S.minWeight) {
+        pts.set([acc[o] / w, y0 - j * dy, acc[o + 2] / w], v);
+        if (j > 0) used[i * N + j - 1] = 1;
+        if (j < N) used[i * N + j] = 1;
+      } else if (j === 0) {
+        const a = (i / K) * TAU;
+        pts.set([S.axis[0] + Math.sin(a) * S.rootR, y0, S.axis[1] + Math.cos(a) * S.rootR], v);
+      } else pts.set([pts[v - 3], y0 - j * dy, pts[v - 1]], v);
+      // (kept out of the body at rest, as the cards are)
+      if (j > 0) {
+        const p = [pts[v], pts[v + 1], pts[v + 2]];
+        for (let it = 0; it < 3; it++) {
+          let moved = false;
+          for (const c of caps) moved = pushOut(p, c, pad) || moved;
+          if (!moved) break;
+        }
+        pts.set(p, v);
+      }
+    }
+  // (each point's pad: the nearest guide point about it to the body, against its own clearance)
+  const near = new Float64Array(K * (N + 1)).fill(Infinity);
+  for (const L of polys)
+    for (const p of L) {
+      if (p[1] > y0) continue;
+      const j = Math.round((y0 - p[1]) / dy), i = Math.round(ringAt(p[0], p[2], S) * K) % K;
+      if (j < 0 || j > N) continue;
+      const c = clearOf(p, caps);
+      if (c < near[i * (N + 1) + j]) near[i * (N + 1) + j] = c;
+    }
+  const pads = new Float32Array(K * (N + 1));
+  for (let k = 0; k < K * (N + 1); k++) {
+    if (!(near[k] < Infinity)) continue;
+    const c = clearOf([pts[k * 3], pts[k * 3 + 1], pts[k * 3 + 2]], caps);
+    if (c < Infinity) pads[k] = Math.max(0, c - Math.max(0, near[k]) + S.spread);
+  }
+  // (and each point out of the colliders by the pad the simulation keeps it out by, so at rest it does not move)
+  for (let k = 0; k < K * (N + 1); k++) {
+    if (k % (N + 1) === 0) continue;
+    const p = [pts[k * 3], pts[k * 3 + 1], pts[k * 3 + 2]];
+    if (pushAll(p, caps, S.pad + pads[k], 4)) pts.set(p, k * 3);
+  }
+  let h = 2166136261;
+  for (let k = 0; k < pts.length; k++) h = Math.imul(h ^ Math.round(pts[k] * 1e4), 16777619);
+  const chainUsed = Array.from({ length: K }, (_, i) => used.subarray(i * N, i * N + N).some((x) => x));
+  return { K, N, y0, dy, axis: S.axis.slice(), pts, pads, used, chainUsed, key: (h >>> 0).toString(36) };
+}
+/**
+ * A vertex's skin (q figure space, bind) with the chains: above their root's height the head, neck and chest by height; below
+ * it the links by its angle round the neck (the two chains either side) and its height (the two links either side of the
+ * link's middle), the head's share fading in over sim.band under the root. B { head, neck, chest, nFig (the figure's bones:
+ * the links' bones after them, chain i link j at nFig + i × N + j) }. → [[bone, weight]] (≤ 4, summing to 1).
+ */
+export function chainSkin(q, ch, B, S = SIM) {
+  if (!ch || q[1] >= ch.y0) return heightSkin(q, B);
+  const K = ch.K, N = ch.N, nF = B.nFig;
+  const f = ringAt(q[0], q[2], S) * K, i0 = Math.floor(f) % K, i1 = (i0 + 1) % K, wa = f - Math.floor(f);
+  const lv = (ch.y0 - q[1]) / ch.dy - 0.5, jA = clamp(Math.floor(lv), 0, N - 1), jB = clamp(jA + 1, 0, N - 1), wl = jA === jB ? 0 : clamp(lv - jA);
+  const k = 1 - sstep(ch.y0 - S.band, ch.y0, q[1]);
+  const W = [];
+  const add = (b, w) => {
+    if (w < 1e-4) return;
+    const e = W.find((x) => x[0] === b);
+    if (e) e[1] += w;
+    else W.push([b, w]);
+  };
+  add(B.head, 1 - k);
+  for (const [i, wi] of [[i0, 1 - wa], [i1, wa]]) {
+    add(nF + i * N + jA, wi * (1 - wl) * k);
+    add(nF + i * N + jB, wi * wl * k);
+  }
+  W.sort((x, y) => y[1] - x[1]);
+  const top = W.slice(0, 4), s = top.reduce((x, e) => x + e[1], 0) || 1;
+  return top.map(([b, w]) => [b, w / s]);
+}
+
+/* ---------- the simulation ---------- */
+// (quaternions [x, y, z, w])
+const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qInv = (a) => [-a[0], -a[1], -a[2], a[3]];
+function qNorm(a) {
+  const l = Math.hypot(a[0], a[1], a[2], a[3]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l, a[3] / l];
+}
+/** The share t of the turn q (from none). */
+function qPow(q, t) {
+  const w = clamp(q[3], -1, 1), s = q[3] < 0 ? -1 : 1, a = Math.acos(w * s), sa = Math.sin(a);
+  if (sa < 1e-6) return [0, 0, 0, 1];
+  const k = Math.sin(a * t) / sa;
+  return qNorm([q[0] * s * k, q[1] * s * k, q[2] * s * k, Math.cos(a * t)]);
+}
+function qRot(q, v) {
+  const [x, y, z, w] = q, ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2], iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2];
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+/** The shortest turn taking unit a onto unit b. */
+function qArc(a, b) {
+  const d = dot(a, b);
+  if (d < -0.9999) {
+    const ax = norm(Math.abs(a[0]) < 0.9 ? cross(a, [1, 0, 0]) : cross(a, [0, 1, 0]));
+    return [ax[0], ax[1], ax[2], 0];
+  }
+  const c = cross(a, b);
+  return qNorm([c[0], c[1], c[2], 1 + d]);
+}
+/** A 4 × 4's turn (column-major; its scale taken off). */
+export function matQuat(m) {
+  const sx = Math.hypot(m[0], m[1], m[2]) || 1, sy = Math.hypot(m[4], m[5], m[6]) || 1, sz = Math.hypot(m[8], m[9], m[10]) || 1;
+  const m11 = m[0] / sx, m12 = m[4] / sy, m13 = m[8] / sz, m21 = m[1] / sx, m22 = m[5] / sy, m23 = m[9] / sz, m31 = m[2] / sx, m32 = m[6] / sy, m33 = m[10] / sz;
+  const tr = m11 + m22 + m33;
+  let q;
+  if (tr > 0) {
+    const s = 0.5 / Math.sqrt(tr + 1);
+    q = [(m32 - m23) * s, (m13 - m31) * s, (m21 - m12) * s, 0.25 / s];
+  } else if (m11 > m22 && m11 > m33) {
+    const s = 2 * Math.sqrt(1 + m11 - m22 - m33);
+    q = [0.25 * s, (m12 + m21) / s, (m13 + m31) / s, (m32 - m23) / s];
+  } else if (m22 > m33) {
+    const s = 2 * Math.sqrt(1 + m22 - m11 - m33);
+    q = [(m12 + m21) / s, 0.25 * s, (m23 + m32) / s, (m13 - m31) / s];
+  } else {
+    const s = 2 * Math.sqrt(1 + m33 - m11 - m22);
+    q = [(m13 + m31) / s, (m23 + m32) / s, 0.25 * s, (m21 - m12) / s];
+  }
+  return qNorm(q);
+}
+const mulP = (M, p) => [M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14]];
+const lerp = (r, t) => r[0] + (r[1] - r[0]) * t;
+/** A unit quaternion as a 3 × 3 (column-major) into out at o. */
+function quatMat3(q, out, o) {
+  const [x, y, z, w] = q;
+  out[o] = 1 - 2 * (y * y + z * z);
+  out[o + 1] = 2 * (x * y + z * w);
+  out[o + 2] = 2 * (x * z - y * w);
+  out[o + 3] = 2 * (x * y - z * w);
+  out[o + 4] = 1 - 2 * (x * x + z * z);
+  out[o + 5] = 2 * (y * z + x * w);
+  out[o + 6] = 2 * (x * z + y * w);
+  out[o + 7] = 2 * (y * z - x * w);
+  out[o + 8] = 1 - 2 * (x * x + y * y);
+}
+/** The colliders that may reach a chain's pose (T from o0, N links): a sphere round its points against each one's. → out (reused). */
+function nearCols(cols, T, o0, N, out) {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let j = 1; j <= N; j++) {
+    const a = o0 + j * 3;
+    x0 = Math.min(x0, T[a]), y0 = Math.min(y0, T[a + 1]), z0 = Math.min(z0, T[a + 2]);
+    x1 = Math.max(x1, T[a]), y1 = Math.max(y1, T[a + 1]), z1 = Math.max(z1, T[a + 2]);
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, rr = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.12;
+  out.length = 0;
+  for (const c of cols) {
+    const hl = c.L * 0.5, mx = c.a[0] + c.u[0] * hl - cx, my = c.a[1] + c.u[1] * hl - cy, mz = c.a[2] + c.u[2] * hl - cz;
+    const R = hl + Math.max(c.rx, c.rz, c.ry) + rr;
+    if (mx * mx + my * my + mz * mz < R * R) out.push(c);
+  }
+  return out;
+}
+
+/**
+ * The chains' simulation (figure space). step(dt, headSkin (the head bone's skinning matrix: its pose × its bind's inverse,
+ * column-major 16), chestSkin (the chest's: the body the hair rests on; the head's turn is taken against it), colliders (moved
+ * to the pose: movedCollider), mode 'dyn' | 'settle' | 'rigid') → this.mats: each link's
+ * bone matrix (its point now, its turn; column-major 16 a link, chain i link j at (i × N + j) × 16); its bind is the
+ * translation to its rest point (inverse: restInverse(i, j)). At rest (the head in its bind, nothing in the way) every link
+ * is its rest: the cards as built.
+ */
+export class HairChainSim {
+  constructor(ch, S = SIM) {
+    this.ch = ch;
+    this.S = S;
+    const K = ch.K, N = ch.N;
+    this.r = Float64Array.from(ch.pts);
+    this.p = Float64Array.from(ch.pts);
+    this.prev = Float64Array.from(ch.pts);
+    this.T = new Float64Array(ch.pts.length);
+    this.len = new Float64Array(K * N);
+    this.dir = new Float64Array(K * N * 3);
+    for (let i = 0; i < K; i++)
+      for (let j = 0; j < N; j++) {
+        const a = (i * (N + 1) + j) * 3, b = a + 3;
+        const d = [this.r[b] - this.r[a], this.r[b + 1] - this.r[a + 1], this.r[b + 2] - this.r[a + 2]], l = Math.hypot(...d) || 1e-6;
+        this.len[i * N + j] = l;
+        this.dir.set([d[0] / l, d[1] / l, d[2] / l], (i * N + j) * 3);
+      }
+    this.Bq = Array.from({ length: N }, () => [0, 0, 0, 1]);
+    this.Bm = new Float64Array(N * 9);
+    for (let j = 0; j < N; j++) this.Bm.set([1, 0, 0, 0, 1, 0, 0, 0, 1], j * 9);
+    this._q = [0, 0, 0];
+    this._near = [];
+    this.mats = new Float32Array(K * N * 16);
+    this.fresh = true;
+    this.steps = 0;
+    this.write();
+  }
+  /** The inverse of link (i, j)'s bind: a translation by minus its rest point (column-major 16). */
+  restInverse(i, j) {
+    const o = (i * (this.ch.N + 1) + j) * 3;
+    return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -this.r[o], -this.r[o + 1], -this.r[o + 2], 1];
+  }
+  step(dt, head, chest = null, cols = [], mode = 'settle') {
+    const { K, N } = this.ch, S = this.S, r = this.r, p = this.p, prev = this.prev, T = this.T, pads = this.ch.pads;
+    // (the head's turn against his chest: its twist about the chest's vertical and the swing that is the rest of it; each link
+    // turned with the chest and by its shares of those)
+    const qc = chest ? matQuat(chest) : [0, 0, 0, 1], qh = qMul(qInv(qc), matQuat(head));
+    const qt = qNorm([0, qh[1], 0, qh[3]]), qs = qMul(qh, qInv(qt)), Bm = this.Bm;
+    for (let j = 0; j < N; j++) {
+      const u = (j + 0.5) / N;
+      this.Bq[j] = qMul(qc, qMul(qPow(qs, lerp(S.follow, u)), qPow(qt, lerp(S.twist, u))));
+      quatMat3(this.Bq[j], Bm, j * 9);
+    }
+    const h = Math.min(Math.max(dt, 0), 1 / 20), live = mode === 'dyn' && !this.fresh && h > 0;
+    // (the colliders near each chain: its rest's reach round its root, moved with the head)
+    const q = this._q;
+    for (let i = 0; i < K; i++) {
+      const o0 = i * (N + 1) * 3;
+      // the pose: the root on the head, each link turned by its base turn
+      T[o0] = head[0] * r[o0] + head[4] * r[o0 + 1] + head[8] * r[o0 + 2] + head[12];
+      T[o0 + 1] = head[1] * r[o0] + head[5] * r[o0 + 1] + head[9] * r[o0 + 2] + head[13];
+      T[o0 + 2] = head[2] * r[o0] + head[6] * r[o0 + 1] + head[10] * r[o0 + 2] + head[14];
+      for (let j = 0; j < N; j++) {
+        const a = o0 + j * 3, m = j * 9, dx = r[a + 3] - r[a], dy = r[a + 4] - r[a + 1], dz = r[a + 5] - r[a + 2];
+        T[a + 3] = T[a] + Bm[m] * dx + Bm[m + 3] * dy + Bm[m + 6] * dz;
+        T[a + 4] = T[a + 1] + Bm[m + 1] * dx + Bm[m + 4] * dy + Bm[m + 7] * dz;
+        T[a + 5] = T[a + 2] + Bm[m + 2] * dx + Bm[m + 5] * dy + Bm[m + 8] * dz;
+      }
+      // (the lower links resting on his body: drawn towards where his chest takes their rest points, by sim.anchor down the chain)
+      if (chest && S.anchor)
+        for (let j = 1; j <= N; j++) {
+          const a = o0 + j * 3, w = lerp(S.anchor, j / N);
+          if (w <= 0) continue;
+          const x = r[a], y = r[a + 1], z = r[a + 2];
+          T[a] += (chest[0] * x + chest[4] * y + chest[8] * z + chest[12] - T[a]) * w;
+          T[a + 1] += (chest[1] * x + chest[5] * y + chest[9] * z + chest[13] - T[a + 1]) * w;
+          T[a + 2] += (chest[2] * x + chest[6] * y + chest[10] * z + chest[14] - T[a + 2]) * w;
+        }
+      // (the pose itself kept out of the body: drawn towards a point inside it, the links fought the colliders and jumped)
+      const hit = mode === 'rigid' || !this.ch.chainUsed[i] ? null : nearCols(cols, T, o0, N, this._near);
+      if (hit?.length)
+        for (let j = 1; j <= N; j++) {
+          const a = o0 + j * 3;
+          q[0] = T[a];
+          q[1] = T[a + 1];
+          q[2] = T[a + 2];
+          if (pushAll(q, hit, S.pad + (pads?.[i * (N + 1) + j] ?? 0), 2)) (T[a] = q[0]), (T[a + 1] = q[1]), (T[a + 2] = q[2]);
+        }
+      for (let j = 0; j <= N; j++) {
+        const a = o0 + j * 3;
+        if (j > 0 && live) {
+          // (a little inertia: each link's free point (prev, before the colliders) eased towards the pose, the more the nearer
+          // the root; a verlet's speed carried it on over the shoulders and it swung there frame by frame)
+          const k = 1 - Math.pow(1 - lerp(S.stiff, (j - 1) / Math.max(1, N - 1)), h * 60);
+          for (let m = 0; m < 3; m++) prev[a + m] += (T[a + m] - prev[a + m]) * k;
+          // (never further from the pose than sim.lag)
+          const dx = prev[a] - T[a], dy = prev[a + 1] - T[a + 1], dz = prev[a + 2] - T[a + 2], dl = Math.hypot(dx, dy, dz);
+          if (dl > S.lag) (prev[a] = T[a] + (dx / dl) * S.lag), (prev[a + 1] = T[a + 1] + (dy / dl) * S.lag), (prev[a + 2] = T[a + 2] + (dz / dl) * S.lag);
+          for (let m = 0; m < 3; m++) p[a + m] = prev[a + m];
+        } else for (let m = 0; m < 3; m++) p[a + m] = prev[a + m] = T[a + m];
+      }
+      // (the links' lengths kept within sim.stretch either way (drawn back by lenK), then out of the colliders, from the root
+      // down: the pose is out of the body already, so a link is never deep in one (a hard length from the link above put it
+      // there, either side of an arm's axis by turns, and it jumped from one side to the other))
+      if (hit?.length)
+        for (let it = 0; it < S.iters; it++)
+          for (let j = 1; j <= N; j++) {
+            const a = o0 + j * 3, b = a - 3, L = this.len[i * N + j - 1];
+            const ex = p[a] - p[b], ey = p[a + 1] - p[b + 1], ez = p[a + 2] - p[b + 2], le = Math.hypot(ex, ey, ez) || 1e-6;
+            const Lc = clamp(le + (L - le) * S.lenK, L / S.stretch, L * S.stretch), f = Lc / le;
+            q[0] = p[b] + ex * f;
+            q[1] = p[b + 1] + ey * f;
+            q[2] = p[b + 2] + ez * f;
+            pushAll(q, hit, S.pad + (pads?.[i * (N + 1) + j] ?? 0), 2);
+            p[a] = q[0];
+            p[a + 1] = q[1];
+            p[a + 2] = q[2];
+          }
+    }
+    this.fresh = false;
+    this.steps++;
+    this.write();
+    return this.mats;
+  }
+  /** Each link's bone matrix: at its point now, turned by its base turn and the shortest arc from where that puts it to where it is. */
+  write() {
+    const { K, N } = this.ch, p = this.p, M = this.mats, Bm = this.Bm, D = this.dir;
+    for (let i = 0; i < K; i++)
+      for (let j = 0; j < N; j++) {
+        const a = (i * (N + 1) + j) * 3, l = i * N + j, m = j * 9, B = this.Bq[j];
+        // (the rest direction turned by the base turn, and the link's direction now)
+        const vx = Bm[m] * D[l * 3] + Bm[m + 3] * D[l * 3 + 1] + Bm[m + 6] * D[l * 3 + 2];
+        const vy = Bm[m + 1] * D[l * 3] + Bm[m + 4] * D[l * 3 + 1] + Bm[m + 7] * D[l * 3 + 2];
+        const vz = Bm[m + 2] * D[l * 3] + Bm[m + 5] * D[l * 3 + 1] + Bm[m + 8] * D[l * 3 + 2];
+        let nx = p[a + 3] - p[a], ny = p[a + 4] - p[a + 1], nz = p[a + 5] - p[a + 2];
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        (nx /= nl), (ny /= nl), (nz /= nl);
+        // (the shortest arc v → n, then the base turn after it)
+        let ax = vy * nz - vz * ny, ay = vz * nx - vx * nz, az = vx * ny - vy * nx, aw = 1 + vx * nx + vy * ny + vz * nz;
+        if (aw < 1e-4) {
+          // (turned right round: about any axis across it)
+          const c = Math.abs(vx) < 0.9 ? [0, vz, -vy] : [-vz, 0, vx], cl = Math.hypot(...c) || 1;
+          (ax = c[0] / cl), (ay = c[1] / cl), (az = c[2] / cl), (aw = 0);
+        }
+        const al = Math.hypot(ax, ay, az, aw) || 1;
+        (ax /= al), (ay /= al), (az /= al), (aw /= al);
+        const x = aw * B[0] + ax * B[3] + ay * B[2] - az * B[1], y = aw * B[1] - ax * B[2] + ay * B[3] + az * B[0];
+        const z = aw * B[2] + ax * B[1] - ay * B[0] + az * B[3], w = aw * B[3] - ax * B[0] - ay * B[1] - az * B[2];
+        const o = l * 16;
+        M[o] = 1 - 2 * (y * y + z * z);
+        M[o + 1] = 2 * (x * y + z * w);
+        M[o + 2] = 2 * (x * z - y * w);
+        M[o + 3] = 0;
+        M[o + 4] = 2 * (x * y - z * w);
+        M[o + 5] = 1 - 2 * (x * x + z * z);
+        M[o + 6] = 2 * (y * z + x * w);
+        M[o + 7] = 0;
+        M[o + 8] = 2 * (x * z + y * w);
+        M[o + 9] = 2 * (y * z - x * w);
+        M[o + 10] = 1 - 2 * (x * x + y * y);
+        M[o + 11] = 0;
+        M[o + 12] = p[a];
+        M[o + 13] = p[a + 1];
+        M[o + 14] = p[a + 2];
+        M[o + 15] = 1;
+      }
+  }
+  /** Where a rest point (figure space, bind) is skinned to now by a skin (chainSkin's weights; mats the figure's bones' skinning matrices by index, else this sim's links). For tests. */
+  skinPoint(x, W, figSkin) {
+    const out = [0, 0, 0], N = this.ch.N;
+    for (const [b, w] of W) {
+      let m;
+      const l = b - (figSkin.nFig ?? 0);
+      if (l >= 0 && l < this.ch.K * N) {
+        const i = Math.floor(l / N), j = l % N, o = (i * (N + 1) + j) * 3;
+        const M = this.mats.subarray(l * 16, l * 16 + 16);
+        const y = mulP(M, [x[0] - this.r[o], x[1] - this.r[o + 1], x[2] - this.r[o + 2]]);
+        for (let k = 0; k < 3; k++) out[k] += y[k] * w;
+        continue;
+      }
+      m = figSkin[b];
+      const y = m ? mulP(m, x) : x;
+      for (let k = 0; k < 3; k++) out[k] += y[k] * w;
+    }
+    return out;
+  }
+}

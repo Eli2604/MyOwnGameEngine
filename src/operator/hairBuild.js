@@ -70,6 +70,8 @@ export const TIE = [0, 0.03, -0.112];
 /** The head as an ellipsoid (head-local) the long hair lies over, and the torso it falls past (figure space). */
 const HEAD_E = { c: [0, 0.022, -0.016], r: [0.093, 0.112, 0.106] };
 
+/** (WP-HAIR3) a tied style's ties from hairStyles.json (head-local), or null. */
+const tiesOf = (style) => ((C) => C?.ties ?? (C?.tie ? [C.tie] : null))(HAIR_RULES.styles[style]?.cards);
 /**
  * The growth direction's comb at a head-local point (before the brushes' lean): unit, tangent.
  * region: scalp, brows, beard, body; style: the hairstyle.
@@ -84,6 +86,11 @@ function combOf(region, style, h, n) {
     const s = h[0] >= 0 ? 1 : -1;
     v = [s * (0.9 - 0.6 * sstep(0.02, 0.07, Math.abs(h[0]))), -0.8, h[2] > 0.01 ? -0.9 : -0.25];
   } else if (style === 'ponytail') v = [TIE[0] - h[0], TIE[1] - h[1] - 0.02, TIE[2] - h[2]];
+  // (WP-HAIR3: a bun, an updo, braids: the scalp's shells combed to its tie, the nearer of two by the side)
+  else if (tiesOf(style)) {
+    const T = tiesOf(style), t = T.length > 1 ? T[h[0] >= 0 ? 0 : 1] : T[0];
+    v = [t[0] - h[0], t[1] - h[1], t[2] - h[2]];
+  }
   else {
     // short: away from the crown's whorl, the front swept a little to one side
     v = [h[0] - WHORL[0], (h[1] - WHORL[1]) * 0.5, h[2] - WHORL[2]];

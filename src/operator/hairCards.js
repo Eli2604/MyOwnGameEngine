@@ -326,7 +326,8 @@ export function clumpCardArrays(src, G, style, o = {}) {
       const ta = X ? sectionTurn(X, ord, tt) : 0;
       if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
       const qF = fromHead(q), nF = fromHeadDir(fn), sF = fromHeadDir(sd).map((x) => x * w);
-      const skin = skinOf(qF, src.bones ?? { head: 0, neck: 0, chest: 0 });
+      // (WP-HAIR3: below the nape on the chains, hairChains.js chainSkin; else by height)
+      const skin = g.skinOf ? g.skinOf(qF) : skinOf(qF, src.bones ?? { head: 0, neck: 0, chest: 0 });
       for (let e = 0; e < 2; e++) W.vert(qF, nF, sF, [tt, e, card[0], card[1]], lay, skin, L.root, L.tip);
       if (s < segs) {
         const b = v0 + s * 2;
@@ -406,7 +407,7 @@ export function clumpCardArrays(src, G, style, o = {}) {
     }
     for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1 && R.fly > 0) byLevel[lv] = W.i;
   }
-  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: nG * MAX_PER_GUIDE, perCard: segs * 6, capIndex, guides: nG, fly: flyOf.map((l) => l.length), byLevel, style, curly } };
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: nG * MAX_PER_GUIDE, perCard: segs * 6, capIndex, guides: nG, fly: flyOf.map((l) => l.length), byLevel, style, curly, chains: g.chains ?? null } };
 }
 
 /* ---------- the strand atlas ---------- */

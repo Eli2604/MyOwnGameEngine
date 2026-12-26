@@ -67,14 +67,17 @@ many fine cards, not the groom's wide locks ("a neanderthaler with straw on his 
 - **Off the face**: the front's cards swept to the sides (`fringe`), and in front of the cheeks below the brows kept to
   the face's sides (`collide.face`).
 - **On the body** (FEAT-289 (2)): the ragdoll's capsules (public/examples/rigs/human.rig.json `ragdoll.parts`: the torso,
-  the upper arms, the neck: each × its `collide.parts` scale, `collide.pad` off them): every point of a card is pushed
-  out of them (and the skull and the face's guard again, three passes), so it rests on the shoulders and back. Below
+  the upper arms, the neck: each × its `collide.parts` scale, `collide.pad` off them; since WP-HAIR3 the torso fitted to
+  the back, [below](#hair-that-follows-the-head-and-tied-styles-wp-hair3)): every point of a card is pushed out of them
+  (and the skull and the face's guard again, three passes), so it rests on the shoulders and back. Below
   `collide.skullBelow` the ICT head's neck is not the skull (its foot flares into the shoulders).
-- **Skinned** to the head above `skin.head`, the chest below `skin.chest`, the neck between (figure height in bind).
-- A **tied** style goes over the scalp to its tie (`tie`, head-local) and hangs from it.
+- **Skinned** above the nape to the head above `skin.head`, the chest below `skin.chest`, the neck between (figure height
+  in bind); below the nape to the chains that follow the head (WP-HAIR3, [below](#hair-that-follows-the-head-and-tied-styles-wp-hair3)).
+- A **tied** style goes over the scalp to its tie (`tie`, head-local) and hangs from it; a bun and an updo coil on theirs,
+  braids are plaited from a tie a side (WP-HAIR3).
 - Chosen as any hairstyle (looks `hair`; the Groom tab and the Agent's Looks list them; sim/groom.js `HAIR_STYLES` reads
   their base from the file; sim/personLooks.js picks among them by `personLooks.json` `hair`: a woman longWoman,
-  ponytail, bob, curly, long or short).
+  ponytail, bob, curly, long, short, and since WP-HAIR3 a bun, braids or an updo).
 
 **The beard on the ICT head** (FEAT-289 (3)): shells over the ICT head's own vertices where it grows
 (`ictBeardMask`, head-local at rest: below its top line by |x| (the moustache under the nose, the cheeks, the
@@ -175,7 +178,9 @@ one draw.
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog
 groomed on a stand-in), test/hairStrands.test.js (each style's cards rooted on the ICT scalp, none through the head, the
-face or the body's capsules, how each hangs; the ICT beard's regions, the lips' clearance, the ears), test/ictHair.test.js.
+face or the body's capsules, how each hangs; the ICT beard's regions, the lips' clearance, the ears), test/ictHair.test.js,
+test/hairFollow.test.js (WP-HAIR3: the fitted colliders and the collar, the chains, their skin, the head turned and shaken,
+the tied styles, on the figure).
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects)
 
@@ -469,6 +474,82 @@ edge and zone, `beardEdge`), `src/operator/hairBuild.js` (`beardZone`), `src/ope
 `src/files/rules/hairStyles.json`, `src/files/rules/personLooks.json`, `src/ai/agents.js`, `src/operator/garment.js`
 (a short beard painted far), `src/audio/voice.js`. **Tests:** test/hairCards.test.js (every style, the flow, the
 edge, the jaw and the smile, the levels, the wet cap), test/ictHair.test.js (on the figure), test/faceTest.test.js.
+
+### Hair that follows the head, and tied styles (WP-HAIR3)
+
+FEAT-289's rest. The hair that hangs was skinned to the head, neck and chest by height with no simulation, so as he turned
+his head the hair under the nape was a blend of a turned and an unturned copy: it shrank towards the neck and sheared over
+the shoulders (a card's segments there stretched by about half at a 70° turn). The torso's round capsule held the hair ~3 cm
+off his flat back, a coat's collar was not in its way, and there was no bun, braid or updo.
+
+**Chains** (`src/operator/hairChains.js`, numbers in `src/files/rules/hairStyles.json` `sim`): the hair below the nape
+(`sim.rootY`, figure m) rides a ring of `sim.chains` (12) light chains round the neck (`sim.axis`), each `sim.links` (5)
+links down to the lowest tip of the style's guides.
+- **Built from the guides** (`chainRest`, in `strandArrays` once the guides are grown and edited): each chain's point at
+  each level is the mean of where the guides cross that height near its angle round the neck; a chain no guide crosses
+  hangs straight down and carries no hair. Each point has its own pad: how much nearer the body the guides about it lie
+  than it does, plus `sim.spread` for the cards round them, so the hair under a chain stays out of the body when the chain
+  does. Every point is out of the colliders by that pad at rest, so at rest nothing moves. A bun or an updo, or anything
+  that does not hang `sim.minDrop` below the nape, has no chains.
+- **The skin** (`chainSkin`): above the nape as before (head, neck, chest by height); below it at most four links: the
+  two chains either side of the vertex's angle round the neck, the two links either side of its height, the head's share
+  fading in over `sim.band` under the nape. The links' bones follow the figure's own in a skeleton of their own (his bones
+  first, then chains × links): a card mesh without chains (short hair, a bun, an updo) stays on his own skeleton and costs
+  nothing a frame (no bones, no colliders read or moved: the chains' colliders are built only when chains step); a mesh
+  already on chains whose geometry loses them keeps its bone count with links that stay still and weigh nothing; no
+  shader changes. Long hair's chains cost about 0.04-0.05 ms a frame close up (node, test/clothFigure's walking man).
+- **Each frame** (`HairRig.chainStep`, `HairChainSim.step`): the head's turn is taken against his chest; each link turned
+  with the chest and by shares of the head's twist about the chest's vertical (`sim.twist`, root to tip) and of the rest of
+  its swing (`sim.follow`); each root rides the head; the lower points drawn towards where his chest carries their rest
+  points (`sim.anchor`: the hair resting on his back and shoulders); that pose pushed out of the colliders. Then by the
+  level of detail (`sim.modes` by the groom's mode): **dyn** (close, strands mode) each link's point eased towards the pose
+  (`sim.stiff`, never more than `sim.lag` behind: the hair a moment after his head), **settle** (shells mode) the pose,
+  **rigid** (painted far off) the pose without the colliders, every `sim.every` frames. Then each link is kept within
+  `sim.stretch` of its length and pushed out of the colliders (all of them at once, their pushes summed: in the crease
+  between an arm and the torso one after the other flipped it from side to side). A link's bone is at its point, turned by
+  its base turn and the shortest arc to where it points now.
+- What did not work, kept for the next one: a verlet's speed swung the links over the shoulders frame by frame; a hard
+  length from the link above put a link deep in an arm, either side of its axis by turns, and it jumped; a pose taken
+  against the figure rather than his chest put the hair of a figure standing with his chest turned 17° (the idle) into
+  his shoulder. Each is a numbered test (`test/hairFollow.test.js`).
+- **Measured** (node, 2026-12-26; the ICT head, long hair): a 70° turn stretched the cards' segments under the nape by
+  67 % skinned by height, 9 % on the chains (on the figure, his idle pose, 52 % against 14 %); points more than 2 mm in
+  his body or arms (of 2267 sampled) turned left 42 against 41, right 9 against 59, looking up 110 against 154, down 19
+  against 41, at rest 45 against 37 (his idle arms under the hair over his shoulders); the head shaken
+  for ten seconds: no link moves more than 2 cm in a frame. A figure's step ~40 µs close up (dyn), ~11 µs far off (rigid,
+  every third frame), nothing where no card mesh is drawn.
+
+**Colliders** (`bodyColliders`, `wornColliders`): the ragdoll's parts as before, but `collide.fit` gives a part its own
+shape: the torso on the chest bone, an elliptic section 0.2 m across and 0.12 m deep (`rx`, `rz`) from 1.05 to 1.36 m,
+its caps `ry` 0.135 m high, within 1.2 cm behind his back from 1.14 to 1.42 m (the round capsule was ~3 cm off it). Every
+collider is on its bone and moved with it each frame. **What he wears** (`collide.worn` by garment template, read from his
+clothes, `fig.cloth`): a coat, a jacket, a smock or a shirt adds its collar (an open elliptic cylinder on the chest round
+the neck's foot, as high as the pattern's collar: 7 cm a coat's) and the torso thicker by the cloth (`torso`, m).
+
+**Tied styles** (`hairStyles.json` styles, `hairStrands.js tiedWalk`): over the scalp to the tie, then
+- **bun**: low on the back of the head (`tie`), the hair coiled round it on a dome (`knot`: its radius `r`, its middle
+  `out` off the tie along `axis`, each guide on its own latitude `lat`, at most `turns`);
+- **updo**: a high tie, coiled as the bun is, its middle carried down `roll` along `rollDir` as it winds (a twist);
+- **braids**: a tie a side behind the ears (`ties`, the nearer by the root's side), each plaited: three strands round a
+  shared axis that hangs from the tie under gravity, kept off the body by the plait's width (`braid`: `w` its half width,
+  `pitch` a turn, `taper` to its end, `end` its plaited share, then a loose tuft `tuft`).
+They are styles like the others: the Groom tab and the Agent's Looks list them, faces.html takes `&hair=bun|braids|updo`,
+a woman may get them (`personLooks.json`), the scalp's shells are combed to their ties (hairBuild.js `combOf`), and the
+strands' editor edits their guides.
+
+**Bench shots**: those with long hair turned change: the hair under the nape follows the head and lies closer on the back.
+`faces.html?hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9`, `&neck=-1.2,0,0`, `&neck=0,0.5,0` (looking up); with a coat
+`&outfit=…`; the tied styles `&hair=bun&yaw=160`, `&hair=updo&yaw=200`, `&hair=braids&yaw=150&dist=1.2`.
+
+**Left**: the figure's own motion (walking, running) does not swing the hair (the chains follow his head and chest, not
+the world); the hair above the nape stays on the head bone; the colliders are capsules and cylinders (in the crease where
+the arm meets the torso a chain can be wedged up to ~1 cm into one); the overlay of the strands' editor still draws the
+guides on the head bone; the tied styles' looks need the user's eye (the knot's coil, the plait's crossing).
+
+**Files:** `src/operator/hairChains.js`, `src/operator/hairStrands.js` (`tiedWalk`, `braidAxis`, the chains),
+`src/operator/hairCards.js` (the clump cards' skin), `src/operator/hairGroom.js` (`chainBind`, `chainRig`, `chainStep`,
+`chainColliders`), `src/operator/hairBuild.js` (`combOf`), `src/files/rules/hairStyles.json` (`sim`, `collide.fit`,
+`collide.worn`, the styles), `src/files/rules/personLooks.json`, `src/ai/agents.js`. **Tests:** test/hairFollow.test.js.
 
 ### Hair strands edited by hand (FEAT-374)
 

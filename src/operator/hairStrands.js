@@ -3,6 +3,7 @@ import { groomAt } from '../sim/groom.js';
 import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild.js';
 import { lcg } from '../sim/rng.js';
 import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
+import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin } from './hairChains.js';
 
 /**
  * Hair that hangs as hair (FEAT-289, WP-HAIR): long hair, a bob, curls, a tied tail as many fine cards (2–3 mm wide at the
@@ -119,38 +120,18 @@ export function skullField(H, keep, n = H.length / 3, nA = 64, nE = 32) {
 }
 
 /* ---------- what it rests on ---------- */
-/** The capsules the hair falls onto (figure space, bind: the ragdoll's parts named in hairStyles.json collide.parts, each radius × its scale). */
-export function bodyCapsules(ragdoll, C = RULES.collide) {
-  const out = [];
-  for (const [name, k] of Object.entries(C.parts)) {
-    const p = ragdoll?.parts?.[name];
-    if (p) out.push({ name, a: p.a, b: p.b, r: p.r ?? p.radius * k });
-  }
-  return out;
-}
-/** p (figure space) pushed out of each capsule by pad. → whether it moved. */
+/** The colliders the hair falls onto (figure space, bind: hairChains.js bodyColliders: the ragdoll's parts, the torso fitted to the back). */
+export const bodyCapsules = (ragdoll, C = RULES.collide) => bodyColliders(ragdoll, C);
+/** p (figure space) pushed out of each collider by pad. → whether it moved. */
 export function outOfCapsules(p, caps, pad) {
   let moved = false;
-  for (const c of caps) {
-    const ab = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]];
-    const t = clamp(((p[0] - c.a[0]) * ab[0] + (p[1] - c.a[1]) * ab[1] + (p[2] - c.a[2]) * ab[2]) / (dot(ab, ab) || 1));
-    const q = [c.a[0] + ab[0] * t, c.a[1] + ab[1] * t, c.a[2] + ab[2] * t];
-    const d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], l = Math.hypot(...d), R = c.r + pad;
-    if (l >= R) continue;
-    const u = l > 1e-6 ? d.map((x) => x / l) : [0, 0, -1];
-    for (let k = 0; k < 3; k++) p[k] = q[k] + u[k] * R;
-    moved = true;
-  }
+  for (const c of caps) moved = pushOut(p, c, pad) || moved;
   return moved;
 }
-/** How far p (figure space) is inside the nearest capsule (> 0 inside, m). */
+/** How far p (figure space) is inside the nearest collider (> 0 inside, m). */
 export function insideCapsules(p, caps) {
   let worst = -Infinity;
-  for (const c of caps) {
-    const ab = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]];
-    const t = clamp(((p[0] - c.a[0]) * ab[0] + (p[1] - c.a[1]) * ab[1] + (p[2] - c.a[2]) * ab[2]) / (dot(ab, ab) || 1));
-    worst = Math.max(worst, c.r - Math.hypot(p[0] - c.a[0] - ab[0] * t, p[1] - c.a[1] - ab[1] * t, p[2] - c.a[2] - ab[2] * t));
-  }
+  for (const c of caps) worst = Math.max(worst, depthIn(p, c));
   return worst;
 }
 
@@ -248,9 +229,11 @@ export function strandArrays(src, G, style, o = {}) {
     }
     return moved;
   };
-  const tie = C.tie ?? null;
-  /** A path (head-local points, segs + 1) from a root, for len (m), its layer's pad. */
-  const walk = (r, len, pad) => {
+  const tie = C.tie ?? null, ties = C.ties ?? (tie ? [tie] : null), tied = !!ties;
+  // (WP-HAIR3: a braid's axis a tie, shared by its strands: hanging from the tie, kept off the body by the plait's width)
+  const braidAxes = C.braid ? ties.map((t) => braidAxis(t, C, collide)) : null;
+  /** A path (head-local points, segs + 1) from a root, for len (m), its layer's pad, glen its groom's length (a braid's plaited share). */
+  const walk = (r, len, pad, glen = len) => {
     const pts = [];
     const nh = norm(r.h);
     let h = r.h.map((x, k) => x + nh[k] * 0.002);
@@ -261,6 +244,7 @@ export function strandArrays(src, G, style, o = {}) {
     pts.push(h.slice());
     const side = r.h[0] >= 0 ? 1 : -1;
     const g = GRAVITY_H;
+    if (tied && (C.knot || C.braid)) return tiedWalk(r, h, len, glen, pts, side, pad);
     if (tie) {
       // to the tie over the scalp, then hanging from it
       const toTie = Math.hypot(tie[0] - h[0], tie[1] - h[1], tie[2] - h[2]);
@@ -299,8 +283,47 @@ export function strandArrays(src, G, style, o = {}) {
     }
     return pts;
   };
+  /** (WP-HAIR3) a bun's, an updo's or a braid's path: over the scalp to its tie (the nearer of two by the root's side), then coiled or plaited. */
+  const tiedWalk = (r, h, len, glen, pts, side, pad) => {
+    const T = ties.length > 1 ? ties[r.h[0] >= 0 ? 0 : 1] : ties[0];
+    const toTie = Math.hypot(T[0] - h[0], T[1] - h[1], T[2] - h[2]);
+    const tieSeg = Math.max(2, Math.min(segs - 4, Math.round((toTie / Math.max(len, toTie + 0.05)) * segs)));
+    const off = [(rnd() - 0.5) * 0.016, (rnd() - 0.5) * 0.01, (rnd() - 0.5) * 0.012];
+    const h0 = h.slice();
+    let q = h;
+    for (let s = 1; s <= tieSeg; s++) {
+      const t = s / tieSeg;
+      q = collide(h0.map((x, k) => x + (T[k] + off[k] * t - x) * t), pad * (1 - t) + 0.002, side);
+      pts.push(q.slice());
+    }
+    const rest = Math.max(0.01, len - toTie), n2 = segs - tieSeg;
+    if (C.knot) {
+      const K = C.knot, a = norm(K.axis), e1 = norm(Math.abs(a[1]) > 0.95 ? cross(a, [1, 0, 0]) : cross([0, 1, 0], a)), e2 = cross(a, e1);
+      const lat = K.lat[0] + (K.lat[1] - K.lat[0]) * rnd(), th0 = rnd() * 2 * Math.PI, rho = K.r * Math.cos(lat), up = K.r * Math.sin(lat);
+      const Th = Math.min(rest / Math.max(rho, 0.004), K.turns * 2 * Math.PI), rd = norm(K.rollDir ?? [0, -1, 0]);
+      for (let s = 1; s <= n2; s++) {
+        const t = s / n2, th = th0 + Th * t, c = [0, 1, 2].map((k) => T[k] + a[k] * K.out + rd[k] * K.roll * t);
+        const p = [0, 1, 2].map((k) => c[k] + (e1[k] * Math.cos(th) + e2[k] * Math.sin(th)) * rho + a[k] * up);
+        pts.push(collide(p, 0.002, side).slice());
+      }
+      return pts;
+    }
+    // a braid: three strands round the plait's axis (a figure of eight: across by sin, out by half sin 2), a loose tuft past its end
+    const B = C.braid, X = braidAxes[ties.length > 1 && r.h[0] < 0 ? 1 : 0], k3 = Math.min(2, Math.floor(rnd() * 3)) * ((2 * Math.PI) / 3);
+    const jx = (rnd() - 0.5) * 0.5, jz = (rnd() - 0.5) * 0.5, tuft = [(rnd() - 0.5) * 2, (rnd() - 0.5) * 2];
+    const endS = B.end * Math.max(0.02, glen - toTie);
+    for (let s = 1; s <= n2; s++) {
+      const sa = (rest * s) / n2, A = X.at(sa), th = (2 * Math.PI * sa) / B.pitch + k3;
+      const w = B.w * (1 - B.taper * Math.min(1, sa / endS)), loose = sstep(endS, endS + 0.04, sa);
+      const ox = (Math.sin(th) + jx * 0.5) * w * (1 - loose) + tuft[0] * B.tuft * loose * Math.min(1, (sa - endS) / 0.05);
+      const oz = (0.5 * Math.sin(2 * th) + jz * 0.5) * w * (1 - loose) + tuft[1] * B.tuft * 0.5 * loose * Math.min(1, (sa - endS) / 0.05);
+      const p = [0, 1, 2].map((k) => A.p[k] + A.e1[k] * ox + A.e2[k] * oz);
+      pts.push(collide(p, 0.001, side).slice());
+    }
+    return pts;
+  };
   // the locks: a guide each, its cards round it
-  const nLocks = tie ? full : Math.max(1, Math.round(full / C.locks));
+  const nLocks = tied ? full : Math.max(1, Math.round(full / C.locks));
   const guides = [];
   for (let g = 0; g < nLocks; g++) {
     const r = root();
@@ -308,26 +331,28 @@ export function strandArrays(src, G, style, o = {}) {
     const len = f.len * (1 + C.lenJitter);
     const crown = sstep(-0.04, 0.11, r.h[1]);
     const pad = pad0 + (pad1 - pad0) * clamp(crown * 0.8 + rnd() * 0.3);
-    guides.push({ r, len, pad, pts: walk(r, len, pad), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len });
+    guides.push({ r, len, pad, pts: walk(r, len, pad, f.len), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len });
   }
   // (FEAT-374: the guides edited by hand, kept off the head and body as grown)
   if (G.guides?.length) applyGuideEdits(guides, G.guides, collide);
+  // (WP-HAIR3: the chains the hair that hangs is skinned to, from the guides as grown and edited: hairChains.js; none where nothing hangs)
+  const chains = src.bones?.nFig != null && src.chains !== false ? chainRest(guides.map((L) => L.pts.map((q) => fromHead(q))), src.caps) : null;
+  const skinOf = chains ? (q) => chainSkin(q, chains, src.bones) : (q) => heightSkin(q, src.bones);
   // (FEAT-342, AAA A7: the guides alone, for the clump cards of operator/hairCards.js: head-local paths, the style, how a point is kept off the head and body)
-  if (o.guides) return { guides, collide, style: S, tris, rnd };
+  if (o.guides) return { guides, collide, style: S, tris, rnd, chains, skinOf: src.bones ? skinOf : null };
   const nv = full * perV;
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), sideA = new Float32Array(nv * 3), card = new Float32Array(nv * 4);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), c0 = new Uint8Array(nv * 3), c1 = new Uint8Array(nv * 3);
   const idx = new (nv > 65535 ? Uint32Array : Uint16Array)(full * segs * 6);
-  const B = src.bones, SK = RULES.skin;
   const curl = C.curl ?? { amp: 0, wave: 0, from: 0 };
   const pts = Array.from({ length: segs + 1 }, () => [0, 0, 0]);
   let ii = 0;
   for (let k = 0; k < full; k++) {
-    const L = guides[tie ? k : k % nLocks];
+    const L = guides[tied ? k : k % nLocks];
     // (FEAT-374: its guide's cross-section, its place in the lock)
-    const X = L.section ? guideSection(L.section) : null, ord = tie ? 0 : Math.floor(k / nLocks), wK = (L.wK ?? 1) * (X?.widthK ?? 1);
+    const X = L.section ? guideSection(L.section) : null, ord = tied ? 0 : Math.floor(k / nLocks), wK = (L.wK ?? 1) * (X?.widthK ?? 1);
     // (this card's place in its lock: round the guide's root on the scalp, drawn in to it towards the tip)
-    const own = tie || k < nLocks;
+    const own = tied || k < nLocks;
     const spread = own ? [0, 0, 0] : [(rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.01, (rnd() - 0.5) * 0.012];
     const lf = (1 - C.lenJitter * rnd() * 2 + C.lenJitter) / (1 + C.lenJitter);
     const ph = L.phase + (rnd() - 0.5) * 0.6;
@@ -371,16 +396,14 @@ export function strandArrays(src, G, style, o = {}) {
       // (FEAT-374: the card turned about the lock's line by its cross-section: crossed cards a round lock, twisting a ribbon; its normal the outward one)
       const ta = X ? sectionTurn(X, ord, tt) : 0;
       if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
-      const wH = sstep(SK.head[0], SK.head[1], q[1]), wC = sstep(SK.chest[0], SK.chest[1], q[1]), wN = Math.max(0, 1 - wH - wC);
-      const W = [[B.head, wH], [B.neck, wN], [B.chest, wC]].filter((e) => e[1] > 1e-4).sort((x, y) => y[1] - x[1]);
-      const ws = W.reduce((x, e) => x + e[1], 0) || 1;
+      const W = skinOf(q);
       for (let e = 0; e < 2; e++) {
         const vi = base + s * 2 + e;
         pos.set(q, vi * 3);
         nrm.set(fn, vi * 3);
         sideA.set([sd[0] * wdt, sd[1] * wdt, sd[2] * wdt], vi * 3);
         card.set([tt, e, k / full, len], vi * 4);
-        for (let j = 0; j < 4; j++) (si[vi * 4 + j] = W[j]?.[0] ?? 0), (sw[vi * 4 + j] = W[j] ? W[j][1] / ws : 0);
+        for (let j = 0; j < 4; j++) (si[vi * 4 + j] = W[j]?.[0] ?? 0), (sw[vi * 4 + j] = W[j] ? W[j][1] : 0);
         for (let j = 0; j < 3; j++) (c0[vi * 3 + j] = Math.round(L.root[j] * 255)), (c1[vi * 3 + j] = Math.round(L.tip[j] * 255));
       }
       if (s < segs) {
@@ -391,7 +414,38 @@ export function strandArrays(src, G, style, o = {}) {
     }
   }
   const attrs = { position: [pos, 3, false], normal: [nrm, 3, false], aSide: [sideA, 3, false], aCard: [card, 4, false], skinIndex: [si, 4, false], skinWeight: [sw, 4, false], aRoot: [c0, 3, true], aTip: [c1, 3, true] };
-  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style } };
+  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style, chains } };
+}
+/**
+ * (WP-HAIR3) A braid's axis from its tie (head-local): first along braid.hang (x by the tie's side), turning down under the
+ * style's gravity, kept off the head and body by the plait's width (collide), in steps of braid.step. → { at(s) → { p, e1
+ * (across the plait), e2 (out from the body) } } at s m from the tie.
+ */
+function braidAxis(T, C, collide) {
+  const B = C.braid, side = T[0] >= 0 ? 1 : -1, ds = B.step, n = Math.ceil(1.2 / ds);
+  let d = norm([B.hang[0] * side, B.hang[1], B.hang[2]]);
+  const P = [T.slice()];
+  for (let s = 1; s <= n; s++) {
+    d = norm(d.map((x, k) => x + GRAVITY_H[k] * C.gravity * (ds / 0.02)));
+    const prev = P.at(-1);
+    const h = collide(prev.map((x, k) => x + d[k] * ds), B.w + 0.002, side);
+    P.push(h);
+    d = norm(h.map((x, k) => x - prev[k]));
+  }
+  const F = P.map((p, i) => {
+    const t = norm(P[Math.min(n, i + 1)].map((x, k) => x - P[Math.max(0, Math.min(n, i + 1) - 1)][k]));
+    const out = norm([p[0], p[1] * 0.25, p[2] + 0.01]);
+    let e1 = cross(t, out);
+    if (Math.hypot(...e1) < 1e-4) e1 = cross(t, [1, 0, 0]);
+    e1 = norm(e1);
+    return { p, e1, e2: cross(e1, t) };
+  });
+  return {
+    at(s) {
+      const x = Math.max(0, Math.min(n - 1e-6, s / ds)), i = Math.floor(x), t = x - i, a = F[i], b = F[i + 1];
+      return { p: a.p.map((v, k) => v + (b.p[k] - v) * t), e1: a.e1, e2: a.e2 };
+    },
+  };
 }
 /** Gravity (figure -y) in the head's frame. */
 const GRAVITY_H = (() => {
