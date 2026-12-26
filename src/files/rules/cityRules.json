@@ -76,5 +76,18 @@
   "police": ["brick", ["#6f6a66"]],
   "fire": ["brick", ["#9a3a2a"]],
   "note": "a building's outer walls by its kind: their material and the colours one is picked from by its seed"
+ },
+ "bake": {
+  "cell": 1,
+  "base": 1,
+  "trough": -1,
+  "surfaces": { "ground": "lawn", "road": "asphalt", "pavement": "paving", "parking": "asphalt", "park": "grass", "parkPath": "gravel", "platform": "paving", "forecourt": "paving", "trough": "gravel" },
+  "parkPath": 3,
+  "parkBenches": { "spacing": 9, "fromPath": 0.9, "clearCentre": 4, "seats": [-0.35, 0.35], "note": "the park's benches (src/world/life/life.js parkBenches, drawn as the library's props/city/bench by render/cityProps.js): along both sides of its two paths, every `spacing` m, `fromPath` m off the path's edge facing it, none within `clearCentre` m of where the paths cross; a bench's seats `seats` m along it from its middle. Those resting in the park sit on them (FEAT-292)." },
+  "traffic": { "avenue": { "on": false }, "street": { "on": false } },
+  "crossings": { "avenue": true, "street": false },
+  "lights": { "avenue": "none", "street": "none" },
+  "rail": { "width": 3.2, "shoulder": 0.5, "lanes": 1, "stop": "railStation", "dwell": 60 },
+  "note": "the city baked into its scene (src/world/gen/city/cityBake.js): its ground a terrain (models/terrain.js) of `cell` metres a layer cell, `base` metres thick (the city's level), its rail trough `trough` metres under it; the surfaces painted on it (models/terrain.js SURFACES); a park's paths `parkPath` m wide; each road kind's route traffic (world/transport/routes/flowSpec.js: off, the city's own residents' cars drive its streets; its limit the road's speed), its zebra crossings and its street lights as the route's (render/cityProps.js draws the city's lamps); the railway's tracks as rail routes (`width`, `shoulder`, one lane each) with the station a stop of kind `stop` on each, `dwell` s"
  }
 }

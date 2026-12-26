@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 158368
+   "size": 69700
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 66152
+   "size": 40120
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 14072
+   "size": 8508
   }
  ],
  "main": "object.glb",
@@ -159,7 +159,8 @@
    "color": "#ebe6db",
    "material": "plaster",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "studs"
    ],
    "phys": {
     "role": "body",
@@ -507,14 +508,14 @@
     5.1
    ]
   ],
-  "tris": 2472
+  "tris": 2496
  },
  "category": "Buildings",
  "design": {
   "from": "example"
  },
- "rev": 15,
- "savedAt": "2026-12-18T14:19:04.981Z",
+ "rev": 24,
+ "savedAt": "2026-12-25T21:05:10.079Z",
  "kind": "building",
  "layout": {
   "points": {
@@ -1601,8 +1602,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 1196,
-    "vertices": 445,
+    "triangles": 1204,
+    "vertices": 1717,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1614,8 +1615,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 290,
-    "vertices": 109,
+    "triangles": 296,
+    "vertices": 335,
     "method": "decimate",
     "params": {
      "ratio": 0.3

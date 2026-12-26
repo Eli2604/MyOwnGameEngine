@@ -1,0 +1,12 @@
+{
+  "_": "The far-face bake (FEAT-337, AAA A5; scripts/farFaceBake.mjs): each head preset's ICT head seen from the front (orthographic, head-local x across, y up) drawn into a small picture for the far rungs, where the head is a few pixels: its shape's light baked in (light: a direction in the head's frame, ambient, and each part's occlusion from the head's own parts table), the eyes' whites and irises, the lips and the brows painted at the head's landmarks (sizes in m), on a neutral skin (the far rung tints it by his skin: the picture's colours over `skin`). box: the head-local window drawn [x0, x1, y0, y1] (m); size: the picture's pixels (square); out: the folder written (one <preset>.png each, and far.json with the box). Built in node, no browser.",
+  "size": 64,
+  "box": [-0.1, 0.1, -0.15, 0.13],
+  "out": "public/library/objects/anatomy/heads/ict-face/far/",
+  "parts": ["face", "headNeck", "eyeL", "eyeR"],
+  "light": { "dir": [0.25, 0.45, 1], "ambient": 0.42, "diffuse": 0.58 },
+  "skin": "#c8987a",
+  "lips": { "colour": "#a8605a", "width": 1.08, "up": 0.007, "down": 0.008 },
+  "brows": { "colour": "#4a3a30", "halfWidth": 0.022, "halfHeight": 0.0045, "lift": 0.004 },
+  "eyes": { "sclera": "#e8e2dc", "iris": "#5a3a1e", "pupil": "#101010", "irisR": 0.0058, "pupilR": 0.0024 }
+}

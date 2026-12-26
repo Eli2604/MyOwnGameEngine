@@ -136,7 +136,8 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   vehicle boarded…); `{ flag, is }`; `{ arrived: '<who>' }`; `{ vessel, is: aground | wrecked | sunk |
   boarded }`; `{ all | any | not }`; `{ hook }` (a film's code, for a film of one's own).
 - **Actions**: `say` (a line in the dialogue box; text null clears it), `caption`, `walk` / `run` (along
-  points), `put` (stand at, an animation, facing), `board` / `leave` a vehicle (by its film name, its name
+  points), `put` (stand at, an animation, facing; put to sit, `deskSit` or `sitChair`, on the free chair within
+  `SIT_REACH` 1 m of the spot, facing its way, up off it when he is walked on), `board` / `leave` a vehicle (by its film name, its name
   or `car 1`), `fire` (real rounds at a point or a man), `play` (a clip for a while), `spawn` / `remove`
   (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell; kind `lightning` with
   `near`, `off`), `weather` (any weather field), `time` (time of day), `sound` / `music`
@@ -144,16 +145,24 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   `later` (after s), `flag`, `mark`, `hook` (a film's code by name). The generic world actions
   (`cinema/worldActions.js`, `cinema/vesselActions.js`): `pose` (a cast member's animation), `kill`,
   `strike` (a blow at a man: `move`, `power`, `damage`), `vessel` (a ship placed aboard or beside another
-  with `heading`, `speed`; sailed; her crew drilled; a captain's order, a broadside, stand down), `damage`
-  (refit, batter, dismast, lean), `creature` (the kraken raised at a vessel), `rig` (a car's or ship's rig
-  control set, a signal sent), and `spell` (`cinema/spellFilm.js`, `cinema/spellActions.js`: `op` reset —
-  the hall put back —, prep, cast, then — a second act: throw, toss or a pass-through —, handOver with
-  `at` [x, z] and `yaw`; `spell` names the skill tree's node). Action kinds are registered with
+  with `heading`, `speed`; sailed; `cruise`: on a course, as a scene's frigate cruises; her crew drilled; a captain's
+  order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature` (the kraken raised at a
+  vessel; `hold`: the scene's own kraken, its prop's, held for the film, its plan left to it; `attack`: that one
+  up from the deep and after a vessel, on a `side`: FEAT-311), `rig` (a car's or ship's rig
+  control set, a signal sent), `adopt` (`named`: the cast taken by their names, `loose` left to the zones of
+  magic, `side`), `restore` (the place put back as it was the first time a film did this: its weather, voxels,
+  bodies, men and zones, `cinema/hallReset.js`), `cast` (a spell of `ai/magic.js` at a Spot with `r`, or
+  `self`, `dir`, `to`, `power`), `grab` (a `person` or a piece of `furniture` taken hold of by telekinesis),
+  `fling` (what he holds thrown at a Spot), `toss` (pieces of furniture thrown up), `shoot` (a round with no
+  shooter) and `throwStone` (FEAT-244: the spell hall's, any film's; each with an optional `mark`). `put`
+  takes a `yaw`. Action kinds are registered with
   `registerFilmActions` (`cinema/filmScript.js`).
 - **Spots** (a point as data wherever a walk, a put, a shot's `pos` / `look` / `at` take one): `[x, y, z]`
   in the place; `{ spot: 'aboard', vessel, at }` (a ship's frame: x forward, y up from her waterline, z to
   port); `{ spot: 'near', of }` (a cast member, a named point, a vehicle); `{ spot: 'car', of }`;
-  `{ spot: 'between', of: [a, b] }`; with `set` (fixes some axes), `add` (an offset) and `or` (the
+  `{ spot: 'between', of: [a, b] }`; `{ spot: 'floor', x, z, from, up }` (the lowest ground in a small cross
+  round x, z, water too, looked for down from `from`); `{ spot: 'furniture', of: kind }`; `{ spot: 'middle',
+  of: [cast ids] }`; `{ spot: 'cast', of, live }`; with `set` (fixes some axes), `add` (an offset) and `or` (the
   fallback when the subject is gone).
 - **Shots** (a film of places: `{ at, cam, …, lens }`): `'static'` (`pos`, `look`; `fix: true` stands it
   where `pos` is when the shot starts); `'ship'` (`pos` and `look` in a ship's frame: ours, or
@@ -168,21 +177,28 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   step, the timers, the waits). A place's sequence script plays through `cinema/scriptPlayer.js`
   `ScriptPlayer` on the running world while `cinema/director.js` `playMovie` cuts the clips: the agents an
   action names are taken by name (or id) and held from their AI (`actTask: 'film'`) till the end, walked
-  straight along their points; lines and captions go to the cinema bar.
+  straight along their points; lines and captions go to the cinema bar. A Rig clip keyed with objects (a crate
+  picked up, carried, put down) is `{ act: 'benchPlay', who, object, anim?, walk? }` (walk: he walks there first, as
+  a task of his; [the Rig](rig.md#objects-with-it-a-man-picking-up-a-crate)).
 
 **Films of places** (several places, a ship carried between them) all go one path:
-`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`,
+`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`, `kraken`,
 by `film.hooks` or the kind's own data on the scene; the one check, which the scene files' reader, editor/sceneFile.js
-`hasMovie` and `defaultStart`, and the assistant's film player read too: FEAT-205), its script (`hydrateFilm` of the scene's `film`) and its end title;
+`hasMovie` and `defaultStart`, and the assistant's film player read too: FEAT-205), its script (`hydrateFilm` of the scene's `film`) and its end title
+and skip button's label (the film's `endTitle` and `skipLabel`, data, any film; else the kind's: FEAT-241 moved the intro's into its
+file). `film.hooks` is only the kind's name now: the intro, the office raid and the spell hall name no hook, every
+action of theirs one of the engine's generic ones (cinema/worldActions.js, vesselActions.js; test/filmActions.test.js);
 `cinema/filmDirector.js` `FilmDirector` plays it (one director for all; what differs is `film.director`
 data: seed, substep, build); `cinema/filmPlayer.js` `FilmPlayer` is the browser glue (the running place,
 the others built as the film gets to them, the picture from `director.js` `playScript`, the dialogue box,
 the captions, the sound `audio/introSound.js`, Esc / skip, and the hand-over to the walk-through);
 `cinema/filmStage.js` `makeFilmStage` / `runFilm` and `cinema/filmRuns.js` (`runIntro`, `runOffice`,
-`runSpellHall`) play them headless in node. main.js plays the scene's own `film` when it has one (an
+`runSpellHall`, `runKraken`) play them headless in node. main.js plays the scene's own `film` when it has one (an
 edited and saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a
-file's `film` as the file has it; `check` compares the rest. The spell hall's film is made from the skill
-tree (`cinema/spellFilm.js`), one beat per spell.
+file's `film` as the file has it; `check` compares the rest. The spell hall's film is its scene file's too
+(FEAT-244: one beat per node of the skill tree's Magic branch, in the tree's order; a spell added to the tree
+gets its beat there, `test/spellHall.test.js` says when one is missing). `test/filmGolden.test.js` holds the
+three films to recordings made from the code they were before they became data.
 
 **Jumps and holds** (stills, the console): `fire.intro.jump('kraken', 20)` starts at a beat, that many
 seconds in (or at a shot's key: `fire.intro.jump('roof', 'breaker')`); `fire.intro.playTo('swing')` plays
@@ -315,6 +331,35 @@ with its heat and air running (100 × 20 × 84 m at 0.5 m, ground a 1.5 m shell)
 (about 5½ minutes) runs in ~25 s in node. In the browser a ship's cloth sails near the camera add ~10 ms;
 the pirate's sails are always flat panels (`F.clothOff`), so only our ship's are cloth.
 
+## The kraken's film
+
+`?scenario=kraken` plays it (FEAT-311; **Esc** skips to its end); in Edit world its beats, keys and cameras are in
+**🎬 Movie › 🗂 Film pane** ("The film · the kraken"), shown and edited as any film's. It is the kraken scene's file's
+`film` (`hooks: 'kraken'`, no code of its own): the place is the scene's, the frigate and the kraken its objects, the
+simulation does what they do (src/sim/kraken.js, ai/commanders/naval.js, sim/shipWreck.js); the film says when and
+shows it. Five beats, each ended by a mark of the world's events (`film.marks`: `kraken:{kind}`, `flees`, `abandon`):
+
+| Beat | Its keys | Its cameras | Ends |
+| --- | --- | --- | --- |
+| cruise · A frigate in a fresh breeze | her course (`vessel` `cruise: 90`); the kraken held (`creature` `hold`); at 1.8 s **the kraken rises** (`creature` `attack: 'ours'`, `side: 'port'`); a caption | following her; under her lee; from her deck to the sea where it comes | it surfaces |
+| rises · It rises | the captain's "bear away" when she flees | standing off her, on it; from her deck | it has her |
+| arms · Its arms round her | | off her far side; up her masts from the deck; the whole of it | her crew abandon her |
+| crew · Abandon ship | the captain's order | off her quarter, low; following as the boat pulls clear | dragged under |
+| under · Dragged under | | standing off | it has gone down |
+
+Each beat after the first sends it after her again (`attack`: nothing when it is already), so a beat played from the
+pane stands on its own. Its end hands over without a walk (`handOver` `walk: false`): the place as it is, the camera
+the orbit's again; skipped before it rose, it is sent after her then. Played headless (`runKraken`) it rises,
+seizes her, takes her masts, her crew abandon her and she is dragged under within 0.2 s of the scene played without
+the film (test/krakenFilm.test.js: the prop's 2 s delay is the film's 1.8 s, the world one step ahead of the film).
+The scene's kraken keeps its own plan (`params` `delay`, `side`, `range`) for the scene played without the film
+(test/kraken.test.js) and for `krakenStorm`, which has no film.
+
+**Films in the scenes** (FEAT-311's check, 2026-12-24): as data, the intro, the office raid, the spell hall and the
+kraken (`film`), and the camera movies of `armourRange`, `battleFormations`, `rescueTeam` and `suvTrack` (`movie`
+sequences of camera clips). None is coded any more; `krakenStorm` and `seaBattle` have no film (the simulation and
+the "follow the battle" camera, render/followShips.js).
+
 ## The office raid
 
 `?scenario=officeMovie`, or **🎬 Movie › ▶ Play the office raid**; **Esc** skips to the end (you walk from
@@ -329,7 +374,7 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   voxels: dual carriageway, median, sodium lantern masts, a gantry, oncoming cars) and the office
   (56 × 48 m, 0.25 m: `models/officeBlock.js`, a two-storey block with a lab wing, a security room, a server
   room, 37 tempered windows, six cameras and two cabinets, nine guards). The lab's things are furniture
-  bodies (`models/furniturePieces.js`: flasks, beakers, reagent bottles that spill, monitors that crack,
+  bodies (`files/furniturePieces.js`: flasks, beakers, reagent bottles that spill, monitors that crack,
   benches, a chemicals shelf). Finishes are drawn over its voxels (`render/officeDress.js`: facade panels,
   reveals, the roof's membrane and plant room, plaster, ceilings with light panels on the power, floors,
   door frames).
@@ -339,6 +384,17 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   the laser mark, the flare, the blocked way. Security-camera shots are black and white with grain and a
   barrel lens.
 - Headless: `cinema/filmRuns.js` `runOffice` (`test/officeMovie.test.js`, `test/officeJump.test.js`).
+- **Its faults fixed in the engine** (WP-FILM2, FEAT-242; `test/officeFaults.test.js`): the van's driver in its
+  cab (sim/carShape.js `cabSeat`) and the squad out by its doors (sim/occupants.js `exitSequence`); the door gun
+  kept in while the door is shut; the fast ropes paid out before anyone goes down them; a loaded rappel rope taut
+  and over the window's head; a down man bleeding from his body; the laser a dot but in smoke; the breach's door
+  in bits (sim/shatter.js); the men giving way to each other, rifles lowered by a wall (ai/giveWay.js); the thrown
+  man flat on his back; the monitors guard on his chair; a ragdoll built in the floor lifted out of it.
+
+**The laser's look** (FEAT-268 (8); render/soldierFx.js, its numbers src/files/rules/laserGlow.json): never a hard
+line, in any weather. Where the air holds something (smoke, dust, fog, rain, haze) the beam is a soft glow, fading
+to nothing at its edges, its strength by the air's particles (`beamScatter(fog, smoke, rain, dust)`), drifting
+through the light like dust in a sunbeam (`beamMotes`); in clear air only the dot, which always shows.
 
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
@@ -367,8 +423,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - Cameras and the movie: `src/models/camera.js`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
   `path.js`, `keyframes.js`, `followCam.js`, `timeline.js`, `sequence.js`, `cameraGizmo.js`, `director.js`),
   `src/editor/cinemaPanel.js`, `src/render/cinePost.js`.
-- Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `spellActions.js`,
-  `spellFilm.js`, `spellRules.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,
+- Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,
   `filmPlayer.js`, `filmHold.js`, `filmStage.js`, `filmRuns.js`; `src/editor/filmPane.js`; `src/audio/introSound.js`.
 - Looks: `src/cinema/filmLook.js`, `src/cinema/filmStyles.js`, `src/render/filmStylePass.js`,
   `src/render/quality.js` (`FILM_LOOK_TIERS`).
@@ -401,7 +456,11 @@ With an object selected that moves by a drawn track, its folder in the propertie
   history: in full on medium and low, at half beside the velocity blur on high and ultra); the speed lines
   are the camera's motion, not a subject's; the cel look is a post pass, not a material switch.
 - **Scripts**: the agents of a script walk straight lines between their points, through what is in the
-  way; a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
+  way (a film's cast steps round the people in its way, [ai/giveWay.js](../../../src/ai/giveWay.js): round one
+  standing, behind one walking on ahead the same way, the other side when a wall or a car is on this one; at
+  a 0.2 s step two men running at each other through a one-man gap still brush; one aiming where he stands
+  with a wall nearer than his rifle reaches holds it lowered, `AIM_LOWERED`; not round walls or furniture);
+  a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
   a film's beat played from the pane starts the film there (its setup), not a scrub of the running world;
   the film pane edits a film's beats and cues but not its shots (they stay in the file).
 - **The intro**: seen headless in stills (the dock, the kraken, the wreck, the morning), not played through

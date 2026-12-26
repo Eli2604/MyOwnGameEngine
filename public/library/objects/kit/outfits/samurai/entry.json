@@ -1,0 +1,106 @@
+{
+ "id": "kit/outfits/samurai",
+ "name": "Outfit: samurai (hakama, kosode, tabi; lamellar armour)",
+ "tags": [
+  "outfit",
+  "kit",
+  "japan",
+  "armour"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A samurai (ai/archetypes.js samurai): the hakama, the kosode and the tabi, the lacquered armour the kit's lamellar (blackened). His kabuto wants its library object (kit/headgear/kabuto: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/kabuto. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "samurai",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body1": "kit/garments/shirt",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.12,
+    0.13,
+    0.2
+   ],
+   "lacquer": [
+    0.4,
+    0.08,
+    0.06
+   ],
+   "trim": [
+    0.7,
+    0.58,
+    0.25
+   ]
+  },
+  "wear": [
+   {
+    "slot": "legs",
+    "object": "kit/garments/trousers",
+    "t": "trousers",
+    "n": "Hakama",
+    "col": "#1e2236",
+    "ease": 0.45,
+    "thick": 1.2
+   },
+   {
+    "slot": "body1",
+    "object": "kit/garments/shirt",
+    "t": "shirt",
+    "n": "Kosode",
+    "mat": "silk",
+    "col": "#2a2e44",
+    "ease": 0.1
+   },
+   {
+    "slot": "feet",
+    "object": "kit/garments/boots",
+    "t": "boots",
+    "n": "Tabi",
+    "mat": "cotton",
+    "col": "#e8e4d8",
+    "h": 0.07
+   }
+  ],
+  "gear": {
+   "armour": [
+    "lamellar"
+   ],
+   "metal": "blackened"
+  },
+  "wants": [
+   "kit/headgear/kabuto"
+  ]
+ }
+}

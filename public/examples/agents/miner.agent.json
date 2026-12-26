@@ -7,12 +7,12 @@
   {
    "name": "Miner",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: miner.",
+   "notes": "Miner: built from scratch (his own body, head and clothes by patterns), his gear what the miner kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "soldier",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "none",
     "sidearm": "none",
@@ -20,7 +20,12 @@
     "helmet": false,
     "pack": "none",
     "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
     "knife": false,
+    "torch": false,
     "gear": {
      "tools": [
       {
@@ -46,9 +51,12 @@
      ],
      "feet": "combat",
      "head": "cap",
+     "face": "none",
      "acc": [
       "belt"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -103,11 +111,11 @@
     "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
-    "skin": "dark",
-    "hair": "long",
-    "hairColour": "#1e1611",
-    "beard": "stubble",
-    "age": 0.3,
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#8a6a40",
+    "beard": "clean",
+    "age": 0.25,
     "tattoos": false,
     "chains": false,
     "ropes": false,
@@ -115,8 +123,8 @@
      "v": 1,
      "regions": {
       "scalp": {
-       "len": 0.22,
-       "curl": 0.35
+       "len": 0.03,
+       "curl": 0.2
       }
      }
     },
@@ -125,8 +133,7 @@
      "g": [
       {
        "t": "trousers",
-       "mat": "denim",
-       "col": "#2e3c5a",
+       "col": "#23262c",
        "ease": 0.04,
        "s": [
         [
@@ -168,8 +175,8 @@
        ]
       },
       {
-       "t": "tshirt",
-       "col": "#6a4f3a",
+       "t": "shirt",
+       "col": "#7a8aa0",
        "s": [
         [
          0,
@@ -230,13 +237,61 @@
          4,
          3,
          2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
         ]
        ]
       },
       {
        "t": "boots",
        "n": "Shoes",
-       "col": "#4a3624",
+       "col": "#1c1a18",
        "h": 0.08
       }
      ]
@@ -267,7 +322,7 @@
    "animal": null,
    "vehicle": null,
    "anim": null,
-   "sculpt": null,
+   "sculpt": "civilian",
    "voice": null
   }
  ]

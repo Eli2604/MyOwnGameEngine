@@ -2,6 +2,7 @@ import { groomAt, resolveGroom } from '../sim/groom.js';
 import { beardMask, faceShape, eyeMove } from './faceRig.js';
 import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
+import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 
 /**
  * A man's hair's geometry as arrays (operator/hairGroom.js draws it; PLAN3 GL, ENG-81): the shells' and the
@@ -49,6 +50,18 @@ export function browMask(x, y, z, X = null) {
   const th = 0.0052 * (1 - 0.5 * sstep(0.03, 0.058, ax)) * (1 + 0.5 * (X?.[31] ?? 0));
   const g = 0.004 * (X?.[33] ?? 0);
   return sstep(0.009 + g, 0.013 + g, ax) * (1 - sstep(0.054, 0.061, ax)) * (1 - sstep(th * 0.6, th, Math.abs(y - by))) * sstep(0.045, 0.055, z);
+}
+/**
+ * (FEAT-357) Where a beard style's zone lets it grow (head-local m; hairStyles.json beard.moustache): 1 everywhere for a
+ * beard, for a moustache (zone 'moustache') only the upper lip: |x| under x, above its low edge (lower at the corners: the
+ * moustache's droop), soft at both. 0..1.
+ */
+export function beardZone(h, zone, B = HAIR_RULES.beard) {
+  if (zone !== 'moustache') return 1;
+  const M = B.moustache, ax = Math.abs(h[0]), s = M.soft;
+  let low = M.low[0][1];
+  for (let i = 1; i < M.low.length; i++) if (ax >= M.low[i - 1][0]) low = ax >= M.low[i][0] ? M.low[i][1] : M.low[i - 1][1] + ((M.low[i][1] - M.low[i - 1][1]) * (ax - M.low[i - 1][0])) / (M.low[i][0] - M.low[i - 1][0]);
+  return (1 - sstep(M.x - s, M.x + s, ax)) * sstep(low - s, low + s, h[1]);
 }
 /** The crown's whorl (head-local): the short hair grows away from it. */
 const WHORL = [0.012, 0.118, -0.05];
@@ -99,6 +112,8 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     if (!r || w < 0.02) continue;
     const R = G.regions[r];
     if (!R || R.len <= 0 || R.dens <= 0) continue;
+    // (FEAT-357: a moustache grows only in its zone)
+    if (r === 'beard' && R.zone && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     if (f.len < 0.0008 || f.dens < 0.02) continue;

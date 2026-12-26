@@ -17,7 +17,7 @@
  * A garment: { t (its template), n, mat (CLOTH_MATERIALS), col, col2 ('#rrggbb': the cloth and
  * its print's second colour), print (PRINTS), ease (the fit: × 1 + ease across, −0.1 tight ..
  * 0.5 loose), thick (mm), layer (0 next to the skin: trousers 0, a shirt 1 over them, a jacket 2, a coat 3), panels,
- * seams } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
+ * seams, tuck (1: tucked into what he wears on his legs: put on before it, its tail cut short inside it; FEAT-353) } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
  * panels).
  * The clothes of a man: { v: 1, g: [garments] } in his looks (`looks.cloth`, ai/agents.js).
  *
@@ -30,6 +30,7 @@
  *   edgeCurve(panel, e, seg)     an edge's points
  *   sewn(g)                      whether every panel edge that is not a hem, an opening or pinned is sewn
  */
+import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 
@@ -47,6 +48,14 @@ export const CLOTH_MATERIALS = {
   silk: { label: 'Silk', stretch: 0.86, bend: 0.03, weight: 0.07, friction: 0.2, rough: 0.35, sheen: 1, thick: 0.3 },
   nylon: { label: 'Nylon', stretch: 0.9, bend: 0.1, weight: 0.1, friction: 0.25, rough: 0.45, sheen: 0.7, thick: 0.5 },
 };
+// the sheer cloths (AAA-4: voile, organza, chiffon, gauze; src/files/rules/garments.json sheer.cloths): open, the share of
+// light through the weave (operator/clothFigure.js clothMaterial draws them see-through; their skin is not cut under them)
+for (const [k, c] of Object.entries(GARMENT_RULES.sheer.cloths)) {
+  const { fabric, ...rest } = c;
+  CLOTH_MATERIALS[k] = rest;
+}
+/** How open a cloth is (0: opaque; the sheer cloths' open). */
+export const clothOpen = (mat) => CLOTH_MATERIALS[mat]?.open ?? 0;
 export const CLOTH_MATERIAL_KEYS = Object.keys(CLOTH_MATERIALS);
 /** The prints (drawn in its shader: operator/clothFigure.js). */
 export const PRINTS = ['plain', 'stripes', 'check', 'camo', 'dots', 'herringbone', 'cross'];
@@ -234,14 +243,44 @@ export const CLOTH_TEMPLATES = {
     label: 'Apron', mat: 'canvas', col: '#d8d2c0', layer: 4,
     make: () => ({ panels: [P('apron', 'torso', 0, 0.4, [[-0.2, 0, 0], [0.2, 0, 0], [0.22, 0.66, 0], [-0.22, 0.66, 0]], ['waist', 'sideL', 'hem', 'sideR'], { pin: ['waist'], live: 1, span: Math.PI * 0.75 })], seams: [] }),
   },
+  // (FEAT-361: a neckerchief, knotted at the throat with two short ends, round the neck over the collar's foot; it had
+  // a 50 cm tail hanging down the shirt's front like a tie, to the waist, and its wrap lay in the collar: "the scarf is
+  // flickering due to it being stuck inside the cloth". Held over what is under it by garments.json clear.)
   scarf: {
-    label: 'Scarf', mat: 'wool', col: '#7a2a24', layer: 5,
+    label: 'Neckerchief (knotted at the throat)', mat: 'cotton', col: '#7a2a24', layer: 5,
+    make: () => {
+      const end = P('endL', 'torso', 0.2, 0.02, [[-0.02, 0, 0], [0.02, 0, 0], [0.04, 0.11, 0], [0.006, 0.145, 0], [-0.03, 0.1, 0]], ['top', 'r', 'tipR', 'tipL', 'l'], { pin: ['top'], span: 0.5 });
+      return {
+        panels: [
+          P('wrap', 'neck', 0, 0.05, [[-0.28, 0, 0], [0.28, 0, 0], [0.28, 0.045, 0], [-0.28, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
+          end,
+          mirrorPanel(end, 'endR', -0.2),
+        ],
+        seams: [S('wrap', 'endA', 'wrap', 'endB')],
+      };
+    },
+  },
+  // (FEAT-361: a sash wound round the waist over the trousers' waistband, knotted at the left hip, two ends hanging
+  // there; the pirate's, which was the neck scarf's tail down his front. atWaist: its band's middle put at the waist of
+  // what he wears on his legs, sim/clothDrape.js drapeCloth)
+  sash: {
+    label: 'Sash (round the waist)', mat: 'cotton', col: '#8a1c16', layer: 3, atWaist: 0.41,
     make: () => ({
       panels: [
-        P('wrap', 'neck', 0, 0.02, [[-0.2, 0, 0], [0.2, 0, 0], [0.2, 0.06, 0], [-0.2, 0.06, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
-        P('tail', 'torso', 0.35, 0.04, [[-0.045, 0, 0], [0.045, 0, 0], [0.05, 0.5, 0], [-0.05, 0.5, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], live: 1, span: 0.6 }),
+        P('band', 'torso', -Math.PI / 2, 0.36, [[-0.53, 0, 0], [0.53, 0, 0], [0.53, 0.1, 0], [-0.53, 0.1, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU }),
+        P('tailA', 'torso', Math.PI / 2 - 0.12, 0.46, [[-0.03, 0, 0], [0.03, 0, 0], [0.036, 0.2, 0], [-0.036, 0.2, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], span: 0.6 }),
+        P('tailB', 'torso', Math.PI / 2 + 0.14, 0.46, [[-0.03, 0, 0], [0.03, 0, 0], [0.034, 0.15, 0], [-0.034, 0.15, 0]], ['top', 'r', 'end', 'l'], { pin: ['top'], span: 0.6 }),
       ],
-      seams: [S('wrap', 'endA', 'wrap', 'endB')],
+      seams: [S('band', 'endA', 'band', 'endB')],
+    }),
+  },
+  // (FEAT-361: the waistband of a tucked shirt's trousers or breeches, over the shirt where it goes into them: the
+  // shirt's cut there had been a hard, jagged line where the trousers' top started. atWaist as the sash)
+  waistband: {
+    label: 'Waistband (over a tucked shirt)', mat: 'cotton', col: '#4a3c2e', layer: 1, atWaist: 0.4225,
+    make: () => ({
+      panels: [P('band', 'torso', 0, 0.4, [[-0.52, 0, 0], [0.52, 0, 0], [0.52, 0.045, 0], [-0.52, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU })],
+      seams: [S('band', 'endA', 'band', 'endB')],
     }),
   },
   boots: { label: 'Boots (a shell)', mat: 'leather', col: '#2a2420', layer: 2, shell: 'feet', h: 0.24 },
@@ -325,6 +364,8 @@ export function normalizeGarment(g) {
     o.h = mm(num(g.h, 0.01, 0.5, T.h ?? 0.2));
     return o;
   }
+  // (tucked into his trousers or breeches: FEAT-353, layered and sim/clothDrape.js drapeCloth)
+  if (g.tuck) o.tuck = 1;
   const panels = (Array.isArray(g.panels) ? g.panels : templateParts(t).panels).map(normalizePanel).filter(Boolean).slice(0, 24);
   if (!panels.length) return null;
   o.panels = panels;
@@ -356,7 +397,7 @@ export function encodeCloth(c) {
       const T = CLOTH_TEMPLATES[g.t];
       const o = { t: g.t };
       const d = templateGarment(g.t);
-      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
+      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'tuck']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
       if (!T.shell) {
         const tp = normalizeGarment({ t: g.t }).panels;
         if (!same(g.panels, tp)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
@@ -395,14 +436,25 @@ export const clothBytes = (c) => (c ? JSON.stringify(encodeCloth(c) ?? null).len
 /** A garment's key: everything its drape depends on (not its colour or print). */
 export function garmentKey(g) {
   if (!g) return '';
-  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0]);
+  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0, g.tuck ?? 0]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 }
 export const clothKey = (c) => (c?.g ?? []).map(garmentKey).join('.');
-/** The garments in the order they are put on (by layer, then as listed). */
-export const layered = (c) => (c?.g ?? []).map((g, i) => [g, i]).sort((a, b) => a[0].layer - b[0].layer || a[1] - b[1]).map(([g]) => g);
+/** Whether a garment goes on his legs (trousers, breeches: a panel on a leg). */
+export const onLegs = (g) => !!g?.panels?.some((p) => p.part === 'legL' || p.part === 'legR');
+/**
+ * The garments in the order they are put on (by layer, then as listed); a tucked one (FEAT-353: a shirt in the
+ * breeches) before what goes on his legs, whatever its layer.
+ */
+export const layered = (c) => {
+  const gs = c?.g ?? [];
+  const legs = gs.filter((g) => !g.tuck && onLegs(g)).map((g) => g.layer);
+  const under = legs.length ? Math.min(...legs) - 0.5 : null;
+  const L = (g) => (g.tuck && under != null ? Math.min(g.layer, under) : g.layer);
+  return gs.map((g, i) => [g, i]).sort((a, b) => L(a[0]) - L(b[0]) || a[1] - b[1]).map(([g]) => g);
+};
 
 /* ---------- the outline's geometry ---------- */
 /** An edge's quadratic curve: from its start to the next point, its control the middle pushed out by b × length to the left. */

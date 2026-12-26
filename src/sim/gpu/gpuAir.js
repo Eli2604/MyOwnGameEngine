@@ -176,7 +176,6 @@ export class GpuAirSolver {
 
   /** Upload what changed: returns bytes written. */
   upload(w) {
-    const q = this.device.queue;
     let bytes = 0;
     for (const e of this.mirrors) {
       const { m } = e;
@@ -186,7 +185,7 @@ export class GpuAirSolver {
       if (!a) {
         // (no such array now: zeros on the GPU, as the buffers start)
         if (!e.wasNull) {
-          q.writeBuffer(gpuBuf, 4 * m.offset, new Float32Array(m.len));
+          this.putZeros(m);
           bytes += 4 * m.len;
         }
         e.wasNull = true;
@@ -238,8 +237,69 @@ export class GpuAirSolver {
       for (let i = i0; i < i1; i++) e.f32[i] = src[i];
       data = e.f32;
     }
-    this.device.queue.writeBuffer(gpuBuf, 4 * (m.offset + i0), data, i0, n);
+    this.put(gpuBuf, m, data, i0, n);
     return 4 * n;
+  }
+
+  // --- the device's side (render/tslAir.js puts the same on three's node compute: TslAirSolver)
+
+  /** Elements i0..i0+n of a mirrored array (data, f32) into its place in the GPU's buffer. */
+  put(gpuBuf, m, data, i0, n) {
+    this.device.queue.writeBuffer(gpuBuf, 4 * (m.offset + i0), data, i0, n);
+  }
+
+  /** A mirrored array gone (null in the World): zeros in its place on the GPU. */
+  putZeros(m) {
+    this.device.queue.writeBuffer(this.buffers[m.buf], 4 * m.offset, new Float32Array(m.len));
+  }
+
+  /** The step's parameters (an ArrayBuffer of PARAM_BYTES) and tables (this.tablesCpu) up. */
+  putParams(params) {
+    const q = this.device.queue;
+    q.writeBuffer(this.buffers.params, 0, params);
+    q.writeBuffer(this.buffers.tables, 0, this.tablesCpu);
+  }
+
+  /**
+   * The kernels dispatched and what the CPU reads copied back: { ready (a Promise, resolved when the results can be
+   * read), got(m) (a mirror's result as a Float32Array, or null where it was not read this step), done() (the
+   * readback let go) }. vel: the velocities are read this step; step: the steps so far.
+   */
+  dispatchAndRead(vel) {
+    const d = this.device;
+    const enc = d.createCommandEncoder({ label: 'air step' });
+    const pass = enc.beginComputePass({ label: 'air' });
+    pass.setBindGroup(0, this.group0);
+    pass.setBindGroup(1, this.blurGroups[0]);
+    const [gx, gy] = this.dispatch;
+    for (const k of ['velocity', 'advect', 'mixHeat']) {
+      pass.setPipeline(this.pipelines[k]);
+      pass.dispatchWorkgroups(gx, gy);
+    }
+    pass.setPipeline(this.pipelines.radiation);
+    for (let i = 0; i < RAD_PASSES.length; i++) {
+      pass.setBindGroup(1, this.blurGroups[i]);
+      pass.dispatchWorkgroups(gx, gy);
+    }
+    pass.end();
+    const NA = this.NA;
+    const nf = vel ? N_FIELDS : F.VX; // (the velocities last in FIELDS)
+    const RB = this.buffers.readback;
+    enc.copyBufferToBuffer(this.buffers.fields, 0, RB, 0, 4 * nf * NA);
+    enc.copyBufferToBuffer(this.buffers.rad, 0, RB, 4 * N_FIELDS * NA, 4 * NA);
+    d.queue.submit([enc.finish()]);
+    let data = null;
+    return {
+      ready: RB.mapAsync(MAP_READ()).then(() => {
+        data = new Float32Array(RB.getMappedRange());
+      }),
+      got: (m) => {
+        if (!vel && m.buf === 'fields' && m.offset >= F.VX * NA) return null;
+        const off = m.buf === 'rad' ? N_FIELDS * NA : m.offset;
+        return data.subarray(off, off + m.len);
+      },
+      done: () => RB.unmap(),
+    };
   }
 
   /**
@@ -259,33 +319,11 @@ export class GpuAirSolver {
     const t0 = performance.now();
     windShelter(w); // (cached; recomputed when walls, doors, windows change)
     const P = airStepParams(w, W, D, dt, this.tablesCpu);
-    const q = d.queue;
-    q.writeBuffer(this.buffers.params, 0, packParams(P, this.paramBuf));
-    q.writeBuffer(this.buffers.tables, 0, this.tablesCpu);
+    this.putParams(packParams(P, this.paramBuf));
     const bytes = this.upload(w);
     const t1 = performance.now();
-    const enc = d.createCommandEncoder({ label: 'air step' });
-    const pass = enc.beginComputePass({ label: 'air' });
-    pass.setBindGroup(0, this.group0);
-    pass.setBindGroup(1, this.blurGroups[0]);
-    const [gx, gy] = this.dispatch;
-    for (const k of ['velocity', 'advect', 'mixHeat']) {
-      pass.setPipeline(this.pipelines[k]);
-      pass.dispatchWorkgroups(gx, gy);
-    }
-    pass.setPipeline(this.pipelines.radiation);
-    for (let i = 0; i < RAD_PASSES.length; i++) {
-      pass.setBindGroup(1, this.blurGroups[i]);
-      pass.dispatchWorkgroups(gx, gy);
-    }
-    pass.end();
-    const NA = this.NA;
     const vel = this.steps % this.velocityEvery === 0;
-    const nf = vel ? N_FIELDS : F.VX; // (the velocities last in FIELDS)
-    const RB = this.buffers.readback;
-    enc.copyBufferToBuffer(this.buffers.fields, 0, RB, 0, 4 * nf * NA);
-    enc.copyBufferToBuffer(this.buffers.rad, 0, RB, 4 * N_FIELDS * NA, 4 * NA);
-    q.submit([enc.finish()]);
+    const rb = this.dispatchAndRead(vel, this.steps);
     let scope = null;
     if (check) {
       this.checked = true;
@@ -299,7 +337,7 @@ export class GpuAirSolver {
     this.stats.uploadMs = t1 - t0;
     this.stats.uploadKB = bytes / 1024;
     const sent = performance.now();
-    this.pending = Promise.all([RB.mapAsync(MAP_READ()), scope])
+    this.pending = Promise.all([rb.ready, scope])
       .then(([, err]) => {
         if (err) throw new Error(`WGSL validation: ${err.message}`);
         if (this.world !== w) {
@@ -309,20 +347,20 @@ export class GpuAirSolver {
           // the CPU stepped the air while this was in flight: its result stands. What the GPU holds
           // now is known: its fields are what came back (the shadows set to them: only the blocks
           // where the CPU's step differs go up again, not all ~12 MB); the rest it only reads
-          this.discarded(new Float32Array(RB.getMappedRange()));
+          this.discarded(rb.got);
         } else {
           const m0 = performance.now();
-          this.merge(w, new Float32Array(RB.getMappedRange()), vel);
+          this.merge(w, rb.got);
           this.after(w, sim);
           this.stats.mergeMs = performance.now() - m0;
         }
-        RB.unmap();
+        rb.done();
         this.stats.roundTripMs = performance.now() - sent;
       })
       .catch((e) => {
         this.failed = e?.message ?? String(e);
         try {
-          RB.unmap();
+          rb.done();
         } catch {
           /* (lost) */
         }
@@ -333,16 +371,17 @@ export class GpuAirSolver {
     return this.pending;
   }
 
-  /** The step's results into the World's arrays (adding what the CPU did to them meanwhile). */
-  merge(w, data, vel) {
-    const NA = this.NA;
+  /**
+   * The step's results into the World's arrays (adding what the CPU did to them meanwhile). got(m): a mirror's result
+   * (null: not read back this step; the CPU's array and the shadow keep what they had).
+   */
+  merge(w, got) {
     for (const e of this.mirrors) {
       const { m } = e;
       if (!m.down) continue;
-      if (!vel && m.offset >= F.VX * NA && m.buf === 'fields') continue;
+      const g = got(m);
+      if (!g) continue;
       const cpu = m.get(w);
-      const off = m.buf === 'rad' ? N_FIELDS * NA : m.offset;
-      const g = data.subarray(off, off + m.len);
       if (!m.up || !e.valid || e.src !== cpu) {
         cpu.set(g);
         continue;
@@ -365,11 +404,13 @@ export class GpuAirSolver {
    * A step's result dropped (the CPU's stands): the GPU's fields are that result, so the shadows
    * of the fields it computed are set to it; the geometry and the sources it only reads are as sent.
    */
-  discarded(data) {
+  discarded(got) {
     for (const e of this.mirrors) {
       const { m } = e;
       if (!m.up || m.buf !== 'fields' || !e.valid || !e.shadow) continue;
-      e.shadow.set(data.subarray(m.offset, m.offset + m.len));
+      const g = got(m);
+      if (g) e.shadow.set(g);
+      else e.valid = false; // (not read back: what the GPU holds there is not known; all of it up next step)
     }
   }
 

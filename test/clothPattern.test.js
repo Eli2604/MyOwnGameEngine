@@ -221,7 +221,10 @@ test('kit sits over cloth: under a plate carrier the clothes are held to their o
   const D = drapeCloth(C, { kit: true });
   const free = drapeCloth(C);
   let worst = 0, freeWorst = 0;
-  const under = (X, i) => X.pos[i * 3 + 1] > 1.02 && X.pos[i * 3 + 1] < 1.44 && Math.abs(X.pos[i * 3]) < 0.13;
+  // (the trunk's cloth: not a sleeve round the forearm held across his chest in the bind pose, which the carrier does
+  // not hold and which since WP-FIT3 stays on the forearm, its cuff off his skin by the hand)
+  const trunk = (X, i) => /^(torso|neck)$/.test(X.panelParts?.[X.panel[i]] ?? 'torso');
+  const under = (X, i) => trunk(X, i) && X.pos[i * 3 + 1] > 1.02 && X.pos[i * 3 + 1] < 1.44 && Math.abs(X.pos[i * 3]) < 0.13;
   for (const [X, F] of [[D[1], free[1]]])
     for (let i = 0; i < X.n; i++) {
       if (under(X, i)) worst = Math.max(worst, bodyDistance([X.pos[i * 3], X.pos[i * 3 + 1], X.pos[i * 3 + 2]]));

@@ -147,7 +147,7 @@ test('the SUV per wheel: a round into a tyre (its own parts), flat in seconds: l
 });
 
 test('the cars\' hit zones: a round in the tyres zone holes the tyre (no more an input pull); a heavy one bursts it', async () => {
-  const { vehiclePartHit } = await import('../src/sim/vehicleParts.js');
+  const { vehiclePartHit } = await import('../src/vehicles/core/damage.js');
   const c = { spec: { L: 4.2, W: 1.8 }, input: { steer: 0, throttle: 1 }, u: 12 };
   vehiclePartHit(c, 'wheel1', 0.6);
   assert.ok(c.tyre[1].holes > 0 && c.wreck.pull === 0, 'holed, the pull left to the dynamics');

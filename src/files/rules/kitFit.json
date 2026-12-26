@@ -1,0 +1,13 @@
+{
+  "_": "The kit fitted to his sculpted body as drawn (FEAT-257, WP-FIT3; operator/kitFit.js fitKit): what hangs rigid on a bone of his trunk or legs (the knife's leg strap, a rope coil across his chest, a pouch, a canteen) was placed for the average man, and on the sculpted builds went into him by up to 4 cm. A piece that goes round him (the normals of his surface under it point every way: their mean's length under wrap) is laid on him as a garment is, a copy of its geometry, each vertex out along his skin by the most any vertex within conform (m) of it lacks; any other is pushed out whole along his skin (passes tries). Each till every vertex is gap (m) clear of his skin and garments, at most maxMove (m). reach (m): how far from a vertex his surface is looked for; bones: the bones whose pieces are fitted (not his hands and what they hold; not his head and neck, whose pieces are in him by design: braces in his mouth, earrings through his lobes; his helmet measured clear); skinned: the names of the skinned meshes fitted (his kit merged onto his bones, operator/kitGear.js; not his eyes or teeth); skip: the names of the pieces never moved (his weapons and held props, as test/figureOnePiece.test.js leaves them out); every (frames): how often a near figure's pieces are looked at for a change (a fit only when they or his surfaces changed).",
+  "gap": 0.004,
+  "wrap": 0.5,
+  "conform": 0.02,
+  "maxMove": 0.06,
+  "passes": 6,
+  "reach": 0.05,
+  "every": 1,
+  "bones": ["hips", "spine", "chest", "thighL", "thighR", "shinL", "shinR"],
+  "skinned": "^kit$",
+  "skip": "rifle|mag|secondary|pistol|sword|knife|spear|pike|bow|shield|sling|torch|flash|frag|smoke|rope|drone|blade|axe"
+}

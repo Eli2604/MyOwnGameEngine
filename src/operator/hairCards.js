@@ -1,0 +1,823 @@
+import RULES from '../files/rules/hairCards.json' with { type: 'json' };
+import { groomAt, hexRGB } from '../sim/groom.js';
+import { lcg } from '../sim/rng.js';
+import { guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
+import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
+import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge } from './hairStrands.js';
+
+/**
+ * A person's hair as cards made from the groom's guide strands (FEAT-342, AAA roadmap A7). Pure (no three.js):
+ * operator/hairGroom.js makes the meshes, operator/hairCardMaterial.js their one material. Its numbers:
+ * src/files/rules/hairCards.json; the step drawn by tier: render/quality.js figureLadder.hairCards.
+ *  - **Clump cards**: each guide of hairStrands.js (a lock's centre line over the skull, onto the body) becomes 1–3
+ *    ribbons along it, wide as the lock (~1.4 cm at the root, narrowing to the tip by the style's clump), facing out
+ *    from the head (oriented across the clump), layered from the scalp out: the first at the guide's own layer, the
+ *    second nearer the scalp, the third over them as the outer shell. A prefix by level (cards ordered card-of-guide
+ *    first): one geometry for every level.
+ *  - **The scalp's cap**: the scalp's own triangles where the groom has hair, lifted a millimetre off the skin, drawn
+ *    opaque (strands combed along it in the shader), soft at the hairline: no skin shows through where hair grows.
+ *  - **The strand atlas** (bakeStrandAtlas): the cards' pictures drawn from strands, made once at load (no file):
+ *    alpha (coverage), depth (which strand is in front: the self-shadow), root-to-tip (along each strand's own length)
+ *    and a per-strand id (its shade), `slots` pictures side by side.
+ *  - **Brow cards** on the ICT head (browCardArrays): short cards rooted in the brows' arch (hairBuild.js browMask, on
+ *    the ICT head's own skin), each hung on the skin vertex nearest its root (an anchor and an offset, so the brows
+ *    follow the face's shapes as MakeHuman's do: operator/mhBrowsLashes.js). WP-BROWFIX (FEAT-291): each card one hair
+ *    (aLay.z 2, the flyaways' single strand down a thin card, soft across and fading at its tip; layer 1: no hair's
+ *    self-shadow on a sparse layer over the skin), not a slot of the atlas: a lock of 64 strands squeezed into a card a
+ *    millimetre wide drew opaque, grey, shaded flakes. browTint: his face's own brow colour over the groom's.
+ *    WP-BROWFIX2: the roots by a soft density (browDensity: ramping up from the inner end, thinning at the tail; was whole
+ *    triangles in the mask, a straight cut at the inner end), spaced (no clumps), each hair turned in the skin's plane and
+ *    kept over the skin under it (no spikes off the brow ridge or the temple), its highlights a share (brows.spec).
+ *
+ *   cardLevel(tierLevel, mode)              → the level drawn (0 none) for figureLadder.hairCards and hairLod's mode
+ *   levelRules(level)                       → the level's row of the rules (null for 0)
+ *   clumpCardArrays(src, G, style, o)       → { attrs, index, userData: { cards, perCard, capIndex, guides, byLevel } } or null
+ *   scalpCapArrays(src, G, style, o)        → the cap, and short hair's cards over it (attrs, index, userData) or null
+ *   isCurly(style data)                     → its cards curly (the atlas's curly slots, twisting)
+ *   bakeStrandAtlas(A)                      → { w, h, slots, firstCurly, data (RGBA8: alpha, depth, root-tip, id) }
+ *   pixelCover(px, x, hw)                   → how much of pixel px a strand [x - hw, x + hw] covers
+ *   browCardArrays(H, P, N, I, skinEnd, G)  → { attrs, index, anchor, offset, userData } or null
+ *   browDensity(h, X)                       → a brow root's density at a head-local point, 0..1 (soft at both ends)
+ *   browTint(looks)                         → his face's brow colour (looks.face.brows, sRGB 0..1) or null (the groom's)
+ *   beardCardArrays(H, P, N, I, skinEnd, G, o) → the beard's cards and strands, each hung on its root's triangle (FEAT-357)
+ *   beardFollow(B, P, pos, nrm, side)       → (writes) the beard's cards on the head as drawn now
+ *   beardFlow(h, jaw)                       → the face's flow at a head-local point (down, outward at the jaw)
+ */
+export const CARD_RULES = RULES;
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const norm = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** The highest level the rules have (ultra's). */
+export const MAX_LEVEL = Math.max(...Object.keys(RULES.levels).map(Number));
+/**
+ * The level drawn: the tier's (figureLadder.hairCards) where the groom's level of detail draws strands; `far` (2) at
+ * most in its shells' reach; in the painted reach none, but low's level 1 (opaque cards) where near (within hairNear ×
+ * lowNear: the low tier never draws strands or shells).
+ */
+export function cardLevel(tierLevel, mode, near = false) {
+  const t = Math.max(0, Math.min(MAX_LEVEL, Math.round(tierLevel ?? 0)));
+  if (mode === 'strands') return t;
+  if (mode === 'shells') return Math.min(RULES.far, t);
+  return near && t === 1 ? 1 : 0;
+}
+export const levelRules = (level) => (level > 0 ? RULES.levels[String(Math.min(MAX_LEVEL, level))] ?? null : null);
+/** The most cards a guide at any level (the geometry is built for it; a level draws a prefix). */
+const MAX_PER_GUIDE = Math.max(...Object.values(RULES.levels).map((l) => l.perGuide));
+
+/** A card's skin by its height (figure m, bind): the head above, the chest below, the neck between (hairStyles.json skin). */
+function skinOf(q, B) {
+  const SK = HAIR_RULES.skin;
+  const wH = sstep(SK.head[0], SK.head[1], q[1]), wC = sstep(SK.chest[0], SK.chest[1], q[1]), wN = Math.max(0, 1 - wH - wC);
+  const W = [[B.head, wH], [B.neck, wN], [B.chest, wC]].filter((e) => e[1] > 1e-4).sort((x, y) => y[1] - x[1]);
+  const ws = W.reduce((x, e) => x + e[1], 0) || 1;
+  return W.map((e) => [e[0], e[1] / ws]);
+}
+
+/** The arrays' writer: the layout every card geometry shares (position, normal, aSide, aCard, aLay, skin, colours). */
+function writer(nv, ni) {
+  const A = {
+    pos: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), side: new Float32Array(nv * 3), card: new Float32Array(nv * 4), lay: new Float32Array(nv * 4),
+    si: new Uint16Array(nv * 4), sw: new Float32Array(nv * 4), c0: new Uint8Array(nv * 3), c1: new Uint8Array(nv * 3),
+    idx: new (nv > 65535 ? Uint32Array : Uint16Array)(ni), v: 0, i: 0,
+  };
+  A.vert = (p, n, s, c, l, skin, root, tip) => {
+    const v = A.v++;
+    A.pos.set(p, v * 3);
+    A.nrm.set(n, v * 3);
+    A.side.set(s, v * 3);
+    A.card.set(c, v * 4);
+    A.lay.set(l, v * 4);
+    for (let j = 0; j < 4; j++) (A.si[v * 4 + j] = skin[j]?.[0] ?? 0), (A.sw[v * 4 + j] = skin[j]?.[1] ?? 0);
+    for (let j = 0; j < 3; j++) (A.c0[v * 3 + j] = Math.round(clamp(root[j]) * 255)), (A.c1[v * 3 + j] = Math.round(clamp(tip[j]) * 255));
+    return v;
+  };
+  A.done = () => ({
+    position: [A.pos.subarray(0, A.v * 3), 3, false], normal: [A.nrm.subarray(0, A.v * 3), 3, false], aSide: [A.side.subarray(0, A.v * 3), 3, false],
+    aCard: [A.card.subarray(0, A.v * 4), 4, false], aLay: [A.lay.subarray(0, A.v * 4), 4, false], skinIndex: [A.si.subarray(0, A.v * 4), 4, false],
+    skinWeight: [A.sw.subarray(0, A.v * 4), 4, false], aRoot: [A.c0.subarray(0, A.v * 3), 3, true], aTip: [A.c1.subarray(0, A.v * 3), 3, true],
+  });
+  return A;
+}
+
+/* ---------- the scalp's cap ---------- */
+/**
+ * The cap's vertices and triangles into a writer (or counted): the scalp's triangles (src.tri > 0.05) where the groom's
+ * scalp is at least cap.minLen long, each vertex lifted cap.lift along its normal, its opacity by the scalp mask
+ * (src.mask(i), else the triangle's) through cap.edge, its comb (the style's, else back and down) as aSide's normal.
+ */
+function capInto(src, G, style, W) {
+  const R = G?.regions?.scalp, CR = RULES.cap;
+  if (!R || R.dens <= 0 || !(R.len >= CR.minLen)) return { verts: 0, tris: 0 };
+  const { P, N, I } = src, S = strandStyle(style), f = {};
+  const map = new Map();
+  let tris = 0;
+  const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+  const vOf = (i, m) => {
+    let v = map.get(i);
+    if (v !== undefined) return v;
+    if (!W) return map.set(i, map.size).get(i);
+    const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n = norm([N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]), h = headOf(i);
+    groomAt(G, R, p, f);
+    let c = fromHeadDir(S ? combAt(S, h) : [0, -0.55, -0.85]);
+    const cn = dot(c, n);
+    c = norm(c.map((x, k) => x - n[k] * cn));
+    const sd = norm(cross(c, n)).map((x) => x * 1e-3);
+    const vm = src.mask ? src.mask(i) : m;
+    const a = sstep(CR.edge[0], CR.edge[1], vm) * clamp(f.dens * 1.6);
+    const root = f.root ?? [0.23, 0.16, 0.11];
+    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [0, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, root);
+    map.set(i, v);
+    return v;
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    const m = src.tri(a, b, c);
+    if (!(m > 0.05)) continue;
+    const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
+    groomAt(G, R, g, f);
+    if (f.len < CR.minLen || f.dens < 0.05) continue;
+    const va = vOf(a, m), vb = vOf(b, m), vc = vOf(c, m);
+    if (W) W.idx.set([va, vb, vc], W.i), (W.i += 3);
+    tris++;
+  }
+  return { verts: map.size, tris };
+}
+/* ---------- short hair's cards ---------- */
+/** The straight slots of the atlas, then the curly ones (atlas.curly.slots, the last): a slot of either kind for r in [0, 1). */
+const CURLY_FROM = RULES.atlas.slots - (RULES.atlas.curly?.slots ?? 0);
+const slotOf = (r, curly) => (curly && CURLY_FROM < RULES.atlas.slots ? CURLY_FROM + Math.min(RULES.atlas.slots - CURLY_FROM - 1, Math.floor(r * (RULES.atlas.slots - CURLY_FROM))) : Math.min(CURLY_FROM - 1, Math.floor(r * CURLY_FROM)));
+/** Whether a style's cards are curly (its cards' curl at least curly.amp): the curly slots, the corkscrew. */
+export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp;
+
+/** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). */
+function shortTris(src, G) {
+  const R = G?.regions?.scalp, SR = RULES.short;
+  if (!R || !(R.dens > 0) || !(R.len >= SR.minLen)) return null;
+  const { P, I } = src, f = {}, tris = [];
+  let total = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    const m = src.tri(a, b, c);
+    if (!(m > 0.3)) continue;
+    const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
+    groomAt(G, R, g, f);
+    if (f.len < SR.minLen || f.dens < 0.05) continue;
+    const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+    total += (Math.hypot(...cross(e1, e2)) / 2) * m * Math.min(1, f.dens);
+    tris.push([a, b, c, total]);
+  }
+  return tris.length ? { tris, total } : null;
+}
+/**
+ * One layer (pass c) of short hair's cards into a writer (or counted): each rooted on the scalp (area-weighted), lying away
+ * from the crown's whorl (short.whorl) along the skin, or the groom's comb where brushed, rising off it by short.tilt ×
+ * (1 − lie) and curving back down onto the layer under it; its length the groom's (± lenJitter), the outer layers a
+ * little longer and further out (short.lift). → the cards written.
+ */
+function shortInto(src, G, T, c, W, rnd, segs) {
+  const SR = RULES.short, R = G.regions.scalp, f = {};
+  const n = Math.round(SR.count), perV = (segs + 1) * 2;
+  if (!W) return n;
+  const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(src.P[i * 3], src.P[i * 3 + 1], src.P[i * 3 + 2]));
+  const { P, N } = src, curly = (R.curl ?? 0) >= 0.5;
+  for (let k = 0; k < n; k++) {
+    const x = rnd() * T.total;
+    let lo = 0, hi = T.tris.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (T.tris[m][3] < x) lo = m + 1;
+      else hi = m;
+    }
+    const [a, b, cc] = T.tris[lo];
+    let u = rnd(), v = rnd();
+    if (u + v > 1) (u = 1 - u), (v = 1 - v);
+    const w0 = 1 - u - v;
+    const p = [0, 1, 2].map((m) => P[a * 3 + m] * w0 + P[b * 3 + m] * u + P[cc * 3 + m] * v);
+    const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[cc * 3 + m] * v));
+    const ha = headOf(a), hb = headOf(b), hc = headOf(cc);
+    const h = [0, 1, 2].map((m) => ha[m] * w0 + hb[m] * u + hc[m] * v);
+    const nh = norm(toHeadDir(nF));
+    groomAt(G, R, p, f);
+    // (away from the whorl along the skin; the groom's comb where brushed)
+    let d = h.map((x2, m) => x2 - SR.whorl[m]);
+    const cl = Math.hypot(...(f.comb ?? [0, 0, 0]));
+    if (cl > 0.02) d = norm(d).map((x2, m) => x2 * (1 - Math.min(1, cl)) + toHeadDir(f.comb)[m] * 2);
+    const dn = dot(d, nh);
+    d = d.map((x2, m) => x2 - nh[m] * dn);
+    if (Math.hypot(...d) < 1e-5) d = cross(nh, [1, 0, 0]);
+    d = norm(d.map((x2) => x2 + (rnd() - 0.5) * 0.25 * Math.hypot(...d)));
+    const dn2 = dot(d, nh);
+    d = norm(d.map((x2, m) => x2 - nh[m] * dn2));
+    const len = f.len * SR.len * (1 + (rnd() - 0.5) * 2 * SR.lenJitter) * (1 + 0.12 * c);
+    const tilt = SR.tilt * (1 - (f.lie ?? 0.7)) * (0.6 + 0.8 * rnd());
+    const sd = norm(cross(d, nh));
+    const lift = RULES.cap.lift + SR.lift * c;
+    const root = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root;
+    const id = rnd(), slot = slotOf(rnd(), curly), wav = curly ? (rnd() - 0.5) * 2 : 0;
+    const v0 = W.v;
+    for (let s = 0; s <= segs; s++) {
+      const tt = s / segs;
+      // (rising off the skin, then lying down on the layer under it; a curl turns it about its line)
+      const up = lift + Math.sin(tilt) * len * tt * (1 - 0.6 * tt);
+      const q = h.map((x2, m) => x2 + d[m] * len * tt * Math.cos(tilt * 0.5) + nh[m] * up + sd[m] * wav * len * 0.25 * Math.sin(tt * Math.PI * 2));
+      const fp = fromHead(q), wd = SR.width[0] + (SR.width[1] - SR.width[0]) * tt;
+      const sF = fromHeadDir(sd).map((x2) => x2 * wd);
+      for (let e = 0; e < 2; e++) W.vert(fp, nF, sF, [tt, e, id, 0], [0.35 + 0.3 * c, slot, 0, 1], [[src.bones?.head ?? 0, 1]], root, tipC);
+      if (s < segs) {
+        const bb = v0 + s * 2;
+        W.idx.set([bb, bb + 1, bb + 2, bb + 1, bb + 3, bb + 2], W.i);
+        W.i += 6;
+      }
+    }
+  }
+  return n;
+}
+
+/**
+ * The cap alone (its arrays, as clumpCardArrays's), and for a style without guides (short hair, the man's) its short
+ * cards over it, a layer a pass (as many layers as the level's cards a guide: byLevel a prefix). Stubble and bald: the
+ * cap alone, or none.
+ */
+export function scalpCapArrays(src, G, style, o = {}) {
+  const n = capInto(src, G, style, null);
+  if (!n.tris) return null;
+  const T = shortTris(src, G), segs = RULES.short.segs, perV = (segs + 1) * 2;
+  const per = T ? shortInto(src, G, T, 0, null, null, segs) : 0;
+  const W = writer(n.verts + per * MAX_PER_GUIDE * perV, n.tris * 3 + per * MAX_PER_GUIDE * segs * 6);
+  capInto(src, G, style, W);
+  const capIndex = W.i, byLevel = {};
+  const rnd = lcg(((o.seed ?? 1) * 2246822519) >>> 0 || 1);
+  for (let c = 0; c < MAX_PER_GUIDE; c++) {
+    if (T) shortInto(src, G, T, c, W, rnd, segs);
+    for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1) byLevel[lv] = W.i;
+  }
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: per * MAX_PER_GUIDE, perCard: T ? segs * 6 : 0, capIndex, guides: 0, short: per, byLevel, style } };
+}
+
+/* ---------- the clump cards ---------- */
+/**
+ * The cards from the guides, and the cap under them. src as hairStrands.js strandArrays's ({ P, N, I, H, tri, mask?,
+ * skull, caps, bones }); G the groom; style a strandStyle's name (else the cap and short hair's cards). o: { seed }.
+ * Index: the cap's triangles first, then each guide's first card and the first pass's flyaways, then each one's second
+ * and the second pass's flyaways, its third and the third's: level L draws byLevel[L] indices (a prefix; a level without
+ * flyaways stops before its passes' own). aCard: x along (0 root .. 1 tip), y across (0, 1), z the card's random id, w
+ * its length (m: how much the wind bends it); aLay: x its layer (0 the scalp .. 1 the outer shell), y its atlas slot, z
+ * 0 a card, 1 the cap, 2 a flyaway (one strand), w the cap's opacity.
+ *  - The ribbon faces out from the head: radially over the skull (the crown's cards lie flat on it, not standing on
+ *    edge as fins: WP-HAIR2's crown band), out from the head's axis below it (the hanging lengths).
+ *  - A curly style (isCurly): its cards from the atlas's curly slots, narrower, twisting round their lock's line with
+ *    the curl (a corkscrew, not a flat ribbon); its lighting normal stays the outward one.
+ */
+export function clumpCardArrays(src, G, style, o = {}) {
+  const S = strandStyle(style);
+  const g = S ? strandArrays(src, G, style, { seed: o.seed ?? 1, guides: true }) : null;
+  if (!g?.guides?.length) return scalpCapArrays(src, G, style, o);
+  const C = S.cards, CR = RULES.card, FR = RULES.fly, segs = C.segs, perV = (segs + 1) * 2;
+  const curly = isCurly(S), CU = RULES.curly;
+  // (a tied style has a guide a card: every so many kept, as many as the loose styles' locks)
+  const stride = Math.max(1, Math.ceil(g.guides.length / CR.maxGuides));
+  const guides = g.guides.filter((_, i) => i % stride === 0), nG = guides.length;
+  // (the flyaways: a share of each pass's guides, chosen apart from the cards' own randoms so the cards stay as they were)
+  const anyFly = Object.values(RULES.levels).some((l) => l.fly > 0);
+  const rf = lcg(((o.seed ?? 1) * 40503 + 17) >>> 0 || 1);
+  const flyOf = Array.from({ length: MAX_PER_GUIDE }, () => (anyFly ? guides.map((_, k) => k).filter(() => rf() < FR.share) : []));
+  const nFly = flyOf.reduce((x, l) => x + l.length, 0), nCards = nG * MAX_PER_GUIDE + nFly;
+  const cap = capInto(src, G, style, null);
+  const W = writer(cap.verts + nCards * perV, cap.tris * 3 + nCards * segs * 6);
+  capInto(src, G, style, W);
+  const capIndex = W.i;
+  const rnd = lcg(((o.seed ?? 1) * 2654435761) >>> 0 || 1);
+  const pad0 = C.layers[0], pad1 = C.layers[1], padMax = pad1 + (MAX_PER_GUIDE - 1) * CR.layerStep;
+  const curl = C.curl ?? { amp: 0, wave: 0, from: 0 };
+  const curlK = curly ? CU.curlK : CR.curlK;
+  const ptsH = Array.from({ length: segs + 1 }, () => [0, 0, 0]), angS = new Float32Array(segs + 1);
+  // (out from the head: radially over the skull, from its axis below it)
+  const outH = (h) => {
+    const k = 0.25 + 0.75 * sstep(-0.02, 0.03, h[1]);
+    return norm([h[0], h[1] * k, h[2] + 0.01]);
+  };
+  // the ribbon along head-local points: across the lock (facing out), narrowing by wd(tt); twisted by angS × tw; (FEAT-374)
+  // turned by its guide's cross-section (ord: its pass, every other one crossed for a round lock) and as wide as its guide's width
+  const ribbon = (L, wd, tw, card, lay, ord = -1) => {
+    const v0 = W.v;
+    const X = ord >= 0 && L.section ? guideSection(L.section) : null, wK = ord >= 0 ? (L.wK ?? 1) * (X?.widthK ?? 1) : 1;
+    for (let s = 0; s <= segs; s++) {
+      const q = ptsH[s];
+      const dd = norm(s < segs ? q.map((x, m) => ptsH[s + 1][m] - x) : q.map((x, m) => x - ptsH[s - 1][m]));
+      let sd = cross(dd, outH(q));
+      if (Math.hypot(...sd) < 1e-4) sd = cross(dd, [1, 0, 0]);
+      sd = norm(sd);
+      const fn = norm(cross(sd, dd));
+      if (tw) {
+        const a = angS[s] * tw, ca = Math.cos(a), sa = Math.sin(a);
+        sd = sd.map((x, m) => x * ca + fn[m] * sa);
+      }
+      const tt = s / segs, w = wd(tt) * wK;
+      const ta = X ? sectionTurn(X, ord, tt) : 0;
+      if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
+      const qF = fromHead(q), nF = fromHeadDir(fn), sF = fromHeadDir(sd).map((x) => x * w);
+      const skin = skinOf(qF, src.bones ?? { head: 0, neck: 0, chest: 0 });
+      for (let e = 0; e < 2; e++) W.vert(qF, nF, sF, [tt, e, card[0], card[1]], lay, skin, L.root, L.tip);
+      if (s < segs) {
+        const b = v0 + s * 2;
+        W.idx.set([b, b + 1, b + 2, b + 1, b + 3, b + 2], W.i);
+        W.i += 6;
+      }
+    }
+  };
+  // the guide's path (head-local) at u (0 root .. 1 tip of its whole length)
+  const along = (L, u) => {
+    const x = clamp(u) * segs, j = Math.min(segs - 1, Math.floor(x)), t = x - j;
+    const a = L.pts[j], b = L.pts[j + 1];
+    return [[0, 1, 2].map((m) => a[m] + (b[m] - a[m]) * t), norm([0, 1, 2].map((m) => b[m] - a[m]))];
+  };
+  const byLevel = {};
+  for (let c = 0; c < MAX_PER_GUIDE; c++) {
+    for (let k = 0; k < nG; k++) {
+      const L = guides[k];
+      // (its layer: the guide's own, then nearer the scalp, then over them as the outer shell)
+      const pad = c === 0 ? L.pad : c === 1 ? Math.max(pad0 * 0.6, L.pad - CR.layerStep) : L.pad + CR.layerStep * (c - 1);
+      const layer = clamp((pad - pad0 * 0.6) / (padMax - pad0 * 0.6));
+      const lat = c === 0 ? 0 : (rnd() - 0.5) * 2 * CR.spread;
+      const lf = 1 - CR.lenJitter * rnd() * (c === 0 ? 0.5 : 1);
+      const ph = L.phase + c * 2.1 + (rnd() - 0.5) * 0.6, amp = curl.amp * curlK * (0.7 + 0.6 * rnd());
+      const len = L.len * lf, side = L.r.h[0] >= 0 ? 1 : -1;
+      // the guide's path read at this card's share of its length, moved across its lock and out to its layer
+      for (let s = 0; s <= segs; s++) {
+        const [q, dd] = along(L, (s / segs) * lf);
+        const tt = s / segs, keep = 1 - C.clump * sstep(0.1, 1, tt);
+        const out = norm(q), sd = norm(cross(dd, out)), fn = cross(sd, dd);
+        // (out to its layer from the root on: the root itself stays on the skin)
+        const lift = (pad - L.pad) * sstep(0, 0.15, tt);
+        for (let m = 0; m < 3; m++) q[m] += sd[m] * lat * keep + out[m] * lift;
+        angS[s] = 0;
+        if (amp > 0) {
+          const ang = ph + tt * len * curl.wave * 2 * Math.PI, w = amp * sstep(curl.from, curl.from + 0.15, tt);
+          for (let m = 0; m < 3; m++) q[m] += (sd[m] * Math.cos(ang) + fn[m] * Math.sin(ang)) * w;
+          angS[s] = ang * sstep(curl.from, curl.from + 0.15, tt);
+        }
+        // (a root beside the guide's: as high over the skull there as the guide's root is over it at its own)
+        if (s === 0 && lat) {
+          const g0 = L.pts[0], want = Math.hypot(...g0) + src.skull.at(q) - src.skull.at(g0), r = Math.hypot(...q) || 1;
+          for (let m = 0; m < 3; m++) q[m] *= want / r;
+        }
+        const h = s === 0 ? q : g.collide(q, pad * (0.6 + 0.4 * keep), side);
+        for (let m = 0; m < 3; m++) ptsH[s][m] = h[m];
+      }
+      // the ribbon: across the lock (facing out from the head), narrowing to the tip by the clump; curly: twisting
+      const id = rnd(), slot = slotOf(rnd(), curly), wj = (1 + (rnd() - 0.5) * 2 * CR.widthJitter) * (curly ? CU.widthK : 1);
+      ribbon(L, (tt) => (CR.width[0] + (CR.width[1] - CR.width[0]) * tt * (0.5 + 0.5 * C.clump)) * wj, curly ? CU.twist : 0, [id, len], [layer, slot, 0, 1], c);
+    }
+    // (the levels without flyaways that draw this many cards a guide)
+    for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1 && !(R.fly > 0)) byLevel[lv] = W.i;
+    // this pass's flyaways: a single strand leaving its lock part way down, drifting off it towards its tip
+    for (const k of flyOf[c]) {
+      const L = guides[k];
+      const u0 = FR.from[0] + (FR.from[1] - FR.from[0]) * rf(), fl = FR.len[0] + (FR.len[1] - FR.len[0]) * rf();
+      const off = FR.out[0] + (FR.out[1] - FR.out[0]) * rf(), lat = (rf() - 0.5) * 2 * CR.spread, bend = (rf() - 0.5) * 2;
+      const pad = L.pad + CR.layerStep * c, side = L.r.h[0] >= 0 ? 1 : -1;
+      const [q0, d0] = along(L, u0);
+      const out0 = norm(q0), sd0 = norm(cross(d0, out0));
+      let q = q0.map((x, m) => x + sd0[m] * lat + out0[m] * (pad - L.pad)), d = d0;
+      for (let s = 0; s <= segs; s++) {
+        const tt = s / segs;
+        if (s > 0) {
+          // (along its lock's way at first, then off it: out from the head and to one side)
+          const [, dl] = along(L, Math.min(1, u0 + (fl / Math.max(L.len, 1e-3)) * tt));
+          const out = norm(q), sd = norm(cross(dl, out));
+          d = norm(dl.map((x, m) => x + out[m] * (off / fl) * 3 * tt + sd[m] * bend * 0.5 * tt));
+          q = q.map((x, m) => x + d[m] * (fl / segs));
+          q = g.collide(q, pad, side);
+        }
+        angS[s] = 0;
+        for (let m = 0; m < 3; m++) ptsH[s][m] = q[m];
+      }
+      ribbon(L, () => FR.width, 0, [rf(), fl], [1, slotOf(rf(), false), 2, 1]);
+    }
+    for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1 && R.fly > 0) byLevel[lv] = W.i;
+  }
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: nG * MAX_PER_GUIDE, perCard: segs * 6, capIndex, guides: nG, fly: flyOf.map((l) => l.length), byLevel, style, curly } };
+}
+
+/* ---------- the strand atlas ---------- */
+/** How much of pixel px ([px, px + 1]) a strand [x - hw, x + hw] covers (0..1). */
+export function pixelCover(px, x, hw) {
+  if (hw <= 0) return 0;
+  return clamp(Math.min(px + 1, x + hw) - Math.max(px, x - hw));
+}
+/**
+ * The cards' pictures drawn from strands (A: hairCards.json atlas): `slots` pictures side by side, the last
+ * `curly.slots` of them curly. Each picture holds a few locks (clumps [min, max]), kept off its sides (edge), each its
+ * own shade (lockShade) and depth; `strands` strands from the root (row 0) down, each in one lock, its own length
+ * (lenMin..1 of the card), width (root to tip), a sideways wave and a drift, drawn in towards its lock's middle at the
+ * tip (clump: the gaps between the locks open towards the tips), fading at its tip. A curly picture's strands wave in
+ * step with their lock (curly.wave texels, curly.waves along the card): a ringlet's zigzag. Per texel: R the coverage
+ * (strands over one another), G the depth of the strand in front (0 at the back .. 1 in front), B where along that strand
+ * (0 root .. 1 its tip), A its id (its lock's shade and its own). Deterministic (the seed).
+ */
+export function bakeStrandAtlas(A = RULES.atlas) {
+  const { w, h, slots } = A, sw = w / slots, CU = A.curly ?? { slots: 0 };
+  const firstCurly = slots - (CU.slots ?? 0), nL = A.clumps ?? [1, 1], edge = A.edge ?? 0.06, ls = A.lockShade ?? 0;
+  const data = new Uint8Array(w * h * 4);
+  const cov = new Float32Array(w * h), dep = new Float32Array(w * h).fill(-1), tip = new Float32Array(w * h), ids = new Float32Array(w * h);
+  for (let s = 0; s < slots; s++) {
+    const rnd = lcg((A.seed * 7919 + s * 104729) >>> 0 || 1), x0 = s * sw, curly = s >= firstCurly;
+    // the picture's locks: their middles across it (off its sides), widths, shades, depths and (curly) their wave
+    const nC = nL[0] + Math.floor(rnd() * (nL[1] - nL[0] + 1)), span = sw * (1 - 2 * edge);
+    const locks = Array.from({ length: nC }, (_, i) => ({
+      mid: x0 + sw * edge + span * ((i + 0.5 + (rnd() - 0.5) * 0.5) / nC),
+      half: (span / nC) * (0.55 + 0.45 * rnd()),
+      shade: rnd(),
+      depth: rnd(),
+      drift: (rnd() - 0.5) * sw * 0.08,
+      ph: rnd() * Math.PI * 2,
+      fq: curly ? CU.waves[0] + (CU.waves[1] - CU.waves[0]) * rnd() : 0,
+    }));
+    for (let k = 0; k < A.strands; k++) {
+      const L = locks[Math.floor(rnd() * nC) % nC];
+      const xc = L.mid + (rnd() + rnd() - 1) * L.half * 1.15, len = A.lenMin + (1 - A.lenMin) * rnd();
+      const depth = clamp(0.55 * L.depth + 0.45 * rnd()), id = clamp(ls * L.shade + (1 - ls) * rnd());
+      const ph = curly ? L.ph + (rnd() - 0.5) * 0.7 : rnd() * Math.PI * 2;
+      const amp = curly ? CU.wave * (0.75 + 0.5 * rnd()) : A.wave * (0.3 + 0.7 * rnd());
+      const fq = curly ? L.fq * (0.95 + 0.1 * rnd()) : 1 + 2 * rnd(), drift = (rnd() - 0.5) * sw * 0.12;
+      const ck = curly ? CU.clump : A.clump, wk = 0.8 + 0.4 * rnd();
+      for (let y = 0; y < h; y++) {
+        const t = (y + 0.5) / h;
+        if (t > len) break;
+        const tl = t / len;
+        let x = xc + drift * t + amp * Math.sin(ph + t * fq * 2 * Math.PI);
+        // (drawn in to its lock's middle (itself waving, curly) towards the tip)
+        const target = L.mid + L.drift * t + (curly ? amp * Math.sin(L.ph + t * L.fq * 2 * Math.PI) : 0);
+        x += (target - x) * ck * sstep(0, 1, tl);
+        const hw = 0.5 * wk * (A.width[0] + (A.width[1] - A.width[0]) * tl), fade = 1 - sstep(0.85, 1, tl);
+        for (let px = Math.max(Math.floor(x0), Math.floor(x - hw)); px <= Math.min(Math.ceil(x0 + sw) - 1, Math.floor(x + hw)); px++) {
+          const c = pixelCover(px, x, hw) * fade;
+          if (c <= 0) continue;
+          const i = y * w + px;
+          cov[i] = 1 - (1 - cov[i]) * (1 - c);
+          if (depth > dep[i]) (dep[i] = depth), (tip[i] = tl), (ids[i] = id);
+        }
+      }
+    }
+  }
+  for (let i = 0; i < w * h; i++) {
+    data[i * 4] = Math.round(cov[i] * 255);
+    data[i * 4 + 1] = Math.round(Math.max(0, dep[i]) * 255);
+    data[i * 4 + 2] = Math.round(tip[i] * 255);
+    data[i * 4 + 3] = Math.round(ids[i] * 255);
+  }
+  return { w, h, slots, firstCurly, data };
+}
+/** The atlas's mean coverage by rows (n bands from root to tip): what a card's picture covers along its length. */
+export function atlasCoverage(T, n = 8) {
+  const out = new Array(n).fill(0), rows = T.h / n;
+  for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) out[Math.floor(y / rows)] += T.data[(y * T.w + x) * 4] / 255;
+  return out.map((v) => v / (rows * T.w));
+}
+
+/* ---------- the brows ---------- */
+/**
+ * (browCardArrays's) a brow root's density at head-local h, 0..1: the arch (hairBuild.js browMask) × a soft ramp up from the
+ * inner end (brows.inner) × fewer at the tail (brows.tail, tailDens). WP-BROWFIX2: the roots taken by triangle (every
+ * corner in the mask) stopped the brow's inner end on the mesh's triangles, a straight cut.
+ */
+export function browDensity(h, X = null, BR = RULES.brows) {
+  const ax = Math.abs(h[0]);
+  return browMask(h[0], h[1], h[2], X) * sstep(BR.inner[0], BR.inner[1], ax) * (1 - (1 - BR.tailDens) * sstep(BR.tail[0], BR.tail[1], ax));
+}
+/**
+ * Brow cards on the ICT head (count a side): rooted in the brows' arch on its own skin (browDensity, head-local H at rest; X
+ * the face's sculpt), laid along the brow (up at the inner end, out along it, down at the tail: brows.arch), each turned
+ * in the skin's plane (spread) and tilted a little off it, a few segments curving back to it and kept over the skin under
+ * them (rise). P N the head's rest positions and normals (figure space), I its index, skinEnd its skin's end; G the groom
+ * (its brows' colour). → the card arrays and, per vertex, the anchor (the skin vertex it hangs on) and its offset from it
+ * (figure space, bind): drawn at P_now[anchor] + offset. Each card a single hair (BROW_LAY: the outer layer, one strand,
+ * its highlights brows.spec; WP-BROWFIX, WP-BROWFIX2), brows.width wide. The roots by their density (a triangle by its
+ * area, a root kept by the density at it), no two of a side nearer than brows.gap × their mean spacing; cards alternate
+ * sides, so a prefix (a level's count) holds both.
+ */
+export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X = null } = {}) {
+  const BR = RULES.brows, R = G?.regions?.brows;
+  if (!R || !(R.dens > 0) || !(count > 0)) return null;
+  const dens = (h) => browDensity(h, X, BR);
+  const hv = (i) => [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
+  // the triangles any of whose corners or middle has brow density, by area; the skin's vertices round them (the planes
+  // the hairs are kept over)
+  const tris = [], near = new Set();
+  let total = 0, mass = [0, 0];
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (a >= skinEnd || b >= skinEnd || c >= skinEnd) continue;
+    const A = hv(a), B = hv(b), C = hv(c), M = A.map((x, m) => (x + B[m] + C[m]) / 3);
+    const dm = Math.max(dens(A), dens(B), dens(C), dens(M));
+    if (dm < 0.005) continue;
+    const e1 = B.map((x, m) => x - A[m]), e2 = C.map((x, m) => x - A[m]);
+    const ar = Math.hypot(...cross(e1, e2)) / 2;
+    total += ar;
+    mass[M[0] > 0 ? 1 : 0] += ar * dens(M);
+    tris.push([a, b, c, total]);
+    for (const v of [a, b, c]) near.add(v);
+  }
+  if (!tris.length) return null;
+  const ring = new Set(near);
+  for (let t = 0; t < I.length; t += 3) if (near.has(I[t]) || near.has(I[t + 1]) || near.has(I[t + 2])) for (let k = 0; k < 3; k++) if (I[t + k] < skinEnd) ring.add(I[t + k]);
+  const NV = [...ring], NH = NV.map(hv), NN = NV.map((v) => norm(toHeadDir([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]])));
+  // (a head-local point onto the plane of the skin's nearest vertex, then out along its normal by ht)
+  const overSkin = (q, ht) => {
+    let bi = 0, bd = Infinity;
+    for (let j = 0; j < NH.length; j++) {
+      const p = NH[j], d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+      if (d < bd) (bd = d), (bi = j);
+    }
+    const p = NH[bi], n = NN[bi], o = dot(q.map((x, m) => x - p[m]), n) - ht;
+    return q.map((x, m) => x - n[m] * o);
+  };
+  const rnd = lcg(seed >>> 0 || 1), f = {};
+  const segs = BR.segs, perV = (segs + 1) * 2, n = count * 2;
+  const W = writer(n * perV, n * segs * 6);
+  const anchor = new Uint32Array(n * perV), offset = new Float32Array(n * perV * 3);
+  // the least distance between two roots of a side: gap × their spacing where the density is d (the side's density-weighted
+  // area / count / d: wider where sparser, so the gap pushes no roots out of the dense middle into the soft ends)
+  const gap2 = mass.map((m) => (BR.gap * Math.sqrt(m / count)) ** 2), roots = [[], []];
+  const pick = () => {
+    const xx = rnd() * total;
+    let lo = 0, hi = tris.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (tris[m][3] < xx) lo = m + 1;
+      else hi = m;
+    }
+    return tris[lo];
+  };
+  for (let k = 0; k < n; k++) {
+    const want = k % 2 ? 1 : -1, sideI = want > 0 ? 1 : 0;
+    let best = null;
+    for (let tries = 0; tries < 400 && !(best && best.ok); tries++) {
+      const tr = pick();
+      if (Math.sign(H[tr[0] * 3]) !== want) continue;
+      let u = rnd(), v = rnd();
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      const w0 = 1 - u - v, [a, b, c] = tr;
+      const h = [0, 1, 2].map((m) => H[a * 3 + m] * w0 + H[b * 3 + m] * u + H[c * 3 + m] * v);
+      const dh = dens(h);
+      if (dh < 0.02 || rnd() >= dh) continue;
+      const g2 = gap2[sideI] / dh;
+      const ok = roots[sideI].every((r) => (r[0] - h[0]) ** 2 + (r[1] - h[1]) ** 2 + (r[2] - h[2]) ** 2 >= g2);
+      best = { tr, u, v, h, ok };
+    }
+    if (!best) {
+      // (nowhere dense enough after all the tries: the side's densest triangle's middle)
+      const tr = tris.find((t) => Math.sign(H[t[0] * 3]) === want) ?? tris[0];
+      best = { tr, u: 1 / 3, v: 1 / 3, h: [0, 1, 2].map((m) => (H[tr[0] * 3 + m] + H[tr[1] * 3 + m] + H[tr[2] * 3 + m]) / 3) };
+    }
+    const { tr, u, v, h } = best, [a, b, c] = tr, w0 = 1 - u - v, ws = [w0, u, v], vs = [a, b, c];
+    roots[sideI].push(h);
+    const nearV = vs[ws.indexOf(Math.max(...ws))];
+    const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[c * 3 + m] * v));
+    const nh = norm(toHeadDir(nF));
+    // along the brow: up at its inner end, out along it, down at its tail; turned in the skin's plane by up to spread
+    const ax = Math.abs(h[0]), s = Math.sign(h[0]) || 1;
+    const inner = 1 - sstep(BR.arch[0] * 0.6, BR.arch[0], ax), tail = sstep(BR.arch[1] * 0.85, BR.arch[1], ax);
+    let d = [s * (1 - 0.55 * inner), 0.2 + 0.85 * inner - 0.45 * tail, 0];
+    const dn = dot(d, nh);
+    d = norm(d.map((x, m) => x - nh[m] * dn));
+    const turn = (rnd() + rnd() - 1) * BR.spread, side0 = norm(cross(nh, d));
+    d = norm(d.map((x, m) => x * Math.cos(turn) + side0[m] * Math.sin(turn)));
+    // (shorter at the very inner end: the brow's head is short hairs standing up)
+    const head = 1 - sstep(BR.inner[0], BR.inner[1], ax);
+    const len = (BR.len[0] + (BR.len[1] - BR.len[0]) * rnd()) * (1 - 0.3 * tail) * (1 - BR.innerLen * head) * Math.min(1.4, Math.max(0.6, R.len / 0.008));
+    const tilt = Math.max(0, BR.tilt + (rnd() - 0.5) * 2 * BR.tiltJitter) * (1 - 0.4 * Math.max(head, tail));
+    const sd = norm(cross(d, nh));
+    groomAt(G, R, fromHead(h), f);
+    const root = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root;
+    const id = rnd(), slot = slotOf(rnd(), false);
+    const P0 = [P[nearV * 3], P[nearV * 3 + 1], P[nearV * 3 + 2]];
+    const v0 = W.v;
+    for (let si = 0; si <= segs; si++) {
+      const tt = si / segs;
+      // (rising off the skin by the tilt and curving back to it, lying on it at the tip; never higher than lift + rise
+      // over the skin under it, the brow ridge or the temple curving away under a straight hair)
+      const ht = Math.min(BR.lift + BR.rise, BR.lift + Math.sin(tilt) * len * tt * (1 - 0.85 * tt));
+      const q = si ? overSkin(h.map((x, m) => x + d[m] * len * tt), ht) : h.map((x, m) => x + nh[m] * BR.lift);
+      const fp = fromHead(q), wd = BR.width[0] + (BR.width[1] - BR.width[0]) * tt;
+      const sF = fromHeadDir(sd).map((x) => x * wd);
+      for (let e = 0; e < 2; e++) {
+        // (one hair down the card, the outer layer: BROW_LAY)
+        const vi = W.vert(fp, nF, sF, [tt, e, id, 0], [BROW_LAY[0], slot, BROW_LAY[2], BROW_LAY[3]], [[0, 1]], root, tipC);
+        anchor[vi] = nearV;
+        for (let m = 0; m < 3; m++) offset[vi * 3 + m] = fp[m] - P0[m];
+      }
+      if (si < segs) {
+        const bb = v0 + si * 2;
+        W.idx.set([bb, bb + 1, bb + 2, bb + 1, bb + 3, bb + 2], W.i);
+        W.i += 6;
+      }
+    }
+  }
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), anchor, offset, userData: { cards: n, perCard: segs * 6, capIndex: 0, byLevel: { 1: W.i, 2: W.i, 3: W.i } } };
+}
+
+/**
+ * (WP-BROWFIX) A brow card's aLay but its slot: the outer layer (no hair's self-shadow), a single strand (the shader's z 2),
+ * w its share of the strands' highlights (WP-BROWFIX2: brows.spec; the flyaways' 1).
+ */
+export const BROW_LAY = Object.freeze([1, 0, 2, RULES.brows.spec]);
+/** His face's own brow colour (sim/faceSculpt.js FACE_COLOURS brows: looks.face.brows '#rrggbb'), sRGB 0..1; null: the groom's (his hair's). */
+export function browTint(looks) {
+  return hexRGB(looks?.face?.brows);
+}
+
+/* ---------- the beard (FEAT-357, WP-BEARD) ---------- */
+/** (beardCardArrays's) a triangle's frame from positions P (figure space): [t, n, b], n facing as sgn says. */
+function triFrame(P, a, b, c, sgn, out) {
+  const e1x = P[b * 3] - P[a * 3], e1y = P[b * 3 + 1] - P[a * 3 + 1], e1z = P[b * 3 + 2] - P[a * 3 + 2];
+  const e2x = P[c * 3] - P[a * 3], e2y = P[c * 3 + 1] - P[a * 3 + 1], e2z = P[c * 3 + 2] - P[a * 3 + 2];
+  let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+  const nl = (Math.hypot(nx, ny, nz) || 1) * sgn;
+  (nx /= nl), (ny /= nl), (nz /= nl);
+  const tl = Math.hypot(e1x, e1y, e1z) || 1;
+  const tx = e1x / tl, ty = e1y / tl, tz = e1z / tl;
+  out[0] = tx; out[1] = ty; out[2] = tz;
+  out[3] = nx; out[4] = ny; out[5] = nz;
+  out[6] = ny * tz - nz * ty; out[7] = nz * tx - nx * tz; out[8] = nx * ty - ny * tx;
+  return out;
+}
+/** The face's flow at a head-local point (hairCards.json beard.flow): down, outward at the jaw, forward under it; a moustache's outward from the philtrum. */
+export function beardFlow(h, jaw = -0.09, F = RULES.beard.flow, L = HAIR_RULES.beard.lips) {
+  const ax = Math.abs(h[0]), s = Math.sign(h[0]) || 1;
+  if (h[1] > L.y && ax < L.x + 0.006) return [s * F.moOut * sstep(F.moFrom[0], F.moFrom[1], ax), -1, F.fwd * 0.5];
+  const under = sstep(jaw + 0.004, jaw - 0.01, h[1]);
+  return [s * F.out * sstep(F.outFrom[0], F.outFrom[1], ax), -1, F.fwd + (F.under - F.fwd) * under];
+}
+/**
+ * The beard as cards and short strands on the ICT head's own skin (FEAT-357): rooted where it grows (hairStrands.js
+ * ictBeardMask, the style's zone: a moustache's), more where the mask is whole (its density × mask^pow: the line on the
+ * cheeks and the neck thins out over a band, beardEdge) and shorter there; laid by the face's flow (beardFlow: down,
+ * outward at the jaw, the moustache outward from the philtrum), tilted off the skin by 1 − lie and curving back to it; by
+ * the lips no longer than its room to them (hairStrands.js lipDistance), the moustache a little over the upper lip
+ * (beard.lipOver). Cards from the strand atlas (a lock: beard.width), single strands on thin cards (aLay.z 2) on high and
+ * ultra; a stubble's short cards (beard.stubble) from its fromLevel only. Ordered by level (byLevel: a prefix a level).
+ * H head-local at rest, P N the head's rest positions and normals (figure space), I its index, skinEnd its skin's end; G
+ * the groom (its beard region: zone, fields, colours). Each card is hung on its root's triangle (tri, bary) with its
+ * vertices in that triangle's frame (local, its side and normal too): beardFollow puts it on the head as drawn now, so the
+ * roots stay on the skin and turn with the jaw and the lips. → { attrs, index, tri, bary, sgn, local, localSide,
+ * localN, userData: { cards, strands, perCard, perV, byLevel, counts } } or null.
+ */
+export function beardCardArrays(H, P, N, I, skinEnd, G, { seed = 11, jawLine = null } = {}) {
+  const BR = RULES.beard, R = G?.regions?.beard;
+  if (!R || !(R.len > 0) || !(R.dens > 0)) return null;
+  const jawOf = (z) => (jawLine ? jawLine(z) : -0.09);
+  const mk = (i, zone) => ictBeardMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]], HAIR_RULES.beard, jawLine, zone);
+  const tris = [];
+  let total = 0, full = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (a >= skinEnd || b >= skinEnd || c >= skinEnd) continue;
+    const mf = (mk(a, null) + mk(b, null) + mk(c, null)) / 3;
+    if (mf < 0.02) continue;
+    const e1 = [0, 1, 2].map((k) => H[b * 3 + k] - H[a * 3 + k]), e2 = [0, 1, 2].map((k) => H[c * 3 + k] - H[a * 3 + k]);
+    const area = Math.hypot(...cross(e1, e2)) / 2;
+    full += area * beardEdge(mf)[0];
+    const m = R.zone ? (mk(a, R.zone) + mk(b, R.zone) + mk(c, R.zone)) / 3 : mf;
+    if (m < 0.02) continue;
+    total += area * beardEdge(m)[0];
+    tris.push([a, b, c, total]);
+  }
+  if (!tris.length || !(total > 0)) return null;
+  // the counts a level (a full beard's, by this one's area), a stubble's from its level on
+  const stub = R.len < BR.stubble.below, share = (total / full) * (R.zone ? BR.zoneK?.[R.zone] ?? 1 : 1);
+  const lv = Object.keys(BR.levels).map(Number).sort((x, y) => x - y);
+  const want = lv.map((l) => {
+    const c = BR.levels[l], k = stub ? (l >= BR.stubble.fromLevel ? BR.stubble.k : 0) : 1;
+    return [Math.round(c.cards * share * k), stub ? 0 : Math.round(c.strands * share)];
+  });
+  for (let i = 1; i < want.length; i++) (want[i][0] = Math.max(want[i][0], want[i - 1][0])), (want[i][1] = Math.max(want[i][1], want[i - 1][1]));
+  const nCards = want.at(-1)[0], nStr = want.at(-1)[1], n = nCards + nStr;
+  if (!n) return null;
+  const segs = BR.segs, perV = (segs + 1) * 2;
+  const W = writer(n * perV, n * segs * 6);
+  const tri = new Uint32Array(n * 3), bary = new Float32Array(n * 3), sgn = new Int8Array(n);
+  const local = new Float32Array(n * perV * 3), localSide = new Float32Array(n * perV * 3), localN = new Float32Array(n * perV * 3);
+  const rnd = lcg(seed >>> 0 || 1), f = {}, fr = new Array(9);
+  const curly = isCurly({ cards: { curl: { amp: (R.curl ?? 0) * 0.02 } } });
+  const byLevel = {};
+  let k = 0;
+  const one = (strand) => {
+    // a root: area × density by the mask, thinner where the groom is (resampled)
+    let tr = null, u = 0, v = 0;
+    for (let tries = 0; tries < BR.tries && !tr; tries++) {
+      const x = rnd() * total;
+      let lo = 0, hi = tris.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (tris[m][3] < x) lo = m + 1;
+        else hi = m;
+      }
+      (u = rnd()), (v = rnd());
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      const cand = tris[lo], w0 = 1 - u - v;
+      const p = [0, 1, 2].map((m) => P[cand[0] * 3 + m] * w0 + P[cand[1] * 3 + m] * u + P[cand[2] * 3 + m] * v);
+      groomAt(G, R, p, f);
+      if (rnd() <= f.dens / Math.max(R.dens, 1e-3) || tries === BR.tries - 1) tr = cand;
+    }
+    const [a, b, c] = tr, w0 = 1 - u - v;
+    const h = [0, 1, 2].map((m) => H[a * 3 + m] * w0 + H[b * 3 + m] * u + H[c * 3 + m] * v);
+    const root = [0, 1, 2].map((m) => P[a * 3 + m] * w0 + P[b * 3 + m] * u + P[c * 3 + m] * v);
+    const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[c * 3 + m] * v));
+    // the triangle's frame, its normal the skin's way
+    const e1 = [0, 1, 2].map((m) => P[b * 3 + m] - P[a * 3 + m]), e2 = [0, 1, 2].map((m) => P[c * 3 + m] - P[a * 3 + m]);
+    const s = dot(cross(e1, e2), nF) >= 0 ? 1 : -1;
+    triFrame(P, a, b, c, s, fr);
+    const m = ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone);
+    const [, el] = beardEdge(m);
+    // its length: the groom's, shorter out to the line, by the lips no longer than its room (a moustache over the upper lip)
+    const L = HAIR_RULES.beard.lips, above = h[1] > L.y;
+    const room = Math.max(0, lipDistance(h) + L.clear) * 0.7 + (above ? BR.lipOver : 0);
+    const sl = stub ? BR.stubble.len[0] + (BR.stubble.len[1] - BR.stubble.len[0]) * rnd() : 1 + (rnd() - 0.5) * 2 * BR.lenJitter;
+    const len = Math.max(0.0006, Math.min(f.len * el * sl, above ? room : Math.max(0.0006, room)));
+    // the face's flow, along the skin; the groom's comb where brushed
+    let t = fromHeadDir(beardFlow(h, jawOf(h[2])));
+    t = norm(t.map((x, q) => x - nF[q] * dot(t, nF)));
+    const cl = Math.hypot(...f.comb);
+    if (cl > 0.02) {
+      t = t.map((x, q) => x * (1 - Math.min(1, cl)) + f.comb[q]);
+      t = norm(t.map((x, q) => x - nF[q] * dot(t, nF)));
+    }
+    // (off the skin by 1 − lie; flaring out over the jaw's edge: flow.flare, the beard's volume there, not hugging the jaw)
+    const jw = jawOf(h[2]), flare = BR.flow.flare * sstep(BR.flow.outFrom[0], BR.flow.outFrom[1], Math.abs(h[0])) * sstep(jw + BR.flow.flareUp, jw, h[1]) * (1 - sstep(jw, jw - 0.012, h[1]));
+    const rise = BR.tilt * (1 - Math.min(0.95, f.lie)) + 0.06 + flare;
+    const d0 = norm(t.map((x, q) => x * Math.cos(rise) + nF[q] * Math.sin(rise) + (rnd() - 0.5) * 0.3 * (1 - f.clump)));
+    const sd = norm(cross(d0, nF));
+    const wv = (stub ? BR.stubble.width : strand ? [BR.strandWidth, BR.strandWidth * 0.6] : BR.width).map((x) => x * (strand ? 1 : 0.85 + 0.3 * rnd()));
+    const wave = (R.curl ?? 0) * BR.curlK * len, ph = rnd() * 6.283;
+    const id = rnd(), slot = strand ? 0 : slotOf(rnd(), curly);
+    const rootC = f.root ?? R.root ?? [0.23, 0.16, 0.11], tipC = f.tip ?? rootC;
+    const layer = strand ? 1 : 0.3 + 0.7 * rnd();
+    for (let q = 0; q < 3; q++) (tri[k * 3 + q] = [a, b, c][q]), (bary[k * 3 + q] = [w0, u, v][q]);
+    sgn[k] = s;
+    const v0 = W.v;
+    for (let si = 0; si <= segs; si++) {
+      const tt = si / segs;
+      // out along it, curving back to the skin (droop), a sideways wave by the curl
+      const off = d0.map((x, q) => x * len * tt + nF[q] * (BR.lift - Math.sin(rise) * len * tt * tt * BR.droop * (1 - flare / Math.max(1e-3, BR.flow.flare) * 0.6)) + sd[q] * wave * Math.sin(ph + tt * 4.7) * tt);
+      const fp = root.map((x, q) => x + off[q]);
+      const wd = wv[0] + (wv[1] - wv[0]) * tt;
+      const sF = sd.map((x) => x * wd);
+      for (let e = 0; e < 2; e++) {
+        const vi = W.vert(fp, nF, sF, [tt, e, id, len * BR.wind], [layer, slot, strand ? 2 : 0, 1], [[0, 1]], rootC, tipC);
+        for (const [dst, vec] of [[local, off], [localSide, sF], [localN, nF]]) {
+          dst[vi * 3] = dot(vec, [fr[0], fr[1], fr[2]]);
+          dst[vi * 3 + 1] = dot(vec, [fr[3], fr[4], fr[5]]);
+          dst[vi * 3 + 2] = dot(vec, [fr[6], fr[7], fr[8]]);
+        }
+      }
+      if (si < segs) {
+        const bb = v0 + si * 2;
+        W.idx.set([bb, bb + 1, bb + 2, bb + 1, bb + 3, bb + 2], W.i);
+        W.i += 6;
+      }
+    }
+    k++;
+  };
+  // by level: each level's cards and strands past the one below it (a prefix a level)
+  let pc = 0, ps = 0;
+  for (let i = 0; i < lv.length; i++) {
+    const [c, s] = want[i];
+    for (; pc < c; pc++) one(false);
+    for (; ps < s; ps++) one(true);
+    byLevel[lv[i]] = W.i;
+  }
+  const counts = Object.fromEntries(lv.map((l, i) => [l, { cards: want[i][0], strands: want[i][1] }]));
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), tri, bary, sgn, local, localSide, localN, userData: { cards: n, strands: nStr, perCard: segs * 6, perV, byLevel, counts, stubble: stub } };
+}
+/**
+ * The beard's cards on the head as drawn now (FEAT-357): each card's root at its triangle's barycentre in positions P
+ * (figure space, the drawn head's: its identity, the jaw open, the lips' shapes), its vertices, side and normal turned
+ * with that triangle's frame. pos, nrm, side: the geometry's arrays (written; the first count cards: those drawn). B beardCardArrays's.
+ */
+export function beardFollow(B, P, pos, nrm, side, count = B.sgn.length) {
+  const fr = new Array(9), perV = B.userData.perV, n = Math.min(count, B.sgn.length), T = B.tri, W = B.bary, L = B.local, S = B.localSide, NN = B.localN;
+  for (let c = 0; c < n; c++) {
+    const a = T[c * 3], b = T[c * 3 + 1], d = T[c * 3 + 2], w0 = W[c * 3], w1 = W[c * 3 + 1], w2 = W[c * 3 + 2];
+    triFrame(P, a, b, d, B.sgn[c], fr);
+    const rx = P[a * 3] * w0 + P[b * 3] * w1 + P[d * 3] * w2, ry = P[a * 3 + 1] * w0 + P[b * 3 + 1] * w1 + P[d * 3 + 1] * w2, rz = P[a * 3 + 2] * w0 + P[b * 3 + 2] * w1 + P[d * 3 + 2] * w2;
+    for (let v = c * perV, ve = v + perV; v < ve; v++) {
+      const i = v * 3;
+      for (let q = 0; q < 3; q++) {
+        pos[i + q] = (q === 0 ? rx : q === 1 ? ry : rz) + fr[q] * L[i] + fr[3 + q] * L[i + 1] + fr[6 + q] * L[i + 2];
+        nrm[i + q] = fr[q] * NN[i] + fr[3 + q] * NN[i + 1] + fr[6 + q] * NN[i + 2];
+        side[i + q] = fr[q] * S[i] + fr[3 + q] * S[i + 1] + fr[6 + q] * S[i + 2];
+      }
+    }
+  }
+}

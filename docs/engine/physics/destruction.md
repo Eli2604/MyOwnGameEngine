@@ -4,9 +4,179 @@ What a shot pushes back on, what a cased charge's pieces hit, walls that fall un
 tanks that crush what they drive over, glass (its light, its cuts, a shard as a mirror or a knife), a
 body flung, and the one collision rule that decides what breaks and what is marked.
 
-Main files: `sim/reaction.js`, `ai/recoil.js`, `sim/fragments.js`, `sim/collapse.js`,
+Main files: `sim/failure.js`, `sim/reaction.js`, `ai/recoil.js`, `sim/fragments.js`, `sim/collapse.js`,
 `sim/collapseMarks.js`, `sim/tankCrush.js`, `render/glassLight.js`, `sim/glassHurt.js`, `sim/flung.js`,
-`sim/thrown.js`, `sim/bodyRagdoll.js`, `sim/contact.js`.
+`sim/thrown.js`, `sim/bodyRagdoll.js`, `sim/contact.js`, `render/thinVoxels.js`.
+
+## One failure rule: sheets and voxels (sim/failure.js)
+
+What a contact, a body, a ram or a round does to what it meets follows the material and its thickness, by one rule
+(FEAT-363; its numbers src/files/rules/failure.json). A material's numbers come from one place: its tensile strength
+σt from sim/materials.js `mechanics` (wood half its crushing strength; masonry, concrete, stone, plaster a tenth),
+brittle or not; a cloth's from sim/lines.js `CLOTHS` (its line strength, wet or dry, over its thickness gsm / 1400).
+
+| What | Holds while | Breaks with the energy |
+|---|---|---|
+| a **sheet**: cloth, a sail, a skin; a voxel thinner than its cell (`world.dens` < 0.9 and h · dens ≤ 6 cm: plasterboard, a 2 cm plaster partition, a board, a pane, a sheet of metal) | its line load F / rim (N/m) is under its line strength σt · t | W = σt · ε · rim · t · band (ε and band by its kind, below: the strip round the hole that breaks up) |
+| a **thick** thing (a voxel) | — | W = σt · ε · h³ · fill (sim/crush.js `breakWork`, as before) |
+
+ε (`workStrain`, 0.06) is the energy a cubic metre takes over its tensile strength (the SUV's ram through the test
+track's brick wall, `RAM_WORK`). A sheet's ε and band are its **kind's** (failure.json `kinds`, `failureOf(m).kind`):
+
+| Kind | Which | ε · band | A man (rim 4.4 m) needs |
+|---|---|---|---|
+| brittle | plaster, brick, tiles, stone (`brittle` in sim/materials.js) | 0.06 · 0.15 m (the calibrated numbers) | 12.5 mm plasterboard 198 J |
+| tough | wood, metals, plastic: a board splinters and bends, sheet metal stretches and tears | 0.12 · 0.1 m | a 2 cm pine board 21 kJ, 1 mm of steel 13 kJ (never) |
+| glass | a pane (`shatterTemp`): it bursts at a touch of its strength, its glass falls where it was | 0.01 · 0.08 m | a 4 mm pane 70 J: walked into it holds (63 J), run into it bursts |
+
+Metals tear at their whole strength (`tensileShare.metal` 1: steel 250 MPa); wood at half its crushing strength,
+the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 mm, a door's skin) can be rammed
+(sim/crush.js `rammableAt`; a vehicle's own voxels never); a steel plate thicker than a sheet still cannot. Who uses it:
+
+- **Cloth**: sim/rigForceSinks.js `rigTear` (`sheetStrength` is `clothLine`, its answer `sheetAnswer`; sim/rigForces.js
+  `answerSheet` is the same function).
+- **What is built**: sim/crush.js `ramStructure` — a sheet met first is punched out whole round the face's rim (`out.sheet`
+  { work, t, rim, through }) or cracked by the share it got; behind it the voxels go one by one by `breakWork`.
+  `pressSheet` (sim/rigForceSinks.js `rigPress`): a steady push on a sheet by the line load, as a cloth.
+  A curtain and a plaster sheet of the same line strength (15 mm of plaster is cotton's 6 kN/m) tear under the same
+  push (test/failure.test.js).
+- **A man running into a wall** (sim/crush.js `bargeThrough(sim, m, dir, v)`): a sheet in front of his chest takes
+  0.8 of his ½ m v²; past its punch-through work round his outline (0.5 × 1.7 m, rim 4.4 m) he goes through, a hole his
+  size (~100 cells at 0.1 m), its lumps and dust falling, at √(v² − 2W/m); short of it the wall cracks (the work done
+  counts the next time) and he is stopped. A thick wall stops him whole. 12.5 mm plasterboard takes 198 J, 2 cm plaster
+  317 J: an 80 kg man at 5 m/s (1000 J) goes through both (4.5 and 4.1 m/s after), at a walk (1.4 m/s, 63 J) neither.
+  Event `wallBroken` { through, v, vOut, work }. The parkour course's runners (models/wallRunner.js) with the move
+  `barge` run straight on into a thin wall (sim/wallMoves.js).
+- **The AI and the player** (sim/crush.js `bargeBlocked(sim, m, dir, v)`, FEAT-363 stage 2): a man whose step is
+  blocked at a run (v ≥ `body.bargeSpeed` 2 m/s: the AI's run 2.6 m/s, the player's sprint 2.2 m/s) shoulders the thin
+  wall there by the same rule, at most once in `body.bargeEvery` 0.6 s; through, he keeps the speed it left him for
+  `body.slowFor` 0.5 s (`bargeSlowK`); a walker never tries. ai/enemies.js `move` does it for the guard AI (at a
+  run it also looks for a sheet along its step, `sheetAhead`: a one-voxel wall can fall between `blocked`'s probes, a
+  body's radius apart), and plans a flight (`path(…, { run })`) through the walls he can shoulder at a run
+  (`canBarge`: 12.5 mm plasterboard at 2.6 m/s, 216 J; 2 cm plaster only at a sprint); ai/squad.js `move` (the squads'
+  men, through sim/simulation.js's host `sheetAhead`, `barge`) at a run likewise, a wall that holds reported shut
+  (ai/blockedWay.js) so the squad goes round; doors and cloth are not sheets to shoulder (their own ways); player/walk.js on Shift: the
+  player with his kit (95 kg at 2.2 m/s, 184 J) cracks a plasterboard at the first shove and is through at the second
+  (the work done counts), told so.
+- **Vehicles and dragons on a sheet** (`ramStructure` option `outline`): a car's ram (sim/cars.js `rammed`) meets a
+  sheet with its whole front, bumper to roof, its full width and the band round it (vehicle.rig.json `bumper`
+  `sheetHiOfH` 1, `sheetMargin` 0.15 m): the hole its size, the rim its outline's (vehicleForces.js `ramFace` →
+  `outline`); what is behind the sheet is broken by the bumper's face as before. Through it whole, the car goes on
+  (`goesThrough`: slower along the wall's normal by what the wall and its front took; for `sheetThroughFor` 0.4 s the
+  sheet's own pieces coming down round it do not stop it), its pieces thrown on ahead of it (`sheet.piecesAhead` 2–2.5×
+  its speed). The tank's hull face is its front already. The dragon's chest face is its outline (shoulders' width,
+  knees to over its back): it plans a charge at a sheet it can punch out whole (ai/dragonWalls.js `planBreach`: a 2 cm
+  board is charged, not burnt) and goes through it.
+- **Rounds**: a munition's penetration (rig/munitions.js, mm of armour steel) goes on to every material by its steel
+  equivalent R_steel / R (sim/failure.js `failureOf(m).R`: its class's sim/ballistics.js `BALLISTIC` R by its strength,
+  below; the J/m `resolveImpact` spends a round's energy by): `penetrationIn(m, material)`, `goesThrough(m, material,
+  t)`. The 5.56 mm round (10 mm of steel at the muzzle): ~11 cm of brick, ~55 cm of plaster, ~48 cm of pine: through a
+  partition's two skins and a board, a chipped pit in a 23 cm brick wall. In
+  the world it is sim/wounds.js `bulletHole` (the layer along its way counts a thin voxel's fill: its hole, its exit
+  and the dust out of the back); only a heavy round, a blast or a ram cracks brick and brings it down (`voxelToll`,
+  the ram's `breakWork`, the load check).
+- **Walls**: models/wall.js thinner than a voxel is one voxel filled to its thickness (density t / h), material
+  `plaster` among its own: a sheet.
+- **Buildings**: a building file's parts are voxelized at their real thickness, each voxel filled by its share
+  (models/meshVoxels.js): at 10 cm a generated house's 6 mm panes, 4 cm door leaves, 2.2 cm floor boards, 3.5 cm tiles
+  and its frames are sheets already (test: a 7 × 5 m house, every pane and nearly all its boards and tiles), the
+  furnished house's 1.2 cm plaster ceiling too. The furnished house's and the office's 15 cm partitions and the city's
+  20 cm inner walls are **stud walls** (stage 3; models/buildingDesign.js `studWall`, failure.json `studWall.skin`): two
+  12.5 mm plasterboard skins on the wall's two faces over a stud gap, each skin a plate round the doors; voxelized,
+  every skin cell is a sheet (at 10 cm a skin a cell, 12.5 mm; at 25 cm both skins of a 15 cm wall share one, 25 mm),
+  with timber studs in the gap (stage 4, below). A rifle round goes through both skins; a party wall stays solid brick
+  or concrete. Rebaked with the repo's tools: `node tools/authoring/makeBuildingFiles.mjs
+  buildings/furnished-house buildings/office-block` (then `scripts/optimizeModels.mjs --only` the two) and
+  `node tools/authoring/makeCity.mjs buildings` (the city's sets and their storeys' insides).
+- **A car on through plasterboard** (stage 3): the hole's own pieces stopped it a metre in. A blow that punched a sheet
+  (sim/cars.js `hitSomething`) marks the pieces it knocked out (the hole's and the crash's) to pass through the vehicles'
+  own voxels for `sheet.piecesPassFor` 0.5 s (sim/vessels.js `stepDebris`: they were landing on its bonnet as voxels, a
+  wall a metre on); a broken sheet's piece lying about (F_BROKEN and thin: a flake of plasterboard, a splinter, a shard)
+  is driven over (sim/cars.js `hard`, physics/vehicleCore.js's collider); the sheet's foot (its row on the ground, left by
+  every ram) is punched with it under a rammer's whole front (sim/crush.js `faceCells` foot: on a 25 cm grid that row was a
+  kerb half a metre high); the voxel-probe path (`collideWorld`) keeps the core's `sheetThroughFor` too. A car at 10 m/s
+  through 12.5 mm plasterboard drives on at 10 and 25 cm (test/failure.test.js); a 2 cm board round its front (37 kJ)
+  still stops it.
+- **Drawn at its thickness** (stage 3; render/thinVoxels.js `thinCell`, render/voxels.js): an upright sheet is drawn as a
+  slab of its thickness across its plane (its plane: the axis with the fewest cells of its own sheet within two cells),
+  against what it is laid on, away from its twin (a stud wall's two skins on their outer faces), else in the middle; a
+  thick voxel beside one shows its face round it. A level sheet (stage 4) with nothing under it (a floor's boards between
+  their joists, a ceiling, a roof's boards) is drawn as a slab at the top of its cell: its top stays where it is walked on
+  (the world's floor is the cell's top), its thinness shows from below and at a hole; one lying on something (a rug on a
+  floor, tiles on their boards, the boards over a joist, a flake on the ground) stays a cube, no gap drawn under it. A
+  block filled at a share of its mass (a kitchen unit's 0.3) has its own kind round it every way and stays a cube. Round a hole punched in a sheet (sim/crush.js `tornRound`: `w.torn`, read by nothing of
+  the rule) each cell on the hole's side is drawn short of it by a ragged share (0.35–0.9): the torn edge. No more
+  instances than before (their matrices only), the same for WebGL and WebGPU.
+- **A round's hole at its calibre, spall** (stage 3; sim/wounds.js `holeRadius`, `spallRadius`; failure.json
+  `bullets.hole`, `bullets.spall`): the hole decal is its calibre's (rig/munitions.js `calibre`) times the surface's share
+  (masonry 4.5 × its half: a 5.56 mm round's 13 mm as before, a 9 mm pistol's 20 mm, a 12.7 mm round's 29 mm; the exit
+  wider). A round stopped in brick, concrete or stone more than `share` 0.6 of the way through it, open behind, chips a
+  cone off the far side: a chip decal of the rest of the thickness × `coneTan` 1.2 (at least three calibres, at most
+  15 cm), its dust, the event `spall`. The rifle (~10 cm into brick) spalls a half-brick wall (11.5 cm), not a 23 cm one.
+
+- **A walking man and a one-voxel sheet** (stage 4): on a 0.1 m grid a plasterboard fell between a man's probes (the
+  guard's body radius 0.25 m round lattice points 0.4 m apart; the squad's nav cells 0.4 m, probed at 0 and 0.13 m), so
+  his plan went through it and the squad's walkers went through it. On a grid finer than failure.json
+  `walk.crossFinerThan` (0.2 m): the guard's planner looks along each step for something solid, swept by his body's
+  probes at knee and chest (sim/nav.js `walkLattice` hook `cross`, ai/enemies.js `crosses`; a diagonal's corner legs
+  too), so he plans round its end; a sheet he can shoulder is no wall on a planned run (a flight, and now a patrol leg
+  at a run: `canBarge`); a walker meeting one along his step (`sheetAhead`, as far as `walk.stopReach` past it, not
+  past the point he is making for) stops short of it and plans again. The squad's nav probes each cell's gaps too
+  (`walk.squadGapProbe` 0.19 m along the axes), and a squad walker meeting a sheet stops and calls his way shut
+  (ai/blockedWay.js): the squad goes round; at a run he still shoulders it by the rule.
+- **Timber studs** (stage 4; models/meshVoxels.js `layStuds`, failure.json `studWall.stud`): a stud partition's part
+  (tag `studs`, set by `studWall`) gets its studs when it is voxelized, nothing of them in the file (the city's files
+  the same size): one every `spacing` 0.6 m along the wall in its file's frame, `width` 45 mm; the gap's own cells at a
+  stud's place are wood, their density the stud's share of the cell (at 10 cm a stud cell 4.5 cm of pine: the office's
+  15 cm partitions where the gap holds a cell, the city's 20 cm walls); where the gap has no cell of its own (the skins
+  side by side, both in one cell at 25 cm) the stud (`depth` 125 mm across) is a share of the skin cells there (WP-STUDS,
+  below; at stage 4 only its weight went into them, the skins thicker). A man barging a stud wall (`bargeThrough`): the skin he punches is holed, and a stud behind it
+  within `studWall.shoulder` 0.35 m of his line and `behind` 0.3 m stops him (`out.stud`, the event `wallBroken`
+  "Stopped by a stud behind the plaster"); between two studs he goes on. A car's front punches the skin round its
+  outline and meets the studs in the same blow (WP-STUDS: the skin's own cells no longer count against the tier's
+  pieces a blow, `perRam`, which had left the studs to its next contact): tens of kJ, it slows hard
+  (test/failure.test.js).
+- **Studs where the gap has no voxel** (WP-STUDS; models/meshVoxels.js `layStuds`, the world's `stud`): where the
+  skins lie side by side (the furnished house at 10 cm) or share one cell (every stud wall at 25 cm), the stud is a
+  share of the skin cells over it, the cell's volume of wood: its 45 mm along the wall over the cell × its 125 mm
+  across over the cells it lies in (at 10 cm 0.45 × 0.625 = 0.28 of each of the two skins; at 25 cm 0.18 × 0.5 =
+  0.09 of the office's one). The skin keeps its own thickness (12.5 mm, 25 mm for two in a cell: before, the stud's
+  weight thickened it to 29 mm and it was only punched harder). Carried to the world by the part's prim `studAt`
+  (models/voxelizer.js → world.setVoxel `stud`; cleared and moved with the voxel; null in a world with none). The rule
+  reads it (sim/failure.js `studShareAt`, `studWork`: the voxel work of that much pine, 0.34 kJ a 10 cm cell, 1.7 kJ a
+  25 cm one): `ramStructure` punches the skin by `sheetWork`, then breaks each studded cell of the hole by its stud's
+  work, nearest the rammer's line first; where the blow has too little left that cell is held (cracked, standing,
+  `out.studHeld` its place across the face), so a car short of it does not go through (sim/cars.js `goesThrough`:
+  not every cell of the hole broke); a cell broken behind the sheet (`breakWork`) takes its stud's work too. A man
+  barging (`bargeThrough`, `studBand` his half shoulder): a stud in his shoulder's way holds and stops him, one past
+  it is left standing at the hole's side (the skin torn along it) and costs him nothing: between two he is through at
+  4.5 m/s from 5 (10 cm) and 3.9 m/s (25 cm). A round (sim/wounds.js `layerAlong`) meets that share of its way through
+  the cell as wood: a pistol round through the furnished house's wall keeps 58 J through a stud, 340 J between two.
+  Nothing new in the files (the furnished house, the office and the city not rebaked). Test: test/failure.test.js.
+- **Wet plasterboard** (WP-STUDS; failure.json `wet`, sim/failure.js `wetShare`, `cellShare`): a material that goes
+  soft soaked (sim/materials.js `wetFail`: plasterboard 0.45 kg/kg, ceiling tiles 0.35) keeps a share of its strength
+  falling in a line from its own moisture (plasterboard 0.2) to `wet.least` 0.4 at `wetFail`; past it it sags and falls
+  as before (sim/simulation.js). It weakens a sheet's punch work and line strength (`sheetOf`), a voxel's break-out work
+  (`breakWork`) and a barge (`canBarge`): a man through soaked 12.5 mm plasterboard for 80 J, not 199 J; at a jog
+  (2 m/s) through a soaked one, not a dry one; a walker still stopped.
+- **Rounds and the rule, one table** (WP-STUDS; failure.json `bullets.byStrength`, sim/failure.js `failureOf(m).R`): a
+  material's resistance to a round (J/m) is its ballistic class's (sim/ballistics.js `BALLISTIC` R: how it takes a
+  round) times, for masonry, concrete and stone, its own crushing strength (sim/materials.js mechanics: the number the
+  rule's σt is a share of) over its class's reference material's, between 0.2 and 1 of it; granular materials keep
+  their class's. Plaster (4 MPa) is a fifth of brick (20 MPa): 4.4 kJ/m, no longer brick's 22 kJ/m: a 5.56 mm round
+  goes through ~0.55 m of it (was ~11 cm); brick, concrete, stone and wood as before; ceramic and tiles concrete's
+  (never stronger than the reference); sandstone 33 kJ/m (stone 50), coral 23, sinter 17.5, glacier ice 7 kJ/m
+  (concrete 35). One number for both ways in: `steelEquivalent` (rig/munitions.js `penetrationIn`, `goesThrough`)
+  and the world's rounds (sim/wounds.js `layerAlong` puts each layer's own R on it, sim/ballistics.js `resolveImpact`
+  spends the round's energy by it).
+- **A torn-edge decal** (stage 4; render/thinVoxels.js `tornDecals`, drawn by render/blood.js as `torn`): round a hole
+  punched in a sheet, on both faces of `sheet.tornDecal.share` 0.6 of the cells left round it (sim/crush.js `tornRound`:
+  `w.tornCells`, `w.tornVersion`), at the edge as drawn (the slab's face, inset back from where the cell is drawn short):
+  frayed paper tongues and fibres in the material's colour × `tone` 0.78; worked out again only when a hole is punched.
+
+The scene `?scenario=breakWalls` shows it: a runner through plasterboard, a walker stopped by a plaster partition, a
+rifle on a rest through plaster and into brick, and (stage 4) a half-brick wall (11.5 cm) past the walker's wall in the
+rifle's line: the round stops most of the way through it and a cone is chipped off its far side (spall).
 
 ## Action and reaction (sim/reaction.js)
 
@@ -188,7 +358,7 @@ Every man thrown, blasted, crashed, fallen or knocked off goes through one way i
 throw (ai/melee.js, its clip held to the release), a blast's throw (sim/bodyHarm.js `blastThrow`, through
 sim/blast.js), the gravity push and a fall out of a gravity zone (sim/zoneBodies.js), telekinesis let go
 (ai/telekinesis.js), a tornado's throw (sim/tornado.js), a driver out through his windscreen
-(sim/occupants.js), a seaman struck down or thrown about his deck (vehicles/core/deckRagdoll.js). One record
+(sim/occupants.js), a seaman struck down or thrown about his deck (vehicles/core/aboard.js). One record
 (`m.thrown`), two bodies:
 
 | tier | where | what moves him |
@@ -326,7 +496,7 @@ render/loose.js presses its mesh in there); a sandbag settles (`o.squash`). Even
 | audio/physics.js `contact` | the Hertz contact time and an e for sound and sim/impact.js | — the acoustic fit; the rule takes its contact time for the force |
 | sim/impact.js `computeImpact`, `impact` | a blow to a person or creature | — people and creatures (zones, armour, knock); the rule is for things |
 | sim/crush.js `crush` | a weight on what is built (a dragon's foot) | — the structure's |
-| sim/crush.js `ramStructure`, `breakWork`, `RAM_SHARE` | a vehicle's or dragon's ram through what is built | — break by work; the rule's `breakJ` takes `breakWork` for a fixed thing |
+| sim/crush.js `ramStructure`, `breakWork`, `RAM_SHARE` | a vehicle's or dragon's ram through what is built | — break by work ([the one failure rule](#one-failure-rule-sheets-and-voxels-simfailurejs): sheets punched through, voxels broken out); the rule's `breakJ` takes `breakWork` for a fixed thing |
 | sim/ballistics.js `resolveImpact`, `impactFx` | a bullet | — its own regime (hundreds of m/s, energy per metre) |
 | sim/ballistics.js `hailStrike`, sim/hail.js | hail | — statistical; its thresholds agree (glass 5 J) |
 | sim/suvParts.js `crashDamage`, sim/crashDeform.js, sim/crashGlass.js | a vehicle's crash by Δv | — the car's side; the wall's side is `ramStructure` |
@@ -366,6 +536,14 @@ marks into the world and their budget; the lab's first act in the simulation).
   on a thing that then moves stays where it was); a burst's pieces are hulls of its material's colour (no
   fracture along the thing's shape); the `tear` way is decided but only cloth (sim/lines.js) really
   tears; bullets and hail keep their tables.
+- Failure rule (FEAT-363, after WP-STUDS): a thin wall is one voxel filled to its thickness; a stud in the gap's own
+  cell (the office at 10 cm) is a cell of 4.5 cm pine met as a sheet of the tough kind round the whole front at a
+  later contact (its rim the outline's, not the strips'); a stud with no cell of its own is a share of the skin cells
+  (world.stud), not a cell of its own: it holds or breaks with its cell, its weight not in the cell's mass; where it
+  falls between two cells only the nearer gets it; the guard's step check runs only on grids finer than 0.2 m; the
+  city's worldSurface drawing does not draw thin voxels at their thickness (render/voxels.js does); wet weakens only
+  the materials with a wetFail (plasterboard, ceiling tiles); a round's resistance scales with strength only within
+  masonry, concrete and stone (wood, metals, the rest by their class).
 
 ## History
 

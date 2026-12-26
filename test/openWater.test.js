@@ -25,11 +25,10 @@ function pond(weather) {
 }
 /** kg of water in the voxels and on its way to becoming voxels (w.runoff). */
 function water(w) {
+  // (over the grid, not w.solids: after a step the list is stale (listDirty, made again at the next step's start), the
+  // water that flowed this step in cells the list does not have yet, and the cells it left still in it)
   let kg = 0;
-  for (let k = 0; k < w.solidCount; k++) {
-    const i = w.solids[k];
-    if (w.mat[i] === MAT.water) kg += w.fuel[i];
-  }
+  for (let i = 0; i < w.N; i++) if (w.mat[i] === MAT.water) kg += w.fuel[i];
   kg *= 1000 * w.h ** 3;
   for (const r of w.runoff) kg += r;
   return kg;

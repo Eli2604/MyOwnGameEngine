@@ -1,0 +1,695 @@
+import * as THREE from 'three';
+import {
+  Fn, float, int, vec2, vec3, vec4, uniform, uniformArray, reference, materialReference, texture, texture3D, attribute, varying, property, If, Discard,
+  positionLocal, positionWorld, positionView, positionViewDirection, normalLocal, normalView, normalViewGeometry, normalWorld, materialColor, vertexColor, screenCoordinate,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, log2, asin, select, step, dFdx, dFdy, fwidth, length, cross,
+  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide,
+} from 'three/tsl';
+import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
+import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+const FUR_WET = FUR_RULES.wet;
+import HAIR_CARDS from '../files/rules/hairCards.json' with { type: 'json' };
+// (FEAT-357: the hair cards' wet lobe cap, hairCards.json shade.wetMax)
+const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
+import { CLOUD_UNIFORMS } from './clouds.js';
+import { causticDirect } from './tslCaustics.js';
+import { MAP_CELLS } from '../sim/clouds.js';
+import { SETTLE_UNIFORMS } from './settleCover.js';
+import { PBR_UNIFORMS } from './pbr.js';
+import { A6_UNIFORM } from '../operator/skinA6.js';
+import { RELIEF_RULES } from './skinRelief.js';
+
+/**
+ * The WebGPU path's look, stage 2 (FEAT-332, AAA roadmap A15 stage 2; docs/engine/rendering/renderer-core.md "The WebGPU
+ * path"; what each carries: src/files/rules/gpuPath.json `ported` and `shared`). The shared surface layers and the light
+ * that the GLSL patches lay over many materials, in TSL, and the newer look's ports, each mirroring its WebGL patch and
+ * reading that material's own uniforms (so the code that drives them is the same on both paths):
+ *
+ *   cloudSunAt(wp)                      clouds.js addCloudShadow's cloudSunAt: the share of the sun through the layer
+ *   cloudDensity(xz)                    the layer's density over a point (sim/clouds.js CLOUD_GLSL), for the sky's flat layer
+ *   settleCover(s, pw, nw, k, voxel)    render/settleCover.js SETTLE_GLSL: dust, sand or snow on what faces up
+ *   pbrDecal(s, li, pw, nw, above, k, T)  render/pbr.js pbrDecal: grime streaks, damp, algae, soot, moss in the joints
+ *   setProbeGrid(grid), probeGI()       render/probeGI.js's irradiance probes (FEAT-343): the old ambient scaled by them
+ *   litWith(n, o)                       the shared light: wraps a node material's lighting model (cloud shadow on the
+ *                                       directional lights, the probes on the indirect, a skin's wrap, a card's lobes)
+ *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n), skinPores(...)   the ports (tslMaterials.js dispatches)
+ *   skinReliefNode(F, p, rg, k)         render/skinRelief.js reliefGLSL: the bones and veins through the skin (FEAT-379)
+ */
+
+/* ------------------------------------------------------------- small helpers ------------------------------------------------------------- */
+
+const R = (obj, t) => reference('value', t, obj);
+const LOOK = RULES.look;
+
+/**
+ * A plain [x, y, z, w] array uniform of the material (a path on it: 'userData.U.uFE.value'), as one vec4 in three's shared
+ * object group (WP-GPUSWITCH3). Not materialReference(path, 'float').element(i): three makes an array reference its own
+ * uniform buffer, and WebGPU allows only maxUniformBuffersPerShaderStage (12 on most adapters) in a stage: the ICT head's
+ * ten such arrays made its fragment 20 and one invalid pipeline blackened the whole pass. Read each draw from the drawn
+ * material (the holder may be swapped, as materialReference followed it).
+ */
+export function matVec4(path) {
+  const keys = path.split('.');
+  const v = new THREE.Vector4();
+  return uniform(v).onObjectUpdate(({ material }) => {
+    let a = material;
+    for (const k of keys) a = a?.[k];
+    if (a?.isVector4) v.copy(a);
+    else if (a) v.set(a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0);
+    return v;
+  });
+}
+
+const SHARED_ARRAYS = new WeakMap();
+/**
+ * One uniformArray node for a shared table (PBR_UNIFORMS' uPbrInfo, the settled cover's patches…): each uniformArray is a
+ * uniform buffer of its own on WebGPU, so a table two layers read (the PBR taps and the decals both read uPbrInfo) is one
+ * node, one buffer (WP-GPUSWITCH3: the 12 a stage).
+ */
+export function sharedArray(arr, type) {
+  let byType = SHARED_ARRAYS.get(arr);
+  if (!byType) SHARED_ARRAYS.set(arr, (byType = {}));
+  return (byType[type] ??= uniformArray(arr, type));
+}
+
+/**
+ * The surface's own normal in view space (the geometry's, skinned, turned to the side seen), for a port that works out the
+ * material's normal (normalNode) from it (WP-GPUSKIN). Not normalView: on the WebGPU path normalView IS the material's
+ * normalNode, so a normal node reading it reads itself; three writes normalView = tsl_normal at its first read, at the top
+ * of the colour's function before tsl_normal is set: a zero normal for the whole light, normalize(0) = NaN in normalWorld
+ * (the hemisphere, the probes, the caustics) and the figure's skin drawn black (test/webgpuSkin.test.js).
+ */
+export const surfaceNormalView = () => normalize(negateOnBackSide(normalViewGeometry));
+
+/** A texture node that follows a uniform whose texture is swapped (the decals' maps, the probes' atlas). */
+export function liveTexture(holder, uvNode, make = texture) {
+  const t = make(holder.value, uvNode);
+  t.setUpdateMatrix?.(false);
+  t.onRenderUpdate(() => {
+    if (holder.value && t.value !== holder.value) t.value = holder.value;
+  });
+  return t;
+}
+
+// pbrH22 (render/pbr.js PBR_GLSL), pbrVN
+const h22 = (p) => {
+  let p3 = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973)));
+  p3 = p3.add(dot(p3, p3.yzx.add(33.33)));
+  return fract(vec2(p3.x, p3.x).add(p3.yz).mul(p3.zy));
+};
+const pbrVN = (p) => {
+  const i = floor(p);
+  const f0 = fract(p);
+  const f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  const a = h22(i).x, b = h22(i.add(vec2(1, 0))).x, c = h22(i.add(vec2(0, 1))).x, d = h22(i.add(1)).x;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+};
+// GLSL's fract(sin(dot(p, k)) * 43758.5453)
+const sinHash = (x) => fract(sin(x).mul(43758.5453));
+
+/* ------------------------------------------------------------------ clouds ------------------------------------------------------------------ */
+
+const CU = CLOUD_UNIFORMS;
+/** sim/clouds.js CLOUD_GLSL cloudField: the field over xz less the level the cover sets (over 0 inside a cloud). */
+export function cloudField(xz) {
+  const map = CU.uCloudMap.value;
+  const drift = R(CU.uCloudDrift, 'vec2');
+  const merge = R(CU.uCloudMerge, 'float');
+  const cover = R(CU.uCloudCover, 'float');
+  const p = xz.add(drift).div(R(CU.uCloudScale, 'float').mul(MAP_CELLS));
+  const m = texture(map, p);
+  const n0 = mix(m.r, m.g, R(CU.uCloudSoft, 'float'));
+  const n2 = texture(map, xz.add(drift).div(R(CU.uCloudScale2, 'float').mul(MAP_CELLS)).add(vec2(0.53, 0.29))).r;
+  const nm = mix(n0, n2, merge).sub(0.5).mul(inverseSqrt(float(1).sub(merge).mul(float(1).sub(merge)).add(merge.mul(merge)))).add(0.5);
+  const n = select(merge.greaterThan(0.001), nm, n0).add(texture(map, p.mul(0.171).add(0.37)).g.sub(0.5).mul(0.3));
+  return n.sub(1).add(cover.mul(cover.mul(0.2).add(1)));
+}
+export function cloudDensity(xz) {
+  const e = R(CU.uCloudEdge, 'float');
+  return clamp(cloudField(xz).add(e).div(e.mul(2)), 0.0, 1.0);
+}
+/** clouds.js cloudSunAt: the share of the sun reaching a world point through the layer (uCloudLift: lightning's light). */
+export function cloudSunAt(wp) {
+  const cover = R(CU.uCloudCover, 'float');
+  const sun = R(CU.uCloudSun, 'vec3');
+  const lift = R(CU.uCloudLift, 'float');
+  const k = R(CU.uCloudBase, 'float').sub(wp.y).div(max(sun.y, 0.02));
+  const d = cloudDensity(wp.xz.add(sun.xz.mul(k)));
+  const lit = mix(float(1).sub(d.mul(R(CU.uCloudDark, 'float').mul(0.2).add(0.75))), 1.0, lift);
+  const low = mix(select(cover.greaterThanEqual(1), float(0.25), float(1)), 1.0, lift);
+  return select(cover.lessThanEqual(0), float(1), select(sun.y.lessThanEqual(0.02), low, lit));
+}
+
+/* ------------------------------------------------------------- the settled cover ------------------------------------------------------------- */
+
+const SU = SETTLE_UNIFORMS;
+const setH = (p0) => {
+  let p = fract(p0.mul(vec2(0.1031, 0.103)));
+  p = p.add(dot(p, p.yx.add(33.33)));
+  return fract(p.x.add(p.y).mul(p.x));
+};
+const setN = (x) => {
+  const i = floor(x);
+  const f0 = fract(x);
+  const f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  return mix(mix(setH(i), setH(i.add(vec2(1, 0))), f.x), mix(setH(i.add(vec2(0, 1))), setH(i.add(vec2(1, 1))), f.x), f.y);
+};
+/**
+ * SETTLE_GLSL settleCover on s ({ color, rough, metal }): the cover thick on what faces up, a film on steep faces, none
+ * under; k the material's take; voxel: the live patches' areas take their own (the voxels skip the shared snow).
+ */
+export function settleCover(s, pw, nw, k, voxel = false) {
+  const C = R(SU.uSetC, 'vec4');
+  const K = R(SU.uSetK, 'vec4');
+  let amt = C.w;
+  if (voxel) {
+    const RR = sharedArray(SU.uSetR.value, 'vec4');
+    const YY = sharedArray(SU.uSetY.value, 'vec4');
+    for (let i = 0; i < 4; i++) {
+      const r = RR.element(i), y = YY.element(i);
+      const inside = pw.x.greaterThan(r.x).and(pw.x.lessThan(r.z)).and(pw.z.greaterThan(r.y)).and(pw.z.lessThan(r.w)).and(pw.y.greaterThan(y.x.sub(0.05))).and(pw.y.lessThan(y.y.add(0.05)));
+      amt = select(inside, y.z.mul(float(1).sub(y.w)), amt);
+    }
+    amt = amt.mul(step(K.x, 1.5));
+  }
+  amt = amt.mul(k);
+  const up = smoothstep(0.35, 0.92, nw.y);
+  const side = K.z.mul(float(1).sub(smoothstep(-0.05, 0.3, nw.y.negate())));
+  const n1 = setN(pw.xz.mul(2.3).add(pw.y.mul(0.7)));
+  const n2 = setN(pw.xz.mul(19.0).sub(pw.y.mul(3.0)));
+  const g = select(K.y.greaterThan(0.5), n1.mul(0.65).add(n2.mul(0.35)), float(0.5));
+  const cov = clamp(amt.mul(up.add(side)).mul(g.mul(0.7).add(0.65)), 0.0, 1.0).mul(step(0.004, amt)).toVar();
+  const c = C.xyz.mul(n2.mul(0.24).add(0.88));
+  return {
+    ...s,
+    color: mix(s.color, c, cov),
+    rough: mix(s.rough, select(K.x.greaterThan(1.5), float(0.55), float(0.97)), cov),
+    metal: s.metal.mul(float(1).sub(cov)),
+  };
+}
+
+/* ----------------------------------------------------------------- decals ----------------------------------------------------------------- */
+
+const PU = PBR_UNIFORMS;
+const pbrRun = (h, y, len) => step(y, h).mul(float(1).sub(smoothstep(0.0, len, h.sub(y)))).mul(step(1e-6, h));
+const pbrPlume = (h, y, len) => smoothstep(-0.15, 0.05, y.sub(h)).mul(float(1).sub(smoothstep(0.0, len, y.sub(h)))).mul(step(1e-6, h));
+let DEC = null;
+const decalTables = () =>
+  (DEC ??= {
+    decalL: sharedArray(PU.uPbrDecalL.value, 'float'),
+    info: sharedArray(PU.uPbrInfo.value, 'vec4'),
+    on: R(PU.uDecOn, 'float'),
+    map: R(PU.uDecMap, 'vec4'),
+    sun: R(PU.uDecSun, 'vec2'),
+    moss: R(PU.uPbrMoss, 'float'),
+  });
+/**
+ * render/pbr.js pbrDecal on s ({ color, rough, metal, h }): on what stands up, grime streaking down from the sills and
+ * eaves, damp rising with algae, soot in plumes over the flues and openings, moss in the joints on the shaded side; the
+ * map (render/decals.js) looked up just in front of the face. li: the layer (int node); above: m over the ground.
+ */
+export function pbrDecal(s, li, pw, nw, above, k0) {
+  const D = decalTables();
+  const k = k0.mul(D.decalL.element(li)).mul(D.on).toVar();
+  const vert = float(1).sub(smoothstep(0.4, 0.75, abs(nw.y)));
+  const vs = float(1).sub(smoothstep(0.8, 0.97, abs(nw.y)));
+  const hn = normalize(nw.xz.add(vec2(1e-5)));
+  const along = dot(pw.xz, vec2(hn.y.negate(), hn.x));
+  const cav = float(1).sub(s.h);
+  const NP = [pw.xz.mul(6).add(pw.y.mul(2)), pw.zx.mul(6).sub(pw.y.mul(2)), vec2(along.mul(5), pw.y.mul(0.6)), vec2(along.mul(17), pw.y.mul(1.8)), vec2(along.mul(1.7), 0.5), vec2(along.mul(4), pw.y.mul(5)), vec2(along.mul(3), pw.y.mul(1.4)), vec2(along, pw.y).mul(0.9).add(2)];
+  const NV = NP.map((p) => pbrVN(p).toVar());
+  const jit = vec2(NV[0], NV[1]).sub(0.5);
+  const m = pw.xz.add(hn.mul(0.12)).add(jit.mul(0.16)).sub(D.map.xy).mul(D.map.zw).toVar();
+  const inMap = step(0.0, m.x).mul(step(0.0, m.y)).mul(step(m.x, 1.0)).mul(step(m.y, 1.0));
+  const mc = clamp(m, 0.0, 1.0);
+  const e1 = liveTexture(PU.uDecE1, mc).mul(inMap).toVar();
+  const e2 = liveTexture(PU.uDecE2, mc).mul(inMap).toVar();
+  const shade = smoothstep(0.1, -0.6, dot(hn, D.sun));
+  const sn = NV[2].mul(0.7).add(NV[3].mul(0.3));
+  const grime = max(max(pbrRun(e1.x, pw.y, 1.1), pbrRun(e1.y, pw.y, 1.1)), pbrRun(e1.z, pw.y, 2.6).mul(0.75)).mul(smoothstep(0.35, 0.75, sn.add(0.12))).mul(vert);
+  const tide = NV[4].mul(0.35).add(shade.mul(0.25)).add(e1.w.mul(0.7)).add(0.3);
+  const damp = float(1).sub(smoothstep(tide.mul(0.55), tide, above)).mul(vert);
+  const algae = damp.mul(smoothstep(0.45, 0.8, NV[5].add(shade.mul(0.3)).add(e1.w.mul(0.3)).add(cav.mul(0.3))));
+  let soot = max(pbrPlume(e2.x, pw.y, 1.6), pbrPlume(e2.y, pw.y, 1.6)).mul(e2.w);
+  soot = max(soot, pbrPlume(e2.z, pw.y, 1.2).mul(max(0.7, e2.w)));
+  soot = max(soot, e2.w.mul(0.35)).mul(smoothstep(0.1, 0.55, NV[6].add(0.3))).mul(vs);
+  const mj = vert.mul(shade).mul(smoothstep(0.5, 0.75, cav)).mul(D.info.element(li).y).mul(D.moss).mul(smoothstep(0.4, 0.7, NV[7]));
+  let a = s.color, r = s.rough;
+  a = mix(a, a.mul(vec3(0.42, 0.39, 0.34)), grime.mul(0.85).mul(k));
+  r = mix(r, min(1.0, r.add(0.1)), grime.mul(k));
+  a = mix(a, a.mul(vec3(0.6, 0.58, 0.52)), damp.mul(0.6).mul(k));
+  r = mix(r, r.mul(0.75), damp.mul(0.5).mul(k));
+  a = mix(a, vec3(0.04, 0.055, 0.022).mul(sn.mul(0.6).add(0.7)), algae.mul(0.7).mul(k));
+  a = mix(a, vec3(0.07, 0.1, 0.03).mul(sn.mul(0.6).add(0.7)), mj.mul(0.85).mul(k));
+  r = mix(r, 0.95, max(algae.mul(0.5), mj).mul(k));
+  a = mix(a, vec3(0.025, 0.022, 0.02), soot.mul(0.92).mul(k));
+  r = mix(r, 0.95, soot.mul(k));
+  return { ...s, color: a, rough: r, metal: s.metal.mul(float(1).sub(soot.mul(k))) };
+}
+
+/* ------------------------------------------------------------- the irradiance probes ------------------------------------------------------------- */
+
+/** The probes' grid (render/probeGI.js ProbeGrid: its atlas, box, resolution) the WebGPU path reads; null: none (the old ambient). */
+const PG = {
+  grid: null,
+  min: uniform(new THREE.Vector3()),
+  max: uniform(new THREE.Vector3(1, 1, 1)),
+  res: uniform(new THREE.Vector3(5, 2, 2)),
+  depth: uniform(17),
+  head: uniform(new THREE.Vector4()), // on, weighted, strength, specOcc
+  look: uniform(new THREE.Vector4(0.12, 3, 0.5, 0)), // factor min, max, normal offset
+  open: [0, 1, 2].map(() => uniform(new THREE.Vector4(1, 0, 0, 0))), // the open sky's R, G, B harmonics
+  atlas: { value: null },
+};
+export const probeGrid = () => PG.grid;
+/** The grid the WebGPU path reads (render/view.js: the ProbeGI's grid, not put in the scene there: three's node lights would take it for a light). */
+export function setProbeGrid(grid) {
+  PG.grid = grid ?? null;
+  PG.atlas.value = grid?.texture ?? null;
+}
+const fromHalf = THREE.DataUtils.fromHalfFloat;
+/** The header row of the atlas (probeGI.js writeHeader), read on the CPU: the switches and the open sky. */
+export function probeHeader(data, res) {
+  const D = 4 * (res[2] + 2) + 1;
+  const at = (x) => {
+    const t = (x + res[0] * res[1] * (D - 1)) * 4;
+    return [0, 1, 2, 3].map((c) => fromHalf(data[t + c]));
+  };
+  return { open: [at(0), at(1), at(2)], head: at(3), look: at(4), depth: D };
+}
+function probeUpdate() {
+  const g = PG.grid;
+  const t = g?.texture;
+  if (!t?.image?.data) return;
+  PG.atlas.value = t;
+  const res = [g.resolution.x, g.resolution.y, g.resolution.z];
+  const H = probeHeader(t.image.data, res);
+  PG.min.value.copy(g.boundingBox.min);
+  PG.max.value.copy(g.boundingBox.max);
+  PG.res.value.set(res[0], res[1], res[2]);
+  PG.depth.value = t.image.depth ?? H.depth;
+  PG.head.value.set(...H.head);
+  PG.look.value.set(...H.look);
+  H.open.forEach((o, i) => PG.open[i].value.set(...o));
+}
+const probeE = (c, n) => c.x.mul(0.886227).add(c.y.mul(n.y).add(c.z.mul(n.z)).add(c.w.mul(n.x)).mul(1.023328));
+/**
+ * The probes' factor at the fragment (probeGI.js PROBE_GI_PARS, its trilinear lookup: the medium and low tiers'; the
+ * weighted eight-probe lookup of high and ultra not ported): rgb what the old ambient is scaled by, a the sky's reflection.
+ */
+let HOOKED = false;
+export function probeGI() {
+  // (the grid's box, resolution and header read once a frame, while a material reads them)
+  if (!HOOKED) {
+    HOOKED = true;
+    PG.head.onFrameUpdate(() => (probeUpdate(), PG.head.value));
+  }
+  const wn = normalize(normalWorld);
+  const wp = positionWorld;
+  const res = PG.res, bmin = PG.min, bmax = PG.max;
+  const sp = bmax.sub(bmin).div(max(res, vec3(1)));
+  const q = wp.add(wn.mul(sp).mul(PG.look.z));
+  const past = max(bmin.sub(q), q.sub(bmax)).div(sp);
+  const inside = float(1).sub(clamp(max(max(past.x, past.y), past.z), 0.0, 1.0)).toVar();
+  const uvw = clamp(q.sub(bmin).div(bmax.sub(bmin)), vec3(0.5).div(res), vec3(1).sub(vec3(0.5).div(res)));
+  const zb = uvw.z.mul(res.z).add(1);
+  const page = res.z.add(2);
+  const tap = (z) => liveTexture(PG.atlas, vec3(uvw.xy, z.div(PG.depth)), texture3D);
+  const r = tap(zb), g = tap(zb.add(page)), b = tap(zb.add(page.mul(2)));
+  const e = max(vec3(probeE(r, wn), probeE(g, wn), probeE(b, wn)), vec3(0));
+  const e0 = max(vec3(probeE(PG.open[0], wn), probeE(PG.open[1], wn), probeE(PG.open[2], wn)), vec3(1e-3));
+  const fac0 = clamp(e.div(e0), vec3(PG.look.x), vec3(PG.look.y));
+  const on = step(0.5, PG.head.x).mul(inside);
+  const so = mix(1.0, clamp(luminance(fac0), 0.0, 1.0), clamp(PG.head.w, 0.0, 1.0).mul(on));
+  const fac = mix(vec3(1), fac0, PG.head.z.mul(on));
+  return vec4(fac, so);
+}
+
+/* --------------------------------------------------------------- the shared light --------------------------------------------------------------- */
+
+/**
+ * The material's light with what the GLSL patches add to three's lights chunks (each optional): o.cloud the clouds'
+ * shadow on the directional lights and the sky's light dimmer under them (addCloudShadow), o.probe the irradiance probes
+ * on the indirect light, o.wrap a skin's wrapped diffuse (rgb per channel, its mask a float node), o.direct(data, builder,
+ * base) a card's own direct light in place of three's for the directional lights, o.caustic the caustics under and over the
+ * water on the directional lights (render/tslCaustics.js, FEAT-370). Returns n.
+ */
+export function litWith(n, o = {}) {
+  if (!n?.isNodeMaterial || !n.lights || !(o.cloud || o.probe || o.wrap || o.direct || o.caustic)) return n;
+  const base = n.setupLightingModel.bind(n);
+  n.setupLightingModel = (builder) => {
+    const lm = base(builder);
+    if (!lm) return lm;
+    const direct = lm.direct.bind(lm);
+    const indirect = lm.indirect.bind(lm);
+    let cut = null;
+    const cutNode = () => (cut ??= cloudSunAt(positionWorld).toVar('tsl_cloudCut'));
+    lm.direct = (data, b) => {
+      const dir = !!data.lightNode?.light?.isDirectionalLight;
+      let d = data;
+      if (o.cloud && dir) d = { ...d, lightColor: d.lightColor.mul(cutNode()) };
+      if (o.direct && dir) return o.direct(d, b, direct);
+      if (o.wrap) {
+        // (the GJ wrap: the light round the terminator for the skin, the red furthest; three's own elsewhere)
+        const nl = dot(normalView, d.lightDirection);
+        const w = vec3(...o.wrap.k);
+        const wrapped = clamp(vec3(nl).add(w).div(w.add(1)), 0.0, 1.0).sub(clamp(nl, 0.0, 1.0));
+        d.reflectedLight.directDiffuse.addAssign(wrapped.mul(d.lightColor).mul(o.wrap.color).mul(o.wrap.mask).mul(1 / Math.PI));
+      }
+      // (the caustics: the net under the water, the sun mirrored off it onto what is over it: render/tslCaustics.js, FEAT-370)
+      if (o.caustic && dir) return causticDirect(d, b, direct);
+      return direct(d, b);
+    };
+    lm.indirect = (b) => {
+      const C = b.context;
+      if (o.probe && PG.grid) {
+        const f = probeGI().toVar('tsl_probeGI');
+        C.irradiance?.mulAssign(f.xyz);
+        C.iblIrradiance?.mulAssign(f.xyz);
+        C.radiance?.mulAssign(f.w);
+      }
+      if (o.cloud) C.irradiance?.mulAssign(mix(1.0, 0.65, float(1).sub(cutNode())));
+      return indirect(b);
+    };
+    return lm;
+  };
+  return n;
+}
+/** The probes on every lit material three converts (as the WebGL path's chunk reaches every lit program), once a grid is set. */
+export const withProbes = (n) => (PG.grid ? litWith(n, { probe: true, caustic: !n.transparent && !n.userData?.noCaustics }) : n);
+/** The probes' uniforms from the grid now (once a frame by the node update; the tests call it). */
+export const lookFrame = () => probeUpdate();
+
+/* ------------------------------------------------------------------ the hair cards ------------------------------------------------------------------ */
+
+const hcHash = (p) => sinHash(dot(p, vec2(127.1, 311.7)));
+const hcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
+
+/**
+ * operator/hairCardMaterial.js on n (three's node version of the card's material): the strand atlas's slot (or the cap's
+ * combed strands), the tips' fade, the edge by a still dither against the alpha (no MSAA read on this path: the WebGL
+ * path's fallback), the wet, snow and rime (furShade.js FUR_FRAG_COLOUR), the card's width and the wind's bend; the two
+ * lobes (R and TRT along the strand), the self-shadow, the scatter from behind and the inner layers' darker indirect.
+ * The trace map's stains are left out (gpuPath.json notPorted). WP-HAIR2 as the WebGL path: each card's and strand's own
+ * value, the roots darker, the highlights shifted by the strand's and card's id, the flyaways (aLay.z 2), the cap's
+ * hairline broken into hairs, the solid level (low) cut hard; the dither still (no TAA on this path), the normal as
+ * three's node path gives it.
+ */
+export function hairCardNode(m, n) {
+  const H = m.userData.hair;
+  const U = (k, t) => materialReference(`userData.hair.${k}.value`, t);
+  const atlasI = U('uHcAtlas', 'vec4'), alphaI = U('uHcAlpha', 'vec4'), shade = U('uHcShade', 'vec4'), spec = U('uHcSpec', 'vec4'), self = U('uHcSelf', 'vec4');
+  const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4');
+  const vId = varying(attribute('aCard', 'vec4').z);
+  const sid = property('float', 'tsl_hcSid');
+  const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
+  const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
+  const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
+  const vCard = varying(vec2(aCard.y, aCard.x));
+  const vCapP = varying(positionLocal), vCapS = varying(aSide.mul(1000));
+  const wetV = clamp(wx.x, 0.0, 1.0);
+  // (the card's width across its lock, before skinning: the bind space's, as begin_vertex has it)
+  const baseSetup = n.setupPosition.bind(n);
+  n.setupPosition = (builder) => {
+    positionLocal.addAssign(aSide.mul(aCard.y.sub(0.5)).mul(cardW).mul(float(1).sub(wetV.mul(0.4))));
+    return baseSetup(builder);
+  };
+  // the wind's bend by the square of how far along, a flutter per card (after skinning, as project_vertex has it)
+  const bend = aCard.x.mul(aCard.x).mul(min(1.0, aCard.w.mul(4)));
+  n.positionNode = positionLocal
+    .add(flow.mul(bend).mul(1.2).mul(float(1).sub(wetV.mul(0.5))))
+    .add(normalLocal.mul(sin(time.mul(7).add(aCard.z.mul(61)).add(aCard.x.mul(5)))).mul(length(flow)).mul(bend).mul(0.012));
+  const thick = property('float', 'tsl_hcThick');
+  const depthP = property('float', 'tsl_hcDepth');
+  const gloss = property('float', 'tsl_hcGloss');
+  const specK = property('float', 'tsl_hcSpecK');
+  const out = vCard.y;
+  n.alphaToCoverage = false;
+  n.transparent = false;
+  n.colorNode = Fn(() => {
+    // the cap: strands combed along it about a millimetre apart, opaque inside the hairline
+    const capS = vCapS.div(max(length(vCapS), 1e-6));
+    const hcX = dot(vCapP, capS).mul(900), hcK = floor(hcX);
+    const fine = clamp(float(1.6).sub(fwidth(hcX)), 0.0, 1.0), hR = hcHash(vec2(hcK, 3.1));
+    const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
+    const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
+    const capC = p22(vRoot).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
+    // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
+    const hcU = clamp(vCard.x, 0.03, 0.97);
+    const uvA = vec2(vLay.y.add(hcU).div(atlasI.x), clamp(vCard.y, 0.0, 1.0));
+    const T = texture(H.uHairAtlas.value, uvA);
+    const dd = fwidth(uvA.mul(atlasI.yz));
+    const mip = max(0.0, log2(max(max(dd.x, dd.y), 1e-4)));
+    const cardA = clamp(T.x.mul(atlasI.w.mul(mip).add(1)), 0.0, 1.0).mul(float(1).sub(smoothstep(alphaI.y, 1.0, vCard.y)));
+    const cardC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y.mul(0.75).add(T.z.mul(0.25))))
+      .mul(T.w.sub(0.5).mul(vary.y).add(1))
+      .mul(float(1).sub(vary.w.mul(float(1).sub(smoothstep(0.0, 0.3, vCard.y)))));
+    // a flyaway: one strand down the middle of its thin card
+    const flyA = float(1).sub(smoothstep(0.12, 0.5, abs(vCard.x.sub(0.5)))).mul(float(1).sub(smoothstep(0.6, 1.0, vCard.y)));
+    const flyC = mix(p22(vRoot), p22(vTip), vCard.y.mul(0.5).add(0.5));
+    const cap = vLay.z.greaterThan(0.5).and(vLay.z.lessThan(1.5)), fly = vLay.z.greaterThan(1.5);
+    let a = select(cap, capA, select(fly, flyA, cardA));
+    let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
+    depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
+    sid.assign(select(fly, vId, T.w));
+    // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2)
+    specK.assign(select(fly, clamp(vLay.w, 0.0, 1.0), float(1)));
+    // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha
+    const sa = smoothstep(solid.y, solid.z, a);
+    a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
+    If(a.lessThan(alphaI.x).or(a.lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
+    // wet darker and glossier, snow on the strands facing up, rime on the tips
+    const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);
+    c = c.mul(float(1).sub(wet.mul(0.45)));
+    const up = normalize(normalWorld).y;
+    const sn = snow.mul(smoothstep(0.15, 0.6, up)).mul(smoothstep(0.2, 0.9, out.add(0.25)));
+    c = mix(c, vec3(0.9, 0.92, 0.95), sn);
+    const rm = clamp(rime, 0.0, 1.0).mul(smoothstep(0.35, 1.0, out));
+    c = mix(c, vec3(0.84, 0.88, 0.93), rm.mul(0.85));
+    // (the wet gloss capped as the WebGL path's: furShade.js wetGloss, rules fur.json wet; WP-FUR)
+    gloss.assign(min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max)).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6))));
+    thick.assign(float(1).sub(clamp(vLay.x, 0.0, 1.0)).mul(self.x).add(float(1).sub(depthP).mul(self.y)));
+    return vec4(c, 1);
+  })();
+  n.aoNode = mix(self.w, 1.0, clamp(vLay.x.add(depthP.mul(0.35)), 0.0, 1.0));
+  // the strand's tangent in view space: the way the card's v (root to tip) runs on the screen (skinned as drawn)
+  const tangent = () => {
+    const P = positionView, N = normalize(normalView);
+    const dp1 = dFdx(P), dp2 = dFdy(P), dv1 = dFdx(vCard.y), dv2 = dFdy(vCard.y);
+    return normalize(cross(dp2, N).mul(dv1).add(cross(N, dp1).mul(dv2)).add(vec3(1e-7)));
+  };
+  return litWith(n, {
+    cloud: false,
+    probe: !!PG.grid,
+    direct: ({ lightDirection: L, lightColor: Lc, reflectedLight }) => {
+      const V = positionViewDirection, Tn = tangent(), Nn = normalize(normalView);
+      const sinL = clamp(dot(Tn, L), -1, 1), sinV = clamp(dot(Tn, V), -1, 1);
+      const thH = asin(sinL).add(asin(sinV)).mul(0.5);
+      const Lp = L.sub(Tn.mul(sinL)), Vp = V.sub(Tn.mul(sinV));
+      const cosPhi = dot(Lp, Vp).mul(inverseSqrt(max(dot(Lp, Lp).mul(dot(Vp, Vp)), 1e-6)));
+      const wet = wetV;
+      const bR = shade.z.div(wet.add(1)), bT = shade.w.div(wet.mul(0.5).add(1));
+      const jit = sid.sub(0.5).mul(2).add(vId.sub(0.5)).mul(vary.z);
+      const dR = thH.sub(shade.x).sub(jit).div(bR), dT = thH.sub(shade.y).sub(jit.mul(1.5)).div(bT);
+      // (FEAT-357: wet, each lobe's peak at most shade.wetMax × the dry one, as the WebGL path's: hairCardMaterial.js cardWetPeak)
+      const wMax = float(CARD_WET_MAX);
+      const mR = exp(dR.mul(dR).mul(-0.5)).div(bR.mul(2.5066283)).mul(min(1.0, wMax.div(max(wet.add(1).mul(gloss), 1e-3))));
+      const mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283)).mul(min(1.0, wMax.div(wet.mul(0.5).add(1))));
+      const nR = sqrt(clamp(cosPhi.mul(0.5).add(0.5), 0.0, 1.0)).mul(0.25);
+      const dc = diffuseColor.rgb;
+      const lobeTRT = sqrt(max(dc, vec3(1e-4))).mul(exp(cosPhi.mul(3.65).sub(3.98)));
+      const cosL = sqrt(max(0.0, float(1).sub(sinL.mul(sinL))));
+      const lit = clamp(dot(Nn, L).mul(0.5).add(0.5), 0.0, 1.0);
+      const sh = exp(thick.negate().mul(float(1).sub(self.z.mul(lit))));
+      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
+      reflectedLight.directSpecular.addAssign(sp.mul(max(out, 0.3).mul(0.65).add(0.35)));
+      const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25));
+      const lam = abs(dot(Nn, L)).mul(1 / Math.PI);
+      reflectedLight.directDiffuse.addAssign(Lc.mul(dc).mul(lam.mul(spec.w).add(bs)).mul(sh));
+    },
+  });
+}
+/* ------------------------------------------------------------------ the coat cards ------------------------------------------------------------------ */
+
+const cH = (x) => sinHash(x.mul(127.1).add(311.7));
+const cH3 = (p) => sinHash(dot(p, vec3(127.1, 311.7, 74.7)));
+const cN = (p) => {
+  const i = floor(p);
+  const f0 = fract(p);
+  const f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  const h = (a, b, c) => cH3(i.add(vec3(a, b, c)));
+  return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y), mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y), f.z);
+};
+const cW = (p) => {
+  const i = floor(p), f = fract(p);
+  let d = float(1);
+  for (let x = -1; x <= 1; x++)
+    for (let y = -1; y <= 1; y++)
+      for (let z = -1; z <= 1; z++) {
+        const o = vec3(x, y, z);
+        const r = o.add(vec3(cH3(i.add(o)), cH3(i.add(o).add(1.3)), cH3(i.add(o).add(2.7))).mul(0.8)).sub(f);
+        d = min(d, dot(r, r));
+      }
+  return sqrt(d);
+};
+/**
+ * render/coatCards.js coatCardMaterial on n: the card cut into tapering strands (each its own length), darker at the
+ * root; pattern 1 a Holstein's patches, 2 a dapple grey's dapples by where its root lies. (Its vertex colour taken in
+ * here, before the pattern, as the GLSL's diffuseColor has it.)
+ */
+export function coatCardNode(m, n, strands) {
+  const U = m.userData.coat;
+  const pattern = U ? R(U.uPattern, 'float') : float(0);
+  const patch = U ? R(U.uPatch, 'color') : vec3(0.03);
+  const vCu = varying(attribute('aCu', 'vec3'));
+  const vCP = varying(positionLocal);
+  const vc = m.vertexColors ? vertexColor() : vec4(1);
+  n.vertexColors = false;
+  n.colorNode = Fn(() => {
+    const sx = vCu.x.mul(strands);
+    const sid = floor(sx);
+    const sl = cH(sid.add(vCu.z.mul(97))).mul(0.45).add(0.55);
+    const along = vCu.y.div(sl);
+    const shw = float(1).sub(along).mul(0.42).add(0.05);
+    If(along.greaterThan(1).or(abs(fract(sx).sub(0.5)).greaterThan(shw)), () => Discard());
+    let c = materialColor.rgb.mul(vc.rgb);
+    const nP = cN(vCP.mul(2.4).add(3.1)).mul(0.72).add(cN(vCP.mul(7.5).add(1.7)).mul(0.28));
+    const holstein = mix(c, patch, smoothstep(0.5, 0.53, nP));
+    const dapple = mix(c.mul(1.1), c.mul(0.68), smoothstep(0.28, 0.55, cW(vCP.mul(10))));
+    c = select(pattern.greaterThan(1.5), dapple, select(pattern.greaterThan(0.5), holstein, c));
+    c = c.mul(along.mul(0.38).add(0.62)).mul(cH(sid.mul(7.3).add(vCu.z.mul(31))).mul(0.2).add(0.9));
+    return vec4(c, 1);
+  })();
+  return withProbes(n);
+}
+
+/* ------------------------------------------------------------------- the eye ------------------------------------------------------------------- */
+
+const E = SKIN.eye, ME = SKIN.mhEye;
+/**
+ * operator/skinA6.js mhEyeShader on n (MakeHuman's eye): the cornea shell's patch left out, the iris seen through the
+ * cornea (its uv moved by the refracted view, eyeShade 2), the limbal ring by the view's angle and the cornea's gloss
+ * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL. WP-HEADGPU: with the figure's uEyP on the material
+ * (operator/mhEyesTeeth.js puts it on userData) the pupil by the light and the white reddened (operator/eyeShade.js EYE_MH).
+ */
+export function eyeNode(m, n) {
+  const A6 = R(A6_UNIFORM, 'vec4');
+  const k = E.iris / ME.irisR;
+  const uvN = varying(attribute('uv', 'vec2'));
+  const er = property('float', 'tsl_eyeEr');
+  n.colorNode = Fn(() => {
+    const cornea = vec2(...ME.cornea);
+    If(length(uvN.sub(cornea)).lessThan(ME.corneaR), () => Discard());
+    const a = vec2(...ME.irises[0]), b = vec2(...ME.irises[1]);
+    const mid = select(dot(uvN.sub(a), uvN.sub(a)).lessThan(dot(uvN.sub(b), uvN.sub(b))), a, b);
+    const q = uvN.sub(mid).mul(k);
+    const r = length(q).div(E.iris);
+    er.assign(r);
+    const Nv = normalize(normalView), V = positionViewDirection, P = positionView;
+    const dp1 = dFdx(P), dp2 = dFdy(P), du1 = dFdx(uvN), du2 = dFdy(uvN);
+    const dp2p = cross(dp2, Nv), dp1p = cross(Nv, dp1);
+    const det = dot(dp1, dp2p);
+    const Tu = dp2p.mul(du1.x).add(dp1p.mul(du2.x)), Tv = dp2p.mul(du1.y).add(dp1p.mul(du2.y));
+    const Rr = refract(V.negate(), Nv, 1 / E.ior);
+    const off = Rr.mul(float(E.depth).mul(max(0.0, float(1).sub(r.mul(r)))).div(max(dot(Rr, Nv).negate(), 0.25)));
+    const dUv = clamp(vec2(dot(Tu, off), dot(Tv, off)).div(select(abs(det).greaterThan(1e-20), det, float(1))), -0.05, 0.05);
+    const on = step(1.5, A6.y).mul(step(r, 1.12)).mul(step(1e-20, abs(det)));
+    let uvE = uvN.add(dUv.mul(float(1).sub(smoothstep(1.0, 1.12, r))).mul(on));
+    const EP = m.userData?.uEyP ? R(m.userData.uEyP, 'vec4') : null;
+    if (EP) {
+      // (EYE_MH.uv: the texture's pupil remapped radially to the one wanted, the iris's fibres squeezed, not cut)
+      const p0 = float(EYES.mhPupil), p1 = clamp(select(EP.x.greaterThan(0), EP.x.div(EYES.pupil.base), float(1)).mul(0.145 / E.iris), 0.15, 0.8);
+      const r2 = select(r.lessThan(p1), r.mul(p0).div(p1), p0.add(r.sub(p1).mul(float(1).sub(p0)).div(float(1).sub(p1))));
+      uvE = select(r.lessThan(1).and(r.greaterThan(1e-4)), mid.add(uvE.sub(mid).mul(r2.div(max(r, 1e-4)))), uvE);
+    }
+    let c = materialColor.rgb.mul(m.map ? texture(m.map, uvE).rgb : vec3(1));
+    // (EYE_MH.red: tiredness and crying redden the white)
+    if (EP) c = mix(c, c.mul(vec3(...EYES.tired.whiteTint)), clamp(EP.y.mul(EYES.tired.white).add(EP.z), 0.0, 1.0).mul(0.7).mul(smoothstep(1.0, 2.1, r)));
+    const nv = clamp(dot(Nv, V), 0.0, 1.0);
+    const lr = r.sub(1).div(E.limbalWidth / E.iris);
+    c = c.mul(float(1).sub(float(E.limbal).mul(exp(lr.mul(lr).negate())).mul(float(1).sub(nv).mul(0.45).add(0.55)).mul(step(0.5, A6.y))));
+    return vec4(c, 1);
+  })();
+  n.roughnessNode = mix(materialReference('roughness', 'float'), mix(float(E.scleraRough), float(E.corneaRough), float(1).sub(smoothstep(1.0, 1.15, er))), step(0.5, A6.y));
+  return withProbes(n);
+}
+
+/* --------------------------------------------------------------- the skin's pores --------------------------------------------------------------- */
+
+const PO = SKIN.pores;
+const a6H3 = (p) => vec3(cH3(p), cH3(p.add(17.13)), cH3(p.add(31.71)));
+/** skinA6.js a6Cell: the distance to the nearest jittered point of the 2×2×2 cells round p. */
+function a6Cell(p) {
+  const i = floor(p), q = fract(p), o = step(0.5, q).sub(1);
+  let d = float(8);
+  for (let k = 0; k < 8; k++) {
+    const c = o.add(vec3(k & 1, (k >> 1) & 1, k >> 2));
+    const r = c.add(0.15).add(a6H3(i.add(c)).mul(0.7)).sub(q);
+    d = min(d, dot(r, r));
+  }
+  return sqrt(d);
+}
+/**
+ * The pores (skinA6.js a6Pores) on the skin's fragments (mask), at the close rung (uA6.x > 2.5): fine and coarse pits from
+ * the 3D cell pattern on the figure's own metres, faded where finer than the pixel; the regions' shares and depths taken
+ * as one average (gpuPath.json look.pores: the figure's stand-in on this path has no head-local frame). Each pit rougher
+ * and a little darker, its relief on the normal. → { color, rough, normal (view) }.
+ */
+export function skinPores(s, mask) {
+  const A6 = R(A6_UNIFORM, 'vec4');
+  const L = LOOK.pores;
+  const h = varying(positionLocal);
+  const aF = (f) => clamp(float(1).sub(length(fwidth(h.mul(f))).mul(1.5)), 0.0, 1.0);
+  const af = aF(PO.fine), ac = aF(PO.coarse);
+  const pf = af.mul(L.fine).mul(float(1).sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
+  const pc = ac.mul(L.coarse).mul(float(1).sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(5.3)))));
+  const po = min(pf.add(pc), 1.0).mul(mask).mul(step(2.5, A6.x)).toVar();
+  // (and the relief the head's look adds: render/tslFace.js faceSurface's h, m)
+  const ht = s.h ? po.mul(-L.depth).add(s.h) : po.mul(-L.depth);
+  // the relief: the height's slope on the screen (Mikkelsen's surface gradient, in metres)
+  const P = positionView, N = s.normal ?? surfaceNormalView();
+  const sX = dFdx(P), sY = dFdy(P);
+  const R1 = cross(sY, N), R2 = cross(N, sX);
+  const det = dot(sX, R1);
+  const grad = R1.mul(dFdx(ht)).add(R2.mul(dFdy(ht))).mul(select(det.lessThan(0), float(-1), float(1)));
+  const { h: _h, ...rest } = s;
+  return {
+    ...rest,
+    color: s.color.mul(float(1).sub(po.mul(PO.dark))),
+    rough: (s.rough ?? float(0.5)).add(po.mul(PO.rough)),
+    normal: normalize(abs(det).mul(N).sub(grad)),
+  };
+}
+
+/**
+ * The bones and veins through the skin (FEAT-379; render/skinRelief.js reliefGLSL and reliefAt, the same lines and profile):
+ * F a list of lines (skinRelief.js RELIEF_FEATURES, or the hands' own), p the bind pose's position, rg the region (aG.x), k the
+ * groups' amounts (vec4: bones, ribs, hips, veins) → { h: the height (m), v: the veins' share of it }. Unrolled, each line
+ * gated by its region (a select, no branch).
+ */
+export function skinReliefNode(F, p, rg, k) {
+  const q = vec3(abs(p.x), p.y, p.z).toVar();
+  const side = RELIEF_RULES.side;
+  const K = [k.x, k.y, k.z, k.w];
+  let h = float(0), v = float(0);
+  for (const f of F) {
+    const a = vec3(...f.a), n = vec3(...f.axis);
+    const pa0 = q.sub(a);
+    const s = smoothstep(side[0], side[1], dot(pa0, n));
+    const pa = pa0.sub(n.mul(dot(pa0, n)));
+    const ba0 = [f.b[0] - f.a[0], f.b[1] - f.a[1], f.b[2] - f.a[2]];
+    const db = ba0[0] * f.axis[0] + ba0[1] * f.axis[1] + ba0[2] * f.axis[2];
+    const baA = ba0.map((x, i) => x - f.axis[i] * db), bb = Math.max(baA[0] ** 2 + baA[1] ** 2 + baA[2] ** 2, 1e-8);
+    const ba = vec3(...baA);
+    const t = clamp(dot(pa, ba).div(bb), 0.0, 1.0);
+    const e = pa.sub(ba.mul(t));
+    const on = step(abs(rg.sub(f.region)), 0.5);
+    const x = K[f.group].mul(f.h).mul(exp(dot(e, e).div(-(f.w * f.w)))).mul(s).mul(on);
+    h = h.add(x);
+    if (f.group === 3) v = v.add(x);
+  }
+  return { h, v };
+}

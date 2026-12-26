@@ -172,7 +172,7 @@ test('the winter sheets lie on the shaped body\'s glass; the snow on its roof, b
         const o = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).addScaledVector(new THREE.Vector3(...g.n), 0.05);
         rc.set(o, new THREE.Vector3(...g.n).negate());
         rc.far = 0.15;
-        const h = rc.intersectObject(m.glass[0])[0];
+        const h = rc.intersectObjects(m.glass)[0];
         // (just off the glass: 1-4 cm)
         if (h && h.distance > 0.05 + 0.002 && h.distance < 0.05 + 0.05) hit++;
       }

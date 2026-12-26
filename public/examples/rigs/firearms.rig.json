@@ -9,6 +9,7 @@
       "object": "kit/weapons/pistol",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.015, "fore": 0.03, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the left cupping the right hand round the grip)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -29,6 +30,48 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.305, -0.096, -0.012],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 0.43,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.carryOff": {
+          "value": [0.1, 0.08, 0.03],
+          "unit": "m",
+          "note": "Carried, not aiming: the weapon moved (chest space, m): low ready, hip carry, compressed ready"
+        },
+        "hold.carryRot": {
+          "value": [0.4, -0.9, 0],
+          "unit": "rad",
+          "note": "Carried, not aiming: the weapon turned (rad, x y z)"
+        },
+        "hold.aOff": {
+          "value": [0.15, 0, 0.18],
+          "unit": "m",
+          "note": "Aimed: the weapon moved (m): the pistol out at arm’s length, the flame gun at the hip"
+        },
+        "hold.square": {
+          "value": 0.75,
+          "note": "How far the bladed rifle stance turns square to the target aiming (0..1: the pistol’s isosceles)"
+        },
+        "hold.oneHand": {
+          "value": ["run", "walk", "stairsUp", "stairsDown", "jump", "slide"],
+          "note": "Clips where only the right hand holds it (on the move)"
+        },
+        "hold.oneHandAim": {
+          "value": {"leanLeft": [0.34, 1.42, 0.3], "leanRight": [-0.1, 1.38, 0.34], "sliceLeft": [0.3, 1.3, 0.25], "sliceRight": [-0.05, 1.3, 0.3]},
+          "note": "Peeking round a corner with it one-handed: the left hand flat on the wall’s edge (figure space, m, by clip)"
         }
       },
       "munitions": {
@@ -52,6 +95,7 @@
       "object": "kit/weapons/rifle",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "fore": 0.02, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the sculpted rifle: its hands are the sculpt’s own grip, as they were modelled round it)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -72,6 +116,21 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.56, -0.046, 0],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 1.03,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
         }
       },
       "munitions": {
@@ -106,6 +165,7 @@
       "label": "Carbine",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "fore": 0.017, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the vertical foregrip)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -126,6 +186,31 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.56, -0.046, 0],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 0.84,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.flash": {
+          "value": 0.82,
+          "unit": "m",
+          "note": "Where the muzzle flash is drawn (rifle-local x, m)"
+        },
+        "hold.lamp": {
+          "value": 0.6,
+          "unit": "m",
+          "note": "Where the weapon light sits along it (rifle-local x, m)"
         }
       },
       "munitions": {
@@ -148,6 +233,7 @@
       "label": "Marksman rifle (scoped)",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "fore": 0.027, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the long round handguard)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -168,6 +254,36 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.6, -0.026, 0],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 1.25,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.carryOff": {
+          "value": [0, -0.02, 0],
+          "unit": "m",
+          "note": "Carried, not aiming: the weapon moved (chest space, m): low ready, hip carry, compressed ready"
+        },
+        "hold.carryRot": {
+          "value": [0.08, 0, 0],
+          "unit": "rad",
+          "note": "Carried, not aiming: the weapon turned (rad, x y z)"
+        },
+        "hold.lean": {
+          "value": 0.03,
+          "unit": "rad",
+          "note": "His weight forward over the front foot aiming (rad)"
         }
       },
       "munitions": {
@@ -190,6 +306,7 @@
       "label": "Pump shotgun",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "fore": 0.022, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the pump)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -210,6 +327,41 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.575, -0.038, 0],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 0.97,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.carryOff": {
+          "value": [0, -0.02, 0],
+          "unit": "m",
+          "note": "Carried, not aiming: the weapon moved (chest space, m): low ready, hip carry, compressed ready"
+        },
+        "hold.carryRot": {
+          "value": [0.14, 0, 0],
+          "unit": "rad",
+          "note": "Carried, not aiming: the weapon turned (rad, x y z)"
+        },
+        "hold.lean": {
+          "value": 0.07,
+          "unit": "rad",
+          "note": "His weight forward over the front foot aiming (rad)"
+        },
+        "hold.wide": {
+          "value": 0.04,
+          "unit": "rad",
+          "note": "His feet set wider (rad at the hips)"
         }
       },
       "munitions": {
@@ -232,6 +384,7 @@
       "label": "Machine gun",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.017, "fore": 0.03, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (over the top of the handguard)"},
       "tuning": {
         "group": {
           "value": "Firearms",
@@ -252,6 +405,41 @@
           "max": 1000,
           "step": 5,
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.49, 0.029, 0.012],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 1.1,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.carryOff": {
+          "value": [0.03, -0.1, 0.04],
+          "unit": "m",
+          "note": "Carried, not aiming: the weapon moved (chest space, m): low ready, hip carry, compressed ready"
+        },
+        "hold.carryRot": {
+          "value": [0.1, 0, 0.04],
+          "unit": "rad",
+          "note": "Carried, not aiming: the weapon turned (rad, x y z)"
+        },
+        "hold.lean": {
+          "value": 0.1,
+          "unit": "rad",
+          "note": "His weight forward over the front foot aiming (rad)"
+        },
+        "hold.wide": {
+          "value": 0.07,
+          "unit": "rad",
+          "note": "His feet set wider (rad at the hips)"
         }
       },
       "munitions": {
@@ -266,6 +454,54 @@
             "bc": 0.4
           },
           "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "flameGun": {
+      "id": "flameGun",
+      "label": "Flame gun (tanks on the back)",
+      "driver": "operator/rig.js",
+      "gear": "heldGun",
+      "grip": {"radius": 0.016, "fore": 0.022, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the wand’s fore grip)"},
+      "tuning": {
+        "hold.grip": {
+          "value": [0.28, -0.078, 0],
+          "unit": "m",
+          "note": "The right hand’s point on it (the pistol grip; rifle-local: x along the barrel from the weapon bone, y up, m): the clips put his hand there (operator/rig.js gunPoints, WEAPON_STYLE rGo)"
+        },
+        "hold.fore": {
+          "value": [0.56, -0.046, 0],
+          "unit": "m",
+          "note": "The left hand’s point on it (rifle-local, m): the rifle’s foregrip, the carbine’s vertical grip, under the marksman rifle’s long handguard, the shotgun’s pump, the top of the machine gun’s handguard, the pistol’s left hand cupping the right (WEAPON_STYLE lGo: this less the rifle’s)"
+        },
+        "hold.muzzle": {
+          "value": 1,
+          "unit": "m",
+          "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "hold.carryOff": {
+          "value": [0.01, -0.08, 0.04],
+          "unit": "m",
+          "note": "Carried, not aiming: the weapon moved (chest space, m): low ready, hip carry, compressed ready"
+        },
+        "hold.carryRot": {
+          "value": [0.2, 0, 0],
+          "unit": "rad",
+          "note": "Carried, not aiming: the weapon turned (rad, x y z)"
+        },
+        "hold.aOff": {
+          "value": [0.06, -0.22, 0],
+          "unit": "m",
+          "note": "Aimed: the weapon moved (m): the pistol out at arm’s length, the flame gun at the hip"
+        },
+        "hold.aPitch": {
+          "value": 0.14,
+          "unit": "rad",
+          "note": "Aimed: the muzzle raised (rad)"
+        },
+        "hold.square": {
+          "value": 0.3,
+          "note": "How far the bladed rifle stance turns square to the target aiming (0..1: the pistol’s isosceles)"
         }
       }
     }

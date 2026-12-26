@@ -449,7 +449,7 @@ have day and night chores and traffic").
   shell and, near the player, every floor: stair core, corridors, flats with rooms, doors, windows and
   furniture: beds, sofas, kitchens, bathrooms, bookshelves; offices, shops), src/world/gen/city/cityPlace.js.
 - **Simulation & AI** (branch cityLife): src/world/life/life.js (residents with a home, a job and a day and
-  night schedule by the world's clock; fleeing danger), src/world/life/traffic.js (lanes, lights, give-way,
+  night schedule by the world's clock; fleeing danger), src/world/transport/routes/traffic.js (lanes, lights, give-way,
   queues, parking, buses), full agents and cars near the player only, the rest along their routes.
 
 ## Phase AI — crashes and the seated driver
@@ -493,7 +493,7 @@ the calls, the dispatch with lights and siren, the officers who question, search
 the cells; your own crimes), src/world/life/riot.js (a crowd on an avenue as one group: gathering,
 marching, smashing, burning, looting; the riot police in vans, the shield line, tear gas, snatches,
 dispersal; startRiot, `?riot=N`), src/world/life/crowd.js (the people on foot who are not residents,
-straight to their goals; the nearest 24 within 70 m people of the world), src/world/life/traffic.js
+straight to their goals; the nearest 24 within 70 m people of the world), src/world/transport/routes/traffic.js
 (patrolLoop, yieldTo: cars pull over for a siren), src/world/life/life.js (holdResident, releaseResident),
 operator/rig.js (the police, riot police and rioter outfits), render/cityLife.js (the livery, light
 bars, the vans), src/story/examples.js riotStory, src/story/runner.js (the `riot` action), story.js
