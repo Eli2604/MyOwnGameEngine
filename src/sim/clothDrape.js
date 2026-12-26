@@ -77,11 +77,19 @@ function node(i, j, k) {
   GRID ??= new Float32Array(GN[0] * GN[1] * GN[2]).fill(NaN);
   const o = (k * GN[1] + j) * GN[0] + i;
   let v = GRID[o];
-  if (v !== v) GRID[o] = v = SC.skinDepth(G0[0] + i * GH, G0[1] + j * GH, G0[2] + k * GH);
+  // (the value as the grid keeps it, a float32, the first time too: `GRID[o] = v = …` had given the first call the
+  // double and every later one the float32, so a drape on a cold grid parted from the same drape on a warm one by
+  // 1e-8 m; the cloth's settling grew that into millimetres, and the layers' order at the gentleman's armholes moved by
+  // tens of rays with what had been draped before in the run, WP-FIT4)
+  if (v !== v) v = GRID[o] = Math.fround(SC.skinDepth(G0[0] + i * GH, G0[1] + j * GH, G0[2] + k * GH));
   return v;
 }
 /** The grid's memory (bytes; 0 until first used). */
 export const fieldBytes = () => (GRID ? GRID.byteLength : 0);
+/** The grid let go (sampled again as asked for: a test of a drape on a cold grid). */
+export function resetField() {
+  GRID = null;
+}
 function headDist(p, out) {
   const x = p[0] - HF.o[0], y = p[1] - HF.o[1], z = p[2] - HF.o[2];
   const lx = (x * HF.x[0] + y * HF.x[1] + z * HF.x[2] - HEAD.c[0]) / HEAD.r[0];
@@ -654,6 +662,9 @@ export function weightsAt(p, part, live = false) {
     const d = Math.min(u.d, v.d);
     let b = (1 - sm01((d - 0.075) / 0.05)) * sm01((t + 0.15) / 0.12) * (p[1] > 1.12 || t > 0.6 ? 1 : 0);
     if (isArm) b = Math.max(b, sm01((t - 0.2) / 0.2));
+    // (the trunk's cloth never the forearm's: the bind pose's forearm is bent forward over his belly, and a coat's
+    // front by it was skinned a quarter to it; posed, it went off with the arm through the waistcoat, WP-FIT4)
+    else if (t > 1) b = 0;
     let tw;
     if (p[1] < 0.95) {
       const L = LEG[p[0] < 0 ? 0 : 1];
@@ -1092,8 +1103,10 @@ export function skinUnder(over, unders, near) {
           }
       }
       // (under its face (or its edge): beside it (a sleeve out through the armhole) what is under it keeps its own; and of
-      // the same part (the trunk, each arm): a sleeve in the armpit under the waistcoat's side keeps the arm's)
-      if (bt < 0 || (over.part && U.part && over.part[I[bt]] !== U.part[i])) continue;
+      // the same part (the trunk, each arm): a sleeve in the armpit under the waistcoat's side keeps the arm's. The
+      // trunk's cloth under a sleeve takes the sleeve's (clear.trunkUnderSleeve, WP-FIT4): in his armpit the coat's
+      // sleeve went in with the arm as he lowered it and the shirt's side kept the chest's, out through it on 80 rays)
+      if (bt < 0 || (over.part && U.part && over.part[I[bt]] !== U.part[i] && !(CLEAR_RULE.trunkUnderSleeve && U.part[i] === 0))) continue;
       {
         const A = I[bt] * 3, B = I[bt + 1] * 3, C = I[bt + 2] * 3;
         const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2];
