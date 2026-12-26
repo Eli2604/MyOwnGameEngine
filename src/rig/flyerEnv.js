@@ -1,6 +1,7 @@
 import { flightSpec } from '../sim/flightEnv.js';
 import { groundAt } from '../ai/dragon.js';
 import { rigOf } from './rigFiles.js';
+import WASH from '../files/rules/wingWash.json' with { type: 'json' };
 
 /**
  * The flyers on the Rig's stage in its physics and environment (FEAT-179): the dragon, the phoenix and the
@@ -15,7 +16,9 @@ import { rigOf } from './rigFiles.js';
  *     beat(),        how hard it beats (0 gliding, 1 flying, more climbing)
  *     power(),       its engine's or rotor's share (1; a rotor spun down less)
  *     move(dp),      moved by the environment's drift: its own code flies on from there
- *     off() }        its own physics has it (dead and falling, ashes, a wreck): the environment leaves it be
+ *     off(),         its own physics has it (dead and falling, ashes, a wreck): the environment leaves it be
+ *     span() }       its wings' span (m: src/files/rules/wingWash.json kinds, at its size), for the air it pushes
+ *                    (rig/rigWash.js, WP-WASH3); none for the helicopter (its rotor's wash is its own)
  *
  * The Rig's stage calls these (rig/rigBench.js stepFlight), and the world for its own flyers (sim/flyerLift.js,
  * FEAT-201: the same adapters on a world's dragon, phoenix or helicopter, the world's ground under it).
@@ -39,6 +42,7 @@ export function dragonFlyer(st) {
   return {
     name: 'dragon',
     spec: () => spec(D()?.k ?? 1),
+    span: () => WASH.kinds.dragon.span * (D()?.k ?? 1),
     airborne: () => D()?.mode === 'air',
     pos: () => D()?.p,
     ground: (x, z) => groundAt(st.world, x, z).y,
@@ -65,6 +69,7 @@ export function phoenixFlyer(st) {
   return {
     name: 'phoenix',
     spec: () => spec(1),
+    span: () => WASH.kinds.phoenix.span,
     airborne: () => !sitting(),
     pos: () => B()?.pos,
     ground: () => st.ground,
