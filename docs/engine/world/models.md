@@ -191,7 +191,8 @@ bronze brazier's way, grown to shapes).
 ## Trim and windows
 
 FEAT-345, the AAA roadmap's step A13 ([the AAA plan](../../plans/history/AAA-plan.md#4-the-roadmap), §1.10). Code:
-`src/render/buildingTrim.js`; numbers: `src/files/rules/buildingTrim.json`; test: `test/skyAerialTrim.test.js`.
+`src/render/buildingTrim.js`; numbers: `src/files/rules/buildingTrim.json`; tests: `test/skyAerialTrim.test.js`,
+`test/trimDetail.test.js` (WP-TRIM2: gutters, downpipes, quoins, the cards, the reflection, the placed windows).
 
 A building from its file is voxels (models/buildingFile.js): what is thinner than a voxel (12.5 cm in most scenes) is
 lost or rounded, so a window was a hole with glass in it, a roof ended in a stair of tiles, and from outside the glass
@@ -212,23 +213,53 @@ alike (the house generator's, the furnished house, the city's, the village's), w
   tier: none on low and lowest).
 - **Eaves** (`findEaves`): a roof voxel of tiles or shingles over air two deep, open out and down: a fascia board
   (20 × 2.5 cm) on its outer face (the eaves' edge and the verges of the overhang).
+- **Gutters and downpipes** (`findGutters`, WP-TRIM2): the eaves in straight runs (one height, one way out, along one
+  line of voxels) of at least 1.2 m, so a verge's steps get none: a gutter (11 × 9 cm) hung on each run's fascia, 4 cm
+  under the roof's top; a downpipe at one end (both ends past 6 m), 15 cm in from it: the wall found within 1.5 m in
+  under the eave, a square pipe (8 cm) 2 cm off its face down to the ground under it (at least 1.5 m long, else none) and
+  a neck out to the gutter. Tinted dark grey (`gutters.colour`, `downpipes.colour`).
+- **Quoins** (`findQuoins`, WP-TRIM2): a masonry wall's outside corner (brick, stone, concrete: a wall voxel with air out
+  on both sides and between them, its column at least 3 m high, the sky open past it; a door's jamb is shorter): stone
+  blocks 26 cm a course (2 cm between), alternately 42 and 24 cm along each face, 1.8 cm proud, tinted by the wall
+  (`colours.*.quoin`).
 - **The rooms behind the glass** (high and up): a quad just inside each window, the library's plaster with one named
   patch (`trim:interior`): a box room 2.5–4.5 m deep (by the window, seeded) drawn by the eye's ray through it (interior
   mapping, van Dongen 2008): its walls the library's plaster (tinted a little warmer or cooler a room), its floor the
   library's wood, its ceiling paler, a doorway in its back wall, darker towards the back. Lit by the **irradiance probe
   inside the window** (render/probeGI.js through three's lights chunks, the quad's normal turned into the room: the
   room's own light, no sun) and, by night, a lamp in about a third of them. Faded out (dithered) from 10 m to 6 m, so
-  a furnished house's real rooms show near.
+  a furnished house's real rooms show near. The voxels' glass is opaque (the world's surface), so a voxel window's quad
+  stands 1.2 cm **outside** its glass: it is that window's glass and room (till WP-TRIM2 it stood inside, hidden by the
+  glass); a placed window's stands just inside, behind its own translucent pane.
+- **Furniture cards** (WP-TRIM2, `interior.furniture`): in the same patch, up to two flat silhouettes standing across
+  the room at 30–80 % of its depth (each in three rooms of four): a table, a standard lamp, a shelf, or a person (in about
+  one card of five), drawn to a room 2.6 m high (the box's own height is the window's) in the library's wood darkened;
+  the eye's ray stops at a card nearer than the room's wall, so they hide the back wall and each other.
+- **The glass's reflection** (WP-TRIM2, `reflect`; `BOX_REFLECT_GLSL`): the sky's environment map (scene.environment,
+  three's PMREM cube; without one the water's sky colour) sampled **box-projected**: the street before the window a box
+  from the ground under it (`streetOf`: found in the voxels) out to the facing building (found along the window's
+  outward line up to 30 m, with its top), the probe's eye 1.7 m over the ground in its middle. A reflected ray hits the
+  street's floor (the map's lower half: the ground), the facing building's plane (tinted towards `facadeColour`) or,
+  over its top, the sky far off: the horizon and the street sit where they are from every window, not at the same place
+  in all of them. Fresnel from 4 % head on. In the rooms' patch for voxel windows (`aGlass`: ground, depth, top, on).
+- **Placed windows** (sim/windows.js, models/window.js: hidden glass voxels drawn by render/windows.js with their own
+  frame and panes): `findPanes` takes their glass (by the owner of a window in `w.windows`; other hidden glass, a
+  church's or a train's, is left to its own object) and marks it `sim`: a sill and a lintel but no frame of ours, a
+  room behind the pane (seen through it), and the pane's own glass material (`windows:20`) reflecting the street
+  box-projected by the same GLSL, its window's street found by `streetOf` when it is built.
 
-Drawn in three instanced draws (the library's stone: sills and lintels; its paint: frames and fascia; the rooms) with no
-new hand-made material. Built when the world is set and again when its shape changed (`geomVersion`, at most every 5 s, `rebuildS`:
+Drawn in three instanced draws (the library's stone: sills, lintels and quoins; its paint: frames, fascia, gutters and
+downpipes; the rooms) with no new hand-made material and no program more: WP-TRIM2 added no draw and no program (the
+gutters, pipes and quoins are instances of the two box draws; the cards and the reflection are in the rooms' program; the
+placed windows' glass keeps its one program, `window-glass-v2`). Its shaders' growth: the rooms' program +0.4 KB vertex,
++3.1 KB fragment source; the placed windows' glass about +1.3 KB fragment. Built when the world is set and again when its shape changed (`geomVersion`, at most every 5 s, `rebuildS`:
 a window blown out loses its trim). Tiers (`TIER_SECTIONS.buildingTrim`): the trim on low and up, the rooms on high and
 up, nothing on the lowest. Costs (estimates): the scan a few ms when a world is built (one pass over its solids); a few
 hundred to a few thousand boxes (a house ~60, the city ~10 000), two draws; the rooms one draw, ~40 ALU a pixel of glass.
 
-Left: the windows of sim/windows.js (the panes drawn as their own objects, render/windows.js) have no room or sill yet;
-downpipes, gutters and quoins; the rooms' furniture (a card or two); a box-projected reflection in the glass (the probe's
-cube); the trim does not fall or burn with its wall till it is rebuilt.
+Left: the trim does not fall or burn with its wall till it is rebuilt; the reflection is of the sky's map (the street and
+the facing building tinted, not their image: the reflection probe's cube, render/reflections.js, is not bound to it); round
+downpipes and a gutter's profile (boxes today); the browser's compile and the bench shots.
 
 ## Adding a model
 
