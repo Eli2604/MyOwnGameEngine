@@ -12,6 +12,10 @@ import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } from './barkLook.js';
 import { cullDynamic } from './culling.js';
+import { prevTime, withPrevTime } from './velocity.js';
+import { overLeaves } from './treeOver.js';
+import { ImpostorField, impostorKind, impostorKey, ageClassOf, onImpostor, impostorFade } from './impostors.js';
+import { CROWNS, crownOf, twigsOf, twigIndex, nearestTwig, placeOnTwig, cardTint, grassClump, grassTier, crownTier, crownBox, crownShade } from './crowns.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -93,15 +97,75 @@ vGH = gH;
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`;
 
+// the crown's clumps in the wind (AAA-8; src/files/rules/crowns.json light.wind): each cell uClumpK.x m across on its
+// own beat (uClumpK.z rad/s), by up to uClumpK.y m × the wind, more towards the top: the clumps move apart, not the
+// crown as one ball. The beats are blended between the eight cells round a point (AAA-12, tdClump), so the sway is
+// one smooth field in space: a leaf card (by its middle as laid out: its corners move as one) and the twig and the
+// small branch it is on (by each point of their bark) move alike, and the leaves never slide off their twigs. It
+// grows out from the trunk and up from the crown's foot (CLUMP_REACH), so the bole and the roots stay put
+const CLUMP_REACH = { hr: [0.04, 0.2], rr: [0.03, 0.2] };
+const CLUMP_HEAD = `
+vec3 tdClump(vec3 p, vec3 base, float ht, float t) {
+  float hrP = clamp((p.y - base.y) / ht, 0.0, 1.0);
+  float rrP = clamp(length(p.xz - base.xz) / (0.5 * ht), 0.0, 1.5);
+  float cw = uClumpK.y * (uWindStr + 0.1) * (0.3 + 0.7 * hrP) * smoothstep(${CLUMP_REACH.hr[0].toFixed(2)}, ${CLUMP_REACH.hr[1].toFixed(2)}, hrP) * smoothstep(${CLUMP_REACH.rr[0].toFixed(2)}, ${CLUMP_REACH.rr[1].toFixed(2)}, rrP);
+  if (cw <= 0.0) return vec3(0.0);
+  vec3 q = p / uClumpK.x - 0.5;
+  vec3 i = floor(q), f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec3 b = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+    vec3 wv = mix(1.0 - f, f, b);
+    float cph = fract(sin(dot(i + b, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2832;
+    o += vec3(sin(t * uClumpK.z + cph), 0.35 * sin(t * uClumpK.z * 1.37 + cph * 1.7), cos(t * uClumpK.z * 0.83 + cph * 2.3)) * (wv.x * wv.y * wv.z);
+  }
+  return o * cw;
+}
+`;
+const CLUMP_WIND_GLSL = (leaf) => `
+#ifdef USE_INSTANCING
+tp += tdClump(${leaf ? 'instanceMatrix[3].xyz' : 'tClumpP'}, uBase, uHt, uTime);
+#endif
+`;
+/**
+ * The clumps' sway (CLUMP_HEAD tdClump's twin, for the tests and tools): the offset (m) at p of a tree with its foot at
+ * base and its height ht at time t, by the wind's strength windStr; K: [cell, amp, freq] (crowns.json light.wind).
+ */
+export function clumpSway(p, base, ht, t, windStr, K = CLUMP_K.value) {
+  const sm = (a, b, x) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const hrP = Math.min(1, Math.max(0, (p[1] - base[1]) / ht));
+  const rrP = Math.min(1.5, Math.max(0, Math.hypot(p[0] - base[0], p[2] - base[2]) / (0.5 * ht)));
+  const cw = K[1] * (windStr + 0.1) * (0.3 + 0.7 * hrP) * sm(CLUMP_REACH.hr[0], CLUMP_REACH.hr[1], hrP) * sm(CLUMP_REACH.rr[0], CLUMP_REACH.rr[1], rrP);
+  if (cw <= 0) return [0, 0, 0];
+  const q = p.map((v) => v / K[0] - 0.5);
+  const i = q.map(Math.floor), f = q.map((v, k) => v - i[k]).map((v) => v * v * (3 - 2 * v));
+  const fr = (x) => x - Math.floor(x);
+  const o = [0, 0, 0];
+  for (let k = 0; k < 8; k++) {
+    const b = [k & 1, (k >> 1) & 1, (k >> 2) & 1];
+    const w = b.reduce((m, bb, a) => m * (bb ? f[a] : 1 - f[a]), 1);
+    // (GLSL's sin hash in doubles here: the same cells, a near-same phase)
+    const cph = fr(Math.sin((i[0] + b[0]) * 12.9898 + (i[1] + b[1]) * 78.233 + (i[2] + b[2]) * 37.719) * 43758.5453) * 6.2832;
+    o[0] += Math.sin(t * K[2] + cph) * w;
+    o[1] += 0.35 * Math.sin(t * K[2] * 1.37 + cph * 1.7) * w;
+    o[2] += Math.cos(t * K[2] * 0.83 + cph * 2.3) * w;
+  }
+  return o.map((v) => v * cw);
+}
 // trees in the wind (vertex shader, bark and leaf cards alike, so that the leaves stay on their
 // twigs): the whole tree leans with the wind and sways in its gusts, more towards the top;
 // the branches swing on their own, more towards their tips; the leaves flutter. Per tree:
 // uBase (the foot of the trunk), uHt (its height), uLeafScale (cards scaled up far off)
-const TREE_WIND_GLSL = (leaf) => `vec4 mvPosition = vec4(transformed${leaf ? ' * uLeafScale' : ''}, 1.0);
+export const TREE_WIND_GLSL = (leaf) => `vec4 mvPosition = vec4(transformed${leaf ? ' * uLeafScale' : ''}, 1.0);
 #ifdef USE_INSTANCING
 mvPosition = instanceMatrix * mvPosition;
 #endif
 vec3 tp = mvPosition.xyz;
+vec3 tClumpP = tp;
 float hr = clamp((tp.y - uBase.y) / uHt, 0.0, 1.0);
 float rr = clamp(length(tp.xz - uBase.xz) / (0.5 * uHt), 0.0, 1.5);
 float ph = dot(uBase.xz, vec2(0.37, 0.71));
@@ -112,13 +176,14 @@ tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
 ${PUSH_GLSL('tp', false)}
 ${SHAKE_TREE(leaf)}
+${CLUMP_WIND_GLSL(leaf)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
+const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase, uClumpK;\n' + PUSH_HEAD + CLUMP_HEAD;
 // (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
-const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uClumpK;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD + CLUMP_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 // a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
 // instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
@@ -239,6 +304,9 @@ const BARK_FILL_GLSL = `#include <lights_fragment_end>
 #if NUM_HEMI_LIGHTS > 0
 {
   vec3 bounce = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.45) * vec3(0.95, 1.05, 0.85);
+  #ifdef PROBE_GI_FACTOR
+  bounce *= PROBE_GI_FACTOR; // (FEAT-343 probeGI: the fill as dark as the probes say under the canopy: render/probeGI.js)
+  #endif
   reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * bounce * 0.9;
 }
 #endif`;
@@ -250,13 +318,14 @@ export function barkMaterial(species, U, batched, kind = species) {
   patchShader(bark, 'trees:246', function (sh) {
     // (after the library's surface, render/pbr.js, chained: render/shaderPatch.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP, barkLookUniforms(species, kind));
+    // (the clumps' sway on the twigs and small branches too, AAA-12: the leaves stay on them)
+    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP, barkLookUniforms(species, kind));
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
     const bam = species === 'bamboo';
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + withPrevTime(TREE_WIND_GLSL(false)) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV + (bam ? '' : BARK_LOOK_HEAD))
       // (and the snow along the boughs' tops: TREE_SNOW_VERT)
@@ -295,13 +364,10 @@ const LEAF_TRANS_GLSL = `
 // per kind (shared by its leaf materials; tuned live: fire.view.trees.leafLook): the sun through the
 // leaves, and how far their normals bend out from the crown (a pine's dense crown seen from under it
 // turned to the ground's dark light: less)
-const LEAF_LOOK = {
-  oak: { uLeafTrans: { value: 0.7 }, uLeafBend: { value: 0.6 } },
-  willow: { uLeafTrans: { value: 0.75 }, uLeafBend: { value: 0.55 } },
-  pine: { uLeafTrans: { value: 0.4 }, uLeafBend: { value: 0.2 } },
-  sakura: { uLeafTrans: { value: 0.9 }, uLeafBend: { value: 0.5 } },
-  bamboo: { uLeafTrans: { value: 0.85 }, uLeafBend: { value: 0.45 } },
-};
+// (the numbers: src/files/rules/crowns.json light.families)
+const LEAF_LOOK = Object.fromEntries(Object.entries(CROWNS.light.families).map(([k, v]) => [k, { uLeafTrans: { value: v.trans }, uLeafBend: { value: v.bend } }]));
+// (the clumps' sway, CLUMP_WIND_GLSL: cell, amp, freq)
+const CLUMP_K = { value: [CROWNS.light.wind.cell, CROWNS.light.wind.amp, CROWNS.light.wind.freq] };
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 // snow on the trees (PLAN3 DK): where snow lies on the ground under it (render/snow.js SNOW_MAP, its
@@ -326,10 +392,10 @@ function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   patchShader(leafMat, 'trees:323', (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
+    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;\n' + TREE_SNOW_HEAD)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + withPrevTime(TREE_WIND_GLSL(true)) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
     // (the sun's loop: the first RE_Direct after the directional light's own)
     const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
     const r = sh.fragmentShader.indexOf(RE_DIR, d);
@@ -374,7 +440,7 @@ function leafMaterial(species, U, batched) {
         }`,
       );
   });
-  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v4' : 'leaf-season-dew-wind-v8');
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v5' : 'leaf-season-dew-wind-v9');
   return leafMat;
 }
 
@@ -759,7 +825,31 @@ function leafTexture(species) {
 }
 
 const tex = { leaf: {} };
-const leafTex = (s) => (tex.leaf[s] ??= leafTexture(s));
+/**
+ * The scanned leaves (AAA-12; scripts/fetchLeaves.mjs: each family's card composed from a CC0 ambientCG leaf set, grey,
+ * tinted per voxel as the drawn card is): the card drawn on the canvas first, its picture swapped for the scan's once
+ * it is in (the same texture: every material on it takes it). A family with none (sakura's blossom, bamboo, grass) keeps
+ * its drawn card.
+ */
+export const LEAF_SCANS = new Set(['oak', 'willow', 'pine']);
+const LEAF_SCAN_BASE = (() => {
+  try {
+    return new URL('../../assets/textures/leaves/', import.meta.url).href;
+  } catch {
+    return null;
+  }
+})();
+function scannedLeaves(species, t) {
+  if (!t || !LEAF_SCANS.has(species) || !LEAF_SCAN_BASE || typeof Image === 'undefined') return t;
+  const img = new Image();
+  img.onload = () => {
+    t.image = img;
+    t.needsUpdate = true;
+  };
+  img.src = LEAF_SCAN_BASE + species + '.png';
+  return t;
+}
+const leafTex = (s) => (tex.leaf[s] ??= scannedLeaves(s, leafTexture(s)));
 
 /**
  * A tuft of grass as real blades (not a picture on a card): thin tapering curved
@@ -767,12 +857,12 @@ const leafTex = (s) => (tex.leaf[s] ??= leafTexture(s));
  * voxel's footprint; dark at the foot, lighter towards the tip, a few dry ones.
  * Vertex colours (multiplied by the voxel's colour); y from 0 at the ground up to H.
  */
-function grassTuft(H, foot) {
+function grassTuft(H, foot, blades = 12) {
   const r = rnd(4242);
   const pos = [];
   const col = [];
   const idx = [];
-  const blades = 12; // (the fine blades close by are render/grassFur.js's; these the grass further off)
+  // (blades: the tier's, src/files/rules/crowns.json grass.tiers; 12 on medium) (the fine blades close by are render/grassFur.js's; these the grass further off)
   for (let b = 0; b < blades; b++) {
     const x0 = (r() - 0.5) * foot * 0.95;
     const z0 = (r() - 0.5) * foot * 0.95;
@@ -822,6 +912,8 @@ function grassTuft(H, foot) {
 export class TreeRenderer {
   constructor(scene) {
     this.windU = { ...SHAKE_U, uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
+    // (the wind's time at the last frame: the velocity target's, every wind program's; render/velocity.js)
+    this.windU.uTimePrev = prevTime(this.windU.uTime);
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     // the leaf cards' translucency and how far their normals bend out from the crown (shared)
@@ -830,6 +922,9 @@ export class TreeRenderer {
     this.group = new THREE.Group();
     // the grass close by as a fur of fine blades (render/grassFur.js)
     this.fur = new GrassFur(this.group, this.windU);
+    // the far trees as octahedral impostors (render/impostors.js; their atlases from the bake, none before it)
+    this.impostors = new ImpostorField(this.group);
+    this.impostors.load();
     scene.add(this.group);
     this.items = [];
     this.m = new THREE.Matrix4();
@@ -857,6 +952,8 @@ export class TreeRenderer {
     this.items = [];
     this.batches = [];
     this.world = world;
+    this.impostors.set([]); // (the last world's far trees)
+    this.impN = 0;
     let st = made?.done && made.world === world ? made : K?.done ? K : null;
     if (K && K !== st) freeMade(K);
     if (!st) {
@@ -984,8 +1081,24 @@ export class TreeRenderer {
       if (WOOD.has(name)) wood.push(i);
       else if (LEAF.has(name)) leaves.push(i);
     }
+    // (its crown past the world's top, FEAT-295: render/treeOver.js; each card set tied to a leaf voxel under it)
+    let spare = -1;
+    if (t.over?.length) for (const i of wood) if (spare < 0 || Math.floor(i / w.nx) % w.ny > Math.floor(spare / w.nx) % w.ny) spare = i;
+    const over = overLeaves(w, t.over, leaves, spare);
     // (in a shuffled order: drawing only the first part of them far off thins the crown evenly)
-    leaves.sort((a, b) => hash(a, 0, 7) - hash(b, 0, 7));
+    let keys = null;
+    const centres = new Map();
+    if (over.length) {
+      const L = [...leaves.map((i) => ({ i, key: i, c: null })), ...over];
+      L.sort((a, b) => hash(a.key, 0, 7) - hash(b.key, 0, 7));
+      leaves.length = 0;
+      keys = [];
+      L.forEach((e, j) => {
+        leaves.push(e.i);
+        keys.push(e.key);
+        if (e.c) centres.set(j, e.c);
+      });
+    } else leaves.sort((a, b) => hash(a, 0, 7) - hash(b, 0, 7));
     const segVox = t.segs.map(() => []);
     for (const i of wood) {
       const c = w.center(...w.coords(i));
@@ -1040,8 +1153,10 @@ export class TreeRenderer {
     // (on a coarse grid a leaf voxel is a metre across: two or three cards of its size read as a blob.
     // There a crown keeps the voxel's own tie but is filled with small cards, as a tree's leaves are)
     const coarse = h >= 0.5;
-    const cards = coarse ? (t.species === 'willow' ? 5 : 7) : t.species === 'willow' ? 2 : 3;
-    const size = coarse ? Math.min(1.1, h) : Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8));
+    // (the kind's crown, src/files/rules/crowns.json: its cards a voxel, their size, where on its twigs, their colours)
+    const C = crownOf(t.kind ?? t.species);
+    const cards = Math.max(1, Math.round((coarse ? (t.species === 'willow' ? 5 : 7) : t.species === 'willow' ? 2 : 3) * C.density));
+    const size = (coarse ? Math.min(1.1, h) : Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8))) * C.leafSize;
     const cardGeo = t.species === 'willow' ? new THREE.PlaneGeometry(size * 0.55, size * 1.6) : new THREE.PlaneGeometry(size, size);
     // autumn colours, winter's dead leaves, snow on the crown: the photo's light and shade, the season's hue
     const leafMat = leafMaterial(t.species, { ...this.leafUniforms(t.species), ...TU }, false);
@@ -1052,14 +1167,23 @@ export class TreeRenderer {
     const e = new THREE.Euler();
     const pos = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
+    // (the crown grown from its branch graph: each card on the twig nearest its leaf voxel, render/crowns.js; FEAT-333)
+    const TI = C.cluster < 1 ? twigIndex(twigsOf(t.segs), 1) : null;
+    // (each card's light inside the crown: darker towards its middle and underneath, render/crowns.js crownShade; AAA-8)
+    const box = crownBox(leaves.map((i, j) => centres.get(j) ?? w.center(...w.coords(i))));
+    const ao = new Float32Array(Math.max(1, leaves.length * cards)).fill(1);
     let n = 0;
-    for (const i of leaves) {
-      const c = w.center(...w.coords(i));
+    for (let j = 0; j < leaves.length; j++) {
+      const i = keys ? keys[j] : leaves[j];
+      const c = centres.get(j) ?? w.center(...w.coords(leaves[j]));
+      const nt = TI?.twigs.length ? nearestTwig(TI, c, 2 * C.reach) : null;
       for (let k = 0; k < cards; k++) {
         const r1 = hash(i, k, 1);
         const r2 = hash(i, k, 2);
         let sc = one;
-        pos.set(c[0] + (hash(i, k, 4) - 0.5) * h, c[1] + (hash(i, k, 5) - 0.5) * h, c[2] + (hash(i, k, 6) - 0.5) * h);
+        const p = [c[0] + (hash(i, k, 4) - 0.5) * h, c[1] + (hash(i, k, 5) - 0.5) * h, c[2] + (hash(i, k, 6) - 0.5) * h];
+        if (t.species === 'pine') p[1] += (hash(i, k, 9) - 0.5) * h * 1.2;
+        pos.set(...(nt ? placeOnTwig(p, nt, C, hash(i, k, 10), hash(i, k, 11)) : p));
         if (t.species === 'willow') {
           e.set((r1 - 0.5) * 0.2, r2 * Math.PI * 2, (r1 - 0.5) * 0.15, 'YXZ');
           // (each curtain of whips its own length, hung from about its voxel: their feet not in one line)
@@ -1074,7 +1198,6 @@ export class TreeRenderer {
           e.set((r1 - 0.5) * 0.7, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 0.9, 'YXZ');
           const ps = 0.75 + 0.5 * hash(i, k, 8);
           sc = this.s.set(ps, ps, ps);
-          pos.y += (hash(i, k, 9) - 0.5) * h * 1.2;
         } else if (t.species === 'bamboo') {
           // (bamboo's sprays: near upright, drooping a little, turned every way, each a size of its own)
           e.set((r1 - 0.5) * 0.9, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 0.7, 'YXZ');
@@ -1082,6 +1205,7 @@ export class TreeRenderer {
           sc = this.s.set(bs, bs * 1.15, bs);
         } else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
         this.m.compose(pos, this.q.setFromEuler(e), sc);
+        if (box) ao[n] = crownShade([pos.x, pos.y, pos.z], box);
         leafMesh.setMatrixAt(n++, this.m);
       }
     }
@@ -1093,7 +1217,7 @@ export class TreeRenderer {
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
     // (phase: the trees shaded each on its own beat, not all in the same frame)
-    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
+    const it = { t, crown: C, ao, segMesh, leafMesh, segVox, leaves, keys, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
     this.shade(it);
     return it;
   }
@@ -1108,7 +1232,9 @@ export class TreeRenderer {
     const h = w.h;
     const cards = 1;
     const H = Math.min(h * 1.4, 0.55); // blades up to ~0.5 m
-    const geo = grassTuft(H, h);
+    // (the tier's blades a tuft, and each tuft by its clump: render/crowns.js grassClump; FEAT-333)
+    const GT = grassTier(crownTier());
+    const geo = grassTuft(H, h, GT.blades);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, side: THREE.DoubleSide, roughness: 0.85 });
     const U = this.windU;
     U.uCardH.value = H;
@@ -1116,8 +1242,8 @@ export class TreeRenderer {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U, SNOW_MAP);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
-        .replace('#include <project_vertex>', () => WIND_GLSL);
+        .replace('#include <common>', '#include <common>\nuniform float uTime, uTimePrev, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
+        .replace('#include <project_vertex>', () => withPrevTime(WIND_GLSL)); // (the velocity: the wind at the last frame's time too, render/velocity.js)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost, uRain;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;\nfloat gGlint = 0.0;')
         .replace('#include <color_fragment>', () => DEW_GLSL)
@@ -1140,14 +1266,21 @@ export class TreeRenderer {
     const one = new THREE.Vector3(1, 1, 1);
     let n = 0;
     const isTurf = voxels.map(turf);
+    const clump = new Float32Array(voxels.length * 4);
+    const qLean = new THREE.Quaternion();
+    const axis = new THREE.Vector3();
     for (const [j, i] of voxels.entries()) {
       const [x, y, z] = w.coords(i);
+      const G = grassClump((x + 0.5) * h, (z + 0.5) * h, i, { moisture: w.moist?.[i], season: this.season.name, variety: GT.variety });
+      clump.set([G.mul[0], G.mul[1], G.mul[2], G.dry], j * 4);
       // on the turf the blades stand on its top; in a patch they fill the voxel
       const y0 = isTurf[j] && H < h * 1.2 ? (y + 1) * h - h * 0.15 : y * h;
       for (let k = 0; k < cards; k++) {
         e.set((hash(i, k, 1) - 0.5) * 0.25, hash(i, k, 2) * Math.PI + k * (Math.PI / 3), 0, 'YXZ');
+        // (the tuft turned its own way, then tilted over towards its clump's leanDir by its lean)
+        this.q.setFromEuler(e).premultiply(qLean.setFromAxisAngle(axis.set(Math.sin(G.leanDir), 0, -Math.cos(G.leanDir)), G.lean));
         pos.set((x + 0.1 + 0.8 * hash(i, k, 3)) * h, y0, (z + 0.1 + 0.8 * hash(i, k, 4)) * h);
-        this.m.compose(pos, this.q.setFromEuler(e), one.set(1, 0.7 + 0.6 * hash(i, k, 5), 1));
+        this.m.compose(pos, this.q, one.set(1, G.height, 1));
         mesh.setMatrixAt(n++, this.m);
       }
     }
@@ -1168,7 +1301,7 @@ export class TreeRenderer {
       const [x, , z] = w.coords(i);
       return x + w.nx * z;
     });
-    const it = { grass: true, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null, rest, col, trod: new Set(), w };
+    const it = { grass: true, clump, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null, rest, col, trod: new Set(), w };
     this.shadeLeaves(it);
     return it;
   }
@@ -1274,11 +1407,30 @@ export class TreeRenderer {
         cch = true;
       }
     };
+    const keys = it.keys;
+    // (a card's colour in its kind's range, render/crowns.js cardTint; the grass: each clump's own, it.clump)
+    const CR = it.crown;
+    const GC = it.clump;
+    const tv = [1, 1, 1];
+    const AO = it.ao;
+    let j = 0;
+    const tintOf = (q, k) => {
+      if (CR) {
+        const v = cardTint(CR, hash(q, k, 9), hash(q, k, 23));
+        const a = AO ? AO[j * cards + k] : 1;
+        return a === 1 ? v : [v[0] * a, v[1] * a, v[2] * a];
+      }
+      tv[0] = tv[1] = tv[2] = 0.85 + 0.3 * hash(q, k, 9);
+      return tv;
+    };
     let n = 0;
-    for (const i of leaves) {
+    for (j = 0; j < leaves.length; j++) {
+      const i = leaves[j];
+      // (a card set past the world's top: its proxy voxel's state, its own key's look; render/treeOver.js)
+      const q = keys ? keys[j] : i;
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
-        const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * (F.flowerCover ?? 0.35);
+        const off = F && hash(q, k, 13) >= F.leaf + (F.flower ?? 0) * (F.flowerCover ?? 0.35);
         if (gone || off) {
           if (im[n * 16] !== 0 || im[n * 16 + 5] !== 0 || im[n * 16 + 10] !== 0) {
             leafMesh.setMatrixAt(n, zero);
@@ -1294,27 +1446,37 @@ export class TreeRenderer {
             }
         if (F) {
           // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
-          const v = 0.85 + 0.3 * hash(i, k, 9);
-          const bloom = F.flower > 0 && F.flowerColour && hash(i, k, 17) < F.flower * (F.flowerShare ?? 0.45);
+          const v = tintOf(q, k);
+          const bloom = F.flower > 0 && F.flowerColour && hash(q, k, 17) < F.flower * (F.flowerShare ?? 0.45);
           // (each leaf turns at its own pace: an autumn crown green, gold and red at once)
           let col = bloom ? F.flowerColour : F.colour;
           if (!bloom && F.autumn > 0 && F.autumn < 1 && F.green && F.turned) {
-            const a = Math.min(1, Math.max(0, F.autumn * 1.6 - 0.6 * hash(i, k, 21)));
+            const a = Math.min(1, Math.max(0, F.autumn * 1.6 - 0.6 * hash(q, k, 21)));
             col = [0, 1, 2].map((e) => F.green[e] + (F.turned[e] - F.green[e]) * a);
           }
           const c = 1 - 0.9 * w.char[i];
           const keep = bloom ? 0 : 0.12;
-          set(n * 3, (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v);
-          set(n * 3 + 1, (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v);
-          set(n * 3 + 2, (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v);
+          set(n * 3, (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v[0]);
+          set(n * 3 + 1, (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v[1]);
+          set(n * 3 + 2, (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v[2]);
           continue;
         }
         // the voxel's own colour (dries and browns), charred towards black
         const c = 1 - 0.9 * w.char[i];
-        const v = 0.85 + 0.3 * hash(i, k, 9);
-        let r = w.tint[i * 3] / 255;
-        let g = w.tint[i * 3 + 1] / 255;
-        let b = w.tint[i * 3 + 2] / 255;
+        const v = tintOf(q, k);
+        // (a card set past the world's top tied to the wood under it: its crown's own colour, models/voxelizer.js overTop)
+        const own = q !== i && it.t?.overColor && !LEAF.has(MATERIALS[w.mat[i]].name) ? it.t.overColor : null;
+        let r = own ? own[0] : w.tint[i * 3] / 255;
+        let g = own ? own[1] : w.tint[i * 3 + 1] / 255;
+        let b = own ? own[2] : w.tint[i * 3 + 2] / 255;
+        // (the grass's clump: its colour against the ground's, dried towards straw where the ground is dry)
+        if (GC) {
+          const o = j * 4;
+          const DC = CROWNS.grass.dry.colour;
+          r = r * GC[o] + (DC[0] - r * GC[o]) * GC[o + 3];
+          g = g * GC[o + 1] + (DC[1] - g * GC[o + 1]) * GC[o + 3];
+          b = b * GC[o + 2] + (DC[2] - b * GC[o + 2]) * GC[o + 3];
+        }
         // grass in the season: fresh in spring, straw in winter
         const gs = it.grass ? GRASS_SEASON[this.season.name] : null;
         if (gs) {
@@ -1340,9 +1502,9 @@ export class TreeRenderer {
             b += (0.42 - b) * a;
           }
         }
-        set(n * 3, r * c * v);
-        set(n * 3 + 1, g * c * v);
-        set(n * 3 + 2, b * c * v);
+        set(n * 3, r * c * v[0]);
+        set(n * 3 + 1, g * c * v[1]);
+        set(n * 3 + 2, b * c * v[2]);
       }
     }
     if (mch) leafMesh.instanceMatrix.needsUpdate = true;
@@ -1408,9 +1570,26 @@ export class TreeRenderer {
    * is as it counts on the screen (render/lod.js: field of view, size of the view, detail bias).
    */
   lod(cam) {
+    const farTrees = [];
+    let impCh = false;
     for (const it of this.items) {
       if (it.grass || !it.foot) continue;
       const d = detail.equivalentDistance(Math.hypot(cam[0] - it.foot[0], cam[1] - it.foot[1], cam[2] - it.foot[2]));
+      // (far off, a kind baked for: its impostor, its bark and cards not drawn: TreeBatch.pack; FEAT-333)
+      // (AAA-8: the impostor dissolves in over its cards past the switch, impostorFade; the cards go once it is whole)
+      const on = this.impostorOf(it, d);
+      it.impOn = on;
+      const fade = on ? impostorFade(d, crownTier()) : 0;
+      const imp = on && fade >= 1;
+      if (imp !== !!it.imp) {
+        it.imp = imp;
+        it.dirty = impCh = true;
+      }
+      if (on) {
+        if (it.impE.fade !== fade) impCh = true;
+        it.impE.fade = fade;
+        farTrees.push(it.impE);
+      }
       // (in steps of √2: the trees drawn together are packed again only when one changes step)
       // (a tenth either way before it changes step: a camera at a step's edge flickered the crown)
       const f = it.leafF != null && it.leafF >= leafShare(d * 1.1) && it.leafF <= leafShare(d / 1.1) ? it.leafF : leafShare(d);
@@ -1434,6 +1613,26 @@ export class TreeRenderer {
         it.tick = -1;
       }
     }
+    if (impCh || this.impN !== farTrees.length) this.impostors.set(farTrees);
+    this.impN = farTrees.length;
+  }
+
+  /**
+   * Is tree item `it`, at (equivalent) distance d, drawn as its impostor? Only a kind baked for (its atlas loaded:
+   * render/impostors.js), standing (not falling), past its tier's distance (src/files/rules/crowns.json impostor.tiers).
+   */
+  impostorOf(it, d) {
+    const I = this.impostors;
+    if (!I.manifest || it.t?.fall || !it.batch) return false;
+    if (it.impKey === undefined) {
+      const kind = it.t.kind ?? it.t.species;
+      const H = it.TU.uHt.value;
+      it.impKey = impostorKind(kind, H) ? impostorKey(kind, ageClassOf(kind, H)) : null;
+      const A = it.impKey ? I.manifest.atlases[it.impKey] : null;
+      if (!A) it.impKey = null;
+      else it.impE = { key: it.impKey, centre: [it.foot[0], it.foot[1] + H * (A.centreK ?? 0.5), it.foot[2]], size: H * (A.sizeK ?? 1.1), yaw: hash(it.t.owner ?? 0, 5, 9) * Math.PI * 2 };
+    }
+    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn);
   }
 
   /** The fine grass (render/grassFur.js) at k × its density (0: off; the tufts all the way in). */
@@ -1537,7 +1736,10 @@ export class TreeRenderer {
       this.foliageDriven = driven;
       for (const sp of Object.keys(this.leafU)) this.tintLeaves(sp);
     }
-    if (cam) this.lod(cam);
+    if (cam) {
+      this.impostors.eye.value.set(cam[0], cam[1], cam[2]);
+      this.lod(cam);
+    }
     for (const it of this.items) if (it.t?.fall) this.fall(it);
     // (from its voxels, each on its own beat: twice a second close by, see lod. A place you are not in,
     // render/scenery.js, is frozen: shaded again only when asked, tick -1: the season, its detail)
@@ -1560,8 +1762,8 @@ export class TreeRenderer {
  * The share of a tree's leaf cards drawn at an (equivalent) distance d: all within 20 m, fewer
  * further off (each card bigger), in steps of √2 (at least an eighth).
  */
-export function leafShare(d) {
-  const n = LIVE.leafNear; // (20 m on the laptop; further on the higher tiers: render/quality.js)
+export function leafShare(d, n = LIVE.leafNear) {
+  // (n: 20 m on the laptop; further on the higher tiers: render/quality.js leafNear)
   if (d < n) return 1;
   const f = Math.max(0.12, (n / d) ** 1.5);
   return Math.max(0.125, 2 ** (Math.round(Math.log2(f) * 2) / 2));
@@ -1693,7 +1895,8 @@ export class TreeBatch {
       for (const it of this.members) {
         it.dirty = false;
         const src = j ? it.leafMesh : it.segMesh;
-        const cnt = j ? src.count : src.instanceMatrix.count;
+        // (a tree on its impostor: none of its own; render/impostors.js)
+        const cnt = it.imp ? 0 : j ? src.count : src.instanceMatrix.count;
         const sm = src.instanceMatrix.array;
         const sc = src.instanceColor.array;
         const fx = it.foot[0], fy = it.foot[1], fz = it.foot[2], ht = it.TU.uHt.value, ls0 = it.leafS ?? 1, tap = it.taper;

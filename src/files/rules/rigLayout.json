@@ -1,0 +1,120 @@
+{
+  "_": "The Rig's navigation (FEAT-273, rig/rigWorkbench.js rigNav): its sections grouped by what rigging is, in this order; one layout per kind of item showing only what applies; what it wears and looks like shown as references to where they are made.",
+  "groups": [
+    { "id": "item", "label": "The item", "note": "What it is: its name and kind, what it does, its rig file's numbers, what it fires and where things are on it", "sections": ["agent", "skills", "tuning", "munitions", "layout"] },
+    { "id": "skeleton", "label": "Skeleton & IK", "note": "Its bones, their limits and IK; a person's proportions", "sections": ["skeleton", "body"] },
+    { "id": "made", "label": "Wears & looks", "note": "What it wears and carries and how it looks: shown here, made in 📦 Objects and on the head (face, groom)", "sections": ["gear", "looks"] }
+  ],
+  "left": {
+    "_": "FEAT-381: the sections in the Rig's left pane (the outliner), under what is on the stage, each a fold: its animations (＋ New animation, 🎬 Open clips…), its events and its hit zones (a right-click on one: zoneMenu).",
+    "sections": [
+      { "id": "animations", "label": "🎬 Animations", "note": "Its clips: ＋ New animation (blank, a copy, 🎥 recorded from motion capture, a BVH or FBX file), 🎬 Open clips…, played and scrubbed" },
+      { "id": "events", "label": "⚡ Events", "note": "What starts an animation: start, press, enterArea, signal" },
+      { "id": "hitZones", "label": "🎯 Hit zones", "note": "Where it can be hit, each with its damage and effect; right-click one (here or on the figure): Hit it, Push, Splat, Go limp" }
+    ]
+  },
+  "subnav": {
+    "_": "FEAT-381: the Rig's own sections in the bar under the top bar (the sub navigation), as the other editors keep their Import/Export and Physics there (📦 Objects: Physics, Import/Export); each opens in the right pane.",
+    "sections": [
+      { "id": "io", "label": "📁 Import/Export", "note": "Its rig file: load, save, export, import, back to the built-in" },
+      { "id": "hit", "label": "⚛ Physics", "note": "Test physics: a hit, a push, a splat, going limp, a force clip, tried on the figure (where and how hard chosen on it)" },
+      { "id": "physics", "label": "🌍 Environment", "note": "Where it is: land, sea, air, space; gravity, buoyancy, wind, drag, the weather" }
+    ]
+  },
+  "menu": {
+    "_": "FEAT-381: the sections that are the top bar's View menu (its Rig entries), not a button of the right pane.",
+    "sections": ["view"]
+  },
+  "zoneMenu": {
+    "_": "FEAT-381: a right-click on a hit zone (in the left pane's list or on the figure): Test physics' tools used at that zone (rig/testPhysics.js), as a click there would with that tool.",
+    "items": [
+      { "tool": "hit", "label": "💥 Hit it", "note": "A blow with the weapon chosen under ⚛ Physics, at this zone: its damage and effect" },
+      { "tool": "push", "label": "➡ Push", "note": "A shove at this zone, from the camera's side" },
+      { "tool": "splat", "label": "💦 Splat", "note": "What is chosen under ⚛ Physics thrown at this zone" },
+      { "tool": "limp", "label": "🫠 Go limp", "note": "Its ragdoll falls from the pose it is in" }
+    ]
+  },
+  "seat": {
+    "_": "FEAT-381: a Layout point of type seat drawn as a seated person (rig/rigLayoutEdit.js seatSegments, rig/layoutGizmos.js) so it can be placed: the point is where the hips sit, facing +x of its frame (the Layout's forward: a vehicle's head), z to its right. Lengths in m (an average man), angles in degrees: thigh from level (up +), shin from straight down (forward +), torso lean back from upright, the upper arm forward from hanging, the forearm forward from the upper arm. Its pose is the point's 'pose' (sit when none).",
+    "body": { "hipWidth": 0.34, "thigh": 0.45, "shin": 0.46, "foot": 0.24, "torso": 0.52, "neck": 0.1, "head": 0.12, "shoulderWidth": 0.4, "upperArm": 0.3, "foreArm": 0.27, "limb": 0.055, "trunk": 0.13 },
+    "poses": {
+      "sit": { "label": "Sitting (a chair, a bench)", "thigh": 0, "shin": 0, "lean": 4, "arm": 20, "foreArm": 70 },
+      "drive": { "label": "Driving (hands on the wheel)", "thigh": 8, "shin": 35, "lean": 18, "arm": 60, "foreArm": 25 },
+      "ride": { "label": "Riding (astride)", "thigh": -55, "shin": -15, "lean": 0, "arm": 35, "foreArm": 50, "legsApart": 0.42 },
+      "crew": { "label": "Crew seat (upright, hands in lap)", "thigh": 4, "shin": -8, "lean": 0, "arm": 15, "foreArm": 80 }
+    },
+    "colour": "#7fd3ff"
+  },
+  "default": "machine",
+  "kinds": {
+    "human": "person", "squad": "person",
+    "dog": "animal", "animal": "animal",
+    "dragon": "creature", "phoenix": "creature", "creature": "creature",
+    "car": "vehicle", "tank": "vehicle", "jet": "vehicle", "helicopter": "vehicle", "boat": "vehicle", "rowBoat": "vehicle", "ship": "vehicle", "vehicle": "vehicle",
+    "parts": "machine", "rigged": "machine", "rigItem": "machine", "door": "machine",
+    "plant": "plant"
+  },
+  "layouts": {
+    "person": { "label": "A person", "hide": ["layout", "munitions"] },
+    "animal": { "label": "An animal", "hide": ["layout", "munitions"] },
+    "creature": { "label": "A creature", "hide": ["layout"] },
+    "vehicle": { "label": "A vehicle", "hide": [] },
+    "machine": { "label": "A machine or an object", "hide": [] },
+    "plant": { "label": "A plant", "hide": ["skeleton", "hitZones", "hit", "munitions", "layout"] }
+  },
+  "looks": {
+    "_": "A person's looks (ai/agents.js LOOKS) by where they are made: on the head (the head preset, the 😀 Face, the ✂ Groom) or what he wears (garments: 📦 Objects, chosen in Gear & loadout). An agent's old values are kept and still drawn; the Rig only shows them.",
+    "head": ["hair", "hairColour", "beard", "skin", "age"],
+    "wears": ["outfit", "outfitAmount", "garment", "garmentColour", "chains", "ropes", "tattoos"]
+  },
+  "testPhysics": {
+    "_": "The Rig's Test physics (FEAT-315, rig/testPhysics.js): its tools, and how a gesture on the stage becomes one. A click on it (moved less than dragPx) acts at the zone under the cursor with the strength click; a drag from it aims (its direction, along the camera's view plane) and sets the strength (fullPx of drag is full). push.max m/s at full; hit.min..max × the force's blow; splat: the amount from amountMin to amountMax, thrown from 'from' m off the point against the drag.",
+    "tools": [
+      { "id": "hit", "label": "💥 Hit", "note": "A blow with the weapon chosen at the zone clicked: its damage and effect; a drag aims the blow and sets how hard" },
+      { "id": "push", "label": "➡ Push", "note": "A shove at the point clicked, along the drag, as hard as the drag is long" },
+      { "id": "splat", "label": "💦 Splat", "note": "What is chosen thrown at the point clicked, from the side the drag comes from; the drag's length how much" },
+      { "id": "limp", "label": "🫠 Go limp", "note": "Its ragdoll falls from the pose it is in (a click on it); a drag pushes it as it falls" },
+      { "id": "force", "label": "🧲 Force clip", "note": "One of its rig file's force clips played against the test object (push, grip, pull, strike)" }
+    ],
+    "default": "hit",
+    "dragPx": 6,
+    "fullPx": 220,
+    "click": 0.5,
+    "push": { "max": 6 },
+    "hit": { "min": 0.5, "max": 2 },
+    "splat": { "amountMin": 0.1, "amountMax": 1, "from": 0.8 },
+    "arrow": { "length": 1.2, "colour": "#ffd24a" }
+  },
+  "benchProps": {
+    "_": "Other objects on the Rig's bench animated with the item (FEAT-316, rig/benchProps.js): at most max; a new one placed at place (m, in front of him); its grip points by default on its sides at gripHeight of its height (inset m in from each side); a hand reaches for a grip from reach s before the grab and lets go over reach s after the release; carriers: the bones an object is attached to (hands: between both hands).",
+    "max": 6,
+    "place": [0, 0, 0.55],
+    "gripHeight": 0.6,
+    "inset": 0.01,
+    "reach": 0.3,
+    "carriers": ["hands", "handR", "handL", "chest", "hips"],
+    "_gizmo": "WP-BENCHOBJ: the stage's gizmo on an object or a grip point (gizmoSize: TransformControls' size); the grip points drawn as balls of ball m radius in their colours (L, R); the grab's moment found by stepping his clip by sampleStep s (the time his hands come nearest its grips, within reachTol m counts as reached); a world play's man stands where the clip's start puts the object on the placed one.",
+    "gizmoSize": 0.6,
+    "ball": 0.03,
+    "ballColours": { "L": "#e8673a", "R": "#3a8fe8" },
+    "sampleStep": 0.05,
+    "reachTol": 0.12,
+    "_play": "WP-PROPPLAY: a world play as a man's task (rig/benchPlayWorld.js benchPlayTask): he walks to where the clip starts (farther than walkNear m; given up after walkMax s: then put there), the AI held off him till it is through; the object put down on what is under the place it was let go (the ground's top at or below its base, looked for from putAbove m over it, sim/groundContact.js groundTop).",
+    "walkNear": 0.3,
+    "walkMax": 30,
+    "putAbove": 0.25
+  },
+  "text": {
+    "layoutNote": "Layout: where things are on it, kept in its rig file: named frames, typed points (🪑 a seat, 🚪 a door, a hatch, a ladder, a crew station, a mount…), walk boxes, spaces (rooms, tanks) and parts placed by a table. The game reads them (a ship's stations and hull, a train's parts, a building's doors and windows); each is drawn on the stage and moved with the gizmo. A seat is drawn as a person sitting in its pose, so you can see who fits where.",
+    "seatNote": "a person sitting here in its pose (pose: sit, drive, ride, crew), drawn on the stage; saved in the rig file",
+    "skeletonNote": "Pick a bone to set how far it turns; switch IK on for a limb (its end follows a handle); the full table under ▸ All bones.",
+    "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
+    "headHead": "Head (face, hair, beard, skin, age: made on the head)",
+    "noWears": "Nothing chosen: what he is deployed as wears.",
+    "oldLooks": "from his older looks, still drawn: change it by choosing garments in Gear & loadout",
+    "openObjects": "📦 Open in Objects",
+    "openFace": "😀 Face…",
+    "openGear": "🎒 Choose in Gear & loadout",
+    "takeOff": "✕ Take off"
+  }
+}

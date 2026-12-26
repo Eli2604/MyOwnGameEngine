@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { walkCells } from '../sim/raycast.js';
 import { MATERIALS } from '../sim/materials.js';
 import { F_LIQUID, F_FALLING, F_HIDDEN } from '../sim/world.js';
+import { velocityStill } from './velocity.js';
 
 /**
  * The engine's culling, in one place (PLAN3 EY; docs/engine/performance-and-rendering.md "Culling").
@@ -257,12 +258,16 @@ function bonesSphere(sk, inv, S) {
   return true;
 }
 
-/** One that every pass must draw (the sky's dome, a full-screen quad, what follows the camera): says why. */
+/**
+ * One that every pass must draw (the sky's dome, a full-screen quad, what follows the camera): says why. Its matrix moving
+ * is not its surface moving (laid out round the camera): no motion of its own for the TAA (render/velocity.js velocityStill).
+ */
 export function alwaysDrawn(o, why = '') {
   CULL_COUNTS.always++;
   o.frustumCulled = false;
   o.userData.cull = 'always';
   o.userData.alwaysDrawn = why;
+  velocityStill(o);
   return o;
 }
 

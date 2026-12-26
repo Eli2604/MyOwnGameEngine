@@ -15,7 +15,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 935040
+   "size": 502696
   },
   {
    "name": "figure.glb",
@@ -25,12 +25,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 483608
+   "size": 267496
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 171328
+   "size": 95036
   }
  ],
  "main": "object.glb",
@@ -5687,7 +5687,7 @@
    {
     "file": "lod1.glb",
     "triangles": 8130,
-    "vertices": 4216,
+    "vertices": 10482,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -5700,7 +5700,7 @@
    {
     "file": "lod2.glb",
     "triangles": 2396,
-    "vertices": 1182,
+    "vertices": 3894,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -5999,5 +5999,120 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.502Z"
+ "savedAt": "2026-12-17T07:09:53.502Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "macaque",
+ "coats": {
+  "macaque": {
+   "label": "Macaque",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.014,
+      "dens": 1,
+      "clump": 0.2,
+      "curl": 0.05,
+      "lie": 0.6,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.011,
+      "dens": 1,
+      "clump": 0.12,
+      "curl": 0,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#8a7a60",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.12,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#75664f",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.011,
+      "dens": 1,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#6f5f4a",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.016,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.05,
+      "lie": 0.5,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.011,
+      "dens": 0.7,
+      "clump": 0.1,
+      "curl": 0,
+      "lie": 0.65,
+      "root": "#a89a80",
+      "tip": "#b8ab92",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.8,
+   -0.6
+  ],
+  "leg": [
+   0,
+   -1,
+   0
+  ],
+  "head": [
+   0,
+   0.6,
+   -0.8
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -1,
+   0
+  ],
+  "tail": [
+   0,
+   -0.3,
+   -1
+  ]
+ }
 }

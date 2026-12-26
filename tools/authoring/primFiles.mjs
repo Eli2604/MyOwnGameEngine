@@ -35,7 +35,7 @@ import { writeObject } from '../../scripts/devObjects.mjs';
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 /** A prim's fields that are its shape (the rest are what it is: kept whole on its part). */
-const SHAPE_KEYS = new Set(['shape', 'min', 'max', 'a', 'b', 'r', 'c', 'base', 'height', 'x0', 'x1', 'y0', 'y1', 'z0', 'half', 'rise', 'shell', 'along', 'poly', 'hole', 'cell', 'nx', 'nz', 'lo', 'hi', 'bounds', 'test', 'densityAt']);
+const SHAPE_KEYS = new Set(['shape', 'min', 'max', 'a', 'b', 'r', 'c', 'base', 'height', 'x0', 'x1', 'y0', 'y1', 'z0', 'half', 'rise', 'shell', 'along', 'poly', 'hole', 'cell', 'nx', 'nz', 'lo', 'hi', 'bounds', 'test', 'densityAt', 'studAt']);
 const MESHED = new Set(['box', 'cylinder', 'capsule', 'sphere', 'ellipsoid', 'cone', 'prism']);
 
 /* ---------------------------------------------------------------- the scenes' placements */

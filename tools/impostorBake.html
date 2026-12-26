@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<title>Tree impostors (the bake)</title>
+<style>
+  html, body { margin: 0; background: #1b1d20; color: #ccc; font: 13px system-ui; }
+  #log { white-space: pre; padding: 8px; }
+  #shots img { margin: 4px; width: 384px; background: #333; }
+</style>
+</head>
+<body>
+<!--
+  The far trees' octahedral impostors baked (FEAT-333, AAA roadmap A9): scripts/bakeImpostors.mjs opens this page in a
+  headless browser and calls window.impostorBake.bake(entry) for each kind and age class (render/impostors.js bakePlan);
+  the tree is grown in a small world and drawn by its near rung (render/trees.js), pictured from frames × frames
+  directions over the upper hemisphere into one atlas, handed back as a data URL; the script writes it under
+  assets/impostors/ with its manifest. Opened by hand, /tools/impostorBake.html?keys=oak-grown,pine-old shows those here.
+-->
+<div id="log"></div>
+<div id="shots"></div>
+<script type="module" src="/tools/impostorBake.js"></script>
+</body>
+</html>

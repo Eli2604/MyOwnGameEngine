@@ -219,7 +219,7 @@ export function stepExhaust(sim, dt, D = {}, o = {}) {
       v: [c.vx ?? 0, 0, c.vz ?? 0],
     };
   }
-  // the city's traffic further off (only lane positions: src/world/life/traffic.js), stepped by the city
+  // the city's traffic further off (only lane positions: src/world/transport/routes/traffic.js), stepped by the city
   const far = w.trafficExhaust;
   if (air && far?.length) {
     const X = { fuel: 0, water: 0, heat: 0, soot: 0 };

@@ -90,6 +90,8 @@ export function normalizeClip(c = {}) {
   if (typeof c.of === 'string' && c.of) o.of = c.of;
   if (typeof c.act === 'string' && PK_MOVES[c.act]) o.act = c.act;
   if (typeof c.baked === 'string' && c.baked) o.baked = c.baked;
+  // (FEAT-369: where an imported clip came from; localOnly: its licence forbids redistributing it, so never shipped)
+  if (c.source && typeof c.source === 'object') o.source = { from: String(c.source.from ?? 'file').slice(0, 40), file: String(c.source.file ?? '').slice(0, 120), licence: c.source.licence == null ? null : String(c.source.licence).slice(0, 40), localOnly: !!c.source.localOnly };
   if (!o.needs.kinds.length) o.needs.kinds = ['human'];
   for (const [b, B] of Object.entries(c.bones ?? {})) if (ADJ_BONES.includes(b) && B) o.bones[b] = { amp: clamp(num(B.amp, 1), 0, 3), keys: keys(B.keys, 3) };
   for (const t of ['handL', 'handR', 'footL', 'footR']) {
@@ -389,6 +391,8 @@ export function projectLibrary(lib = LIB, ids = null) {
     for (const k of Object.keys(L.clips)) if (!keep.has(k)) delete L.clips[k];
     for (const k of Object.keys(L.overrides)) if (!keep.has(k)) delete L.overrides[k];
   }
+  // (FEAT-369: a local-only clip, a Mixamo or Agora motion, stays in this browser: never written into the project)
+  for (const [k, c] of Object.entries(L.clips)) if (c.source?.localOnly) delete L.clips[k];
   return { kind: 'fireSim.clips', version: 1, ...normalizeLibrary(mergeLibraries(shippedLibrary(), L)) };
 }
 

@@ -1,0 +1,1342 @@
+{
+ "id": "buildings/airport/terminal",
+ "name": "Airport terminal (with a shopping mall)",
+ "tags": [
+  "airport",
+  "terminal",
+  "building",
+  "mall",
+  "shops",
+  "transit"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 97604
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 43652
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 11080
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Floor",
+   "color": "#b8b4ac",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Walls",
+   "color": "#d8d6d0",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#2a3a48",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Desks",
+   "color": "#8a6a4a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shops",
+   "color": "#ece6da",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Seats",
+   "color": "#3a5a8a",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Signs",
+   "color": "#f2c230",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 9000000,
+ "shape": {
+  "min": [
+   -71,
+   0,
+   -22
+  ],
+  "max": [
+   71,
+   14.800000190734863,
+   22
+  ],
+  "size": [
+   142,
+   14.800000196695327,
+   44
+  ],
+  "cell": 2.21875,
+  "origin": [
+   -71,
+   -0.36562490463256836,
+   -22.1875
+  ],
+  "n": [
+   64,
+   7,
+   20
+  ],
+  "cells": "gAMAQARAAQECPgMCAj4DAgI+AwICPgMCAj4DAgI+AwECQAEBAj4AAgI+AAICPgACAj4AAgI+AAICPgQBAkABAQI+AAICPgACAj4AAgI+AAICPgACAj4EAQJAAQECPgACAj4AAgI+AAICPgACAj4AAgI+BAECQAEBAj4AAgI+AAICPgACAj4AAgI+AAICPgQBAkABAQI+AAICPgACAj4AAgI+AAICPgACAj4EAQJAAQECPgACAj4AAgI+AAICPgACAj4AAgI+BAECQAEBAhAAAggHAAIICAACCAcAAggQAAICPgACAj4AAgI+AAICPgACAj4EAQJAAUECPgACAj4AAgI+AAICPgACAj4EAQJAAQECFQABBhIDAQYVAAICFQAUARUAAgIVABQBFQACAj4AAgI+AAICPgQBAkABAQIVAAIGAwABBgMAAgYDAAEGAwACBhUAAgIVABQBFQACAhUAFAEVAAICPgACAj4AAgI+BAECQAEBAhAABQECBgMAAQYDAAIGAwABBgMAAgYFARAAAgIQAAMBAgAUAQIAAwEQAAICFQAUARUAAgI+AAICPgACAj4EAQJAAQECEAAFARQGBQEQAAICEAADAQIAFAECAAMBEAACAhUAFAEVAAICPgACAj4AAgI+BAECQAEBAhAABQECBgMAAQYDAAIGAwABBgMAAgYFARAAAgIQAAMBAgAUAQIAAwEQAAICFQAUARUAAgI+AAICPgACAj4EAQJAAQECFQACBgMAAQYDAAIGAwABBgMAAgYVAAICFQAUARUAAgIVABQBFQACAj4AAgI+AAICPgQBAkABAQIVAAEGEgMBBhUAAgIVABQBFQACAhUAFAEVAAICPgACAj4AAgI+BAECQAEBAgUAAggIAAIICAACCAgAAggIAAIICAACCAUAAgI+AAICPgACAj4AAgI+AAICPgQBAkABAQI+AwICPgMCAj4DAgI+AwICPgMCAj4DAQKAAwBABA==",
+  "count": 3734,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    14.8
+   ],
+   [
+    0,
+    0,
+    -1,
+    22
+   ],
+   [
+    1,
+    0,
+    0,
+    71
+   ],
+   [
+    0,
+    -0.27472,
+    0.96152,
+    17.30743
+   ],
+   [
+    0.99746,
+    -0.07125,
+    0,
+    69.82211
+   ],
+   [
+    0,
+    0,
+    1,
+    22
+   ],
+   [
+    0,
+    -0.27472,
+    -0.96152,
+    17.30743
+   ],
+   [
+    -0.99746,
+    -0.07125,
+    0,
+    69.82211
+   ],
+   [
+    -1,
+    0,
+    0,
+    71
+   ]
+  ],
+  "tris": 2556
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:16:31.242Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "door1": {
+    "type": "door",
+    "at": [
+     -40,
+     0.3,
+     -18
+    ],
+    "note": "the landside door 1: in from the forecourt"
+   },
+   "door2": {
+    "type": "door",
+    "at": [
+     0,
+     0.3,
+     -18
+    ],
+    "note": "the landside door 2: in from the forecourt"
+   },
+   "door3": {
+    "type": "door",
+    "at": [
+     40,
+     0.3,
+     -18
+    ],
+    "note": "the landside door 3: in from the forecourt"
+   },
+   "checkin1": {
+    "type": "station",
+    "at": [
+     -33,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 1: where a traveller stands"
+   },
+   "checkin2": {
+    "type": "station",
+    "at": [
+     -27,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 2: where a traveller stands"
+   },
+   "checkin3": {
+    "type": "station",
+    "at": [
+     -21,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 3: where a traveller stands"
+   },
+   "checkin4": {
+    "type": "station",
+    "at": [
+     -15,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 4: where a traveller stands"
+   },
+   "checkin5": {
+    "type": "station",
+    "at": [
+     -9,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 5: where a traveller stands"
+   },
+   "checkin6": {
+    "type": "station",
+    "at": [
+     -3,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 6: where a traveller stands"
+   },
+   "checkin7": {
+    "type": "station",
+    "at": [
+     3,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 7: where a traveller stands"
+   },
+   "checkin8": {
+    "type": "station",
+    "at": [
+     9,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 8: where a traveller stands"
+   },
+   "checkin9": {
+    "type": "station",
+    "at": [
+     15,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 9: where a traveller stands"
+   },
+   "checkin10": {
+    "type": "station",
+    "at": [
+     21,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 10: where a traveller stands"
+   },
+   "checkin11": {
+    "type": "station",
+    "at": [
+     27,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 11: where a traveller stands"
+   },
+   "checkin12": {
+    "type": "station",
+    "at": [
+     33,
+     0.3,
+     -6.8
+    ],
+    "note": "check-in desk 12: where a traveller stands"
+   },
+   "security1": {
+    "type": "station",
+    "at": [
+     -30,
+     0.3,
+     -2.1
+    ],
+    "note": "security lane 1: landside to airside"
+   },
+   "security2": {
+    "type": "station",
+    "at": [
+     -10,
+     0.3,
+     -2.1
+    ],
+    "note": "security lane 2: landside to airside"
+   },
+   "security3": {
+    "type": "station",
+    "at": [
+     10,
+     0.3,
+     -2.1
+    ],
+    "note": "security lane 3: landside to airside"
+   },
+   "security4": {
+    "type": "station",
+    "at": [
+     30,
+     0.3,
+     -2.1
+    ],
+    "note": "security lane 4: landside to airside"
+   },
+   "shop1": {
+    "type": "door",
+    "at": [
+     -15,
+     0.3,
+     2
+    ],
+    "note": "shop 1's door onto the concourse"
+   },
+   "shop2": {
+    "type": "door",
+    "at": [
+     -5,
+     0.3,
+     2
+    ],
+    "note": "shop 2's door onto the concourse"
+   },
+   "shop3": {
+    "type": "door",
+    "at": [
+     5,
+     0.3,
+     2
+    ],
+    "note": "shop 3's door onto the concourse"
+   },
+   "shop4": {
+    "type": "door",
+    "at": [
+     15,
+     0.3,
+     2
+    ],
+    "note": "shop 4's door onto the concourse"
+   },
+   "shop5": {
+    "type": "door",
+    "at": [
+     -15,
+     0.3,
+     14
+    ],
+    "note": "shop 5's door onto the concourse"
+   },
+   "shop6": {
+    "type": "door",
+    "at": [
+     -5,
+     0.3,
+     14
+    ],
+    "note": "shop 6's door onto the concourse"
+   },
+   "shop7": {
+    "type": "door",
+    "at": [
+     5,
+     0.3,
+     14
+    ],
+    "note": "shop 7's door onto the concourse"
+   },
+   "shop8": {
+    "type": "door",
+    "at": [
+     15,
+     0.3,
+     14
+    ],
+    "note": "shop 8's door onto the concourse"
+   },
+   "stairsWest": {
+    "type": "ladder",
+    "at": [
+     -33.5,
+     0.3,
+     8
+    ],
+    "top": [
+     -21,
+     6.3,
+     8
+    ],
+    "note": "the stairs up to the mezzanine"
+   },
+   "stairsEast": {
+    "type": "ladder",
+    "at": [
+     33.5,
+     0.3,
+     8
+    ],
+    "top": [
+     21,
+     6.3,
+     8
+    ],
+    "note": "the stairs up to the mezzanine"
+   },
+   "gate1": {
+    "type": "gate",
+    "at": [
+     -55,
+     0.3,
+     18
+    ],
+    "note": "gate 1's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   },
+   "gate2": {
+    "type": "gate",
+    "at": [
+     -33,
+     0.3,
+     18
+    ],
+    "note": "gate 2's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   },
+   "gate3": {
+    "type": "gate",
+    "at": [
+     -11,
+     0.3,
+     18
+    ],
+    "note": "gate 3's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   },
+   "gate4": {
+    "type": "gate",
+    "at": [
+     11,
+     0.3,
+     18
+    ],
+    "note": "gate 4's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   },
+   "gate5": {
+    "type": "gate",
+    "at": [
+     33,
+     0.3,
+     18
+    ],
+    "note": "gate 5's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   },
+   "gate6": {
+    "type": "gate",
+    "at": [
+     55,
+     0.3,
+     18
+    ],
+    "note": "gate 6's door onto the apron (a jet bridge or the stairs from it to the aircraft's door)"
+   }
+  },
+  "boxes": {
+   "hall": {
+    "type": "floor",
+    "min": [
+     -69.6,
+     0.3,
+     -17.9
+    ],
+    "max": [
+     69.6,
+     0.3,
+     -2.2
+    ]
+   },
+   "concourse": {
+    "type": "floor",
+    "min": [
+     -69.6,
+     0.3,
+     -2
+    ],
+    "max": [
+     69.6,
+     0.3,
+     17.9
+    ]
+   },
+   "mezzanine": {
+    "type": "floor",
+    "min": [
+     -20,
+     6.3,
+     2
+    ],
+    "max": [
+     20,
+     6.3,
+     14
+    ]
+   }
+  },
+  "spaces": {
+   "shop1": {
+    "type": "room",
+    "min": [
+     -19.8,
+     0.3,
+     2.1
+    ],
+    "max": [
+     -10.2,
+     6,
+     7.9
+    ],
+    "use": "shop"
+   },
+   "shop2": {
+    "type": "room",
+    "min": [
+     -9.8,
+     0.3,
+     2.1
+    ],
+    "max": [
+     -0.2,
+     6,
+     7.9
+    ],
+    "use": "shop"
+   },
+   "shop3": {
+    "type": "room",
+    "min": [
+     0.2,
+     0.3,
+     2.1
+    ],
+    "max": [
+     9.8,
+     6,
+     7.9
+    ],
+    "use": "shop"
+   },
+   "shop4": {
+    "type": "room",
+    "min": [
+     10.2,
+     0.3,
+     2.1
+    ],
+    "max": [
+     19.8,
+     6,
+     7.9
+    ],
+    "use": "shop"
+   },
+   "shop5": {
+    "type": "room",
+    "min": [
+     -19.8,
+     0.3,
+     8.1
+    ],
+    "max": [
+     -10.2,
+     6,
+     13.9
+    ],
+    "use": "shop"
+   },
+   "shop6": {
+    "type": "room",
+    "min": [
+     -9.8,
+     0.3,
+     8.1
+    ],
+    "max": [
+     -0.2,
+     6,
+     13.9
+    ],
+    "use": "shop"
+   },
+   "shop7": {
+    "type": "room",
+    "min": [
+     0.2,
+     0.3,
+     8.1
+    ],
+    "max": [
+     9.8,
+     6,
+     13.9
+    ],
+    "use": "shop"
+   },
+   "shop8": {
+    "type": "room",
+    "min": [
+     10.2,
+     0.3,
+     8.1
+    ],
+    "max": [
+     19.8,
+     6,
+     13.9
+    ],
+    "use": "shop"
+   },
+   "foodCourt": {
+    "type": "room",
+    "min": [
+     -20,
+     6.3,
+     2
+    ],
+    "max": [
+     20,
+     14,
+     14
+    ],
+    "use": "food court"
+   },
+   "lounge1": {
+    "type": "room",
+    "min": [
+     -65,
+     0.3,
+     6
+    ],
+    "max": [
+     -45,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   },
+   "lounge2": {
+    "type": "room",
+    "min": [
+     -43,
+     0.3,
+     6
+    ],
+    "max": [
+     -23,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   },
+   "lounge3": {
+    "type": "room",
+    "min": [
+     -21,
+     0.3,
+     6
+    ],
+    "max": [
+     -1,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   },
+   "lounge4": {
+    "type": "room",
+    "min": [
+     1,
+     0.3,
+     6
+    ],
+    "max": [
+     21,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   },
+   "lounge5": {
+    "type": "room",
+    "min": [
+     23,
+     0.3,
+     6
+    ],
+    "max": [
+     43,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   },
+   "lounge6": {
+    "type": "room",
+    "min": [
+     45,
+     0.3,
+     6
+    ],
+    "max": [
+     65,
+     14,
+     17.9
+    ],
+    "use": "gate lounge"
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Floor",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Desks",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shops",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Seats",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Signs",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    0,
+    7.15,
+    0
+   ],
+   "size": [
+    140,
+    13.7,
+    36
+   ],
+   "multiplier": 1,
+   "hp": 900000,
+   "effect": "break",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    7.15,
+    0
+   ],
+   "size": [
+    139.2,
+    13.7,
+    36
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Glass"
+  },
+  {
+   "id": "zone-floor",
+   "name": "Floor",
+   "shape": "box",
+   "center": [
+    0,
+    3.15,
+    0
+   ],
+   "size": [
+    140,
+    6.3,
+    36
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Floor"
+  },
+  {
+   "id": "zone-desks",
+   "name": "Desks",
+   "shape": "box",
+   "center": [
+    0,
+    3.675,
+    4.4
+   ],
+   "size": [
+    113,
+    6.75,
+    20.8
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Desks"
+  },
+  {
+   "id": "zone-signs",
+   "name": "Signs",
+   "shape": "box",
+   "center": [
+    0,
+    3.05,
+    7.725
+   ],
+   "size": [
+    112,
+    5.5,
+    20.25
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Signs"
+  },
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0,
+    14.4,
+    0
+   ],
+   "size": [
+    142,
+    0.8,
+    44
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Roof"
+  },
+  {
+   "id": "zone-shops",
+   "name": "Shops",
+   "shape": "box",
+   "center": [
+    0,
+    3.15,
+    8
+   ],
+   "size": [
+    40,
+    5.7,
+    12
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Shops"
+  },
+  {
+   "id": "zone-seats",
+   "name": "Seats",
+   "shape": "box",
+   "center": [
+    0,
+    0.525,
+    10.7
+   ],
+   "size": [
+    126,
+    0.45,
+    3.4
+   ],
+   "multiplier": 1.2,
+   "hp": 450000,
+   "effect": "break",
+   "linkedPart": "Seats"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1022,
+    "vertices": 2005,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 264,
+    "vertices": 429,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-floor",
+   "name": "Floor",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    1
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-desks",
+   "name": "Desks",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shops",
+   "name": "Shops",
+   "regions": [
+    5
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-seats",
+   "name": "Seats",
+   "regions": [
+    6
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-signs",
+   "name": "Signs",
+   "regions": [
+    7
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
+}

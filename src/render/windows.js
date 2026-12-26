@@ -5,11 +5,13 @@ import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { BOX_REFLECT_GLSL, TRIM_RULES, streetOf } from './buildingTrim.js';
 
 /**
  * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
  * material), the mullions and transoms or a rose's spokes, the panes: translucent, tinted (or
- * stained), and partly a mirror of the sky (more at a glancing look: Fresnel), with the rain's
+ * stained), and partly a mirror (more at a glancing look: Fresnel) of the street and the sky, box-projected as the voxel
+ * windows' glass is (render/buildingTrim.js BOX_REFLECT_GLSL: the room behind it is drawn there too), with the rain's
  * beads on them (render/glassRain.js); diamond quarries in lead came; a laminated pane's web of
  * cracks; a broken pane's jagged edges left in its frame; and the shards, flying and lying.
  */
@@ -18,24 +20,49 @@ const hexRgb = (s) => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-function glassMaterial(colour, opacity) {
+// (the reflection's numbers, shared: the eye over the street, the blur; the facing building's tint: buildingTrim.json reflect)
+const RF = TRIM_RULES.reflect;
+const GLASS_U = {
+  uGlassR: { value: new THREE.Vector4(RF.f0, RF.strength, RF.eye, RF.rough) },
+  uGlassF: { value: new THREE.Vector4(...new THREE.Color(RF.facadeColour).toArray(), RF.facade) },
+};
+
+/** glass: the window's place for its reflection ({ c: its middle, n: out, st: [ground, depth, top] }, world m). */
+function glassMaterial(colour, opacity, glass = null) {
   const m = matUnique('glass', { color: new THREE.Color(...colour), rough: 0.04, metal: 0, opacity, side: THREE.DoubleSide, depthWrite: false });
-  patchShader(m, 'windows:20', (sh) => {
+  m.userData.glassU = {
+    uGlassC: { value: new THREE.Vector3(...(glass?.c ?? [0, 0, 0])) },
+    uGlassN: { value: new THREE.Vector3(...(glass?.n ?? [0, 0, 1])) },
+    uGlassS: { value: new THREE.Vector4(...(glass?.st ?? [-1e4, -RF.maxDepth, 0]), 0) },
+  };
+  patchShader(m, 'windows:20', function (sh) {
+    Object.assign(sh.uniforms, GLASS_U, this.userData.glassU);
     sh.uniforms.uWSky = WATER_UNIFORMS.uWSky;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vGW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uWSky;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uWSky;\nuniform vec3 uGlassC;\nuniform vec3 uGlassN;\nuniform vec4 uGlassS;\nuniform vec4 uGlassR;\nuniform vec4 uGlassF;\nvarying vec3 vGW;')
+      .replace('void main() {', `${BOX_REFLECT_GLSL}\nvoid main() {`)
       .replace(
         '#include <opaque_fragment>',
         `{
-  // partly a mirror: the sky in it, more at a glancing look (Fresnel, glass n = 1.5: 4% head on)
+  // partly a mirror: the street and the sky in it box-projected (from inside the room, the sky's map as it is), more
+  // at a glancing look (Fresnel, glass n = 1.5: 4% head on)
   float fr = 0.04 + 0.96 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 5.0);
-  outgoingLight = mix(outgoingLight, uWSky * 0.95, min(1.0, fr + 0.12));
+  vec3 gV = normalize( vGW - cameraPosition );
+  float onF = 0.0;
+  vec3 gDir = reflect( gV, -uGlassN );
+  if ( dot( gV, uGlassN ) < 0.0 ) gDir = trimBoxDir( vGW, reflect( gV, uGlassN ), uGlassN, uGlassC, uGlassS, uGlassR.z, onF );
+  vec3 gEnv = trimEnv( gDir, uGlassR.w, uWSky * 0.95 );
+  gEnv = mix( gEnv, uGlassF.rgb * max( gEnv.r, max( gEnv.g, gEnv.b ) ), onF * uGlassF.w );
+  outgoingLight = mix(outgoingLight, gEnv, min(1.0, (fr + 0.12) * uGlassR.y));
   diffuseColor.a = min(1.0, diffuseColor.a + fr * 0.85 + 0.06);
 }
 #include <opaque_fragment>`,
       );
   });
-  m.customProgramCacheKey = () => 'window-glass-v1';
+  m.customProgramCacheKey = () => 'window-glass-v2';
   return wearRain(m);
 }
 
@@ -162,8 +189,12 @@ export class WindowRenderer {
       for (const b of W.layout?.bars ?? []) g.add(bar(b.a, b.b, t * 0.6, d * 0.8, fm));
       const tint = p.glass === 'stained' ? null : hexRgb(p.tint) ?? GLASS_TYPES.float.tint;
       const frosted = p.glass === 'frosted' || p.surface === 'frosted';
+      // (the street before it, for the glass's box-projected reflection: render/buildingTrim.js streetOf)
+      const gc = [W.origin[0], W.origin[1] + p.height / 2, W.origin[2]];
+      const st = streetOf(w, gc[0], gc[1], gc[2], W.out[0], W.out[2]);
+      const glass = { c: gc, n: [W.out[0], 0, W.out[2]], st: [st.ground, st.depth, st.top] };
       const panes = (W.panes ?? []).map((q) => {
-        const mesh = new THREE.Mesh(paneGeometry(p, q), glassMaterial(q.colour ?? tint, q.colour ? 0.72 : frosted ? 0.62 : p.glass === 'thick' ? 0.3 : 0.16));
+        const mesh = new THREE.Mesh(paneGeometry(p, q), glassMaterial(q.colour ?? tint, q.colour ? 0.72 : frosted ? 0.62 : p.glass === 'thick' ? 0.3 : 0.16, glass));
         // (frosted: the etched face a matt, milky white; thick: its ripples blur what is seen in it)
         if (frosted) mesh.material.roughness = 0.6;
         else if (p.glass === 'thick') mesh.material.roughness = 0.18;

@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 43896
+   "size": 23144
   },
   {
    "name": "figure.glb",
@@ -23,12 +23,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 20776
+   "size": 11708
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4764
+   "size": 3424
   }
  ],
  "main": "object.glb",
@@ -1982,7 +1982,7 @@
    {
     "file": "lod1.glb",
     "triangles": 375,
-    "vertices": 253,
+    "vertices": 449,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1995,7 +1995,7 @@
    {
     "file": "lod2.glb",
     "triangles": 50,
-    "vertices": 35,
+    "vertices": 88,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -2048,5 +2048,93 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.403Z",
- "notes": "The grass snake the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look."
+ "notes": "The grass snake the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "grassSnake",
+ "coats": {
+  "grassSnake": {
+   "label": "Grass snake — grassSnake",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#546138",
+      "tip": "#0d0d0a",
+      "patCol": "#0d0d0a",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#546138",
+      "tip": "#0d0d0a",
+      "patCol": "#0d0d0a",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#546138",
+      "tip": "#0d0d0a",
+      "patCol": "#0d0d0a",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#546138",
+      "tip": "#f2d94d",
+      "patCol": "#f2d94d",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#d1d1c2",
+      "tip": "#0d0d0a",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f2d94d",
+      "tip": "#f2d94d",
+      "patCol": "#0d0d0a",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d1d1c2",
+      "tip": "#0d0d0a",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

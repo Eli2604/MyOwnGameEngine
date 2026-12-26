@@ -30,7 +30,7 @@ const fake = () => {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const arrays = (g) => Object.fromEntries([...Object.entries(g.attributes).map(([k, a]) => [k, Array.from(a.array)]), ['index', Array.from(g.index.array)]]);
 
-test('a man’s hair made in a worker: none drawn meanwhile, one task a face and groom, then the same shells and cards as made here', async () => {
+test('a man’s hair made in a worker: none drawn meanwhile, one task a face and groom, then the same shells as made here', async () => {
   const was = { ...HG.HAIR_WORKER };
   try {
     const looks = { hair: 'long', beard: 'full', hairColour: '#5a3c22', face: { jaw: 0.4 } };
@@ -39,7 +39,10 @@ test('a man’s hair made in a worker: none drawn meanwhile, one task a face and
     const f0 = new OperatorFigure(A);
     f0.setLooks(looks);
     f0.update(1 / 30);
-    const shells0 = arrays(f0.hair.shells[0].geometry), cards0 = arrays(f0.hair.cards.geometry);
+    // (his long hair hangs as strands since FEAT-289: drawn by the clump cards made on this thread (FEAT-342), its own fine
+    // strands only on ultra; the worker makes the shells, and the locks only of a groom grown long by the brush. WP-FIX5)
+    const shells0 = arrays(f0.hair.shells[0].geometry);
+    assert.ok(!f0.hair.cards, 'no locks of the groom for a hanging style');
     // a copy of the face mesh: nothing cached for it yet
     const A2 = { ...A, person: A.person.map((g) => (g ? Object.assign(g.clone(), { userData: { ...g.userData } }) : g)) };
     Object.assign(HG.HAIR_WORKER, { on: true, make: fake });
@@ -50,7 +53,8 @@ test('a man’s hair made in a worker: none drawn meanwhile, one task a face and
       x.update(1 / 30);
     }
     assert.ok(f.hair && g.hair, 'his hair kept while it is made');
-    assert.equal(f.hair.meshes.length, 0, 'nothing drawn meanwhile');
+    // (the clump cards are made here and drawn at once, FEAT-342: none of the worker's)
+    assert.equal(f.hair.meshes.filter((m) => m.userData.hair !== 'clump').length, 0, 'nothing of the worker\'s drawn meanwhile');
     assert.ok(HG.hairPending() >= 1);
     for (let i = 0; i < 200 && HG.hairPending(); i++) await tick();
     assert.equal(HG.hairPending(), 0);
@@ -58,11 +62,9 @@ test('a man’s hair made in a worker: none drawn meanwhile, one task a face and
     for (const x of [f, g]) x.update(1 / 30);
     for (let i = 0; i < 200 && HG.hairPending(); i++) await tick();
     for (const x of [f, g]) x.update(1 / 30);
-    assert.equal(sent, 2, 'the shells and the cards, once each for the two men');
+    assert.equal(sent, 1, 'the shells, once for the two men');
     for (const x of [f, g]) {
       assert.deepEqual(arrays(x.hair.shells[0].geometry), shells0, 'the shells as made here');
-      assert.ok(x.hair.cards?.visible, 'the cards drawn');
-      assert.deepEqual(arrays(x.hair.cards.geometry), cards0, 'the cards as made here');
       for (const m of x.hair.meshes) assert.ok(m.isSkinnedMesh && m.skeleton === x.skel && m.parent);
     }
     assert.equal(f.hair.shells[0].geometry, g.hair.shells[0].geometry, 'shared by both');
@@ -70,7 +72,7 @@ test('a man’s hair made in a worker: none drawn meanwhile, one task a face and
     const h = new OperatorFigure(A2);
     h.setLooks(looks);
     assert.ok(h.hair.shells.length === 1 && h.hair.meshes.length >= 1, 'at once');
-    assert.equal(sent, 2, 'nothing asked again');
+    assert.equal(sent, 1, 'nothing asked again');
     // his looks changed while it was being made: the old result not put on him
     const k = new OperatorFigure(A2);
     k.setLooks({ hair: 'short', beard: 'none' });

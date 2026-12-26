@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 19900
+   "size": 10792
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 8676
+   "size": 5184
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 7476
+   "size": 4584
   }
  ],
  "main": "object.glb",
@@ -2726,7 +2726,7 @@
    {
     "file": "lod2.glb",
     "triangles": 94,
-    "vertices": 49,
+    "vertices": 217,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -2750,5 +2750,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:52.993Z",
- "notes": "A red rubber ball, 22 cm across: it bounces."
+ "notes": "A red rubber ball, 22 cm across: it bounces.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

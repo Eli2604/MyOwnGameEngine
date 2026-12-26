@@ -1,0 +1,6 @@
+{
+ "about": "Sources with no file of their own to carry a licence (data built into the code): listed in assets/CREDITS.md by scripts/credits.mjs.",
+ "sources": [
+  { "name": "The Yale Bright Star Catalogue, 5th revised edition (Hoffleit & Warren 1991)", "where": "src/sim/starCatalogue.js (scripts/buildStarCatalogue.mjs)", "author": "NASA Astronomical Data Center / Harvard TDC", "licence": "public domain", "source": "http://tdc-www.harvard.edu/catalogs/bsc5.html" }
+ ]
+}

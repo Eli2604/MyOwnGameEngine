@@ -1,7 +1,8 @@
 # Reflections by distance, and the cars' mirrors (PLAN3 EQ)
 
 One system for every reflecting surface (render/reflections.js `Reflections`, `view.reflections`), its numbers one
-section of the one quality table (render/quality.js `TIER_SECTIONS.reflect`); and the cars' mirrors that use it. PLAN3
+section of the one quality table (render/quality.js `TIER_SECTIONS.reflect`); and the cars' mirrors that use it; and,
+on high and ultra, [screen-space reflections](#screen-space-reflections-aaa-14) over everything else. PLAN3
 [EQ](../../plans/history/plan3-eo-ez.md#phase-eq--the-cars-mirrors-and-reflections-by-distance). The water's own planar mirror is
 render/waterMirror.js ([quality-tiers.md](quality-tiers.md#what-medium-and-below-leave-out)).
 
@@ -66,8 +67,65 @@ torn-off mirror (sim/crashDeform.js `mirrorTorn`). You strike one with F. The ag
 **Driving** (player/carDrive.js): V your eyes in the driver's seat, Z / X / C held a glance at the left, right and inside
 mirror (I / K, J / L adjust it), M folds them.
 
+## Screen-space reflections (AAA-14)
+
+The wet streets, the puddled squares, polished floors, a car's paint and chrome reflect what is on the screen, not only
+the sky or the probe (render/ssr.js `SSRPass`, one pass of [the frame's chain](lighting-and-frame.md), render/post.js
+`post.ssr`; WP-SSR). Its numbers: src/files/rules/ssr.json; the tier's in render/quality.js `TIER_SECTIONS.ssr`.
+
+- **Where**: on **high and ultra** only, and only with the TAA on ([temporal-aa.md](temporal-aa.md): the TAA resolves
+  its jitter, and the velocity's hook draws the roughness it needs); off below high (the probe and the sky, as before),
+  off with `?taa=0`, in the cinema, and when the TAA gives itself up. A change of tier compiles nothing again.
+- **Its place in the chain**: after the scene, its ambient occlusion, the late overlay (so the flames reflect) and the
+  TAA's motion; before the media's fog, the firefly guard, the bloom and the tone mapping (linear HDR in, so a reflected
+  lamp still blooms).
+- **No second draw of the scene.** It reads what the scene's one draw left: the colour so far, the depth (the target's
+  depth texture, as GTAO reads it) and a third colour output of the scene's target, `material` (RG8: R the roughness,
+  G 0 where nothing is traced, else 0.5 + 0.5 × the metalness). Every lit program writes it through the velocity's one
+  hook (render/velocity.js `MAT_DECL`), set right after three's physical lighting makes its roughness final, so the
+  weather's wet masks (render/materials.js, surface.js, voxels.js lower `roughnessFactor`) are already in it. It is
+  drawn into only while the SSR is on (`materialWrites`: its draw buffer NONE otherwise), so the TAA alone pays
+  nothing for it. Why this and not a G-buffer: 2 bytes a pixel written by the draw that happens anyway, against a
+  normal and roughness pass (the scene drawn twice) or a fat MRT (a normal target: 4–8 bytes more a pixel on every
+  tier). The normal comes from the depth (GTAO's: the nearer neighbour on each axis), so a normal map's ripples do not
+  bend the reflection; the roughness's jitter covers most of it.
+- **The trace** (half a side: a quarter of the pixels, its own RGBA16F target): the surface's view position from the
+  depth, the ray reflected about a GGX sample of its roughness's lobe (a new one each frame: the TAA's average is the
+  glossy blur), marched linearly in view space (`steps` samples, denser near the surface, to `maxDist` m), a sample
+  behind the depth buffer by less than the thickness (plus the depth the ray went in that step) a hit, refined by
+  `refine` halvings. A ray running behind a nearer object is not a hit on it.
+- **The weight**: the Fresnel (Schlick: 4 % for a dielectric head-on, 1 for a metal, a metal's reflection in its own
+  hue) × the fades: the screen's edge, the ray's far end, a ray back toward the eye, a hit far behind the depth, the
+  roughness (from `fadeFrom` to the tier's `maxRough`: past it the probe alone); on ground facing up × (1 + `wetLift` ×
+  the scene's wetness, the materials' own `uMatWx`). At most `max`.
+- **The composite** (the frame's resolution): blended over the frame, premultiplied, so what was found replaces that
+  share of the pixel and **where the ray missed, the sky's or the probe's reflection the surface was drawn with stays**
+  (the fallback is the existing one, not a second lookup). The four nearest half-resolution texels weighed against the
+  pixel's depth (bilateral: no reflection bleeds over an object's edge); plain bilinear where the AO is off (the
+  frame's target then holds the depth and cannot be read while drawn into).
+- **Skipped**: the sky; **the water's surfaces** (their own planar mirror, render/waterMirror.js: a program with the
+  water's `uWMirror` writes no mask); a material with `SSR_SKIP` (render/velocity.js `ssrSkip(material)`); blended
+  surfaces (window glass, the sea) and anything not lit by three's physical lighting (a ShaderMaterial of its own).
+- **The cost** (estimates until the bench and the laptop measure them): at 1080p on high, the trace ~0.5 M pixels × 32
+  steps + 4 halvings of a depth fetch each, ~0.8–1.5 ms on a mid discrete GPU, the composite ~0.2 ms; ultra (48 steps,
+  60 m) ~1.2–2 ms. Memory: the material output 2 bytes a pixel on both of the composer's targets (~8 MB at 1080p, on
+  every tier: the targets are made once) and the half-resolution trace (~4 MB).
+- **The WebGPU path** (render/nodePost.js): three's `SSRNode` (stochastic, under TRAA) over the scene pass's colour,
+  depth and two more outputs (the view normal, metalness and roughness, 8 bits a channel), blended in before the TAA,
+  where the tier's `ssr.on` and the TAA are; its numbers in ssr.json `webgpu`. Not checked on a GPU here; the water's
+  skip is not on that path (it reflects the water too).
+
+```js
+view.post.ssr.enabled; view.post.ssrOn;             // on now (the tier, the TAA)
+ssrConfig(QUALITY_PRESETS.high.ssr, { taa: true }); // → the tier's numbers, on, why not
+ssrMarch({ O, R, project, sceneZ, steps, refine, maxDist }); ssrWeight({ uv, t, maxDist, Rz, rough, ... }); // the shader's, on the CPU
+ssrSkip(material);                                  // never traced (a screen, a mirror of its own)
+```
+
 ## Costs and limits
 
 - One planar draw is ~20–29 ms of draw calls on the laptop; medium draws one every 3rd–6th frame (+4.6 ms on the median
   frame from a driver's seat). The cost per tier is in PLAN3 EQ.
-- Not yet on it: windows, car paint, glass and chrome, polished floors (they show the sky's map).
+- Below high, windows, car paint, glass and chrome, polished floors show the sky's map or the probe; on high and ultra
+  the [screen-space reflections](#screen-space-reflections-aaa-14) add what is on the screen (not what is off it, behind
+  the eye or hidden: the probe there). Window glass is blended, so the SSR does not trace it.
