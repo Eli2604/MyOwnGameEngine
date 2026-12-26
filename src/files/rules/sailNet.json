@@ -1,0 +1,15 @@
+{
+  "_": "FEAT-100 (WP-SAILNET): a ship's sail's net by the quality tier (vehicles/ship/sails.js: the one line solver's cloth, grid × grid points; a tear runs a cell at a time, its front part way across one drawn: render/hangingCloth.js). A sail takes its tier's grid when its net is made; a whole sail's net is made again at a new tier's grid, a torn one keeps its own until it is mended or let go. Docs: docs/engine/vehicles/frigate.md.",
+  "tiers": {
+    "_": "per tier (world.lineTier: render/view.js setQuality): grid (points along each edge of the cloth; a course ~16 m across: 8 → ~2.3 m cells, 12 → ~1.5 m, 16 → ~1 m); points (the most sail points stepped a step over the fleet, the nearest ship first: a frigate's 14 sails are 896 points at 8, 2016 at 12, 3584 at 16; past it a sail sways, not simulated; a frigate's step with all 14 stepped in a gale, node: ~1.7 ms at 8, ~2.5 ms at 12, ~5 ms at 16).",
+    "ultra": { "grid": 16, "points": 4000 },
+    "high": { "grid": 12, "points": 4000 },
+    "medium": { "grid": 10, "points": 1600 },
+    "low": { "grid": 8, "points": 900 },
+    "lowest": { "grid": 8, "points": 448 }
+  },
+  "none": {
+    "_": "no tier set (node, the tests, the films' recordings): the budget as it was before the tiers had their own; the grid the frigate's rig file's sail.n (8: as it was).",
+    "points": 1800
+  }
+}

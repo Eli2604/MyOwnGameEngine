@@ -1,0 +1,106 @@
+{
+ "id": "kit/outfits/jester",
+ "name": "Outfit: jester in motley (doublet and hose in two colours, a cap of three points, pointed shoes)",
+ "tags": [
+  "outfit",
+  "kit",
+  "medieval"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A jester in motley (the feast's fire show, src/sim/feast.js): doublet and hose in his two colours (`a`, `b`: the doublet checked in both), a hood for his cap, pointed shoes. His cap's points and bells want their library object (kit/headgear/jester-cap: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/jester-cap. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "jester",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/tunic",
+   "head": "kit/headgear/hood",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.75,
+    0.08,
+    0.08
+   ],
+   "a": [
+    0.75,
+    0.08,
+    0.08
+   ],
+   "b": [
+    0.95,
+    0.75,
+    0.1
+   ]
+  },
+  "wear": [
+   {
+    "slot": "legs",
+    "t": "trousers",
+    "object": "kit/garments/trousers",
+    "n": "Hose",
+    "col": "$b",
+    "ease": -0.05
+   },
+   {
+    "slot": "body",
+    "t": "jacket",
+    "object": "kit/garments/tunic",
+    "n": "Doublet",
+    "col": "$a",
+    "col2": "$b",
+    "print": "check"
+   },
+   {
+    "slot": "head",
+    "t": "hood",
+    "object": "kit/headgear/hood",
+    "n": "Cap",
+    "col": "$a"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Pointed shoes",
+    "col": "$a",
+    "h": 0.08
+   }
+  ],
+  "gear": {},
+  "wants": [
+   "kit/headgear/jester-cap"
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "anatomy/heads/broader",
+  "name": "Head: a broader man",
+  "tags": [
+    "head",
+    "face",
+    "anatomy",
+    "preset",
+    "broader"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: heads",
+  "design": {
+    "from": "headPreset"
+  },
+  "rev": 0,
+  "about": "A head preset (FEAT-248, src/models/headPreset.js): the ICT head's identity modes for a broader man; a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.",
+  "headPreset": {
+    "v": 1,
+    "base": "anatomy/heads/ict-face",
+    "woman": false,
+    "about": "The default man broader: the cheekbones, the jaw's angle and the jowls out, a thicker neck, a wider nose, the temples out.",
+    "fit": 0.991,
+    "c": [
+      -1.713,
+      -0.7136,
+      0.6445,
+      1.1561,
+      -1.6829,
+      0.4907,
+      -0.605,
+      0.2855,
+      1.0573,
+      0.0002,
+      -0.1875,
+      -1.4365,
+      -0.8964,
+      0.5465,
+      0.1657,
+      -0.2591,
+      0.8151,
+      0.3625,
+      0.0242,
+      -1.6983,
+      0.0023,
+      0.0521,
+      -2.3078,
+      0.9201,
+      -1.1018,
+      -0.0005,
+      1.0573,
+      0.2219,
+      0.0022,
+      0.6652,
+      -0.8382,
+      -0.6605
+    ]
+  }
+}

@@ -1,0 +1,522 @@
+import * as THREE from 'three';
+import {
+  Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod,
+} from 'three/tsl';
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+import EYES from '../files/rules/eyes.json' with { type: 'json' };
+import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import { SC } from '../operator/sculpt.js';
+import { FX_N } from '../sim/faceSculpt.js';
+import { HEAD_SHAPE } from '../sim/headShape.js';
+import { MAKEUP, MK_N, MK_HEAD, MK_LIP, SPOT_MAX } from '../sim/faceMakeup.js';
+import { LIPS } from '../sim/lipCracks.js';
+import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
+import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
+import { MOUTH_IN } from '../operator/garment.js';
+import { linHex } from '../operator/eyeShade.js';
+import { A6_UNIFORM } from '../operator/skinA6.js';
+import { matVec4, surfaceNormalView } from './tslLook.js';
+
+/**
+ * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
+ * figure's GLSL lays on the ICT head (operator/garment.js skinSurf and its fragment, operator/skinA6.js, operator/eyeShade.js,
+ * operator/faceMakeup.js, operator/faceTears.js, operator/faceWrinkles.js) in TSL, over the stand-in's colours tslMaterials.js
+ * figureSurface draws, each reading the figure material's own uniforms (userData.U: the code that drives them is the same on
+ * both paths) and the same rules (face.json, eyes.json, skin.json, makeup.json, headShape.json).
+ *
+ *   faceSurface(U, b)   → { color, rough, metal, h, em } on the ICT head's material (b: the base { color, rough, metal, vId,
+ *                         vG, tone }: the stand-in's); h the relief's height (m: tslLook.js skinPores puts it on the normal)
+ *   neckBlush(U, b)     → the colour with blushing's neck and throat (the body's material: its skin round the neck)
+ *   FACE_GLSL_NUMBERS   the GLSL's own literals this port repeats (shapes on the head written in the shader, not in a rules
+ *                       file), each with the GLSL text it is in: test/webgpuHead.test.js holds them to the GLSL
+ *
+ * The skin's regions: blushing (face.json blush, its dark-skin scale), the seed's flush, the lips (their colour, the
+ * lipstick), the forehead's, frown's and other wrinkles (with the ICT head's own shapes, uWrk), red rims, tears (the painted
+ * track and the simulated trails and beads, uTD), make-up (blush, eyeshadow, the mascara's smudge, lipstick, freckles,
+ * pimples and warts) and the inner corner (caruncle, plica, the wet margin). The eyeball (id 23): the iris as it grows, its
+ * colour by seed or the sculpt, the pupil by the light, the white's veins by tiredness, crying's red, the refraction, the
+ * limbal ring and the tear film's gloss. The teeth's strip (id 22): their shade, gaps, the missing and a gold one. The mouth's
+ * inside (id 21), mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
+ * reflection probes are off on this path: three's environment reflects in it), the lids' shade on the ball, the painted
+ * brows, beard and stubble, the lips' fine detail, the tongue, a blind eye, the scars.
+ */
+
+/* ------------------------------------------------------------- small helpers ------------------------------------------------------------- */
+
+const sq = (x) => x.mul(x);
+const e2 = (d) => exp(dot(d, d).negate());
+const lin3 = (a) => vec3(...a.map((c) => Math.pow(c, 2.2)));
+const one = float(1);
+/** shader.js h31, vn: the operator's hash and value noise (each a function of its own in the WGSL: called, not inlined). */
+const h31 = Fn(([p0]) => {
+  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17).toVar();
+  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
+}).setLayout({ name: 'tsl_h31', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
+const vn = Fn(([x]) => {
+  const i = floor(x).toVar(), f0 = fract(x), f = f0.mul(f0).mul(f0.mul(-2).add(3)).toVar();
+  const c = (a, b, d) => h31(i.add(vec3(a, b, d)));
+  return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), f.x), mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), mix(mix(c(0, 0, 1), c(1, 0, 1), f.x), mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z);
+}).setLayout({ name: 'tsl_vn', type: 'float', inputs: [{ name: 'x', type: 'vec3' }] });
+/** A plain [x, y, z, w] array uniform of the material (userData.U.<k>), as a vec4 in the shared object group (tslLook.js matVec4). */
+const U4 = (k) => matVec4(`userData.U.${k}.value`);
+/**
+ * An array of n vec4s of the material's (uFX, uTD, uMK: a Float32Array), sent each frame from the uniform's value; parts:
+ * several such [holder, n] in one array (one uniform buffer, not one each: WP-GPUSWITCH3, the stage's 12 a stage), each
+ * part's first index in at. → the uniformArray node (its .at the parts' offsets).
+ */
+export function vec4s(holder, n, parts = [[holder, n]]) {
+  const at = [];
+  let total = 0;
+  for (const [, k] of parts) at.push(total), (total += k);
+  const list = Array.from({ length: total }, () => new THREE.Vector4());
+  const node = uniformArray(list, 'vec4');
+  node.onUpdate(() => {
+    parts.forEach(([h, k], j) => {
+      const v = h?.value;
+      if (v) for (let i = 0; i < k; i++) list[at[j] + i].set(v[i * 4] ?? 0, v[i * 4 + 1] ?? 0, v[i * 4 + 2] ?? 0, v[i * 4 + 3] ?? 0);
+    });
+  }, 'render');
+  node.at = at;
+  return node;
+}
+
+/* --------------------------------------------- the GLSL's own literals this port repeats --------------------------------------------- */
+
+/**
+ * Shapes the GLSL writes in its text, not read from a rules file: the port uses these and the tests find each `glsl` in the
+ * operator's fragment (garment.js GARMENT_FRAG_FN / GARMENT_FRAG, eyeShade.js), so the two cannot drift apart unseen.
+ */
+export const FACE_GLSL_NUMBERS = {
+  eye: { at: [0.031, 0.017, 0.071], glsl: 'vec3 E=vec3(sign(h.x)*.031,.017,.071)' },
+  nose: { c: [0, -0.012], r: [0.011, 0.02], z: 0.085, glsl: 'e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)' },
+  ears: { x: [0.066, 0.08], glsl: 'smoothstep(.066,.08,ax)' },
+  cheekZ: { z: 0.03, glsl: '*step(.03,h.z)' },
+  flush: { glsl: 'float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);' },
+  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));' },
+  pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
+  neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
+  brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
+  lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
+  lipColour: { glsl: 't*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);' },
+  lipLine: { glsl: 'float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));' },
+  rim: { glsl: 'float rim=exp(-sq((de-.0115)/.0035))*step(.05,h.z);sc=mix(sc,sc*vec3(1.12,.7,.7),uFL.w*.55*rim);' },
+  track: { glsl: 'float ty=clamp((.012-h.y)/.075,0.,1.);float tx=.02+.014*ty+.0015*sin(h.y*110.);' },
+  lidWet: { glsl: 'float lw=exp(-sq((de-.0105)/.0018))*step(h.y,.017)*step(.06,h.z);float wt=uFL.z*max(tr*(1.-.6*smoothstep(.6,1.,ty)),lw);' },
+  iris: { glsl: 'const float IR=.425;float pr=clamp(.145*eyPupilK()*(1.+.45*uFX[1].x),.07,.34);' },
+  scl: { glsl: 'vec3 scl=mix(mix(lin(vec3(.86,.83,.79)),lin(vec3(.82,.74,.5)),uFX[1].y),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);' },
+  redEye: { glsl: 'sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er))' },
+  teeth: { glsl: 'float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);' },
+  gold: { glsl: 'if(gd)tc=lin(vec3(.83,.63,.26));' },
+};
+
+/* ------------------------------------------------------------------ the skin ------------------------------------------------------------------ */
+
+const HF = SC.P.H;
+const BL = FACE_RULES.blush;
+const lumOf = (t) => dot(t, vec3(0.2126, 0.7152, 0.0722));
+/** The head-local point (garment.js headL): HO, HX, HY, HZ the sculpt's head frame. */
+const headL = (p) => {
+  const q = p.sub(vec3(...HF.o));
+  return vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
+};
+/** The dark-skin scale of blushing (garment.js bdk; face.json blush.dark; blushMul's k). */
+const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lum[1], lumOf(t)));
+/** blushing's neck and throat (garment.js skinSurf, face.json blush.neck), its weight at head-local hn. */
+const neckW = (hn) =>
+  smoothstep(BL.neck.y0, BL.neck.y0 + 0.04, hn.y).mul(one.sub(smoothstep(BL.neck.y1 - 0.02, BL.neck.y1, hn.y))).mul(smoothstep(-0.03, 0.02, hn.z)).mul(one.sub(smoothstep(0.05, 0.075, abs(hn.x))));
+
+/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place). */
+export function neckBlush(U, b) {
+  const fe = U4('uFE');
+  const hn = headL(varying(attribute('position', 'vec3')));
+  const k = fe.x.mul(BL.amount * BL.neck.w).mul(blushDark(b.tone)).mul(neckW(hn)).mul(b.skin);
+  return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
+}
+
+const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
+const TT = TEARS.trail, TB = TEARS.bead, MA = MAKEUP.mascara, SM = MA.smudge, MB = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
+const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
+const IC = EYES.innerCorner, T = EYES.tired, RF = EYES.reflect, EY = SKIN.eye;
+const N = FACE_GLSL_NUMBERS;
+
+/** eyeShade.js eyIris: the seed's palette by the bins' cumulative weights, a little lighter or darker within its bin. */
+function irisOfSeed(w) {
+  const S = EYES.iris.seed;
+  let acc = 0;
+  let a = float(0), b = float(1), c = vec3(...linHex(S[S.length - 1].color));
+  const bins = S.map((s) => {
+    const lo = acc;
+    acc += s.w;
+    return [lo, acc, linHex(s.color)];
+  });
+  // (from the last to the first: each a select over what follows, as the GLSL's if-chain)
+  for (let i = bins.length - 2; i >= 0; i--) {
+    const [lo, hi, col] = bins[i];
+    const inBin = w.lessThan(hi);
+    a = select(inBin, float(lo), a);
+    b = select(inBin, float(hi), b);
+    c = select(inBin, vec3(...col), c);
+  }
+  a = select(w.lessThan(bins[bins.length - 2][1]), a, float(bins[bins.length - 1][0]));
+  const t = clamp(w.sub(a).div(max(b.sub(a), 1e-4)), 0.0, 1.0);
+  return c.mul(t.mul(2).sub(1).mul(EYES.iris.vary).add(1));
+}
+/** sim/headShape.js teethShadeGlsl: bleached .. natural .. stained by the slider s. */
+function teethShade(s) {
+  const Th = HEAD_SHAPE.teeth;
+  return select(s.lessThan(0), mix(lin3(Th.natural), lin3(Th.bleach), min(s.negate(), 1)), mix(lin3(Th.natural), lin3(Th.stained), min(s, 1)));
+}
+/** Bit k of a slot's mask (the gold and missing teeth: models/teethSet.js), as the GLSL's (int(v+.5)>>k)&1. */
+const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
+
+/**
+ * (FEAT-373) the lips' texture (operator/faceMakeup.js MK_LIP_TEX, the same rules: src/files/rules/lips.json): the upright lines,
+ * the cracks opening with the stretch (the face's pose: uFA, uFB, uFT) and the chapping (mk(MK_LIP): lines, chapped, moist),
+ * chapped paler, rougher, flaking, moist glossier; the pattern by the freckles' seed (mk(4).z). Within the face's If.
+ */
+function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
+  const L = LIPS, S = L.stretch, LL = L.lines, C = L.cracks, CH = L.chapped, F = L.flakes;
+  const FA = U4('uFA'), FB = U4('uFB'), FT = U4('uFT'), LM = mk(MK_LIP), seed = mk(4).z;
+  If(cr.greaterThan(0).and(lip.greaterThan(0)).and(LM.x.greaterThan(0).or(LM.y.greaterThan(0))), () => {
+    const lch = LM.y.toVar('tsl_lipTex'), lmo = LM.z;
+    const lst = clamp(max(FA.x, 0).mul(S.jaw).add(max(FA.w, 0).mul(S.wide)).add(max(FA.w.negate(), 0).mul(S.pucker)).add(max(FB.z, 0).mul(S.smile)).add(max(FT.z, 0).mul(S.pout)), 0.0, 1.0);
+    const lop = clamp(lst.mul(C.open.stretch).add(lch.mul(C.open.chapped)).add(C.open.rest), 0.0, 1.0);
+    const lla = aF(LL.freq), lca = aF(LL.freq * 0.5);
+    const ay = abs(lq.y);
+    const lu = h.x.mul(LL.freq).mul(ay.mul(LL.border).add(1)).add(vn(vec3(h.x.mul(260), lyy.mul(700), seed.mul(37))).mul(LL.wave));
+    const fu = abs(fract(lu).sub(0.5));
+    const sd = vec3(floor(lu), step(0, lyy), seed.mul(91));
+    const r1 = h31(sd.add(3)), r2 = h31(sd.add(11)), r3 = h31(sd.add(17));
+    const ln = one.sub(smoothstep(0, LL.width, fu)).mul(one.sub(smoothstep(0.75, 1.0, ay))).mul(lla).mul(r2.mul(0.5).add(0.5));
+    const cl = r3.mul(C.len[1] - C.len[0]).add(C.len[0]), cw = lop.mul(C.width[1] - C.width[0]).add(C.width[0]);
+    const ck = step(one.sub(lch.mul(C.chapShare).add(C.share)), r1).mul(one.sub(smoothstep(cw.mul(0.55), cw, fu))).mul(one.sub(smoothstep(cl.mul(0.7), cl, abs(ay.sub(0.25).sub(r2.mul(0.5)))))).mul(lca);
+    sh.subAssign(LM.x.mul(LL.depth).mul(ln).add(ck.mul(lop).mul(lch.mul(CH.depth).add(1)).mul(max(LM.x, 0.35)).mul(C.depth)).mul(lip));
+    sc.mulAssign(one.sub(LM.x.mul(LL.dark).mul(ln).mul(lip)));
+    sc.assign(mix(sc, sc.mul(vec3(...C.tint)), ck.mul(lop).mul(lip).mul(0.8)));
+    sc.mulAssign(one.sub(ck.mul(lop).mul(lip).mul(C.dark)));
+    // chapped: paler, rougher, the dry flakes
+    sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(...CH.paleTo)).mul(1.25), lch.mul(CH.pale).mul(lip)));
+    sr.assign(mix(sr, CH.rough, lch.mul(lip).mul(one.sub(lmo))));
+    const fth = one.sub(lch.mul(F.share));
+    const fl = smoothstep(fth, fth.add(0.08), vn(vec3(h.x.mul(F.freq), lyy.mul(F.freq * 1.7), seed.mul(53)))).mul(aF(F.freq)).mul(lip).mul(one.sub(lmo.mul(0.7))).mul(step(1e-4, lch));
+    sc.assign(mix(sc, max(sc, lin3(F.colour).mul(0.55)), fl.mul(0.75)));
+    sh.addAssign(fl.mul(F.height));
+    sr.assign(mix(sr, F.rough, fl));
+    // moist: licked or balmed
+    sr.assign(mix(sr, L.moist.rough, lmo.mul(lip)));
+  });
+}
+
+/**
+ * The ICT head's look (its material: userData.head) over the stand-in's base b: { color, rough, metal, vId, vG, tone (the skin's
+ * linear colour), uv (aUV) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
+ */
+export function faceSurface(U, b) {
+  const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
+  const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK)
+  const ALL = vec4s(null, 0, [[U.uFX, FX_N], [U.uTD, TEAR_SLOTS], [U.uMK, MK_N]]);
+  const [oFX, oTD, oMK] = ALL.at;
+  const at = (o) => (i) => ALL.element(typeof i === 'number' ? i + o : i.add(o));
+  const fx = at(oFX), td = at(oTD), mk = at(oMK);
+  const TD = { element: td }, MK = { element: mk };
+  const { vId, vG } = b;
+  const vUV = b.uv ?? varying(attribute('aUV', 'vec2'));
+  const rest = attribute('aRest', 'vec3'), pos = attribute('position', 'vec3');
+  const vObj = varying(select(vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5)), rest, pos));
+  const is = (k) => abs(vId.sub(k)).lessThan(0.5);
+  const out = {
+    color: property('vec3', 'tsl_fc'),
+    rough: property('float', 'tsl_fr'),
+    metal: property('float', 'tsl_fm'),
+    h: property('float', 'tsl_fh'),
+    em: property('vec3', 'tsl_fe'),
+  };
+  const run = Fn(() => {
+    const p = vObj;
+    const gFw = length(fwidth(p)).toVar('tsl_gFw');
+    const aF = (f) => one.sub(smoothstep(0.15, 0.45, gFw.mul(f)));
+    const vQ = (q, f) => mix(0.5, vn(q), aF(f));
+    const vA = (pp, f) => vQ(pp.mul(f), f);
+    // (the eye's refraction: the surface's derivatives, at the top: not inside a branch)
+    const Nv = surfaceNormalView().toVar('tsl_fNv'), V = positionViewDirection, Pv = positionView;
+    const dp1 = dFdx(Pv).toVar('tsl_dp1'), dp2 = dFdy(Pv).toVar('tsl_dp2'), du1 = dFdx(vUV).toVar('tsl_du1'), du2 = dFdy(vUV).toVar('tsl_du2');
+    const h = headL(p).toVar('tsl_h');
+    const ax = abs(h.x).toVar('tsl_ax');
+    const t = b.tone;
+    const sc = vec3(b.color).toVar('tsl_sc'), sr = float(b.rough).toVar('tsl_sr'), sm = float(b.metal).toVar('tsl_sm');
+    const sh = float(0).toVar('tsl_sh'), em = vec3(0).toVar('tsl_sEm');
+    const cr = select(SKM.z.lessThan(0.5).or(SKM.z.greaterThan(2.5)), float(1), float(0));
+    const ict = vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5));
+    const face = is(1).and(vG.x.greaterThan(2.5)).and(vG.x.lessThan(3.5));
+    const bdk = blushDark(t);
+
+    /* the skin */
+    If(face, () => {
+      // blushing's neck and throat
+      sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
+      // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
+      const flush = e2(vec2(ax.sub(0.046), h.y.add(0.014)).div(vec2(0.02, 0.018))).mul(step(0.035, h.z))
+        .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(0.7))
+        .add(smoothstep(0.068, 0.082, ax).mul(0.5));
+      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)), 0.0, 2.2))));
+      sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(0.98, 1.0, 1.02)), max(FM.z.negate(), 0).mul(0.45)));
+      // blushing (FEAT-347): the cheeks most, the ears, the nose; less on a dark skin
+      const bl = e2(vec2(ax.sub(BL.cheeks.c[0]), h.y.sub(BL.cheeks.c[1])).div(vec2(...BL.cheeks.r))).mul(step(N.cheekZ.z, h.z)).mul(BL.cheeks.w)
+        .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(BL.nose))
+        .add(smoothstep(N.ears.x[0], N.ears.x[1], ax).mul(BL.ears));
+      sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount).mul(bdk).mul(min(bl, 1))));
+      // the make-up's blush on the cheeks' apples (FEAT-350)
+      sc.assign(mix(sc, mk(1).xyz, mk(0).z.mul(MB.opacity).mul(e2(vec2(ax.sub(MB.c[0]), h.y.sub(MB.c[1])).div(vec2(...MB.r)))).mul(step(MB.z, h.z))));
+      // round the eyes: the eyeshadow up to under the brow, the mascara's smudge on the rims
+      const E = vec3(select(h.x.lessThan(0), float(-N.eye.at[0]), float(N.eye.at[0])), N.eye.at[1], N.eye.at[2]);
+      const de = length(h.sub(E)).toVar('tsl_de');
+      const by = float(0.041).add(fx(8).x.mul(0.004)).add(one.sub(sq(ax.sub(0.033).div(0.024))).mul(0.005)).sub(smoothstep(0.042, 0.058, ax).mul(0.004))
+        .add(fx(7).y.mul(0.004).mul(one.sub(sq(ax.sub(0.035).div(0.02))))).add(fx(7).z.mul(0.0045).mul(max(0, one.sub(abs(ax.sub(0.044)).div(0.026))).sub(0.4)));
+      const ey = h.y.sub(E.y);
+      const es = smoothstep(ES.y0 - 0.002, ES.y0 + 0.002, ey).mul(one.sub(smoothstep(ES.y1 - 0.004, ES.y1, ey)))
+        .mul(one.sub(smoothstep(by.sub(ES.gap + 0.003), by.sub(ES.gap), h.y))).mul(exp(sq(ax.sub(ES.x).div(ES.r)).negate())).mul(step(ES.z, h.z));
+      sc.assign(mix(sc, mk(2).xyz, mk(0).w.mul(ES.opacity).mul(es)));
+      const rm = exp(sq(de.sub(SM.at).div(SM.width)).negate()).mul(step(0.05, h.z)).mul(select(h.y.greaterThan(E.y), float(SM.upper), float(SM.lower)));
+      sc.assign(mix(sc, lin3(MA.colour), mk(0).y.mul(SM.dark).mul(rm)));
+      // the lips: their colour (the sculpt's or the skin's, darker by the seed), the line between them; lipstick over it
+      const ly0 = h.y.add(0.0528);
+      const lyy = ly0.sub(step(0, ly0).mul(0.0011).mul(fx(4).w).mul(exp(sq(ax.sub(0.0055).div(0.0035)).negate()).sub(exp(sq(h.x.div(0.0025)).negate()).mul(0.7))));
+      const lq = vec2(
+        h.x.mul(select(ict, float(FACE_RULES.ictLips.widthK), float(1))).div(fx(4).x.mul(0.16).add(1).mul(0.0215)),
+        lyy.div(select(lyy.greaterThan(0), fx(4).y.mul(0.3).add(1).mul(0.0064), fx(4).z.mul(0.3).add(1).mul(0.0082))),
+      );
+      const lip = step(0.07, h.z).mul(one.sub(smoothstep(0.8, 1.0, length(lq)))).toVar('tsl_lip');
+      const lipC = select(fx(5).w.greaterThan(0.5), fx(5).xyz, t.mul(mix(vec3(0.84, 0.52, 0.52), vec3(0.7, 0.43, 0.43), FACE2.y)));
+      sc.assign(mix(sc, lipC.mul(mix(0.86, 1.0, step(h.y, -0.0528))), lip));
+      const ml = lip.mul(one.sub(smoothstep(0.0004, 0.0011, abs(h.y.add(0.0528).add(one.sub(cos(h.x.mul(70))).mul(0.0018))))));
+      sc.mulAssign(one.sub(ml.mul(0.65)));
+      sr.assign(mix(sr, 0.3, lip));
+      const ls = lip.mul(mk(1).w);
+      sc.assign(mix(sc, mk(3).xyz.mul(mix(LS.upper, 1.0, step(h.y, -0.0528))), ls.mul(LS.opacity)));
+      sr.assign(mix(sr, mix(LS.rough[0], LS.rough[1], mk(2).w), ls));
+      // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
+      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh });
+      // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
+      const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
+      const bIn = max(FB.x, 0), bOu = max(FB.y, 0);
+      const wc = smoothstep(W.eyeClear * 0.8, W.eyeClear, length(vec3(ax, h.y, h.z).sub(vec3(...WRINKLE_EYE))));
+      const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
+        .mul(pow(cos(h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).mul(6.2832)).mul(0.5).add(0.5), WF.sharp)).mul(wc);
+      const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, WC.halfH, abs(h.y.sub(WRINKLE_EYE[1])))))
+        .mul(pow(cos(h.y.sub(WRINKLE_EYE[1]).mul(260).add(ax.mul(90)).mul(6.2832)).mul(0.5).add(0.5), 6)).mul(aF(300)).mul(wc);
+      const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
+      const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
+        .mul(smoothstep(WR.y0, WR.y0 + 0.006, h.y)).mul(one.sub(smoothstep(WR.y1 - 0.006, WR.y1, h.y))).mul(smoothstep(0.08, 0.09, h.z))
+        .mul(one.sub(smoothstep(WR.halfX + COR.x2 - 0.006, WR.halfX + COR.x2 - 0.002, ax))).mul(wc);
+      const wPr = exp(sq(h.y.sub(PRO.y).div(PRO.h)).negate()).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(wc);
+      const wMid = one.sub(smoothstep(FRO.mid, FRO.mid + FRO.midFade, ax));
+      const bUp = max(max(max(FB.x, FB.y), 0), WRK.x), bSm = max(max(FB.z, 0), WRK.y), bLu = max(max(FB.w, 0), WRK.z), bDn = max(max(FB.x.negate(), 0), WRK.w);
+      const bX = select(bUp.greaterThan(max(bIn, bOu).add(0.001)), bUp, float(0));
+      const fIn = max(max(bIn, bOu.mul(FRO.spread)), bX), fOu = max(max(bOu, bIn.mul(FRO.spread)), bX);
+      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(mix(fOu, fIn, wMid).mul(WF.brows)))
+        .add(wCr.mul(0.6).mul(ag.mul(WC.rest).add(bSm.mul(WC.smile)).add(max(FG.z, 0).mul(WC.squint))))
+        .add(wNa.mul(0.8).mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(bSm.mul(WN.smile)).add(bLu.mul(WN.lipUp))))
+        .add(wFr.mul(ag.mul(WR.rest).add(bDn.mul(WR.down)))).add(wPr.mul(bDn.mul(PRO.down)));
+      sc.mulAssign(one.sub(lines.mul(W.dark)));
+      sh.subAssign(lines.mul(ag.mul(W.age.deeper).add(1)).mul(W.depth));
+      // red rims (PLAN3 ET: uFL.w), the painted tear track where the tears are not simulated, the lower lid's wet rim
+      const rim = exp(sq(de.sub(0.0115).div(0.0035)).negate()).mul(step(0.05, h.z));
+      sc.assign(mix(sc, sc.mul(vec3(1.12, 0.7, 0.7)), FL.w.mul(0.55).mul(rim)));
+      const ty = clamp(float(0.012).sub(h.y).div(0.075), 0.0, 1.0);
+      const tx = ty.mul(0.014).add(0.02).add(sin(h.y.mul(110)).mul(0.0015));
+      const tr = select(td(0).x.greaterThan(0.5), float(0), one.sub(smoothstep(0.001, 0.0028, abs(ax.sub(tx)))).mul(step(h.y, 0.012)).mul(one.sub(smoothstep(-0.07, -0.085, h.y))).mul(step(0.055, h.z)));
+      const lw = exp(sq(de.sub(0.0105).div(0.0018)).negate()).mul(step(h.y, 0.017)).mul(step(0.06, h.z));
+      const wt = FL.z.mul(max(tr.mul(one.sub(smoothstep(0.6, 1.0, ty).mul(0.6))), lw));
+      sc.mulAssign(one.sub(wt.mul(0.14)));
+      sr.assign(mix(sr, 0.05, wt));
+      sh.addAssign(tr.mul(FL.z).mul(0.00015));
+      // his tears as they run (operator/faceTears.js TEAR_GLSL: uTD, the close rung's simulation)
+      If(td(0).x.greaterThan(0.5).and(h.z.greaterThan(0.02)).and(ax.lessThan(0.085)), () => {
+        const nN = td(0).x, nB = td(0).y;
+        const tw = float(0).toVar('tsl_tw');
+        Loop({ start: 2, end: TEARS.nodes, condition: '<=' }, ({ i }) => {
+          // (the GLSL's break past the trail's count)
+          If(float(i).greaterThan(nN), () => {
+            Break();
+          });
+          const bb = TD.element(i), aa = TD.element(i.sub(1));
+          const ab = bb.xy.sub(aa.xy);
+          const tt = clamp(dot(h.xy.sub(aa.xy), ab).div(max(dot(ab, ab), 1e-9)), 0.0, 1.0);
+          const tdist = length(h.xy.sub(aa.xy).sub(ab.mul(tt)));
+          const dz = abs(h.z.sub(mix(aa.z, bb.z, tt)));
+          const w = mix(abs(aa.w), bb.w, tt).mul(one.sub(smoothstep(TT.width * 0.45, TT.width, tdist))).mul(one.sub(smoothstep(0.005, 0.009, dz)));
+          // (and its continue on a node marked < 0)
+          tw.assign(max(tw, w.mul(step(0, bb.w))));
+        });
+        sc.mulAssign(one.sub(tw.mul(TT.dark)));
+        sr.assign(mix(sr, TT.shine, smoothstep(0, 0.35, tw)));
+        sh.addAssign(tw.mul(0.00004));
+        Loop({ start: 0, end: TEARS.beads }, ({ i: j }) => {
+          If(float(j).greaterThanEqual(nB), () => {
+            Break();
+          });
+          const q = TD.element(j.add(1 + TEARS.nodes));
+          const rb = q.w, db = length(h.sub(q.xyz));
+          const u = db.div(max(rb, 1e-9));
+          const on = step(db, rb).mul(step(1e-9, rb));
+          sh.addAssign(rb.mul(TB.height / TB.r).mul(sqrt(max(one.sub(u.mul(u)), 0))).mul(on));
+          sr.assign(mix(sr, 0.03, one.sub(u.mul(u)).mul(on)));
+          sc.mulAssign(one.sub(one.sub(u).mul(0.12).mul(on)));
+        });
+      });
+      // freckles over the nose and the cheeks (his looks' or the make-up's amount, density, size, seed)
+      const fA = max(FM.w, mk(3).w).mul(select(abs(SKM.z.sub(1)).lessThan(0.5), float(0), float(1)));
+      const fz = e2(vec2(ax.sub(FR.face.c[0]), h.y.sub(FR.face.c[1])).div(vec2(...FR.face.r))).mul(step(FR.face.z, h.z));
+      const fq = exp2(mk(4).y.negate()).mul(FR.freq);
+      const th = float(FR.threshold[0]).sub(mk(4).x.mul(FR.threshold[1]));
+      const fr = smoothstep(th, th.add(0.12), vQ(h.add(mk(4).z.mul(7)).mul(fq), fq)).mul(fz);
+      sc.assign(mix(sc, sc.mul(vec3(...FR.colour)), fr.mul(0.9).add(one.sub(aF(fq)).mul(FR.far).mul(mk(4).x.mul(0.6).add(1)).mul(fz)).mul(fA)));
+      // pimples and warts (the close rung, the ICT head): each a point on his head at rest, its radius signed
+      If(cr.greaterThan(0).and(ict).and(abs(mk(MK_HEAD).w).greaterThan(0)), () => {
+        Loop({ start: 0, end: SPOT_MAX }, ({ i }) => {
+          const S = MK.element(i.add(MK_HEAD)).toVar('tsl_spot');
+          // (the first empty slot the end)
+          If(S.w.equal(0), () => {
+            Break();
+          });
+          const r = abs(S.w), q = h.sub(S.xyz);
+          const d2 = dot(q, q).div(max(r.mul(r), 1e-12));
+          const pim = step(0, S.w).mul(step(d2, PI.halo * PI.halo));
+          const dm = max(0, one.sub(d2));
+          sc.assign(mix(sc, sc.mul(vec3(...PI.tint)), exp(d2.mul(-3 / (PI.halo * PI.halo))).mul(PI.red).mul(pim)));
+          sh.addAssign(r.mul(dm).mul(dm).mul(PI.height).mul(pim));
+          sr.assign(mix(sr, PI.rough, dm.mul(pim)));
+          sc.assign(mix(sc, lin3(PI.head.colour), one.sub(smoothstep(0, 0.3, d2)).mul(0.85).mul(pim).mul(step(h31(S.xyz.mul(997)), PI.head.share))));
+          const wart = step(S.w, 0).mul(step(d2, 1));
+          const wd = one.sub(smoothstep(0.6, 1.0, sqrt(d2))).mul(wart);
+          const bu = vn(h.mul(WA.rough.freq).add(S.xyz.mul(311)));
+          sh.addAssign(r.mul(wd).mul(bu.mul(WA.rough.amount).add(1 - WA.rough.amount)).mul(WA.height));
+          sc.assign(mix(sc, sc.mul(mix(vec3(1), vec3(...WA.colour), mk(4).w)).mul(bu.mul(0.2).add(0.9)), wd.mul(0.9)));
+          sr.assign(mix(sr, WA.roughness, wd));
+        });
+      });
+    });
+    // the inner corner (eyeShade.js eyCorner: caruncle, plica, the wet margin round the eye; tiredness and crying redden them)
+    If(A6.y.greaterThan(0.5).and(ict).and(is(1).or(is(21))), () => {
+      const q = vec3(ax, h.y, h.z);
+      const ell = (R) => {
+        const d = q.sub(vec3(...R.c)).div(vec3(...R.r));
+        return exp(dot(d, d).mul(-2));
+      };
+      const wc = ell(IC.caruncle), wp = ell(IC.plica);
+      const dm = length(q.sub(vec3(...IC.margin.eye))).sub(IC.margin.r).div(IC.margin.width);
+      const wm = exp(dm.mul(dm).negate()).mul(smoothstep(IC.margin.z - 0.002, IC.margin.z + 0.002, q.z));
+      sc.assign(mix(sc, vec3(...linHex(IC.caruncle.color)).mul(vn(q.mul(2600)).mul(0.24).add(0.88)), wc.mul(IC.caruncle.mix)));
+      sr.assign(mix(sr, IC.caruncle.rough, wc));
+      sc.assign(mix(sc, vec3(...linHex(IC.plica.color)), wp.mul(IC.plica.mix)));
+      sr.assign(mix(sr, IC.plica.rough, wp));
+      sc.assign(mix(sc, vec3(...linHex(IC.margin.color)), wm.mul(IC.margin.mix)));
+      sr.assign(mix(sr, IC.margin.rough, wm));
+      const rr = clamp(EYP.y.mul(T.rim).add(EYP.z), 0.0, 1.0).mul(max(wm, max(wc, wp)));
+      sc.assign(mix(sc, sc.mul(vec3(...T.rimTint)), rr));
+      sh.mulAssign(one.sub(wc));
+    });
+
+    /* the eyeball (garment.js eyeSurf, skinA6.js a6EyeUV and a6EyeAfter, eyeShade.js eyAfter) */
+    If(is(23), () => {
+      // the iris seen through the cornea (eyeShade 2)
+      const r0 = length(vUV).div(EY.iris);
+      const m0 = one.sub(smoothstep(1.0, 1.12, r0));
+      const dp2p = cross(dp2, Nv), dp1p = cross(Nv, dp1);
+      const det = dot(dp1, dp2p);
+      const Tu = dp2p.mul(du1.x).add(dp1p.mul(du2.x)), Tv = dp2p.mul(du1.y).add(dp1p.mul(du2.y));
+      const Rr = refract(V.negate(), Nv, 1 / EY.ior);
+      const off = Rr.mul(max(0, one.sub(r0.mul(r0))).mul(EY.depth).div(max(dot(Rr, Nv).negate(), 0.25)));
+      const dUv = clamp(vec2(dot(Tu, off), dot(Tv, off)).div(select(abs(det).greaterThan(1e-20), det, float(1))), -0.25, 0.25);
+      const on = step(1.5, A6.y).mul(step(1e-20, abs(det)));
+      const eUV = vUV.add(dUv.mul(m0).mul(on));
+      const er = length(eUV).toVar('tsl_er'), an = atan(eUV.y, eUV.x);
+      const IR = EY.iris;
+      const pupK = select(EYP.x.greaterThan(0), EYP.x.div(EYES.pupil.base), float(1));
+      const pr = clamp(fx(1).x.mul(0.45).add(1).mul(pupK).mul(0.145), 0.07, 0.34);
+      const tI = clamp(er.sub(pr).div(float(IR).sub(pr)), 0.0, 1.0);
+      const dd = aF(2200), d2 = aF(5000);
+      const ic = select(fx(0).w.greaterThan(0.5), fx(0).xyz, irisOfSeed(FACE2.w));
+      const fib = mix(0.5, vn(vec3(an.mul(15), er.mul(4), 1)), dd).mul(0.6).add(mix(0.5, vn(vec3(an.mul(44), er.mul(9), 4)), d2).mul(0.4));
+      const crypt = dd.mul(smoothstep(0.62, 0.8, vn(vec3(an.mul(9), tI.mul(7), 8)))).mul(one.sub(smoothstep(0.55, 0.8, tI))).mul(smoothstep(0.25, 0.4, tI));
+      let c = ic.mul(fib.mul(0.75).add(0.55));
+      c = mix(c, ic.mul(1.45).add(vec3(0.03, 0.02, 0)), exp(sq(tI.sub(0.33).div(0.07)).negate()).mul(0.45).mul(dd).add(exp(sq(tI.sub(0.33).div(0.12)).negate()).mul(0.15)));
+      c = mix(c, ic.mul(vec3(1.25, 1, 0.55)).add(lin3([0.25, 0.16, 0.04]).mul(0.3)), one.sub(smoothstep(0, 0.3, tI)).mul(0.4));
+      c = c.mul(one.sub(crypt.mul(0.5)));
+      c = c.mul(one.sub(max(fx(1).w.add(0.4), 0).mul(0.45).add(0.3).mul(smoothstep(0.72, 1.0, tI))));
+      let scl = mix(mix(lin3([0.86, 0.83, 0.79]), lin3([0.82, 0.74, 0.5]), fx(1).y), lin3([0.8, 0.62, 0.58]), smoothstep(0.75, 1.0, er).mul(0.4));
+      // the veins: the sculpt's bloodshot or tiredness's (eyeShade.js eyRed)
+      const red = max(fx(1).z, EYP.y.mul(T.veins));
+      const vein = smoothstep(0.45, 0.95, er).mul(one.sub(smoothstep(0, red.mul(T.veinWidth).add(0.06), abs(vn(vec3(an.mul(11), er.mul(5), 9)).sub(0.5)))))
+        .mul(mix(0.5, 1.0, smoothstep(0.4, 0.6, vn(vec3(an.mul(5), er.mul(3), 5)))));
+      scl = mix(scl, lin3([0.72, 0.2, 0.18]), vein.mul(red.mul(0.88).add(0.12)).mul(0.85).mul(mix(0.4, 1.0, dd)));
+      let e = mix(scl, c, one.sub(smoothstep(IR - 0.02, IR + 0.015, er)));
+      e = e.mul(one.sub(one.sub(smoothstep(0, 0.035, abs(er.sub(IR)))).mul(0.35)));
+      e = mix(e, vec3(0.004), one.sub(smoothstep(pr.sub(0.025), pr.add(0.02), er)));
+      sc.assign(e);
+      sr.assign(0.06);
+      sm.assign(0);
+      sh.assign(0);
+      // the limbal ring by the view's angle, the cornea's gloss (eyeShade 1)
+      const a6 = step(0.5, A6.y);
+      const nv = clamp(dot(Nv, V), 0.0, 1.0);
+      const lr = er.sub(EY.iris).div(EY.limbalWidth);
+      sc.mulAssign(one.sub(exp(lr.mul(lr).negate()).mul(EY.limbal).mul(one.sub(nv).mul(0.45).add(0.55)).mul(a6)));
+      // the white reddened (tiredness, crying), the tear film's gloss (eyeShade.js eyAfter; the probe's mirrored scene left)
+      const rd = clamp(EYP.y.mul(T.white).add(EYP.z), 0.0, 1.0);
+      sc.assign(mix(sc, sc.mul(vec3(...T.whiteTint)), rd.mul(0.7).mul(smoothstep(IR, 0.9, er))));
+      const onC = one.sub(smoothstep(IR, IR * 1.15, er));
+      sr.assign(mix(sr, mix(RF.tearFilm.sclera, RF.tearFilm.cornea, onC), a6));
+      // red eyes (PLAN3 ET), tears' wetter film
+      sc.assign(mix(sc, sc.mul(vec3(1.3, 0.5, 0.46)), FL.w.mul(0.7).mul(smoothstep(0.42, 0.9, er))));
+      sr.assign(mix(sr, 0.02, FL.z));
+    });
+
+    /* the teeth's strip (id 22: the ICT head's teeth by its slots), their shade by the slider (FEAT-349) */
+    If(is(22).and(vUV.x.lessThanEqual(1.5)), () => {
+      const ta = vUV.y.mul(4.5), tf = fract(ta), db = min(tf, one.sub(tf));
+      const k = clamp(floor(ta).add(5), 0, 9).add(select(vUV.x.greaterThan(0.5), float(10), float(0)));
+      const gold = bitOf(fx(12).w, k), gone = bitOf(fx(7).x, k);
+      let tc = teethShade(fx(6).y).mul(vA(p, 3000).mul(0.1).add(0.92));
+      tc = mix(tc, lin3([0.83, 0.63, 0.26]), gold);
+      let s2 = tc.mul(one.sub(one.sub(smoothstep(0, 0.07, db)).mul(0.45)));
+      const gp = fx(6).w.mul(0.13);
+      s2 = mix(s2, vec3(0.012, 0.003, 0.003), one.sub(smoothstep(gp, gp.add(0.05), db)).mul(step(1e-6, gp)));
+      s2 = mix(s2, vec3(0.012, 0.003, 0.003), gone);
+      const gd = gold.mul(one.sub(gone));
+      sc.assign(s2);
+      sr.assign(mix(0.22, 0.3, gd));
+      sm.assign(gd.mul(0.85));
+      sh.assign(0);
+    });
+
+    /* the mouth's inside (id 21; garment.js MOUTH_IN), its floor; the tongue left */
+    If(is(21).and(vUV.y.lessThanEqual(2.5)), () => {
+      const M = MOUTH_IN;
+      const tg = one.sub(smoothstep(-0.6, -0.15, vUV.y));
+      const fd = smoothstep(M.z[0], M.z[1], h.z);
+      const mc = lin3(M.rgb);
+      sc.assign(mc.mul(mix(M.back, M.front, fd)).mul(mix(1, M.floor, tg)));
+      sr.assign(0.55);
+      sm.assign(0);
+      em.assign(mc.mul(M.em).mul(fd));
+    });
+
+    /* mascara on the ICT head's lash cards (id 19, aUV.y 1: faceMakeup.js MK_LASH_ICT) */
+    If(is(19).and(ict).and(vUV.y.greaterThan(0.999)), () => {
+      sc.assign(mix(sc, lin3(MA.colour), mk(0).x.mul(MA.darken)));
+      sr.assign(mix(sr, MA.rough, mk(0).x));
+    });
+
+    out.color.assign(sc);
+    out.rough.assign(sr);
+    out.metal.assign(sm);
+    out.h.assign(sh);
+    out.em.assign(em);
+    return sc;
+  });
+  return { ...out, run };
+}

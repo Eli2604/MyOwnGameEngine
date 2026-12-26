@@ -1,3 +1,4 @@
+import SEA_RULES from '../files/rules/seaDisplace.json' with { type: 'json' };
 /**
  * The optics of natural water, shared by the sea (render/ocean.js), the sea floor under it
  * (render/archipelago.js, the voxels), inland water (render/waterSurface.js) and the vortex.
@@ -136,6 +137,43 @@ vec3 wWakeVary(vec2 p) { return vec3(wWakeSlope(p), wBloodAt(p)); }
 `;
 
 /**
+ * GLSL: no sea inside an open hull (FEAT-320, sim/hullMask.js): the nearest hulls (render/waterFx.js
+ * sets them: WATER_UNIFORMS uWDry*): uWDry[k] the world into its frame (x along, y up from its keel,
+ * z across), uWDryBox[k] its x0, x1, D (its table's top) and the level under which the sea shows in
+ * it (the water aboard), uWDryHalf its half-breadths (a vec4 a station: its DRY_NY = 4 heights, y by
+ * D·(j/(ny−1))²), uWDryN how many. wDry(p): the point p (world) is in a dry inside (the fragment cut).
+ * For the fragment shaders: uniforms only, no texture (they are near their limit of texture units).
+ */
+export const DRY_MAX = SEA_RULES.hullMask.max, DRY_NX = SEA_RULES.hullMask.nx, DRY_NY = SEA_RULES.hullMask.ny;
+// (a station's heights one vec4: uniform vectors are few in the sea's fragment shader)
+if (DRY_NY !== 4) throw new Error('files/rules/seaDisplace.json hullMask.ny: 4 (one vec4 a station)');
+export const DRY_GLSL = /* glsl */ `
+uniform mat4 uWDry[${DRY_MAX}];
+uniform vec4 uWDryBox[${DRY_MAX}];
+uniform vec4 uWDryHalf[${DRY_MAX * DRY_NX}];
+uniform float uWDryN;
+bool wDry(vec3 p) {
+  for (int k = 0; k < ${DRY_MAX}; k++) {
+    if (float(k) >= uWDryN) break;
+    vec3 q = (uWDry[k] * vec4(p, 1.0)).xyz;
+    vec4 B = uWDryBox[k];
+    if (q.x <= B.x || q.x >= B.y || q.y < 0.0 || q.y >= B.z || q.y <= B.w) continue;
+    float u = (q.x - B.x) / (B.y - B.x) * ${(DRY_NX - 1).toFixed(1)};
+    int i = min(int(u), ${DRY_NX - 2});
+    float fu = u - float(i);
+    float v = sqrt(q.y / B.z) * ${(DRY_NY - 1).toFixed(1)};
+    int j = min(int(v), ${DRY_NY - 2});
+    float fv = v - float(j);
+    vec4 A = uWDryHalf[k * ${DRY_NX} + i], C = uWDryHalf[k * ${DRY_NX} + i + 1];
+    float h0 = mix(A[j], A[j + 1], fv);
+    float h1 = mix(C[j], C[j + 1], fv);
+    if (abs(q.z) < mix(h0, h1, fu)) return true;
+  }
+  return false;
+}
+`;
+
+/**
  * GLSL: the same optics. Needs the uniforms of render/waterSurface.js (WATER_UNIFORMS).
  *  wTurbidAt(depth) the effective turbidity there; wAbsorb(t), wScatter(t), wDeep(t), wVis(t);
  *  wSeen(floor, depth, t) the floor as seen from above through `depth` m of water;
@@ -214,8 +252,9 @@ vec3 wBloodTint(vec3 c, float b, float k, vec3 lit) {
 // wave): uWShake x, z, PPV0 (mm/s at 10 m), the ground's loss α (1/m). The PPV there as the field
 // has it, fine rings running out from the source and the standing ripples of the shaken water
 uniform vec4 uWShake[4];
+vec2 wAirRipples(vec2 p);
 vec2 wShakeRipples(vec2 p) {
-  vec2 g = vec2(0.0);
+  vec2 g = wAirRipples(p); // (and the air blowing hard over it: a wash, a gust)
   for (int k = 0; k < 4; k++) {
     vec4 S = uWShake[k];
     if (S.z <= 0.0) continue;
@@ -292,6 +331,35 @@ float wNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(wHash(i), wHash(i + vec2(1, 0)), u.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), u.x), u.y);
+}
+// the air blowing hard over the water (sim/airOverWater.js, FEAT-364: a rotor's or a dragon's wash, a fan, a
+// strong gust): uWAir x, z, reach (m; 1e5: everywhere), strength (0..1); uWAirD the way it blows (x, z), its speed
+// (m/s), 1: out every way from its middle (a wash). Fine ripples running with the air, gathered into patches (cat's
+// paws) carried downwind by a slow noise; the slope they give the surface at p
+uniform vec4 uWAir[4];
+uniform vec4 uWAirD[4];
+vec2 wAirRipples(vec2 p) {
+  vec2 g = vec2(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec4 A = uWAir[k];
+    if (A.w <= 0.0) continue;
+    vec4 D = uWAirD[k];
+    vec2 dv = p - A.xy;
+    float d = length(dv);
+    float env = 1.0 - smoothstep(0.55 * A.z, A.z, d);
+    if (env <= 0.0) continue;
+    vec2 dir = D.w > 0.5 ? dv / max(d, 1e-3) : D.xy;
+    if (dot(dir, dir) < 1e-4) dir = vec2(1.0, 0.0);
+    // (the paws: a slow noise carried downwind; the ripples: short crests across the air's way, faster in more air)
+    vec2 q = p - dir * uWTime * (0.25 * D.z + 0.4);
+    float paw = smoothstep(0.3, 0.75, wNoise(q * 0.3) * 0.7 + wNoise(q * 0.9) * 0.3);
+    vec2 nn = vec2(-dir.y, dir.x);
+    float s = dot(q, dir) * (7.0 + 0.4 * D.z), t = dot(q, nn) * 3.1;
+    float ph = uWTime * (4.0 + 0.5 * D.z);
+    vec2 rip = dir * sin(s - ph + 1.6 * sin(t * 0.7)) + nn * 0.35 * sin(t * 1.9 + s * 0.3);
+    g += rip * A.w * env * mix(0.25, 1.0, paw) * 0.45;
+  }
+  return g;
 }
 // a breath's bubbles boiling up on the surface (sim/waterBody.js w.bubblePatches, PLAN3 EO; render/bubbles.js
 // sets them): uWBubble x, z, radius (m), strength (0..1); uWBubbleT its age (s), a seed, how hard it boils
@@ -452,6 +520,18 @@ export function apparentDepth(depth, angle = 0, n = N_WATER) {
 }
 
 /**
+ * Where the refraction looks the scene behind the water up (WATER_SURFACE_GLSL wRefrUv, the same): uv where the
+ * bent ray's point projects ([x, y], 0..1), lo..hi the copy's texel centres. A point off the copy's edge (the water
+ * at the screen's bottom looking down to a bed under it) mirrored back in across that edge: each pixel reads its own
+ * place a little inside, the bed's continuation, where a clamp per axis read the edge's row for every such pixel and
+ * drew vertical streaks up the water's bottom edge (FEAT-344). A bend past the whole copy is clamped after.
+ */
+export function refrUv(uv, lo = 0, hi = 1) {
+  const f = (v) => Math.max(lo, Math.min(hi, hi - Math.abs(hi - (lo + Math.abs(v - lo)))));
+  return [f(uv[0]), f(uv[1])];
+}
+
+/**
  * GLSL: the surface's optics, for the water surfaces (the sea, ponds and rivers, puddles; not the
  * floors under them). Needs WATER_GLSL before it and the uniforms of render/waterSurface.js
  * (WATER_UNIFORMS); render/waterMirror.js fills the textures.
@@ -494,13 +574,18 @@ vec3 wReflection(vec3 P, vec3 N, vec3 sky) {
   return mix(sky, texture2D(uWMirror, uv).rgb, w);
 }
 float wRefrOn() { return uWRefr; }
+// (a point off the copy's edge mirrored back in across it: refrUv's)
+vec2 wRefrUv(vec2 uv, vec2 lo, vec2 hi) { return clamp(hi - abs(hi - (lo + abs(uv - lo))), lo, hi); }
 vec3 wRefracted(vec3 P, vec3 N, vec3 V, float depth) {
   vec3 T = refract(-V, N, 1.0 / W_N);
   vec3 F = P + T * (max(depth, 0.0) / max(-T.y, 0.2));
   vec4 c = uWViewProj * vec4(F, 1.0);
+  vec2 lo = vec2(0.5) / uWBehindRes;
   vec2 uv0 = gl_FragCoord.xy / uWBehindRes;
   vec2 uv = c.w > 0.0 ? c.xy / c.w * 0.5 + 0.5 : uv0;
-  uv = clamp(uv, vec2(0.5) / uWBehindRes, vec2(1.0) - vec2(0.5) / uWBehindRes);
+  // (off the copy's edge: mirrored back in, not clamped axis by axis, which read the edge's row for every such
+  // pixel and drew streaks up the water's bottom edge: FEAT-344)
+  uv = wRefrUv(uv, lo, vec2(1.0) - lo);
   // (something nearer than the water there, a leg or a post in front of it, is not under it:
   // the scene straight behind instead)
   if (uWBehindZ > 0.5 && texture2D(uWBehindDepth, uv).r < gl_FragCoord.z) uv = uv0;

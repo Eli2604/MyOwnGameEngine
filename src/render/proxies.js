@@ -42,13 +42,16 @@ export class ProxyRenderer {
         this.group.add(it.obj);
         it.obj.visible = it.allowed;
       }
-      const version = z.world ? z.world.geomVersion : -1;
+      // (a place of a world seen from afar (render/farView.js, FEAT-318): its far rung, one instanced mesh of boxes,
+      // built or not: the columns of a kilometre-wide place were hundreds of thousands of instances)
+      const far = z.far ?? null;
+      const version = far ? -2 : z.world ? z.world.geomVersion : -1;
       // (another world, or none before: made now; the same world changed since (a crater, a fire's
       // char): made again once it is 2 s old, one a call: a stand-in far off a moment behind)
-      const redo = !it || it.world !== (z.world ?? null) || (it.version !== version && t - (it.t ?? 0) > 2000 && !stale++);
+      const redo = far ? !it || it.far !== far : !it || it.far || it.world !== (z.world ?? null) || (it.version !== version && t - (it.t ?? 0) > 2000 && !stale++);
       if (redo) {
         if (it) this.drop(it);
-        it = { obj: z.world ? this.built(z) : this.placeholder(z), version, world: z.world ?? null, t, allowed: it?.allowed ?? true, covered: false };
+        it = { obj: far ? this.farMesh(far) : z.world ? this.built(z) : this.placeholder(z), version, world: far ? null : z.world ?? null, far, t, allowed: it?.allowed ?? true, covered: false };
         this.items.set(z.name, it);
         this.group.add(it.obj);
         it.obj.visible = it.allowed;
@@ -84,7 +87,8 @@ export class ProxyRenderer {
    * your way to a border (main.js prepareNext), so the crossing's frame does not make it. Whether it is made.
    */
   prepare(z) {
-    if (!z.world || this.items.has(z.name)) return true;
+    // (a far rung: made when listed, a few hundred boxes)
+    if (!z.world || z.far || this.items.has(z.name)) return true;
     const st = this.stash?.get(z.name);
     if (st?.world === z.world) return true;
     this.put(z.name, { obj: this.built(z), version: z.world.geomVersion, world: z.world, t: performance.now(), allowed: true, covered: false });
@@ -176,6 +180,31 @@ export class ProxyRenderer {
     hull.rotation.y = ship.heading ?? 0;
     g.add(hull);
     return g;
+  }
+
+  /**
+   * A far rung (render/farView.js farRung: boxes { x, y, z, w, h, d, rot, color }, x and z a box's middle, y its foot):
+   * one instanced mesh of the stand-ins' box, in their colours. No shadows.
+   */
+  farMesh(boxes) {
+    const mesh = new THREE.InstancedMesh(this.box, this.mat, Math.max(1, boxes.length));
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const p = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const c = new THREE.Color();
+    boxes.forEach((b, k) => {
+      q.setFromAxisAngle(up, b.rot ?? 0);
+      // (the box's corner at its foot: its middle at x, z)
+      p.set(-b.w / 2, 0, -b.d / 2).applyQuaternion(q).add(sc.set(b.x, b.y, b.z));
+      m.compose(p, q, sc.set(b.w, b.h, b.d));
+      mesh.setMatrixAt(k, m);
+      mesh.setColorAt(k, c.set(b.color));
+    });
+    mesh.count = boxes.length;
+    mesh.name = 'far rung';
+    return mesh;
   }
 
   placeholder(z) {

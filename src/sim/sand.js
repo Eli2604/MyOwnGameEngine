@@ -16,7 +16,7 @@ const GS = [0, 0, 0];
  *    field, sim/rainPuddles.js), and it dries again over half an hour to an hour (faster in sun and
  *    wind). Wet sand does not move: the water's films bind the grains;
  *  - the wind at the surface: the weather's wind (at 2 m) or the air's where it is stirred (a
- *    helicopter's downwash, a fire's draught: sim/airAt.js), slowed in the lee of what stands
+ *    helicopter's downwash, a flyer's wing beats, a fire's draught: sim/airAt.js), slowed in the lee of what stands
  *    upwind (a wall, a crate, a log, a dune's crest, marram: a wake some ten heights long). The
  *    friction speed from the log profile, u* = κ u / ln(z / z0), z0 ≈ 0.1 mm over sand;
  *  - Bagnold's threshold for dry sand of d ≈ 0.25 mm, u*t = A √((ρs − ρ) g d / ρ) ≈ 0.23 m/s
@@ -66,6 +66,24 @@ const SAND_NAMES = Object.keys(SANDS);
 /** Per material id: 1 + its index in SANDS (0: not a sand that blows). */
 const SAND_KIND = new Uint8Array(256);
 SAND_NAMES.forEach((n, k) => MAT[n] !== undefined && (SAND_KIND[MAT[n]] = k + 1));
+/** The washes pushing the air along the ground now (sim/shake.js: a rotor's, a flyer's): [x, z, reach²] each, or null. */
+function washesOf(w) {
+  const src = w.shake?.src;
+  if (!src?.length) return null;
+  const out = [];
+  for (const s of src) {
+    const A = s.air;
+    if (!A || (A.type !== 'rotor' && A.type !== 'wing') || !(A.vi * A.kH > 0.5)) continue;
+    const r = 7 * A.R;
+    out.push(s.p[0], s.p[2], r * r);
+  }
+  return out.length ? out : null;
+}
+const underWash = (L, x, z) => {
+  for (let i = 0; i < L.length; i += 3) if ((x - L[i]) ** 2 + (z - L[i + 1]) ** 2 < L[i + 2]) return true;
+  return false;
+};
+
 /** A sand's threshold over the beach sand's (√(ρs d) against it). */
 const KIND_SCALE = [1, ...SAND_NAMES.map((n) => Math.sqrt(((SANDS[n].rhoS - SAND.rhoAir) * SANDS[n].d) / ((SAND.rhoS - SAND.rhoAir) * SAND.d)))];
 
@@ -244,6 +262,8 @@ export function stepSand(sim, dt) {
   const key = `${Math.round((W.windDir ?? 0) / 4)}|${F.seenGeom}`;
   const fresh = !calm && F.shelterKey !== key;
   if (fresh) F.shelterKey = key;
+  // (a rotor's or a flyer's wash, sim/shake.js: the air read there even where the air's cells sleep: FEAT-364)
+  const washes = washesOf(w);
   let moving = 0;
   // (and the skin of sand blown onto what is not sand: a road, a path, a pad beside the beach: carried on
   // from there, so it does not stop at the sand's edge)
@@ -270,17 +290,18 @@ export function stepSand(sim, dt) {
       a = Math.floor(((cx + 0.5) * h) / w.ah) + w.anx * (Math.floor((Y[c] + 0.5) / w.ah) + w.any * Math.floor(((cz + 0.5) * h) / w.ah));
       if (!(a >= 0 && a < awake.length && awake[a])) a = -1;
     }
-    if (calm && a < 0) {
+    const washed = washes && underWash(washes, ((c % nx) + 0.5) * h, (((c / nx) | 0) + 0.5) * h);
+    if (calm && a < 0 && !washed) {
       qx[c] = qz[c] = q[c] = 0;
       continue;
     }
     if (fresh) shelter[c] = shelterAt(w, F, c, ux, uz);
     let u = calm ? 0 : U * shelter[c], dx = ux, dz = uz;
-    if (a >= 0) {
+    if (a >= 0 || washed) {
       const cx = c % nx, cz = (c / nx) | 0;
       airAt(w, [(cx + 0.5) * h, Y[c] + 1, (cz + 0.5) * h], air);
       const ua = Math.hypot(air.vx, air.vz) * (lnRef / ln1); // (1 m up → as at 2 m)
-      if (air.inside && ua > u) {
+      if ((air.inside || washed) && ua > u) {
         u = ua;
         dx = air.vx / Math.hypot(air.vx, air.vz);
         dz = air.vz / Math.hypot(air.vx, air.vz);

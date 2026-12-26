@@ -97,6 +97,14 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   for (const id of ['objExportGlb', 'objExportObj', 'objExportStl']) P.el.props.querySelector(`[data-id="${id}"]`).click();
   assert.deepEqual(downloads.map((d) => d[0]), ['Block.glb', 'Block.obj', 'Block.mtl', 'Block.stl']);
   assert.ok(downloads.every((d) => d[1] > 20), `each written (${downloads.map((d) => d[1])})`);
+  // Import: a compact dialog of its own, not the properties view (FEAT-256)
+  assert.equal(P.el.props.querySelector('[data-id="objImport"]'), null, 'not in the properties view');
+  assert.ok(P.el.props.querySelector('[data-id="objIoImport"]'));
+  const dlg = P.openImport();
+  assert.ok(dlg.panel.className.includes('compact'));
+  for (const id of ['objImport', 'objCloud', 'objPhoto']) assert.ok(dlg.panel.querySelector(`[data-id="${id}"]`), id);
+  assert.equal(P.openImport(), dlg, 'one at a time');
+  dlg.close();
   // Place
   T.tools('objects').querySelector('[data-section="place"]').click();
   P.el.props.querySelector('[data-id="objPlace"]').click();
@@ -110,6 +118,7 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
 test('+ New object…: its name and what it starts from', () => {
   let made = null;
   const ov = openNewObject({ onCreate: (q) => (made = q) });
+  assert.ok(ov.panel.className.includes('compact'), 'a small dialog (FEAT-256)');
   const q = (id) => ov.panel.querySelector(`[data-id="${id}"]`);
   q('noName').value = 'Rock';
   q('noName').dispatch('input');

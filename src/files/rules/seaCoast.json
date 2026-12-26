@@ -1,0 +1,35 @@
+{
+  "_": "WP-COAST (AAA-13 (4), (5)): the sea's foam line along the coast and its swash far off (render/coastFoam.js, render/ocean.js; docs/engine/weather/sea-and-shore.md#the-coasts-foam-line-and-the-swash-far-off).",
+  "coast": {
+    "_": "The coast's distance field: per column the signed distance (m) to the waterline, out to sea > 0, the waterline the still level's contour over the ground's smoothed height (render/ocean.js groundElevation: the voxels' tops smoothed as the mesh ramps them), its segments per cell of the columns' centres (marching squares) so its edge follows the coast, not the voxel grid. Its ground first clamped to +-clamp m (a wall's foot stays put) and box-blurred blur m each way, twice (the steps a steep slope's voxels leave). Exact within reach m of the line, held at range m past it; a half float a column in the shore texture's fourth channel (render/oceanShore.js ShoreField).",
+    "range": 2.5,
+    "reach": 2.5,
+    "clamp": 0.6,
+    "blur": 0.5
+  },
+  "foam": {
+    "_": "The white line where the sea meets the land: width m + perHs x the sea's significant height wide, its edge broken by noise (rag x the width, at ragScale /m and 3.1 x that), breathing with the waves: lo..1 of its width (the swash's run where one runs, a beat of beat rad/s elsewhere), its strength base +- amp. Over the land (a crest washing over the causeway) its white fades out where the sheet is under wash m thick over the ground's smoothed top, washIn m in from the waterline (not cut off white at each voxel's edge). The surf lines and the water's colour in the shallows by the smoothed ground's depth (shallow m and under: the per column depth's square steps round a column flush with the still level gone).",
+    "width": 0.3,
+    "perHs": 0.35,
+    "rag": 0.45,
+    "ragScale": 1.7,
+    "lo": 0.55,
+    "beat": 0.9,
+    "base": 0.55,
+    "amp": 0.25,
+    "shallow": [0.3, 0.45],
+    "wash": 0.12,
+    "washIn": 0.3
+  },
+  "swashFar": {
+    "_": "The swash where the sea's mesh is coarse (its vertices spacing m apart: render/coastFoam.js oceanStep, by the tier's oceanSeg): from lod[0] to lod[1] m the vertices just past its front are lifted lift x spacing (at least liftMin m) over the sand instead of sunk under it, so the front each pixel works out is the edge (not the triangles' straight edges); only those within band x spacing (at least bandMin m) of height past the front (the rest stay hidden under the sand). Its finer ragged edge and the foam's lace faded to their mean as a pixel covers px[0]..px[1] m, the front's foam band at least aa pixels wide (its brightness kept: keep of the narrowing).",
+    "lod": [0.25, 0.6],
+    "lift": 0.02,
+    "liftMin": 0.012,
+    "band": 0.35,
+    "bandMin": 0.05,
+    "px": [0.04, 0.25],
+    "aa": 2,
+    "keep": 0.6
+  }
+}

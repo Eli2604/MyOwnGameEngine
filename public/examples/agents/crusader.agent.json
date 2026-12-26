@@ -7,16 +7,25 @@
   {
    "name": "Crusader",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: crusader.",
+   "notes": "Crusader: built from scratch (his own body, head and clothes by patterns), his gear what the crusader kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "knight",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "longsword",
+    "sidearm": "none",
     "armour": "none",
     "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
     "gear": {
      "sheath": "hip",
      "shield": "heater",
@@ -34,9 +43,12 @@
      "over": "surcoat",
      "overColour": "#f2efe6",
      "head": "greatHelm",
+     "face": "none",
      "acc": [
       "belt"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -225,26 +237,6 @@
          3,
          5,
          1
-        ]
-       ]
-      },
-      {
-       "t": "tabard",
-       "col": "#2e3366",
-       "col2": "#b38c40",
-       "print": "cross",
-       "s": [
-        [
-         0,
-         1,
-         1,
-         4
-        ],
-        [
-         0,
-         5,
-         1,
-         0
         ]
        ]
       },

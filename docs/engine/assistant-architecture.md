@@ -16,8 +16,8 @@ local models measured are in [local-ai-benchmark.md](../local-ai-benchmark.md) a
 | Part | Where | What it does |
 |---|---|---|
 | The tool table | `src/editor/assistantTools.js` (`TOOLS`, `TOOL_GROUPS`, `pickToolGroups`, `moreToolsTool`) | 168 tools in 24 groups: what the pane's model, Continue and any MCP client all see |
-| The methods and plans behind it | `assistantApi.js` (base: read, view, preview → apply), `assistantStudio.js` (a scene, people and a movie from nothing), `assistantAuthoring.js` (face and groom brushes, garments, clip keys, groups, materials), `assistantScripts.js` (film scripts, stories, conversations), `assistantObjects.js` (📦 Objects), `assistantSceneTools.js` (rivers, lights, VFX, rig events and layouts), `assistantWorld.js` (floor plans, maps), `assistantGenerate.js` (photo → model, point cloud, mocap, house), `assistantLipsync.js`, `assistantSpeech.js`, `assistantLibrary.js` (library files), `src/logic/logicTools.js` (game logic) | Each a set of reads and plans mixed into `AssistantApi`; an edit is previewed (a ghost in the view, `assistantGhost.js`) and applied as one undo step |
-| The pane | `assistantPane.js`, `assistantOllama.js`, `assistantIntent.js` (the router), `assistantRemote.js` (the opt-in online fallback) | Chat, the router's plan tree, a card per subtask with its telemetry, local fallbacks, then an online model if allowed |
+| The methods and plans behind it | `assistantApi.js` (base: read, view, preview → apply), `assistantStudio.js` (a scene, people and a movie from nothing), `assistantAuthoring.js` (face and groom brushes, garments, clip keys, groups, materials), `assistantScripts.js` (film scripts, stories, conversations), `assistantObjects.js` (📦 Objects), `assistantSceneTools.js` (rivers, lights, VFX, rig events and layouts), `assistantWorld.js` (floor plans, maps), `assistantGenerate.js` (photo → model, point cloud, mocap, house), `assistantRigTools.js` ("rig this", the camera moved: [FEAT-7](#rigging-clip-keys-camera-moves-and-streamed-replies-feat-7)), `assistantLipsync.js`, `assistantSpeech.js`, `assistantLibrary.js` (library files), `src/logic/logicTools.js` (game logic) | Each a set of reads and plans mixed into `AssistantApi`; an edit is previewed (a ghost in the view, `assistantGhost.js`) and applied as one undo step |
+| The pane | `assistantPane.js`, `assistantOllama.js`, `assistantIntent.js` (the router), `assistantRemote.js` (the opt-in online fallback) | Chat, the router's plan tree, a card per subtask with its telemetry, local fallbacks, then an online model if allowed; the reply streamed as it comes, ■ Stop keeps what came (`assistantStream.js`) |
 | The bridge | `scripts/mcp-server.mjs` (stdio MCP server, 127.0.0.1 + token) and `src/editor/assistantBridge.js` (the page's end) | Any MCP client (Claude Code, Claude Desktop, ollmcp, Open WebUI, Continue) drives the open editor; resources `engine://scene`, `engine://selection`, `engine://film-script`, `engine://annotations`, `engine://help/{topic}` |
 | Helpers | `scripts/intent-router.mjs` (Continue's `/route-task`), `scripts/toolTokens.mjs` (a group's size in a model's tokens), `scripts/mcp-showcase.mjs` and `mcp-showcase-stages.mjs` (the MCP test drive), `scripts/mcp-script-check.mjs` | Routing, measuring and checking the tools outside the page |
 
@@ -42,18 +42,19 @@ takes `--tools <groups>` and offers `loadTools` / `unloadTools`.
 | agents | 12 | 2 130 | the agents: kit, body, voice, skills, looks |
 | body | 6 | 2 860 | body design, body and face sculpt (with a teeth and a tongue set), groom, splats |
 | clothes | 5 | 1 660 | dress, garments, kit items |
-| animation | 10 | 2 330 | clips; a rig item's events and its detail (`getRigEvents`, `editRigDetail`) |
+| animation | 10 | 2 375 | clips (`keyClip`'s `setKeys`: a whole motion at once, within the joints' limits); a rig item's events and its detail (`getRigEvents`, `editRigDetail`) |
 | layout | 2 | 660 | a rig's or building's layout (`getRigLayout`, `editRigLayout`) |
 | groups | 4 | 1 060 | 👥 groups: make, change, place (with a home area), delete |
 | materials | 4 | 1 220 | the material library |
-| generate | 9 | 1 880 | photo → model, point cloud, mocap clip, house, wind sway |
+| generate | 10 | 2 118 | photo → model, point cloud, mocap clip, house, wind sway, "rig this" (`rigModel`) |
 | worldbuild | 6 | 1 380 | a house from a floor plan, terrain from a map |
 | lipsync | 6 | 980 | face capture onto a head |
 | objects | 8 | 2 550 | 📦 Objects: mesh, booleans, UV, remesh |
 | objectParts | 9 | 3 140 | 📦 Objects: pieces, textures, layers, physics, rig role |
-| movie | 9 | 2 580 | the film script, shots, cameras, record |
+| movie | 10 | 2 864 | the film script, shots, cameras, the view's camera moved (`moveCamera`), record |
 | logic | 7 | 1 180 | game rules and JavaScript game scripts |
-| transport | 4 | 930 | routes of any kind with named stations, lines and timetables, departures ([transport](world/transport.md#the-assistants-tools)) |
+| tuning | 2 | 373 | a rig file's numbers (`getRigTuning`, `setRigTuning`) |
+| transport | 7 | 1 477 | routes of any kind with named stations, lines and timetables, departures; a road's traffic, the city's life ([transport](world/transport.md#the-assistants-tools)) |
 | scripts | 16 | 6 350 | steps and events of films, stories, conversations; play, fire an event |
 
 The scripts group is the largest; splitting it is [FEAT-161](../plans/PLAN.md#feat-161). The numbers counted by a
@@ -70,10 +71,11 @@ git, [scripts.md](scripts.md)). The assistant's edits write the same files a per
 | A library object: mesh, pieces, materials, physics | `editMesh`, `splitObject`, `setObjectPieces`, `setMaterialLayers`, `setObjectPhysics`, `modelFromPhoto` | `public/library/objects/<id>/entry.json` | [Objects editor](editor/objects-editor.md), [model library](editor/model-library.md) |
 | A rig's layout, events and detail | `editRigLayout`, `editRigEvents`, `editRigDetail` | `public/examples/rigs/*.rig.json` | [rig files](editor/rig-files.md) |
 | A person: body, face (teeth and tongue sets), groom, garments, kit, voice, skills | `designBody`, `sculptFace` (`teeth`, `tongue`), `groomBrush`, `editGarment`, `setAgentKit`, `setAgentVoice`, `setAgentSkills` | the agent file (`public/examples/agents/`) | [hair and faces](people/hair-and-faces.md), [clothes and kit](people/clothes-and-kit.md) |
-| A group with its formation, behaviour and home | `makeGroup`, `editGroup`, `placeGroup` (`home`: a terrain area) | the group file (`public/examples/groups/`), the scene | [groups](editor/groups.md) |
+| A group with its formation, behaviour and home | `makeGroup`, `editGroup`, `placeGroup` (`home`: a terrain area, `setup`), `setHomeSetup` (a campfire or a military camp round its rally point) | the group file (`public/examples/groups/`), the scene | [groups](editor/groups.md) |
 | A story, a conversation, a film script | `createScript`, `addScriptStep`, `setScriptEvent`, `editFilmScript`, `addShot`, `keyCamera` | the story file, the scene's film | [story](editor/story.md), [films](editor/films.md) |
 | Game logic | the `logic` group | the scene's `logic` | [game logic](editor/game-logic.md) |
-| A clip | `makeClip`, `keyClip`, `clipFromVideo` | the clip library | [animation editor](editor/animation-editor.md) |
+| A clip | `makeClip`, `keyClip` (`setKeys`), `clipFromVideo` | the clip library | [animation editor](editor/animation-editor.md) |
+| A library object's skeleton and skin weights | `rigModel` ("rig this"), `objectMotion` | `public/library/objects/<id>/entry.json` (its `rig`) | [rigging an object](editor/objects-rigging.md) |
 
 **What it reads:** the scene (`getScene`, `describe`, `groundAt`, `screenshot`), the selection, the library's types
 and materials, the looks' options (`listLooks`: face sliders, teeth and tongue sets, garment templates), the
@@ -191,6 +193,36 @@ sequenceDiagram
   needs, then starts a fresh Continue chat.
 - For the editor pane's own agent, see `docs/local-ai-continue.md` for the Continue settings and
   `src/editor/assistantPane.js` for the cards and fallback fields.
+
+## Rigging, clip keys, camera moves and streamed replies (FEAT-7)
+
+- **"Rig this"** (`rigModel`, the generate group; `src/editor/assistantRigTools.js`, `src/objects/rigTemplate.js`): a
+  📦 library object (named, the one open in 📦 Objects, or the one selected in the world) gets a skeleton template:
+  a person (`objects/humanFit.js` `fitHuman`: its landmarks from its shape) when it stands at least `humanTall`
+  (1.4) times as high as it is across, else a four-legged animal (`objects/rigFit.js` `fitQuadruped`); `kind`
+  forces one. Its skin weights by distance to the bones (`humanWeights`, `rigWeights`). The fit is checked (each
+  bone inside the mesh's bounds, each vertex's weights summing to 1: `check`, and a `note` when not), kept on its
+  entry as 📦 Objects' 🦴 Prepare for the Rig keeps it (`objects/motionEdit.js` `rigObject`), and opened in the Rig
+  (`open: false`: not). Done when called; `objectMotion { rig: 'none' }` takes it off.
+- **A clip's poses from a description** (`keyClip` op `setKeys`, `src/rig/clipKeys.js`): the model turns "wave the
+  right hand twice over 2 s" into keys `[{ bone, t, rot: [x°, y°, z°] }]` on a clip of its own (`makeClip`: a copy
+  or blank, applied first). A bone the clip has not is refused, naming the bones there are; a time outside the
+  clip is refused; each turn is clamped into its joint's limits (`src/files/rules/assistRig.json` `limits`, degrees
+  per axis over the base pose) and the answer lists what was clamped. One undo step. `setKey` is clamped the same.
+- **The camera** (`moveCamera`, the movie group; `src/editor/cameraMove.js`): `to` (position, target), `orbit` (yaw,
+  pitch in degrees round what it looks at; distance), `dolly` (by m in, − out; or distance), `frame` (an object id,
+  or the selected one, whole: the editor's ⌖ Focus), at once or over `seconds` (eased); the world's camera in Play
+  and Edit, the stage's in the Rig. A new move stops the one playing. `setCamera` still places it at once.
+- **Streamed replies**: the pane asks Ollama (`/api/chat`, `stream: true`: a JSON object a line) and the online
+  fallback (`/chat/completions`, server-sent events) to stream; `src/editor/assistantStream.js` puts the reply
+  together (its words, a tool call's arguments in pieces) and the pane shows its words in one bubble as they come.
+  ■ Stop ends the read at once and keeps what came. The setting `stream: false` (the pane's stored settings) goes
+  back to whole replies. The MCP bridge's clients (Claude Code, Continue…) stream on their own side.
+
+Left: the joint limits are per-axis Euler gates, not the ragdoll's cones and hinges (`operator/jointLimits.js`);
+the template is a person or a four-legged animal (an octopus or a pivots rig through the Objects' 🦴 Prepare for the
+Rig, or `objectMotion`); weights by distance, not by heat diffusion; a model's own scene object (not a library
+object) is not rigged; a pane checkbox for streaming; a camera move as a keyed film shot is `keyCamera`.
 
 ## Object-to-rig workflow (FEAT-181)
 
@@ -392,7 +424,7 @@ package inside other items (each new editor feature ends with its tool, so the a
 | Item | What the assistant gets | Status |
 |---|---|---|
 | [FEAT-166](../plans/PLAN.md#feat-166) (P1) | A person from a picture placed as an agent in the world | partly done: the fit, the skin, the Rig's clips |
-| [FEAT-3](../plans/PLAN.md#feat-3), [FEAT-7](../plans/PLAN.md#feat-7) (P2) | Motion capture cleaned (foot contacts, smoothing); fitting a skeleton and keying a clip as tools | partly done |
+| [FEAT-3](../plans/PLAN.md#feat-3), [FEAT-7](../plans/PLAN.md#feat-7) (P2) | Motion capture cleaned (foot contacts, smoothing); fitting a skeleton and keying a clip as tools | FEAT-7 done on its branch (WP-ASSISTRIG: `rigModel`, `keyClip` `setKeys`, `moveCamera`, streamed replies); FEAT-3 partly done |
 | [FEAT-6](../plans/PLAN.md#feat-6) (P2) | The MCP test drive's gaps (the Rig's backdrop, a garment's fabric) | open |
 | [FEAT-140](../plans/PLAN.md#feat-140), [FEAT-141](../plans/PLAN.md#feat-141), [FEAT-142](../plans/PLAN.md#feat-142) | A shot to Blender; Blender driven through a bridge of its own; imports from Blender | open |
 | [FEAT-163](../plans/PLAN.md#feat-163), [FEAT-164](../plans/PLAN.md#feat-164) | A Gaea terrain in; a scene to D5 Render | open |

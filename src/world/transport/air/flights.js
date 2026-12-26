@@ -1,7 +1,7 @@
 /**
- * Flights on the service (FEAT-238 RT5; no three.js, no DOM): a line of mode 'air' (world/transport/schedule.js)
- * between airports (stops of kind 'airport' on an air route, world/transport/routes.js; their layout air/layout.js) is
- * run by the one service (world/transport/service.js) like every other line — its timetable, its keeping to time, its
+ * Flights on the service (FEAT-238 RT5; no three.js, no DOM): a line of mode 'air' (world/transport/routes/schedule.js)
+ * between airports (stops of kind 'airport' on an air route, world/transport/routes/routes.js; their layout air/layout.js) is
+ * run by the one service (world/transport/routes/service.js) like every other line — its timetable, its keeping to time, its
  * passengers boarding and leaving at the gates — and these hooks give its vehicle the phases of a flight
  * (air/flightPhases.js) and keep one aircraft on a runway at a time (air/runwayScheduler.js):
  *
@@ -12,7 +12,9 @@
  *   stepFlight(svc, v, h)      on through its plan; the next stage planned as it gets to it (the take-off when at the
  *                              holding point, the landing at the top of descent: a hold or a go-around when the
  *                              runway is busy, the gate when it is off the runway) → true when it is in at its gate
- *   airState(svc)              svc.air: { airports: Map id → layout, runways (the scheduler), gates: Map id → Map gate → vehicle }
+ *   airState(svc)              svc.air: { airports: Map id → layout, runways (the scheduler), gates: Map id → Map gate → vehicle,
+ *                              ends: Map id → { id, way } (the runway end in use, the wind's: runwayEndOf) }
+ *   runwayEndOf(svc, AP)       the end an airport takes off and lands on: into the wind (svc.wind), with a margin
  *
  * A vehicle under way has `v.fl = { ctx, legs, stage, tEnd, offset, … }`: its plan in plan time (the clock less the
  * time it was held: holdVehicle), and its pose each step: v.x, v.z, v.y, v.heading, v.pitch, v.airPhase, v.ground.
@@ -20,8 +22,9 @@
 import { airportLayout } from './layout.js';
 import { aircraftOf, AIR_RULES } from './aircraft.js';
 import { RunwayScheduler } from './runwayScheduler.js';
+import { chooseRunwayEnd } from './windRunway.js';
 import { departureGround, departureAir, arrival, taxiIn, planFlight, poseAt } from './flightPhases.js';
-import { polyline, pointAt } from '../routes.js';
+import { polyline, pointAt } from '../routes/routes.js';
 
 const R = AIR_RULES;
 
@@ -30,7 +33,24 @@ export function airState(svc) {
     airports: new Map(),
     runways: new RunwayScheduler({ separationS: R.runway.separation, maxHoldS: R.runway.maxHold, goAroundS: R.runway.goAround }),
     gates: new Map(),
+    ends: new Map(),
   });
+}
+
+/**
+ * The runway end an airport has in use: the wind's (svc.wind: { speed, dir }, set from the world's weather by
+ * stepTransit), kept till the wind is against it by more than the rules' tailwind (air/windRunway.js); none while it
+ * has been calm since the service began (each flight its own way). A change is logged ('runwayEnd').
+ */
+export function runwayEndOf(svc, AP) {
+  const A = airState(svc);
+  const cur = A.ends.get(AP.id) ?? null;
+  const next = chooseRunwayEnd(AP.runways, svc.wind, cur, { margin: R.runway.tailwind ?? 2.5, calm: R.runway.calm ?? 1 });
+  if (next && (!cur || cur.id !== next.id || cur.way !== next.way)) {
+    A.ends.set(AP.id, { id: next.id, way: next.way });
+    svc.log?.push({ t: svc.t, what: 'runwayEnd', station: AP.id, runway: next.id, way: next.way, headwind: Math.round(next.headwind * 10) / 10, was: cur ? cur.way : null });
+  }
+  return next;
 }
 
 /** An airport's layout (made once a service). */
@@ -56,8 +76,8 @@ function between(a, b) {
 
 const ctxOf = (svc, line, a, b) => {
   const from = airportOf(svc, a.id), to = airportOf(svc, b.id);
-  const route = a.route === b.route ? a.route : a.route;
-  return { A: aircraftOf(line.vehicle.kind), from, to, route: between(a, b), cruiseAlt: route?.altitude || 900, rules: R };
+  const alt = Math.max(+a.route?.altitude || 0, +b.route?.altitude || 0);
+  return { A: aircraftOf(line.vehicle.kind), from, to, route: between(a, b), cruiseAlt: alt || 900, rules: R, endOf: (AP) => runwayEndOf(svc, AP) };
 };
 
 export function airLeg(svc, a, b, line, { recovery = 0.06, round = 30 } = {}) {

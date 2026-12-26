@@ -6,6 +6,8 @@ import { HingeJoint } from '../physics/joints.js';
 import { fling } from './flung.js';
 import { simRandom } from './rng.js';
 import { MAT } from './materials.js';
+import FLOW from '../files/rules/voxelFlow.json' with { type: 'json' };
+import { stepCisterns, cisternAt, drawFrom } from './cisterns.js';
 
 /**
  * Water with weight and force (PLAN3 FL): the water of the voxel world carries
@@ -16,8 +18,9 @@ import { MAT } from './materials.js';
  *  - **The flow pushes.** physics/forces.js buoyancy drags every body in the water by its velocity
  *    relative to the current, plus the form drag of the part under, ½·ρ·Cd·A·|u − v|·(u − v): a crate
  *    in a stream is carried, a flood's surge shoves and floats the furniture. A body asleep in water
- *    that starts to run is woken (every WAKE_DT s). A car in a flood (its chassis is not buoyant: the
- *    tyres' own model) gets the lift of its sealed lower body and the flow's drag here (carWater).
+ *    that starts to run is woken (every WAKE_DT s). A car in water (its chassis is not buoyant: the
+ *    tyres' own model) gets the lift of its hull's volume under the water and the flow's drag here
+ *    (carWater, FEAT-26: in the sheet and in the voxel water alike; carsInWater wakes it).
  *  - **Hydrostatic pressure** on a face by depth: F = ½·ρ·g·b·(d₁² − d₂²) (the water on both sides),
  *    its moment about a hinge at the top, ρ·g·b·(d²·H/2 − d³/6) (hydrostatic, hingeMoment).
  *  - **Containers** (a furniture piece whose def has `holds`: a bucket, a water butt, a tipping
@@ -30,7 +33,10 @@ import { MAT } from './materials.js';
  *    axle when the water's weight passes it, dumps and swings back.
  *  - **Spouts** (w.spouts: a pipe, a pump, a flume's end): a stream of Q m³/s leaving at v; its arc
  *    (x = v·t, y = −½·g·t²) lands in the first container mouth, wheel bucket or water surface under
- *    it; else on the ground as the sheet's water (it runs off with the rest).
+ *    it; else on the ground as the sheet's water (it runs off with the rest). A flume (its `head`) takes
+ *    the water of the water path ending at its head, up to its own Q (FEAT-325: a pond fills only from
+ *    its feed, the race it comes from on the terrain); a pond's feed is shut while its flushing gate is open. A flume at
+ *    a cistern's outlet takes its water from the cistern (sim/cisterns.js: by its head over the sill, emptying it).
  *  - **Jets** (a hose, a fountain: sim/zoneWater.js drops, each with its kg and its velocity): a drop
  *    that meets a body gives it its momentum kg·(v − v_body) (a hose's 12 kg/s at 25 m/s is ~300 N),
  *    a man in the stream takes the push on his chest: past what he can stand against (JET.knock N
@@ -388,13 +394,44 @@ export function streamOf(sim, S) {
   return { kind: 'ground', p, path };
 }
 
+/**
+ * The flushing gate of the pond a feed pours into (FEAT-325: a flume of its own, its lip over the pond; or the pond's
+ * own stream, of the gate's object): null, none.
+ */
+function feedGate(w, S) {
+  const P = (w.ponds ?? []).find((r) => S.p[0] > r.min[0] - 0.5 && S.p[0] < r.max[0] + 0.5 && S.p[2] > r.min[1] - 0.5 && S.p[2] < r.max[1] + 0.5);
+  const owner = P ? P.owner : S.owner;
+  return (w.sluices ?? []).find((g) => g.owner === owner) ?? null;
+}
+
+/**
+ * The water path whose end is at a flume's head (FEAT-325): its last station within reach m of it across and rise m
+ * of its height; the nearest. null: none (the flume carries its own flow).
+ */
+export function pathEndingAt(rivers, head, reach = 1.5, rise = 1.2) {
+  let best = null, bd = reach;
+  for (const r of rivers ?? []) {
+    const L = r.stations?.[r.stations.length - 1];
+    if (!L) continue;
+    const d = Math.hypot(L.p[0] - head[0], L.p[2] - head[2]);
+    if (d <= bd && Math.abs(L.p[1] - head[1]) < rise) (best = r), (bd = d);
+  }
+  return best;
+}
+
+/** m³/s a spout pours now: a flume's, what the water path at its head brings, up to its own; else its own. */
+export const spoutFlow = (S) => (S.source ? Math.min(S.Q, Math.max(0, S.source.Qout ?? S.source.flow ?? 0)) : S.Q);
+
 function stepSpouts(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   for (const S of w.spouts) {
     // (a pond's feed: shut while its flushing gate is open, sim/waterForce.js stepSluices)
-    if (S.feed && S.sluice === undefined) S.sluice = (w.sluices ?? []).find((g) => g.owner === S.owner) ?? null;
-    if (S.on === false || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
+    if (S.feed && S.sluice === undefined) S.sluice = feedGate(w, S);
+    // (a flume: its water from the cistern whose outlet is at its head, or the path ending there, FEAT-325)
+    if (S.head && S.source === undefined) S.source = cisternAt(w.cisterns, S.head) ?? pathEndingAt(w.rivers, S.head);
+    const Q = (S.Qnow = spoutFlow(S));
+    if (S.on === false || !(Q > 0) || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
       S.flowing = false;
       continue;
     }
@@ -404,7 +441,9 @@ function stepSpouts(sim, dt) {
       S.stream = streamOf(sim, S);
       S.streamT = now;
     }
-    const m3 = S.Q * dt;
+    // (from a cistern: what it holds over its outlet's sill, taken out of it: sim/cisterns.js)
+    const m3 = S.source?.cistern ? drawFrom(w, S.source, Q * dt) : Q * dt;
+    if (S.source?.cistern) S.Qnow = m3 / dt;
     const T = S.stream;
     if (T.kind === 'container') {
       const got = fillContainer(T.C, m3);
@@ -507,10 +546,13 @@ function stepSluices(sim, dt) {
   for (const S of w.sluices) {
     const b = S.width, H = S.height;
     // the depths each side of the leaf, over its sill
-    const up = depthOver(w, S.p[0] - S.n[0] * 0.5, S.p[2] - S.n[2] * 0.5, S.y0);
-    const dn = depthOver(w, S.p[0] + S.n[0] * 0.6, S.p[2] + S.n[2] * 0.6, S.y0);
-    S.up = up;
-    S.down = dn;
+    const up0 = depthOver(w, S.p[0] - S.n[0] * 0.5, S.p[2] - S.n[2] * 0.5, S.y0);
+    const dn0 = depthOver(w, S.p[0] + S.n[0] * 0.6, S.p[2] + S.n[2] * 0.6, S.y0);
+    // (the levels as the leaf feels them: the sheet's sloshing smoothed over its lag, FEAT-298: unsmoothed, every
+    // wave of the surge flung it open and shut)
+    const k = S.lag > 0 && S.up != null ? Math.min(1, dt / S.lag) : 1;
+    const up = (S.up = S.up == null ? up0 : S.up + (up0 - S.up) * k);
+    const dn = (S.down = S.down == null ? dn0 : S.down + (dn0 - S.down) * k);
     S.force = hydrostatic(up, dn, b);
     if (!S.open) {
       S.moment = hingeMoment(up, H, b) - hingeMoment(dn, H, b);
@@ -540,13 +582,20 @@ function stepSluices(sim, dt) {
     const c = Math.cos(S.angle);
     const Hp = H * Math.max(0.05, c);
     const U = waterStirAt(w, S.p[0] + S.n[0] * 0.3, S.p[2] + S.n[2] * 0.3, [0, 0]);
-    const un = Math.max(0, U[0] * S.n[0] + U[1] * S.n[2]);
+    const un0 = Math.max(0, U[0] * S.n[0] + U[1] * S.n[2]);
+    const un = (S.un = S.un == null ? un0 : S.un + (un0 - S.un) * k);
     const gap = H * (1 - c); // (how far its foot has swung up off the sill)
     const wet = Math.max(0, Math.min(Hp, up - gap));
     const Mw = (hingeMoment(up - gap, Hp, b) - hingeMoment(dn - gap, Hp, b)) * c + RHO * un * un * b * wet * (H - wet / 2) * c;
-    const I = (S.mass * H * H) / 3;
+    // (the water round its wetted part: carried with it (added mass, ρ·π·b²/4 a metre of leaf, at r from the
+    // hinge: ∫r² dr) and dragging on it as it swings (½·ρ·Cd·b·∫(ω·r)²·r dr): a flap in water swings slow and
+    // settles where the flow under it holds it up, FEAT-298)
+    const wetAll = Math.max(0, Math.min(H, Math.max(up, dn) - gap) / Math.max(0.05, c));
+    const r1 = Math.max(0, H - wetAll);
+    const I = (S.mass * H * H) / 3 + (S.added ?? 0) * RHO * Math.PI * (b * b / 4) * (H ** 3 - r1 ** 3) / 3;
+    const Md = 0.5 * RHO * (S.drag ?? 0) * b * S.omega * Math.abs(S.omega) * (H ** 4 - r1 ** 4) / 4;
     const Mg = S.mass * G * (H / 2) * Math.sin(S.angle);
-    S.omega += ((Mw - Mg - S.damping * S.omega) / I) * dt;
+    S.omega += ((Mw - Mg - Md - S.damping * S.omega) / I) * dt;
     S.angle = Math.max(0, Math.min(S.stop, S.angle + S.omega * dt));
     if (S.angle >= S.stop && S.omega > 0) S.omega = 0;
     if (S.angle <= 0 && S.omega < 0) S.omega = 0;
@@ -609,7 +658,6 @@ function wakeInWater(sim) {
   const w = sim.world;
   const P = w.puddles;
   if (!P?.vx || !(P.total > 0)) return;
-  const U = [0, 0];
   const wet = (x, z) => {
     const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
     if (cx < 0 || cz < 0 || cx >= P.nx || cz >= P.nz) return 0;
@@ -621,47 +669,119 @@ function wakeInWater(sim) {
     if (!b?.sleeping || F.state !== 'ok') continue;
     if (wet(b.pos[0], b.pos[2]) > 0.15) b.wake();
   }
+  carsInWater(sim);
+}
+
+/**
+ * The cars standing in water (the sheet's or the voxel water's, FEAT-26): each gets its hull's lift and the current's
+ * drag (carWater, once), and a parked one asleep is woken when the water would lift more than voxelFlow.json
+ * car.wakeLift of its weight or runs past car.wakeFlow m/s by it.
+ */
+export function carsInWater(sim) {
+  const w = sim.world ?? sim;
+  const R = FLOW.car;
+  const U = [0, 0];
   for (const c of w.cars ?? []) {
     const B = c.core?.body;
     if (!B) continue;
     const W = waterBody(w, c.x, c.z, { flow: false });
-    const d = W ? W.surface - (c.y ?? B.pos[1] - 0.5) : 0;
-    if (d > 0.12) {
-      if (!B._carWater) {
-        B._carWater = carWater(w, c);
-        B.forceGenerators.push(B._carWater);
-      }
-      waterStirAt(w, c.x, c.z, U);
-      if (B.sleeping && Math.hypot(U[0], U[1]) > 0.2) B.wake();
+    const base = (c.y ?? B.pos[1]) + R.floor;
+    const d = W ? W.surface - base : 0;
+    if (d <= 0) continue;
+    if (!B._carWater) {
+      B._carWater = carWater(w, c);
+      B.forceGenerators.push(B._carWater);
     }
+    if (!B.sleeping) continue;
+    const S = c.spec ?? {};
+    const lift = RHO * G * (S.L ?? 4.3) * (S.W ?? 1.8) * Math.min(d, R.sill - R.floor) * R.sealed;
+    currentRound(w, B, S.L ?? 4.3, S.W ?? 1.8, U);
+    if (lift > R.wakeLift * B.mass * G || Math.hypot(U[0], U[1]) > R.wakeFlow) B.wake();
   }
 }
 
+const RT = [0, 0];
 /**
- * A car standing in water: the lift of its sealed lower body (up to its sills, ~0.45 m over the road:
- * a car floats in ~0.6 m), and the current's drag on its side, at its middle. Its tyres are its own.
+ * The current round a hull (out [vx, vz]): the mean of the one current at its two ends and its two sides, `round` m out
+ * (voxelFlow.json car.round): the voxel water under a hull is covered and carries no flow of its own.
+ */
+export function currentRound(w, B, L, Wd, out = [0, 0]) {
+  const R = B.R, k = FLOW.car.round, ax = L / 2 + k, az = Wd / 2 + k;
+  out[0] = out[1] = 0;
+  for (const [a, b] of [[ax, 0], [-ax, 0], [0, az], [0, -az]]) {
+    waterStirAt(w, B.pos[0] + R[0] * a + R[2] * b, B.pos[2] + R[6] * a + R[8] * b, RT);
+    out[0] += RT[0] / 4;
+    out[1] += RT[1] / 4;
+  }
+  return out;
+}
+
+/**
+ * A car standing in water: the lift of its hull's volume under the water, per footprint cell (voxelFlow.json car: nx ×
+ * nz cells, each at its own corner of the hull and its own water's surface, so it lists and trims as it floats): its
+ * sealed lower body from its floor to its sills at `sealed` of its volume, its cabin over the sills at `cabinAir`, that
+ * air let out while the water stands over the sills (`cabinFlood` s: a car floats off, then sinks); the water's linear
+ * drag against bobbing and the current's form drag on its side or end (cd), at its wet middle. Its tyres are its own:
+ * lifted, they bear nothing and grip nothing, so a car that floats is carried off by the current, not shoved.
  */
 export function carWater(w, c) {
-  const U = [0, 0];
-  return (B) => {
+  const R = FLOW.car;
+  const U = [0, 0], loc = [0, 0, 0], X = [0, 0, 0], v = [0, 0, 0], at = [0, 0, 0];
+  return (B, dt = 1 / 120) => {
     const S = c.spec ?? {};
-    const L = S.L ?? 4.3, Wd = S.W ?? 1.8;
-    const W = waterBody(w, B.pos[0], B.pos[2], { flow: false });
-    if (!W) return;
-    const base = (c.y ?? B.pos[1]) + 0.2; // (its floor over the road)
-    const d = Math.max(0, Math.min(0.5, W.surface - base));
-    if (d <= 0) return;
-    waterStirAt(w, B.pos[0], B.pos[2], U);
-    const lift = RHO * G * L * Wd * d * 0.85;
-    const at = [B.pos[0], base + d / 2, B.pos[2]];
-    const v = B.velocityAt(at, [0, 0, 0]);
+    const L = S.L ?? 4.3, Wd = S.W ?? 1.8, H = S.H ?? 1.45;
+    const sill = R.sill - R.floor, high = Math.max(sill, H - R.floor), cellA = (L * Wd) / (R.nx * R.nz);
+    const air = (c._cabinAir ??= 1);
+    const off = B.shapeOffset ?? [0, 0, 0];
+    let wetV = 0, cx = 0, cy = 0, cz = 0, over = 0, sub = 0, n = 0, px = 0, pz = 0;
+    currentRound(w, B, L, Wd, U);
+    for (let i = 0; i < R.nx; i++)
+      for (let k = 0; k < R.nz; k++) {
+        loc[0] = -L / 2 + ((i + 0.5) * L) / R.nx + off[0];
+        loc[1] = R.floor + off[1];
+        loc[2] = -Wd / 2 + ((k + 0.5) * Wd) / R.nz + off[2];
+        B.toWorld(loc, X);
+        const W = waterBody(w, X[0], X[2], { flow: false });
+        if (!W) continue;
+        const s = Math.min(high, W.surface - X[1]);
+        if (s <= 0) continue;
+        const V = cellA * (Math.min(s, sill) * R.sealed + Math.max(0, s - sill) * R.cabinAir * air);
+        at[0] = X[0];
+        at[1] = X[1] + s / 2;
+        at[2] = X[2];
+        B.velocityAt(at, v);
+        const kd = R.drag * RHO * V;
+        B.applyForce([kd * (U[0] - v[0]), RHO * G * V - kd * v[1], kd * (U[1] - v[2])], at);
+        px += kd * (U[0] - v[0]);
+        pz += kd * (U[1] - v[2]);
+        wetV += V;
+        cx += at[0] * V;
+        cy += at[1] * V;
+        cz += at[2] * V;
+        sub += s;
+        n++;
+        if (s > sill) over++;
+      }
+    // (its push, for the tyres' hold at rest: sim/carPhysics.js)
+    c.waterPush = null;
+    if (!(wetV > 0)) return;
+    // the cabin's air let out while the water stands over its sills
+    if (over * 2 >= R.nx * R.nz) c._cabinAir = air * Math.exp(-dt / R.cabinFlood);
+    // the current's form drag on its side or end, at its wet middle (no more than takes it to the water's speed in the step)
+    at[0] = cx / wetV;
+    at[1] = cy / wetV;
+    at[2] = cz / wetV;
+    B.velocityAt(at, v);
     const dx = U[0] - v[0], dz = U[1] - v[2];
     const sp = Math.hypot(dx, dz);
-    // its frontal area to the flow: its side or its end, as the flow meets it
-    const fx = Math.abs(dx * B.R[0] + dz * B.R[6]) / Math.max(1e-6, sp);
-    const A = (fx * Wd + (1 - fx) * L) * Math.max(d, W.surface - (c.y ?? B.pos[1]));
-    const k = 0.5 * RHO * 1.1 * A * sp;
-    B.applyForce([k * dx, lift - 3 * RHO * d * v[1], k * dz], at);
+    c.waterPush = [px, pz];
+    if (sp < 1e-4) return;
+    const fx = Math.abs(dx * B.R[0] + dz * B.R[6]) / sp;
+    const A = (fx * Wd + (1 - fx) * L) * (sub / n);
+    const k = Math.min(0.5 * RHO * R.cd * A * sp, (B.mass / Math.max(1e-4, dt)) * 0.5);
+    B.applyForce([k * dx, 0, k * dz], at);
+    c.waterPush[0] += k * dx;
+    c.waterPush[1] += k * dz;
   };
 }
 
@@ -676,11 +796,18 @@ export function stepWaterForce(sim, dt) {
   // a reservoir's water, once the world is whole: the sheet's up to its level
   if (w.reservoirsPending) {
     for (const r of w.reservoirsPending) fillSheet(w, r.min[0], r.min[1], r.max[0], r.max[1], r.level);
+    // (kept: the ponds their feeds find their gates by)
+    w.ponds = [...(w.ponds ?? []), ...w.reservoirsPending];
     w.reservoirsPending = null;
   }
   // the hoses: on and off at their times
   for (const J of w.waterJets ?? []) if (J.push && (J.from != null || J.until != null)) J.on = (J.from == null || (w.time ?? 0) >= J.from) && (J.until == null || (w.time ?? 0) < J.until);
   if (w.containers?.length) stepContainers(sim, dt);
+  // (the cisterns: their water, their keepers, what their outlets pass, their refill: sim/cisterns.js)
+  if (w.cisterns?.length) {
+    sheetOf(w);
+    stepCisterns(w, dt, (p) => pathEndingAt(w.rivers, p));
+  }
   if (w.spouts?.length) stepSpouts(sim, dt);
   if (w.sluices?.length) stepSluices(sim, dt);
   if (w.waterDrops?.length) stepJetHits(sim, dt);
@@ -704,4 +831,4 @@ export function stepWaterForce(sim, dt) {
 }
 
 /** Does this world have anything for stepWaterForce? */
-export const hasWaterForce = (w) => !!(w.spouts?.length || w.mills?.some?.((m) => m.kind === 'overshot') || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));
+export const hasWaterForce = (w) => !!(w.spouts?.length || w.cisterns?.length || w.mills?.some?.((m) => m.kind === 'overshot') || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));

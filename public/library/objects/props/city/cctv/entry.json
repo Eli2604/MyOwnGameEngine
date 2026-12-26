@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10476
+   "size": 6944
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 6452
+   "size": 4932
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3624
+   "size": 3244
   }
  ],
  "main": "object.glb",
@@ -378,7 +378,7 @@
    {
     "file": "lod1.glb",
     "triangles": 60,
-    "vertices": 38,
+    "vertices": 122,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -391,7 +391,7 @@
    {
     "file": "lod2.glb",
     "triangles": 18,
-    "vertices": 17,
+    "vertices": 48,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -427,5 +427,7 @@
    "tags": []
   }
  ],
- "notes": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js)."
+ "notes": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 8
 }
