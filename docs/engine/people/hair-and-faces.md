@@ -1573,7 +1573,9 @@ age; sim/faceScars.js `snapScars`), and the skin shader's `mkScars` (operator/fa
 `MK_SPOTS`) draws a line along them that narrows at its ends: its colour, roughness and relief (`sh`: raised fresh,
 dented old: the normal follows). The **body's scars** (sim/bodyLayers.js `skin.scars`, the figure's bind space) whose both
 ends lie on the head (the rules' `body` box) are taken into the head's frame and drawn the same way, as old scars
-(`bodyScarsOnFace`). Not on the WebGPU path's face yet (render/tslFace.js), as the body's scars there.
+(`bodyScarsOnFace`). On the WebGPU path the same (WP-GPUMARKS: render/tslFace.js `faceSurface` reads the same slots and
+rules, the moles too: [the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); the body's own scars
+there (`uScA`) are not yet.
 
 **Use:** the Rig's 😀 Face tab, 🎬 Face test, **Scars on the face**: **+ Add a scar** (down the left cheek), then each
 scar's sliders (across, up, length, width, turn, age) and **✕ Remove** (rig/headJewelPanel.js `scarEditor`). faces.html:

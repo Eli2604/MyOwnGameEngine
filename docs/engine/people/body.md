@@ -423,7 +423,11 @@ uniforms; the figure's uniforms from his body; the WGSL within the uniform buffe
 man's arms his skin (the painted outfit off), nothing covering them; a muscled man's arm, pecs and traps within a
 bodybuilder's, no shelf; the woman and the fat man.
 
-**Left:** the arms' own veins on WebGPU (skinShader.js's GLSL veins are not ported); short hair cards for the body hair
+**The arms' own veins on WebGPU** (WP-GPUMARKS): skinShader.js `skinDetail`'s arm veins and the external jugular in TSL
+(render/tslBody.js `skinVeinsNode`: the same frames, widths and gates, the same `uSkL`, `uVn` and gate), their height in the
+pores' relief ([the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); test/webgpuMarks.test.js.
+
+**Left:** a hand not sculpted's veins, the tendons and the age's blotches on WebGPU; short hair cards for the body hair
 close up (the groom's shells are the sculpt mode's only); the browser checks.
 
 ## The lean muscled body fixed (FEAT-379 WP-BODYFIX)

@@ -15,7 +15,7 @@ import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode,
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush, vec4s } from './tslFace.js';
-import { bodyHairNode, wetSkinNode, wxRegionNode } from './tslBody.js';
+import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaCoastFoam } from './tslSea.js';
@@ -441,6 +441,14 @@ export function figureSurface(m = null) {
     const R = skinReliefNode(RELIEF_FEATURES, varying(attribute('position', 'vec3')), vG.x, rk);
     rh = R.h.mul(on);
     col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+  }
+  // (WP-GPUMARKS: the arms' own veins and the jugular, skinDetail's armVeins: render/tslBody.js skinVeinsNode, uSkL, uVn)
+  if (FU?.uSkL && FU?.uVn) {
+    const SkR = FU.uSkR ? U('uSkR') : vec4(0);
+    const V = skinVeinsNode({ color: col, rough: materialRoughness }, { p: varying(attribute('position', 'vec3')), vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR });
+    col = mix(col, V.color, skinK);
+    const vh = V.h.mul(skinK);
+    rh = rh ? rh.add(vh) : vh;
   }
   // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
   const H = FU ? handSurface({ color: col, rough: materialRoughness, vId, vG }) : null;
