@@ -2995,6 +2995,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **217 · WP-WINGWASH2 · the wing beats in the air grid, over sand and snow** ([FEAT-364](#feat-364); P0 · S): the wings' push written into the air grid's own cells (so dust, snow and smoke carried by the grid move with it), and a scene of a dragon taking off and landing over sand and snow. **Started 2026-12-26.**
 - **218 · WP-NECKFIT · the collar and the kerchief fitted to any neck** ([FEAT-291](#feat-291); P0 · S): the garments' collars and the kerchief fitted to the neck they sit on with a margin, not tuned to one neck (garmentJoins' collar count and kitFix's kerchief at their bounds; the kerchief already off for seed 5), so every person's neck passes with room. **Started 2026-12-26.**
 - **219 · WP-GPULOOK · the old scar and the hair's side on WebGPU** ([FEAT-368](#feat-368); P0 · S): the lead's WebGPU shot of faces.html: an old scar drawn stark white rather than pale silver, and a white patch in the hair at the side; matched to WebGL. **Started 2026-12-26.**
+- **220 · WP-FIX12 · the suite's two failures after the 2026-12-26 afternoon merges** ([ENG-139](#eng-139); P0 · S): ictHair's beard root sinking with the skin (-0.95 cm) since WP-PERSONFIX's neck below the jaw, and placeFrames' hair meshes on their own chain skeleton since WP-HAIR3. **Started 2026-12-26.**
 
 ## How a round runs
 
