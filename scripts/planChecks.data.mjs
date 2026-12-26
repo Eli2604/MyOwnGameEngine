@@ -1579,6 +1579,9 @@ export const CHECKS = {
     { wp: 'WP-SKIN', title: 'Wrinkles with expressions', link: '/faces.html?quality=high&dist=0.5',
       steps: ['In the console: `faceLab.set(\'surprise\')`: lines across the forehead; `faceLab.set(\'joy\')`: crow\'s feet and the folds from the nose; `faceLab.set(\'anger\')`: the frown between the brows; `faceLab.set(\'disgust\')`: the folds by the nose.'],
       answer: 'Do the creases come and go with the expressions, in the right places?', state: 'waiting' },
+    { wp: 'WP-SKIN7', title: 'A sharp highlight on soft skin; red light through the ears', link: '/faces.html?quality=ultra&dist=0.35',
+      steps: ['Close up at ultra (SSS on): the highlight on the forehead, the nose and the cheekbones crisp, the skin round it still soft; against &quality=medium (no SSS) the highlight about as sharp.', 'Turn the head (or orbit) to three-quarters with the cool rim light behind: the rim of the ear and its lobe glow red-orange where the light comes through; the nostrils\' wings a little.', 'The bench\'s /?bench=rig-face&tier=ultra: the same, in the game\'s own view.'],
+      answer: 'Is the skin less waxy (the highlight sharp), do the backlit ears glow red without the lips or the lids glowing, and any dark specks at the face\'s edge?', state: 'waiting' },
   ],
   'FEAT-339': [
     { wp: 'WP-TAA', title: 'Grass and crowns still under TAA', link: '/?scenario=pasture&quality=high',

@@ -105,8 +105,8 @@ test('the black boxes: the skin\'s SSS blur takes no NaN and no Inf (one such pi
   const src = SSS_FRAG();
   assert.equal(SSS_CLAMP, SKIN.sss.clamp);
   assert.match(src, /vec3 sssOk\(vec3 v\)\{return clamp\(mix\(v,vec3\(0\.\),bvec3\(isnan/);
-  assert.match(src, /c\.rgb=sssOk\(c\.rgb\)/);
-  assert.match(src, /s\.rgb=sssOk\(s\.rgb\)/);
+  assert.match(src, /c\.rgb=sssOk\(dif\(c\)\)/); // (WP-SKIN7: less the specular share, then made a number)
+  assert.match(src, /s\.rgb=sssOk\(dif\(s\)\)/);
   // the eyes: NaN light, focus, tiredness, red and a dt of NaN leave the pupil and the aim numbers
   const E = new EyeLife();
   E.step(NaN, { lux: NaN, focus: NaN, tired: NaN, cryRed: NaN, lazy: { left: true, x: 0.5, y: 0 } });

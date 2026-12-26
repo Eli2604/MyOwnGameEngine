@@ -52,6 +52,7 @@ import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears } from './faceTears.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
@@ -280,6 +281,7 @@ function toFigure(F, d) {
     }
   }
 }
+const SKIN_PARTS = new Set(['anat', 'body', 'legs', 'face', 'hands']);
 function geometryOf(d, off, skin, skinned = null) {
   if (off) for (let i = 0; i < d.pos.length; i += 3) for (let k = 0; k < 3; k++) d.pos[i + k] -= off.getComponent(k);
   const g = new THREE.BufferGeometry();
@@ -289,6 +291,8 @@ function geometryOf(d, off, skin, skinned = null) {
   g.setAttribute('aUV', new THREE.BufferAttribute(d.uv, 2));
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+  // (WP-SKIN7, FEAT-341: his own meshes' skin its own curvature and thinness, not the fallback: operator/skinA6.js bakeSkin; once a sculpt)
+  if (SKIN_PARTS.has(skin) && d.idx.length) g.setAttribute('aCurv', new THREE.BufferAttribute((d.skinA6 ??= bakeSkin(d.pos, d.nrm, d.idx, d.id)), 2));
   if (skin) {
     const { SI, SW, G } = skinned ?? skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
