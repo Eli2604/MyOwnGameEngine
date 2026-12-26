@@ -3175,6 +3175,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **241 · WP-TEETH3 · the sculpted head's teeth turned and shifted; a tooth picked by a click** ([FEAT-376](#feat-376); P0 · S): the sculpted head's close-up teeth (operator/faceTeeth.js) turned and shifted like the ICT head's, the painted strip no longer darkening a missing slot's neighbours, braces in the assistant's listLooks, a tooth picked by clicking it on the head. **Started 2026-12-26.**
 - **242 · WP-WGPU3F · the ICT head's weather and tattoos on WebGPU** ([FEAT-332](#feat-332); P1 · S): AAA A15 stage 3: the ICT head's own weather (rime on the beard, snow on the head, a wet face from the weather's masks) and its tattoos by picture on the WebGPU path (tslFace.js's joined array), matching WebGL. **Started 2026-12-26.**
 - **243 · WP-HEADCLOTH3 · the head's skin as cloth pulled in the Rig** ([FEAT-377](#feat-377); P0 · S): a pull with the mouse on the head's skin cloth in the Rig as faces.html has it, and the skin kept off the teeth. **Started 2026-12-26.**
+- **244 · WP-HANDS3 · gloves over the sculpted hands; a hand design's mesh off the page's thread** ([FEAT-378](#feat-378); P0 · S): the soldier's gloves follow the sculpted hand's shape (knuckles, length), a design's mesh made in a worker (not ~130 ms on the page's thread), the design cache past 24 falling back cleanly. **Started 2026-12-26.**
 
 ## How a round runs
 
