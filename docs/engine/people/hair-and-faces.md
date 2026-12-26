@@ -1917,12 +1917,47 @@ the eyes with the iris seen through the cornea, a wet line on the lower lids; me
 (the shadow's edge from the table only); low the table and two lobes (no pores at its close rung, the eyes' highlight
 and ring); lowest the table alone, nearly as before.
 
-**Not done here:** the SSS blurs the skin's light as drawn, its highlight too (the chain has one colour target: a
-separate specular would need a second); the body's skin takes a fallback curvature (only the ICT head's is baked); the
-ears' and nostrils' transmission; the stand-in shown while the program compiles draws none of it; the WebGPU path
-(`render/tslMaterials.js`) has none of it.
+**The highlight, the light through the ears, the body's curvature (WP-SKIN7, 2026-12-26):**
 
-**Files:** `src/operator/skinA6.js`, `src/render/skinSSS.js`, `src/files/rules/skin.json`, `test/skinA6.test.js`; touched:
+- **The highlight kept out of the blur.** The SSS used to blur the skin's light as drawn, its specular too: the
+  highlight went soft and the skin looked waxy. Now, while the pass is on, the program writes into a skin pixel's alpha
+  minus its specular's share of its colour (`A6_MASK`: by luminance, `totalSpecular` over the colour, at least
+  `sss.specMin`, at most 1; a NaN gives the least). The across blur takes each skin pixel's colour × (1 − share), so the
+  highlight is not spread; the down blur is drawn with a blend, `out = blurred − frame × frame's alpha`, i.e. the blurred
+  diffuse plus the share × the pixel's own colour, sharp, read from the frame where it still is. There is no specular
+  target, no third draw, and no second program: both blurs are the same material, blended both ways (across as one/zero),
+  only the blend's factors change between them (three's program key depends on whether a material is normal-blended, not
+  on its factors). The share's hue is the pixel's own (one number a pixel goes through the alpha), its brightness the
+  specular's. Off the skin the down blur discards, so the frame's own alpha is kept as it was. In the editor stage's
+  multisampled frame a silhouette pixel with a strong highlight can count as skin while one of its samples is not; that
+  sample then gets the blur less its own colour × its alpha (tone mapping clamps it; seen as a faint dark sample on such
+  edges, if at all).
+- **Light through the thin parts** (`skin.json transmission`). Each vertex's thinness is baked from the mesh
+  (`bakeThin`): the distance to the nearest vertex of the same part behind it (against its normal, within a cone) whose
+  normal faces the other way, such as the ear's back or a nostril's inside; 1 at 4 mm or less, 0 at 14 mm or more.
+  Vertices of another part (the eyes, lashes and teeth behind the lids and lips) do not count. In the light, per direct
+  light on skin at every tier: thinness × max(V·−(L + N·0.35), 0)³ × 1.4 × a red tint (1, 0.24, 0.1), added to the
+  diffuse's light, then tinted by the skin's albedo and blurred by the SSS. The light is the shadowed one: a thin part's
+  own shadow is within the map's bias, and the head's shadow keeps the lids and lips (thin over the eye and the mouth)
+  from glowing with the sun behind him. On the ICT head the ear's helix and lobe are thin (the concha lies against the
+  skull: not), and a little of the nostrils' wings (the mesh has shallow nostrils). 27 cells of 14 mm a vertex: 7–40 ms
+  a mesh in node, once a sculpt.
+- **The body's own curvature.** His own meshes (the bare body, the clothed body, the legs, the sculpted face, the hands:
+  rig.js `geometryOf`, `SKIN_PARTS`) bake their curvature and thinness (`bakeSkin`) as the ICT head does, once a
+  sculpt (`d.skinA6`), instead of taking the 14/m fallback: the fingers, the ears and the knuckles are curved more and
+  scatter more, the trunk less. Garments in those meshes are baked too but never read (they are not skin).
+- `aCurv` is now two numbers a vertex (curvature, thinness): `attribute vec2 aCurv`. A mesh with one number a vertex
+  still works (its thinness reads 0).
+- **Cost.** The figure's program grows by 432 characters (fragment +434: `a6Tr`, the call in the light, the mask's share;
+  vertex −2), about 0.2 % of its ~200 k; the SSS program by 153. No program added (`test/rigPrograms.test.js` within its
+  ceilings). Per frame: the blend on the down blur's skin pixels; per light a skin pixel a normalize, a dot and a pow.
+
+**Not done here:** the stand-in shown while the program compiles draws none of it; the WebGPU path
+(`render/tslMaterials.js`) has none of it; the transmission's look and the highlight's sharpness are not yet seen on the
+bench (faces.html close-ups, an ear against a back light).
+
+**Files:** `src/operator/skinA6.js`, `src/render/skinSSS.js`, `src/files/rules/skin.json`, `test/skinA6.test.js`; touched
+(WP-SKIN7 too: `rig.js` `geometryOf`, `ictHead.js` `bakeSkin`):
 `src/operator/shader.js` (the splices, `aCurv`, the uniforms), `src/operator/ictHead.js` (the curvature bake, the
 wrinkles' weights), `src/operator/rig.js` (`ictMeshOn`: the head's `uWrk`), `src/operator/mhEyesTeeth.js`,
 `src/render/view.js` (`installSkinSSS`), `src/render/stage.js` (`draw`: `stageSkinSSS`), `src/render/quality.js` (`figureLadder`).

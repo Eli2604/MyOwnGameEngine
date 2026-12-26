@@ -74,13 +74,23 @@
     "goose": 2
   },
   "sss": {
-    "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches; clamp (FEAT-352): the most a skin pixel's linear colour counts for in the blur, a NaN as 0 (one bad pixel was spread into a kernel-sized black box).",
+    "_": "Separable subsurface scattering (render/skinSSS.js) on high and ultra: the frame's skin pixels (the operator's program marks them in the alpha) blurred along the profile, across then down. width: × the kernel's offsets (mm); range: the kernel's reach (mm); strength and falloff per channel (Jimenez's); follow: the depth step (m) past which a neighbour is not the same skin; maxPx: the most pixels a sample reaches; clamp (FEAT-352): the most a skin pixel's linear colour counts for in the blur, a NaN as 0 (one bad pixel was spread into a kernel-sized black box). The mask (WP-SKIN7): a skin pixel's alpha is minus its specular's share of its colour (by luminance, at least specMin, at most 1): the blur takes the colour less that share, and the share is added back sharp after it (the highlight kept out of the blur).",
     "width": 1.0,
     "strength": [0.48, 0.41, 0.28],
     "falloff": [1.0, 0.37, 0.3],
     "follow": 0.008,
     "maxPx": 72,
     "clamp": 256,
-    "mask": 0.5
+    "specMin": 0.001
+  },
+  "transmission": {
+    "_": "Light through the thin parts (WP-SKIN7: the ears, the nostrils' wings, the eyelids, the webs between the fingers) when backlit: each vertex's thickness baked from the mesh (operator/skinA6.js bakeThin: the nearest vertex behind it whose normal faces the other way, within a cone, at most thin[1] m away), its weight 1 at thin[0] m or less, 0 at thin[1] or more (aCurv.y). In the light (per direct light, on skin): weight × max(V·-(L + N·distortion), 0)^power × scale × tint, added to the diffuse's light (then the skin's albedo and the SSS colour it). The light is the shadowed one (a thin part's own shadow is within the shadow map's bias; the head's shadow keeps the lids and lips, thin over the eye and the mouth, from glowing with the sun behind him). Measured on the ICT head: of the ear's skin past 8 cm out, the helix and lobe (~14 %) thin, the concha (against the skull) not; the nostrils have no inside to measure, so little of the wings.",
+    "thin": [0.004, 0.014],
+    "facing": -0.25,
+    "cone": 1.5,
+    "distortion": 0.35,
+    "power": 3.0,
+    "scale": 1.4,
+    "tint": [1.0, 0.24, 0.1]
   }
 }

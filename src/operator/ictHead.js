@@ -42,7 +42,7 @@ import { headPreset, headPresetReady } from '../objects/headPreset.js';
 import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
-import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
+import { bakeSkin, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
 import { faceValue } from '../sim/faceSculpt.js';
@@ -918,8 +918,9 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
     g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
     g.computeVertexNormals();
-    // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse: operator/skinA6.js)
-    g.setAttribute('aCurv', new THREE.BufferAttribute(bakeCurvature(P, g.getAttribute('normal').array, D.idx), 1));
+    // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse, and its thinness for the light
+    // through the ears and nostrils (WP-SKIN7): operator/skinA6.js bakeSkin)
+    g.setAttribute('aCurv', new THREE.BufferAttribute(bakeSkin(P, g.getAttribute('normal').array, D.idx, A.id), 2));
     const G = new Float32Array(n * 2);
     // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it))
     for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = P[i * 3 + 1]);

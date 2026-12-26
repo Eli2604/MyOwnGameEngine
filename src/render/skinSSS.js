@@ -11,15 +11,19 @@ import { SSS_STATE } from '../operator/skinA6.js';
  * skin's diffusion profile, across and then down, after the scene and before anything else of the chain. On the high and
  * ultra tiers only (figureLadder.sss: the kernel's samples; 0 off, where the pre-integrated diffuse alone is used).
  *
- *  - the mask: the operator's program writes the skin's pixels' alpha (skin.json sss.mask, 0.5; operator/skinA6.js
- *    A6_MASK) while this pass is on (SSS_STATE.active: uA6.z); every other pixel is left as it was;
+ *  - the mask: the operator's program writes the skin's pixels' alpha (operator/skinA6.js A6_MASK) while this pass is on
+ *    (SSS_STATE.active: uA6.z): minus the specular's share f of the pixel's colour (by luminance, skin.json sss.specMin..1);
+ *    every other pixel is left as it was;
+ *  - the highlight kept out of the blur (WP-SKIN7): the blurs take a skin pixel's colour × (1 - f), and the down blur is
+ *    drawn with a blend (out = blurred - frame × the frame's alpha, i.e. + f × its colour as drawn): the specular share
+ *    added back sharp, from the frame itself (no specular target, no third draw, the same program both ways). The
+ *    share's hue is the pixel's (one number a pixel goes through the alpha), its luminance the specular's;
  *  - the kernel's offsets in mm on the skin (sssKernel), turned to pixels by each pixel's depth and the camera's
  *    projection; a neighbour that is not skin, or a step deeper than `follow` (another surface: the nose over the cheek),
  *    gives the middle's colour instead;
  *  - across: the frame and its depth into a target of its own (the skin's depth kept in the alpha, the rest's alpha kept
  *    as -1 - a); down: back into the frame (needsSwap false: the depth the next passes read is the scene's, as before).
  *  Its cost: two full-screen passes, a pixel off the skin one tap each, a skin pixel `sss` taps each (17 high, 25 ultra).
- *  It blurs the skin's light as drawn, its highlights too (no separate specular target: the chain has one colour target).
  *
  *   sssKernel(n, strength, falloff, range) → Float32Array n × (r, g, b, offset mm), each channel summing to 1
  *   new SkinSSSPass(renderPass)            a pass (three's postprocessing Pass), on by the tier
@@ -71,6 +75,8 @@ const FRAG = `#include <packing>
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform vec2 uDir;uniform float uNear;uniform float uFar;uniform float uPx;uniform float uMaxPx;
 uniform float uFollow;uniform vec4 uK[${SSS_NMAX}];uniform int uN;uniform int uV;
 varying vec2 vUv;
+// (WP-SKIN7) a skin pixel's colour less its specular share (across: the frame's alpha is -f; down: already without it)
+vec3 dif(vec4 s){return uV==0?s.rgb*(1.+s.a):s.rgb;}
 // (FEAT-352) a colour as the blur takes it: NaN 0, at most sss.clamp (the half-float frame's Inf, a NaN from the skin's
 // shading: one such pixel by an eye was spread by the two blurs into a box the kernel's size, black once tone mapped, the
 // user's "flickering black boxes"; a highlight past the clamp is white either way)
@@ -78,15 +84,15 @@ vec3 sssOk(vec3 v){return clamp(mix(v,vec3(0.),bvec3(isnan(v.x),isnan(v.y),isnan
 // a pixel's skin depth (m), < 0 not skin: across from the frame's mask and depth, down from the alpha the first pass kept
 float skinZ(vec2 uv,vec4 c){
  if(uV==1)return c.a;
- if(c.a<${(S.mask - 0.2).toFixed(2)}||c.a>${(S.mask + 0.2).toFixed(2)})return -1.;
+ if(c.a<-1.05||c.a>-${(S.specMin / 2).toFixed(5)})return -1.;
  float d=texture2D(tDepth,uv).x;if(d>=1.)return -1.;
  return -perspectiveDepthToViewZ(d,uNear,uFar);}
 void main(){
  vec4 c=texture2D(tColor,vUv);float z=skinZ(vUv,c);
- // (off the skin: as it was; its alpha a kept as -1 - a across, given back by the same down)
- if(z<=0.){gl_FragColor=vec4(c.rgb,-1.-c.a);return;}
- c.rgb=sssOk(c.rgb);float px=min(uPx/z,uMaxPx);vec3 sum=vec3(0.);
- for(int i=0;i<${SSS_NMAX};i++){if(i>=uN)break;vec4 k=uK[i];vec2 uv=vUv+uDir*(k.w*px);vec4 s=texture2D(tColor,uv);s.rgb=sssOk(s.rgb);float zs=skinZ(uv,s);
+ // (off the skin: as it was across; left alone down)
+ if(z<=0.){if(uV==1)discard;gl_FragColor=vec4(c.rgb,-1.);return;}
+ c.rgb=sssOk(dif(c));float px=min(uPx/z,uMaxPx);vec3 sum=vec3(0.);
+ for(int i=0;i<${SSS_NMAX};i++){if(i>=uN)break;vec4 k=uK[i];vec2 uv=vUv+uDir*(k.w*px);vec4 s=texture2D(tColor,uv);float zs=skinZ(uv,s);s.rgb=sssOk(dif(s));
   vec3 sc=zs>0.?mix(s.rgb,c.rgb,clamp(abs(zs-z)/uFollow,0.,1.)):c.rgb;sum+=k.rgb*sc;}
  gl_FragColor=vec4(sum,uV==1?1.:z);}`;
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -115,10 +121,23 @@ export class SkinSSSPass extends Pass {
       fragmentShader: FRAG,
       depthTest: false,
       depthWrite: false,
+      // (WP-SKIN7: blended both ways, so one program; across as if not (one, zero), down the specular added back: setBlend)
+      blending: THREE.CustomBlending,
+      blendEquationAlpha: THREE.AddEquation,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.ZeroFactor,
     });
+    this.setBlend(false);
     this.quad = new FullScreenQuad(this.hMat);
     this.tmp = null;
     this.n = 0;
+  }
+  /** The blend: across none (one, zero); down out = blurred - frame × its alpha (−f: + f × the frame's colour, sharp). */
+  setBlend(down) {
+    const m = this.hMat;
+    m.blendEquation = down ? THREE.SubtractEquation : THREE.AddEquation;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = down ? THREE.DstAlphaFactor : THREE.ZeroFactor;
   }
   set enabled(v) {
     this._on = !!v;
@@ -160,12 +179,14 @@ export class SkinSSSPass extends Pass {
     U.tDepth.value = readBuffer.depthTexture;
     U.uDir.value.set(1 / w, 0);
     U.uV.value = 0;
+    this.setBlend(false);
     renderer.setRenderTarget(this.tmp);
     this.quad.render(renderer);
     U.tColor.value = this.tmp.texture;
     U.tDepth.value = null;
     U.uDir.value.set(0, 1 / h);
     U.uV.value = 1;
+    this.setBlend(true);
     renderer.setRenderTarget(readBuffer);
     this.quad.render(renderer);
     renderer.setRenderTarget(was);

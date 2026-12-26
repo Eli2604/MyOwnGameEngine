@@ -12,12 +12,16 @@
  *  - the wrinkles (operator/faceWrinkles.js) also weighted by the ICT head's own expression shapes (wrinkleFromShapes);
  *  - the eye: the cornea's highlight and the limbal ring by the view's angle (eyeShade 1); the iris refracted through the
  *    cornea (a parallax by its depth), the lids' occlusion on the ball's reflections, a wet line on the lower lid (2);
- *  - the frame's skin pixels marked for the separable SSS (render/skinSSS.js, sss > 0: high and ultra).
+ *  - the frame's skin pixels marked for the separable SSS (render/skinSSS.js, sss > 0: high and ultra), with their
+ *    specular's share so the pass keeps the highlight out of the blur (WP-SKIN7);
+ *  - the light through the thin parts (ears, nostrils) when backlit, by each vertex's baked thinness (WP-SKIN7).
  *
  *   preIntegratedTable(R, G)          → Float32Array w × h × 3 (pure: the tests)
  *   preIntTexture()                   → the table as a DataTexture (made once)
  *   vertexCurvature(pos, nrm, idx)    → |mean curvature| a vertex (1/m)
  *   bakeCurvature(pos, nrm, idx)      → the same smoothed once over the neighbours and clamped to the table's
+ *   bakeThin(pos, nrm, ids)           → each vertex's thinness 0..1 for the light through it (WP-SKIN7: ears, nostrils)
+ *   bakeSkin(pos, nrm, idx, ids)      → aCurv: (curvature, thinness) a vertex (the ICT head, his own meshes: rig.js)
  *   wrinkleFromShapes(w, names, out)  → [browUp, smile, lipUp, browDown] from the expression shapes' weights
  *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, 0] (uA6)
  *   a6Uniforms()                      → { uA6, uPreInt, uWrk } for a material (uA6, uPreInt shared)
@@ -138,6 +142,58 @@ export function bakeCurvature(pos, nrm, idx, R = SKIN.preIntegrated) {
   return out;
 }
 
+/**
+ * Each vertex's thinness for the light through it (WP-SKIN7; skin.json transmission): its thickness the distance to the
+ * nearest vertex behind it (against its normal, within a cone) whose normal faces the other way (the ear's back, the
+ * nostril's inside), of the same part (ids: the eyes, lashes and teeth behind the lids and lips do not count), at most thin[1] m; → 1 at thin[0] or less, 0 at thin[1] or more (nothing found: 0). A grid of
+ * cells thin[1] wide, 27 looked at a vertex.
+ */
+export function bakeThin(pos, nrm, ids = null, T = SKIN.transmission) {
+  const n = pos.length / 3, h = T.thin[1], out = new Float32Array(n);
+  const key = (x, y, z) => (x & 1023) | ((y & 1023) << 10) | ((z & 1023) << 20);
+  const cells = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = key(Math.floor(pos[i * 3] / h), Math.floor(pos[i * 3 + 1] / h), Math.floor(pos[i * 3 + 2] / h));
+    let c = cells.get(k);
+    if (!c) cells.set(k, (c = []));
+    c.push(i);
+  }
+  const c2 = T.cone * T.cone, r2 = h * h, [t0, t1] = T.thin, near = [];
+  // (cell by cell: its 27 cells' vertices gathered once for all of its own)
+  for (const own of cells.values()) {
+    const i0 = own[0], cx = Math.floor(pos[i0 * 3] / h), cy = Math.floor(pos[i0 * 3 + 1] / h), cz = Math.floor(pos[i0 * 3 + 2] / h);
+    near.length = 0;
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const c = cells.get(key(cx + dx, cy + dy, cz + dz));
+          if (c) for (let q = 0; q < c.length; q++) near.push(c[q]);
+        }
+    for (const i of own) {
+      const px = pos[i * 3], py = pos[i * 3 + 1], pz = pos[i * 3 + 2], nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+      let best = r2;
+      const part = ids ? Math.round(ids[i]) : 0;
+      for (let q = 0; q < near.length; q++) {
+        const j = near[q];
+        if ((ids && Math.round(ids[j]) !== part) || nx * nrm[j * 3] + ny * nrm[j * 3 + 1] + nz * nrm[j * 3 + 2] > T.facing) continue;
+        const ex = pos[j * 3] - px, ey = pos[j * 3 + 1] - py, ez = pos[j * 3 + 2] - pz, d2 = ex * ex + ey * ey + ez * ez;
+        const al = -(ex * nx + ey * ny + ez * nz);
+        if (al <= 0 || d2 >= best || d2 - al * al > c2 * al * al) continue;
+        best = d2;
+      }
+      out[i] = best >= r2 ? 0 : 1 - Math.min(1, Math.max(0, (Math.sqrt(best) - t0) / (t1 - t0)));
+    }
+  }
+  return out;
+}
+
+/** The skin's per-vertex attribute (aCurv, 2 a vertex): the baked curvature (bakeCurvature) and thinness (bakeThin; ids each vertex's part). */
+export function bakeSkin(pos, nrm, idx, ids = null) {
+  const c = bakeCurvature(pos, nrm, idx), t = bakeThin(pos, nrm, ids), n = c.length, out = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) (out[i * 2] = c[i]), (out[i * 2 + 1] = t[i]);
+  return out;
+}
+
 /* ---------- the wrinkles by the expression shapes ---------- */
 
 const WRK = ['browUp', 'smile', 'lipUp', 'browDown'];
@@ -185,23 +241,25 @@ const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
   return s.endsWith('.') ? s + '0' : s;
 };
-const P = SKIN.preIntegrated, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
+const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
 const RG = PO.regions;
 const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
 
-/** (vertex) the baked curvature (aCurv, 1/m; 0 on a mesh without it). */
-export const A6_VERT_DECL = 'attribute float aCurv;varying float vCurv;' + EYE_VERT_DECL;
+/** (vertex) the baked curvature (aCurv.x, 1/m; 0 on a mesh without it) and thinness (aCurv.y, 0..1: bakeSkin). */
+export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;' + EYE_VERT_DECL;
 export const A6_VERT = 'vCurv=aCurv;';
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
-export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying float vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
+export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying vec2 vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
 
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
 // (A6) the pre-integrated table at N.L (red: the normal before the relief, nl0; green, blue: after it, nl) and the baked curvature
-vec3 a6PreInt(float nl0,float nl){float cv=clamp((vCurv>0.?vCurv:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)};
+vec3 a6PreInt(float nl0,float nl){float cv=clamp((vCurv.x>0.?vCurv.x:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)};
  float k=${f((P.width - 1) / P.width)},o=${f(0.5 / P.width)};
  return vec3(texture(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,cv)).r,texture(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,cv)).gb);}
+// (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; vCurv.y the baked thinness)
+vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.y*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)})*vec3(${TR.tint.map((v) => f(v * TR.scale)).join(',')});}
 // (A6) a 3D cell pattern: the distance to the nearest of the jittered points of the 2x2x2 cells round p (0..~1)
 vec3 a6H3(vec3 p){return vec3(h31(p),h31(p+17.13),h31(p+31.71));}
 float a6Cell(vec3 p){vec3 i=floor(p),q=fract(p),o=step(.5,q)-1.;float d=8.;
@@ -248,7 +306,7 @@ ${EYE_FRAG_FN}`;
 
 /** (the light: in place of the GJ wrap's line in shader.js SKIN_LIGHT) the pre-integrated diffuse at skinShade ≥ 1. */
 const WRAP_LINE = 'sIrr=mix(irradiance,clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.)*directLight.color,sSSS);';
-const WRAP_A6 = 'sIrr=mix(irradiance,(uA6.x>.5?a6PreInt(sl0,sl):clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.))*directLight.color,sSSS);';
+const WRAP_A6 = 'sIrr=mix(irradiance,(uA6.x>.5?a6PreInt(sl0,sl)+a6Tr(directLight.direction,geometryNormal,geometryViewDir):clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.))*directLight.color,sSSS);';
 /** (three's RE_Direct_Physical) two lobes on skin at skinShade ≥ 2: the skin's roughness × each lobe's scale, mixed. */
 const SPEC_LINE = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
 const SPEC_A6 = `vec3 specularBRDF;
@@ -256,8 +314,12 @@ const SPEC_A6 = `vec3 specularBRDF;
 		a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(a6s0,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}
 	else specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );`;
 
-/** (after three's opaque_fragment) the skin's pixels marked in the alpha for the SSS pass (render/skinSSS.js) while it is on. */
-export const A6_MASK = `if(uA6.z>.5&&sSSS>.5&&uClay<.5)gl_FragColor.a=${f(SS.mask)};`;
+/**
+ * (after three's opaque_fragment) the skin's pixels marked in the alpha for the SSS pass (render/skinSSS.js) while it is on:
+ * minus the specular's share of the colour (by luminance, specMin..1; a NaN specMin), so the pass blurs the colour less it
+ * and adds it back sharp (WP-SKIN7: the highlight kept out of the blur, no second target).
+ */
+export const A6_MASK = `if(uA6.z>.5&&sSSS>.5&&uClay<.5){vec3 a6W=vec3(.2126,.7152,.0722);float a6F=dot(totalSpecular,a6W)/max(dot(gl_FragColor.rgb,a6W),1e-4);gl_FragColor.a=a6F>=0.?-clamp(a6F,${f(SS.specMin)},1.):-${f(SS.specMin)};}`;
 
 const WR = SKIN.eye.wetLine;
 /** The splices: [anchor, replacement] per chunk; each anchor must be found exactly once. */
