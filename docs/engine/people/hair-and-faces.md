@@ -982,10 +982,35 @@ Round 206 ([FEAT-291](../../plans/PLAN.md#feat-291)). Since then every figure dr
   `pickPerson`): by his name (the default), none, or one of the 48 (each labelled: sex, hair, skin, age, marks), and
   🎲 Another person. A picked person writes its sex, skin, hair, colour, beard and age into his looks (the library's
   defaults would hide them) and `looks.person` its number (its face, marks, stubble); the Head list shows the person.
-- **Found, not fixed:** with their persons the bare body's neck seam moves more on a heavy build (the armoury's knight:
-  1.15 cm as he nods, 0.79 as placed; another's body skin over the head's neck front and back): the ICT identity moves
-  the head's neck (test/neckSeam.test.js keeps the scene rows at `person: false`); a person's longer finger puts a
-  quarter of the nail on the middle bone at the close rung (test/handFingers.test.js at `person: false`).
+- **Found by WP-PERSON2, fixed by WP-PERSONFIX (round 209):**
+  - *The neck seam with a person's head.* The ICT identity (his head preset, `face.ident`, the sliders' modes) moves
+    the neck too: its radius at the foot from 4.7 to 17 cm. The neck's fit to the body was tuned on the default man's,
+    so with persons on the bare body under clothes showed through: the armoury's knight drifted 1.15 cm from the head's
+    neck as he nodded (0.79 as placed), a climber's and Port City's to 1.6 cm, and a thin neck left the heavy knights'
+    own neck uncovered in front and behind (the body's skin over the head's to 1.536 m; `head.coverMax` stops the
+    cover at 2.5 cm, for the trapezius). Now (operator/ictHead.js `ictNeckToDefault`, on any head fitted to a body)
+    the neck below the jaw line goes to the default head's: his own at the jaw line (`head.neckOwn`, 5 mm more in
+    front: `head.neckOwnFront`, the throat his collar lies on), the default's 2 cm further down (`head.neckOwnFade`);
+    the region moves (neck muscles, Adam's apple) go on after. At the neck's foot (`seamSkin`) the head bone's share
+    is kept only as the chin's (`head.seamKeep` 0.5 to 0.9) at the sides and behind; a smaller share 3 cm under the jaw
+    line held the head's neck where the bare body's own neck has none. In front (`head.seamKeepFront`) it is kept as
+    before: the kerchief's knot is skinned to the throat. test/neckSeam.test.js runs the scene rows with their persons
+    again, plus six men on the knights' heavy build and six women on a woman's, and the scene men as placed: drift
+    0.56-0.72 cm (bound 1), no body skin over the head's in front or behind.
+    The fit is close to its bounds: the faces page's collar and kerchief (test/garmentJoins.test.js,
+    test/kitFix.test.js) pass or fail by one vertex as these lengths move by a millimetre, and seed 5's kerchief already
+    failed before. The garments' fit to the neck is the next thing to make sturdy.
+  - *A longer finger's nail.* The nail was where his shaped mesh has it, on the last bone: the mesh and the bones are
+    lengthened together (operator/handSculpt.js). The test read it at the sculpt's frame, which a 1.06 × index finger's
+    nail had moved 2 mm past. `nailsOf(h)` gives the nails' frames carried along his fingers; test/handFingers.test.js
+    runs with seed 7's person again (all ten nails wholly on their last bone).
+  - *Jewellery under clothes.* Every crowd person wears his own jewellery since WP-PERSON2. test/figureOnePiece.test.js
+    found the sniper team's kit 11-20 % inside them: a neck chain 4 cm inside the smock, a wrist cuff in its sleeve, a ring
+    inside a glove. Now a piece his clothes or kit cover is not drawn (operator/kitGear.js `jewelsUnder`, each frame,
+    cheap when nothing changed; `headJewellery.json` `bodyPoints.under`): a chain or necklace under the garments'
+    cover of his trunk, a bracelet or armband under a sleeve, a ring on a gloved hand, an ear's piece under a helmet, hood
+    or coif, a face's under a balaclava or a mask (test/jewelsUnder.test.js). The head's pieces already snap to his own
+    ICT head at rest.
 
 Code and tests: `src/sim/personLooks.js`, `src/sim/faceScars.js`, `src/operator/faceMakeup.js`, `src/rig/stage.js`,
 `src/rig/rigReferences.js`, `src/rig/agentPanel.js`, `test/personDefault.test.js`.

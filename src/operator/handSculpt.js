@@ -26,6 +26,7 @@
  *   handsMesh(fig, S, st, R)        his hands' mesh: the one shaped for his hands (figureDetail.js detailStep, each frame)
  *   shapedHands(geo, h, key)        the shaped mesh (cached), or null past the budget
  *   NAILS                           the nails' frames (figure space) by slot
+ *   nailsOf(h, R)                   the nails' frames on his hands' shaped mesh (carried out along his longer fingers)
  *   HAND_COST                       meshes made and ms
  */
 import * as THREE from 'three';
@@ -239,6 +240,27 @@ function chainsOf(h, R) {
     const P = [...d.joints.map((j) => j.at), d.tip];
     const r = [...d.joints.map((j) => j.r), d.joints.at(-1).r * 0.85];
     return { id, slot: DIGIT_IDS.indexOf(id), P, Q: lengthened(d, f.len), r, len: f.len, thick: f.thick, last: d.joints.at(-1).name };
+  });
+}
+/**
+ * The nails' frames on the mesh shaped for hands h (FEAT-291, WP-PERSONFIX): each moved as shapeGeometry moves its finger's
+ * flesh (its place on the last bone carried to his lengthened chain, its offset from the bone × his thickness), its half
+ * length × his finger's length and its half width × its thickness. NAILS (the sculpt's) when his fingers are the sculpt's.
+ * A person's longer finger (len 1.06) carried his nail 2 mm out along it, onto the last bone, as the bones (shapedRig): read
+ * at the sculpt's frame it lay over the last joint (WP-PERSON2's 15 of 20 on the last bone).
+ */
+export function nailsOf(h, R = null) {
+  setHandsRig(R);
+  const RR = (rigOfHands ??= rigFile('human')?.rigs?.human ?? null);
+  if (!RR || !fingerKey(h)) return NAILS;
+  const C = chainsOf(h, RR);
+  return NAILS.map((N) => {
+    const c = C.find((x) => x.slot === N.slot);
+    if (!c || (c.len === 1 && c.thick === 1)) return N;
+    const k = c.P.length - 2, a = c.P[k], b = c.P[k + 1], ab = sub(b, a);
+    const tc = Math.max(0, Math.min(1, dot(sub(N.o, a), ab) / (dot(ab, ab) || 1)));
+    const pc = add(a, mul(ab, tc)), qc = add(c.Q[k], mul(sub(c.Q[k + 1], c.Q[k]), tc));
+    return { ...N, o: add(qc, mul(sub(N.o, pc), c.thick)), hx: N.hx * c.len, hy: N.hy * c.thick };
   });
 }
 let rigOfHands = null;

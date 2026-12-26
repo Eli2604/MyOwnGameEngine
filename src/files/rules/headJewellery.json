@@ -264,6 +264,7 @@
     }
   },
   "bodyPoints": {
+    "under": { "_": "FEAT-291 (WP-PERSONFIX): a piece where his clothes or kit cover it is not drawn (operator/kitGear.js jewelsUnder): a neck chain or necklace on his chest or neck under his garments' cover of his trunk (sim/clothDrape.js coverOfDrapes trunk, its top within trunk m of the piece's place); a bracelet or armband under a sleeve (the cover's arms, its arm's place 0 shoulder .. 1 elbow .. 2 wrist, within arm of it); a ring on a gloved hand (his hands not the bare sculpt); an ear's piece under a helmet, a hood or a coif (the kit hides his hair), a face's under a balaclava or a mask (it hides his face). Every crowd person has his jewellery since WP-PERSON2: a chain was drawn 4 cm inside the sniper team's smocks, a ring inside a glove.", "trunk": 0.01, "arm": 0.1, "ears": ["lobe", "helix", "cuff", "industrial"] },
     "fingerRadius": 0.009,
     "fingers": {
       "digits": [

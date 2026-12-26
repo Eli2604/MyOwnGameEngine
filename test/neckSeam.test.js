@@ -202,20 +202,27 @@ function seam(f) {
 }
 
 /** The people of the example scenes: who they are (his seed), his build and looks, and so which body is under his head. */
-// (WP-PERSON2 made a person every figure's default: these rows keep the looks as placed, person false, the fit this test was
-// tuned on. With their persons the bare body's seam moves more: the armoury's knight 1 (heavy, the person's broader head) drifts
-// 1.15 cm as he nods (0.79 as placed), knight 3's body skin shows over the head's neck in front and behind to 1.536 m: the
-// person's ICT identity moves the head's neck; left for the seam's fit to the person's head, reported with round 206)
+// (WP-PERSON2 made a person every figure's default, and these rows are drawn with theirs. FEAT-291, WP-PERSONFIX: a person's
+// ICT identity moved the head's neck (its radius at the foot 4.7-17 cm) and so the bare body's seam: the armoury's knight 1
+// drifted 1.15 cm as he nodded (0.79 as placed), knight 3's body skin showed over the head's neck in front and behind to
+// 1.536 m, a climber's and Port City's drifted to 1.6 cm. Now the neck below the jaw goes to the default head's (ictHead.js
+// ictNeckToDefault) and the foot keeps the head bone's share only as the chin's (seamSkin, head.seamKeep). Placed with
+// person false they are the looks this test was tuned on: personRows gives both.)
 function scenePeople() {
   const P = [];
   // the armoury (public/examples/scenes/armoury): its men as placed, their builds and their clothes
   const arm = JSON.parse(readFileSync(new URL('../public/examples/scenes/armoury/armoury.scene.json', import.meta.url), 'utf8'));
   let k = 0;
-  for (const o of arm.scene.objects) for (const m of o.params?.men ?? []) if (k++ % 2 === 0) P.push({ who: `armoury ${m.archetype ?? 'man'} ${k}`, body: m.body ?? null, looks: { seed: m.name ?? `armoury${k}`, ...(m.looks ?? {}), person: false } });
+  for (const o of arm.scene.objects) for (const m of o.params?.men ?? []) if (k++ % 2 === 0) P.push({ who: `armoury ${m.archetype ?? 'man'} ${k}`, body: m.body ?? null, looks: { seed: m.name ?? `armoury${k}`, ...(m.looks ?? {}) } });
   // the climbing gym (src/sim/climbGym.js newMember): dressed as climbers, a woman or a man by his own, the average build
-  for (const v of [7, 15, 23]) P.push({ who: `climbGym climber ${v}`, body: null, looks: { seed: `climber${v}`, ...dressedAs('climber', v).looks, person: false } });
+  for (const v of [7, 15, 23]) P.push({ who: `climbGym climber ${v}`, body: null, looks: { seed: `climber${v}`, ...dressedAs('climber', v).looks } });
   // Port City's people (render/people.js dressOf: the city's residents, the winter coats, a traveller)
-  for (const [kind, v] of [['home', 3], ['winter', 4], ['traveller', 5]]) P.push({ who: `portCity ${kind}`, body: null, looks: { seed: `port${kind}`, ...dressedAs(kind, v).looks, person: false } });
+  for (const [kind, v] of [['home', 3], ['winter', 4], ['traveller', 5]]) P.push({ who: `portCity ${kind}`, body: null, looks: { seed: `port${kind}`, ...dressedAs(kind, v).looks } });
+  // (more people by seed, a man on the armoury's heavy build and a woman on hers: the seam with any person's head, not only
+  // the scenes'; his sex his body's, as the engine gives it: sim/personLooks.js bodySex)
+  const heavy = P[0].body;
+  for (let s = 0; s < 6; s++) P.push({ who: `person h${s} heavy`, body: heavy, looks: { seed: 'heavy ' + s, sex: 'man' } });
+  for (let s = 0; s < 6; s++) P.push({ who: `person w${s} woman`, body: presetBody('woman'), looks: { seed: 'woman ' + s, sex: 'woman' } });
   return P;
 }
 
@@ -243,7 +250,9 @@ test('FEAT-307: the seam on every build of the bare body and every person by see
 test('FEAT-307: the bare body under clothes (every outfit: the climbers, the city\'s people, the armoury\'s men): its own neck covered by the head\'s and skinned up the neck', async () => {
   const people = scenePeople();
   assert.ok(people.length >= 8, 'the scenes\' people');
-  for (const p of [...people, { who: 'bare woman', body: presetBody('woman'), looks: { seed: 'bare w', person: false } }]) {
+  // (and the scenes' men as placed, person false: the looks it was tuned on)
+  const placed = people.filter((p) => /^armoury/.test(p.who)).map((p) => ({ ...p, who: p.who + ' placed', looks: { ...p.looks, person: false } }));
+  for (const p of [...people, ...placed, { who: 'bare woman', body: presetBody('woman'), looks: { seed: 'bare w', person: false } }]) {
     const f = await figure(BARE, p.body, p.looks);
     const m = seam(f);
     console.log(`# ${p.who}: ${JSON.stringify(m)}`);

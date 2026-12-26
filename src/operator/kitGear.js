@@ -15,7 +15,9 @@ import { rigFile } from '../rig/rigFiles.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 import { gripSpec, shaftGrip } from './heldItems.js';
 import { headJewelParts } from './headJewels.js';
-import { isHeadJewel, jewelEntry, JEWEL_METALS } from '../sim/headJewellery.js';
+import { isHeadJewel, jewelEntry, JEWEL_METALS, HEAD_JEWELLERY } from '../sim/headJewellery.js';
+import { skinCover } from './clothFigure.js';
+import { bareHands } from './handSculpt.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -1029,10 +1031,55 @@ export function wearJewellery(fig, list = null, metal = null, head = null) {
     b.add(mesh);
     J.userData.parts.push(mesh);
   }
-  // (shown and hidden together)
-  Object.defineProperty(J, 'visible', { get: () => J.userData.parts[0]?.visible ?? false, set: (v) => J.userData.parts.forEach((m) => (m.visible = v)) });
+  // (shown and hidden together; a piece under his clothes or kit never: jewelsUnder)
+  let shown = J.userData.parts[0]?.visible ?? false;
+  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = shown && !m.userData.under))) });
   fig.jewels = J;
+  jewelsUnder(fig);
   return J;
+}
+const UNDER = HEAD_JEWELLERY.bodyPoints.under;
+const _jp = new THREE.Vector3();
+/** A point's place along his arm (s 'L' | 'R', bind space): 0 the shoulder .. 1 the elbow .. 2 the wrist (sim/clothDrape.js coverOfDrapes' arms). */
+function armPlace(p, s) {
+  const S = REST['upperArm' + s], E = REST['foreArm' + s], W = REST['hand' + s];
+  if (!S || !E || !W) return null;
+  const on = (a, b) => {
+    const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
+    return [t, a.clone().addScaledVector(ab, t).distanceTo(p)];
+  };
+  const [u, du] = on(S, E), [v, dv] = on(E, W);
+  return dv < du ? 1 + v : u;
+}
+/**
+ * His jewellery's pieces under his clothes or kit hidden (FEAT-291, WP-PERSONFIX; src/files/rules/headJewellery.json
+ * bodyPoints.under): every crowd person wears his own since WP-PERSON2, and a chain lay 4 cm inside the sniper team's
+ * smocks, a ring inside a glove. A chain or necklace under his garments' cover of his trunk, a bracelet or armband under a
+ * sleeve, a ring on a gloved hand, an ear's piece under a helmet, hood or coif, a face's under a balaclava or a mask. Again
+ * when what covers him changes (OperatorFigure.applyLadder, each frame: cheap when it has not).
+ */
+export function jewelsUnder(fig) {
+  const J = fig.jewels;
+  if (!J) return;
+  const C = skinCover(fig), K = fig.kitGear, bare = bareHands(fig), helm = !!(K?.hidesHair || fig.parts?.helmet?.visible), face = !!K?.hidesFace;
+  if (J.underOf && J.underOf.C === C && J.underOf.bare === bare && J.underOf.helm === helm && J.underOf.face === face) return;
+  J.underOf = { C, bare, helm, face };
+  for (const m of J.userData.parts) {
+    let under = false;
+    const bone = m.parent === fig.headFrame ? 'headFrame' : m.parent?.name ?? '';
+    if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
+    else if (m.userData.digit || /^hand[LR]$/.test(bone)) under = !bare;
+    else if (REST[bone]) {
+      _jp.copy(REST[bone]).add(m.position);
+      const s = bone.match(/(upperArm|foreArm)([LR])$/)?.[2];
+      if (s) {
+        const t = armPlace(_jp, s);
+        under = !!C && t != null && t >= C.arms[0] - UNDER.arm && t <= C.arms[1] + UNDER.arm;
+      } else under = !!C && _jp.y >= C.trunk[0] && _jp.y <= C.trunk[1] + UNDER.trunk;
+    }
+    m.userData.under = under;
+    m.visible = J.visible && !under;
+  }
 }
 
 /** (his face's mesh: the soldier's own, his sunglasses' place (operator/rig.js assemble marks it)) */
