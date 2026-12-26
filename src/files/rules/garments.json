@@ -42,6 +42,13 @@
     "_": "A garment's seams welded (FEAT-353; sim/clothDrape.js panelMesh, weldSeams): borderMax: a panel's border edges longer than this × the grid's cell are split on the outline, so a sparse neckline's chord does not cut into his throat once its seam is welded.",
     "borderMax": 1.2
   },
+  "fall": {
+    "_": "A sleeve draped round his bent bind-pose forearm (FEAT-257, WP-FIT3; sim/clothDrape.js drapeGarment): falling free under gravity it moved up to 4 cm a step, its bending (held flat as cut) straightened it at the elbow and the body pushed it out only every other pass, so it slid off the forearm and hung 20 cm under it, the forearm's skin through by 3 cm. On the panels of these parts past from (m along the sleeve's pattern from its cap: the elbow; a cuff whole), not in the old drape (weld false): maxStep (m) the most a vertex moves in a step, bend the share of the material's bending, pushed out of the body every pass, their own seams closed from the first step. Its upper half as it was: what lies over it at the armhole (a waistcoat) undisturbed.",
+    "maxStep": 0.008,
+    "bend": 0.15,
+    "from": 0.22,
+    "parts": ["armL", "armR"]
+  },
   "neckFit": {
     "_": "The collar fitted round the ICT head's neck (FEAT-353; operator/clothFigure.js bodyWithNeck): the ICT skin joined into the body the garments are fitted to, from below m under the body's top (its neck foot) to above m over the head's cover.",
     "below": 0.03,

@@ -145,30 +145,35 @@ function measure(f) {
   const ICT = f.ictHead?.mesh;
   if (ICT && visible(ICT)) surf.push(...points(ICT));
   const sg = grid(surf);
-  let kitN = 0, kitIn = 0, kitMax = 0, kitWorst = '';
-  const kit = [];
+  // (his hair and beard are not kit (WP-FIT3: they were most of the 0.4–3.1 % counted inside before): measured apart)
+  const kit = [], hair = [];
   f.group.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !visible(o) || !o.geometry?.attributes?.position?.count) return;
     if (o === body || garments.includes(o) || f.lod.some(([m]) => m === o) || o === ICT) return;
     if (o.userData.cloth || WEAPON.test(o.name ?? '') || WEAPON.test(o.parent?.name ?? '')) return;
-    kit.push(o);
+    (o.userData.hair || o.geometry.attributes.aId ? hair : kit).push(o);
   });
-  for (const m of kit) {
-    const K = posed(m);
-    for (let i = 0; i < K.n; i++) {
-      const x = K.P[i * 3], y = K.P[i * 3 + 1], z = K.P[i * 3 + 2];
-      const g = sg.near(x, y, z, 0.04);
-      kitN++;
-      if (g < 0) continue;
-      const q = surf[g];
-      const d = (x - q.P[0]) * q.N[0] + (y - q.P[1]) * q.N[1] + (z - q.P[2]) * q.N[2];
-      if (d < -0.01) {
-        kitIn++;
-        if (-d > kitMax) (kitMax = -d), (kitWorst = m.name || m.parent?.name || m.geometry.type);
+  const inside = (meshes) => {
+    let N = 0, In = 0, Max = 0, Worst = '';
+    for (const m of meshes) {
+      const K = posed(m);
+      for (let i = 0; i < K.n; i++) {
+        const x = K.P[i * 3], y = K.P[i * 3 + 1], z = K.P[i * 3 + 2];
+        const g = sg.near(x, y, z, 0.04);
+        N++;
+        if (g < 0) continue;
+        const q = surf[g];
+        const d = (x - q.P[0]) * q.N[0] + (y - q.P[1]) * q.N[1] + (z - q.P[2]) * q.N[2];
+        if (d < -0.01) {
+          In++;
+          if (-d > Max) (Max = -d), (Worst = m.name || m.parent?.name || m.geometry.type);
+        }
       }
     }
-  }
-  return { skinOut, skinMax, feet, feetOut, kitShare: kitIn / Math.max(1, kitN), kitMax, kitWorst, kit: kit.length, garments: garments.length };
+    return { share: In / Math.max(1, N), max: Max, worst: Worst };
+  };
+  const K = inside(kit), Hr = inside(hair);
+  return { skinOut, skinMax, feet, feetOut, kitShare: K.share, kitMax: K.max, kitWorst: K.worst, kit: kit.length, hairShare: Hr.share, hairMax: Hr.max, garments: garments.length };
 }
 
 /** Every human of every example group, once each (by his agent), as the Groups stage draws him. */
@@ -211,18 +216,22 @@ test('a figure in one piece: every example group’s men, their skin not through
     f.update(1 / 30);
     const r = measure(f);
     rows.push([who, r]);
-    console.log(`# ${who}: garments ${r.garments}, skin through ${r.skinOut} (deepest ${(r.skinMax * 100).toFixed(1)} cm), feet drawn under boots ${r.feet} (${r.feetOut} through), kit ${r.kit} pieces ${(r.kitShare * 100).toFixed(1)} % inside (deepest ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst})`);
+    console.log(`# ${who}: garments ${r.garments}, skin through ${r.skinOut} (deepest ${(r.skinMax * 100).toFixed(1)} cm), feet drawn under boots ${r.feet} (${r.feetOut} through), kit ${r.kit} pieces ${(r.kitShare * 100).toFixed(2)} % inside (deepest ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst}), hair ${(r.hairShare * 100).toFixed(1)} % inside (deepest ${(r.hairMax * 100).toFixed(1)} cm)`);
   }
   for (const [who, r] of rows) {
     assert.ok(r.garments >= 2, `${who}: built from scratch, in his own clothes by patterns, not the painted soldier (${r.garments} garments)`);
     assert.equal(r.feetOut, 0, `${who}: no foot through his boots`);
     // skin and kit are guards at today's level (WP-FIT, 2026-12-24): before the cover mask 345–2736 skin
-    // vertices out (to 3 cm), after it 4–896 (forearms where the sleeve droops off the bent bind-pose arm,
-    // the pikeman's calves above his sandals); kit 0.4–3.1 % inside, deepest ~4 cm (helmet rim, carrier
-    // plates): both left in PLAN FEAT-257. Every man here is built from scratch (the rifleman was the painted soldier: no garments). The feet through the boots are fixed: none, hard.
-    // WP-GARMENTS (A3, 2026-12-24): the joins cut too (garments.json skinMask): 0–556 (the legionary 188 → 1, the
-    // pikeman 947 → 368, the horse archer 84 → 0, the foot soldiers ~560 → ~370)
-    assert.ok(r.skinOut <= 700 && r.skinMax < 0.035, `${who}: his skin not through his garments (${r.skinOut}, ${(r.skinMax * 100).toFixed(1)} cm)`);
-    assert.ok(r.kitShare < 0.04 && r.kitMax < 0.045, `${who}: his kit on him (${(r.kitShare * 100).toFixed(1)} % inside, ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst})`);
+    // vertices out (to 3 cm), after it 4–896; WP-GARMENTS (A3, 2026-12-24): the joins cut too (garments.json skinMask):
+    // 0–556. WP-FIT3 (2026-12-26): the sleeves draped round the bent bind-pose forearm (garments.json fall: the smock's
+    // sleeve slid off it and hung 20 cm under it, its forearm's skin through by 3 cm: sniper 562 → 4, rifleman 422 → 11,
+    // foot soldier 286 → 0) and the sandal's shell no longer folded over at its top (the pikeman 372 → 18): 0–18, to
+    // 1.3 cm (the officer's shirt at the chest). The kit fitted to his body as drawn (operator/kitFit.js):
+    // 1.1–6.5 % of its vertices inside, to 4 cm (the knife's leg strap, the rope coil, the skinned linothorax and lorica)
+    // → 0–0.45 %, to 2.4 cm (the medic's leg strap); the legionary's scutum, a held prop, named and left out. His hair and beard measured apart (most of what was counted as kit before; not fitted here):
+    // a guard at today's level, 0–1.6 %, to 3.9 cm.
+    assert.ok(r.skinOut <= 60 && r.skinMax < 0.02, `${who}: his skin not through his garments (${r.skinOut}, ${(r.skinMax * 100).toFixed(1)} cm)`);
+    assert.ok(r.kitShare < 0.01 && r.kitMax < 0.03, `${who}: his kit on him (${(r.kitShare * 100).toFixed(2)} % inside, ${(r.kitMax * 100).toFixed(1)} cm: ${r.kitWorst})`);
+    assert.ok(r.hairShare < 0.025 && r.hairMax < 0.045, `${who}: his hair (${(r.hairShare * 100).toFixed(1)} % inside, ${(r.hairMax * 100).toFixed(1)} cm)`);
   }
 });

@@ -184,6 +184,29 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
 - *The boots* (A3): the shell drawn onto his build's feet and calves (opts.L, as the patterns'), its place in metres
   round and down (the leather's grain at its size), its edges kept so the fit (`fitDrapes`) takes it too: pushed out of
   his sculpted feet as drawn (the Rig's sculpt) and skinned as his skin, against his body only (not over the trousers).
+  A low shoe's top under the ankle (a sandal, `h` 0.05) is not folded over: its shell's path went up from its top to
+  the ankle's ring and back down, and his calf was drawn through the fold (WP-FIT3; the pikeman 372 skin vertices
+  through → 18).
+- *The sleeves round the bent forearm* (WP-FIT3; `garments.json` `fall`, sim/clothDrape.js `drapeGarment`): the bind
+  pose's forearm is bent forward; a sleeve falling free under gravity moved up to 4 cm a step, its bending (held flat
+  as cut) straightened it at the elbow, and the body pushed it out only every other pass: the smock's sleeve slid
+  off the forearm and hung 20 cm under it, so the drape's cover stopped at the elbow and the forearm's skin came
+  through by 3 cm. A sleeve past the elbow (`fall.parts`, from `fall.from` along its pattern; its cuff whole) now steps at most `maxStep` (8 mm), bend at `bend` (0.15) of the
+  material's, and are pushed out of the body every pass; its own seams close from the first step (not in the old
+  drape, `weld: false`, the baked kit garments match). Its upper half is draped as before, so what lies over it at the
+  armhole (a waistcoat) is undisturbed. The sniper's 562 skin vertices through → 4, the rifleman's 422 → 11, the foot
+  soldiers' 286 → 0; their cover runs to the wrist.
+- *The kit on his body as drawn* (WP-FIT3; operator/kitFit.js `fitKit`, `src/files/rules/kitFit.json`; ClothRig
+  `kitNow`): the rigid pieces on his trunk's, legs' and head's bones and the kit garments skinned to his bones were
+  placed for the average man and went into the sculpted builds by up to 4 cm (the knife's leg strap round the right
+  thigh, the rope coil across the chest, the linothorax and the lorica: 1.1–6.5 % of their vertices). Fitted to his
+  body, garments and ICT head where they are drawn when his garments are fitted (and whenever the pieces change): a
+  piece that goes round him (his surface's normals under it point every way) laid on him as a garment is (a copy of
+  its geometry, each vertex out by the most any vertex within `conform` of it lacks; a skinned one through its skin
+  to its bind pose); any other pushed out whole (its place), at most `maxMove`. Put back when he is no longer bare
+  (`unfitKit`). Weapons and held props are not moved (`skip`; the drill's scutum, aspis and sarissa are named
+  `shield` and `pike` for it). Now 0–0.45 %, to 2.4 cm. His hair and beard are measured apart (they were most of the
+  "kit inside" before): 0–1.6 %, to 3.9 cm, not fitted here.
 - Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
   test/garmentsA3.test.js.
 
@@ -250,7 +273,7 @@ design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's gri
 
 **Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
 capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
-`src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/rig/clothPanel.js` (the Cloth
+`src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/operator/kitFit.js` (the kit fitted to his body), `src/rig/clothPanel.js` (the Cloth
 tab), `src/people/kit/outfits.js` (the outfits' files), `src/operator/rig.js` (`setOutfit`, `wearOutfitCloth`, the cloth clips).
 **Tests:** test/clothPattern.test.js (templates cut and sewn, a closed garment, settled without passing through the body
 on three builds, a heavier build stretching the same pattern, materials' drape, live cloth LOD, tether and wind, save and
