@@ -22,7 +22,9 @@ Back to the [editor index](../editor-and-tools.md).
 - **From the Rig**: an agent's **👥 New group with it…** makes a new squad with that agent as its first member and
   opens it here (editor.js `groupWith`). On the Rig's page on its own (outside the editor) the button is the old
   **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
-- `?mode=groups&group=<id>` opens the module on a group (main.js).
+- `?mode=groups&group=<id>` opens the module on a group (main.js): its id (`preset-sniper`), its name, or its example
+  file's id (`sniper-team`; ai/groups.js `findGroup`). One not in the library is said in the panel's status (the
+  group before stays shown). A scene is not a group: the fight yard is `?project=fightYard` (WP-FIX13).
 
 ## A group
 
@@ -250,8 +252,12 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
   once and stops neither the panel nor the view (`drawGroupMembers`).
 - The first pick of a group costs the stage's shader programs compiled the first time (the stage is the editor
   stage's own WebGL context; no program of the world's view is shared), which depends on Chrome's program cache:
-  warm, the longest frame is 0.15–0.6 s; half warm ~5 s; an empty profile 60–75 s. A background compile
-  (render/asyncCompile.js through render/stage.js `compileAsync`) is opt-in with `?groupsAsync=1`.
+  warm, the longest frame is 0.15–0.6 s; half warm ~5 s; an empty profile 60–75 s (PLAN3 GA), and once every figure
+  was a person past 120 s (the lead's headless Edge, WP-FIX13: no answer to a screenshot or an evaluate, the page's
+  thread in three's first query of each program). So the stage's programs compile **in the background** as the
+  Rig's do (render/asyncCompile.js through render/stage.js `compileAsync`; the figure's own stand-in or a plain one
+  till each is in): the rules' `groups.asyncCompile` (src/files/rules/shaderCompile.json), `?groupsAsync=0` for the
+  old way (`groupsAsyncOn`).
 
 ## Used everywhere
 

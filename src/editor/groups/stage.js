@@ -22,8 +22,9 @@
  *
  * PLAN3 GA: a member's figure dragged onto another's place: the two change places (panel.swapMembers);
  * a group picked: its figures made a few a frame (as many as fit in BUILD_MS, the first ones at once;
- * the men by their own pool) instead of all in one frame; its programs' first compile is the driver's
- * (?groupsAsync=1: in the background, render/stage.js compileAsync). st.timing: what the last group
+ * the men by their own pool) instead of all in one frame. Its programs compile in the background
+ * (render/stage.js compileAsync, stand-ins meanwhile; ?groupsAsync=0: the driver's, the page waiting:
+ * WP-FIX13). st.timing: what the last group
  * built cost (ms: its world, its figures made and drawn, the first frames).
  */
 import * as THREE from 'three';
@@ -40,6 +41,7 @@ import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../../rig/
 import { stageOrbit, frameBetweenDocks } from '../../render/stageControls.js';
 import { placeMembers } from '../../ai/groups.js';
 import { editorStage } from '../../render/stage.js';
+import SHADER_RULES from '../../files/rules/shaderCompile.json' with { type: 'json' };
 
 /** A frame's time for making a new group's figures (ms): the others the next frames. */
 export const BUILD_MS = 12;
@@ -93,6 +95,15 @@ const CSS = `
 #modebar .grp-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
 
+/**
+ * Whether the stage's programs compile in the background (WP-FIX13): the rules' groups.asyncCompile (on), ?groupsAsync=0
+ * or 1 for one visit. search: the page's query string.
+ */
+export function groupsAsyncOn(search = '') {
+  const q = /[?&]groupsAsync=([01])/.exec(search ?? '');
+  return q ? q[1] === '1' : SHADER_RULES.groups?.asyncCompile !== false;
+}
+
 /** The world's renderers for a group's members (the men, the dogs, the animals and birds, the apes), under parent. */
 export function groupRenderers(parent) {
   return { men: new EnemyRenderer(parent, null), dogs: new DogRenderer(parent), animals: new AnimalRenderer(parent), apes: new ApeRenderer(parent) };
@@ -123,12 +134,12 @@ export function mountGroups(root, opts = {}) {
   const sv = editorStage().view({ canvas, shadow: { half: 45, near: 1, far: 160, at: [0, 0, 0] } });
   const renderer = sv.renderer;
   const scene = new THREE.Scene();
-  // (?groupsAsync=1: its new programs compiled in the background, plain stand-ins meanwhile (render/stage.js
-  // compileAsync). Measured (PLAN3 GA) it did not shorten the longest stop on a cold shader cache: the
-  // stand-ins' own small programs waited behind the big ones in the driver's queue, so it is not on by
-  // default. ?groupSlices=0: every figure made at once, the old way, to compare)
+  // (its new programs compiled in the background, stand-ins meanwhile (render/stage.js compileAsync): compiled
+  // as three does, each when first drawn, a fresh profile's first group froze the page for minutes in the first
+  // query of each program (the lead's headless Edge on /?mode=groups: no answer in 120 s, WP-FIX13; the Rig's
+  // the same, WP-RIGLOAD). ?groupsAsync=0: the old way. ?groupSlices=0: every figure made at once, to compare)
   const QS = globalThis.location?.search ?? '';
-  const acStats = /[?&]groupsAsync=1/.test(QS) ? editorStage().compileAsync?.(scene) ?? null : null;
+  const acStats = groupsAsyncOn(QS) ? editorStage().compileAsync?.(scene) ?? null : null;
   const slices = !/[?&]groupSlices=0/.test(QS);
   scene.background = new THREE.Color(0x9fb4c4);
   scene.fog = new THREE.Fog(0x9fb4c4, 90, 260);
