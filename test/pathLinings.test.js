@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { diskScene } from '../src/editor/sceneKeys.js';
 import { liningRuns, liningFrames, PathLinings } from '../src/render/pathLinings.js';
+import { drawnWaterTops } from '../src/render/voxels.js';
 import { LINING_RULES } from '../src/models/waterPaths.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_LIQUID } from '../src/sim/world.js';
@@ -86,4 +87,74 @@ test('a lining\'s mesh: its bed, walls and copings at the path\'s heights, faces
   // cleared: its voxels drawn as voxels again
   L.clear();
   assert.ok(!w.drawnApart.some((v) => v), 'nothing drawn apart once cleared');
+});
+
+// WP-WATER4. An open end's round cap (the terrain paints its channel round past its last point) was its voxels: drawn
+// now as the lining's mesh, a half disc of bed, its wall, coping and skirt round it. And the water in a lined band never
+// drawn as voxels (on the tiers that do not see through the water they drew their sides along the walls): the sheet is
+// its surface there.
+test('an open end\'s round cap drawn as the lining: its bed, wall and coping round the last station, its voxels drawn apart', () => {
+  const w = make().world;
+  const runs = liningRuns(w);
+  const open = runs.filter((r) => liningFrames(w, r).some((F) => F.cap));
+  assert.deepEqual(open.map((r) => r.river.id).sort(), ['pond-feed', 'wheel-leat'], 'the ends at the flumes\' heads');
+  const L = new PathLinings(new THREE.Group());
+  L.setWorld(w);
+  const all = L.meshes.flatMap((m) => {
+    const p = m.geometry.attributes.position;
+    return Array.from({ length: p.count }, (_, k) => [p.getX(k), p.getY(k), p.getZ(k)]);
+  });
+  for (const r of open) {
+    const s = r.st[r.st.length - 1], t = [s.t[0], s.t[2]], l = Math.hypot(...t);
+    const out = (a, d) => [s.p[0] + (t[0] / l) * d, s.p[2] + (t[1] / l) * d];
+    // (its bed half its width on past the station, at its bed; its wall's top there at the bank)
+    const [bx, bz] = out(0, s.half);
+    assert.ok(all.some((v) => Math.hypot(v[0] - bx, v[2] - bz) < 1e-3 && Math.abs(v[1] - s.bed) < 1e-4), `${r.river.id}: its cap's bed round to half its width past the end`);
+    assert.ok(all.some((v) => Math.hypot(v[0] - bx, v[2] - bz) < 1e-3 && Math.abs(v[1] - (s.p[1] + s.bank)) < 1e-4), `${r.river.id}: its cap's wall up to the bank`);
+    // (the ashlar or oak past the end, within its coping's edge, drawn apart)
+    const o = s.half + r.river.path.bankWidth * LINING_RULES.coping;
+    let seen = 0;
+    for (let d = 0.1; d < o; d += w.h)
+      for (let a = -o; a <= o; a += w.h) {
+        if (Math.hypot(a, d) > o) continue;
+        const x = s.p[0] + (t[0] / l) * d - (t[1] / l) * a, z = s.p[2] + (t[1] / l) * d + (t[0] / l) * a;
+        for (let y = s.bed - 0.4; y < s.p[1] + 1; y += w.h) {
+          const i = w.voxelAt(x, y, z);
+          const n = i >= 0 && w.mat[i] ? MATERIALS[w.mat[i]].name : null;
+          if ((n === 'ashlar' || n === 'oak') && w.owner[i] === r.river.owner) {
+            seen++;
+            assert.equal(w.drawnApart[i], 1, `${r.river.id}: its cap's ${n} ${d.toFixed(2)} m past the end drawn apart`);
+          }
+        }
+      }
+    assert.ok(seen > 0, `${r.river.id}: ${seen} of its cap's voxels`);
+  }
+  L.clear();
+});
+
+test('the water in a lined band: its voxels left out on the tiers without see-through water too, the rest drawn as before', () => {
+  const w = make().world;
+  assert.equal(drawnWaterTops(w, false), null, 'no lining drawn: nothing left out');
+  const L = new PathLinings(new THREE.Group());
+  L.setWorld(w);
+  const top = drawnWaterTops(w, false), seen = drawnWaterTops(w, true);
+  const water = MATERIALS.findIndex((m) => m?.name === 'water');
+  let hidden = 0;
+  for (let c = 0; c < top.length; c++) {
+    if (!w.waterApart[c]) assert.equal(top[c], w.ny, 'off the linings the water drawn as before');
+    else {
+      assert.equal(top[c], seen[c], 'in a lining\'s band as where the water is seen through');
+      if (top[c] < w.ny) hidden++;
+    }
+  }
+  assert.ok(hidden > 200, `${hidden} of the paths' water columns left to the sheet`);
+  // (every water path's lined station's water inside the band)
+  for (const r of liningRuns(w)) {
+    const s = r.st[Math.floor(r.st.length / 2)];
+    const i = w.voxelAt(s.p[0], s.p[1] - 0.1, s.p[2]);
+    if (i >= 0 && w.mat[i] === water) assert.equal(w.waterApart[Math.floor(s.p[0] / w.h) + w.nx * Math.floor(s.p[2] / w.h)], 1, `${r.river.id}: its water in the band`);
+  }
+  L.clear();
+  assert.ok(!w.waterApart.some((v) => v), 'none once cleared');
+  assert.equal(drawnWaterTops(w, false), null);
 });

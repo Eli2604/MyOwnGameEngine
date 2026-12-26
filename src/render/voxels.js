@@ -80,7 +80,7 @@ export class VoxelRenderer {
 
   /** What the water seen through depends on (the ice over it): rebuilt when it changes. */
   waterKeyOf(w) {
-    return this.seeThroughWater ? `w${w.ice?.version ?? -1}` : '';
+    return this.seeThroughWater || w.waterApart ? `w${w.ice?.version ?? -1}` : '';
   }
 
   rebuild() {
@@ -90,8 +90,8 @@ export class VoxelRenderer {
     const cutZ = this.cut >= 1 ? nz : Math.max(1, Math.round(this.cut * nz));
     if (w.listDirty) w.rebuildLists();
     // water seen through (render/waterMirror.js): under the surface of ponds and rivers
-    // (render/waterSurface.js) its voxels are not drawn, the bed and the banks are
-    const top = this.seeThroughWater ? waterTops(w) : null;
+    // (render/waterSurface.js) its voxels are not drawn, the bed and the banks are; in a lined path's band on every tier
+    const top = drawnWaterTops(w, this.seeThroughWater);
     const water = MAT.water;
     const open = (j, c, yy) => !mat[j] || (mat[j] === water && yy >= top[c]);
     this.waterKey = this.waterKeyOf(w);
@@ -198,6 +198,20 @@ export class VoxelRenderer {
   voxelOfInstance(id) {
     return id >= 0 && id < this.count ? this.visible[id] : -1;
   }
+}
+
+/**
+ * The water's tops the voxels and the smooth surface leave out (the water's sheet, render/waterSurface.js, its
+ * surface): every column's where the water is seen through, else only a lined path's (world.waterApart,
+ * render/pathLinings.js: its voxels drew their sides along the lining's walls), ny elsewhere; null: none left out.
+ */
+export function drawnWaterTops(w, seeThrough) {
+  if (seeThrough) return waterTops(w);
+  const wa = w.waterApart;
+  if (!wa || !wa.some((v) => v)) return null;
+  const top = waterTops(w);
+  for (let c = 0; c < top.length; c++) if (!wa[c]) top[c] = w.ny;
+  return top;
 }
 
 /**
