@@ -34,7 +34,7 @@ import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' }
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
-import { EMOTION_KEYS, onEmotionChange } from '../sim/faceEmotions.js';
+import { EMOTION_KEYS, onEmotionChange, easeOf } from '../sim/faceEmotions.js';
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
@@ -727,7 +727,8 @@ export class FaceAnim {
     if (this.vocalExpr && !VE) this.vocalExpr = null;
     const ex = VE ? VE.expr : this.expr;
     const E = EXPRESSIONS[ex] ?? EXPRESSIONS.calm, C = this.cur;
-    const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
+    // (how fast: the emotion's ease, faceEmotions.json life.ease; WP-EMOTE2: edited in the ✎ Emotions editor)
+    const k = Math.min(1, dt * easeOf(ex));
     // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
     const amt = VE ? 1 : this.amount;
     for (const key of EKEYS) C[key] += (E[key] * amt - C[key]) * k;

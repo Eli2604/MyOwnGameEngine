@@ -58,7 +58,8 @@
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
-              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions)
+              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
+              moves its own side only (a smirk, one brow raised: &expr=smirk, &expr=skeptical), the sides' sliders shown
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
@@ -519,6 +520,7 @@ bar.append(emoB);
 if (qs.get('emote') === '1') {
   if (qs.get('emotion')) emo.select(qs.get('emotion'));
   if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
+  if (qs.get('emoteMirror')) emo.mirror(qs.get('emoteMirror') !== '0');
   emoB.onclick();
 }
 // (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)

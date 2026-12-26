@@ -70,7 +70,8 @@ test('every faceLife emotion has a button, at its amount; held or played once; t
   const box = doc.createElement('div');
   T.draw(box);
   assert.ok(box.querySelector('[data-id="faceTest"]'), 'the section');
-  const names = Object.keys(LIFE.emotions);
+  // (faceLife.json's, then those faceEmotions.json adds: WP-EMOTE2's smirk and skeptical)
+  const names = [...new Set([...Object.keys(LIFE.emotions), ...Object.keys(JSONOF('faceEmotions.json').emotions)])];
   assert.deepEqual(FACE_TEST_EXPRESSIONS, names);
   for (const k of ['crying', 'embarrassed', 'worried', 'frown', 'tired']) assert.ok(names.includes(k), k);
   for (const e of names) assert.ok(box.querySelector(`[data-id="ft-expr-${e}"]`), e);

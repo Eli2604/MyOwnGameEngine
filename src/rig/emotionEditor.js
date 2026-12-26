@@ -7,13 +7,18 @@
  *  - **Move points**: the drag moves the feature's place at rest instead, the face's own sliders (sim/faceSculpt.js
  *    FACE_FIELDS: brow height and gap, eye height and spacing, cheekbones, the mouth's corners and width, upper lip, chin,
  *    jaw width), kept in the face's looks.face.
+ * WP-EMOTE2: **⇔ Mirror** (on: a handle on either side moves both, as the channels have no side; off: a handle moves its
+ * own side only, the pose's browInL, cornerR, … sim/faceEmotions.js SIDED_KEYS: a smirk, one brow raised), on when the
+ * emotion picked has no side of its own; the emotion's **life** (flare, flush, tears, red, blush, its ease) and its own
+ * **shapes** (the ICT head's, ＋ Shape from the file's shapeNames; 0 takes one away) edited by sliders and saved as that
+ * emotion (over a built-in: a tweak, ↺ Revert puts it back).
  * **＋ New** makes a new emotion by name from the one shown (its pose, life and shapes), shown at once; a built-in one
  * dragged is that one tweaked (**↺ Revert** puts it back as faceLife.json has it, or takes a new one away). Every change
  * is kept in this browser (sim/faceEmotions.js keepEmotions); **⇩ Export** hands over faceEmotions.json with them, to put
  * in src/files/rules/ (the file the game ships with: every person, crowd and the assistant then has them by name).
  *
  *   emotionEditor(env) → { panel(), show(on), mode(m), select(name), create(name), dragHandle(id, dh), setChannel(k, v),
- *     revert(), exportFile(), close(), state, overlay }
+ *     mirror(on), setLife(k, v), setEase(v), setShape(name, v), revert(), exportFile(), close(), state, overlay }
  *   env: { figs() → [figure (headPoint, face.expr)], camera, canvas, express(name), current() → the expression shown,
  *          face() → looks.face, setFace(face), fields (FACE_FIELDS), changed() (the emotions' list changed), save (ui/saveFile.js's) }
  */
@@ -24,13 +29,15 @@ import { saveFile } from '../ui/saveFile.js';
 import {
   EMOTION_KEYS, EMOTION_RANGES, FACE_HANDLES, emotionName, emotionNames, emotionOf, defineEmotion, removeEmotion, isBuiltIn,
   isEdited, keepEmotions, emotionFileText, screenToHead, dragPose, dragFace, handleAt,
+  SIDE_KEYS, SIDE_RANGE, SIDED_KEYS, isSided, LIFE_KEYS, LIFE_RANGES, EASE, easeOf, SHAPE_CHOICES,
 } from '../sim/faceEmotions.js';
 
 const HANDLE_BY_ID = Object.fromEntries(FACE_HANDLES.map((H) => [H.id, H]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 export function emotionEditor(env) {
-  const state = { name: env.current?.() && emotionOf(env.current()) ? env.current() : 'calm', mode: 'pose', shown: false, msg: '' };
+  const state = { name: env.current?.() && emotionOf(env.current()) ? env.current() : 'calm', mode: 'pose', shown: false, msg: '', mirror: true };
+  state.mirror = !isSided(emotionOf(state.name)?.pose);
   const fig0 = () => env.figs?.()[0] ?? null;
   const sliders = {};
   let root = null;
@@ -81,26 +88,59 @@ export function emotionEditor(env) {
     }
     const E = emotionOf(state.name);
     if (!E) return false;
-    defineEmotion(state.name, { ...clone(E), pose: dragPose(E.pose ?? {}, H, dh) }, { keep: o.keep !== false });
+    defineEmotion(state.name, { ...clone(E), pose: dragPose(E.pose ?? {}, H, dh, { sided: !state.mirror }) }, { keep: o.keep !== false });
     syncSliders();
     return true;
   }
 
   function setChannel(k, v) {
     const E = emotionOf(state.name);
-    if (!E || !EMOTION_KEYS.includes(k)) return false;
+    if (!E || !(EMOTION_KEYS.includes(k) || SIDED_KEYS.includes(k))) return false;
     defineEmotion(state.name, { ...clone(E), pose: { ...(E.pose ?? {}), [k]: +v } });
+    return true;
+  }
+
+  /** (WP-EMOTE2) the mirror: on, a handle moves both sides; off, its own side (the sides' sliders shown). */
+  function mirror(on = !state.mirror) {
+    state.mirror = !!on;
+    redraw();
+    return state.mirror;
+  }
+  /** (WP-EMOTE2) the emotion's life (flare, flush, tears, red, blush), saved as that emotion. */
+  function setLife(k, v) {
+    const E = emotionOf(state.name);
+    if (!E || !LIFE_KEYS.includes(k) || !Number.isFinite(+v)) return false;
+    defineEmotion(state.name, { ...clone(E), life: { ...(E.life ?? {}), [k]: +v } });
+    return true;
+  }
+  /** (WP-EMOTE2) how fast a face goes to it (1/s). */
+  function setEase(v) {
+    const E = emotionOf(state.name);
+    if (!E || !Number.isFinite(+v)) return false;
+    defineEmotion(state.name, { ...clone(E), ease: +v });
+    return true;
+  }
+  /** (WP-EMOTE2) one of its own shapes (an ICT shape's name, SHAPE_CHOICES) at v 0..1; 0 takes it away. */
+  function setShape(n, v) {
+    const E = emotionOf(state.name);
+    if (!E || !SHAPE_CHOICES.includes(n) || !Number.isFinite(+v)) return false;
+    const shapes = { ...(E.shapes ?? {}), [n]: +v };
+    if (!(+v > 0)) delete shapes[n];
+    const had = n in (E.shapes ?? {});
+    defineEmotion(state.name, { ...clone(E), shapes });
+    if (had !== +v > 0) redraw();
     return true;
   }
 
   function syncSliders() {
     const P = pose();
-    for (const k of EMOTION_KEYS) sliders[k]?.set(P[k] ?? 0);
+    for (const k of [...EMOTION_KEYS, ...SIDED_KEYS]) sliders[k]?.set(P[k] ?? 0);
   }
 
   function select(name) {
     if (!emotionOf(name)) return false;
     state.name = name;
+    state.mirror = !isSided(emotionOf(name).pose);
     env.express?.(name);
     redraw();
     return true;
@@ -125,7 +165,7 @@ export function emotionEditor(env) {
     state.msg = built ? `${n} as faceLife.json has it` : `${n} taken away`;
     env.changed?.();
     if (!built) select('calm');
-    else (syncSliders(), redraw());
+    else ((state.mirror = !isSided(emotionOf(n)?.pose)), syncSliders(), redraw());
     return true;
   }
 
@@ -172,19 +212,44 @@ export function emotionEditor(env) {
     name.dataset.id = 'emoName';
     name.addEventListener('keydown', (ev) => ev.key === 'Enter' && create(name.value));
     const P = pose();
+    for (const k in sliders) delete sliders[k];
     const rows = EMOTION_KEYS.map((k) => {
       const R = EMOTION_RANGES[k] ?? [-1, 1];
       return (sliders[k] = slider(k, { value: P[k] ?? 0, min: R[0], max: R[1], step: 0.01, show: (v) => (+v).toFixed(2), rowId: 'emoCh-' + k, title: `The emotion's ${k} (faceLife.json's pose channel)` }, (v) => setChannel(k, v)));
     });
+    // (WP-EMOTE2) the sides' own, with the mirror off (or any set): added on his left, his right only
+    const sideRows = !state.mirror || isSided(P)
+      ? SIDE_KEYS.flatMap((k) => ['L', 'R'].map((s) => {
+        const key = k + s;
+        return (sliders[key] = slider(`${k} · his ${s === 'L' ? 'left' : 'right'}`, { value: P[key] ?? 0, min: SIDE_RANGE[0], max: SIDE_RANGE[1], step: 0.01, show: (v) => (+v).toFixed(2), rowId: 'emoCh-' + key, title: `${k} on his ${s === 'L' ? 'left' : 'right'} only, over the ${k} both sides have (${key})` }, (v) => setChannel(key, v)));
+      }))
+      : [];
+    const E = emotionOf(state.name) ?? {};
+    const lifeRows = [
+      ...LIFE_KEYS.map((k) => slider(k, { value: E.life?.[k] ?? 0, min: LIFE_RANGES[k][0], max: LIFE_RANGES[k][1], step: 0.01, show: (v) => (+v).toFixed(2), rowId: 'emoLife-' + k, title: `The emotion's life: ${k} (faceEmotions.json life)` }, (v) => setLife(k, v))),
+      slider('ease', { value: easeOf(state.name), min: EASE.range[0], max: EASE.range[1], step: 0.5, show: (v) => (+v).toFixed(1) + '/s', rowId: 'emoEase', title: 'How fast a face goes to it: the share of the way each second (faceEmotions.json life.ease)' }, (v) => setEase(v)),
+    ];
+    const shapeRows = Object.entries(E.shapes ?? {}).map(([n, v]) => slider(n, { value: v, min: 0, max: 1, step: 0.01, show: (x) => (+x).toFixed(2), rowId: 'emoShape-' + n, title: `Its own ICT shape ${n} (0 takes it away)` }, (x) => setShape(n, x)));
+    const addShape = h('select', { title: 'An ICT shape to add to the emotion (a pair\'s name moves both sides; _L his left, _R his right)' });
+    addShape.dataset.id = 'emoShapePick';
+    for (const n of SHAPE_CHOICES) if (!(n in (E.shapes ?? {}))) addShape.add(new Option(n, n));
     const line = (...k) => h('div', { className: 'row' }, ...k);
+    const head = (t) => h('div', { className: 'hint', textContent: t });
     root.replaceChildren(
       line(pick, name, btn('＋ New', () => create(name.value), 'A new emotion by this name, from the one edited (its pose, life and shapes)', false, 'emoNew')),
       line(
         btn('✥ Handles', () => show(), 'The face\'s control points drawn on his face: drag one (brows, lids, cheeks, mouth corners, upper lip, jaw)', state.shown, 'emoHandles'),
         btn('Pose', () => mode('pose'), 'A handle dragged moves the emotion edited (yellow handles)', state.mode === 'pose', 'emoModePose'),
         btn('Move points', () => mode('rest'), 'A handle dragged moves that part of his face at rest: his face\'s sliders (blue handles)', state.mode === 'rest', 'emoModeRest'),
+        btn('⇔ Mirror', () => mirror(), 'On: a handle on either side moves both sides. Off: only its own side (a smirk, one brow raised)', state.mirror, 'emoMirror'),
       ),
       ...rows,
+      ...sideRows,
+      head('Life'),
+      ...lifeRows,
+      head('Shapes (its own)'),
+      ...shapeRows,
+      line(addShape, btn('＋ Shape', () => setShape(addShape.value, 0.3), 'Add this ICT shape to the emotion at 0.3 (then its slider)', false, 'emoShapeAdd')),
       line(
         btn('↺ Revert', () => revert(), 'A built-in emotion back as faceLife.json has it; a new one taken away', false, 'emoRevert'),
         btn('⇩ Export', () => exportFile(), 'faceEmotions.json with the emotions made and tweaked here: put it in src/files/rules/ (kept in this browser till then)', false, 'emoExport'),
@@ -198,5 +263,5 @@ export function emotionEditor(env) {
     root = null;
   }
 
-  return { panel, show, mode, select, create, dragHandle, dragScreen, setChannel, revert, exportFile, close, state, overlay };
+  return { panel, show, mode, select, create, dragHandle, dragScreen, setChannel, mirror, setLife, setEase, setShape, revert, exportFile, close, state, overlay };
 }

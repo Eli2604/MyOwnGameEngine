@@ -28,6 +28,15 @@
  *   dragPose(pose, handle, dh)     → the pose moved by a handle's head-local drag dh [x, y] (m)
  *   dragFace(face, handle, dh, fields) → the face's sliders moved the same (fields: faceSculpt.js FACE_FIELDS' ranges)
  *   handleAt(handle, pose, face)   → [x, y, z] where the handle is drawn: its point moved by what it has moved
+ *
+ * WP-EMOTE2 (FEAT-375): sided channels and an emotion's life and shapes edited.
+ *   SIDE_KEYS, SIDE_RANGE          the channels with a side of their own (the file's sided): a pose's <k>L, <k>R added on
+ *                                  his left, his right only (operator/faceShapes.js sidedOf: the ICT head's paired shapes)
+ *   SIDED_KEYS                     every <k>L, <k>R;  isSided(pose) → whether a pose has any
+ *   sideKey(k, side)               → <k>L (side > 0), <k>R (side < 0), or null (no side, or k has none)
+ *   dragPose(pose, handle, dh, { sided })  sided: a handle on one side moves that side's own channel (the mirror off)
+ *   LIFE_RANGES, LIFE_KEYS, EASE   the life's ranges, the ease (1/s) and its range;  easeOf(name) → an emotion's ease
+ *   SHAPE_CHOICES                  the ICT shapes an emotion's own shapes can add (pairs, then each side)
  */
 import FILE from '../files/rules/faceEmotions.json' with { type: 'json' };
 import LIFE from '../files/rules/faceLife.json' with { type: 'json' };
@@ -37,11 +46,25 @@ export const EMOTIONS_FILE = FILE;
 /** The pose's channels, in faceAnim.js's order. */
 export const EMOTION_KEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel', 'lookY'];
 export const EMOTION_RANGES = FILE.ranges;
+/** (WP-EMOTE2) the channels with a side of their own, and a side's range. */
+export const SIDE_KEYS = FILE.sided.channels;
+export const SIDE_RANGE = FILE.sided.range;
+export const SIDED_KEYS = SIDE_KEYS.flatMap((k) => [k + 'L', k + 'R']);
+/** A channel's own key on a side (1 his left, -1 his right), or null. */
+export const sideKey = (k, side) => (side && SIDE_KEYS.includes(k) ? k + (side > 0 ? 'L' : 'R') : null);
+/** Whether a pose has a side of its own anywhere. */
+export const isSided = (pose) => !!pose && SIDED_KEYS.some((k) => typeof pose[k] === 'number' && pose[k] !== 0);
+/** (WP-EMOTE2) the life's ranges and the ease (the file's life). */
+export const LIFE_KEYS = ['flare', 'flush', 'tears', 'red', 'blush'];
+export const LIFE_RANGES = Object.fromEntries(LIFE_KEYS.map((k) => [k, FILE.life[k]]));
+export const EASE = FILE.life.ease;
+/** The ICT shapes an emotion's own shapes can add: each pair's name (both sides), then each side's. */
+export const SHAPE_CHOICES = [...FILE.shapeNames.names, ...FILE.shapeNames.sided.flatMap((n) => [n + '_L', n + '_R'])];
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clampTo = (k, v) => {
-  const R = EMOTION_RANGES[k] ?? [-1, 1];
+  const R = EMOTION_RANGES[k] ?? (SIDED_KEYS.includes(k) ? SIDE_RANGE : [-1, 1]);
   return v < R[0] ? R[0] : v > R[1] ? R[1] : v;
 };
 
@@ -57,6 +80,8 @@ export const isEdited = (n) => Object.prototype.hasOwnProperty.call(CUSTOM, n);
 export const emotionNames = () => Object.keys(LIFE.emotions).filter((k) => !k.startsWith('_'));
 export const emotionOf = (n) => (typeof n === 'string' && !n.startsWith('_') && LIFE.emotions[n]) || null;
 export const customEmotions = () => clone(CUSTOM);
+/** How fast a face goes to an emotion (1/s): its own ease, else the file's for its name, else the default. */
+export const easeOf = (n) => emotionOf(n)?.ease ?? EASE.of[n] ?? EASE.default;
 
 /** A name for an emotion: a letter, then letters and digits (camelCase as faceLife.json's), at most 32. */
 export function emotionName(s) {
@@ -68,20 +93,24 @@ export function emotionName(s) {
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 /**
  * An emotion's entry from what was given (def: { pose, life, shapes, voice, about }), over base's (a built-in's, or the
- * emotion it was made from; its pose whole, not merged): the pose's channels kept in their ranges (0 left out), life 0..1 (flush -1..1), shapes 0..1.
+ * emotion it was made from; its pose whole, not merged): the pose's channels kept in their ranges (0 left out; a side's own,
+ * SIDED_KEYS, in SIDE_RANGE), life in the file's ranges (LIFE_RANGES), shapes 0..1, ease (1/s) in its range.
  */
 export function normalizeEmotion(def = {}, base = null) {
   const out = { pose: {} };
   const P = def.pose ?? base?.pose ?? {};
   for (const k of EMOTION_KEYS) if (finite(P[k]) && P[k] !== 0) out.pose[k] = r3(clampTo(k, P[k]));
+  for (const k of SIDED_KEYS) if (finite(P[k]) && P[k] !== 0) out.pose[k] = r3(clampTo(k, P[k]));
   const L = def.life ?? base?.life;
   if (L && typeof L === 'object') {
     out.life = {};
-    for (const k of ['flare', 'flush', 'tears', 'red', 'blush']) if (finite(L[k])) out.life[k] = r3(Math.max(k === 'flush' ? -1 : 0, Math.min(1, L[k])));
+    for (const k of LIFE_KEYS) if (finite(L[k])) out.life[k] = r3(Math.max(LIFE_RANGES[k][0], Math.min(LIFE_RANGES[k][1], L[k])));
   }
   const S = def.shapes ?? base?.shapes;
   if (S && typeof S === 'object') out.shapes = {};
   if (S && typeof S === 'object') for (const [k, v] of Object.entries(S)) if (/^[a-zA-Z_]+$/.test(k) && finite(v) && v > 0) out.shapes[k] = r3(Math.min(1, v));
+  const ease = def.ease ?? base?.ease;
+  if (finite(ease)) out.ease = r3(Math.max(EASE.range[0], Math.min(EASE.range[1], ease)));
   const voice = def.voice ?? base?.voice;
   if (typeof voice === 'string' && voice) out.voice = voice;
   const about = def.about ?? base?.about;
@@ -226,13 +255,16 @@ export function screenToHead(sx, sy, d) {
 /** A drag's amount along an axis: x out from the middle on a mirrored handle. */
 const along = (handle, ax, dh) => (ax === 'x' ? dh[0] * (handle.side || 1) : dh[1]);
 
-/** The pose (channel → value) moved by a handle's drag dh ([x, y] head-local m). → a new pose. */
-export function dragPose(pose, handle, dh) {
+/**
+ * The pose (channel → value) moved by a handle's drag dh ([x, y] head-local m). o.sided (WP-EMOTE2: the mirror off): a
+ * handle on one side moves that side's own channel (sideKey's: browInL, cornerR, …) where the channel has one. → a new pose.
+ */
+export function dragPose(pose, handle, dh, o = {}) {
   const out = { ...pose };
   for (const ax of ['x', 'y']) {
     const m = handle.pose?.[ax];
     if (!m) continue;
-    const [ch, g] = m;
+    const ch = (o.sided && sideKey(m[0], handle.side)) || m[0], g = m[1];
     out[ch] = r3(clampTo(ch, (out[ch] ?? 0) + along(handle, ax, dh) * g));
   }
   return out;
@@ -251,13 +283,13 @@ export function dragFace(face, handle, dh, fields = {}) {
   return out;
 }
 
-/** Where a handle is drawn (head-local m): its point moved by what its pose channels and sliders are now. */
+/** Where a handle is drawn (head-local m): its point moved by what its pose channels (and its side's own) and sliders are now. */
 export function handleAt(handle, pose = {}, face = {}) {
   const p = [...handle.at];
   for (const [ax, i] of [['x', 0], ['y', 1]]) {
     let d = 0;
     const m = handle.pose?.[ax], s = handle.rest?.[ax];
-    if (m && m[1]) d += (pose[m[0]] ?? 0) / m[1];
+    if (m && m[1]) d += ((pose[m[0]] ?? 0) + (pose[sideKey(m[0], handle.side)] ?? 0)) / m[1];
     if (s && s[1]) d += (face?.[s[0]] ?? 0) / s[1];
     p[i] += ax === 'x' ? d * (handle.side || 1) : d;
   }
