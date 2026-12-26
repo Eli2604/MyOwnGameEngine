@@ -9,6 +9,7 @@ import {
   climberSeason, litterSeason, barkWeather, trailPoint, woodPoint, TREE_DETAIL_TIERS,
 } from '../src/sim/treeDetail.js';
 import { antWeather } from '../src/sim/insects.js';
+import { trunkAt } from '../src/sim/giantSpider.js';
 import { barkKey, barkPbr, barkLookUniforms, setBarkTier, setBarkWeather, BARK_U, BARK_LOOK_GLSL, BARK_LOOK_HEAD } from '../src/render/barkLook.js';
 
 const SUMMER = { windSpeed: 1, ambient: 20, season: 'summer', time: 12, rain: 0, sunshine: 1, humidity: 0.6 };
@@ -156,7 +157,8 @@ test('a tree’s growths: its own (the same every time), by its kind, what a mar
   // moss cushions on the north side (-z), every thing on the bark
   const T = trunkLine(oak);
   for (const p of G.pads) assert.ok(p.n[2] < 0.35, 'a cushion faces north, east or west, never south');
-  for (const l of G.climber.leaves.slice(0, 200)) {
+  // (the bole's: those out along the limbs, AAA-12, are on the limbs' bark: test/treeClose.test.js)
+  for (const l of G.climber.leaves.filter((q) => !q.limb).slice(0, 200)) {
     const c = onTrunk(T, l.p[1], Math.atan2(l.n[2], l.n[0]), 0, {});
     const d = Math.hypot(l.p[0] - c.p[0], l.p[2] - c.p[2]);
     assert.ok(d < 0.06, 'a leaf on the bark');
@@ -240,7 +242,9 @@ test('north: the shaded side of a trunk faces -z', () => {
   assert.ok(n.p[2] < T.foot[2] && n.n[2] === -1);
   // (the drawn trunk is 16 flat sides close by: a thing on it sits on the side, at most 2 % inside the round)
   const c = onTrunk(T, T.base + 1, 0.3, 0, {});
-  const round = Math.hypot(c.p[0] - T.foot[0], c.p[2] - T.foot[2]) / c.r;
+  // (from the trunk's middle at that height: a tree bends its own way, AAA-8, its stem off its foot up it)
+  const m = trunkAt(T, T.base + 1);
+  const round = Math.hypot(c.p[0] - m.x, c.p[2] - m.z) / c.r;
   assert.ok(Math.abs(round - 1) < 1e-9 && c.r > 0);
 });
 

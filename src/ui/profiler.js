@@ -39,6 +39,8 @@ export class ProfilerView {
     const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
     this.el.innerHTML =
       `<div class="pf-head"><b>${esc(t('prof.title'))}</b><span>${total.toFixed(2)} ms · ${steps.toFixed(1)} ${esc(t('prof.step').toLowerCase())}s / ${esc(t('prof.frame').toLowerCase())}</span></div>` +
+      // (the renderer drawing: main.js sets it; FEAT-332)
+      (this.renderer ? `<div class="pf-row"><span class="pf-name">${esc(t('prof.renderer'))}: ${esc(this.renderer())}</span></div>` : '') +
       rows
         .slice(0, 24)
         .map(([n, v]) => `<div class="pf-row"><span class="pf-name">${esc(n)}</span><span class="pf-bar"><i style="width:${((100 * v) / max).toFixed(1)}%"></i></span><span class="pf-ms">${v.toFixed(2)}</span></div>`)

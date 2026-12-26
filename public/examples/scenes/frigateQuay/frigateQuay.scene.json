@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "frigateQuay",
+ "name": "Fantasy world – Frigate (at the docks) (from the quay)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "frigate",
+  "view": {
+   "camera": [
+    43.1,
+    8.7,
+    13.8
+   ],
+   "target": [
+    23.1,
+    13,
+    24.1
+   ],
+   "walk": false
+  }
+ }
+}

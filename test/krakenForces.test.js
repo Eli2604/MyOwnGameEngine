@@ -47,7 +47,9 @@ test('the frigate taken as the old code took her: seized, crushed, her masts gon
   assert.equal(N.under, G.under);
   assert.equal(N.maxT, G.maxT, 'an arm pulls up to its cap once enough of it grips');
   assert.ok(Math.abs(N.maxRoll - G.maxRoll) < 0.05, `her most roll ${N.maxRoll.toFixed(3)} (${G.maxRoll.toFixed(3)} before)`);
-  assert.deepEqual(N.kinds, G.kinds, 'no arm torn off her by its own pull');
+  // (its arms hauling through her canvas tear it now, FEAT-201 WP-TEAR: sails.js limbOnSails; not in the old code's)
+  assert.deepEqual(N.kinds.filter((k) => k !== 'sailTorn'), G.kinds, 'no arm torn off her by its own pull');
+  assert.ok(N.kinds.includes('sailTorn'), 'its arms tore through her sails');
 });
 
 test('a boat taken as the old code took it, step for step', () => {

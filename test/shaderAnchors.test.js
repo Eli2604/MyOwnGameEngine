@@ -118,6 +118,9 @@ export function threeTexts() {
   const t = [];
   for (const v of Object.values(THREE.ShaderChunk)) if (typeof v === 'string') t.push(v);
   for (const v of Object.values(THREE.ShaderLib)) t.push(v.vertexShader, v.fragmentShader);
+  // the program's prefix lines (render/velocity.js finds the fragment's output declaration there)
+  const prog = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../node_modules/three/src/renderers/webgl/WebGLProgram.js');
+  if (fs.existsSync(prog)) t.push(fs.readFileSync(prog, 'utf8'));
   return t;
 }
 

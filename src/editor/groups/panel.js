@@ -32,8 +32,9 @@
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, sideOfFaction, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../../ai/archetypes.js';
+import { FACTIONS, FACTION_IDS, loadFactions } from '../../ai/factions.js';
 import { CUE_SOUNDS } from '../../audio/cues.js';
 import { VOCALS } from '../../audio/voice.js';
 import { KINDS, UI_KINDS, uiKind, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../../ai/agents.js';
@@ -441,7 +442,11 @@ export function mountGroupsPanel(root, o = {}) {
     });
     to.append(field('Name', name));
     to.append(field('Kind', select(Object.entries(GROUP_KINDS).map(([k, K]) => [k, `${K.icon} ${K.label}`]), G.kind, (v) => ((G = normalizeGroup({ ...G, kind: v, formation: { shape: GROUP_KINDS[v].formation }, behaviour: { ...G.behaviour, mode: GROUP_KINDS[v].behaviour } })), touch(), draw()), 'grpKind')));
-    to.append(field('Side', select(Object.entries(SIDES).map(([k, S]) => [k, S.label]), G.side, (v) => ((G.side = v), touch()), 'grpSide')));
+    // (its side and its faction, FEAT-268: a side sets its faction (friend: blue, enemy: red); a faction of the factions
+    // file (a nation, an army's side: the Story's Factions pane) sets its side by how it stands to you)
+    to.append(field('Side', select(Object.entries(SIDES).map(([k, S]) => [k, S.label]), G.side, (v) => ((G.side = v), (G.faction = SIDES[v].side), touch(), draw()), 'grpSide')));
+    loadFactions();
+    to.append(field('Faction', select([['neutral', 'Nobody’s (neutral)'], ...FACTION_IDS.map((id) => [id, FACTIONS[id].name + (FACTIONS[id].kind === 'side' ? ' (side)' : '')])], G.faction ?? SIDES[G.side].side, (v) => ((G.faction = v), (G.side = sideOfFaction(v)), touch(), draw()), 'grpFaction')));
     if (GROUP_KINDS[G.kind].cat === 'units') to.append(field('Call sign', select(UNITS.map((u) => [u, u]), G.unit, (v) => ((G.unit = v), touch()), 'grpUnit')));
     const notes = mk('textarea');
     notes.rows = 2;

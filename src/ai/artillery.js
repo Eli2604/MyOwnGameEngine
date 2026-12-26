@@ -1,6 +1,8 @@
 import { sideOf } from './sides.js';
 import { ROUND_MASS, roundImpulse, trailRecoil } from '../sim/reaction.js';
 import { simRandom } from '../sim/rng.js';
+import { tuned } from '../rig/rigTuning.js';
+import { liveMunitions, flightSpec } from '../rig/munitions.js';
 
 /**
  * The command's own artillery (PLAN1 §7): the guns of a command post (models/commandPost.js
@@ -13,15 +15,21 @@ import { simRandom } from '../sim/rng.js';
  * shell, its blast sim/explosions.js explode), plunging onto the point from up-range, spread round it.
  *
  *   ARTILLERY                          the guns: eta (s), danger (m), rounds a mission, gap (s between
- *                                      rounds), energy (J), spread (m), range (m), fall (s of flight)
+ *                                      rounds), shell (its munition), spread (m), range (m), fall (s of flight)
+ *   SHELLS                             their shells (munitions: mass, calibre, v0, charge; game.he their blast, J)
+ *   shellOf(A)                         a battery's shell, flat (rig/munitions.js flightSpec: v0, he …)
  *   batteryOf(w, side, p?)             the side's command post with guns that can reach p (and rounds left)
  *   callArtillery(sim, side, p, opts)  a fire mission from the command post: the mission, or null
  *   artilleryRound(sim, M)             one round onto the mission's point (ai/fireSupport.js strike)
  */
+// their numbers: public/examples/rigs/artillery.rig.json, rig artillery's tuning 'mortars.*', 'howitzers.*' (FEAT-243;
+// live: the Rig workbench's Tuning); their shells its munitions (live: the Rig workbench's Munitions)
 export const ARTILLERY = {
-  mortars: { label: 'mortars', callsign: 'Thunder', eta: 22, danger: 50, rounds: 4, gap: 2.2, energy: 1.2e6, spread: 10, range: 6000, fall: 7 },
-  howitzers: { label: 'howitzers', callsign: 'Anvil', eta: 40, danger: 90, rounds: 6, gap: 3, energy: 4e6, spread: 16, range: 20000, fall: 9 },
+  mortars: tuned('artillery#artillery', {}, { group: 'mortars' }),
+  howitzers: tuned('artillery#artillery', {}, { group: 'howitzers' }),
 };
+export const SHELLS = liveMunitions('artillery#artillery');
+export const shellOf = (A) => flightSpec(SHELLS[A?.shell] ?? SHELLS.mortar);
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const gridRef = (p) => `${String(Math.max(0, Math.round(p[0]))).padStart(4, '0')} ${String(Math.max(0, Math.round(p[2]))).padStart(4, '0')}`;
 
@@ -98,7 +106,7 @@ export function artilleryRound(sim, M) {
   const T = A.fall, G = 9.81;
   const src = [aim[0] + (back[0] / L) * 260, aim[1] + 420, aim[2] + (back[1] / L) * 260];
   const vel = [(aim[0] - src[0]) / T, (aim[1] - src[1] + 0.5 * G * T * T) / T, (aim[2] - src[2]) / T];
-  sim.fireRocket?.(src, vel, A.energy);
+  sim.fireRocket?.(src, vel, shellOf(A).he);
   const g = w.projectiles?.[w.projectiles.length - 1];
   if (g) (g.burn = 0), (g.support = 'artillery'), (g.shell = true); // (no motor: a shell, ballistic)
   M.shots++;

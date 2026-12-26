@@ -28,6 +28,14 @@ It cannot:
 
 The model may suggest commands, but this prototype does not execute them.
 
+## Labels: every call says what it is for
+
+Every action takes `title`. On plans and chunks it is their title; on the other actions (`chunk_run`, `status`,
+`chunk_review`, `feedback`, `memory` …) it is only a label for the call, echoed back as `label` and never stored, so
+the client shows what each call is for: `chunk_run(chunk_id=9, title="run chunk 9: flagColour on qwen2.5-coder:7b")`,
+`status(task_id=…, title="flagColour: done yet?")`, `chunk_review(chunk_id=9, verdict="accept", title="accept flagColour:
+correct after one round")`. Agents should always pass one.
+
 ## Requirements
 
 - Windows 10/11

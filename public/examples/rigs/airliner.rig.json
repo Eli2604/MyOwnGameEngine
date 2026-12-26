@@ -1,0 +1,29 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The airliner (FEAT-238, WP-AIR2; its file made by tools/authoring/makeAirportFiles.mjs, own geometry): the regional twinjet the timetabled flights of the plane kind fly (src/files/rules/airports.json aircraft.plane; world/transport/air/aircraft.js aircraftOf), drawn by render/airports.js. flight.*: the numbers of each phase of a flight (world/transport/air/flightPhases.js): its pushback and taxiing, the take-off roll (rotate² / (2 · takeoffAccel) to lift-off), the climb-out, the cruise, the descent, the final approach and the landing roll (approach² / (2 · landingDecel)). Both rolls fit a 1000 m runway (the airfield's Westfield). Its size and seats: length, span, height, capacity.",
+  "rigs": {
+    "airliner": {
+      "id": "airliner",
+      "label": "Airliner (a flight's aircraft)",
+      "object": "vehicles/air/airliner",
+      "driver": "world/transport/air/flights.js",
+      "tuning": {
+        "length": { "value": 31.7, "unit": "m", "min": 10, "max": 80, "note": "Its length (its object's)" },
+        "span": { "value": 26, "unit": "m", "min": 8, "max": 80, "note": "Across its wings" },
+        "height": { "value": 9.7, "unit": "m", "min": 3, "max": 25, "note": "To the top of its fin" },
+        "capacity": { "value": 76, "min": 10, "max": 600, "step": 1, "note": "Seats" },
+        "flight.pushback": { "value": 1.5, "unit": "m/s", "min": 0.2, "max": 5, "note": "Pushed back from its stand by the tug" },
+        "flight.taxi": { "value": 8, "unit": "m/s", "min": 1, "max": 20, "note": "Along the taxiways (~15 kt)" },
+        "flight.rotate": { "value": 62, "unit": "m/s", "min": 30, "max": 120, "note": "Lift-off (~120 kt): the take-off roll is rotate² / (2 · takeoffAccel), ~870 m" },
+        "flight.takeoffAccel": { "value": 2.2, "unit": "m/s²", "min": 0.5, "max": 6, "note": "On the runway at take-off thrust" },
+        "flight.climbRate": { "value": 15, "unit": "m/s", "min": 2, "max": 40, "note": "Up, in the climb (~3000 ft/min)" },
+        "flight.climbSpeed": { "value": 120, "unit": "m/s", "min": 50, "max": 250, "note": "Along, in the climb (~235 kt)" },
+        "flight.cruise": { "value": 210, "unit": "m/s", "min": 80, "max": 300, "note": "Along its air route (~Mach 0.7 at altitude)" },
+        "flight.descentRate": { "value": 14, "unit": "m/s", "min": 2, "max": 40, "note": "Down, from the top of descent to the approach fix" },
+        "flight.approach": { "value": 65, "unit": "m/s", "min": 30, "max": 100, "note": "On the final approach (~125 kt), down to the touchdown" },
+        "flight.landingDecel": { "value": 2.3, "unit": "m/s²", "min": 0.5, "max": 6, "note": "Braking on the runway after the touchdown: the roll ~900 m" }
+      }
+    }
+  }
+}

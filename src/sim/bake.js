@@ -19,18 +19,27 @@
  * quality setting) has another key: its bake is stale, not used, and the place is built as ever.
  * Bump BAKE_VERSION when what the voxelizer or a model builds changes, so old bakes are stale.
  *
- * The file (a scene's .bake beside its .scene.json, or in the browser's own store):
- *   'FSBK' · u32 version · u32 JSON length · JSON { format, version, scene, places: [{ place, key,
- *   at, len, ms }] } · (padding to 8) · each place's snapshot (uncompressed), padded to 8
- * gzipped whole when it is written to a file (bakeFile / readBakeFile).
+ * The container (a scene's .bake beside its .scene.json, or in the browser's own store):
+ *   'FSBK' · u32 version · u32 JSON length · JSON { format, version, scene, start, pack?, places: [{ place,
+ *   key, at, len, size?, ms }] } · (padding to 8) · each place's snapshot, padded to 8
+ * In memory as it is baked (bakeScene) the snapshots are as they are; in a file (bakeFile, bakeSceneFile) each
+ * place's is gzipped on its own (pack: 'gzip'; len its packed length, size its own), so a world of many places
+ * (the Port city's every place) is never read whole: reading the file reads its header, and a place is
+ * unpacked when it is wanted (unpackPlace: the start place as the file is read, a place the page builds ahead
+ * as it comes near, main.js wantPlace), at most rules/sceneBake.json `unpacked` of them kept unpacked at once.
+ * (ENG-20. An older file, gzipped whole, still reads: unpacked whole.)
  *
  *   bakeKey(desc)                       → string: what a build of desc depends on, hashed
  *   bakePlaces(scene, { places })       → [{ place, desc }]: what to build (createSimulation's descriptions)
- *   bakeScene(scene, opts)              → Uint8Array: the container (uncompressed)
- *   readBake(bytes)                     → { meta, entries: Map(key → Uint8Array), raw, stale }
- *   takeBaked(bake, desc)               → { world, ignitions, spawn } (a fresh copy) or null (stale, none)
- *   bakeFile(bytes) / readBakeFile(b)   → gzipped for a file / the container back (gzipped or not)
- *   BakeStore: the bakes of the scene open (main.js: load, zoneSim), take(desc) → a built world or null
+ *   bakeScene(scene, opts)              → Uint8Array: the container (unpacked)
+ *   bakeSceneFile(scene, opts)          → Promise<Uint8Array>: the file (each place packed as it is built: the
+ *                                         places' snapshots never all held unpacked)
+ *   readBake(bytes)                     → { meta, entries: Map(key → Uint8Array), packed: Map(key → gzipped), raw, stale }
+ *   unpackPlace(bake, key)              → Promise<whether it holds that place unpacked now>
+ *   takeBaked(bake, desc)               → { world, ignitions, spawn } (a fresh copy) or null (stale, none, packed)
+ *   bakeFile(bytes) / readBakeFile(b)   → the file (each place packed) / the bake read from a file (its start unpacked)
+ *   BakeStore: the bakes of the scene open (main.js: load, zoneSim), take(desc) → a built world or null;
+ *              want(desc): its place unpacked in the background
  *
  * No DOM, no three.js (the tests and scripts/scenes.mjs bake in node).
  */
@@ -40,6 +49,7 @@ import { World } from './world.js';
 import { navGrid } from '../ai/carDriver.js';
 import { defaultParams } from '../models/index.js';
 import { liftPlaces } from '../models/composite.js';
+import RULES from '../files/rules/sceneBake.json' with { type: 'json' };
 
 /** The engine's bake version: a bake of another is stale. Bump it when what a build makes changes. */
 export const BAKE_VERSION = 2; // (2: generated vegetation seeded by its place among it, models/voxelizer.js seedAt: PLAN3 GB)
@@ -117,17 +127,46 @@ function bakeNav(world) {
 export function bakeScene(scene, opts = {}) {
   const parts = [];
   const places = [];
+  for (const { place, key, snap, ms } of builtPlaces(scene, opts)) {
+    places.push({ place, key, len: snap.length, ms });
+    parts.push(snap);
+  }
+  return packBake(bakeMeta(scene, opts, places), parts);
+}
+
+/**
+ * The scene baked for a file: as bakeScene, each place gzipped as soon as it is built (a world of many places
+ * is never held unpacked whole). → Promise<Uint8Array> (the file: readBakeFile reads it).
+ */
+export async function bakeSceneFile(scene, opts = {}) {
+  const parts = [];
+  const places = [];
+  for (const { place, key, snap, ms } of builtPlaces(scene, opts)) {
+    const z = await gzip(snap);
+    places.push({ place, key, len: z.length, size: snap.length, ms });
+    parts.push(z);
+  }
+  return packBake({ ...bakeMeta(scene, opts, places), pack: 'gzip' }, parts);
+}
+
+/** Each place of the scene built and snapshotted, one at a time: { place, key, snap, ms }. */
+function* builtPlaces(scene, opts) {
   for (const { place, desc } of bakePlaces(scene, opts)) {
     const t0 = now();
     const built = buildWorld(desc);
     bakeNav(built.world);
     const ms = Math.round(now() - t0);
     const snap = snapshotGraph({ world: built.world, ignitions: built.ignitions, spawn: built.spawn });
-    places.push({ place, key: bakeKey(desc), len: snap.length, ms });
-    parts.push(snap);
     opts.onPlace?.(place, ms);
+    yield { place, key: bakeKey(desc), snap, ms };
   }
-  return packBake({ format: BAKE_FORMAT, version: BAKE_VERSION, scene: opts.id ?? scene.name ?? null, places }, parts);
+}
+
+/** The container's header: the scene, its start place's key (unpacked first as a file is read), its places. */
+function bakeMeta(scene, opts, places) {
+  const startName = scene.zones ? scene.startZone ?? Object.keys(scene.zones)[0] : null;
+  const start = (places.find((p) => p.place === startName) ?? places[0])?.key ?? null;
+  return { format: BAKE_FORMAT, version: BAKE_VERSION, scene: opts.id ?? scene.name ?? null, start, places };
 }
 
 function packBake(meta, parts) {
@@ -151,7 +190,11 @@ function packBake(meta, parts) {
 /** Is it a bake container (uncompressed)? */
 export const isBake = (b) => b?.length > 12 && MAGIC.every((m, k) => b[k] === m);
 
-/** The container read: { meta, entries: Map(key → the place's snapshot) (views of the bytes, not copies), raw: the bytes, stale: another engine's }. */
+/**
+ * The container read: { meta, entries: Map(key → the place's snapshot, unpacked) (views of the bytes, not copies),
+ * packed: Map(key → the place's snapshot gzipped: a file's, unpacked by unpackPlace), raw: the bytes, stale:
+ * another engine's }.
+ */
 export function readBake(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (!isBake(b)) throw new Error('not a bake');
@@ -161,18 +204,62 @@ export function readBake(bytes) {
   if (meta.format !== BAKE_FORMAT) throw new Error('not a bake');
   const start = (12 + n + 7) & ~7;
   const entries = new Map();
-  for (const p of meta.places ?? []) entries.set(p.key, b.subarray(start + p.at, start + p.at + p.len));
-  return { meta, entries, raw: b, stale: meta.version !== BAKE_VERSION };
+  const packed = new Map();
+  const into = meta.pack === 'gzip' ? packed : entries;
+  for (const p of meta.places ?? []) into.set(p.key, b.subarray(start + p.at, start + p.at + p.len));
+  return { meta, entries, packed, unpacked: [], raw: b, stale: meta.version !== BAKE_VERSION };
 }
 
-/** Whether a bake (read) holds desc's place as it is now (its key) and is of this engine. */
+/** Whether a bake (read) holds desc's place as it is now (its key), unpacked or packed, and is of this engine. */
 export function bakeFits(bake, desc) {
-  return !!bake && !bake.stale && bake.entries.has(bakeKey(desc));
+  if (!bake || bake.stale) return false;
+  const key = bakeKey(desc);
+  return bake.entries.has(key) || !!bake.packed?.has(key);
+}
+
+/**
+ * A place of a file's bake unpacked (by its key), kept unpacked with the others most recently wanted (at most
+ * rules/sceneBake.json `unpacked`: the least recently wanted let go, unpacked again when it is wanted).
+ * → whether the bake holds it unpacked now.
+ */
+export async function unpackPlace(bake, key, limit = RULES.unpacked) {
+  if (!bake || bake.stale || !key) return false;
+  const order = (bake.unpacked ??= []);
+  const k = order.indexOf(key);
+  if (k >= 0) order.splice(k, 1);
+  const trim = () => {
+    while (order.length > Math.max(1, limit)) bake.entries.delete(order.shift());
+  };
+  if (bake.entries.has(key)) {
+    if (bake.packed?.has(key)) order.push(key);
+    trim();
+    return true;
+  }
+  const z = bake.packed?.get(key);
+  if (!z) return false;
+  // (asked again while it unpacks: the one unpacking waited for)
+  const pending = (bake.pending ??= new Map());
+  if (pending.has(key)) return pending.get(key);
+  const p = gunzip(z).then((snap) => {
+    pending.delete(key);
+    bake.entries.set(key, snap);
+    const j = order.indexOf(key);
+    if (j >= 0) order.splice(j, 1);
+    order.push(key);
+    trim();
+    return true;
+  }, () => {
+    pending.delete(key);
+    return false;
+  });
+  pending.set(key, p);
+  return p;
 }
 
 /**
  * desc's place from the bake: a fresh copy of its built world (createSimulation(desc, taken)), or
- * null when the bake does not hold it as it is now (stale: edited since, another engine).
+ * null when the bake does not hold it as it is now (stale: edited since, another engine), or holds it
+ * packed still (unpackPlace first: BakeStore.want).
  */
 export function takeBaked(bake, desc, key = null) {
   if (!bake || bake.stale) return null;
@@ -182,13 +269,35 @@ export function takeBaked(bake, desc, key = null) {
   return root?.world instanceof World ? root : null;
 }
 
-/** For a file: gzipped. */
-export const bakeFile = (bytes) => gzip(bytes);
-/** A bake's file (gzipped or not) → its container read. */
-export async function readBakeFile(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  return readBake(b[0] === 0x1f && b[1] === 0x8b ? await gunzip(b) : b);
+/** For a file: each place gzipped on its own (a container already so, as it is). → Promise<Uint8Array>. */
+export async function bakeFile(bytes) {
+  const B = readBake(bytes);
+  if (B.meta.pack === 'gzip') return B.raw;
+  const parts = [];
+  const places = [];
+  for (const p of B.meta.places ?? []) {
+    const snap = B.entries.get(p.key);
+    const z = await gzip(snap);
+    const { at, ...rest } = p;
+    places.push({ ...rest, len: z.length, size: snap.length });
+    parts.push(z);
+  }
+  return packBake({ ...B.meta, places, pack: 'gzip' }, parts);
 }
+
+/**
+ * A bake's file → the bake read, its start place unpacked (want: the keys to unpack now, as well). An older
+ * file, gzipped whole, is unpacked whole.
+ */
+export async function readBakeFile(bytes, { want = [] } = {}) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const B = readBake(b[0] === 0x1f && b[1] === 0x8b ? await gunzip(b) : b);
+  for (const key of [B.meta.start, ...want]) if (key) await unpackPlace(B, key);
+  return B;
+}
+
+/** The bake's file bytes (each place packed), for a file or the browser's store: a file read as it was, else packed now. */
+export const bakeFileOf = (bake) => (bake?.meta?.pack === 'gzip' ? Promise.resolve(bake.raw) : bakeFile(bake.raw));
 
 /**
  * The bakes of the scene open (main.js): set with a bake read (readBake / readBakeFile); take(desc)
@@ -208,6 +317,21 @@ export class BakeStore {
   }
   has(desc) {
     return bakeFits(this.bake, desc);
+  }
+  /**
+   * desc's place unpacked now, in the background (a file's bake holds its places packed: main.js wantPlace,
+   * as a place is built ahead). → Promise<whether it is ready to take>; quietly false when the bake has none.
+   */
+  want(desc) {
+    const B = this.bake;
+    if (!B || B.stale || !B.packed?.size) return Promise.resolve(!!B && bakeFits(B, desc));
+    let key;
+    try {
+      key = bakeKey(desc);
+    } catch {
+      return Promise.resolve(false);
+    }
+    return unpackPlace(B, key).catch(() => false);
   }
   take(desc) {
     if (!this.bake) return null;

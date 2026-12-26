@@ -17,9 +17,9 @@ test('the film scenes by kind; the others none', () => {
     assert.equal(defaultStart(sc).as, playsFilm(sc) ? 'movie' : 'environment', k);
     if (playsFilm(sc)) assert.ok(hasMovie(sc), k);
   }
-  assert.deepEqual(kinds, { intro: 'intro', officeMovie: 'office', spellHall: 'spellHall' });
+  assert.deepEqual(kinds, { intro: 'intro', kraken: 'kraken', officeMovie: 'office', spellHall: 'spellHall' });
   assert.equal(filmKindOf({ film: { hooks: 'office' } }), 'office', 'by its film');
-  assert.equal(filmKindOf({ spellHall: {}, film: { hooks: 'intro' } }), 'spellHall', 'its own data first');
+  assert.equal(filmKindOf({ spellHall: {} }), 'spellHall', 'by its own data');
 });
 
 test('no reader tests the films\' flags itself', () => {

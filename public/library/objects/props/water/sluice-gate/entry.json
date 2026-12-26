@@ -35,7 +35,7 @@
  "design": {
   "from": "layout with parameters"
  },
- "rev": 1,
+ "rev": 2,
  "notes": "Across a water path: its width the channel’s. Held shut by its latch until its time or the water’s push beats it (sim/waterForce.js sluices). Its pond, when a scene gives it one of its own: props/water/reservoir.",
  "params": {
   "gateWidth": {
@@ -52,6 +52,16 @@
    "step": 0.05,
    "label": "Gate height (m; on a path: the water and its banks)"
   }
+ },
+ "gate": {
+  "note": "FEAT-298: the leaf let go, on its top hinge (sim/waterForce.js stepSluices): its wood (kg/m³, its mass with its thickness), the hinge's damping (N·m·s), the water's drag on the leaf as it swings (Cd of a flat plate across a flow, ~2) and the water it carries with it (added mass: × ρ·π·b²/4 per m of the wetted leaf), the levels each side as the leaf feels them (smoothed over levelLag s: not each slosh of the sheet), how far it swings (rad) and the level behind it (m) under which a flushing gate is caught by its latch again.",
+  "wood": 650,
+  "damping": 1500,
+  "waterDrag": 2,
+  "addedMass": 1,
+  "levelLag": 0.5,
+  "stop": 1.35,
+  "relatch": 0.15
  },
  "layout": {
   "parts": [
@@ -194,5 +204,7 @@
     "note": "the leaf swings about this, downstream (+x)"
    }
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

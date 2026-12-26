@@ -1,0 +1,44 @@
+{
+  "_": "FEAT-235: the water paths' numbers. manning: Manning's n by a path's lining (models/waterPaths.js pathFlow; sim/pathReaches.js a reach's slope). reach (sim/pathReaches.js, WP-W5): a reach is not one flat level while water runs through it: its surface falls along it by the friction slope S = (n·Q)² / (A²·R^(4/3)) (at least minDepth m of water reckoned; no more than maxSlope; all of it no more than maxRise × its mean depth), its volume kept; a gate let go sends a wave down the reach below at √(g·y) + v, the water let in standing behind its front (no less than minBehind of the reach behind it) until it reaches the reach's foot. obstacles (sim/river.js findObstacles): a rock under the surface bends the stream by the share of the depth it takes (from submergedMin of it: less is the bed's roughness), the water over it faster (no more than overMax × the stream). loose (sim/stirrers.js): things in the stream knock against each other (restitution: how much of their closing speed comes back; slop: m of overlap left). log: the library's loose log (nature/trees/dead-log, render/loose.js; models/looseProps.js): its radius and half length (m) and its wood's density (kg/m³: floats about half under). bank (models/pathStructures.js): a spout or a tipping trough dragged within reach m of a path's edge is linked to it and follows it.",
+  "manning": {
+    "earth": 0.03,
+    "stone": 0.017,
+    "timber": 0.013
+  },
+  "reach": {
+    "minDepth": 0.1,
+    "maxSlope": 0.02,
+    "maxRise": 0.5,
+    "minBehind": 0.05
+  },
+  "obstacles": {
+    "submergedMin": 0.3,
+    "overMax": 1.5
+  },
+  "loose": {
+    "restitution": 0.2,
+    "slop": 0.005
+  },
+  "log": {
+    "r": 0.28,
+    "half": 1.41,
+    "density": 550
+  },
+  "bank": {
+    "reach": 4
+  },
+  "lining": {
+    "_": "FEAT-325 (render/pathLinings.js): a stone or timber path's lining drawn as a mesh of its own along its stations, its voxels (the terrain's, in its band) drawn apart. coping: the share of the bank band its coping (the towpath at the bank height) covers (the terrain paints the masonry where the bank's weight is over 0.4: about 0.57 of it, models/terrainLayer.js applyRiver); skirt: from the coping's edge out (m) and down to under the smooth ground there (sink, m); margin: m past the coping's edge its voxels are drawn apart too (the terrain paints by its 0.5 m cells, by their middles: a lined cell's voxels reach half a cell, its corner √2 of it, past its middle; under the skirt); below: voxel layers under the bed drawn apart with it (the bed's own: channelStone's 2); endStep: m the closed end wall is thick (its top and its face); flumeReach: an end within it (m) of a flume's head is open (no end wall: the water goes on into the flume); tile: m a texture repeat covers; looks: each lining's material (render/materials.js kind, colour as the terrain's ashlar and oak).",
+    "coping": 0.57,
+    "skirt": { "out": 0.4, "sink": 0.35 },
+    "margin": 0.36,
+    "below": 2,
+    "endStep": 0.02,
+    "flumeReach": 1.5,
+    "tile": 1,
+    "looks": {
+      "stone": { "kind": "stone", "color": [0.62, 0.58, 0.5] },
+      "timber": { "kind": "wood", "color": [0.42, 0.31, 0.2] }
+    }
+  }
+}

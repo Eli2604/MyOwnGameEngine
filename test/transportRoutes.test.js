@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer, applyStroke, ROUTE_KINDS } from '../src/models/terrainLayer.js';
 import { routeNet } from '../src/models/routeNet.js';
 import { addLine, placeStation } from '../src/editor/transitTools.js';
-import { makeService, stepService } from '../src/world/transport/service.js';
-import { MODE_OF_KIND, routeStops, snapToRoute, stopPlace, addStop, stationsOf, pointAt, nearestOn, polyline, normalizeStop } from '../src/world/transport/routes.js';
+import { makeService, stepService } from '../src/world/transport/routes/service.js';
+import { MODE_OF_KIND, routeStops, snapToRoute, stopPlace, addStop, stationsOf, pointAt, nearestOn, polyline, normalizeStop } from '../src/world/transport/routes/routes.js';
 
 /**
- * The one route record (FEAT-236 SR2, FEAT-238 RT1; world/transport/routes.js): every kind's mode, vehicles and stops;
+ * The one route record (FEAT-236 SR2, FEAT-238 RT1; world/transport/routes/routes.js): every kind's mode, vehicles and stops;
  * old records read into it; stations snapped onto a route keep their names and places through save and load.
  */
 const ground = () => 0;

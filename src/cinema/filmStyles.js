@@ -88,9 +88,14 @@ export const LOOKS = {
   'Shallow focus': P('Lens', { dof: true, fstop: 1.4 }),
   'Long shutter (motion blur)': P('Lens', { shutter: 300, motionBlur: 'velocity' }),
   'Sharp shutter (45°)': P('Lens', { shutter: 45 }),
+  // the tone curve (render/toneCurve.js, FEAT-371; src/files/rules/tone.json): the frame's highlights rolled off by AgX
+  // or PBR Neutral instead of ACES filmic, the mid-grey kept
+  'AgX tone': P('Tone', { tone: 'agx' }),
+  'PBR Neutral tone': P('Tone', { tone: 'neutral' }),
+  'ACES filmic tone': P('Tone', { tone: 'aces' }),
 };
 for (const [name, L] of Object.entries(LOOKS)) L.preset = name;
-export const LOOK_GROUPS = ['Photographic', 'Drawn', 'Technique', 'Lens'];
+export const LOOK_GROUPS = ['Photographic', 'Drawn', 'Technique', 'Lens', 'Tone'];
 
 /** A look preset's own params (without its group and name), a copy. */
 export function presetLook(name) {

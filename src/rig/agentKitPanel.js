@@ -8,6 +8,8 @@ import { knows } from '../ai/skills.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
+import { jewelPickers } from './headJewelPanel.js';
+import { JEWEL_METALS } from '../sim/headJewellery.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -26,7 +28,8 @@ import { soleView } from './soleView.js';
  *                     or a ritual mask
  *   Footwear (the kind, and the sole's length, width, tread and groove depth), Equipment (tools on the belt or in the hand),
  *                     Wand or staff (in the hand, on the belt or the back)
- *   Jewellery and accessories   necklaces, rings, a bracelet, earrings and piercings, the metal; a belt, pouches, a
+ *   Jewellery and accessories   necklaces, rings, a bracelet, earrings and piercings, the metal; the head jewellery
+ *                     library's models, a kind each (FEAT-368, rig/headJewelPanel.js); a belt, pouches, a
  *                     chalk bag, a harness
  *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
  *                     placed and scaled from a design or a picture
@@ -329,7 +332,10 @@ export function mountKitSection(el, o) {
     const jg = mk('div', 'agKitGrid');
     for (const [k, label] of Object.entries(JEWELLERY)) jg.append(field(label, check(jw.has(k), (v) => setLook({ jewellery: (v ? [...jw, k] : [...jw].filter((x) => x !== k)).length ? (v ? [...jw, k] : [...jw].filter((x) => x !== k)) : undefined }), `jewel:${k}`)));
     d.append(jg);
-    d.append(field('Metal', sel([['gold', 'Gold'], ['silver', 'Silver']], L.metal ?? 'gold', (v) => setLook({ metal: v }), 'jewelMetal')));
+    d.append(field('Metal', sel(Object.entries(JEWEL_METALS), L.metal ?? 'gold', (v) => setLook({ metal: v }), 'jewelMetal')));
+    // (FEAT-368: the head jewellery library: a model of each kind, rig/headJewelPanel.js)
+    d.append(mk('p', 'hint', 'Head jewellery (the library: many models a kind, at their places on the head):'));
+    d.append(jewelPickers({ looks, setLook: (k, v) => setLook({ [k]: v }) }));
     const acc = new Set(G.acc ?? []);
     const ag = mk('div', 'agKitGrid');
     for (const [k, A] of Object.entries(ACCESSORIES)) ag.append(field(A.label, check(acc.has(k), (v) => setGear({ acc: v ? [...acc, k] : [...acc].filter((x) => x !== k) }), `acc:${k}`)));

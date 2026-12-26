@@ -1,4 +1,4 @@
-import { onYard, clothNode, SAIL } from './sails.js';
+import { onYard, clothNode, gridOf } from './sails.js';
 import { sagOfTension, sagOfSlack, sagPoints } from '../../sim/lines.js';
 import { tuned } from '../../rig/rigTuning.js';
 
@@ -78,7 +78,7 @@ export function attachLines(L) {
 
 /** A point of a sail at (u, v) on its grid now (its cloth, or its flat place). */
 function sailUV(s, u, v, o) {
-  const N = SAIL.n;
+  const N = s.cloth?.n ?? gridOf(s);
   const x = Math.max(0, Math.min(1, u)) * (N - 1), y = Math.max(0, Math.min(1, v)) * (N - 1);
   const i0 = Math.min(N - 2, Math.floor(x)), j0 = Math.min(N - 2, Math.floor(y));
   const fu = x - i0, fv = y - j0;

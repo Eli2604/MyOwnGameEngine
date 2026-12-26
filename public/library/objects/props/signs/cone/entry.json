@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 13828
+   "size": 7756
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 6924
+   "size": 4308
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3704
+   "size": 2696
   }
  ],
  "main": "object.glb",
@@ -247,7 +247,7 @@
    {
     "file": "lod1.glb",
     "triangles": 192,
-    "vertices": 98,
+    "vertices": 145,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -260,7 +260,7 @@
    {
     "file": "lod2.glb",
     "triangles": 58,
-    "vertices": 31,
+    "vertices": 78,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -284,5 +284,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:52.990Z",
- "notes": "An orange road cone, 70 cm tall."
+ "notes": "An orange road cone, 70 cm tall.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }
