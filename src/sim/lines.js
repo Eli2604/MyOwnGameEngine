@@ -500,6 +500,74 @@ export function makeMeshCloth(o = {}) {
   N.rest0 = new Float64Array(N.x);
   return N;
 }
+/**
+ * (FEAT-2) Cords added to a net, solved with it (two-way: what pulls on its cloth pulls on the cord and on what
+ * the cord holds): a parachute's suspension lines, risers and brake lines (sim/parachute.js). cords: [{ a (a
+ * point of the net, or [x, y, z]: a new point there), b (the same), kind (LINE_KINDS key or a kind object;
+ * default 'cord'), length (m; default the distance), segs (its segments; default 1), strut (true: it holds both ways,
+ * pushed as pulled: a ram-air's ribs held out by its cells' air) }]. The net grows by
+ * their new points (each with its share of the cord's mass) and their segments, tension-only constraints of
+ * the kind's axial stiffness EA and breaking load, after all its own (net.cordStart: the first; a cloth's
+ * tears, frontOf, never run into them). Its caches are dropped. → [{ c: [its constraints in order a → b], p:
+ * [its points a … b] }], also in net.cords.
+ */
+export function addCords(N, cords) {
+  let addP = 0, addC = 0;
+  for (const C of cords) {
+    const s = Math.max(1, C.segs ?? 1);
+    addP += s - 1 + (Array.isArray(C.a) ? 1 : 0) + (Array.isArray(C.b) ? 1 : 0);
+    addC += s;
+  }
+  const n0 = N.n, c0 = N.nc, n1 = n0 + addP, c1 = c0 + addC;
+  const grow = (A, len) => {
+    const B = new A.constructor(len);
+    B.set(A.subarray(0, Math.min(A.length, len)));
+    return B;
+  };
+  for (const k of ['x', 'px', 'w0', 'w']) N[k] = grow(N[k], k === 'x' || k === 'px' ? n1 * 3 : n1);
+  if (N.rest0) N.rest0 = grow(N.rest0, n1 * 3);
+  N.a = grow(N.a, c1 * 2);
+  for (const k of ['rest', 'comp', 'flag', 'lam', 'T', 'dmg', 'heat', 'broken', 'why', 'strength']) N[k] = grow(N[k], c1);
+  if (N.inChain) N.inChain = grow(N.inChain, c1);
+  let n = n0, c = c0;
+  const at = (k) => [N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]];
+  const put = (p, m) => {
+    N.x.set(p, n * 3);
+    N.px.set(p, n * 3);
+    if (N.rest0) N.rest0.set(p, n * 3);
+    N.w0[n] = 1 / Math.max(1e-6, m);
+    return n++;
+  };
+  const out = [];
+  for (const C of cords) {
+    const K = typeof C.kind === 'object' ? C.kind : LINE_KINDS[C.kind ?? 'cord'] ?? LINE_KINDS.cord;
+    const s = Math.max(1, C.segs ?? 1);
+    const pa = Array.isArray(C.a) ? C.a : at(C.a), pb = Array.isArray(C.b) ? C.b : at(C.b);
+    const L = C.length ?? Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]);
+    const seg = Math.max(1e-3, L / s), m = K.kgm * seg;
+    const ia = Array.isArray(C.a) ? put(pa, m * 0.5) : C.a;
+    const pts = [ia];
+    for (let q = 1; q < s; q++) {
+      const t = q / s;
+      pts.push(put([pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t, pa[2] + (pb[2] - pa[2]) * t], m));
+    }
+    pts.push(Array.isArray(C.b) ? put(pb, m * 0.5) : C.b);
+    const cs = [];
+    for (let q = 0; q < s; q++) {
+      setCon(N, c, pts[q], pts[q + 1], seg, seg / K.EA, C.strut ? 0 : 1, C.strut ? 0 : K.breakN);
+      cs.push(c++);
+    }
+    out.push({ c: cs, p: pts, kind: K });
+  }
+  N.n = n;
+  N.nc = c;
+  N.cordStart ??= c0;
+  (N.cords ??= []).push(...out);
+  for (const k of ['_adj', '_nrm', '_wind', '_gy', '_front', '_box', '_Tp', '_tearP', '_chain']) delete N[k];
+  N.asleep = false;
+  return out;
+}
+
 /** A cloth's point (column i, row j) as [x, y, z]. */
 export const clothPoint = (N, i, j) => {
   const k = (i + j * N.cols) * 3;

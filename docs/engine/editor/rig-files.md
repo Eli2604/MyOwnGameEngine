@@ -74,10 +74,10 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 
 | File | Rigs | Played by |
 |------|------|-----------|
-| dragon, phoenix, heli | acts, sliders, weapons, ground targets, tuning (grouped), forces; heli's mesh core | rig/dragonStage.js, phoenixStage.js, heliStage.js |
+| dragon, phoenix, heli | acts, sliders, weapons, ground targets, tuning (grouped), forces; heli's mesh core; heli's rounds, rockets and missiles (munitions) and its flare | rig/dragonStage.js, phoenixStage.js, heliStage.js |
 | vehicles | the Rig stage's vehicles: names, cameras, the jet's flight | rig/vehicles.js |
 | parts | car, suv, van, tank, helicopter, boat, jet, door, doorSliding, doorDouble, gate: parts, seats, boarding | rig/rigParts.js (partsRig.js draws them) |
-| suv, tank, rocket-truck, motorcycle, car, shaped-cars, jet | their meshes' joints; the bikes' LOD and looks; the SUV's, tank's and rocket truck's tuning | the meshes in rig/, render/carShape.js, render/jetMesh.js, bikeKit.js |
+| suv, tank, rocket-truck, motorcycle, car, shaped-cars, jet | their meshes' joints; the bikes' LOD and looks; the SUV's, tank's and rocket truck's tuning; the tank's rounds (munitions) | the meshes in rig/, render/carShape.js, render/jetMesh.js, bikeKit.js |
 | boats | motor and row boat: moving parts, cores | rig/vehicleMeshes.js |
 | vehicle | the car's, tank's and row boat's interactions | rig/vehicleInteractions.js |
 | doors | castle gate, drawbridge (tuned), portcullis, glass and sliding doors | rig/doors.js |
@@ -90,7 +90,8 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
 | blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
-| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the frigate's nations and their flags; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
+| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
+| tools | the small tools an agent carries (hammer, pickaxe, shovel, crowbar, lantern, torch, rope, flask, pouch, radio): per tool a tuning group, label, kg, use, long | ai/agentKit.js `TOOLS` |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
 | tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym, fairground | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js, sim/fairground.js |
 
@@ -183,18 +184,23 @@ a table without a group reads the keys with no dot).
 
 - Grouped: the frigate (gun, sail, hull, damage, fire, battle, tactics, anchor, crew, rigging, yard; flag and nation:
   the ships' flags, below), the submarine (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls),
-  the phoenix (ai), the helicopter (heli, combat, targets), the tank (drive, crush, armour, crew, targets, watch,
+  the phoenix (ai), the helicopter (heli, combat, targets, flare), the tank (drive, crush, armour, crew, targets, watch,
   range), the motorcycle (motorcycle, bicycle, ride), the rocket truck (pod), the SUV (body, susp, tyre, engine, torque,
-  drive: sim/suvDynamics.js `suvSpec`, `suvEngineTorque`; models/suv.js's size and tank defaults), the smithy (forge,
+  drive: sim/suvDynamics.js `suvSpec`, `suvEngineTorque`; models/suv.js's size and tank defaults; start, governor,
+  shift, converter, traction, esp, abs: its per-step numbers, the starter, idle governor, the automatic's shift points,
+  the torque converter's lock-up, traction control, ESP and ABS in `subStepSuv`), the small tools (tools.rig.json: a
+  group per tool, ai/agentKit.js `TOOLS`), the smithy (forge,
   heats, contact, work, danger, make: what he makes, `weapons()`), the climbing gym (gym, drinks, day), the fairground
   (tie, dart, shot, letGo, ball, kick, knock, press, sand, carried: its run, sim/fairground.js `FAIR`; the placement's
   dartEvery, shotEvery and letGoEvery defaults and ranges are the file's).
 - Plain: the tea cup (sim/tea.js `TEA`), the gun rest, the kraken, the train (emu), the volcano, the feast, the
   drawbridge (doors.rig.json), the catapult, the cenote, the naval launcher, the cranes' STS crane, the animals, primates,
   fish, sea creatures and the giant spider.
-- **The ships' flags** (frigate.rig.json, read by ai/nations.js for the frigate and the submarine): `nation.<id>` is a
-  nation (`name`, `adjective`, `hostile`, its `ensign` and `pennant` as rules), `flag.colours` the colours by name,
-  `flag.patterns` the patterns a flag lays in a part of it (the union). A flag is rules in order, the first that holds
+- **The ships' flags** (since FEAT-243 not in frigate.rig.json but the shared factions file src/files/rules/factions.json,
+  read by ai/factions.js and ai/nations.js for the frigate and the submarine, ai/sides.js for the armies): `factions.<id>`
+  is a nation (`kind: 'nation'`, `name`, `adjective`, `hostile`, its `ensign` and `pennant` as rules) or an army's side
+  (`kind: 'side'`: blue, red, green), `colours` the colours by name, `patterns` the patterns a flag lays in a part of it
+  (the union), `relations` how they stand (`default`, `pairs: [{ a, b, is }]`). A flag is rules in order, the first that holds
   gives its colour (ai/flagPaint.js `flagColour`): conditions `'u<'`, `'u>'`, `'v<'`, `'v>'` (u from the hoist, v
   from the top), `cross: [a, b]`, `saltire: d`, `disc: { at, stretch, off, r }`, `bones: { at, stretch, mid, slope,
   half }`; a result `colour` (a name or [r, g, b]), `then` (rules) or `pattern` with its `scale`. A new flag is an
@@ -274,6 +280,9 @@ first time; frames as axes, points as icons, boxes and spaces as wire boxes, par
 objects' models, read when first asked). A click picks one and marks its row (the row's ◎ picks it on the stage); the
 Rig's gizmo moves (✥) or turns (⟳) it, written back in its frame; Delete removes it. Every change is one undo step
 (↶ ↷), kept with the item, drawn again at once and saved into the rig file with 💾.
+A **seat** point is drawn as a see-through seated person in its `pose` (`sit`, `drive`, `ride`, `crew`: a select on
+its row; FEAT-381, rig/rigLayoutEdit.js `seatSegments`, the sizes and angles in src/files/rules/rigLayout.json `seat`),
+so where someone sits, which way and how much room there is show at once.
 `?mode=rig&wb=layout&wbItem=vehicles/rail/train-car` opens it on the train.
 
 ### The assistant's layout tools
@@ -338,27 +347,53 @@ thrown missiles, named by what fires them (`'firearms#rifle/rifle'`).
 ```
 munitions: { <id>: {
   label, kind: round | shell | rocket | missile | torpedo | bomb | arrow | thrown,
-  calibre (m), mass (kg), v0 (m/s), energy? (J at the muzzle; none: ½ m v0²), length?, speed? (a torpedo's run), range?, note?
-  drag:        { cd, area? (m²; the calibre's disc), table?: [[mach, cd], …], bc? (G1) }
+  calibre (m), mass (kg), v0 (m/s), energy? (J at the muzzle; none: ½ m v0²), length?, speed? (a torpedo's run), range?,
+  charge? (kg of propellant: the recoil's), note?
+  drag:        { cd, area? (m²; the calibre's disc), table?: [[mach, cd], …], bc? (G1),
+                 k? (1/m: a lumped drag, dv/dt = −k|v|v), kv? (1/s: a lumped drag, dv/dt = −kv·v) }
   penetration: { mm, at? (m), table?: [[range m, mm], …], angle? (°) }
   warhead:     { type: ball | ap | apfsds | he | heat | frag | none, filler?, tnt? (kg), radius? (m),
                  fuse?: impact | proximity | delay | time, delay? (s) }
-  motor:       { thrust (N), burn (s), propellant? (kg) }
+  motor:       { thrust (N) or accel (m/s²), burn (s), propellant? (kg) }
   seeker:      { type: none | wire | laser | ir | radar | acoustic | wake, range?, fov?, turnRate? (°/s), lock? (s) }
   tip:         { effect: sedative | poison | paralytic | none, dose?, onset? (s), duration? (s) }   a dart's (sim/darts.js)
+  game:        { the game's numbers: rate (/s), spread (rad), damage, he (J), fragDamage, hole (m²), weapon, life (s),
+                 minRange (m), turnG (g), nav, proximity (m), cone (rad), fov (rad), decoy, vsAir … }
 } }
 ```
+
+A lumped drag is kept as it is flown (rebuilding k from cd and area would not give the same numbers): `drag.k` for the
+tank's rounds (sim/tankGun.js, the drag −k|v|v), `drag.kv` for the helicopter's and the pintle mounts' rounds, its
+rockets and missiles (sim/ordnance.js, ai/heliArms.js's aim). `flightSpec(m)` is the one reader: the flat spec those
+flights read (label, v0, range, k, drag (the kv), accel, burn, pen (penetration.mm / 1000), heR (warhead.radius), ir and
+lock (its seeker's), and its `game`'s keys, damage → amount, fragDamage → fragAmount, proximity → fuse).
 
 `munition('file#rig/id')` or `munition(rig, id)` (normalized; throws when it is not there), `munitionsOf(rig)`,
 `allMunitions()` (every rig file's, by `'file#rig/id'`), `checkMunition(m)`; what the data gives: `dragArea`,
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
-c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
+c 343; water: rho 1000, c 1500), `penetrationAt(m, range)` (mm of armour steel), `penetrationIn(m, material, range)`
+(mm of any material by its steel equivalent, sim/failure.js; none given, from its energy) and `goesThrough(m, material,
+t, range)` (FEAT-363). Kept live (FEAT-243): `liveMunitions(ref)` and
+`liveFlight('file#rig/id')` are the same objects for as long as the page is open, set again in place by
+`remunition(ref, table)` when the munitions are edited; `setMunitionValue(table, id, path, value)` a new table with one
+value changed ('v0', 'motor.burn', 'game.he'; '' takes it out).
 
-Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js) and the hand weapons' (WP-W:
+Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js), tank.rig.json (he, apfsds:
+sim/tankGun.js `ROUNDS`), heli.rig.json (m230, m197, hmg, mg, hydra, atgm, aam: ai/heliArms.js `ROUNDS`, `ROCKETS`,
+`MISSILES` by their kind, the pintle mounts' rounds, ai/mountedGuns.js; their mass and charge sim/reaction.js
+`ROUND_MASS`) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
 pilum, axes' hand axe, polearms' spear, blowpipe.rig.json's dart with its tip; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
-ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The vehicles and ships still keep
-their own tables. The workbench has no Munitions section yet (a weapon's and a shield's other numbers are its Tuning).
+ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's), frigate.rig.json (ball18, ball8: her guns' round shot, each gun's
+`munition` in her layout; vehicles/ship/cannon.js `SHOT`, `shotOf`), rocket-truck.rig.json (rocket) and
+naval-launcher.rig.json (missile: sim/launchers.js `ROCKET`, `MISSILE`, their v0, motor and game.he), artillery.rig.json
+(mortar, howitzer: ai/artillery.js `SHELLS`, `shellOf`, their blast; their mass, charge and v0 sim/reaction.js
+`ROUND_MASS`; the batteries' own numbers its tuning `mortars.*`, `howitzers.*`, each naming its `shell`).
+
+The workbench's **Munitions** section (FEAT-243) lists the item's rig file's munitions, each with its numbers (calibre,
+mass, v0, charge, drag, motor, warhead radius, penetration, its game numbers) as inputs: a change is live at once (the
+ship's next broadside, the launcher's next rocket, the next shell), kept with the rig and its file on 💾; ↺ the file's
+values again. A weapon's and a shield's other numbers are its Tuning.
 
 ## Files
 
@@ -382,8 +417,11 @@ their own tables. The workbench has no Munitions section yet (a weapon's and a s
 
 - Rig file edits made in the editor are kept in this browser (`fireSim.rigFiles`) and downloaded; they are the project's
   only once the file is put into public/examples/rigs/.
-- Munitions: only the gun rest's round and the submarine's torpedoes are in rig files; the other weapons', vehicles' and
-  ships' ballistics are still in their own tables.
+- Munitions: the pintle mounts' bursts (ai/mountedGuns.js `MOUNTS`) are still code. The helicopter's armament presets
+  are its layout's `armaments` and their weights its tuning `armsKg.*` (FEAT-243), but the presets are read once (a
+  change plays after a reload); the helicopter's own munitions (`ROUNDS`, `ROCKETS`, `MISSILES`) and sim/reaction.js
+  `ROUND_MASS` are read once too: the workbench's Munitions edits them, live only for the ship's shot, the launchers and
+  the artillery's shells.
 - `core` is read by the physics but is not in `RIG_EDIT_KEYS`: the editor does not write it back.
 - Rigged parts (rig/rigParts.js): the world draws a double door as one leaf (its clip times only; the Rig draws both);
   the car's back doors, boot and bonnet, the van's and the tank's hatches are panels over the mesh, not cut from it.

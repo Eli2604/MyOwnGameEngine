@@ -6,13 +6,14 @@ import { MATERIALS } from '../../../sim/materials.js';
 import { placeObject } from '../../../models/voxelizer.js';
 import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
-import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, hhmm, DAY } from '../schedule.js';
+import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, hhmm, DAY } from '../routes/schedule.js';
 import { windHeading } from '../../../sim/wind.js';
 import { LANDS } from '../../../models/fantasyIsland.js';
 import { seamanOutfit } from '../../../people/kit/outfits.js';
 import { stepShipRoutes } from './ships.js';
-import { drawnVoyageRoute, planDrawnRoute, withSeaRoutes } from './drawnRoute.js';
+import { drawnVoyageRoute, planDrawnRoute, planViaRoute, withSeaRoutes } from './drawnRoute.js';
 import { holdForPassenger, passengerArrived } from '../../../story/crewTalk.js';
+import SEA_STOPS from '../../../files/rules/seaStops.json' with { type: 'json' };
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
@@ -47,15 +48,21 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  *                           boat (rowBoat params: kind 'row' | 'motor' | 'sail' | 'canoe'),
  *                           crew: [{ name, role, cloth, looks }], start (stop index), wait (s),
  *                           seaRoute (a route drawn with Terrain › ⛴ Sea route, or its name in a world:
- *                           its line the way between the stops; drawnRoute.js) }]
+ *                           its line the way between the stops; drawnRoute.js); route.via (a line's boats on
+ *                           stops of several drawn routes, WP-SEASTOP: per leg the route its ends are on, or null:
+ *                           drawnRoute.js planViaRoute) }]
  *   attachVoyages(sim, svc, place, origin)   the service in that place's simulation
  *   stepVoyages(sim, dt)                     (sim/simulation.js, each step, while world.voyages is there)
  *   voyageLog(V)                             what it did: [{ t, what, stop }] (the tests)
  *
  * A voyage with a `timetable` (a ferry: { schedules: [{ days, every, first, last } | { days, times }], firstWeekday };
- * world/transport/schedule.js, the one service model's) leaves its first stop at the scheduled times by the clock and
+ * world/transport/routes/schedule.js, the one service model's) leaves its first stop at the scheduled times by the clock and
  * keeps to them as the trains do (keepToTime: early, it waits for its time; late, it leaves after its least wait); its
- * crew stays aboard at the stops (no camp, no tavern), a stop's `stay` (else VOYAGE.wait) its dwell there.
+ * crew stays aboard at the stops (no camp, no tavern), a stop's `stay` (else VOYAGE.wait) its dwell there. The timetable's
+ * firstWeekday absent: the calendar's for the world's year. A ferry line's boats (WP-TR2, world/transport/routes/
+ * ferryVoyages.js: a spec's `line`) carry `ends` (the stops they keep to the timetable at: both ends of a there-and-back
+ * line) and `group` (the line: its boats share its departures, each slot at a stop taken by one boat; one in late takes the
+ * slot it missed when no other has, up to src/files/rules/seaStops.json `late` s after it: WP-SEASTOP).
  */
 export const VOYAGE = {
   /** Cruising speeds through the water (m/s) by kind: the arithmetic's, and what a leg takes. */
@@ -94,6 +101,8 @@ export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships
 function makeVoyage(svc, s, k) {
   // (a sea route drawn in the terrain editor, FEAT-236 SR1: its line the way between the stops; drawnRoute.js)
   const route = s.seaRoute?.points ? drawnVoyageRoute(s.seaRoute, { stops: s.route?.stops ?? s.stops, name: s.name, keepOff: s.keepOff ?? [] }) : s.route?.stops?.[0]?.p ? (s.route.legs?.length ? s.route : makeRoute(s.route)) : makeRoute({ name: s.name, stops: s.stops ?? [], keepOff: s.keepOff ?? [] });
+  // (a line's boats on stops of several drawn sea routes: each leg along the route its ends are on, else planned, WP-SEASTOP)
+  if (!s.seaRoute?.points && Array.isArray(s.route?.via) && route.legs?.length !== legCount(route)) route.via = s.route.via;
   const kind = s.boat?.kind ?? 'row';
   const boat = { ...(BOAT_PRESETS[kind] ?? {}), ...(s.boat ?? {}), kind, moored: false };
   const crew = (s.crew?.length ? s.crew : [{ name: `${s.name} skipper`, role: 'skipper' }, { name: `${s.name} hand`, role: 'hand' }]).map((c, j) => ({
@@ -132,9 +141,11 @@ function makeVoyage(svc, s, k) {
     alarm: null,
     log: [],
     legs: 0,
-    // (a ferry's timetable: its departures from its first stop by the clock; world/transport/schedule.js)
+    // (a ferry's timetable: its departures from its first stop by the clock; world/transport/routes/schedule.js)
     timetable: timetableOf(s.timetable),
     home: start,
+    // (a ferry line's boat, WP-TR2: the line it runs, world/transport/routes/ferryVoyages.js)
+    line: s.line ?? null,
     planned: false,
   };
   return V;
@@ -203,6 +214,7 @@ function plan(svc, V, sim) {
   }
   const depth = Math.max(0.45, (V.boat.depth ?? 0.6) * 0.6 + 0.2);
   if (V.route.drawn) return void planDrawnRoute(V.route, depthAt ?? (() => 5), { depth });
+  if (V.route.via) return void planViaRoute(V.route, depthAt ?? (() => 5), { depth });
   planRoute(V.route, depthAt ?? (() => 5), { depth });
 }
 
@@ -781,11 +793,15 @@ function rateOf(svc) {
 
 /* ------------------------------------------------------------------ a ferry's timetable */
 
-/** A voyage's timetable kept clean (world/transport/schedule.js), or null. */
+/** A voyage's timetable kept clean (world/transport/routes/schedule.js), or null. */
 function timetableOf(T) {
   if (!T) return null;
   const schedules = (Array.isArray(T) ? T : T.schedules ?? []).map(normalizeSchedule).filter(Boolean);
-  return schedules.length ? { schedules, firstWeekday: Number.isInteger(T.firstWeekday) ? T.firstWeekday : 0 } : null;
+  if (!schedules.length) return null;
+  // (firstWeekday null: the calendar's for the world's year, WP-TR2; ends: the stops it keeps to the timetable at (none
+  // given: its first); group: the boats that share its departures (a ferry line's), each slot taken by one of them)
+  const ends = Array.isArray(T.ends) ? T.ends.filter((k) => Number.isInteger(k) && k >= 0) : null;
+  return { schedules, firstWeekday: Number.isInteger(T.firstWeekday) ? T.firstWeekday : null, ...(ends?.length ? { ends } : {}), ...(T.group ? { group: String(T.group) } : {}) };
 }
 /** The clock (s since the year's first midnight): the sky's while it runs; a fixed one goes on with the service's own seconds. */
 function clockNow(sim, svc) {
@@ -794,11 +810,12 @@ function clockNow(sim, svc) {
   svc.clock0 ??= (yearSeconds(W) ?? 8 * 3600) - svc.t;
   return svc.clock0 + svc.t;
 }
-/** The next departure from clock t by a timetable (today's or tomorrow's), or null. */
-export function nextDeparture(T, t) {
+/** The next departure from clock t by a timetable (today's or tomorrow's), or null (year: the world's, for its first weekday by the calendar). */
+export function nextDeparture(T, t, year = 2026) {
   const d = Math.floor(t / DAY);
+  const fw = firstWeekdayOf(T, year);
   for (let dd = d - 1; dd <= d + 7; dd++) {
-    for (const tau of departureTimes(T.schedules, dayKindOf(dd * DAY + 1, T.firstWeekday))) if (dd * DAY + tau >= t) return dd * DAY + tau;
+    for (const tau of departureTimes(T.schedules, dayKindOf(dd * DAY + 1, fw))) if (dd * DAY + tau >= t) return dd * DAY + tau;
   }
   return null;
 }
@@ -808,12 +825,22 @@ export function nextDeparture(T, t) {
  */
 function keepTimetable(sim, svc, V) {
   const now = clockNow(sim, svc);
-  if (V.stop !== V.home) {
+  const T = V.timetable;
+  if (!(T.ends ?? [V.home]).includes(V.stop)) {
     V.slot = false;
     return;
   }
-  const due = nextDeparture(V.timetable, now - 60);
+  const year = sim?.weather?.year ?? 2026;
+  // (a line's boat in late takes the slot it missed when no other of them has, up to seaStops.json `late` s after it and
+  // not before the voyages began: it leaves as soon as it can, as a late train does (the boards show it late, WP-SEASTOP:
+  // world/transport/routes/voyageLine.js); a lone ferry's next within the minute)
+  const begun = (svc.clockStart ??= now);
+  let due = nextDeparture(T, T.group ? Math.min(now - 60, Math.max(now - SEA_STOPS.late, begun)) : now - 60, year);
+  // (a line's boats share its departures: a slot another of them has taken at this stop is not this one's, WP-TR2)
+  const claims = T.group ? (svc.claims ??= new Set()) : null;
+  for (let k = 0; claims && due != null && claims.has(`${T.group}|${V.stop}|${due}`) && k < 500; k++) due = nextDeparture(T, due + 1, year);
   if (due == null) return;
+  claims?.add(`${T.group}|${V.stop}|${due}`);
   V.slot = due;
   const leave = keepToTime(due, now, 0);
   V.until = Math.max(V.until, svc.t + (leave - now) / (sim?.weather?.clock === 'running' ? rateOf(svc) : 1));

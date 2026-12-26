@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer } from '../src/models/terrainLayer.js';
-import { addStop } from '../src/world/transport/routes.js';
-import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime, slotAt, depAt, dayKindOf, toSeconds, hhmm } from '../src/world/transport/schedule.js';
-import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/service.js';
+import { addStop } from '../src/world/transport/routes/routes.js';
+import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime, slotAt, depAt, dayKindOf, toSeconds, hhmm } from '../src/world/transport/routes/schedule.js';
+import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/routes/service.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { makeVoyageService, attachVoyages, stepVoyages, voyageLog } from '../src/world/transport/sea/voyages.js';
 import { cityLife, stepCity, setCityTime } from '../src/world/life/life.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
-import { timetableBus, busDue, scheduledAt } from '../src/world/transport/cityBus.js';
+import { timetableBus, busDue, scheduledAt } from '../src/world/transport/routes/cityBus.js';
 import { DAY_DEPS, RAIL_SCHEDULES, slotAt as railSlot, schedulePos } from '../src/world/transport/rail/timetable.js';
 
 /**
- * Lines, schedules and the one service (FEAT-238 RT2, FEAT-236 SR2; world/transport/schedule.js, service.js): a bus
+ * Lines, schedules and the one service (FEAT-238 RT2, FEAT-236 SR2; world/transport/routes/schedule.js, service.js): a bus
  * every 10 minutes keeps to its slots; a late one recovers; a train and a ferry run by the same code; passengers board
  * and leave; the railway's timetable is a schedule of the same model; the scene's lines saved and loaded.
  */
@@ -159,13 +159,13 @@ test('the scene’s lines: kept clean, saved and loaded as they were; an old sce
   assert.deepEqual(T.lines[1].stops, [{ station: 'stop-3', dwell: 40 }, { station: 'stop-0' }]);
   const back = normalizeSceneTransport(JSON.parse(JSON.stringify(T)));
   assert.deepEqual(back, T, 'saved and loaded: the same');
-  assert.deepEqual(normalizeSceneTransport(undefined), { lines: [], firstWeekday: 0 });
+  assert.deepEqual(normalizeSceneTransport(undefined), { lines: [], firstWeekday: null }, 'no first weekday of its own: the calendar’s');
   const svc = makeService({ routes: [busRoute()], transport: { lines: [{ name: 'Ghost', stops: ['stop-0', 'nowhere'], schedules: [{ times: ['08:00'] }] }] } });
   assert.equal(svc.lines.length, 0);
   assert.ok(svc.errors.some((e) => /nowhere/.test(e)));
   stepService(svc, 60);
   // a weekend-only line runs on a Saturday, not on a Monday
-  const wk = { lines: [bus10({ schedules: [{ days: 'weekend', times: ['08:00'] }], pattern: 'one-way' })] };
+  const wk = { lines: [bus10({ schedules: [{ days: 'weekend', times: ['08:00'] }], pattern: 'one-way' })], firstWeekday: 0 };
   const mon = makeService({ routes: [busRoute()], transport: wk, t: 7.9 * H });
   stepService(mon, 30 * 60);
   assert.equal(mon.log.length, 0);

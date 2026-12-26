@@ -1,0 +1,42 @@
+{
+  "kind": "fireSim.rules",
+  "id": "snow",
+  "note": "The snow lying, drawn up close and far (FEAT-362, AAA-16; render/snow.js, render/snowLook.js, the car's snow render/carWinter.js). albedo: the colours it reflects (linear, 0..1): fresh powder, packed (trodden, settled), wet (melting: coarser, greyer), dirty (by roads, paths and traffic); the fresh one's luminance kept within freshLum [min, max] (fresh snow reflects ~0.8-0.9, never 1.0: Warren 1982), the others darker. light: shadowTint multiplies the light from the sky (what lights the shade: blue), glow the light through it to its shaded side (its colour and strength), highSun the snow's direct light × k as the sun climbs from el0 to el1 degrees (the far snow under a noon sun sat on the tone curve's shoulder, a clipped white: AAA-16 (1)). detail: the close layer, a height (m) and its normal: grain (scale m, height m; × wetGrain coarser where it melts), ripples (the wind's: wavelength m, height m), sastrugi (the wind-cut ridges: scale m, height m, sharpness), lumps (soft lumps and hollows: scale m, height m), cavity (how much a hollow darkens); glint the crystals' facets (cells a metre, the share lit, its strength, max: clamped so one never blooms into a firefly the temporal AA smears, the lobe's sharpness near and far); macro: far off the calm variation in its brightness (scale m, amount) and hue (amount). cover: where it is thin the ground shows (by depth, m): below thin the ground and the grass's bumps show through in specks, hollows holding snow first; thinGrey the greying at a patch's edge. marks: the grey near traffic: packed snow (density kg/m³ from packed0 to packed1) greys by traffic, the snow within reach m of a paved top (materials paved) by road, both soften over blur cells; rim the berm of snow pushed up at a print's or a rut's edge (× the depth taken, at most max m). edge: the snow's own edge (AAA-16 (2)): where its cover ends the mesh runs half a cell on (the edge interpolated, not the cells' squares; its depth to 0 there and under, by edgeSink × the neighbours' depth); steps over the old joins up to joinVoxels are joined in a second group cut where its slope is over maxSlope degrees (the slits closed where the drawn ground is a slope, a smooth edge where it is a cliff). wet: how fast the melt wets it (per s melting) and dries it (per s frozen). car: the cowl (the windscreen's foot: catch × the snowfall onto it, the screen above shedding into it; pile × the snow the wipers pile at park on the glass's foot rows; width m) and the wheel arches (rate × speed m/s × the snow's depth under the car per s, at most max m; melt m/s above freezing; their band's angle each side of the top, degrees). tiers: detail 0 the old relief and grain only, 1 + the grain and ripples by distance, 2 + sastrugi, lumps, glints, wet grain, 3 + a finer crystal octave and its glints' second facet; near m full detail, far m faded to the macro.",
+  "albedo": {
+    "fresh": [0.86, 0.885, 0.92],
+    "packed": [0.7, 0.74, 0.8],
+    "wet": [0.66, 0.7, 0.74],
+    "dirty": [0.5, 0.48, 0.45],
+    "freshLum": [0.8, 0.9]
+  },
+  "light": {
+    "shadowTint": [0.88, 0.95, 1.1],
+    "glow": [0.55, 0.75, 1.0],
+    "glowK": 0.12,
+    "highSun": { "el0": 35, "el1": 70, "k": 0.9 }
+  },
+  "detail": {
+    "grain": { "scale": 0.014, "height": 0.0015, "wetGrain": 2.6 },
+    "ripples": { "wave": 0.38, "height": 0.012 },
+    "sastrugi": { "scale": 2.4, "height": 0.05, "sharp": 3.0 },
+    "lumps": { "scale": 0.9, "height": 0.035 },
+    "cavity": 0.14,
+    "glint": { "cells": 60, "share": 0.015, "k": 30, "max": 6, "sharpNear": 900, "sharpFar": 300 }
+  },
+  "macro": { "scale": 23, "amount": 0.07, "hue": 0.025 },
+  "cover": { "thin": 0.025, "thinGrey": 0.82 },
+  "marks": { "packed0": 260, "packed1": 520, "traffic": 0.55, "road": 0.6, "reach": 2.5, "blur": 2, "paved": ["concrete", "stone", "ashlar", "tiles", "brick", "sandstone", "marble", "pebbles"], "rim": 0.35, "rimMax": 0.04 },
+  "edge": { "edgeSink": 1.0, "joinVoxels": 8, "maxSlope": 62 },
+  "wet": { "up": 0.0033, "down": 0.0006 },
+  "car": {
+    "cowl": { "catch": 1.6, "pile": 0.8, "width": 0.13, "max": 0.12 },
+    "arch": { "rate": 0.004, "max": 0.06, "melt": 0.00002, "angle": 62 }
+  },
+  "tiers": {
+    "ultra": { "detail": 3, "near": 45, "far": 260 },
+    "high": { "detail": 2, "near": 30, "far": 180 },
+    "medium": { "detail": 1, "near": 18, "far": 110 },
+    "low": { "detail": 1, "near": 10, "far": 60 },
+    "lowest": { "detail": 0, "near": 0, "far": 0 }
+  }
+}

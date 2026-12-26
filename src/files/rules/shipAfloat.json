@@ -1,0 +1,9 @@
+{
+  "deepWater": 30,
+  "kg": 0.55,
+  "run": 3,
+  "windArea": 0.5,
+  "windHeight": 0.4,
+  "gangway": { "search": 0.25, "reach": 1.5, "below": 12 },
+  "note": "A library ship afloat where it is placed (sim/shipAfloat.js, FEAT-269): deepWater the water taken under her (m) where the world has no floor under her keel (a harbour's deep water drawn, not voxels); kg her centre of mass over her keel as a part of her depth when her entry's vessel.afloat gives none; run her run aft (m, sim/buoyancy.js shipHull) when it gives none; windArea, windHeight her topsides to the wind (the part of length x freeboard, the part of the freeboard its centre is up). gangway: her gangway rigged from its head on her deck to the quay: search the step (m) its foot looks for the quay along its reach, reach how far (m) over the gangway's length the quay is looked for, below how far (m) under its head"
+}

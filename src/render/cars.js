@@ -21,7 +21,8 @@ import { ownerCells } from '../sim/carBody.js';
 import { carRot } from '../sim/carPhysics.js';
 import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
-import { buildShapedCar, shapedObjectOf } from './carShape.js';
+import { buildShapedCar, shapedObjectOf, poseShapedDoors, poseShapedWipers } from './carShape.js';
+import { doorOpenness } from '../sim/carDoors.js';
 import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
@@ -104,7 +105,20 @@ export function steeringWheelFrame(seat) {
 }
 
 /** Is c a plain car (models/car.js: its shaped body drawn over its voxels, render/carShape.js)? */
+/** How far (rad) the plain car's front doors swing at openness 1 (as the car rig's: rig/rigParts.js car doorFL). */
+const PLAIN_DOOR_OPEN = 1.15;
 export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;
+/**
+ * Is c drawn from its 📦 file standing too, its voxels hidden under it (FEAT-304)? Every vehicle of the world: the plain
+ * car (its shaped body), the luxury SUV (rig/suvMesh.js), the tank (rig/tankMesh.js), the rocket truck
+ * (rig/rocketTruckMesh.js), the motorcycle and the bicycle (rig/motorcycleMesh.js). Before, one that never moved was
+ * its voxels' boxes until the world stepped (sim/cars.js stepCars takes their voxels up as their bodies): in a held
+ * world (the editor's stage modes, view.paused) rainyYard's SUV, armourRange's tank and rocket truck, motocross's
+ * parked bike.
+ */
+export const drawnStanding = (c) => isShaped(c) || (!!c && (c.spec?.dyn === 'multibody' || c.spec?.dyn === 'tracked' || !!c.rl || !!c.bk));
+/** The 📦 object a car of the world is drawn from. */
+export const carFileOf = (c) => (isShaped(c) ? shapedObjectOf(c) : c.bk ? BIKE_OBJECTS[c.bk.kind] ?? BIKE_OBJECTS.motorcycle : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT);
 
 /** A car's world pose's inverse on a world point: its frame's. */
 function toLocal(c, p) {
@@ -310,7 +324,12 @@ export class CarRenderer {
       // a plain car: its shaped body drawn over its voxels, moving or not (unless it burns, or most of it is gone)
       const shaped = this.shapes && isShaped(c);
       // (a car driven in from the area beside has no voxels here: drawn as itself, sim/areas.js carryCar)
-      if (shaped ? !this.showShaped(w, c) : !(c.body?.hidden || c.carried)) continue;
+      // a vehicle that never moved (the SUV, a tank, a rocket truck, a bike): drawn from its file over its hidden voxels
+      // as a shaped body is, once its file is read (FEAT-304)
+      const standFile = this.shapes && !shaped && !c.body && !c.carried && drawnStanding(c) ? carFileOf(c) : null;
+      const fileStanding = !!standFile && objectFileReady(standFile);
+      if (standFile && !fileStanding) wantObjectFile(standFile).catch((e) => console.warn('vehicle file', standFile, e?.message ?? e));
+      if (shaped || fileStanding ? !this.showShaped(w, c) : !(c.body?.hidden || c.carried)) continue;
       live.add(c);
       let m = this.items.get(c);
       if (m && !!m.shaped !== shaped) {
@@ -334,7 +353,8 @@ export class CarRenderer {
         m.tick = -1;
       }
       // (a tank, a rocket truck, the SUV or a plain car drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      const fileOf = c.bk ? BIKE_OBJECTS[c.bk.kind] ?? BIKE_OBJECTS.motorcycle : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
+      // (a plain car not shaped, this.shapes off: its boxes from car, rig/vehicleMeshes.js buildCarMesh)
+      const fileOf = isShaped(c) ? CAR_OBJECT : carFileOf(c);
       if (!m && fileOf && !objectFileReady(fileOf)) {
         wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);
@@ -352,6 +372,8 @@ export class CarRenderer {
         this.items.set(c, m);
         m.tick = -1;
       }
+      // (its voxels hidden under it standing: shown again when it goes, drop)
+      if (fileStanding && !m.snap) m.snap = this.snaps.get(c);
       // its mirrors (render/carMirrors.js: placed by its body, their glass the view's reflecting surfaces), as sim/carMirrors.js has them
       if (m.mirrors === undefined) m.mirrors = buildMirrors(c, m.body, { reflections: this.reflections ?? null, paint: m.paintMat ?? null });
       poseMirrors(m.mirrors, c);
@@ -408,6 +430,11 @@ export class CarRenderer {
       this.wreckLook(m, c, dt);
       // (FEAT-176: a car of the file's joints turns its wheels by them: rig/vehicleMeshes.js pose)
       if (m.pose) m.pose(c);
+      // its doors as the sim has them open (FEAT-260: sim/occupants.js setDoor): a shaped body's swung on their
+      // hinges (render/carShape.js poseShapedDoors); the plain car's front doors on their file's pivots
+      // (FEAT-356: and its wipers as the sim has them, parked or sweeping, the drops off behind them: poseShapedWipers)
+      if (m.shaped) (poseShapedDoors(m, c), poseShapedWipers(m, c));
+      else if (m.doors?.length && !c.parts) for (const n of m.doors) n.rotation.y = (n.userData.side ?? 0) * PLAIN_DOOR_OPEN * doorOpenness(c, `doorF${n.userData.side < 0 ? 'L' : 'R'}`);
       for (const wl of m.wheels) {
         // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
         const WH = c.wreck && !c.bk ? wheelHarm(c.wreck, wl) : null;
@@ -471,7 +498,8 @@ export class CarRenderer {
           m.lamps.visible = headLit || tailLit || (IL?.visible) || (IR?.visible) || (FF?.visible) || (FR?.visible);
         } else m.lamps.visible = lampsLit;
       }
-      if (m.shaped) m.group.visible = true;
+      // (a vehicle standing, no moving body yet: its voxels' char weighed by showShaped, FEAT-304)
+      if (m.shaped || !c.body) m.group.visible = true;
       else if (k !== m.tick) {
         m.tick = k;
         const B = c.body;
