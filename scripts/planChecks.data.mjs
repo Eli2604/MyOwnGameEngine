@@ -855,6 +855,12 @@ export const CHECKS = {
         'Climbers on the lead wall (the overhanging one) get past 1.9 m; on the top-rope wall past 3.4, 5.0 and 5.7 m; they reach the top and are lowered.',
         'Every route has a small foot chip of its colour beside each hand hold; the lead wall has no round slopers on it.'],
       answer: 'Do the rope climbers get to the top of their routes, and does anything on the walls look newly wrong?', state: 'waiting' },
+    { wp: 'WP-GYMCAVE', title: 'The 45° cave\'s routes climbed to the top', link: '/?scenario=climbGym',
+      steps: ['Evening (18:30), 🧗 Routes on: watch the bouldering climbers on the cave (the steepest bouldering wall, between the 25° overhang and the competition wall).',
+        'A climber starts sitting low: hands on the taped start holds, both feet on the floor footholds, body hanging under the overhang (not pressed into the wall, not off it).',
+        'He climbs with his feet on the wall, knees drawn up under him, no swinging off his hands, and gets to the top jug.',
+        'The cave\'s holds sit closer together up the wall than before; the system board (training area) climbers get to its top too.'],
+      answer: 'Do climbers get up the cave with their feet on, and does any pose look wrong (a knee or hip bent oddly, a body in the wall)?', state: 'waiting' },
   ],
 
   // ---- the Open dialog's pictures (WP-THUMB)
