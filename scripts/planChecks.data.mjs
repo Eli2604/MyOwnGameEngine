@@ -371,6 +371,9 @@ export const CHECKS = {
     { wp: 'WP-BROWFIX', title: 'Brows of hair, not grey flakes (the ICT head, close)', link: '/faces.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1',
       steps: ['The page as linked: the brows are many fine hairs laid along the brow (up at the inner end, out, down at the tail), soft at their edges, over the painted brow line; no grey blocky cards or flakes.', 'Their colour is his hair\'s (a little darker at the root), not blue-grey. Turn (the Turn slider) to see them from the side: still hairs, no cards on edge.', 'Closer and further: &dist=0.3 and &dist=1; &quality=ultra (more hairs). &person=0&hair=short for a dark-haired man.'],
       answer: 'Do the brows read as hair in his own colour, soft, with no flakes or cards from the front or the side?', state: 'waiting' },
+    { wp: 'WP-BROWFIX2', title: 'The brows at ultra, very close: soft ends, one colour', link: '/faces.html?quality=ultra&dist=0.35',
+      steps: ['The page as linked (the sailor, ICT head): each brow\'s inner end (by the nose) thins out softly, a few short hairs standing up, with no square block or straight cut-off edge under it.', 'Both brows the same colour (his brow colour), neither grey nor black on its own; Turn a little each way: they stay alike.', 'No hairs sticking out as spikes at either end, no clumps; &quality=high&dist=0.5 still fine hairs.'],
+      answer: 'Are the inner ends soft, the two brows one colour, and no spikes or clumps?', state: 'waiting' },
   ],
 
   // ---- real hair and beards, whole hands (WP-HAIR); once each also on `quality=ultra`

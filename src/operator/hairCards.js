@@ -25,6 +25,9 @@ import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistanc
  *    (aLay.z 2, the flyaways' single strand down a thin card, soft across and fading at its tip; layer 1: no hair's
  *    self-shadow on a sparse layer over the skin), not a slot of the atlas: a lock of 64 strands squeezed into a card a
  *    millimetre wide drew opaque, grey, shaded flakes. browTint: his face's own brow colour over the groom's.
+ *    WP-BROWFIX2: the roots by a soft density (browDensity: ramping up from the inner end, thinning at the tail; was whole
+ *    triangles in the mask, a straight cut at the inner end), spaced (no clumps), each hair turned in the skin's plane and
+ *    kept over the skin under it (no spikes off the brow ridge or the temple), its highlights a share (brows.spec).
  *
  *   cardLevel(tierLevel, mode)              → the level drawn (0 none) for figureLadder.hairCards and hairLod's mode
  *   levelRules(level)                       → the level's row of the rules (null for 0)
@@ -34,6 +37,7 @@ import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistanc
  *   bakeStrandAtlas(A)                      → { w, h, slots, firstCurly, data (RGBA8: alpha, depth, root-tip, id) }
  *   pixelCover(px, x, hw)                   → how much of pixel px a strand [x - hw, x + hw] covers
  *   browCardArrays(H, P, N, I, skinEnd, G)  → { attrs, index, anchor, offset, userData } or null
+ *   browDensity(h, X)                       → a brow root's density at a head-local point, 0..1 (soft at both ends)
  *   browTint(looks)                         → his face's brow colour (looks.face.brows, sRGB 0..1) or null (the groom's)
  *   beardCardArrays(H, P, N, I, skinEnd, G, o) → the beard's cards and strands, each hung on its root's triangle (FEAT-357)
  *   beardFollow(B, P, pos, nrm, side)       → (writes) the beard's cards on the head as drawn now
@@ -483,77 +487,134 @@ export function atlasCoverage(T, n = 8) {
 
 /* ---------- the brows ---------- */
 /**
- * Brow cards on the ICT head (count a side): rooted in the brows' arch on its own skin (hairBuild.js browMask, head-local
- * H at rest; X the face's sculpt), laid along the brow (up at the inner end, out along it, down at the tail: brows.arch),
- * tilted a little off the skin, each a few segments curving back to it. P N the head's rest positions and normals
- * (figure space), I its index, skinEnd its skin's end; G the groom (its brows' colour). → the card arrays and, per vertex,
- * the anchor (the skin vertex it hangs on) and its offset from it (figure space, bind): drawn at P_now[anchor] + offset.
- * Each card a single hair (aLay [1, slot, 2, 1]: the outer layer, one strand; WP-BROWFIX), brows.width wide.
+ * (browCardArrays's) a brow root's density at head-local h, 0..1: the arch (hairBuild.js browMask) × a soft ramp up from the
+ * inner end (brows.inner) × fewer at the tail (brows.tail, tailDens). WP-BROWFIX2: the roots taken by triangle (every
+ * corner in the mask) stopped the brow's inner end on the mesh's triangles, a straight cut.
+ */
+export function browDensity(h, X = null, BR = RULES.brows) {
+  const ax = Math.abs(h[0]);
+  return browMask(h[0], h[1], h[2], X) * sstep(BR.inner[0], BR.inner[1], ax) * (1 - (1 - BR.tailDens) * sstep(BR.tail[0], BR.tail[1], ax));
+}
+/**
+ * Brow cards on the ICT head (count a side): rooted in the brows' arch on its own skin (browDensity, head-local H at rest; X
+ * the face's sculpt), laid along the brow (up at the inner end, out along it, down at the tail: brows.arch), each turned
+ * in the skin's plane (spread) and tilted a little off it, a few segments curving back to it and kept over the skin under
+ * them (rise). P N the head's rest positions and normals (figure space), I its index, skinEnd its skin's end; G the groom
+ * (its brows' colour). → the card arrays and, per vertex, the anchor (the skin vertex it hangs on) and its offset from it
+ * (figure space, bind): drawn at P_now[anchor] + offset. Each card a single hair (BROW_LAY: the outer layer, one strand,
+ * its highlights brows.spec; WP-BROWFIX, WP-BROWFIX2), brows.width wide. The roots by their density (a triangle by its
+ * area, a root kept by the density at it), no two of a side nearer than brows.gap × their mean spacing; cards alternate
+ * sides, so a prefix (a level's count) holds both.
  */
 export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X = null } = {}) {
   const BR = RULES.brows, R = G?.regions?.brows;
   if (!R || !(R.dens > 0) || !(count > 0)) return null;
-  const tris = [];
-  let total = 0;
+  const dens = (h) => browDensity(h, X, BR);
+  const hv = (i) => [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
+  // the triangles any of whose corners or middle has brow density, by area; the skin's vertices round them (the planes
+  // the hairs are kept over)
+  const tris = [], near = new Set();
+  let total = 0, mass = [0, 0];
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], b = I[t + 1], c = I[t + 2];
     if (a >= skinEnd || b >= skinEnd || c >= skinEnd) continue;
-    const m = Math.min(...[a, b, c].map((i) => browMask(H[i * 3], H[i * 3 + 1], H[i * 3 + 2], X)));
-    if (m < 0.25) continue;
-    const e1 = [0, 1, 2].map((k) => H[b * 3 + k] - H[a * 3 + k]), e2 = [0, 1, 2].map((k) => H[c * 3 + k] - H[a * 3 + k]);
-    total += (Math.hypot(...cross(e1, e2)) / 2) * m;
+    const A = hv(a), B = hv(b), C = hv(c), M = A.map((x, m) => (x + B[m] + C[m]) / 3);
+    const dm = Math.max(dens(A), dens(B), dens(C), dens(M));
+    if (dm < 0.005) continue;
+    const e1 = B.map((x, m) => x - A[m]), e2 = C.map((x, m) => x - A[m]);
+    const ar = Math.hypot(...cross(e1, e2)) / 2;
+    total += ar;
+    mass[M[0] > 0 ? 1 : 0] += ar * dens(M);
     tris.push([a, b, c, total]);
+    for (const v of [a, b, c]) near.add(v);
   }
   if (!tris.length) return null;
+  const ring = new Set(near);
+  for (let t = 0; t < I.length; t += 3) if (near.has(I[t]) || near.has(I[t + 1]) || near.has(I[t + 2])) for (let k = 0; k < 3; k++) if (I[t + k] < skinEnd) ring.add(I[t + k]);
+  const NV = [...ring], NH = NV.map(hv), NN = NV.map((v) => norm(toHeadDir([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]])));
+  // (a head-local point onto the plane of the skin's nearest vertex, then out along its normal by ht)
+  const overSkin = (q, ht) => {
+    let bi = 0, bd = Infinity;
+    for (let j = 0; j < NH.length; j++) {
+      const p = NH[j], d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+      if (d < bd) (bd = d), (bi = j);
+    }
+    const p = NH[bi], n = NN[bi], o = dot(q.map((x, m) => x - p[m]), n) - ht;
+    return q.map((x, m) => x - n[m] * o);
+  };
   const rnd = lcg(seed >>> 0 || 1), f = {};
   const segs = BR.segs, perV = (segs + 1) * 2, n = count * 2;
   const W = writer(n * perV, n * segs * 6);
   const anchor = new Uint32Array(n * perV), offset = new Float32Array(n * perV * 3);
-  for (let k = 0; k < n; k++) {
-    const want = (k % 2 ? 1 : -1), x = rnd() * total;
-    let tr = null;
-    for (let tries = 0; tries < 12 && !tr; tries++) {
-      const xx = tries ? rnd() * total : x;
-      let lo = 0, hi = tris.length - 1;
-      while (lo < hi) {
-        const m = (lo + hi) >> 1;
-        if (tris[m][3] < xx) lo = m + 1;
-        else hi = m;
-      }
-      if (Math.sign(H[tris[lo][0] * 3]) === want || tries === 11) tr = tris[lo];
+  // the least distance between two roots of a side: gap × their spacing where the density is d (the side's density-weighted
+  // area / count / d: wider where sparser, so the gap pushes no roots out of the dense middle into the soft ends)
+  const gap2 = mass.map((m) => (BR.gap * Math.sqrt(m / count)) ** 2), roots = [[], []];
+  const pick = () => {
+    const xx = rnd() * total;
+    let lo = 0, hi = tris.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (tris[m][3] < xx) lo = m + 1;
+      else hi = m;
     }
-    const [a, b, c] = tr;
-    let u = rnd(), v = rnd();
-    if (u + v > 1) (u = 1 - u), (v = 1 - v);
-    const w0 = 1 - u - v, ws = [w0, u, v], vs = [a, b, c];
-    const near = vs[ws.indexOf(Math.max(...ws))];
-    const h = [0, 1, 2].map((m) => H[a * 3 + m] * w0 + H[b * 3 + m] * u + H[c * 3 + m] * v);
+    return tris[lo];
+  };
+  for (let k = 0; k < n; k++) {
+    const want = k % 2 ? 1 : -1, sideI = want > 0 ? 1 : 0;
+    let best = null;
+    for (let tries = 0; tries < 400 && !(best && best.ok); tries++) {
+      const tr = pick();
+      if (Math.sign(H[tr[0] * 3]) !== want) continue;
+      let u = rnd(), v = rnd();
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      const w0 = 1 - u - v, [a, b, c] = tr;
+      const h = [0, 1, 2].map((m) => H[a * 3 + m] * w0 + H[b * 3 + m] * u + H[c * 3 + m] * v);
+      const dh = dens(h);
+      if (dh < 0.02 || rnd() >= dh) continue;
+      const g2 = gap2[sideI] / dh;
+      const ok = roots[sideI].every((r) => (r[0] - h[0]) ** 2 + (r[1] - h[1]) ** 2 + (r[2] - h[2]) ** 2 >= g2);
+      best = { tr, u, v, h, ok };
+    }
+    if (!best) {
+      // (nowhere dense enough after all the tries: the side's densest triangle's middle)
+      const tr = tris.find((t) => Math.sign(H[t[0] * 3]) === want) ?? tris[0];
+      best = { tr, u: 1 / 3, v: 1 / 3, h: [0, 1, 2].map((m) => (H[tr[0] * 3 + m] + H[tr[1] * 3 + m] + H[tr[2] * 3 + m]) / 3) };
+    }
+    const { tr, u, v, h } = best, [a, b, c] = tr, w0 = 1 - u - v, ws = [w0, u, v], vs = [a, b, c];
+    roots[sideI].push(h);
+    const nearV = vs[ws.indexOf(Math.max(...ws))];
     const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[c * 3 + m] * v));
     const nh = norm(toHeadDir(nF));
-    // along the brow: up at its inner end, out along it, down at its tail
+    // along the brow: up at its inner end, out along it, down at its tail; turned in the skin's plane by up to spread
     const ax = Math.abs(h[0]), s = Math.sign(h[0]) || 1;
     const inner = 1 - sstep(BR.arch[0] * 0.6, BR.arch[0], ax), tail = sstep(BR.arch[1] * 0.85, BR.arch[1], ax);
     let d = [s * (1 - 0.55 * inner), 0.2 + 0.85 * inner - 0.45 * tail, 0];
     const dn = dot(d, nh);
     d = norm(d.map((x, m) => x - nh[m] * dn));
-    d = norm(d.map((x, m) => x * Math.cos(BR.tilt) + nh[m] * Math.sin(BR.tilt) + (rnd() - 0.5) * 0.25));
-    const len = (BR.len[0] + (BR.len[1] - BR.len[0]) * rnd()) * (1 - 0.3 * tail) * Math.min(1.4, Math.max(0.6, R.len / 0.008));
+    const turn = (rnd() + rnd() - 1) * BR.spread, side0 = norm(cross(nh, d));
+    d = norm(d.map((x, m) => x * Math.cos(turn) + side0[m] * Math.sin(turn)));
+    // (shorter at the very inner end: the brow's head is short hairs standing up)
+    const head = 1 - sstep(BR.inner[0], BR.inner[1], ax);
+    const len = (BR.len[0] + (BR.len[1] - BR.len[0]) * rnd()) * (1 - 0.3 * tail) * (1 - BR.innerLen * head) * Math.min(1.4, Math.max(0.6, R.len / 0.008));
+    const tilt = Math.max(0, BR.tilt + (rnd() - 0.5) * 2 * BR.tiltJitter) * (1 - 0.4 * Math.max(head, tail));
     const sd = norm(cross(d, nh));
     groomAt(G, R, fromHead(h), f);
     const root = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root;
     const id = rnd(), slot = slotOf(rnd(), false);
-    const P0 = [P[near * 3], P[near * 3 + 1], P[near * 3 + 2]];
+    const P0 = [P[nearV * 3], P[nearV * 3 + 1], P[nearV * 3 + 2]];
     const v0 = W.v;
     for (let si = 0; si <= segs; si++) {
       const tt = si / segs;
-      // (curving back to the skin as it goes: lying on it at the tip)
-      const q = h.map((x, m) => x + d[m] * len * tt + nh[m] * (BR.lift - Math.sin(BR.tilt) * len * tt * tt * 0.85));
+      // (rising off the skin by the tilt and curving back to it, lying on it at the tip; never higher than lift + rise
+      // over the skin under it, the brow ridge or the temple curving away under a straight hair)
+      const ht = Math.min(BR.lift + BR.rise, BR.lift + Math.sin(tilt) * len * tt * (1 - 0.85 * tt));
+      const q = si ? overSkin(h.map((x, m) => x + d[m] * len * tt), ht) : h.map((x, m) => x + nh[m] * BR.lift);
       const fp = fromHead(q), wd = BR.width[0] + (BR.width[1] - BR.width[0]) * tt;
       const sF = fromHeadDir(sd).map((x) => x * wd);
       for (let e = 0; e < 2; e++) {
         // (one hair down the card, the outer layer: BROW_LAY)
         const vi = W.vert(fp, nF, sF, [tt, e, id, 0], [BROW_LAY[0], slot, BROW_LAY[2], BROW_LAY[3]], [[0, 1]], root, tipC);
-        anchor[vi] = near;
+        anchor[vi] = nearV;
         for (let m = 0; m < 3; m++) offset[vi * 3 + m] = fp[m] - P0[m];
       }
       if (si < segs) {
@@ -566,8 +627,11 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
   return { attrs: W.done(), index: W.idx.subarray(0, W.i), anchor, offset, userData: { cards: n, perCard: segs * 6, capIndex: 0, byLevel: { 1: W.i, 2: W.i, 3: W.i } } };
 }
 
-/** (WP-BROWFIX) A brow card's aLay but its slot: the outer layer (no hair's self-shadow), a single strand (the shader's z 2), opaque. */
-export const BROW_LAY = Object.freeze([1, 0, 2, 1]);
+/**
+ * (WP-BROWFIX) A brow card's aLay but its slot: the outer layer (no hair's self-shadow), a single strand (the shader's z 2),
+ * w its share of the strands' highlights (WP-BROWFIX2: brows.spec; the flyaways' 1).
+ */
+export const BROW_LAY = Object.freeze([1, 0, 2, RULES.brows.spec]);
 /** His face's own brow colour (sim/faceSculpt.js FACE_COLOURS brows: looks.face.brows '#rrggbb'), sRGB 0..1; null: the groom's (his hair's). */
 export function browTint(looks) {
   return hexRGB(looks?.face?.brows);

@@ -26,7 +26,9 @@ import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
  *  - **WP-HAIR2** (AAA-10: "a smooth brown helmet"): each card its own value (cardVary: lock against lock) and each
  *    strand its own (strandVary, the atlas's id, which holds its lock's shade); the highlights broken up along the strands
  *    (shiftJitter by the strand's and the card's id); the roots darker (rootDark); the shading normal the card's outward
- *    one on both faces (no back face lit from inside); the flyaways (aLay.z 2) one strand down the middle of a thin card;
+ *    one on both faces (no back face lit from inside); the flyaways (aLay.z 2) one strand down the middle of a thin card
+ *    (its share of the two highlights aLay.w: a flyaway's 1, a brow hair's hairCards.json brows.spec, WP-BROWFIX2: every
+ *    hair of a brow lies the same way, so a highlight along all of one brow and none along the other drew two colours);
  *    the cap's hairline broken into hairs (each strand of the cap its own threshold: alpha.hairline), its stripes fading
  *    where finer than a pixel; the solid level (low: uHcSolid.x) cut hard into opaque clumps, no dither; with the TAA on
  *    (VEL_OUT) the dither moves each frame (uHcFrame) so the history averages it into soft strands (and the cards write
@@ -115,6 +117,7 @@ ${FUR_FRAG_DECL}
 float hcDepth = 1.0;
 float hcThick = 0.0;
 float hcSid = 0.5;
+float hcSpecK = 1.0;
 float hcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // (interleaved gradient noise: a dither that holds still on the screen)
 float hcIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
@@ -142,6 +145,8 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcDepth = 1.0;
     hcSid = vHcId;
     hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), 0.5 + 0.5 * vCard.y);
+    // (its share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2)
+    hcSpecK = clamp(vLay.w, 0.0, 1.0);
   } else {
     // the card: its slot of the strand atlas (alpha, depth, root-tip, id)
     float hcU = clamp(vCard.x, 0.03, 0.97);
@@ -243,7 +248,7 @@ export const HAIR_CARD_LIGHT = `{
     float lit = clamp(dot(hcOut, hcL) * 0.5 + 0.5, 0.0, 1.0);
     float sh = exp(-hcThick * (1.0 - uHcSelf.z * lit));
     hcShSum += sh;
-    hcSpec += hcLc * sh * cosL * (mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT);
+    hcSpec += hcLc * sh * cosL * hcSpecK * (mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT);
     // the light through the strands from behind, towards the eye (a rim round the head against the sun)
     float bs = pow(clamp(dot(-hcL, hcV), 0.0, 1.0), 4.0) * uHcSpec.z * (0.25 + 0.75 * furOut);
     hcScat += hcLc * diffuseColor.rgb * bs * sh;

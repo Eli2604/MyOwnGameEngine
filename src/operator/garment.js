@@ -139,6 +139,7 @@ export function faceOf(seed = 1, L = {}) {
 const HF = SC.P.H;
 const BL = FACE_RULES.blush;
 const SF = SKIN_RULES.spotFade;
+const BP = FACE_RULES.browPaint;
 const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
   return s.endsWith('.') ? s + '0' : s;
@@ -294,7 +295,8 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount)}*bdk*uFE.x*min(bl,1.));}${MK_BLUSH}
  float by=browY(ax);
  float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax))*(1.+.5*uFX[7].w);
- float brow=step(.011+.004*uFX[8].y,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
+ // (WP-BROWFIX2: soft at the inner end, browPaint.inner: a hard step there drew a square block at each brow's head)
+ float brow=smoothstep(${f(BP.inner[0])}+.004*uFX[8].y,${f(BP.inner[1])}+.004*uFX[8].y,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
  float strand=smoothstep(.3,.7,vQ(vec3(h.x*1400.,h.y*300.+ax*600.,2.),1400.));
  vec3 hc=mix(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z))*.75;
  sc=mix(sc,uFX[8].z>.5?uFX[9].rgb:hc,brow*(.55+.45*strand));sr=mix(sr,.75,brow);

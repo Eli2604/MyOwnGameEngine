@@ -72,6 +72,10 @@
     "bead": { "r": 0.0017, "height": 0.0007 },
     "surface": { "x": [-0.08, 0.08], "y": [-0.13, 0.06], "cell": 0.003 }
   },
+  "browPaint": {
+    "_": "WP-BROWFIX2 (FEAT-291): the painted brows on the skin (garment.js skinSurf, under the ICT head's brow cards): inner [from, full] (|x| head-local m, plus the gap's 4 mm × browGap) where the band fades in at the brow's inner end; was a hard step at 11 mm, a square block at each brow's head under its hairs.",
+    "inner": [0.0095, 0.019]
+  },
   "blush": {
     "_": "FEAT-347 (WP-FACEEMO): blushing (FaceAnim E[0], uFE.x: embarrassment, shame, a compliment): the blood under the skin, the cheeks most, then the ears, the nose and a little the neck and throat (each region's weight), the colour times tint (the haemoglobin's red; on dark skin it shows less, being a multiply). It rises over rise s and fades over fall s (time constants), and comes and goes by wave (a share) every period s while it lasts. FEAT-352 (the user's browser check: 'embarrassed, I don't see much blushing'): tint and amount stronger (was 1.07, 0.78, 0.76 × 0.55: green and blue 12 % down at the cheeks' middle, barely seen; now 34 % × 0.8: ~27 % on a light skin), and dark: the amount × k on the darkest skins (its linear luminance at lum[0] or below) up to × 1 at lum[1] and above: the melanin hides the blood, a dark skin shows it, less.",
     "tint": [1.08, 0.66, 0.64],

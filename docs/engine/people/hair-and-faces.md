@@ -224,7 +224,7 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
 - **Edges**: alpha to coverage where the target has samples (the editor stage's 4× MSAA HDR target on high and ultra
   since WP-SKIN, an antialiased canvas: `cardMsaa`, checked before each draw), else a still dither (interleaved gradient
   noise) against the alpha. TAA (FEAT-339) is not needed for it; its reactive mask can be added later.
-- **Brow cards** (`browCardArrays`, on the ICT head): 240 (high) or 340 (ultra) a side (WP-BROWFIX; were 70 and 110), rooted in the brows' arch on the
+- **Brow cards** (`browCardArrays`, on the ICT head): 240 (high) or 280 (ultra) a side (WP-BROWFIX2; WP-BROWFIX's 340 on ultra; were 70 and 110), rooted in the brows' arch on the
   ICT head's own skin (`browMask`), laid up at the inner end, out along the brow and down at its tail, 6–9.5 mm, tilted
   off the skin and curving back to it; each vertex hung on the skin vertex nearest its root (anchor + offset, as
   MakeHuman's are) and skinned as it, so they follow his identity and his brows' shapes. Drawn at the close rung on high
@@ -238,6 +238,27 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   or his face's own brow colour (`looks.face.brows`, `browTint`) where set: the painted band and the shells use the
   same colour. One brow system is drawn: the cards; the moved shells leave the brows out (`ictShellDrop`); MakeHuman's
   CC0 brows (`mhBrowsLashes.js`) only with faces.html `brows=mh`, which takes the groom's brows away (dens 0).
+  **WP-BROWFIX2** (FEAT-291, round 191; the lead's shot at `faces.html?quality=ultra&dist=0.35`: each brow's inner end a
+  square block, one brow light brown and grey and the other near black, heavy with spikes at both ends). The causes:
+  - *The square ends*: the painted band under the cards began with a hard `step` at |x| 11 mm (garment.js `skinSurf`), a
+    straight edge the full height of the band; and the cards' roots were taken only from triangles whose every corner was
+    in the mask (≥ 0.25), so on the ICT head's ~3.5 mm triangles the inner end stopped on a row of triangles. Now the band
+    fades in over `face.json browPaint.inner` (9.5–19 mm), and the roots follow a soft density (`browDensity`: the arch
+    × a ramp up from the inner end, `brows.inner` 9.5–21 mm, × fewer at the tail, `brows.tail` and `tailDens`): a
+    triangle by its area, a root kept by the density at it (none under 0.02).
+  - *Two colours*: the cards are one colour (one tint for the mesh) and their normals mirror (the skin's; a test checks
+    both sides). But every hair of a brow lies the same way, so with the key light to one side the two lobes (R, white,
+    and TRT) lit along every hair of one brow and along none of the other: on a dark brown (linear ~0.04) the lit brow
+    read grey and light brown, the other its bare colour, near black. A single strand now takes a share of both lobes,
+    `aLay.w` (the flyaways 1, the brows `brows.spec` 0.3; WebGL `hcSpecK`, WebGPU `tsl_hcSpecK`), and each hair is
+    turned in the skin's plane by up to `brows.spread` (0.3 rad), so what highlight there is breaks up over both brows.
+  - *Heavy, spiky ends*: straight hairs tilted off the root's tangent plane stood off the brow ridge and the temple as
+    they curve away under them, and the old direction jitter was a random 3D vector (some hairs ~20° off the skin). Now
+    each point of a hair is laid over the plane of the skin's nearest vertex at most `lift + rise` (0.4 + 0.8 mm) high,
+    the tilt jitter is `tiltJitter` and lower at both ends, the hairs at the very inner end `innerLen` (35 %) shorter;
+    the roots spaced (no two of a side nearer than `brows.gap` × their spacing where they are, ~0.6 mm on ultra: random
+    roots clumped, some 0.01 mm apart; the gap scales with the density so it pushes none out to the soft ends); ultra 280
+    a side, not 340.
 - **One material**: the material library's `organic` (`matUnique`, patched as `hairCards:card`): no hand-made lit
   material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
   as on the old cards.
@@ -247,7 +268,7 @@ shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segmen
 
 | Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
 |---|---|---|---|---|---|---|---|
-| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 340 a side | 35 % (910 cards) | shells, cards, strands, brows |
+| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 280 a side | 35 % (910 cards) | shells, cards, strands, brows |
 | high | 2 | 2 | 742 + the cap | 23.4 k | 240 a side | none | shells, cards, brows |
 | medium | 1 | 1 (× 1.45 wide) | 371 + the cap | 13 k | none | none | shells, cards (2) |
 | low, lowest | 0 | — | the hair as before (painted, long hair's eighth of fine cards) | | | | |
@@ -255,7 +276,7 @@ shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segmen
 The far rungs keep the cheap shell: past the strands' reach (hairNear) high and ultra draw level 1; past the shells'
 reach the painted scalp and long hair's silhouette cards. **Cost** (node): the cards and cap 50–110 ms to build the first
 time a head and a look meet (curly, 22 segments: 110 ms), 2.9–6.4 MB of attributes; the brows 12 ms and 1760 vertices
-for 110 a side (WP-BROWFIX's 340 a side: 5440 vertices, 4 k triangles); per pixel one atlas fetch and two Gaussians a light.
+for 110 a side (WP-BROWFIX2's 280 a side on ultra: 4480 vertices, 3.4 k triangles, ~25 ms with the spacing and the skin planes); per pixel one atlas fetch and two Gaussians a light.
 
 **Bench** (rig-face, rig-garment, every tier): ultra and high should show full, opaque hair with layers and a sheen that
 slides along the strands (R) and a warmer one under it (TRT), darker inside, no scalp showing through, brows as hairs;
