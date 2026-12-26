@@ -52,6 +52,8 @@ export function jointLimits() {
     wrist: { swing: deg(T.wristSwing, 75), twist: deg(T.wristTwist, 80) },
     // (a knee or an elbow kept this far out of a wall: the limb's thickness, m)
     wallClear: T.wallClear ?? 0.07,
+    // (a climber's hips moved at most this far (m) to land a foot his leg cannot reach within the hip's range: operator/rig.js landFeet)
+    hipShift: T.hipShift ?? 0.15,
   };
   return LIM;
 }

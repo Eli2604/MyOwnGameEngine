@@ -50,7 +50,7 @@ test('every route of the gym climbed: every joint within the human range, no bon
   const L = jointLimits();
   assert.ok(L.knee.L && L.elbow.R && L.hip.L && L.ankle.flex[1] > 0, 'the limits read from the human rig file');
   const worst = { knee: 0, kneeOver: 0, kneeSide: 0, elbowOver: 0, elbowSide: 0, ankleOver: 0, ankleRoll: 0, wristOver: 0, wristTwist: 0, shoulderOver: 0, shoulderTwist: 0, hipOver: 0, hipTwist: 0, pen: 0, below: 0 };
-  let frames = 0, hipFrames = 0, routes = 0, sends = 0, started = 0;
+  let frames = 0, hipFrames = 0, routes = 0, sends = 0, started = 0, feet = 0, short = 0, worstShort = 0;
   const v = new THREE.Vector3();
   for (const rec of w.climbRocks.filter((r) => r.spec.surface === 'gym')) {
     const S = rec.spec, W = rockFrame(rec);
@@ -72,7 +72,8 @@ test('every route of the gym climbed: every joint within the human range, no bon
         if (!C?.pose || C.fall || n++ % 2) continue;
         f.group.position.set(e.p[0], e.p[1], e.p[2]);
         f.group.rotation.set(0, e.yaw ?? 0, 0);
-        f.setIKPose(climbIK(C.pose));
+        const ik = climbIK(C.pose);
+        f.setIKPose(ik);
         f.update(1 / 30);
         f.group.updateMatrixWorld(true);
         frames++;
@@ -96,6 +97,14 @@ test('every route of the gym climbed: every joint within the human range, no bon
           if (hp.over > 0.5 || hp.twistOver > 0.5) hip = true;
         }
         if (hip) hipFrames++;
+        // (each foot on its point: its ankle where the pose puts it, back and up from the toes on the hold, WP-CLIMB3)
+        for (const s of ['L', 'R']) {
+          if (!ik.feet[s]) continue;
+          feet++;
+          const m = f.bones['foot' + s].getWorldPosition(v).distanceTo(ik.feet[s]);
+          if (m > 0.02) short++;
+          worstShort = Math.max(worstShort, m);
+        }
         // (in the wall: each bone's point against the face, within the wall's width and height; below its foot: the floor)
         const F = C.cl.F, base = W.toWorld([0, 0, 0])[1];
         for (const b of BONES) {
@@ -109,7 +118,7 @@ test('every route of the gym climbed: every joint within the human range, no bon
     }
   }
   const fx = (o) => Object.entries(o).map(([k, x]) => `${k} ${x.toFixed(k === 'pen' || k === 'below' ? 3 : 1)}`).join(', ');
-  if (LOG) console.log(`routes ${routes}, started ${started}, sends ${sends}, frames ${frames}, hip frames out ${hipFrames}: ${fx(worst)}`);
+  if (LOG) console.log(`routes ${routes}, started ${started}, sends ${sends}, frames ${frames}, hip frames out ${hipFrames}, feet short over 2 cm ${short} of ${feet} (worst ${(worstShort * 100).toFixed(1)} cm): ${fx(worst)}`);
   assert.ok(routes >= 20 && started >= routes - 2 && sends >= 14 && frames > 1500, `climbed: ${routes} routes, ${started} started, ${sends} sends, ${frames} frames`);
   // (before FEAT-267: knees turned 180° about themselves and bent 179° sideways, ankles 180°, elbows 141° past their range)
   assert.ok(worst.knee <= 138 && worst.kneeOver < 0.5 && worst.kneeSide < 0.5, `knees: flexion at most ${worst.knee.toFixed(0)}°, ${worst.kneeOver.toFixed(1)}° past, ${worst.kneeSide.toFixed(1)}° sideways`);
@@ -121,6 +130,9 @@ test('every route of the gym climbed: every joint within the human range, no bon
   // moved, swing 33° past at worst: the thigh now turned back within it, the foot short of its point for it)
   assert.ok(hipFrames === 0 && worst.hipOver < 0.5 && worst.hipTwist < 0.5, `hips out of range in ${hipFrames} of ${frames} frames (worst: swing ${worst.hipOver.toFixed(1)}°, twist ${worst.hipTwist.toFixed(1)}° past)`);
   // (before: a forearm 10 cm in the wall; a hand's bone is on its hold, its wrist a little in front of the face)
+  // (the feet on their holds: before WP-CLIMB3 a foot more than 2 cm short of its point in 7.8 % of the limb-frames, by
+  // up to 60 cm: the planner's leg reaching the hold, the drawn one only its ankle; a heel hook past the hip's range)
+  assert.ok(short <= feet * 0.005 && worstShort < 0.1, `feet short of their points by over 2 cm in ${short} of ${feet} limb-frames (worst ${(worstShort * 100).toFixed(1)} cm)`);
   assert.ok(worst.pen < 0.03, `no bone in the wall: ${(worst.pen * 100).toFixed(1)} cm`);
   assert.ok(worst.below < 0.02, `none below the floor: ${(worst.below * 100).toFixed(1)} cm`);
 });

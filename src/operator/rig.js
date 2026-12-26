@@ -122,7 +122,7 @@ import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
-import { hingeIK, limitEnd } from './jointLimits.js';
+import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -5861,6 +5861,9 @@ function turnWorld(bone, from, to) {
 const _ikA = new THREE.Vector3(), _ikB = new THREE.Vector3();
 /** A hand's target within this share of his arm's length (applyIKPose reach: the elbow a little bent). */
 const REACH_K = 0.96;
+// (landFeet: a foot within this of its point (m) has landed; each m the hips move costs this much of a miss; the ways tried)
+const LAND_OK = 0.005, LAND_MOVE = 0.05;
+const LAND_DIRS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1]].map((v) => new THREE.Vector3(...v).normalize());
 // (reachFor: how a lean towards the bars is shared, the hips most (the attack position: the back
 // nearly straight); and how far from upright his head may stand, rad: looking ahead, not down)
 const REACH_SHARE = { hips: 0.72, spine: 0.16, chest: 0.12 };
@@ -8396,6 +8399,8 @@ export class OperatorFigure {
     const fwd = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld);
     const up = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);
     const weigh = (T, end, w) => (w >= 1 ? T : end.getWorldPosition(new THREE.Vector3()).lerp(T, w));
+    // (a climber's foot his leg cannot put on its point within the hip's range: his hips moved till it lands, landFeet)
+    if (P.limits && P.hips && P.feet && !W) this.landFeet(P);
     for (const s of ['L', 'R']) {
       const out = new THREE.Vector3(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
       const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
@@ -8433,6 +8438,45 @@ export class OperatorFigure {
         f.updateMatrixWorld(true);
       }
     }
+  }
+  /**
+   * (applyIKPose's, a climber's) A foot his leg cannot put on its point within the hip's range (a heel hook beside his
+   * hip, a drop knee, a foot high and close in: operator/jointLimits.js hingeIK leaves it short): his hips moved the
+   * least way that lands it, at most joint.hipShift, never in towards the wall, no hand further off its point (a
+   * search over the hips' place, the legs bent each try; WP-CLIMB3).
+   */
+  landFeet(P) {
+    const B = this.bones;
+    const legs = ['L', 'R'].filter((s) => P.feet[s]);
+    const miss = () => legs.reduce((t, s) => t + Math.max(0, hingeIK(B, s, 'leg', P.feet[s], P.knee?.[s] ?? _ikA.set(0, 0, 1), { wall: P.wall }).reach - LAND_OK), 0);
+    if (!legs.length || miss() <= 0) return;
+    const max = jointLimits().hipShift;
+    const base = B.hips.getWorldPosition(new THREE.Vector3());
+    // (each hand's shoulder and the arm's length: a hand no further off its point than it was)
+    const wpos = (b) => b.getWorldPosition(new THREE.Vector3());
+    const sh = ['L', 'R'].filter((s) => P.hands?.[s]).map((s) => {
+      const S = wpos(B['upperArm' + s]), E = wpos(B['foreArm' + s]), arm = S.distanceTo(E) + E.distanceTo(wpos(B['hand' + s]));
+      return [P.hands[s], S, arm, Math.max(0, S.distanceTo(P.hands[s]) - arm)];
+    });
+    const at = (d) => {
+      B.hips.position.copy(B.hips.parent.worldToLocal(base.clone().add(d)));
+      B.hips.updateMatrixWorld(true);
+      return miss() + sh.reduce((t, [T, S, arm, m0]) => t + Math.max(0, S.clone().add(d).distanceTo(T) - arm - m0), 0) + LAND_MOVE * d.length();
+    };
+    const d = new THREE.Vector3();
+    let cost = at(d);
+    for (let st = max / 2; st > 0.004 && cost > LAND_MOVE * d.length() + 1e-4; st /= 2)
+      for (let n = 0, moved = true; moved && n < 3; n++) {
+        moved = false;
+        for (const a of LAND_DIRS)
+          for (const sg of [1, -1]) {
+            const d2 = d.clone().addScaledVector(a, sg * st);
+            if (d2.length() > max || (P.wall && d2.dot(P.wall.n) < -1e-6)) continue;
+            const c2 = at(d2);
+            if (c2 < cost - 1e-5) (cost = c2), d.copy(d2), (moved = true);
+          }
+      }
+    at(d);
   }
   /**
    * A bone turned in the world so its local +x lies along x and its +y along y (world directions,

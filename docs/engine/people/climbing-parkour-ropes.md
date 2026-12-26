@@ -298,8 +298,36 @@ mat, 2 cm into the board's, 3 cm into the rubber, 12 cm into the pavement. After
 (0 %, 0.0°), the ragdoll on every one of them (0.0 cm). The foot drawn more than 5 mm further from its point than
 before in 79 limb-frames of 8284 (~1 %; median 6 cm; mostly in a rockover's middle, worst 26 cm on a heel hook);
 no bone over 2.5 cm in the wall still.
-**Left:** those stances themselves (the planner's `joint.footCone`, `joint.hookCone` ask more of a bent leg than its
-hip gives; ai/climbAI.js `jointRoom` could ease his hips by the drawn knee); the browser check.
+**The feet on their holds** (WP-CLIMB3, 2026-12-26). Measured as the drawn figure's ankle against the point the pose
+gives it (the same climbs), a foot was more than 2 cm short of it in 649 of 8284 limb-frames (7.8 %; the earlier ~1 %
+counted only what WP-CLIMB2 added), by up to 60 cm. Two causes:
+
+- **The planner's leg is not the drawn one.** The planner's leg (`BODY.leg`, 0.95 m) reaches from the hip to the hold;
+  the drawn leg reaches 0.855 m from the hip joint to the ankle, and the ankle sits 13 cm back and 6.5 cm up from the
+  toes on the hold (ai/climbTech.js `footFrame`). Nine in ten of the short feet were simply out of the drawn leg's
+  reach, and his hips drawn out from the face for his knees (`kneeRoom`) took them further. Now: the planner keeps the
+  ankle within the drawn leg (ai/climb.js `bodyPosition` reachOk, `climbJoints().legReach`: the rig file's leg, hip to
+  ankle, as a share of the hip's height); drawn (ai/climbAI.js `legRoom`) his hips go towards a foot whose ankle is out
+  of reach till it is `joint.footLand` (1 cm) inside it, back in towards the face no nearer than before `kneeRoom`, no
+  hand further from its shoulder than the planner's reach lets it be; a foot in the air (a flag, hanging, on its way)
+  is drawn in within the leg (`legIn`).
+- **Past the hip's range.** A heel hook beside his hip, a drop knee, a foot high and close in: no turn of the thigh
+  within the hip's range and no bend of the knee puts the foot there (checked by brute force over the thigh's turns).
+  Now operator/rig.js `landFeet` moves his drawn hips the least way that lands it (a search over the hips' place, the
+  legs bent each try), at most `joint.hipShift` (15 cm), never in towards the wall, no hand further off its point.
+
+Two more things the change brought out: under an overhang his drawn hips are held in to `CLEAR.overhang` with his feet
+on (a foot back on after a hang eased them in from where he hung, 0.51 m out); and a top-rope climber who came off
+during a rest got back on with the shaken hand put back on the hold he fell from, 1.5 m above him (the rest now ends
+with the fall).
+
+Numbers (test/climbGymBodies.test.js, which now asserts it): after, a foot more than 2 cm short of its point in 15 of
+8576 limb-frames (0.17 %; 3 over 5 cm), the worst 6.6 cm (a drop knee); every joint within its range as before, no
+bone more than 0.7 cm in the wall (before 2.4), none below the floor; 15 sends of 22 routes started (16 before; the
+test asks 14). The hands (not part of this): the drawn wrist is put on the hold and the drawn arm (0.56 m to the wrist) is
+shorter than the planner's (0.74 m to the grip), so a hand is drawn short of its hold in most frames (median 11 cm);
+unchanged by this.
+**Left:** the hands' reach (above); the browser check.
 
 ### Sources
 
