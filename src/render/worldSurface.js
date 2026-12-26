@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
 import { addUnderwater } from './waterSurface.js';
-import { shadeVoxel, SHADE_OUT, waterTops } from './voxels.js';
+import { shadeVoxel, SHADE_OUT, drawnWaterTops } from './voxels.js';
 import { F_HIDDEN, F_GROUND } from '../sim/world.js';
 import { MAT, MATERIALS } from '../sim/materials.js';
 import { RAMPED_M } from '../sim/groundRamp.js';
@@ -159,17 +159,21 @@ export class WorldSurface {
     this.wKey = null;
   }
 
-  /** Per column the lowest layer of the water open to the sky (render/voxels.js waterTops), or null; kept until the voxels or the ice change. */
+  /**
+   * Per column the lowest layer of the water open to the sky left out (render/voxels.js drawnWaterTops: all of it seen
+   * through, else a lined path's alone), or null; kept until the voxels, the ice or the seeing through change.
+   */
   waterTop() {
     const w = this.world;
-    if (!this.seeThroughWater || !w?.colTop) return null;
+    if (!(this.seeThroughWater || w?.waterApart) || !w?.colTop) return null;
     // (asked for every sample at a chunk's border: two numbers compared, no key built)
     const g = w.geomVersion, iv = w.ice?.version ?? -1;
-    if (this.wKey !== w || this.wGeom !== g || this.wIce !== iv) {
+    if (this.wKey !== w || this.wGeom !== g || this.wIce !== iv || this.wSee !== this.seeThroughWater) {
       this.wKey = w;
       this.wGeom = g;
       this.wIce = iv;
-      this.wTop = waterTops(w);
+      this.wSee = this.seeThroughWater;
+      this.wTop = drawnWaterTops(w, this.seeThroughWater);
     }
     return this.wTop;
   }

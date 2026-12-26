@@ -1228,6 +1228,9 @@ export const CHECKS = {
     { wp: 'WP-WATER3', title: 'The cistern feeding a flume, emptying and filling', link: '/?scenario=waterWorks',
       steps: ['By the pumps (south of the pond): a stone cistern on its plinth, water in it; a short flume from its outlet pouring into a water butt.', 'Let it run: the cistern\'s water goes down; at about 0.3 m (some 2.5 minutes) the flume stops, the cistern fills again from its pipe, and at 1 m (some 2 minutes later) the flume pours again.', 'Edit world › select the cistern: its water at the start, its pipe\'s refill, its keeper with its low and high marks, its size and plinth; set the refill to 0 and the keeper off: it runs down to its outlet\'s sill and the flume goes dry. + Add › Water › Cistern places one.'],
       answer: 'Is the cistern clearly the flume\'s source, its water level visible, and do its emptying and refilling look right?', state: 'waiting' },
+    { wp: 'WP-WATER4', title: 'The flumes\' race ends and the water along the walls', link: '/?scenario=waterWorks&quality=low',
+      steps: ['Where the wheel leat and the pond feed race end at their flumes: the channel\'s round end drawn as stone (or planks) like the rest of the lining, its bed, its curved wall and its coping round it; no 0.25 m cubes there.', 'Settings › Graphics › Water reflections: Off. Along the races\' walls no water-coloured cube sides; the water\'s surface meets the walls. The same at ?quality=medium.', 'Water reflections back to Planar: the races look as before.'],
+      answer: 'Do the race ends read as masonry and planking, and is the water along the walls clean with reflections off? Where (if anywhere) does a cube, a gap or a hole still show?', state: 'waiting' },
   ],
   'FEAT-311': [
     { wp: 'WP-KFILM', title: 'The kraken plays as a film', link: '/?scenario=kraken',

@@ -432,8 +432,16 @@ the bed up: the ashlar or oak and the earth under them, never water, never anoth
 `world.drawnApart`, a mask the render alone reads (render/worldSurface.js, render/voxels.js leave them out); the
 simulation, the sheet's water, the physics and the snow keep them as they are (F_HIDDEN, which they read, is not
 used). Materials: render/materials.js `stone` and `wood` (the lining's colour, uv in metres). Numbers:
-src/files/rules/waterPaths.json `lining`. Left: an open end's round cap (a half width past the last station) is still
-the voxels; with the water not seen through (the lowest tiers) the voxel water's sides show along the walls.
+src/files/rules/waterPaths.json `lining`.
+
+An **open end's round cap** (WP-WATER4; the terrain paints a path's channel round past its last point, a half width
+on) is drawn as the lining too: the last section's profile turned about its middle through a half turn past the end
+(`capSides` sections, 12), its bed a half disc at the bed, its wall up to the bank, its coping and skirt round it, with the
+stone's or the wood's material (no new one); its voxels within the coping's edge and the margin of its middle drawn
+apart. The **water in a lined band** (its columns: `world.waterApart`) is never drawn as voxels, on every tier
+(render/voxels.js `drawnWaterTops`, read by render/voxels.js and render/worldSurface.js): the water's sheet
+(render/waterSurface.js) is its surface there, as where the water is seen through. Drawn, on the tiers that do not see
+through the water, its voxels' sides showed along the walls. The simulation's water is as it was. Left: the user's look.
 test/pathLinings.test.js.
 
 ## The one small-water shader
