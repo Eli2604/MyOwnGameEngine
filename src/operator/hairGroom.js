@@ -3,7 +3,7 @@ import { resolveGroom, hairLod } from '../sim/groom.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
-import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir } from './hairBuild.js';
+import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays } from './hairBuild.js';
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
@@ -741,13 +741,14 @@ export class HairRig {
   /**
    * (FEAT-374) his guide strands as grown on the head he wears now (the ICT head's own scalp, else the sculpted head's), the
    * edits by hand on them: { guides (head-local: pts, len, r.h the root, raw and base where edited), collide, style } or
-   * null (a style that does not hang as strands, his face not made yet).
+   * null (no hair on his scalp, his face not made yet). WP-HAIRSTRAND2: short hair's too (hairBuild.js shortGuideArrays: its
+   * edits comb and lengthen the shells round them).
    */
   guideSet() {
-    if (!strandStyle(this.style) || !this.cardFace) return null;
+    if (!this.cardFace) return null;
     const R = this.ictRest(), D = R ? ictHeadReady() : null;
     const src = R && D ? ictSrc(R, D, this.boneIdx()) : sculptSrc(this.cardFace, this.boneIdx());
-    const g = strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true });
+    const g = strandStyle(this.style) ? strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true }) : shortGuideArrays(src, this.G, this.style, { seed: this.cardSeed() });
     return g?.guides ? { guides: g.guides, collide: g.collide, style: this.style, ict: !!(R && D) } : null;
   }
   /** (FEAT-374) his guides edited by hand: the groom's `guides` (sim/hairGuideEdits.js) set, his strands and cards grown again. */

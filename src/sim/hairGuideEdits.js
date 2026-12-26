@@ -26,6 +26,9 @@ import RULES from '../files/rules/hairGuideEdit.json' with { type: 'json' };
  *                                             before it by their share; × wgt (a clump's falloff)
  *   pullGuide(edit, guide, d, wgt)          → the edit lengthened by how far d pulls the tip out along its line
  *   clumpOf(guides, i, radius)              → [[guide index, weight], …] the guides whose roots are within radius of i's
+ *   mirrorOf(guides, i)                     → (WP-HAIRSTRAND2) the guide across the head's middle from i (-1: none, or i on it)
+ *   mirrorClump(guides, clump)              → the clump's partners not in it: [[index, weight], …] (an edit made on them mirrored)
+ *   mirrorDir(d)                            → a head-local step mirrored across the head's middle (x negated)
  */
 export const GUIDE_EDIT = RULES;
 export const GUIDE_SECTIONS = Object.keys(RULES.sections);
@@ -191,3 +194,33 @@ export function clumpOf(guides, i, radius) {
   });
   return out;
 }
+/* ---------- mirrored edits (WP-HAIRSTRAND2) ---------- */
+/**
+ * The guide across the head's middle from guide i: the one whose root is nearest i's mirrored (head-local x negated: the
+ * head's own frame, symmetric about x = 0) within mirror.match; -1 where none, or i's root within mirror.centre of the middle
+ * (a guide on the parting is its own partner).
+ */
+export function mirrorOf(guides, i, M = RULES.mirror) {
+  const r = rootOf(guides[i]);
+  if (Math.abs(r[0]) < M.centre) return -1;
+  const m = [-r[0], r[1], r[2]];
+  let best = -1, bd = M.match;
+  guides.forEach((L, k) => {
+    if (k === i) return;
+    const d = dist(rootOf(L), m);
+    if (d <= bd) (bd = d), (best = k);
+  });
+  return best;
+}
+/** A clump's partners across the head (mirrorOf), those not in the clump itself: [[index, weight]] (each once, its largest weight). */
+export function mirrorClump(guides, clump, M = RULES.mirror) {
+  const own = new Set(clump.map(([k]) => k)), out = new Map();
+  for (const [k, w] of clump) {
+    const m = mirrorOf(guides, k, M);
+    if (m < 0 || own.has(m)) continue;
+    out.set(m, Math.max(out.get(m) ?? 0, w));
+  }
+  return [...out];
+}
+/** A head-local step mirrored across the head's middle. */
+export const mirrorDir = (d) => [-d[0], d[1], d[2]];

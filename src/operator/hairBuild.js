@@ -3,6 +3,7 @@ import { beardMask, faceShape, eyeMove } from './faceRig.js';
 import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
+import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
 
 /**
  * A man's hair's geometry as arrays (operator/hairGroom.js draws it; PLAN3 GL, ENG-81): the shells' and the
@@ -11,6 +12,8 @@ import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
  * after a group was placed). shellArrays / cardArrays → { attrs: { name: [array, itemSize, normalized] },
  * index, userData } or null; geo: a BufferGeometry or its arrays ({ attributes: { k: { array, itemSize,
  * normalized } }, index: { array } }). hairArrays(msg): the worker's job (the groom resolved from his looks).
+ * WP-HAIRSTRAND2: short hair's guides (shortGuideArrays: the strands' editor edits them) and what their edits do to the
+ * shells and the cards round them (guideField: combed towards a moved tip, longer, denser).
  */
 const H = SC.P.H;
 const toHead = (x, y, z) => {
@@ -123,6 +126,13 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     if (r === 'beard' && R.zone && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
+    // (WP-HAIRSTRAND2: short hair's guides edited by hand: longer, denser, combed towards the moved tip; guideField)
+    f.gf = r === 'scalp' ? guideField(G, h, style) : null;
+    if (f.gf) {
+      f.gLen = Math.min(f.len, SHELL_MAX);
+      f.len *= 1 + (f.gf.k - 1) * f.gf.wgt;
+      f.dens = Math.min(1, f.dens * (1 + (f.gf.w - 1) * f.gf.wgt));
+    }
     if (f.len < 0.0008 || f.dens < 0.02) continue;
     reg[i] = r;
     wt[i] = w;
@@ -168,6 +178,7 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     let t = fromHeadDir(combOf(r, style, q.h, nh));
     const cl = Math.hypot(...q.comb);
     if (cl > 0.02) t = norm(tangentOf(norm(t.map((x, k) => x * (1 - Math.min(1, cl)) + q.comb[k])), nrm));
+    if (q.gf) t = guideComb(t, q.gf, q.gLen, nrm);
     const lie = Math.min(0.94, q.lie);
     const dir = norm(nrm.map((x, k) => x * (1 - lie) + t[k] * lie));
     // (its edge: the shells sink in as the weight goes, so the hairline is soft)
@@ -261,7 +272,12 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
   let total = 0;
   const L = new Float32Array(P.length / 3).fill(-1);
   const lenAt = (i) => {
-    if (L[i] < 0) L[i] = groomAt(G, R, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], f).len * (f.dens > 0.05 ? 1 : 0);
+    if (L[i] < 0) {
+      L[i] = groomAt(G, R, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], f).len * (f.dens > 0.05 ? 1 : 0);
+      // (WP-HAIRSTRAND2: short hair lengthened by its guides grows cards where it is long enough)
+      const gf = guideField(G, toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), style);
+      if (gf) L[i] *= 1 + (gf.k - 1) * gf.wgt;
+    }
     return L[i];
   };
   for (let t = 0; t < I.length; t += 3) {
@@ -306,6 +322,11 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
     let t = fromHeadDir(combOf('scalp', style, h0, norm(toHeadDir(n0))));
     const cl = Math.hypot(...f.comb);
     if (cl > 0.02) t = norm(tangentOf(norm(t.map((x, i) => x * (1 - Math.min(1, cl)) + f.comb[i])), n0));
+    const gf = guideField(G, h0, style);
+    if (gf) {
+      t = guideComb(t, gf, Math.min(f.len, SHELL_MAX), n0);
+      f.len *= 1 + (gf.k - 1) * gf.wgt;
+    }
     const len = f.len * (0.85 + 0.3 * rnd());
     const curl = f.curl, phase = rnd() * Math.PI * 2;
     // the path: from the root along the comb, bending down under gravity, kept out of the head and the body
@@ -393,3 +414,107 @@ export function hairBuffers(r) {
 }
 /** The head's frame (head-local ↔ figure space), for hairGroom.js. */
 export { toHead, fromHead, fromHeadDir, toHeadDir };
+
+/* ---------- short hair's guides (WP-HAIRSTRAND2) ---------- */
+const SG = GUIDE_EDIT.short;
+/**
+ * Short hair's guide strands (a style that does not hang as strands: its shells and its brushed cards), for the strands'
+ * editor (operator/hairGuideOverlay.js, as strandArrays' guides are): short.count roots on the scalp (src as strandArrays':
+ * P, N, I, H head-local, tri(a, b, c) how much a triangle is scalp, skull), by area × density where the hair is at least
+ * short.minLen long, each short.segs steps along the shells' way (the style's comb leaned by the brushes', standing out by
+ * 1 - lie), as long as the shells (SHELL_MAX at most); the groom's edits on them (applyGuideEdits). Seeded (o.seed): the same
+ * guides grown again find their own edits. → { guides (head-local: r { h, p, n }, len, pad, pts, short), collide, short: true }
+ * or null (a style that hangs as strands: strandArrays' guides; no hair on the scalp).
+ */
+export function shortGuideArrays(src, G, style, o = {}) {
+  if (HAIR_RULES.styles[style]) return null;
+  const R = G?.regions?.scalp;
+  if (!R || !(R.len > 0) || R.dens <= 0) return null;
+  const { P, N, I } = src, f = {};
+  const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+  const tris = [];
+  let total = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], m = src.tri(a, b, c);
+    if (!(m > 0.05)) continue;
+    groomAt(G, R, [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3), f);
+    if (f.len < SG.minLen || f.dens < 0.05) continue;
+    const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+    total += (Math.hypot(...cross(e1, e2)) / 2) * m * f.dens;
+    tris.push([a, b, c, total]);
+  }
+  if (!tris.length) return null;
+  const rnd = rand(o.seed ?? 1);
+  // (kept off the skull by pad, head-local; the other side ignored: short hair lies on the head)
+  const collide = (h, pad = 0.001) => {
+    const r = Math.hypot(h[0], h[1], h[2]), want = (src.skull?.at(h) ?? 0) + pad;
+    if (r < want && r > 1e-6) for (let k = 0; k < 3; k++) h[k] *= want / r;
+    return h;
+  };
+  const guides = [];
+  for (let g = 0; g < SG.count; g++) {
+    const x = rnd() * total;
+    let lo = 0, hi = tris.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (tris[m][3] < x) lo = m + 1;
+      else hi = m;
+    }
+    const [a, b, c] = tris[lo];
+    let u = rnd(), v = rnd();
+    if (u + v > 1) (u = 1 - u), (v = 1 - v);
+    const w = 1 - u - v, ha = headOf(a), hb = headOf(b), hc = headOf(c);
+    const h = [0, 1, 2].map((k) => ha[k] * w + hb[k] * u + hc[k] * v);
+    const p = [0, 1, 2].map((k) => P[a * 3 + k] * w + P[b * 3 + k] * u + P[c * 3 + k] * v);
+    const n = norm([0, 1, 2].map((k) => N[a * 3 + k] * w + N[b * 3 + k] * u + N[c * 3 + k] * v));
+    groomAt(G, R, p, f);
+    // (the shells' way, as shellArrays lays them: the style's comb, the brushes' lean, standing out by 1 - lie)
+    let nh = norm(toHeadDir(n));
+    if (dot(nh, h) < 0) nh = norm(h);
+    let t = combOf('scalp', style, h, nh);
+    const cl = Math.hypot(...f.comb);
+    if (cl > 0.02) t = norm(tangentOf(norm(t.map((x, k) => x * (1 - Math.min(1, cl)) + toHeadDir(f.comb)[k])), nh));
+    const lie = Math.min(0.94, f.lie), len = Math.min(f.len, SHELL_MAX), ds = len / SG.segs;
+    const pts = [collide(h.map((x, k) => x + nh[k] * 0.001), 0.001)];
+    for (let s = 1; s <= SG.segs; s++) {
+      // (out from the scalp at first, lying along it towards the tip)
+      const out = (1 - lie) * (1 - (s - 1) / SG.segs);
+      const d = norm(t.map((x, k) => x * lie + nh[k] * out));
+      pts.push(collide(pts[s - 1].map((x, k) => x + d[k] * ds), 0.001));
+    }
+    guides.push({ r: { h, p, n }, len, pad: 0.001, pts, glen: f.len, short: true });
+  }
+  if (G.guides?.length) applyGuideEdits(guides, G.guides, collide);
+  return { guides, collide, short: true };
+}
+/**
+ * What short hair's edited guides do at a head-local point h of the scalp (a style that does not hang as strands; null for
+ * those, where the edits move the guides themselves): the edits within short.reach of h, each weighed 1 at its root to 0 at
+ * the reach (a smooth bump) → { wgt (their weight, 1 at most), k (× length), w (× density), off (the tips' moves, head-local m) }
+ * or null (none near).
+ */
+export function guideField(G, h, style) {
+  const E = G?.guides;
+  if (!E?.length || HAIR_RULES.styles[style]) return null;
+  const r = SG.reach;
+  let tw = 0, k = 0, w = 0, ox = 0, oy = 0, oz = 0;
+  for (const e of E) {
+    const d = Math.hypot(e.at[0] - h[0], e.at[1] - h[1], e.at[2] - h[2]);
+    if (d >= r) continue;
+    const q = 1 - (d / r) ** 2, wi = q * q;
+    tw += wi;
+    k += wi * (e.k ?? 1);
+    w += wi * (e.w ?? 1);
+    const tip = e.off?.at(-1);
+    if (tip) (ox += wi * tip[0]), (oy += wi * tip[1]), (oz += wi * tip[2]);
+  }
+  if (tw < 1e-4) return null;
+  return { wgt: Math.min(1, tw), k: k / tw, w: w / tw, off: [ox / tw, oy / tw, oz / tw] };
+}
+/** A shell's or card's way t (figure space, unit) combed towards its guides' moved tips (guideField's gf, len its length; n its normal). */
+function guideComb(t, gf, len, n) {
+  const o = fromHeadDir(gf.off), L = Math.max(SG.minLen, len), c = gf.wgt * SG.comb;
+  if (Math.hypot(...o) * c < 1e-5) return t;
+  const v = tangentOf(t.map((x, k) => x * L + o[k] * c), n);
+  return Math.hypot(...v) < 1e-6 ? t : norm(v);
+}
