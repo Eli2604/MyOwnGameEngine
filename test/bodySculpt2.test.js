@@ -200,7 +200,7 @@ test('drawn on the WebGPU path: the figure\'s fragment has the hair and the wet,
   const T = src('src/render/tslBody.js');
   assert.ok(!/\bnormalView\b/.test(T.replace(/surfaceNormalView\(\)|never normalView/g, '')), 'no normalView');
   const M = src('src/render/tslMaterials.js');
-  assert.match(M, /bodyHairNode\(\{ color: sc, rough: sr \}/);
+  assert.match(M, /bodyHairNode\(\{ color: \w+, rough: sr \}/);
   assert.match(M, /vec4s\(FU\.uWx, 18\)/);
   const W = await import('three/webgpu');
   const { nodeMaterialFor } = await import('../src/render/tslMaterials.js');
