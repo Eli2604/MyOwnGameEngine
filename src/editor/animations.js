@@ -5,6 +5,17 @@ import { SPECIES } from '../models/animal.js';
 import { VEHICLE_ACTS } from '../rig/objects.js';
 import { RIG_CLIPS } from '../objects/rigFit.js';
 import { CREATURE_STAND_INS } from '../rig/creatureStandIns.js';
+import { rigOf } from '../rig/rigFiles.js';
+import { keyedAnimations } from '../rig/jointPieces.js';
+
+/** A rig item's keyed animations (its rig file's: rig/jointPieces.js), [] when none or no such rig. */
+function rigItemKeyed(R) {
+  try {
+    return R?.file ? keyedAnimations(rigOf(R.file, R.id)) : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The animations, organised as the skill tree is (PLAN3 V): in groups (moving, weapons, close
@@ -23,7 +34,7 @@ const G = [
   // (PLAN3 FB: ai/martialArts.js; the wall moves: ai/wallMoves.js)
   ['Martial arts', /^(tornadoKick|kick540|butterflyKick|hook360|ginga|au$|esquiva|martelo|armada|meiaLua|rasteira|horseStance|palmStrike|chainPunch|sideKick|crescentKick|dragonSweep|tanSao)/],
   ['Wall moves', /^(wallRun|wallFlip|ticTac|catLeap)/],
-  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowTake|bowDraw)/],
+  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowTake|bowDraw|bowStow|xbowSpan)/],
   ['Gear and acts', /^(dropWeapon|pickupOne|rollPickup|dropPack|packOn|placeCharge|detonate|laserCut|haulRope|drawTorch|stowTorch|setTripwire|deployDrone|droneControl|droneScout|boundIdle|boundWalk)/],
   ['Signals and radio', /^(signal|radio)/],
   ['Ropes', /^(rappel|fastRope|anchorRope|throwRope|zip|ropeFall)/],
@@ -100,7 +111,8 @@ function clipAllowedOwn(id, agent = {}) {
     return { allowed: true, why: node ? `from ${NODES[node].label}` : 'custom' };
   }
   if (FIREARM_CLIP.test(id) && !FIREARMS.has(prim)) return { allowed: false, why: 'needs a firearm' };
-  if ((id === 'bowDraw' || id === 'bowTake') && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
+  if ((id === 'bowDraw' || id === 'bowTake' || id === 'bowStow') && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
+  if (/^xbowSpan/.test(id) && prim !== 'crossbow') return { allowed: false, why: 'needs a crossbow' };
   if (/^sword/.test(id) && !SWORDS.has(prim)) return { allowed: false, why: 'needs a sword' };
   if (id === 'spearThrust' && prim !== 'spear') return { allowed: false, why: 'needs a spear' };
   if (id === 'flame' && prim !== 'flamer') return { allowed: false, why: 'needs the flame gun' };
@@ -141,7 +153,11 @@ function animationGroupsOwn(agent = {}) {
     return [{ group: C?.label ?? 'The creature', clips: Object.entries(C?.clips ?? {}).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];
   }
   // (a rig of a rig file with no figure of its own, WP-F: it stands; its animations are its workbench's, rig/rigItems.js)
-  if (agent.kind === 'rigItem') return [{ group: 'Its rig', clips: [{ id: 'stand', label: 'Stands (its animations: the workbench’s Animations)', allowed: true, why: '' }] }];
+  if (agent.kind === 'rigItem') {
+    // (its rig's keyed animations, played on its object's pieces: rig/jointPieces.js, FEAT-243)
+    const keyed = rigItemKeyed(agent.rigItem);
+    return [{ group: 'Its rig', clips: [{ id: 'stand', label: keyed.length ? 'At rest' : 'Stands (its animations: the workbench’s Animations)', allowed: true, why: '' }, ...keyed.map((a) => ({ id: a.id, label: a.name, allowed: true, why: '' }))] }];
+  }
   if (agent.kind === 'vehicle') {
     const t = agent.vehicle?.type ?? 'car';
     return [{ group: 'The vehicle', clips: Object.entries(VEHICLE_CLIPS[t] ?? VEHICLE_CLIPS.car).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];

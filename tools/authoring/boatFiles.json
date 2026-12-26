@@ -1,0 +1,63 @@
+{
+ "about": "The small boats' library objects (FEAT-276): what tools/authoring/makeBoatFiles.mjs makes each from. preset: its kind in models/rowBoat.js BOAT_PRESETS (its size, hull material and colours: the world's boat). ns, nm: its hull's stations and points down each side (render/rowBoatMesh.js closedHullGeometry); levels: its levels of detail's (drop: pieces left out). pieces: the world builder's objects (by name) each piece is made of; roles: each piece's physics role (objects/partPhysics.js); materials: each piece's simulated material (hull: the hull material's, sim/buoyancy.js HULL_MATERIALS). pivots: each pivot (its entry's, kept) at what (an object's name, or rowlocks: between the rowlocks) and its pieces. cabin: the motor boat's cuddy (x: its ends as shares of the length from amidships; foot and top: from the sheer, m (its foot on the gunwale: the oars laid below it); inset: its width's share of the hull's there) and its windscreen (height m, lean rad, thick m, inset).",
+ "hull": { "ns": 36, "nm": 10 },
+ "levels": {
+  "thresholds": [80, 20],
+  "levels": [
+   { "ns": 18, "nm": 5, "drop": [] },
+   { "ns": 10, "nm": 3, "drop": ["Rowlocks", "Stripe", "Strake", "Propeller"] }
+  ]
+ },
+ "pieces": {
+  "Hull": ["Hull solid"],
+  "Stripe": ["Stripe"],
+  "Strake": ["Strake"],
+  "Floorboards": ["Floorboards"],
+  "Thwarts": ["Thwart"],
+  "Rowlocks": ["Rowlock"],
+  "Oars": ["Oar"],
+  "Mast": ["Mast"],
+  "Boom": ["Boom"],
+  "Sail": ["Sail"],
+  "Tiller": ["Tiller"],
+  "Outboard": ["Outboard", "Outboard shaft"],
+  "Propeller": ["Propeller"],
+  "Paddles": ["Paddle"],
+  "Cabin": ["Cabin"],
+  "Windscreen": ["Windscreen"]
+ },
+ "roles": {
+  "Hull": "body", "Stripe": "body", "Strake": "body", "Floorboards": "body", "Thwarts": "body", "Rowlocks": "metal part",
+  "Oars": "handle", "Paddles": "handle", "Mast": "mast", "Boom": "yard", "Sail": "sail", "Tiller": "rudder",
+  "Outboard": "engine", "Propeller": "metal part", "Cabin": "body", "Windscreen": "glass"
+ },
+ "materials": {
+  "Hull": "hull", "Stripe": "hull", "Strake": "oak", "Floorboards": "pine", "Thwarts": "pine", "Rowlocks": "steel",
+  "Oars": "pine", "Paddles": "pine", "Mast": "aluminium", "Boom": "aluminium", "Sail": "cotton", "Tiller": "oak",
+  "Outboard": "plastic", "Propeller": "steel", "Cabin": "hull", "Windscreen": "glass"
+ },
+ "tags": { "Hull": ["vehicle body"], "Oars": ["gear"], "Paddles": ["gear"], "Outboard": ["gear"] },
+ "boats": [
+  {
+   "id": "ships/boats/rowboat", "preset": "row",
+   "notes": "A rowing boat, its file its source (FEAT-200), made by tools/authoring/makeBoatFiles.mjs from the boat the world draws (render/rowBoatMesh.js; FEAT-276): its hull the shape it floats by (sim/buoyancy.js rowBoatHull, 4.3 × 1.45 m, models/rowBoat.js BOAT_PRESETS row), closed, its planking 16 mm (red outside, buff inside, the transom), the stripe and the rubbing strake, the floorboards, three thwarts, the rowlocks and the oars laid along the thwarts (on a pivot); it floats.",
+   "pivots": { "oars": { "at": "rowlocks", "parts": ["Oars"] } }
+  },
+  {
+   "id": "ships/boats/motorboat", "preset": "motor",
+   "notes": "A motor boat, its file its source (FEAT-200), made by tools/authoring/makeBoatFiles.mjs from the boat the world draws (render/rowBoatMesh.js; FEAT-276): the aluminium outboard dinghy's hull (sim/buoyancy.js rowBoatHull, 4.0 × 1.6 m, models/rowBoat.js BOAT_PRESETS motor), closed, its 3 mm plating, the stripe and the strake, floorboards, thwarts, rowlocks and oars, a small cuddy cabin forward with its windscreen, and the outboard (its file, ships/parts/outboard-motor) on its steering pivot; it floats.",
+   "pivots": { "outboard": { "at": "Outboard pivot", "parts": ["Outboard", "Propeller"] } },
+   "cabin": { "x": [0.04, 0.27], "foot": 0, "top": 0.36, "inset": 0.82, "glass": { "height": 0.3, "lean": 0.45, "thick": 0.012, "inset": 0.9 } }
+  },
+  {
+   "id": "ships/boats/sailing-dinghy", "preset": "sail",
+   "notes": "A sailing dinghy, its file its source (FEAT-200), made by tools/authoring/makeBoatFiles.mjs from the boat the world draws (render/rowBoatMesh.js; FEAT-276): its GRP hull (sim/buoyancy.js rowBoatHull, 4.2 × 1.55 m, models/rowBoat.js BOAT_PRESETS sail), closed, the stripe and the strake, floorboards and thwarts, the mast and boom (ships/parts/dinghy-spars) with its cloth sail (the wind) swinging on the gooseneck, and the tiller on its pivot; it floats.",
+   "pivots": { "sail": { "at": "Boom pivot", "parts": ["Sail", "Boom"] }, "rudder": { "at": "Tiller pivot", "parts": ["Tiller"] } }
+  },
+  {
+   "id": "ships/boats/canoe", "preset": "canoe",
+   "notes": "A canoe, its file its source (FEAT-200), made by tools/authoring/makeBoatFiles.mjs from the boat the world draws (render/rowBoatMesh.js; FEAT-276): its long narrow GRP hull pointed both ends (sim/buoyancy.js rowBoatHull, 4.8 × 0.88 m, models/rowBoat.js BOAT_PRESETS canoe), closed, the stripe and the strake, floorboards, two thwarts and the paddle (ships/parts/canoe-paddle) laid across them, on its pivot; it floats.",
+   "pivots": { "paddles": { "at": "Paddle pivot", "parts": ["Paddles"] } }
+  }
+ ]
+}

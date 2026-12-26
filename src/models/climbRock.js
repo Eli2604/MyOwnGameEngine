@@ -238,6 +238,8 @@ const ROUTE_MIX = [
  * Volumes (plywood pyramids and triangles) bolted on where asked, the routes' holds on them too.
  * → { features, relief, routes: [{ id, u, colour, hex, grade, d }] }
  */
+/** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
+export const SIT_START = { lean: 30, low: 0.3 };
 function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
   const features = [], relief = [], routes = [];
   for (let k = 0; k < volumes; k++) {
@@ -257,7 +259,9 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const room = w / n / 2 - 0.12;
     const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
     const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
-    const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]);
+    // (no slopers on a wall leaning past 15°: a ball on a face that steep has no top to hold, extractHolds
+    // finds no hold on it, and the route had a gap there: FEAT-306)
+    const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]).filter(([t]) => !(steep && t === 'sloper'));
     const tot = mix.reduce((s, [, k]) => s + k, 0);
     const pick = () => {
       let q = R() * tot;
@@ -268,22 +272,29 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const side = Math.min(room, 0.16 + 0.03 * d);
     const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
     // the start (marked with tape): two foot holds low either side of the route's foot, the hands on
-    // two holds either side at head height
+    // two holds either side at head height; on a wall leaning past 30° (a cave, a board) lower, a sit start: from the
+    // foot holds to head height up a face that steep is further than a climber's body reaches (WP-CLIMB4)
     put('ledge', u0 - 0.21, 0.3, 0.55);
     put('ledge', u0 + 0.21, 0.32, 0.55);
-    put(d > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62, 1, { start: true });
-    put(d > 3 ? 'sloper' : 'jug', u0 + 0.24, 1.78, 0.9, { start: true });
+    // (the hold mix's difficulty: on a steep wall bigger holds for the same grade; a crimp for a sloper there)
+    const dm = d - steep;
+    const low = lean > SIT_START.lean ? SIT_START.low : 0;
+    put(dm > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62 - low, 1, { start: true });
+    put(dm > 3 ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + 0.24, 1.78 - low, 0.9, { start: true });
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
     for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
       const type = v < 1.0 ? 'jug' : pick();
       // (none crowding the start holds)
-      if (v > 1.35 && v < 2.05 && Math.abs(line(v) + s * side - u0) < 0.42) {
+      if (v > 1.35 - low && v < 2.05 - low && Math.abs(line(v) + s * side - u0) < 0.42) {
         s = -s;
         continue;
       }
       put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, 0.85 + 0.3 * R());
-      if (R() < 0.55) put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
+      // (a foot chip at every move: one left out at random, as it was, left the feet 0.6–0.9 m below the next
+      // and the planner at a dead end, FEAT-306; the draw kept so the rest of the set stays where it was)
+      R();
+      put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
       s = -s;
     }
     // the top: a jug to match (or a ledge over a rope route's last clip)
@@ -724,7 +735,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     // (a crack's ends: nothing to hold)
     if (g[0].f.type === 'crack' && (cls === 'up' || cls === 'down')) continue;
     void maxUp;
-    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}) });
+    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}), ...(g[0].f.start ? { start: true } : {}) });
   }
   // pinches: two side-pulls facing each other, close (a crack's walls, a flake's two sides)
   const sides = holds.filter((h) => h.kind === 'sidepull');

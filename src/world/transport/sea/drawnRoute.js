@@ -24,6 +24,7 @@ import { makeRoute, planLeg, legFrom, pointAlong, sAlong, headingOf, NAV } from 
  *   seaRoutePath(route, depthAt)             the way a boat sails it (gaps filled by the planner)
  *   worldSeaRoutes(w), withSeaRoutes(specs, w)  a world's drawn sea routes; voyage specs naming one
  *   drawnVoyageRoute(rec, o), planDrawnRoute(route, depthAt, o)   a voyage's route on a drawn one
+ *   planViaRoute(route, depthAt, o)          a voyage's legs each along its drawn route (route.via[k]) or planned (WP-SEASTOP)
  *
  * depthAt(x, z): the water's depth there under the still surface (m; ≤ 0 or −Infinity: land).
  */
@@ -296,6 +297,64 @@ export function planDrawnRoute(route, depthAt, o = {}) {
     }
     if (tight.length < 2) tight.push(B.p.slice());
     route.legs.push(legFrom(k, tight, way.failed.length > 0));
+  }
+  return route;
+}
+
+/** A line's points with those closer than half a metre to the one before dropped (its ends kept). */
+function tighten(pts, last) {
+  const tight = [pts[0]];
+  for (let j = 1; j < pts.length; j++) {
+    const q = pts[j];
+    if (Math.hypot(q[0] - tight.at(-1)[0], q[1] - tight.at(-1)[1]) >= 0.5) tight.push(q);
+    else if (j === pts.length - 1) tight[tight.length - 1] = q;
+  }
+  if (tight.length < 2) tight.push(last.slice());
+  return tight;
+}
+
+/**
+ * The legs of a voyage's route whose stops stand on several drawn sea routes, or on none (WP-SEASTOP: a line's boats,
+ * world/transport/routes/ferryVoyages.js): route.via[k], the drawn route (its record, the world's frame) both ends of leg
+ * k stand on, or null. A leg with one is that route's way (seaRoutePath: drawn, gaps filled) from the stop to the next,
+ * each joined to it as planDrawnRoute's; a leg with none (its stops on two routes, the user drew no way between them)
+ * the sea planner's. o: { depth, clear }.
+ */
+export function planViaRoute(route, depthAt, o = {}) {
+  const clear = o.clear ?? SEA_ROUTE.clear;
+  const ways = new Map();
+  route.legs = [];
+  const n = route.stops.length;
+  const legs = route.loop ? n : Math.max(0, n - 1);
+  for (let k = 0; k < legs; k++) {
+    const A = route.stops[k], B = route.stops[(k + 1) % n];
+    const R = route.via?.[k] ? normalizeSeaRoute(route.via[k]) : null;
+    let pts, failed = false;
+    if (R && R.points.length >= 2) {
+      const need = Math.max(o.depth ?? 0, needDepth(R.draught));
+      const ok = deepClear(depthAt, need, clear);
+      const key = JSON.stringify([R.points, R.loop, need]);
+      let W = ways.get(key);
+      if (!W) {
+        const way = seaRoutePath(R, depthAt, { clear, draught: need - SEA_ROUTE.underKeel });
+        ways.set(key, (W = { path: legFrom(0, way.pts, false), failed: way.failed.length > 0 }));
+      }
+      const path = W.path;
+      const s0 = sAlong(path, A.p), s1 = sAlong(path, B.p);
+      const mid = R.loop && s1 < s0 - 1e-6 ? [...section(path, s0, path.length), ...section(path, 0, s1).slice(1)] : section(path, s0, s1);
+      const join = (from, to) => {
+        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.5 || seesClear(from, to, ok)) return [from.slice(), to.slice()];
+        return plannedWay(from, to, depthAt, need, { clear }) ?? [from.slice(), to.slice()];
+      };
+      pts = [...join(A.p, mid[0]), ...mid.slice(1, -1), ...join(mid[mid.length - 1], B.p)];
+      failed = W.failed;
+    } else {
+      const need = Math.max(o.depth ?? 0, 0.2);
+      const way = plannedWay(A.p, B.p, depthAt, need, { clear });
+      pts = way ?? [A.p.slice(), B.p.slice()];
+      failed = !way;
+    }
+    route.legs.push(legFrom(k, tighten(pts, B.p), failed));
   }
   return route;
 }

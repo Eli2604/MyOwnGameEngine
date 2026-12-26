@@ -40,7 +40,9 @@ crosstrees and yards), `spars` (the bowsprit's steeve, heel and length, the jib 
 `guns` (each deck's gun and carriage, its shot rack, its port and its ports), `fittings` (the booms, capstan, bitts,
 anchors, wheel, rudder, tiller, the entry) and `points` by type (hatch, ladder, boat, lantern, galley, pump; the
 hawsers' and the brow's). frigateLayout.js works out the rest by its rules: the decks' outlines, the rigging's leads
-and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code.
+and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code;
+her guns field by field (ENG-138), so a changed field is named: each gun's old `shot` (kg) is now its `munition`'s
+mass in her rig's munitions (FEAT-243), the one field changed on purpose since.
 
 - `hull`: `halfBreadth(x, y)` (midship section with round bilge and 1 m tumblehome, fined to the stem,
   the run to the sternpost, a wide transom stern), `stemX(y)`, `sternX(y)`, `railY(x)`,
@@ -113,7 +115,12 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
 - **The hull** (bound to its voxels through render/villageDrawing.js: each part chars, glows and burns
   away with the voxels under it; never shown as voxels far off): planking strakes lofted on the
   half-breadths (17 girth strakes under the waterline, level ones over it so the gunports' sills and heads
-  are seams), butted every ~6 m and staggered, each plank a part with its edges set in; copper sheathing
+  are seams), butted every ~6 m and staggered, each plank a part with its edges set in; from the keel up to the
+  main wale's foot (0.55 m) instead one smooth skin lofted on her frames (`lowerHull`, `lowerHullGrid`: every
+  vertex on the hull's face, so a trough bares no step; its normals smooth over the side and leaned at each
+  strake seam, the planking a line in the light; in panels of two strakes by 3.1 m, staggered, each a part
+  burning away with its voxels; numbers in src/files/rules/frigateSkin.json; test/frigateLowerHull.test.js;
+  render only: her buoyancy and damage are her layout's and voxels'); copper sheathing
   below the waterline, black wales and upper works, an ochre band along the gun deck's ports; red ochre
   inside, the ports lined, the rail capped. Stern: rounded transom, great cabin gallery of seven lights
   between gilt mullions, stern walk with balusters, quarter galleries, carved taffrail with the arms, three
@@ -191,8 +198,11 @@ and buntlines when clewed up; a headsail's luff along its stay, its clew on its 
 on the gaff, luff to the mizzen, clew at the boom's end (gaff and boom swing to leeward).
 
 The cloth is a net of the one line simulation (sim/lines.js `makeCloth`; see
-[lines, cloth and soft bodies](../physics/lines-cloth-and-soft-bodies.md)): an 8 × 8 grid in the ship's
-frame, held edges pinned where the rig has them, each clew tethered within its sheet's eased length,
+[lines, cloth and soft bodies](../physics/lines-cloth-and-soft-bodies.md)): a grid in the ship's
+frame by the quality tier (FEAT-100, src/files/rules/sailNet.json: 8 × 8 on low and lowest and with no tier set,
+node and the tests, the rig file's `sail.n`; 10 medium, 12 high, 16 ultra; `gridOf(s)`, the ship's `env.tier`:
+`s.gridWant`; a whole sail's net is made again at a new tier's grid, a torn, holed or burning one keeps its own
+until it is mended or let go; each tier steps the same every time), held edges pinned where the rig has them, each clew tethered within its sheet's eased length,
 thread lengths the sail's cut as spread now, gravity in her heeled frame (`env.gv`), stepped at most 30
 times a second. Wind on each panel is the net's outer force (`net.force`): the apparent wind V (true wind
 at its height on a log profile, less the ship's motion there, rolling included) at angle of attack α
@@ -210,19 +220,38 @@ thread by thread from its ends, faster in a gale, in wet (`s.wet`), old (`s.stre
 (`s.burn` → `net.weak`); bolt ropes round the edges and reef bands (`net.reefRows`) stop a tear, seams slow
 one running across the cloths (× 1.4). A 2-cell slit in the main topsail holds in 12 m/s (14 dry), runs to
 the leeches' bolt ropes in ~4 s in 22 m/s, ~15 s wet in 14 m/s; a round shot's hole starts one in a gale,
-a musket ball's does not. **Torn right across, it blows out** (`s.blownOut`, the note "splits right across
+a musket ball's does not; on the finer nets the same (12 × 12: across in ~4.4 s in 22 m/s, holds in 12 m/s). **The front part way
+across a cell is drawn** (render/hangingCloth.js `drawFronts`, simulated cloth only: a dark slit, a round's hole's
+mark stretched, on from the opening as far as `tearProgress` has run). The seams (one every ~0.6 m, finer than
+any tier's cell) stay a toughness on the down threads, not lines of their own. **Torn right across, it blows out** (`s.blownOut`, the note "splits right across
 and blows out"): what no longer hangs between head and clews flogs (pressure × 0.25, hard flutter) and
 draws nothing: `s.rent` (1 − (whole cells still spanned + 0.25 of the rest) / cells) takes its share off
 the force on the ship with `s.torn` (the larger of the two; when the net is dropped far off it stays as
 `s.torn`). The main topsail blown out in 22 m/s drives 21 % of what it did. Near the eye a sail's own
 tears run; far off the damage model's "a holed sail splits in a breeze" (src/vehicles/ship/parts.js) applies.
+**A gale splits a sound sail** (FEAT-201: `sailClothLoad`, the gust's hoop load in its cloth against its
+strength; a reefed sail's shorter span holds), and shot, her jib boom in a ram and the kraken's arms tear the
+cloth where they press on it (`shotThroughSail`, `sparThroughSails`, `limbOnSails`): [rig forces: on it
+now](../physics/rig-forces.md#on-it-now). **The cloth meets her rig and hull** (FEAT-241; `sailColliders`, set
+before her sails' nets are stepped): her masts' pieces and her yards as braced now are capsules, her hull to her
+decks upright boxes 3 m along her; a sail aback lies against its mast, a piece torn off falls on her deck or hangs
+down her side, not through her (test/sailTearWorld.test.js: the main course cut from its yard, none of it inside
+her hull; 14 points inside her without them). Far off (no net stepped) nothing collides.
+**Braced for the wind she feels**: `trim(rate, true)` braces her after her next step (a film's `sailOn` puts her
+on a new heading in a beat's new weather, and her state's wind was the last step's: she was braced aback, the
+intro's night).
 
-**By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`, `sailPoints`): simulated near while
-the fleet's point budget lasts, laid as it fills and swayed by the drawing farther off, no net far off;
+**By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`; the tier's `points`, src/files/rules/sailNet.json):
+simulated near while the fleet's point budget lasts (a frigate's 14 sails: 896 points at 8 × 8, 2016 at 12, 3584 at
+16; her step with all of them stepped in a gale, node: ~1.7, ~2.5, ~5 ms), laid as it fills and swayed by the drawing farther off, no net far off;
 drawn by render/hangingCloth.js with a sail's look, the far ones as one mesh. **The force on the ship is
 always the sailing model's**: the same law on one flat panel between the sail's corners (a jib
 weathercocking within its sheet's swing). Yards brace to ±35° (`SAIL.braceMax`: shrouds and stays stop
 them).
+
+**A torn sail at mid distance** (FEAT-247 (4)): within the frigate's tuning `sail.tornSim` (700 m, at most the
+tier's `sailSway`) a torn, rent or netted sail is simulated even where the others only sway, so its rent flaps
+and hangs as it does near (vehicles/ship/frigateSim.js; the colliders worked out once a step).
 
 ### Rigging under load (src/vehicles/ship/rigging.js)
 
@@ -293,8 +322,11 @@ on `world.walkBodies` with `ship` and `moving`, moved every step to her origin w
 world's vertical meets a box top: heeled 10°, 4 m across her deck slopes 0.7 m). The walk-through stands
 on it and rides it as in a railway car (player/trainRide.js `noteBody` takes any `moving` body; `rideBody`
 keeps you in her frame and turns you with her heading). Her hull's drawing stops following the voxels
-(render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
-voxels is built unbound and tied to them once berthed).
+(render/frigateSail.js `hullFollowsBerth`: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
+voxels is built unbound and tied to them once berthed). It is looked at before the hull's drawing is brought up to
+its voxels each frame (render/frigate.js `update`): after it, the frame she got under way found a fifth of her
+parts' voxels gone and took those parts away for good (FEAT-241: her planking at the bow and stern missing as she
+sailed out).
 
 ### Her bed off her place's grid
 
@@ -515,9 +547,9 @@ breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
 - Seen from far off her hull rides high with the keel showing, and the hull drawing frozen off its voxels
   shows dark gaps at ~280 m (not yet looked into in the browser).
 - The rigging's minimum-width line fading (`linesNoSparkle`) has not been checked in the browser.
-- Waterline: the foam line is thin seen from off her side, and the lowest strakes' plank ends make a
-  stepped lower edge where a trough bares them (render/frigateHull.js: boxes per strake, not a smooth
-  skin). In node she heaves (pose y 4.4–7.0 m over a still level of 5.75 in a 14 m/s sea); a browser
+- Waterline: the foam line is thin seen from off her side. Her lower hull is one smooth skin up to the main
+  wale (AAA-13 (1), WP-HULL: not yet seen in the browser in a seaway); its seams are shading only, its butts
+  not drawn. In node she heaves (pose y 4.4–7.0 m over a still level of 5.75 in a 14 m/s sea); a browser
   capture once showed her not heaving, not seen again yet.
 
 ## History

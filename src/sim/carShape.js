@@ -28,6 +28,22 @@ export function familyOf(spec = {}) {
   return 'sedan';
 }
 
+/**
+ * A van's or a truck's front seats in its cab (FEAT-242: the office raid's van drove with nobody to be seen in it):
+ * a car's front seats are 0.2 L less seatBack along it, right for a sedan and a jeep (their windscreen's foot is at
+ * 0.2 L + 0.34) but, in a van, behind its side windows in the box, where no one sees the driver. In a van and a truck
+ * they are as far behind the windscreen's foot as a sedan's are behind its (0.34 + seatBack), and their cushions as
+ * far under its belt as a sedan's are under its (0.95 − 0.48: a van's cab floor is high). { x, y } in the car's
+ * frame, or null (a sedan, a jeep: models/car.js's seats as they are).
+ */
+export const CAB_SEAT = { behindWindscreen: 0.34, underBelt: 0.47 };
+export function cabSeat(spec = {}, seatBack) {
+  const f = familyOf(spec);
+  if (f !== 'van' && f !== 'truck') return null;
+  const S = shapeFor(f, spec.L ?? 4.2, spec.W ?? 1.8, spec.H ?? 1.45);
+  return { x: S.ws.foot[0] - CAB_SEAT.behindWindscreen - seatBack, y: S.belt - CAB_SEAT.underBelt };
+}
+
 export const lerpKeys = (keys, x) => {
   if (x <= keys[0][0]) return keys[0][1];
   for (let k = 1; k < keys.length; k++)

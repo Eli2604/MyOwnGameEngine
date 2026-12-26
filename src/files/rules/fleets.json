@@ -1,0 +1,58 @@
+{
+  "_": "FEAT-193 (WP-FLEETS): groups of groups and fleets (src/ai/fleets.js the command tree, its orders and its morale; src/ai/strategy.js the vessel strategies; src/ai/commanders/fleet.js a fleet of frigates at sea). A group's member may be a group (a sub-group) or a vessel with her crew; a fleet's order becomes each vessel's, each vessel's her officers' and theirs their men's (crew orders, src/ai/crews/crew.js); morale rolls up (a vessel's or a sub-group's state feeds its parent's) and down (a parent breaking shocks its members and orders them off).",
+  "depth": {
+    "_": "How deep groups may nest (a fleet of squadrons of vessels of crews of divisions), and how many members a node may have.",
+    "max": 5,
+    "members": 32
+  },
+  "line": {
+    "_": "Line ahead: each vessel station m astern of the one ahead on the leader's heading; she steers for a point lead m ahead of her station (so she comes up on it, not to it and stopping); within slack m she is on station. A line abreast: the same spacing on the beam.",
+    "spacing": 220,
+    "lead": 120,
+    "slack": 60
+  },
+  "every": {
+    "_": "How often (s) the fleet's command looks again: its morale, its strategies, its stations.",
+    "think": 1
+  },
+  "morale": {
+    "_": "A vessel's morale (src/ai/groupMorale.js stepMorale, its settings normalizeMorale): her crew's losses (men down since the last look, of her crew at the start), round shot striking her (each strike a blast), outnumbered (enemy vessels within reach to her friends there). struck: she has struck or sunk: her level to 0, broken.",
+    "vessel": { "start": 0.75, "breakAt": 0.35, "rallyAt": 0.6, "recover": 0.004, "k": { "losses": 1.3, "leaderDown": 0.3, "outnumbered": 0.01, "underFire": 0.02, "blasts": 0.02 } },
+    "reach": 1200,
+    "_rollUp": "A parent's level: its members' levels weighted by their men (a vessel her crew, a sub-group its own); it breaks when that falls under its breakAt or when breakShare of its members (by men) have broken.",
+    "group": { "start": 0.75, "breakAt": 0.4, "rallyAt": 0.6, "recover": 0.004 },
+    "breakShare": 0.5,
+    "_down": "A parent breaking: each member's level less shock (once), and the parent's breakOff order passed down to them. A parent rallied: its members' orders are its own again.",
+    "shock": 0.15
+  },
+  "orders": {
+    "_": "The chain: what each order becomes one level down. fleet: a fleet's (or a squadron's) order → each vessel's (its strategy); vessel: a vessel's order → her captain's (src/ai/commanders/battle.js captainOrder; null: none, her sailing master steers her to station) and her officers' (each a division of her crew and what its men are given: a crew order of src/ai/crews/crew.js, given to her crew unless her captain's order has already given it (beatToQuarters with her guns manned); hold: they keep at what they do; standBy: they stand by for it, the captain's order doing the rest).",
+    "fleet": {
+      "lineAhead": "lineAhead",
+      "lineAbreast": "lineAhead",
+      "close": "weatherGauge",
+      "engage": "rake",
+      "board": "board",
+      "breakOff": "breakOff"
+    },
+    "vessel": {
+      "lineAhead": { "captain": null, "officers": { "master": "setAll", "gunner": "hold", "boarders": "hold" } },
+      "weatherGauge": { "captain": "engage", "officers": { "master": "hold", "gunner": "beatToQuarters", "boarders": "hold" } },
+      "rake": { "captain": "engage", "officers": { "master": "hold", "gunner": "beatToQuarters", "boarders": "hold" } },
+      "board": { "captain": "board", "officers": { "master": "hold", "gunner": "beatToQuarters", "boarders": "standBy" } },
+      "breakOff": { "captain": "flee", "officers": { "master": "hold", "gunner": "hold", "boarders": "hold" } }
+    },
+    "_officers": "A vessel's officers and the divisions of her crew they command (the roles their men are taken from, src/ai/crews/crew.js): the master the sail trimmers and topmen, the gunner the guns' crews, the boarders' officer the boarding party (they stand by: the boarding itself is the captain's, src/ai/commanders/naval.js board).",
+    "officers": {
+      "master": { "label": "The sailing master: the sails and braces", "roles": ["topman", "seaman"] },
+      "gunner": { "label": "The gunner: the guns' crews", "roles": ["gunner", "seaman", "boy"] },
+      "boarders": { "label": "The lieutenant of the boarders", "roles": ["seaman", "marine"] }
+    }
+  },
+  "strategy": {
+    "_": "A vessel's strategy under her fleet's order (src/ai/strategy.js chooseVesselStrategy): broken (her morale) she breaks off whatever the order; ordered to close or engage, she takes the weather gauge while the enemy is beyond gauge m and to windward of her by more than upwind m, else rakes him; ordered to board, she boards if she has the men (her able men at least men × his), else rakes him.",
+    "gauge": 900,
+    "upwind": 60,
+    "men": 0.8
+  }
+}

@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "cityTrain",
+ "name": "Port city – City (in the train)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city",
+  "view": {
+   "camera": [
+    196.2,
+    3.55,
+    12.75
+   ],
+   "target": [
+    206,
+    3,
+    12.4
+   ],
+   "walk": false
+  }
+ }
+}

@@ -79,6 +79,8 @@ export function stepClimbers(sim, dt) {
         }
       } else if (r === 'up') {
         e.climbPlan = null;
+        // (where he got up: out of the rock, FEAT-267)
+        standClear(w.climbRocks, e.p);
         C.state = e.anim === 'woundedDown' ? 'hurt' : 'getUp';
         C.t = C.state === 'hurt' ? FALLEN.hurt : FALLEN.getUp;
       }
@@ -141,6 +143,36 @@ export function stepClimbers(sim, dt) {
 export function clearOut(S, y = 0, clear = 0.4) {
   const t = Math.tan(S.lean);
   return t > 0 ? Math.max(y * t + clear, (y + 1.85) * t + clear * 0.75) : y * t + clear;
+}
+/** A man standing: his body's half-depth and height (m), kept out of a rock (standClear). */
+export const STAND = { r: 0.25, h: 1.8 };
+/**
+ * A man standing at p (his feet, world; changed in place) kept out of the rocks (FEAT-267): where his body (a column r
+ * thick from his feet to his head) is in one's solid (in front of its back, within its width and height), he is moved
+ * out along its face's normal (across the ground) until it is clear at every height of him: off the foot of a slab
+ * he dropped down, from under an overhang. → whether he was moved.
+ */
+export function standClear(rocks, p, { r = STAND.r, h = STAND.h } = {}) {
+  let moved = false;
+  for (const rec of rocks ?? []) {
+    const S = rec.spec;
+    if (!S) continue;
+    const W = rockFrame(rec);
+    const q = W.toLocal(p);
+    if (Math.abs(q[0]) > S.w / 2 + r || q[1] + h < 0 || q[1] > S.h) continue;
+    const t = Math.tan(S.lean), c = Math.cos(S.lean);
+    // (his lowest and highest heights against it: the face's furthest out there)
+    const y0 = Math.max(0, q[1]), y1 = Math.min(S.h, q[1] + h);
+    const need = Math.max(y0 * t, y1 * t) + r / c;
+    const back = Math.min(y0 * t, y1 * t) - (S.depth ?? 0.3) / c - r / c;
+    if (q[2] >= need || q[2] <= back) continue;
+    // (out the nearer side: in front of its face, or behind a free-standing board)
+    const w = W.toWorld([q[0], q[1], need - q[2] <= q[2] - back || !rec.free ? need + 0.01 : back - 0.01]);
+    p[0] = w[0];
+    p[2] = w[2];
+    moved = true;
+  }
+  return moved;
 }
 /** Abseiling at height y: down a slab or a wall against it; under an overhang hanging free from the lip. */
 export function abseilOut(S, y) {

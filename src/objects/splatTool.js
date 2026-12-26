@@ -16,8 +16,10 @@ import { toGeometry } from './design.js';
  * materials are never touched; Off (or another object) puts the object back as it was.
  *
  *   const T = objectSplat({ holder, camera, view: () => mesh, doc: () => D, say });
- *   T.section()   the panel's rows (what, how much, how wide, paint's colour, the surface, click to throw,
- *                 time ×, Reset, Off, the readout)
+ *   T.section()   the panel's rows (what, how much, how wide, paint's colour, the surface, time ×; 💦 Click to
+ *                 throw: on/off, 🎯 Throw at the middle, 🧽 Clean it, ↩ End the test; the readout). Its heading
+ *                 (💦 Splat it, a fold of its own) is the panel's (FEAT-382)
+ *   T.arm(on)     click to throw on or off (ctx.onArm(on) told: the panel's Push it disarmed)
  *   T.wants()     a click on the object throws (the stage gives it the left button)
  *   T.click(h)    the stage's hit ({ world }): thrown from the camera's side at it
  *   T.tick(dt)    each frame: stepped (time × 0, 1, 10, 60), the readout
@@ -65,7 +67,7 @@ function button(text, fn, title, id, cls = '') {
 
 export function objectSplat(ctx) {
   const S = { what: 'water', amount: 0.5, radius: 0.12, colour: '#d23c2a', kind: null, speed: 1, pick: false, rainLeft: 0 };
-  let stand = null, T = null, ofGeo = null, readEl = null, readT = 0, box = null;
+  let stand = null, T = null, ofGeo = null, readEl = null, readT = 0, box = null, pickB = null;
   const say = (t) => ctx.say?.(t);
 
   function guessKind() {
@@ -171,7 +173,6 @@ export function objectSplat(ctx) {
 
   function section() {
     box = el('div', 'obj-force obj-splat');
-    box.append(el('div', 'sub', 'Splat it (a test in the view)'));
     box.append(el('p', 'hint', 'Throw water, mud, sand, a fluid or snow at it and watch it soak, run, spread, stick, dry and wash off. A stand-in shows it; the object itself is not changed.'));
     const what = [...Object.entries(FLUIDS).filter(([k]) => k !== 'rain').map(([k, f]) => [k, f.label]), ...Object.entries(EXTRA)];
     box.append(row('What', sel(what, S.what, (v) => (S.what = v), 'objSplatWhat')));
@@ -185,24 +186,37 @@ export function objectSplat(ctx) {
     box.append(row('Paint’s colour', col));
     box.append(row('Its surface', sel([['', `As its material (${SPLAT_KINDS[guessKind()].split(' (')[0].toLowerCase()})`], ...Object.entries(SPLAT_KINDS)], S.kind ?? '', (v) => ((S.kind = v || null), off(true), ensure()), 'objSplatKind')));
     box.append(row('Time ×', sel([['0', 'Paused'], ['1', '1'], ['10', '10'], ['60', '60']], String(S.speed), (v) => (S.speed = +v), 'objSplatSpeed')));
-    const pickB = button(S.pick ? 'Click the model…' : 'Click to throw', () => {
-      S.pick = !S.pick;
-      pickB.textContent = S.pick ? 'Click the model…' : 'Click to throw';
-      pickB.classList.toggle('on', S.pick);
-      if (S.pick) ensure();
-    }, 'Each click on the model in the view throws it there, from the camera’s side', 'objSplatPick', S.pick ? 'on' : '');
+    // (FEAT-382: a labelled mode toggle with its state on it, and plain actions; no unexplained “Off”)
+    pickB = button('', () => arm(!S.pick), 'On: each click on the object in the view throws it there, from the camera’s side (the view does not turn on a click on the object). Off: clicks turn the view again', 'objSplatPick', 'toggle');
+    showArm();
+    box.append(pickB);
     const bar = el('div', 'row');
     bar.append(
-      pickB,
-      button('Throw at it', () => throwAt(null), 'Throw it at the object’s middle (a bucket from above, rain for 10 s)', 'objSplatThrow', 'big'),
-      button('Reset', () => (T ? (T.map.clear(), (S.rainLeft = 0), say('Clean and dry.')) : null), 'Clean and dry again', 'objSplatReset'),
-      button('Off', () => (off(), say('The object as it was.')), 'Put the object back (no stand-in)', 'objSplatOff'),
+      button('🎯 Throw at the middle', () => throwAt(null), 'One throw at the object’s middle from the camera’s side (a bucket: from above; rain: for 10 s)', 'objSplatThrow'),
+      button('🧽 Clean it', () => (T ? (T.map.clear(), (S.rainLeft = 0), say('Clean and dry.')) : say('Already clean and dry.')), 'Wash it all off: clean and dry again', 'objSplatReset'),
+      button('↩ End the test', () => (off(), showArm(), say('Splat test ended: the object as it was.')), 'Stop the splat test: the stand-in goes, the object is shown as it is (nothing on it was changed)', 'objSplatOff'),
     );
     box.append(bar);
     readEl = el('p', 'hint', T ? surfaceReadout(T.map) : 'Clean and dry.');
     readEl.dataset.id = 'objSplatReadout';
     box.append(readEl);
     return box;
+  }
+
+  /** The toggle's face: its state in words and colour. */
+  function showArm() {
+    if (!pickB) return;
+    pickB.textContent = S.pick ? '💦 Click to throw: on' : '💦 Click to throw: off';
+    pickB.classList.toggle('on', S.pick);
+    pickB.setAttribute('aria-pressed', String(S.pick));
+  }
+  /** Click to throw on or off (the panel told: its Push it is disarmed). */
+  function arm(on) {
+    S.pick = !!on;
+    if (S.pick) ensure(), ctx.onArm?.(true);
+    showArm();
+    say(S.pick ? 'Click to throw: on. Click the object in the view to throw it there.' : 'Click to throw: off.');
+    return S.pick;
   }
 
   function tick(dt) {
@@ -228,6 +242,7 @@ export function objectSplat(ctx) {
     state: S,
     section,
     wants: () => S.pick,
+    arm,
     click: (h) => (h?.world ? throwAt(h.world) : null),
     throwAt,
     advance,

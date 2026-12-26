@@ -42,6 +42,42 @@ awake solids and are small in comparison.
 
 `Simulation.dispose()` releases the air's GPU buffers.
 
+## On the WebGPU path
+
+With the renderer on WebGPU (`?gpu=webgpu`, [the WebGPU path](renderer-core.md#the-webgpu-path)) a second device
+for the air beside the renderer's would share the same GPU; there the air runs on the renderer's own device through
+three's node compute (TSL) instead (ENG-15 stage 3, AAA roadmap A15; `src/files/rules/gpuSolvers.json` `air.onWebGPU`:
+`tsl`, or `own` for the device of its own as on WebGL). The WebGL path is as above, unchanged.
+
+- **The kernels are not written twice.** `sim/gpu/airFunctions.js` rewrites the one WGSL module of `airKernels.js`
+  into plain functions: the bindings become the storage nodes three declares by name (`air_fields.value[…]`, …),
+  the uniform block a read-only u32 storage buffer (`air_params`) unpacked into a private `P` at the start of each
+  kernel, each entry point `fn air_<name>(a: u32, …) -> u32` with the cell (three's `instanceIndex`) passed in, the
+  blur pass as four arguments. So what runs here is line for line what `test/gpuAir.test.js` checks against the CPU.
+- **`render/tslAir.js`**: `airComputeNodes` makes one compute node per kernel (`wgslFn` with the shared code as its
+  include, the eight blur passes eight nodes with their pass as constants), on `StorageBufferAttribute`s (which the
+  node materials can read too); `TslAirSolver` (a `GpuAirSolver`) keeps its host side (what changed goes up, the
+  merge on top of the CPU's edits, the step one late, the fallbacks) and puts its device calls on three: the changed
+  blocks into the attributes' arrays with update ranges (three sends only those), one `renderer.compute()` a step,
+  the readback by `renderer.getArrayBufferAsync` into kept `ReadbackBuffer`s.
+- **Only what the sim needs comes back** (`gpuSolvers.json` `air.readEvery`): the gas temperature, smoke, steam,
+  burning gas, powder, oxygen, flames and the radiation field every step; the smoke's colour (read only by
+  `render/smoke.js` and `render/volume.js`) and the velocities (convection, drift) every other step, the GPU stepping
+  them in between; neighbouring fields in one copy. 8 of 14 fields on the odd steps (43 % less read back).
+- **The sim does not know**: `rendererGpuContext(renderer)` is a GPU context of `gpuContext.js`'s shape (ready with
+  the renderer's device, lost with it) whose `makeAirSolver` gives `sim/solverBackend.js` this solver; `main.js`
+  hands it to the scene's `AirSolver` on this path (`useSolver`). A context changed under an `AirSolver` drops the
+  old solver's step in flight and frees it.
+- The WebGPU path asks the adapter for its largest storage buffers (`render/gpuPath.js` `openRenderer`
+  `requiredLimits`, as `gpuContext.js` does for the air's own device).
+- *Air runs on* reads `GPU (<vendor> <architecture>, the renderer's device)`; the HUD adds the KB read back.
+
+`test/gpuTslAir.test.js`: the rewrite keeps every line of every kernel; the compute nodes compile to WGSL offline
+(every buffer bound, read-only where only read, the pass constants); the solver on a stand-in renderer (its compute
+runs the kernels' emulation on its own copies of the attributes, as three would send them up) matches the CPU step,
+sends only what changed, keeps the CPU's edits, reads back by the rules; a whole simulation on it follows the CPU's;
+no device, device loss, a context switch. Node has no WebGPU: the WGSL on a real device is the browser check below.
+
 ## In the app
 
 *Simulation › Grid solvers (air)*: Auto (GPU when available, the default), CPU, GPU (WebGPU). *Air runs on* shows
@@ -91,6 +127,10 @@ Chrome / Edge 113+ on Windows, macOS, ChromeOS; Firefox 141+ on Windows; Safari 
 5. *Voxel size › Scene voxels › Fine (0.5×)* rebuilds with 8× the air cells.
 6. Opening `chrome://gpucrash` in another tab loses the device: *Air runs on* turns to `CPU (GPU device lost …)` and
    the simulation goes on.
+7. The WebGPU path: the same link with `&gpu=webgpu`. *Air runs on* reads `GPU (…, the renderer's device)`, the HUD's
+   *Air solver* row adds `KB back` (about 60 % of it every other step). A fire's smoke and hot gas move as on the WebGL
+   path; the smoke's colour may lag one air step more. A validation error in the browser's console naming `air_`
+   means the rewritten kernels did not compile on that device: *Air runs on* then shows `CPU (GPU failed: …)`.
 
 ## Limits
 
@@ -99,11 +139,18 @@ Chrome / Edge 113+ on Windows, macOS, ChromeOS; Firefox 141+ on Windows; Safari 
   uploading the voxel temperatures each step would cost more than conduction itself; moving them means moving pass B
   with them.
 - Wind hoses and jets (`sim/stirrers.js`) run their steps on the CPU.
-- The renderer is WebGL (three.js), which cannot read WebGPU buffers, so it reads the CPU copy.
+- On the WebGL path the renderer cannot read WebGPU buffers, so it reads the CPU copy. On the WebGPU path the air's
+  fields are three's storage attributes on the renderer's device, but the smoke's sprites and the media pass still
+  read the CPU copy (drawing them from the attributes is the next stage).
 - The fine-detail patches (`sim/patches.js`) are small and stay on the CPU.
 - The GPU computes every cell, awake or not (the sleeping-block mask is honoured, so results match); the totals of
   smoke and steam count every cell.
 - Finer voxels still cost on the CPU (the solid passes, activity, `updateDerived`, the change scan grow with the
   grid).
-- A lighter readback (only the fields the CPU reads each step) and a list of touched cells instead of the compare
-  scans are not done ([ENG-15](../../plans/PLAN.md#eng-15)).
+- The lighter readback is on the WebGPU path only (the WebGL path reads every field every step). A list of touched
+  cells instead of the compare scans, a readback of only the awake region, the solid passes, water and snow on the GPU
+  are not done ([ENG-15](../../plans/PLAN.md#eng-15)).
+- The TSL compute nodes carry the WGSL as `wgslFn` functions, not node graphs written in TSL: the same text as the
+  checked kernels, three's pipeline, buffers and readbacks around it. A kernel written as a TSL graph could not be
+  checked against the CPU in node (no WebGPU there) as the emulation checks the WGSL.
+- The params come from a storage buffer read once per kernel per cell (a uniform block on the WebGL path's device).

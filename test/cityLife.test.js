@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cityLife, cityInterior, stepCity, setCityTime, weekday, describe, posNow } from '../src/world/life/life.js';
 import { hourOfDay as hourOf } from '../src/sim/clock.js';
-import { addCar, driveCar, stepTraffic, carPose } from '../src/world/life/traffic.js';
+import { addCar, driveCar, stepTraffic, carPose } from '../src/world/transport/routes/traffic.js';
 import { lightOf, walkOf, lanePos, CYCLE } from '../src/world/gen/city/streets.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
 import { stepCars } from '../src/sim/cars.js';

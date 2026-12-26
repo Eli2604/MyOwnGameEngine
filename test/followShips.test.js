@@ -21,8 +21,9 @@ test('follow the battle: the orbit target eased to the middle of the ships, the 
 });
 
 test('follow the battle: they close, the camera comes in; the wheel turned, it keeps your distance a while; a sunk ship long gone is left out; the kraken when it is up', () => {
-  const world = { frigates: [ship(0, 0), ship(1000, 0)] };
-  const cam = v(500, 400, -1400), target = v(500, 10, 0);
+  // (240 m apart: all of them framed, under FOLLOW.apart; a mile apart the nearest is held near instead, FEAT-47)
+  const world = { frigates: [ship(0, 0), ship(240, 0)] };
+  const cam = v(120, 400, -1400), target = v(120, 10, 0);
   const S = {};
   for (let k = 0; k < 60; k++) followShips(cam, target, world, 1 / 30, { state: S });
   const far = Math.hypot(cam.x - target.x, cam.y - target.y, cam.z - target.z);

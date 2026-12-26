@@ -16,7 +16,7 @@ export const FURNISHED_HOUSE_FILE = 'buildings/furnished-house';
  * Its file is its source (FEAT-200, PLAN3 HI group 5: buildings/furnished-house, made by
  * models/furnishedHouseDesign.js): the house its parts at their real thickness, voxelized part by
  * part (models/buildingFile.js buildingPrims: it burns and falls as voxels do); its furniture its
- * layout's pieces, each a rigid body (models/furniturePieces.js, sim/furniture.js: ~150 of them,
+ * layout's pieces, each a rigid body (files/furniturePieces.js, sim/furniture.js: ~150 of them,
  * the books one by one; buildingFurniture), placed when furnished, its lamps lit and its shelves
  * full as the scene says (the layout's ctx); its fire's start its `ignite` point (the sofa).
  * Its frame: the middle of the house on the ground, the front (the door) at +z, x along it.

@@ -6,15 +6,16 @@ import { DISCIPLINES } from '../src/ai/skills.js';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
-import { spellFilm, spellScript } from '../src/cinema/spellFilm.js';
-import { magicNodes, ruleOf, DEFAULT_RULE, SPELL_RULES } from '../src/cinema/spellRules.js';
 import { runSpellHall, makeSpellStage } from '../src/cinema/filmRuns.js';
 import { FilmDirector as SpellDirector } from '../src/cinema/filmDirector.js';
-import { body } from '../src/cinema/spellActions.js';
-import { SPELL_FILM } from '../src/cinema/films.js';
-import { missingHooks, ACTIONS } from '../src/cinema/filmScript.js';
-import { SPELL_OPS } from '../src/cinema/spellFilm.js';
-import { HALL } from '../src/cinema/spellRules.js';
+import { furnitureBody as body } from '../src/cinema/worldActions.js';
+import { SPELL_FILM, filmOf } from '../src/cinema/films.js';
+import { missingHooks, FILM_ACTIONS, hydrateFilm } from '../src/cinema/filmScript.js';
+import SPELL_FILE from '../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
+
+const HALL = SPELL_FILE.scene.spellHall;
+/** The Magic branch's nodes, in the tree's order. */
+const magicNodes = () => Object.entries(DISCIPLINES.magic.nodes).map(([id, N]) => ({ id, ...N }));
 
 const F_BURNING = 8;
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);
@@ -71,10 +72,9 @@ test('the spell hall is a scene: walls of four materials, a house with a door, a
   assert.equal(SPELL_FILM.Director, SpellDirector, 'the browser plays the same director');
 });
 
-test('the film is made from the skill tree: a beat per node of the Magic branch, its caption naming the spell and its node, every hook it names there', () => {
+test('the film is its scene file\'s (FEAT-244): a beat per node of the Magic branch in the tree\'s order (a spell added to the tree needs its beat there), its caption naming the spell and its node, all of it data', () => {
   const nodes = Object.keys(DISCIPLINES.magic.nodes);
-  assert.deepEqual(magicNodes().map((n) => n.id), nodes);
-  const F = spellFilm();
+  const F = SPELL_FILE.scene.film;
   const ids = F.beats.map((B) => B.id);
   assert.equal(ids[0], 'intro');
   assert.equal(ids.at(-1), 'end');
@@ -83,39 +83,20 @@ test('the film is made from the skill tree: a beat per node of the Magic branch,
     const B = F.beats.find((x) => x.id === `spell:${id}`);
     const cap = B.cues.flatMap((c) => c.do).find((a) => a.act === 'caption');
     assert.ok(cap.text.includes(DISCIPLINES.magic.nodes[id].label) && cap.text.includes(`Magic › ${id}`), `${id}: ${cap.text}`);
-    assert.ok(B.cues.some((c) => c.do.some((a) => a.act === 'spell' && a.op === 'cast' && a.spell === id)), `${id} is cast`);
-    assert.ok(B.enter.some((a) => a.act === 'spell' && a.op === 'reset'), `${id}: the hall put back first`);
+    assert.ok(B.cues.some((c) => c.do.some((a) => (a.act === 'cast' || a.act === 'grab') && a.spell === id)), `${id} is cast`);
+    assert.ok(B.enter.some((a) => a.act === 'restore'), `${id}: the hall put back first`);
     assert.ok(B.shots.length >= 1 && B.shots.every((S) => S.cam && (S.pos || S.from)), `${id}: its camera`);
-    assert.ok(SPELL_RULES[id], `${id} has a rule of its own`);
   }
-  // (FEAT-205: no hook: every act of the hall the generic 'spell' action, its op one the hall knows)
+  // (no hook, no act of its own: every action one the film script knows)
   assert.deepEqual(missingHooks(F, {}), []);
-  assert.ok(!/"act":"hook"/.test(JSON.stringify(F)), 'no hook action');
-  assert.ok(ACTIONS.spell, 'the spell action is one of the script actions');
-  const ops = [];
-  JSON.stringify(F, (k, v) => (v && v.act === 'spell' && ops.push(v.op), v));
-  assert.ok(ops.length && ops.every((op) => SPELL_OPS[op]), 'every op known');
-  assert.deepEqual(F.handOver, [{ act: 'spell', op: 'handOver', at: [HALL.mark[0], 24], yaw: Math.PI }]);
-  // (a film saved while they were hooks: read as the actions)
-  const old = spellFilm({ handOver: { hook: 'handOver' }, beats: [{ id: 'intro', title: 'x', dur: 3, enter: [{ act: 'hook', name: 'reset' }], cues: [], shots: [] }] });
-  assert.equal(old.beats[0].enter[0].act, 'spell');
-  assert.equal(old.handOver[0].op, 'handOver');
-  assert.doesNotThrow(() => spellScript(F));
-  // a node added to the tree later: a beat of its own, cast by the default rule; a saved film keeps its beats and gets it
-  const N = DISCIPLINES.magic.nodes;
-  N.testSpell = { label: 'A spell of the future', tier: 2, acts: ['testSpell'] };
-  try {
-    const G = spellFilm();
-    assert.ok(G.beats.some((B) => B.id === 'spell:testSpell'), 'a new node joins by itself');
-    assert.equal(ruleOf('testSpell'), DEFAULT_RULE);
-    const saved = structuredClone(F);
-    saved.beats[1].title = 'Edited in the film pane';
-    const M = spellFilm(saved);
-    assert.equal(M.beats[1].title, 'Edited in the film pane', 'the saved film kept');
-    assert.equal(M.beats.at(-2).id, 'spell:testSpell', 'the new node before the end');
-  } finally {
-    delete N.testSpell;
-  }
+  assert.ok(!/"act":"(hook|spell)"/.test(JSON.stringify(F)), 'no hook, no spell-hall action');
+  const acts = new Set();
+  JSON.stringify(F, (k, v) => (v && typeof v.act === 'string' && acts.add(v.act), v));
+  const BUILT_IN = ['caption', 'put', 'walk', 'mark', 'weather'];
+  for (const a of acts) assert.ok(BUILT_IN.includes(a) || FILM_ACTIONS[a], `${a}: a generic action`);
+  assert.equal(F.handOver[0].act, 'handOver');
+  assert.doesNotThrow(() => hydrateFilm(F));
+  assert.equal(filmOf({ spellHall: HALL, film: F }).script.beats.length, nodes.length + 2, 'the player plays the file\'s film');
 });
 
 test('played through: every magic node is cast (its cast event fires) in its own beat, nothing NaN, the hand-over at the end', () => {
