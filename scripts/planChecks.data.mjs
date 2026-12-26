@@ -368,6 +368,9 @@ export const CHECKS = {
     { wp: 'WP-FACE', title: 'Every figure a different person', link: '/faces.html?quality=high&n=4&dist=2.5',
       steps: ['`&n=4&dist=2.5` and `&n=8&dist=3.5`: men and women, different noses, ears, eyes, mouths; hair styles (short, long, ponytail, bald), lashes, beards; freckles, earrings or a tattoo on some.', '`&person=0`: the old identical men; `&sex=woman`: all women.'],
       answer: 'Do they look like different people?', state: 'waiting' },
+    { wp: 'WP-BROWFIX', title: 'Brows of hair, not grey flakes (the ICT head, close)', link: '/faces.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1',
+      steps: ['The page as linked: the brows are many fine hairs laid along the brow (up at the inner end, out, down at the tail), soft at their edges, over the painted brow line; no grey blocky cards or flakes.', 'Their colour is his hair\'s (a little darker at the root), not blue-grey. Turn (the Turn slider) to see them from the side: still hairs, no cards on edge.', 'Closer and further: &dist=0.3 and &dist=1; &quality=ultra (more hairs). &person=0&hair=short for a dark-haired man.'],
+      answer: 'Do the brows read as hair in his own colour, soft, with no flakes or cards from the front or the side?', state: 'waiting' },
   ],
 
   // ---- real hair and beards, whole hands (WP-HAIR); once each also on `quality=ultra`

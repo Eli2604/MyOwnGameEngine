@@ -82,6 +82,22 @@ test('the brows: on the ICT head his shells leave out the brows where it grows i
   const shells = f.hair.shells[0].geometry.getAttribute('position').array;
   assert.equal(inArch(shells), 0, 'no shell in the brows\' arch');
   assert.ok(inArch(f.hair.browCards.B.attrs.position[0]) > 100, 'the brow cards there');
+  // (WP-BROWFIX, FEAT-291: one brow system on his ICT head: the brow cards; MakeHuman's only with faces.html brows=mh)
+  assert.equal(f.mh, undefined, 'no MakeHuman brows by default');
+  assert.equal(f.hair.meshes.filter((m) => m.userData.hair === 'brows').length, 1, 'one brow mesh');
+  // each card one hair (the single-strand branch, the outer layer: no hair's self-shadow), soft edges by coverage
+  const bm = f.hair.browCards.mesh, lay = bm.geometry.getAttribute('aLay').array;
+  for (let i = 0; i < lay.length; i += 4) if (lay[i + 2] !== 2 || lay[i] !== 1) assert.fail(`brow vertex ${i / 4}: aLay ${lay.slice(i, i + 4)}`);
+  assert.ok(bm.material.alphaToCoverage, 'edges by coverage');
+  // their colour: the groom's brows (his hair's), unless his face has its own brow colour
+  const hex = (a, i) => '#' + [0, 1, 2].map((k) => a[i * 3 + k].toString(16).padStart(2, '0')).join('');
+  assert.equal(hex(bm.geometry.getAttribute('aTip').array, 0), f.hair.G.regions.brows.tip, 'the groom\'s brow colour');
+  f.setLooks({ skin: 'tan', hair: 'short', face: { brows: '#c8a060' } });
+  for (let i = 0; i < 3; i++) f.update(1 / 60);
+  const bm2 = f.hair.browCards?.mesh;
+  assert.ok(bm2, 'brow cards again');
+  assert.equal(hex(bm2.geometry.getAttribute('aRoot').array, 5), '#c8a060', 'his face\'s brow colour');
+  assert.equal(hex(bm2.geometry.getAttribute('aTip').array, 7), '#c8a060');
   f.dispose();
 });
 

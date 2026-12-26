@@ -11,7 +11,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { clumpCardArrays, browCardArrays, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
+import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 
@@ -711,6 +711,16 @@ export class HairRig {
     g.setIndex(new THREE.BufferAttribute(B.index, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 0.5);
     // (skinned as the head vertex each hangs on)
+    // (WP-BROWFIX: his face's own brow colour, where set, over the groom's: the painted brows and the shells take it too)
+    const tint = browTint(this.looks ?? this.fig.looks);
+    if (tint) {
+      const c = Uint8Array.from(tint, (x) => Math.round(Math.max(0, Math.min(1, x)) * 255));
+      for (const k of ['aRoot', 'aTip']) {
+        const a = new Uint8Array(B.anchor.length * 3);
+        for (let i = 0; i < B.anchor.length; i++) a.set(c, i * 3);
+        g.setAttribute(k, new THREE.BufferAttribute(a, 3, true));
+      }
+    }
     const SI = drawn.getAttribute('skinIndex')?.array, SW = drawn.getAttribute('skinWeight')?.array;
     if (SI && SW) {
       const si = g.getAttribute('skinIndex').array, sw = g.getAttribute('skinWeight').array;

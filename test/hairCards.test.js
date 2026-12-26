@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
 import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules, ictBeardMask, beardEdge, lipDistance } from '../src/operator/hairStrands.js';
-import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
+import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
 import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa, cardWetPeak } from '../src/operator/hairCardMaterial.js';
 import { wetGloss } from '../src/render/furShade.js';
 import { BEARD_STYLES } from '../src/sim/groom.js';
@@ -244,6 +244,23 @@ test('the brows as cards on the ICT head: in the arch, both sides, laid out alon
   assert.ok(inArch >= 130, `${inArch} rooted in the arch`);
   assert.ok(out >= 100, `${out} laid outwards along the brow`);
   assert.equal(browCardArrays(H, P, N, I, se, resolveGroom('human', { hair: 'short', groom: { v: 1, regions: { brows: { dens: 0 } } } }, { v: 1, regions: { brows: { dens: 0 } } }), 70), null, 'no brows: none');
+  // (WP-BROWFIX: each card one hair, the single-strand branch on the outer layer, not a slot of the atlas: a lock of
+  // strands squeezed into a card a few pixels wide drew opaque grey flakes)
+  const lay = r.attrs.aLay[0];
+  for (let i = 0; i < lay.length; i += 4) assert.ok(lay[i] === BROW_LAY[0] && lay[i + 2] === BROW_LAY[2], 'a single hair on the outer layer');
+  assert.deepEqual([BROW_LAY[0], BROW_LAY[2]], [1, 2]);
+  assert.match(HAIR_CARD_COLOUR, /vLay\.z > 1\.5[\s\S]*one strand down the middle/, 'the shader\'s single strand: z 2');
+  const BW = CARD_RULES.brows.width;
+  assert.ok(BW[0] <= 0.0006 && BW[1] < BW[0], `a hair's card, thin and tapering (${BW})`);
+  for (const L of [3, 4]) assert.ok(CARD_RULES.levels[L].brows >= 200, 'enough hairs a side for a brow of single hairs');
+  // the colour: the groom's brows (his hair's, a little darker at the root), else his face's own
+  const c0 = r.attrs.aRoot[0], c1 = r.attrs.aTip[0];
+  const want0 = G.regions.brows.root, want1 = G.regions.brows.tip;
+  const hx = (a) => '#' + [0, 1, 2].map((k) => a[k].toString(16).padStart(2, '0')).join('');
+  assert.equal(hx(c0), want0);
+  assert.equal(hx(c1), want1);
+  assert.equal(browTint({ face: {} }), null);
+  assert.deepEqual(browTint({ face: { brows: '#ff8000' } }).map((x) => Math.round(x * 255)), [255, 128, 0]);
 });
 
 test('the material: one, the library\'s; two lobes shifted along the strand, the self-shadow, the alpha by coverage or a dither', () => {
