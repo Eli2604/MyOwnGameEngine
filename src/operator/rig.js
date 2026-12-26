@@ -8782,7 +8782,9 @@ export class OperatorFigure {
     const props = {};
     // (the scutum's face painted on its hide: red, the paint's kind of the library)
     const wood = mat('paint', { color: legion ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
+    // (named: held props, not kit fitted to his body, operator/kitFit.js, nor measured as kit, test/figureOnePiece.test.js)
     const sh = new THREE.Group();
+    sh.name = 'shield';
     if (legion) {
       // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
       const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
@@ -8809,6 +8811,7 @@ export class OperatorFigure {
       sh.add(face);
       // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
       const pk = new THREE.Group();
+      pk.name = 'pike';
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
       shaft.position.y = 0.9;
       pk.add(shaft);

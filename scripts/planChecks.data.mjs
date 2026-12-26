@@ -863,6 +863,9 @@ export const CHECKS = {
       steps: ['The first minute from the default camera, then still at a few distances: no figure flickers between looks.', 'The miner, reveller, riot officer, climber and veteran in their own clothes, no soldier\'s headset or boots.'],
       answer: 'Any flicker or soldier\'s kit?', state: 'failed', date: '2026-12-24',
       said: 'no red errors after the carrier fix; "flicker still there but due to cloth loading one by one?"', followUp: 'FEAT-313' },
+    { wp: 'WP-FIT3', title: 'Sleeves, sandals and kit on the body', link: '/?mode=edit',
+      steps: ['👥 Groups › the sniper team and the fire team: round the sniper, the rifleman and a foot soldier close up: the smock\'s sleeves follow the bent forearm to the wrist, no forearm skin through them.', 'The pike square: the pikeman\'s calves bare above his sandals, the sandals\' tops not folded, no calf through them.', 'The knife\'s leg strap round the right thigh lies on the trousers (not in the thigh); the rifleman\'s rope coil across his chest lies on him; the legionary\'s lorica and the pikeman\'s linothorax not into the body.', 'Expect still: a strand of hair or the beard into the collar or shoulders.'],
+      answer: 'Where does the body still show through, or the kit go in?', state: 'waiting' },
   ],
   'FEAT-262': [
     { wp: 'WP-FIT', title: 'The arena\'s fighters at every rung', link: '/?scenario=arena',

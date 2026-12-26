@@ -790,6 +790,8 @@ export function weldSeamSkin(SM, panel, si, sw, passes = 6) {
  * going through the white shirt"); tucked, the two lie on his skin together and are skinned alike.
  */
 export const TUCK = GARMENT_RULES.tuck;
+/** How far a sleeve's cloth may move in a step of the drape (FEAT-257: falling free it went through his bent forearm). */
+export const FALL = GARMENT_RULES.fall;
 /** The waist of what he wears on his legs (bind pose y, m: the highest top of its leg panels), null: nothing. */
 export function legsWaist(gs) {
   let y = null;
@@ -1310,6 +1312,12 @@ export function drapeGarment(g, opts = {}) {
   // (the carrier holds in what is on his trunk: not a sleeve hanging against his side, FEAT-257: it pulled the smock's
   // sleeves into his chest and left his arms bare)
   const onTrunk = g.panels.map((P) => P.part === 'torso' || P.part === 'neck');
+  // (the cloth whose step is held short: a sleeve past the elbow and its cuff, not in the old drape the baked kit
+  // garments match; its upper half as it was, so what lies over it at the armhole (a waistcoat) is not disturbed)
+  const slowP = g.panels.map((P) => weld && FALL.maxStep > 0 && FALL.parts.includes(P.part));
+  const slow = new Uint8Array(n);
+  for (let i = 0; i < n; i++) slow[i] = slowP[panel[i]] && (/^cuff/.test(g.panels[panel[i]].n ?? '') || uv[i * 2 + 1] > FALL.from) ? 1 : 0;
+  const anySlow = slow.some((x) => x);
   // (a tucked garment held in to his skin under the waist of what he wears on his legs, FEAT-361: a loose shirt hung
   // straight from his shoulder blades stood 3.7 cm off the small of his back there, out through the trousers at his
   // seat; within tuck.hold of its offset from ramp under the waist, free over it)
@@ -1342,6 +1350,15 @@ export function drapeGarment(g, opts = {}) {
         pos[o + q] += v;
       }
       pos[o + 1] += gdt;
+      // (a sleeve's step held short: falling free it went through his bent forearm, FEAT-257)
+      if (slow[i]) {
+        const dx = pos[o] - prev[o], dy = pos[o + 1] - prev[o + 1], dz = pos[o + 2] - prev[o + 2];
+        const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (l > FALL.maxStep) {
+          const k = FALL.maxStep / l;
+          (pos[o] = prev[o] + dx * k), (pos[o + 1] = prev[o + 1] + dy * k), (pos[o + 2] = prev[o + 2] + dz * k);
+        }
+      }
     }
     for (let it = 0; it < O.iters; it++) {
       // stretch (hard) and compression (soft: it folds)
@@ -1369,7 +1386,8 @@ export function drapeGarment(g, opts = {}) {
           if (l < 1e-9 || l > BR[e]) continue;
           const wa = pin[a / 3] ? 0 : 1, wb = pin[b / 3] ? 0 : 1;
           if (wa + wb === 0) continue;
-          const k = (((l - BR[e]) / l) * kb) / (wa + wb);
+          // (a sleeve bends round his elbow more easily: held flat as cut it straightened off his bent forearm)
+          const k = (((l - BR[e]) / l) * (slow[a / 3] ? kb * FALL.bend : kb)) / (wa + wb);
           pos[a] += dx * k * wa;
           pos[a + 1] += dy * k * wa;
           pos[a + 2] += dz * k * wa;
@@ -1386,7 +1404,8 @@ export function drapeGarment(g, opts = {}) {
         const iv = pin[v / 3] ? 0 : 1, i0 = pin[j0 / 3] ? 0 : w0, i1 = pin[j1 / 3] ? 0 : w1;
         const W = iv + i0 * w0 + i1 * w1;
         if (W < 1e-9) continue;
-        const k = ramp / W;
+        // (a sleeve's own seams closed from the first step: open, the sheet slid off his bent forearm before it shut)
+        const k = (slow[SM[s]] && slow[SM[s + 1]] ? 1 : ramp) / W;
         pos[v] += dx * k * iv;
         pos[v + 1] += dy * k * iv;
         pos[v + 2] += dz * k * iv;
@@ -1398,9 +1417,11 @@ export function drapeGarment(g, opts = {}) {
         pos[j1 + 2] -= dz * k * i1;
       }
       // the body (and what is under it), every other pass and the last
-      if (it % 2 === 1 || it === O.iters - 1) {
+      // (a sleeve's every pass: its bending and seams had pulled it through his bent forearm between them, FEAT-257)
+      const every = it % 2 === 1 || it === O.iters - 1;
+      if (every || anySlow) {
         for (let i = 0; i < n; i++) {
-          if (pin[i]) continue;
+          if (pin[i] || (!every && !slow[i])) continue;
           if (under) under(i);
           const p = getP(i);
           const d = dist(p, nrm) - off;
@@ -1686,7 +1707,10 @@ function shellDrape(g, opts = {}) {
   const rings = [];
   for (const sx of [-1, 1]) {
     const x = sx * 0.125;
-    const path = [[x, 0.1 + (g.h ?? 0.24), 0.0], [x, 0.16, 0.0], [x, 0.09, 0.0], [x, 0.055, 0.05], [x, 0.045, 0.12], [x, 0.04, 0.165]];
+    // (a low shoe's top under the ankle's ring: a sandal's (h 0.05) at 0.15 went up to 0.16 and back, its shell folded
+    // over at its top and his calf drawn through the fold, FEAT-257)
+    const top = 0.1 + (g.h ?? 0.24);
+    const path = [[x, top, 0.0], [x, Math.min(0.16, top - 0.02), 0.0], [x, 0.09, 0.0], [x, 0.055, 0.05], [x, 0.045, 0.12], [x, 0.04, 0.165]];
     const R = [0.075, 0.065, 0.075, 0.07, 0.07, 0.05];
     const r0 = pos.length / 3;
     const NS = 14;

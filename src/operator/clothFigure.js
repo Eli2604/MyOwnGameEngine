@@ -20,6 +20,7 @@ import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
+import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -913,6 +914,8 @@ export class ClothRig {
   bareOff() {
     const fig = this.fig;
     if (!fig.A?.clothBase) return;
+    unfitKit(fig);
+    this.kitKey = null;
     fig.A = fig.A.clothBase;
     paintedOn(fig, true);
     this.retake();
@@ -985,7 +988,26 @@ export class ClothRig {
         it.liveMesh = null;
       }
     }
-    if (refit) this.coverNow(), this.bandNow();
+    if (refit) this.coverNow(), this.bandNow(), (this.kitKey = null);
+  }
+  /**
+   * His kit fitted to his body as drawn and his garments (operator/kitFit.js, FEAT-257): whenever his garments are
+   * fitted again or the pieces he wears change (looked at every kitFit.every frames while he is near and bare).
+   */
+  kitNow() {
+    const fig = this.fig;
+    if (!this.bare || !fig.detail || !this.fitOn) return;
+    if (this.kitKey != null && (this.kitTick = (this.kitTick ?? 0) + 1) % KIT_FIT_RULES.every) return;
+    const body = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
+    if (!body) return;
+    const surf = [body, ...this.items.map((it) => it.mesh)];
+    const ict = fig.ictOn ? fig.ictHead?.mesh : null;
+    if (ict?.visible) surf.push(ict);
+    const pieces = kitPieces(fig, surf);
+    const key = pieces.map((m) => m.id).join(',') + '|' + surf.map((m) => m.geometry.id).join(',');
+    if (key === this.kitKey) return;
+    this.kitKey = key;
+    this.kitFit = fitKit(fig, surf, pieces);
   }
   /** The tight band among his garments (sim/softSkin.js bandOf: FEAT-24), pressed into his flesh by operator/rig.js pressStep. */
   bandNow() {
@@ -1092,6 +1114,7 @@ export class ClothRig {
       if (legs && legs.geometry !== fig.A.person[1]) this.retake();
       else this.fit();
     } else if (bare && fig.detail) this.fit();
+    if (bare && fig.detail) this.kitNow();
     // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the painted
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
