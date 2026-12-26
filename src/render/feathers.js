@@ -991,6 +991,8 @@ if (fIriK > 0.01) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI 
 /** The feather cards' material: shaped, shaded and lit as above (render/materials.js; the fur's light, render/furShade.js). */
 function cardMaterial(U) {
   const m = matUnique('organic', { color: 0xffffff, rough: 0.8, metal: 0, vary: 0, maps: false, side: THREE.DoubleSide });
+  // (its uniforms, read by its WebGPU port too: render/tslFur.js featherCardNode, WP-WGPU3A)
+  m.userData.featherU = { ...U, uCoatWx: CREATURE_WX };
   patchShader(m, 'feathers:card', (sh) => {
     Object.assign(sh.uniforms, U, { uCoatWx: CREATURE_WX });
     sh.vertexShader = sh.vertexShader

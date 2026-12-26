@@ -159,6 +159,12 @@ export const CHECKS = {
         'The same at `/?scenario=fantasy&gpu=webgpu` (the dragon isle\'s beach) and `/?scenario=seaBattle&gpu=webgpu` (the open sea, the frigates mirrored); compare each with the same link without `&gpu=webgpu`.'],
       answer: 'Does the shore on WebGPU look like the WebGL one (the breakers, the swash and its foam, the shallows\' colour, the mirror)? What differs most?', state: 'waiting',
       note: 'Not drawn on WebGPU yet (gpuPath.json notPorted): the ships\' own foam and wakes, the spray\'s foam spots, the wet sand the swash leaves, the scene seen through the water. If the sea is missing or black, the console\'s `stageGpu().errors` or the warnings name it.' },
+    { wp: 'WP-WGPU3A', title: 'Fur and feathers on WebGPU', link: '/?scenario=wildlife&quality=high&gpu=webgpu',
+      steps: ['In Edge or Chrome (WebGPU on): F3 says `WebGPU · <your GPU>`. Walk up to a dog or a cat (or a deer) until its fur shows strands at the edge of its outline.',
+        'The fur: strands standing off the body, the coat\'s colours and pattern (a tabby\'s stripes, a tiger\'s), a soft highlight along the hair in the sun, darker deep in the coat on its shaded side; nothing white or black.',
+        'Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards: separate feathers with their barbs and pale rachis, a starling\'s or pigeon\'s neck shimmering, light glowing through a wing against the sun.',
+        'Compare each with the same place in a second tab without `&gpu=webgpu` (WebGL).'],
+      answer: 'Do the fur and the feathers look like WebGL\'s on WebGPU (what differs: the strands, the highlight, the feathers\' shape or shimmer)?', state: 'waiting' },
   ],
   'ENG-15': [
     { wp: 'WP-WGPU3', title: 'The air on the renderer\'s device (WebGPU path)', link: '/?scenario=campIsland&gpu=webgpu', also: ['FEAT-332'],

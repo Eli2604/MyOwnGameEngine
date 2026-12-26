@@ -306,7 +306,7 @@ once a render with the scene's exp² or range fog; no fog, no aerial perspective
 same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 
 **Not ported** (each with its reason and fallback in gpuPath.json `notPorted`): the other ~110 `onBeforeCompile`
-patches (the fur shells, feathers, scales, the brows' and objects' grooms (the human groom's shells and lock cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
+patches (the apes' and the hoofed beasts' coats, the birds' feathered panels, scales, the brows' and objects' grooms (the human groom's shells and lock cards, the dogs' and animals' fur shells and the feathers' cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
 the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
 parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's procedural surface, pre-integrated
@@ -448,6 +448,50 @@ port); WebGL's FUR_FRAG_LIGHT reads the light's unshadowed colour. test/webgpuSh
 hairGroom.js's own materials (skinned, the shells instanced), checks the uniforms they read, the map followed to the
 figure's own, the uniform and vertex buffers within the limits, and the GLSL's numbers line by line.
 
+### The fur shells and feather cards on WebGPU
+
+(WP-WGPU3A, FEAT-332 stage 3) The dogs' and animals' fur shells (render/dogs.js and render/animals.js `furMaterial`:
+'dogs:39', 'animals:56', tsl:fur) and the birds' feather cards (render/feathers.js `cardMaterial`: 'feathers:card',
+tsl:feathers) have their TSL ports in render/tslFur.js (`furShellNode`, `featherCardNode`), sharing the groom's helpers
+(render/tslGroom.js: `furWeather` for FUR_FRAG_COLOUR, `furLit` for FUR_FRAG_LIGHT's lobes and backlight, `strandTangent`,
+`furProps`). Until now they were three's plain node material of their kind (their colour, no strands, no lobes). Each
+reads the material's own uniforms, as the GLSL is given them (`userData.furU`, `userData.featherU`), so the weather, the
+wind, the coat's trace map and the feathers' per-card data drive both paths alike:
+
+- **the fur shells**: one instanced draw, each instance one shell out along the normal by its `aShell` before skinning,
+  drooping; a creature's merged coat (render/furGroom.js) adds its groom by vertex (`aGroom`, `aComb`, `aGCol`: length,
+  density, clump, curl, the comb's lean, the paint), the mood's fur up and the winter coat, the coat's trace map read at
+  the vertex (`uCt` followed to the creature's own as render/coatTraceFx.js swaps it; nearest, as the map is), the wind's
+  bend after skinning (`uFlow`); the strands cut out of each shell, the colours by part, a tabby's, tiger's or leopard's
+  pattern (the rosettes' 27-cell Worley as in the GLSL, in a branch), the markings; on the merged coat (as the GLSL has
+  them only there) FUR_FRAG_COLOUR, the two lobes and the backlight along the strand (its tangent, which the GLSL skins
+  from object space, carried to the view through the surface's own map: `strandTangent`) and furSelfShadow, the coat's
+  own shade, applied to what each directional light adds by that light's direction (WebGL: the whole diffuse by the
+  first light's);
+- **the feather cards**: the vane arched and bent by its kind, a contour feather's lift and flutter, wet narrower and
+  drooping, its normal tilted by its seed, all before the card's matrix: the port reads the instance matrix itself
+  (as three's instancing does, one binding a build) and applies it, so the card's width over its length (VERT_BEGIN's
+  `vWr`) is the matrix's own; the outline, barbs, frayed edge, splits, wet clumps and shell strands cut out (`featherCut`,
+  written without branches so its derivatives stay in uniform control flow: a TSL `select` is a branch in WGSL); the
+  colours front and back, bars, tip, rachis, the per-card trace (`aTrace`: the stain unpacked in its colour, mud
+  flaking dry, sand's grains, its snow), the stack's occlusion and contact shade; the light through the vane, the film's
+  colour, shine and sheen in the sky's light, a small bird's rim, the fur's lobes along the barbs (their way from the
+  card's own axes, worked out from its uv's gradients on the screen); the library's MAT_FRAG over it (the card is
+  `matUnique('organic')`: tsl:mat's `matSurface`).
+
+WebGPU's limits: the cards read seven per-card vec4s besides position, uv and normal (14 of WebGL's 16 attribute
+locations with the instance matrix's four): eleven vertex buffers on WebGPU (8 allowed). render/gpuVertexBuffers.js
+now packs a draw's instanced Float32 attributes as it packs its vertex ones, into one instanced interleaved copy kept
+in step by their versions (`packableInstanced`; a plan has a vertex part and an instanced part): the cards draw from
+five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
+14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
+their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
+undisplaced place, so the flat cards' and the skin's), the apes' and the hoofed beasts' coats and the birds' feathered
+panels. The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
+very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
+skinned, the cards' pools of 400 and 2400), checks the uniforms and attributes they read, the coat's map followed, the
+uniform buffers, vertex buffers (packed) and inter-stage variables within the limits, and the GLSL's numbers line by line.
+
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
 (`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
@@ -487,6 +531,8 @@ WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-lan
 faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
 WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
 glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
+WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
+bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
 
 ## Shapes from library files
 

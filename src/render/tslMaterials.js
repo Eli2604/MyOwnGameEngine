@@ -21,6 +21,7 @@ import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaWaves, seaNode } from './tslShore.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
 import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } from './tslPbr.js';
+import { furShellNode, featherCardNode } from './tslFur.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -55,7 +56,9 @@ const HIDDEN = new Set(RULES.hidden?.patches ?? []);
 const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [p.tag, p.via]));
 // (a material with several ported patches: the most specific first; the library's 'mat' and the PBR set's combine)
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
+// ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
+// the library's too, 'mat': theirs first, the library's look laid over by their port)
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -634,6 +637,9 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.via === 'tsl:shells') return groomShellNode(m, n);
   if (P.via === 'tsl:locks') return groomLockNode(m, n);
   if (P.via === 'tsl:coat') return coatCardNode(m, n, m.userData.coat?.strands ?? 8);
+  // (the creatures' fur shells and the feathers' cards: render/tslFur.js, WP-WGPU3A)
+  if (P.via === 'tsl:fur') return furShellNode(m, n, P.patches.includes('animals:56') ? 'animal' : 'dog');
+  if (P.via === 'tsl:feathers') return featherCardNode(m, n, (s) => (m.userData?.matU ? matSurface(s) : s));
   if (P.via === 'tsl:eye') return eyeNode(m, n);
   if (P.via === 'tsl:figure') {
     // (the stand-in's flat colours per part; no sheen: the physical material's white sheen was meant per part)

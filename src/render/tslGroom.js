@@ -33,9 +33,10 @@ import { causticDirect } from './tslCaustics.js';
  */
 
 const H = (k, t) => materialReference(`userData.hair.${k}.value`, t);
-const hh = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const ign = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
-const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
+// (shared with the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A)
+export const hh = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+export const ign = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+export const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
 const FUR_WET = FUR_RULES.wet;
 
 /* ------------------------------------------------------------- the trace map ------------------------------------------------------------- */
@@ -115,6 +116,21 @@ export function traceHair(U, out) {
 /* -------------------------------------------------------------- the shading -------------------------------------------------------------- */
 
 /**
+ * furShade.js FUR_FRAG_COLOUR on a colour c0 (furOut how far out; wet and snow 0..1, the strand's own already taken; up the
+ * world normal's y; rime the frost): wet darker, snow on the strands facing up, rime on the tips. → { c, gloss } (the
+ * wet highlight's gloss, capped: fur.json wet). Shared by the groom, the creatures' fur and the feathers (tslFur.js).
+ */
+export function furWeather(c0, furOut, wet, snow, up, rime) {
+  let c = c0.mul(float(1).sub(wet.mul(0.45)));
+  const sn = snow.mul(smoothstep(0.15, 0.6, up)).mul(smoothstep(0.2, 0.9, furOut.add(0.25)));
+  c = mix(c, vec3(0.9, 0.92, 0.95), sn);
+  const rm = clamp(rime, 0.0, 1.0).mul(smoothstep(0.35, 1.0, furOut));
+  c = mix(c, vec3(0.84, 0.88, 0.93), rm.mul(0.85));
+  const gloss = min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max)).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6)));
+  return { c, gloss };
+}
+
+/**
  * FUR_FRAG_COLOUR and TRACE_HAIR_AFTER on the strand's colour c (furOut how far out, tr the trace varyings): wet darker, the
  * gloss (capped: fur.json wet), snow on the strands facing up, rime on the tips, the map's snow and frizz. The gloss and the
  * wet go into the properties the light reads. → the colour.
@@ -123,23 +139,14 @@ function furColour(c0, furOut, tr, P) {
   const wx = H('uFurWx', 'vec2'), rime = H('uFurRime', 'float');
   const up = normalize(cameraWorldMatrix.mul(vec4(surfaceNormalView(), 0)).xyz).y;
   const wet = max(clamp(wx.x, 0.0, 1.0), tr.W.x), snow = clamp(wx.y, 0.0, 1.0);
-  let c = c0.mul(float(1).sub(wet.mul(0.45)));
-  const sn = snow.mul(smoothstep(0.15, 0.6, up)).mul(smoothstep(0.2, 0.9, furOut.add(0.25)));
-  c = mix(c, vec3(0.9, 0.92, 0.95), sn);
-  const rm = clamp(rime, 0.0, 1.0).mul(smoothstep(0.35, 1.0, furOut));
-  c = mix(c, vec3(0.84, 0.88, 0.93), rm.mul(0.85));
+  const fw = furWeather(c0, furOut, wet, snow, up, rime);
+  let c = fw.c;
   // (TRACE_HAIR_AFTER: the map's snow where it fell, the frizz duller and a little lighter)
   const sn2 = tr.X.x.mul(smoothstep(0.1, 0.55, up)).mul(smoothstep(0.2, 0.9, furOut.add(0.3)));
   c = mix(c, vec3(0.9, 0.92, 0.95), sn2);
   const fz = tr.X.y.mul(float(1).sub(tr.W.x));
   c = c.mul(fz.mul(0.1).add(1));
-  P.gloss.assign(
-    min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max))
-      .mul(float(1).sub(sn.mul(0.8)))
-      .mul(float(1).sub(rm.mul(0.6)))
-      .mul(float(1).sub(sn2.mul(0.8)))
-      .mul(float(1).sub(fz.mul(0.55))),
-  );
+  P.gloss.assign(fw.gloss.mul(float(1).sub(sn2.mul(0.8))).mul(float(1).sub(fz.mul(0.55))));
   P.wet.assign(wet);
   return c;
 }
@@ -149,14 +156,19 @@ const traced = (c, tr, h) => select(h.lessThan(tr.W.y.mul(0.5)), vec3(0.5, 0.42,
 /**
  * FUR_FRAG_LIGHT on n: three's own light, and for each directional light the two lobes along the strand (the first shifted
  * to the tip, sharper wet; the second to the root, tinted) and the backlight through the strands, stronger at the tips; the
- * probes and the caustics as on every lit material. tangent() the strand's in view space, furOut how far out.
+ * probes and the caustics as on every lit material. tangent() the strand's in view space, furOut how far out. o (the
+ * creatures' fur and the feathers, tslFur.js): KK the lobes' vec4 (default the material's uFurKK), light(d) more light of
+ * this directional light's (the feathers' vane), shade(L) a factor on what this light adds to the diffuse (furShade.js
+ * furSelfShadow: the coat's own shade, by the light's own direction), indirect(context) after three's indirect light.
  */
-function furLit(n, tangent, furOut, P) {
-  const KK = H('uFurKK', 'vec4');
-  return litWith(n, {
+export function furLit(n, tangent, furOut, P, o = {}) {
+  const KK = o.KK ?? H('uFurKK', 'vec4');
+  litWith(n, {
     probe: true,
     direct: (d, b, base) => {
       const { lightDirection: L, lightColor: Lc, reflectedLight } = d;
+      let dd0 = null;
+      if (o.shade) (dd0 = vec3(0).toVar()), dd0.assign(reflectedLight.directDiffuse);
       const V = positionViewDirection, N = surfaceNormalView(), Tn = tangent();
       const Hh = normalize(L.add(V));
       const nl = clamp(dot(N, L).mul(0.5).add(0.5), 0.0, 1.0);
@@ -168,14 +180,32 @@ function furLit(n, tangent, furOut, P) {
       reflectedLight.directSpecular.addAssign(spec.mul(furOut.mul(0.65).add(0.35)));
       const bs = pow(max(clamp(dot(L.negate(), V), 0.0, 1.0), 1e-6), 4.0).mul(KK.w).mul(furOut.mul(0.75).add(0.25));
       reflectedLight.directDiffuse.addAssign(Lc.mul(dc).mul(bs));
-      return causticDirect(d, b, base);
+      o.light?.(d);
+      const out = causticDirect(d, b, base);
+      if (dd0) reflectedLight.directDiffuse.assign(dd0.add(reflectedLight.directDiffuse.sub(dd0).mul(o.shade(L))));
+      return out;
     },
   });
+  if (o.indirect) {
+    const base = n.setupLightingModel.bind(n);
+    n.setupLightingModel = (builder) => {
+      const lm = base(builder);
+      if (!lm) return lm;
+      const ind = lm.indirect.bind(lm);
+      lm.indirect = (b) => {
+        const r = ind(b);
+        o.indirect(b.context);
+        return r;
+      };
+      return lm;
+    };
+  }
+  return n;
 }
 /** The properties the colour's function sets for the light: the gloss and the wet. */
-const furProps = (pre) => ({ gloss: property('float', `tsl_${pre}Gloss`), wet: property('float', `tsl_${pre}Wet`) });
+export const furProps = (pre) => ({ gloss: property('float', `tsl_${pre}Gloss`), wet: property('float', `tsl_${pre}Wet`) });
 /** No MSAA on this path: no alpha to coverage, an opaque cut-out (the edge by the dither). */
-function cutOut(n) {
+export function cutOut(n) {
   n.alphaToCoverage = false;
   n.transparent = false;
   return n;
@@ -247,9 +277,17 @@ export function groomShellNode(m, n) {
     c = traced(c, tr, hh(q.add(11.3)));
     return vec4(furColour(c, furOut, tr, P), 1);
   })();
-  // the strand's tangent in view space: the comb across the skin carried through the surface's own map from its bind pose to
-  // the view (its derivatives: the skinning and the shell's offset as drawn), lifted off the skin as the strand rises
-  const tangent = () => {
+  return furLit(n, strandTangent(vPb, vHT, vRise), vOut, P);
+}
+
+/**
+ * A strand's tangent in view space (a function for the light): the comb across the skin (vHT, a bind-pose direction in the
+ * surface) carried through the surface's own map from its bind pose (vPb, in mm) to the view (its derivatives: the skinning
+ * and the shell's offset as drawn), lifted off the skin as the strand rises (vRise: the strand's cosine with the normal).
+ * Shared with the creatures' fur shells (tslFur.js), whose GLSL skins an object-space tangent the node path cannot reach.
+ */
+export function strandTangent(vPb, vHT, vRise) {
+  return () => {
     const N = surfaceNormalView();
     const ex = dFdx(vPb), ey = dFdy(vPb), fx = dFdx(positionView), fy = dFdy(positionView);
     const a11 = dot(ex, ex), a12 = dot(ex, ey), a22 = dot(ey, ey), b1 = dot(ex, vHT), b2 = dot(ey, vHT);
@@ -258,7 +296,6 @@ export function groomShellNode(m, n) {
     const k = clamp(vRise, -1.0, 1.0);
     return normalize(ts.mul(sqrt(max(0.0, float(1).sub(k.mul(k))))).add(N.mul(k)));
   };
-  return furLit(n, tangent, vOut, P);
 }
 
 /* ------------------------------------------------------------- the lock cards ------------------------------------------------------------- */
