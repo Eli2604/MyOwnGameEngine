@@ -148,6 +148,16 @@ export class DetailPatches {
   shown() {
     return this.list.filter((p) => p.awake && p.live);
   }
+
+  /**
+   * Patches awake but not yet shown (still warming up: a lit campfire's first seconds, its coarse pile drawn
+   * meanwhile). The look bench warms them before its shot (ui/lookBench.js, WP-FIREFIX): its world is held the
+   * moment the scene is in, before a patch has had a frame, and the feast hall's fire was its coarse 25 cm pile,
+   * a dark hood over the flames.
+   */
+  warming() {
+    return this.list.filter((p) => p.awake && !p.live);
+  }
 }
 
 /** What all patches share: waking and sleeping, the coarse air as their weather, their clock. */

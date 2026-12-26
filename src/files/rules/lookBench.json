@@ -3,7 +3,7 @@
  "tiers": ["ultra", "high", "medium", "low", "lowest"],
  "size": [1280, 720],
  "toneSet": { "about": "FEAT-371: the shots the tone curves are compared on (scripts/lookBench.mjs --tone): fire, skin, the dusk sky, the morning pasture, the far snow under a high sun", "shots": ["feast-fire", "rig-face", "teaser-land", "pasture", "snow-far"], "tiers": ["high"] },
- "settle": { "frames": 30, "ms": 1500, "rigMs": 4000, "timeoutSec": 300 },
+ "settle": { "frames": 30, "ms": 1500, "rigMs": 4000, "timeoutSec": 300, "detailSec": 20, "about": "detailSec: the most seconds a scene shot waits, its world held, for the detail patches round its camera to warm up (a lit fire’s fine logs and flames: sim/patches.js warming, ui/lookBench.js; WP-FIREFIX)" },
  "studio": {
   "hdri": "assets/hdri/studio_small_09_1k.hdr",
   "intensity": 1.0,

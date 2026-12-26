@@ -80,6 +80,24 @@ says, stops the world's step, waits `settle.frames` frames and `settle.ms` (a cl
 `window.lookBench = { shot, tier, ready: true, rect, camera, fov }` (`rect`: the canvas on the page, the part the script
 keeps). An unknown shot or tier sets `window.lookBench.error`.
 
+### The detail patches warmed before the shot
+
+With the world's step stopped, the bench warms the detail patches round the shot's camera (sim/patches.js: a lit campfire's
+fine logs and flames, candles, torches) before its frames: main.js `warmDetail` wakes and advances them once a frame, the
+world held, until none is still warming (`DetailPatches.warming()`), at most `settle.detailSec` (lookBench.json; not warm
+in time: shot as it is, `window.lookBench.detailWarming`). The world's clock does not move: a patch steps its own small
+world and only reads the coarse one. The feast hall's fire takes ~9 frames.
+
+Why (WP-FIREFIX, round 196): the bench stopped the world the moment the scene was in (the world is held while loading,
+`loading.busy`), so no patch had had a frame. A lit campfire's patch is shown only after its warm-up (3 s of its own
+time); till then its coarse pile is drawn: at the feast hall's 25 cm voxels a teepee of six logs is a cone of 27 voxels,
+smoothed into a hood ~0.75 m wide and ~1 m tall, lit by the fire's light only from inside (its outside a dark grey) and
+its burning voxels' glow an orange rim at its open foot, the flames inside it hidden by its depth. That was the
+feast-fire shot's "dark hood over the logs"; the fire's light on the bricks was right (it comes from the coarse flame
+field). Not a render regression: the hold (WP-BENCH, 2026-12-24) and the patch's warm-up (November) are older than the
+TAA, probe and tone work, and the shot has looked so since WP-TONE added it (2026-12-25). In play the patch is shown
+about a second after the camera comes within 8 m.
+
 On a bench page (`?bench=`) the temporal AA ([temporal-aa.md](temporal-aa.md#the-look-bench)) starts its history again
 at any change of the view and holds it after one jitter cycle (8 or 16 frames, fewer than `settle.frames`): the
 shot is the plain average of that cycle, the same however long the page waits. The Rig's stage has its own renderer
