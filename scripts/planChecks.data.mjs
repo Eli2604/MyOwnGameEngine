@@ -2375,6 +2375,9 @@ export const CHECKS = {
     { wp: 'WP-GPUMARKS', title: 'Scars and moles on the face on the WebGPU path', link: '/faces.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1',
       steps: ['In Edge (WebGPU on): each face has a fresh red, slightly raised scar down the left cheek with a reddish halo, and a pale silver, faintly sunken line across the right temple, as with the same link without &stagegpu=webgpu.', 'Move the light round the head (or the camera): both catch the light as relief (the fresh one raised, the old one a shallow groove), not as flat paint.', 'Then /faces.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&n=4&who=17: the people\'s moles (small round brown spots, a few raised) where the same people have them without &stagegpu=webgpu.'],
       answer: 'Do the scars and moles look the same on WebGPU as on WebGL?', state: 'waiting' },
+    { wp: 'WP-GPULOOK', title: 'The old scar and the hair at the side of the head on WebGPU', link: '/faces.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1',
+      steps: ['In Edge (WebGPU on): the old scar across the right temple is a pale silver line close to the skin\'s colour, a faint groove, not a stark white streak; the fresh one on the cheek still red and raised.', 'The skin as a whole a little glossier than before on WebGPU (as on WebGL: the same link without &stagegpu=webgpu).', 'The hair at the side of the head above the ear: no white patch or white cards; the hairline there as on WebGL.'],
+      answer: 'Is the old scar pale silver as on WebGL, and is the white in the hair gone?', state: 'waiting' },
   ],
   'AAA-24': [
     { wp: 'WP-FOG', title: 'A misty dawn in the forest: shafts through the trees', link: '/?scene=riverPatrol&quality=high',

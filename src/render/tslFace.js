@@ -114,7 +114,13 @@ export const FACE_GLSL_NUMBERS = {
   scarWidth: { w: [0.35, 0.65], glsl: 'float w=A.w*(.35+.65*smoothstep(0.,' },
   scarCore: { core: 0.55, glsl: 'core=1.-smoothstep(.55,1.,x)' },
   scarCover: { cover: 0.92, glsl: 'sc=mix(sc,col,core*.92);' },
+  // (WP-GPULOOK: the bare skin's own roughness, garment.js skinSurf's: the WebGPU figure's base under the face's and the
+  // body's looks, not its material's 0.8, the matte skin the old scar's smooth line stood out on as a white streak)
+  skinRough: { base: 0.5, vary: 0.12, freq: 90, glsl: 'sr=.5+.12*vn(p*90.);' },
 };
+
+/** (WP-GPULOOK) The bare skin's roughness at p (garment.js skinSurf: its base and the value noise's share). */
+export const skinRoughNode = (p) => vn(p.mul(FACE_GLSL_NUMBERS.skinRough.freq)).mul(FACE_GLSL_NUMBERS.skinRough.vary).add(FACE_GLSL_NUMBERS.skinRough.base);
 
 /* ------------------------------------------------------------------ the skin ------------------------------------------------------------------ */
 
@@ -153,6 +159,29 @@ const hexRgb = (hx) => {
 const IC = EYES.innerCorner, T = EYES.tired, RF = EYES.reflect, EY = SKIN.eye;
 const N = FACE_GLSL_NUMBERS;
 const SN = { width: N.scarWidth.w, core: N.scarCore.core, cover: N.scarCover.cover };
+/**
+ * (WP-GPULOOK) A scar's colour over the skin sc (faceMakeup.js mkScars, line for line): aw its age slot (C.w: 0 fresh .. 1
+ * old), x its distance from the line × its width (within the halo). → { ag, core, col (its own colour, from sc as it is),
+ * halo(s) (the red round a fresh one over s), cover(s, c) (its colour c over s) }. A mole's (C.w > 1): moleColour.
+ */
+export function scarColour(sc, aw, x) {
+  const ag = clamp(aw, 0.0, 1.0), on = one.sub(step(FS.halo.width, x));
+  const core = one.sub(smoothstep(SN.core, 1.0, x)).mul(on), hl = one.sub(smoothstep(1.0, FS.halo.width, x)).mul(one.sub(core)).mul(on);
+  const fr = sc.mul(vec3(...FS.colour.fresh)), he = sc.mul(vec3(...FS.colour.healing)), ol = mix(sc, lin3(hexRgb(FS.colour.old)), FS.colour.oldMix);
+  const col = select(ag.lessThan(0.5), mix(fr, he, ag.mul(2)), mix(he, ol, ag.mul(2).sub(1)));
+  return {
+    ag,
+    core,
+    col,
+    halo: (s) => mix(s, s.mul(vec3(...FS.halo.tint)), hl.mul(one.sub(ag)).mul(FS.halo.strength)),
+    cover: (s, c) => mix(s, c, core.mul(SN.cover)),
+  };
+}
+/** (WP-GPULOOK) A mole's colour over sc (mkScars' mole): aw its age slot (1 + dark), x its distance from it × its radius. → { m, color }. */
+export function moleColour(sc, aw, x) {
+  const m = one.sub(smoothstep(MO.edge, 1.0, x));
+  return { m, color: mix(sc, sc.mul(vec3(...MO.colour)), m.mul(min(aw.sub(1), 1))) };
+}
 
 /** eyeShade.js eyIris: the seed's palette by the bins' cumulative weights, a little lighter or darker within its bin. */
 function irisOfSeed(w) {
@@ -426,8 +455,8 @@ export function faceSurface(U, b) {
           If(C.w.greaterThan(1), () => {
             // a mole: a round brown spot, raised on some
             const x = length(h.sub(c)).div(A.w);
-            const m = one.sub(smoothstep(MO.edge, 1.0, x));
-            sc.assign(mix(sc, sc.mul(vec3(...MO.colour)), m.mul(min(C.w.sub(1), 1))));
+            const { m, color } = moleColour(sc, C.w, x);
+            sc.assign(color);
             sh.addAssign(A.w.mul(MO.raise).mul(B.w).mul(m).mul(one.sub(x.mul(x))));
             sr.assign(mix(sr, MO.rough, m));
           }).Else(() => {
@@ -437,12 +466,11 @@ export function faceSurface(U, b) {
             const d = min(d1, d2), s = select(d1.lessThan(d2), t1.mul(0.5), t2.mul(0.5).add(0.5));
             const w = A.w.mul(smoothstep(0, SCAR_TAPER, min(s, one.sub(s))).mul(SN.width[1]).add(SN.width[0]));
             const x = d.div(w);
-            const on = one.sub(step(FS.halo.width, x));
-            const ag = clamp(C.w, 0.0, 1.0), core = one.sub(smoothstep(SN.core, 1.0, x)).mul(on), hl = one.sub(smoothstep(1.0, FS.halo.width, x)).mul(one.sub(core)).mul(on);
-            const fr = sc.mul(vec3(...FS.colour.fresh)), he = sc.mul(vec3(...FS.colour.healing)), ol = mix(sc, lin3(hexRgb(FS.colour.old)), FS.colour.oldMix);
-            const col = select(ag.lessThan(0.5), mix(fr, he, ag.mul(2)), mix(he, ol, ag.mul(2).sub(1))).toVar('tsl_scarC');
-            sc.assign(mix(sc, sc.mul(vec3(...FS.halo.tint)), hl.mul(one.sub(ag)).mul(FS.halo.strength)));
-            sc.assign(mix(sc, col, core.mul(SN.cover)));
+            // (its colour: scarColour, the node test's; test/webgpuLook.test.js holds it to the GLSL's)
+            const S = scarColour(sc, C.w, x), ag = S.ag, core = S.core;
+            const col = S.col.toVar('tsl_scarC');
+            sc.assign(S.halo(sc));
+            sc.assign(S.cover(sc, col));
             sh.addAssign(A.w.mul(mix(FS.relief.raise, -FS.relief.dent, ag)).mul(core).mul(one.sub(x.mul(x))));
             sr.assign(mix(sr, mix(FS.rough.fresh, FS.rough.old, ag), core));
           });

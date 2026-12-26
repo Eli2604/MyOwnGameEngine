@@ -340,7 +340,15 @@ programs' keys, test/webgpuPath.test.js).
 | the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
 
 The relief (wrinkles, tears' beads, pimples and warts, scars and moles, the veins) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
-mouth's light through the lips as the material's emission. The head's fragment is about twice the body's (WGSL, the noise
+mouth's light through the lips as the material's emission. (WP-GPULOOK) The bare skin's roughness under the face's and the
+body's looks is garment.js `skinSurf`'s (`FACE_GLSL_NUMBERS.skinRough`, tslFace.js `skinRoughNode`: 0.5 and the value
+noise's 0.12 at 90 m⁻¹), not the figure material's matte 0.8: on that, the old scar's smooth line (roughness 0.33) stood
+out as a white streak. A scar's and a mole's colour are tslFace.js `scarColour` and `moleColour`, which
+test/webgpuLook.test.js evaluates as nodes beside an interpreter of MK_FN's own GLSL lines (old, healing, fresh, a
+mole: they agree). The groom's shells and older lock cards (operator/hairGroom.js 'hairGroom:409', 'hairGroom:485')
+have no port and are not drawn on this path (gpuPath.json `hidden`): three's plain conversion of their white material
+laid white shells in the scalp that showed through the cap's hairline above the ear; the hair here is the clump cards
+and the cap. The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
@@ -380,6 +388,8 @@ each picture was drawn with); compare with the same shots with `--gpu`. Stage 2'
 (rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
 WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
 faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
+WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
+glossier on WebGPU now, as on WebGL; no white in the hair above the ear).
 
 ## Shapes from library files
 
