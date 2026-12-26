@@ -332,12 +332,14 @@ programs' keys, test/webgpuPath.test.js).
 | frown and forehead | every wrinkle of faceWrinkles.js (forehead with the frontalis' parts, crow's feet, folds, frown, procerus), with the head's own shapes (`uWrk`) | `faceSurface`: colour and relief | |
 | the eyes (WP-EYES2) | the iris as it grows, its colour by seed (eyes.json palette) or the sculpt, the pupil by the light, the refraction, the limbal ring, the tear film's gloss, tiredness's veins and red, crying's red; the inner corner (caruncle, plica, wet margin) | `faceSurface` (id 23, the skin), tslLook.js `eyeNode` (MakeHuman's eye) | the scene mirrored on the cornea (the reflection probes are off on this path: three's environment reflects instead); the lids' shade on the ball and each eye's aim in it; a blind eye |
 | make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
+| scars and moles (WP-GPUMARKS) | the face's scars (a line along its ends and middle, narrowing at its ends; fresh red, raised and moist with a red halo .. pale silver, sunken and shiny) and moles (a round brown spot, raised on some), from the same `uMK` slots (`MK_SCAR` on, sim/faceScars.js `snapScars`) and rules (faceScars.json) as operator/faceMakeup.js `mkScars`; its own literals in `FACE_GLSL_NUMBERS` (`scarWidth`, `scarCore`, `scarCover`) | `faceSurface` (a loop over the slots to the first empty one) | |
 | the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside | `faceSurface` (id 22, 21) | the tongue |
-| the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the scars, the sculpted heads' painted eyes |
+| the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the sculpted heads' painted eyes |
 | the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the volume clouds, the rain shafts, the stars |
+| the arms' own veins (WP-GPUMARKS, FEAT-379) | operator/skinShader.js `skinDetail`'s veins on the body's material: the arm's (the cephalic, basilic and median cubital, the forearm's median, its back and the branch across, by `VEIN_FRAMES`) and the external jugular, as strong as `uSkL.x` or the strain's `uVn`, only where the GLSL runs `skinDetail` (`SKIN_AFTER`'s gate), raised (the bump's `RELIEF_BUMP`) and bluish; the GLSL's own shapes in `VEIN_GLSL`, held to its text by test/webgpuMarks.test.js | render/tslBody.js `skinVeinsNode` (WGSL functions `tsl_armVeins0/1`, `tsl_jugular`, `tsl_skinVeins`), tslMaterials.js `figureSurface` | a hand not sculpted (`uHd.w` 0: its network, skinDetail's `handVeins`), the tendons and the age's blotches (`uSkL.y`, `.z`), the body's scars and bruises (`uScA`, `uScB`) |
 | the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
 
-The relief (wrinkles, tears' beads, pimples and warts) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
+The relief (wrinkles, tears' beads, pimples and warts, scars and moles, the veins) goes on the normal with the pores' (tslLook.js `skinPores`, its `h`); the
 mouth's light through the lips as the material's emission. The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
 
@@ -376,7 +378,8 @@ largest storage buffers for them (`requiredLimits`).
 `node scripts/lookBench.mjs --label <x> --webgpu` puts `gpu=webgpu` on every shot's link (and records the renderer
 each picture was drawn with); compare with the same shots with `--gpu`. Stage 2's shots to compare: the rig group
 (rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
-WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day).
+WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
+faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
 
 ## Shapes from library files
 

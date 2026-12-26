@@ -9,7 +9,8 @@ import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { SC } from '../operator/sculpt.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HEAD_SHAPE } from '../sim/headShape.js';
-import { MAKEUP, MK_N, MK_HEAD, MK_LIP, SPOT_MAX } from '../sim/faceMakeup.js';
+import { MAKEUP, MK_N, MK_HEAD, MK_LIP, MK_SCAR, SPOT_MAX } from '../sim/faceMakeup.js';
+import { FACE_SCARS, SCAR_MAX } from '../sim/faceScars.js';
 import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
 import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
@@ -39,7 +40,8 @@ import { matVec4, surfaceNormalView } from './tslLook.js';
  * limbal ring and the tear film's gloss. The teeth's strip (id 22): their shade, gaps, the missing and a gold one. The mouth's
  * inside (id 21), mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
  * reflection probes are off on this path: three's environment reflects in it), the lids' shade on the ball, the painted
- * brows, beard and stubble, the lips' fine detail, the tongue, a blind eye, the scars.
+ * brows, beard and stubble, the lips' fine detail, the tongue, a blind eye. The face's scars and moles (faceMakeup.js mkScars:
+ * the uMK slots from MK_SCAR, sim/faceScars.js's rules) are drawn as on WebGL (WP-GPUMARKS).
  */
 
 /* ------------------------------------------------------------- small helpers ------------------------------------------------------------- */
@@ -108,6 +110,10 @@ export const FACE_GLSL_NUMBERS = {
   redEye: { glsl: 'sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er))' },
   teeth: { glsl: 'float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);' },
   gold: { glsl: 'if(gd)tc=lin(vec3(.83,.63,.26));' },
+  // (WP-GPUMARKS: a scar's width along it, its core's edge and how much it covers: faceMakeup.js mkScars)
+  scarWidth: { w: [0.35, 0.65], glsl: 'float w=A.w*(.35+.65*smoothstep(0.,' },
+  scarCore: { core: 0.55, glsl: 'core=1.-smoothstep(.55,1.,x)' },
+  scarCover: { cover: 0.92, glsl: 'sc=mix(sc,col,core*.92);' },
 };
 
 /* ------------------------------------------------------------------ the skin ------------------------------------------------------------------ */
@@ -137,8 +143,16 @@ export function neckBlush(U, b) {
 const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
 const TT = TEARS.trail, TB = TEARS.bead, MA = MAKEUP.mascara, SM = MA.smudge, MB = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
 const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
+// (WP-GPUMARKS: the face's scars and moles, sim/faceScars.js's rules; the GLSL's own shapes of a scar in FACE_GLSL_NUMBERS)
+const FS = FACE_SCARS, MO = FS.moles, SCAR_TAPER = FS.taper / 2;
+/** '#rrggbb' → sRGB 0..1 (faceMakeup.js hexRgb). */
+const hexRgb = (hx) => {
+  const v = parseInt(String(hx).replace('#', ''), 16);
+  return [16, 8, 0].map((k) => ((v >> k) & 255) / 255);
+};
 const IC = EYES.innerCorner, T = EYES.tired, RF = EYES.reflect, EY = SKIN.eye;
 const N = FACE_GLSL_NUMBERS;
+const SN = { width: N.scarWidth.w, core: N.scarCore.core, cover: N.scarCover.cover };
 
 /** eyeShade.js eyIris: the seed's palette by the bins' cumulative weights, a little lighter or darker within its bin. */
 function irisOfSeed(w) {
@@ -396,6 +410,42 @@ export function faceSurface(U, b) {
           sh.addAssign(r.mul(wd).mul(bu.mul(WA.rough.amount).add(1 - WA.rough.amount)).mul(WA.height));
           sc.assign(mix(sc, sc.mul(mix(vec3(1), vec3(...WA.colour), mk(4).w)).mul(bu.mul(0.2).add(0.9)), wd.mul(0.9)));
           sr.assign(mix(sr, WA.roughness, wd));
+        });
+      });
+      // the face's scars and moles (FEAT-368, FEAT-291; faceMakeup.js mkScars: the same rung and head, the uMK slots from MK_SCAR,
+      // three a scar: [a, w], [c, age], [b, raise]; age > 1 a mole): WP-GPUMARKS
+      If(cr.greaterThan(0).and(ict).and(abs(mk(MK_SCAR).w).greaterThan(0)), () => {
+        Loop({ start: 0, end: SCAR_MAX }, ({ i }) => {
+          const A = MK.element(i.mul(3).add(MK_SCAR)).toVar('tsl_scar');
+          // (the first empty slot the end)
+          If(A.w.equal(0), () => {
+            Break();
+          });
+          const C = MK.element(i.mul(3).add(MK_SCAR + 1)), B = MK.element(i.mul(3).add(MK_SCAR + 2));
+          const a = A.xyz, c = C.xyz, ac = c.sub(a), cb = B.xyz.sub(c);
+          If(C.w.greaterThan(1), () => {
+            // a mole: a round brown spot, raised on some
+            const x = length(h.sub(c)).div(A.w);
+            const m = one.sub(smoothstep(MO.edge, 1.0, x));
+            sc.assign(mix(sc, sc.mul(vec3(...MO.colour)), m.mul(min(C.w.sub(1), 1))));
+            sh.addAssign(A.w.mul(MO.raise).mul(B.w).mul(m).mul(one.sub(x.mul(x))));
+            sr.assign(mix(sr, MO.rough, m));
+          }).Else(() => {
+            // a scar: a line along its ends and middle, narrowing at its ends; fresh red and raised .. old pale silver and sunken
+            const t1 = clamp(dot(h.sub(a), ac).div(max(dot(ac, ac), 1e-10)), 0.0, 1.0), t2 = clamp(dot(h.sub(c), cb).div(max(dot(cb, cb), 1e-10)), 0.0, 1.0);
+            const d1 = length(h.sub(a).sub(ac.mul(t1))), d2 = length(h.sub(c).sub(cb.mul(t2)));
+            const d = min(d1, d2), s = select(d1.lessThan(d2), t1.mul(0.5), t2.mul(0.5).add(0.5));
+            const w = A.w.mul(smoothstep(0, SCAR_TAPER, min(s, one.sub(s))).mul(SN.width[1]).add(SN.width[0]));
+            const x = d.div(w);
+            const on = one.sub(step(FS.halo.width, x));
+            const ag = clamp(C.w, 0.0, 1.0), core = one.sub(smoothstep(SN.core, 1.0, x)).mul(on), hl = one.sub(smoothstep(1.0, FS.halo.width, x)).mul(one.sub(core)).mul(on);
+            const fr = sc.mul(vec3(...FS.colour.fresh)), he = sc.mul(vec3(...FS.colour.healing)), ol = mix(sc, lin3(hexRgb(FS.colour.old)), FS.colour.oldMix);
+            const col = select(ag.lessThan(0.5), mix(fr, he, ag.mul(2)), mix(he, ol, ag.mul(2).sub(1))).toVar('tsl_scarC');
+            sc.assign(mix(sc, sc.mul(vec3(...FS.halo.tint)), hl.mul(one.sub(ag)).mul(FS.halo.strength)));
+            sc.assign(mix(sc, col, core.mul(SN.cover)));
+            sh.addAssign(A.w.mul(mix(FS.relief.raise, -FS.relief.dent, ag)).mul(core).mul(one.sub(x.mul(x))));
+            sr.assign(mix(sr, mix(FS.rough.fresh, FS.rough.old, ag), core));
+          });
         });
       });
     });

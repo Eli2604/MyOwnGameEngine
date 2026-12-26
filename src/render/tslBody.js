@@ -1,5 +1,7 @@
-import { Fn, float, vec3, select, smoothstep, clamp, floor, fract, dot, length, abs, max, mix, sqrt, fwidth } from 'three/tsl';
+import { Fn, If, float, vec3, select, smoothstep, clamp, floor, fract, dot, length, abs, max, mix, sqrt, fwidth, exp, atan, sin } from 'three/tsl';
 import { VEIN_FRAMES } from '../operator/skinShader.js';
+import { SC } from '../operator/sculpt.js';
+import { RELIEF_BUMP } from './skinRelief.js';
 import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
 
 /**
@@ -12,6 +14,12 @@ import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
  *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet
  *   wetSkinNode(s, { p, vG, W })                 → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets
+ *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
+ *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
+ *                                                the forearm's median and its back) and the external jugular down the neck's side,
+ *                                                as strong as uSkL.x or the strain's uVn (FEAT-202), raised and bluish
+ *   VEIN_GLSL                                    the GLSL's own literals this port repeats, each as written in SKIN_FRAG_FN
+ *                                                (test/webgpuMarks.test.js holds them to it)
  */
 
 /** shader.js h31, vn: the operator's hash and value noise (their own functions in the WGSL). */
@@ -124,3 +132,125 @@ export function wetSkinNode(s, { p, vG, W }) {
   return { color: mix(s.color, color, any), rough: mix(s.rough, rough, any), h: h.mul(any) };
 }
 
+
+/* ---------------------------------------------- the veins (WP-GPUMARKS: operator/skinShader.js skinDetail's) ---------------------------------------------- */
+
+/**
+ * The GLSL's own shapes the veins' port repeats (operator/skinShader.js SKIN_FRAG_FN writes them in its text, not in a rules
+ * file: the angles round the bone, the widths, the gates along it): each line as written there, so the two cannot drift apart
+ * unseen (test/webgpuMarks.test.js finds each in SKIN_FRAG_FN).
+ */
+export const VEIN_GLSL = [
+  'float vRise(float d,float w){float q=d/(w*3.);return exp(-2.5*q*q);}',
+  'float dAng(float a,float b){float d=mod(a-b+3.14159,6.28318)-3.14159;return abs(d);}',
+  'float r=0.;float wig=.05*sin(t*11.);',
+  'if(t<1.05){vec3 d=p-S;vec3 q=d-U*dot(d,U);float R=max(length(q),.01);float th=atan(dot(q,O),dot(q,B));',
+  'r=max(r,vRise(dAng(th,.95-.3*t+wig)*R,.0026)*smoothstep(.15,.35,t));',
+  'r=max(r,vRise(dAng(th,-1.05+wig)*R,.0028)*smoothstep(.45,.65,t));',
+  'float mc=mix(.6,-1.,clamp((1.02-t)/.14,0.,1.));',
+  'r=max(r,vRise(dAng(th,mc)*R,.0026)*smoothstep(.84,.9,t));',
+  '}else{vec3 d=p-E;vec3 q=d-F*dot(d,F);float R=max(length(q),.01);float th=atan(dot(q,FO),dot(q,FB));float s=clamp(t-1.,0.,1.);',
+  'r=max(r,vRise(dAng(th,.55+1.45*s*s+wig)*R,.0027-.0006*s));',
+  'r=max(r,vRise(dAng(th,-.6-1.8*s*s+wig)*R,.0027-.0006*s)*smoothstep(1.,1.1,t));',
+  'r=max(r,.85*vRise(dAng(th,3.14159-.25*sin(s*7.)+wig)*R,.0022)*smoothstep(1.4,1.5,t));',
+  'r=max(r,vRise(dAng(th,.05+.12*sin(s*9.)+wig)*R,.0022)*smoothstep(1.1,1.2,t)*(1.-smoothstep(1.75,1.9,t)));',
+  'r=max(r,.8*vRise(dAng(th,mix(-.35,.9,clamp((s-.3)/.35,0.,1.)))*R,.002)*smoothstep(1.28,1.34,t)*(1.-smoothstep(1.62,1.68,t)));',
+  'r=max(r,vRise(dAng(th,mix(.55,-.6,clamp((t-.96)/.14,0.,1.)))*R,.0026)*(1.-smoothstep(1.08,1.14,t)));',
+  'r*=1.-smoothstep(1.93,2.02,t);',
+  'float vS=rg>.5&&rg<1.5?(p.x<0.?uVn.x:uVn.y):rg>3.5&&rg<4.5?uVn.w:uVn.z,vK=max(uSkL.x,vS);',
+  'float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);',
+  'v=vRise(dAng(th,1.2+.45*k+.05*sin(h.y*90.))*R,.0032)*smoothstep(-.065,-.085,h.y)*(1.-smoothstep(-.19,-.21,h.y))*.85;',
+  'sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);',
+  "const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x+uSkR.x+uSkR.y+uSkR.z+uSkR.w)>0.)skinDetail(p);'",
+];
+/** The veins' height in the bump at full rise (m): skinShader.js VEIN_SH (0.0014 × skinRelief.json bump). */
+const VEIN_H = 0.0014 * RELIEF_BUMP;
+/** The veins' tint under the skin at full rise (× the skin's colour). */
+const VEIN_TINT = [0.76, 0.83, 1.04];
+
+/** skinShader.js vRise: a vein's rise at d (m) from its line, w its half-width (a number or a node). */
+const vRise = (d, w) => {
+  const q = d.div(float(w).mul(3));
+  return exp(q.mul(q).mul(-2.5));
+};
+const TAU = 6.28318, PI = 3.14159;
+/** skinShader.js dAng: the angle between two angles, wrapped (GLSL's mod: x - y floor(x / y)). */
+const dAng = (a, b) => {
+  const d = a.sub(b).add(PI);
+  return abs(d.sub(floor(d.div(TAU)).mul(TAU)).sub(PI));
+};
+const sst = (a, b, x) => smoothstep(a, b, x);
+const inv = (a, b, x) => float(1).sub(smoothstep(a, b, x));
+
+/** skinShader.js armVeins for one arm's frame F (VEIN_FRAMES[i]): p the bind place, t along the arm (aG.y) → the rise 0..1. */
+function armVeinsOf(F) {
+  return Fn(([p, t]) => {
+    const r = float(0).toVar('tsl_av');
+    const wig = sin(t.mul(11)).mul(0.05);
+    If(t.lessThan(1.05), () => {
+      const U = c3(F.u), d = p.sub(c3(F.S));
+      const q = d.sub(U.mul(dot(d, U)));
+      const R = max(length(q), 0.01), th = atan(dot(q, c3(F.out)), dot(q, c3(F.b)));
+      // the cephalic up the biceps' outer edge; the basilic up the inner side's lower half
+      r.assign(max(r, vRise(dAng(th, t.mul(-0.3).add(0.95).add(wig)).mul(R), 0.0026).mul(sst(0.15, 0.35, t))));
+      r.assign(max(r, vRise(dAng(th, wig.add(-1.05)).mul(R), 0.0028).mul(sst(0.45, 0.65, t))));
+      // the median cubital: across the elbow's front, from the cephalic below to the basilic above
+      const mc = mix(0.6, -1.0, clamp(float(1.02).sub(t).div(0.14), 0, 1));
+      r.assign(max(r, vRise(dAng(th, mc).mul(R), 0.0026).mul(sst(0.84, 0.9, t))));
+    }).Else(() => {
+      const Fa = c3(F.f), d = p.sub(c3(F.E));
+      const q = d.sub(Fa.mul(dot(d, Fa)));
+      const R = max(length(q), 0.01), th = atan(dot(q, c3(F.fo)), dot(q, c3(F.fb)));
+      const s = clamp(t.sub(1), 0, 1), ss = s.mul(s), w = s.mul(-0.0006).add(0.0027);
+      // the cephalic up the thumb's side, the basilic up the little finger's, the back's, the median, the branch across, the median cubital
+      r.assign(max(r, vRise(dAng(th, ss.mul(1.45).add(0.55).add(wig)).mul(R), w)));
+      r.assign(max(r, vRise(dAng(th, ss.mul(-1.8).sub(0.6).add(wig)).mul(R), w).mul(sst(1.0, 1.1, t))));
+      r.assign(max(r, vRise(dAng(th, float(PI).sub(sin(s.mul(7)).mul(0.25)).add(wig)).mul(R), 0.0022).mul(sst(1.4, 1.5, t)).mul(0.85)));
+      r.assign(max(r, vRise(dAng(th, sin(s.mul(9)).mul(0.12).add(0.05).add(wig)).mul(R), 0.0022).mul(sst(1.1, 1.2, t)).mul(inv(1.75, 1.9, t))));
+      r.assign(max(r, vRise(dAng(th, mix(-0.35, 0.9, clamp(s.sub(0.3).div(0.35), 0, 1))).mul(R), 0.002).mul(sst(1.28, 1.34, t)).mul(inv(1.62, 1.68, t)).mul(0.8)));
+      r.assign(max(r, vRise(dAng(th, mix(0.55, -0.6, clamp(t.sub(0.96).div(0.14), 0, 1))).mul(R), 0.0026).mul(inv(1.08, 1.14, t))));
+      r.mulAssign(inv(1.93, 2.02, t));
+    });
+    return r;
+  });
+}
+const ARM_VEINS = VEIN_FRAMES.map((F, i) => armVeinsOf(F).setLayout({ name: `tsl_armVeins${i}`, type: 'float', inputs: [{ name: 'p', type: 'vec3' }, { name: 't', type: 'float' }] }));
+const HF = SC.P.H;
+/** skinShader.js skinDetail's external jugular: from behind the jaw's angle down across the neck's side to the collarbone (p the bind place). */
+const jugular = Fn(([p]) => {
+  const q0 = p.sub(c3(HF.o));
+  const h = vec3(dot(q0, c3(HF.x)), dot(q0, c3(HF.y)), dot(q0, c3(HF.z)));
+  const th = atan(abs(h.x), h.z), R = max(length(vec3(h.x, 0, h.z)), 0.02);
+  const k = clamp(float(-0.07).sub(h.y).div(0.13), 0, 1);
+  const on = select(h.y.lessThan(-0.06).and(h.y.greaterThan(-0.21)), float(1), float(0));
+  return vRise(dAng(th, k.mul(0.45).add(1.2).add(sin(h.y.mul(90)).mul(0.05))).mul(R), 0.0032).mul(sst(-0.065, -0.085, h.y)).mul(inv(-0.19, -0.21, h.y)).mul(0.85).mul(on);
+}).setLayout({ name: 'tsl_jugular', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+/** skinDetail's veins at p on part rg along t: the arm's (by its side), the jugular on the trunk and head, none on the hands (render/tslHand.js's). */
+const skinVeins = Fn(([p, rg, t]) => {
+  const v = float(0).toVar('tsl_veins');
+  If(rg.greaterThan(0.5).and(rg.lessThan(1.5)), () => {
+    If(p.x.lessThan(0), () => {
+      v.assign(ARM_VEINS[0](p, t));
+    }).Else(() => {
+      v.assign(ARM_VEINS[1](p, t));
+    });
+  }).ElseIf(rg.lessThan(0.5).or(rg.greaterThan(2.5).and(rg.lessThan(3.5))), () => {
+    v.assign(jugular(p));
+  });
+  return v;
+}).setLayout({ name: 'tsl_skinVeins', type: 'float', inputs: [{ name: 'p', type: 'vec3' }, { name: 'rg', type: 'float' }, { name: 't', type: 'float' }] });
+
+/**
+ * (WP-GPUMARKS) skinShader.js skinDetail's veins on the WebGPU path: s { color, rough }, o { p (bind pose), vG, SkL, Vn, SkM, SkR
+ * (the figure's uniforms uSkL, uVn, uSkM, uSkR as vec4 nodes) } → { color, rough, h }: as strong as uSkL.x or the strain on that
+ * part (uVn: the right arm, the left, the neck, the hands), only where the GLSL runs skinDetail (SKIN_AFTER's gate); the
+ * height into skinPores' relief (the normal from surfaceNormalView()). The hands' network is render/tslHand.js's.
+ */
+export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) {
+  const rg = vG.x;
+  const vS = select(rg.greaterThan(0.5).and(rg.lessThan(1.5)), select(p.x.lessThan(0), Vn.x, Vn.y), select(rg.greaterThan(3.5).and(rg.lessThan(4.5)), Vn.w, Vn.z));
+  const gate = step01(SkL.x.add(SkL.y).add(SkL.z).add(SkM.x).add(SkR.x).add(SkR.y).add(SkR.z).add(SkR.w));
+  const vK = max(SkL.x, vS).mul(gate);
+  const v = skinVeins(p, rg, vG.y).mul(vK);
+  return { color: mix(s.color, s.color.mul(c3(VEIN_TINT)), v.mul(0.5)), rough: s.rough, h: v.mul(VEIN_H), v };
+}
