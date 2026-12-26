@@ -62,6 +62,7 @@ export function weatherRows(parts) {
   fill();
   const node = uniformArray(rows, 'vec4').onRenderUpdate(fill);
   node.fillRows = fill;
+  node.at = at;
   return { node, at, rows, row: (name, i) => node.element(int(at[name] + i)) };
 }
 /** A holder whose value vec4s reads as a flat array: Matrix4s and Vector4s flattened (each read: they change in place). */

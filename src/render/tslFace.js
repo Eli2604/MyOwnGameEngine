@@ -249,17 +249,21 @@ function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG }) {
   });
 }
 
+/** The head's three arrays as weatherRows parts (render/tslWeather.js): uFX, uTD, uMK, in that order (faceSurface's b.W). */
+export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS], ['uMK', U.uMK, MK_N]];
+
 /**
  * The ICT head's look (its material: userData.head) over the stand-in's base b: { color, rough, metal, vId, vG, tone (the skin's
- * linear colour), uv (aUV) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
+ * linear colour), uv (aUV), W (optional: the joined rows, faceRows(U) first) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
  */
 export function faceSurface(U, b) {
   const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
   const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
   const A6 = reference('value', 'vec4', A6_UNIFORM);
-  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK)
-  const ALL = vec4s(null, 0, [[U.uFX, FX_N], [U.uTD, TEAR_SLOTS], [U.uMK, MK_N]]);
-  const [oFX, oTD, oMK] = ALL.at;
+  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK; on the figure's head material the weather's rows after them
+  // in the same one, b.W: render/tslWeather.js weatherRows with faceRows(U) first, WP-WGPU3F)
+  const ALL = b.W ? b.W.node : vec4s(null, 0, faceRows(U).map(([, h, n]) => [h, n]));
+  const [oFX, oTD, oMK] = b.W ? [b.W.at.uFX, b.W.at.uTD, b.W.at.uMK] : ALL.at;
   const at = (o) => (i) => ALL.element(typeof i === 'number' ? i + o : i.add(o));
   const fx = at(oFX), td = at(oTD), mk = at(oMK);
   const TD = { element: td }, MK = { element: mk };

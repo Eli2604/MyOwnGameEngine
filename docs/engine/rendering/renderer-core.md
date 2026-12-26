@@ -575,8 +575,17 @@ uniform array (`weatherRows`): the garment's fragment is 5 uniform buffers with 
 fragment's derivatives and the scan's two implicit taps are at its top, never in a branch (WebGPU's uniformity); the
 scan's maps each have their own blank so their bindings stay apart. Each block of tslCloth.js and tslWeather.js marked
 `glsl:<name>` holds the GLSL block's numbers both ways (test/wgpu3e.test.js, which also compiles five fabrics and the body
-to WGSL in node). Left (gpuPath.json `notPorted`): the garment's vertex stage (the cling when wet, the jiggle), the ICT
-head's own weather and tattoos by picture.
+to WGSL in node). Left (gpuPath.json `notPorted`): the garment's vertex stage (the cling when wet, the jiggle).
+
+On the ICT head (WP-WGPU3F): on WebGL the head is drawn by the figure's own program (operator/shader.js
+`makeOperatorHeadMaterial`: the same patch, his uniforms), so `wxSurf` and `TATTOO_ART` were on it too; the WebGPU
+port now lays the same `wxSurfNode` and `tattooArtNode` on the head's material (render/tslMaterials.js
+`figureSurface`): rime on the beard and brows (the head's part, uWxE[1].z), snow on what faces up, the water line,
+the trace map's wet, mud, stains and sand, a tattoo by picture on the face (part 1, the boxes in his bind space read on
+the head's rest pose), and the wet face (`wetSkinNode`: darker, glossier, sweat's sheen, beads and rivulets) under the
+masks' switch (uSkM.y > .5) as the GLSL's. The weather's rows are joined to the face's own array (render/tslFace.js
+`faceRows`: uFX, uTD, uMK first, then uWx, uWxS, uWxE, uTatP and the chart; `faceSurface`'s `b.W`), so the head's
+fragment stays 5 uniform buffers with the aerial fog; no attribute more (test/wgpu3f.test.js).
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
