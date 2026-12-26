@@ -1,4 +1,5 @@
 import { hexToRgb } from './util.js';
+import { readPublicJson } from '../files/publicFiles.js';
 
 /**
  * The container terminal's equipment and the highway's furniture (the Port city's file), after a
@@ -16,9 +17,15 @@ export const FT40 = 12.19;
 export const FT20 = 6.06;
 export const CW = 2.44;
 export const CH = 2.59;
-/** The lines' colours (a box each). */
-export const LINE_COLOURS = ['#2f6fb0', '#c43c2c', '#d9a21b', '#2e7d4f', '#8c8f93', '#e06a1f', '#1d3f6e', '#7a2e2a', '#5b8fbf', '#d8d4c8', '#3f5f3a', '#b85c8a'];
-const REEFER = '#e8eaec';
+/**
+ * The lines' colours (a box each): the container's 📦 object's looks (props/containers/container-40: a line's colour
+ * and markings each, FEAT-243), in their order; the reefers' white its reefer look.
+ */
+const BOX40 = await readPublicJson('library/objects/props/containers/container-40/entry.json');
+const LOOKS = Object.entries(BOX40.looks?.variants ?? {});
+export const LINE_LOOKS = LOOKS.filter(([, v]) => v.line).map(([id]) => id);
+export const LINE_COLOURS = LOOKS.filter(([, v]) => v.line).map(([, v]) => v.colors.Container);
+const REEFER = LOOKS.find(([, v]) => v.reefer)?.[1].colors.Container ?? '#e8eaec';
 const steel = (color, o = {}) => ({ material: 'steel', color: hexToRgb(color), anchored: true, variation: 0.04, ...o });
 const box = (min, max, color, o = {}) => ({ shape: 'box', min, max, ...steel(color, o) });
 

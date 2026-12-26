@@ -99,7 +99,7 @@ export function voiceFromBody({ body = null, looks = null, seed = 0 } = {}) {
   const R = rngOf(typeof seed === 'number' ? seed : seedOf(seed));
   const r = bf(body, 'hips') / bf(body, 'shoulders');
   let sex = body?.preset === 'woman' ? 0 : clamp(1 - (r - 1) / 0.2, 0, 1);
-  if (looks?.beard === 'full') sex = 1;
+  if (looks?.beard === 'full' || looks?.beard === 'short' || looks?.beard === 'moustache') sex = 1;
   const h = stature(body) / 1.8;
   // (PLAN3 FH: a thick-muscled neck the larger frame; a body without its layers as it was)
   const neck = bf(body, 'neckW') * (1 + 0.12 * (body?.layers?.muscle?.neck?.v ?? 0));

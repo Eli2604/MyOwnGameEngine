@@ -29,6 +29,15 @@ shared page. Back to the [index](../editor-and-tools.md).
   as becomes a project of one's own (no `showcase`, no `uses`: the whole scene in its file, a variant's base applied).
 - **Export scene file…**: the scene file alone (the save dialog, else a download).
 - **Bake / Bake every place / Save bake as…**: [below](#bake).
+- **Scenes · <project>** (when a project is open, FEAT-9): its scene files, the one open marked (● ; *(start)* after
+  the start scene, • after one changed and not saved): click one to open it (the scene open is kept with the project,
+  its changes too, till Save: switching does not lose them). **+ Add scene…** (a name asked: an empty piece of ground,
+  a new scene file `<name>.scene.json`), **Duplicate this scene** (a copy as it is now, "<name> copy"), **Rename this
+  scene…** (its name and its file's), **Delete this scene** (not the last; the start moves to the first left). All are
+  written on **Save**: the project file, the scene open, every scene changed or added; the files of the scenes deleted
+  or renamed away removed from its folder. The project's start stays its start (saving another scene does not make it
+  the start; *Starts as* sets how the start scene starts when it is the one open). Save as… copies every scene into the
+  new folder.
 - **Starts as**: how the file starts when opened: *played as a place* (Play; tick *Walking in it* to start walking),
   *its movie played* (a film, or the place's 🎬 Movie of camera clips), *opened to edit* (Edit world). ▶ beside each
   plays it that way now.
@@ -55,11 +64,25 @@ my-range/
   models.json             the imported models its scenes place (models/modelLibrary.js's library file, their
                           files inside as base64): taken into the browser's model library when it is opened
   range.bake              its start scene's bake (below)
-  thumbnail.svg | .png    its picture in the Open dialog
+  sounds/bang.wav         a clip's imported audio, a sound file each (FEAT-9; library.json names it)
+  thumbnail.png | .svg    its picture in the Open dialog (the start scene's); <id>.thumb.png another scene's
 ```
 
-- `start`: the scene it opens with and how (`as`, `walk`); `scenes`: its scene files (a project may hold several; one
-  is opened by `?project=<id>&scene=<a scene's id>`).
+- `start`: the scene it opens with and how (`as`, `walk`); `scenes`: its scene files (a project may hold several:
+  File › *Scenes* adds, opens, renames, duplicates and deletes them; an example's other scene is opened by
+  `?project=<id>&scene=<a scene's id>`).
+- `thumbnail`: the project's picture; `thumbnails`: each scene's (`{ "<scene file>": "<picture>" }`, FEAT-9). On Save
+  the scene saved is pictured from the editor's view (the world's canvas after the next frame, cropped to 320 × 200,
+  PNG: `fileMenu.js` `viewPicture`): `thumbnail.png` for the start scene (the project's picture), `<id>.thumb.png`
+  for another. Where there is no view to take (node, the Rig's stage up) and the project has no picture yet, the plan
+  drawn from the scene (`sceneThumbnail`, `thumbnail.svg`) is written instead. The examples keep their drawn plans
+  (`scenes.mjs export` has no renderer; no headless browser in the tests).
+- **Sounds** (FEAT-9): a clip's imported audio is saved as a sound file beside the project, `sounds/<name>.<ext>`
+  (`project.js` `soundsToFiles`: the same sound once over every scene saved; its type from the data URL: mp3, ogg,
+  wav, webm, m4a, aac, flac, opus), and the library (library.json and the scene files' `library`) names the file
+  instead of holding the data URL. Opened, the files are read back into the clips (`soundsFromFiles`: what the clips
+  play from; a file missing leaves its cue silent). An older project, its data URLs inside library.json, opens as
+  before and is migrated on its next Save. A scene file exported alone (*Export scene file…*) keeps its data URLs.
 - `uses`: the example projects its scenes build on (a variant's `base`): referenced, not copied. A variant's base is
   looked up in the project's own folder first, then among the examples.
 - A folder without a project.json opens as a project of the scene files in it (the one named like the folder, else
@@ -88,7 +111,13 @@ Version 1:
 - `scene` is a scene description: the engine's models (`src/models/index.js` `MODELS`) with their parameters, a
   terrain's areas and brush layer (its `params.layer`), the weather, a world of places (`zones`, `startZone`,
   `places`), film cameras and the movie, a film's script (`scene.film`), groups placed with their definitions.
-  Nothing in it is code.
+  Nothing in it is code. A place held by an object (a city building's inside, below deck) is kept once, in its
+  object: `toSceneFile` leaves out the zone `liftPlaces` made of it (models/composite.js lifts it again as the file
+  is read, and drops such copies, so an older file holding both reads the same; FEAT-220: the Port city's file
+  2.35 to 1.52 MB, the region's 3.30 to 2.16 MB, its insides' furniture no longer twice). The index's `places` counts
+  them lifted. A city placed in the editor is saved with what the generator made for it as it opened
+  (models/citySaved.js: its streets' layout, its buildings' files and furniture, each with what it is `of`), so the
+  file is read the next time and nothing is generated ([port city](../world/port-city.md#the-citys-files)).
 - `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it a film starts as a movie,
   anything else as a place.
 - A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:
@@ -98,15 +127,15 @@ Version 1:
   the same name replaced).
 - An older Export JSON (a bare scene description) opens as a version-1 file.
 - One file, not a folder or a zip: a scene has no assets of its own (models are the engine's; imported models are in
-  the model library, and in its project's models.json; a clip's audio is a data URL in its clip). Its bake, being
-  binary, large and made again from the file, goes beside it.
+  the model library, and in its project's models.json; a clip's audio is a data URL in its clip, or in a project the
+  path of its sound file, `sounds/…`). Its bake, being binary, large and made again from the file, goes beside it.
 
 ## The examples
 
 `public/examples/` (its README.md says the same) holds:
 
 - `scenes/`: the example projects, one per built-in scene and per old scenario key that is now a place of a world
-  (115 in `scenes/index.json` on 2026-12-23). Each has `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn
+  (129 in `scenes/index.json` on 2026-12-24). Each has `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn
   from the scene by `sceneThumbnail`: its start place from above, the ground, the objects as marks coloured by kind; a
   few kB each). `index.json` (`fireSim.examples`: the categories in the showcase's order, and per project its title,
   category, summary, thumbnail, start, scene file, base and zone, places, movie, showcase card, size) is what the Open
@@ -143,11 +172,19 @@ There is no scene table in code any more.
    folder left out of the index, the library files' examples read as their kind (exit 1 on any). Then it says the drift
    of the library examples from the code without failing; `node scripts/scenes.mjs drift` fails on it.
 3. `node scripts/scenes.mjs export [id …]` rewrites the project files, the index and the thumbnails from the scene
-   files as it reads them, and the library examples from the code (`editor/libraryExamples.js`). A film's script is its
-   file's own: export keeps it as the file has it.
+   files as it reads them, and the library examples as their files read (`editor/libraryExamples.js`: the agents'
+   presets, the groups, the stories are their own source). A film's script is its file's own: export keeps it as the
+   file has it. A project's data file made from its scene (`"placesFrom": "<scene file>"`, with `"landFrom": "<land>"`:
+   Port City's coast.json, read at start by models/portCoast.js) is written whole from the scene (its zones' frames,
+   its `lands[<land>]`); `check` fails when it differs.
 4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
    `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served
-   bake when it still fits. `node scripts/scenes.mjs list` lists them.
+   bake when it still fits. `node scripts/scenes.mjs list` lists them. A bake made is listed (`"bake": "<id>.bake"` in
+   its project.json and its entry of scenes/index.json; `export` lists one only when it is on the disk, `check` fails
+   when a listed one is not): the page asks for a bake only when the index lists it, so an example without one
+   leaves no 404 in the console (FEAT-296). The same for the library's objects (a file not in
+   library/objects/index.json not asked for: models/buildingFile.js) and the Poly Haven copy (public/ph/index.json,
+   always served).
 
 ## Bake
 
@@ -163,7 +200,20 @@ beside the scene file.
 - A bake is keyed by what the build depends on: change an object, the voxel size (the quality setting changes it too),
   the air temperature it starts at, or update the engine past a new `BAKE_VERSION`, and it is stale: the place is
   built as ever (re-bake to have it quick again).
-- Not baked: the renderer's meshes, the textures (they have their own cache), the fires and the air at the start.
+- **Each place packed on its own** (ENG-20): a bake file (and the one kept in this browser) holds every place's snapshot
+  gzipped by itself (`pack: "gzip"` in its header), so a world of many places is never read whole. Reading the file
+  reads its header and unpacks the start place; another place is unpacked in the background as the page builds it
+  ahead (main.js `wantBuilt`: walking, driving, a train or a ship coming near it; `BakeStore.want`), and at most
+  `unpacked` places (src/files/rules/sceneBake.json, 4) stay unpacked at once, the least recently wanted let go
+  (unpacked again when wanted). A place not unpacked yet when you get there is built as ever. Baking packs each place
+  as it is built (`bakeSceneFile`), so baking every place does not hold them all unpacked either. An older bake file
+  (gzipped whole) still reads, unpacked whole.
+  Measured in node on the Port city's every place (132 places): baked in 83 s, 157 MB packed (1.7 GB unpacked: 4 to
+  52 MB a place, 5 MB the median); read with its start place unpacked in 31 ms, another place unpacked in 71 ms, where
+  the old file took 4.9 s to unpack whole and held the 1.7 GB.
+- Not baked: the renderer's meshes (made from the world in the page, the surface meshed in a worker pool after the
+  world is ready: the open was held by the shader programs and the figures, not by them; to bake them needs that
+  time measured in a browser first), the textures (they have their own cache), the fires and the air at the start.
 - **Engine developers**: bump `BAKE_VERSION` in `sim/bake.js` when what the voxelizer or a model builds changes (it is
   2 on 2026-12-23: generated vegetation seeded by its place).
 
@@ -178,8 +228,37 @@ beside the scene file.
   each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`… : [Play › deep
   links](play.md#deep-links-and-the-information-pane)); the films (`?scenario=intro`, `officeMovie`, `spellHall`) open
   that way as pages of their own.
+
+### The links that were a scene and parameters (FEAT-9)
+
+The showcase's and the help's `?scenario=` links were audited on 2026-12-24. Those that were a plain scene and a
+camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `editor/sceneKeys.js`, written by
+`scenes.mjs export`; the city's night a named weather, `CITY_NIGHT` in `src/files/rules/weathers.json`):
+`castle` (`&zone=castle`), `greatForestTrunks`, `frigateGunDeck`, `frigateUpperDeck`, `frigateQuay`,
+`frigateShipyard`, `cityStation`, `cityTrain`, `cityAvenue`, `railwayLine` (`&cam=…&look=…`: `at.view`),
+`cityNight` (`&time=23:00`: `at.weather`). What stays `?scenario=` and why:
+
+| Link | Why it stays |
+| --- | --- |
+| `intro`, `officeMovie`, `spellHall` | films: a page of their own, their player started with the page (its warm-up, its loading held); `?project=intro` plays the movie too, but the showcase's frame and the film goldens open them as pages |
+| `intro&beat=…`, `spellHall&beat=…` | a beat of a running film to jump to (`FilmPlayer.jump`): not a scene's state |
+| `seaSpray&wind=…&cam=…` (3) | the scene has no places: a variant's `at` applies to a place (`applyAt`); the wind is the live weather's |
+| `portCity&deploy=harbour` | put down walking at a place's deploy point: an action after the load |
+| `city&walk=1&riot=60`, `fantasy&zone=island&wind=8&erupt=1` | a riot, an eruption: events started after the load |
+| `rainyYard&walk=1&advance=900` | the world run on 15 minutes after the load |
+| `city&walk=1&at=…`, `campIsland&walk=1&dryGale=1&at=…` | a stance (x, y, z, yaw, pitch) and walking: a variant's `walkStart` has no pitch; left as links |
 - The showcase's cards link to the projects (`./?project=<id>`, `&walk=1`, `&as=movie|edit`), opened in its frame by
   `ui/showcaseHost.js` as the editor opens them.
+
+## A project's scenes in the scene lists
+
+The game menu's scene list (Play › Scene, Quit to the scene list: `ui/gameMenu.js`, the host's `scenes` a getter in
+main.js) and the Story editor's scene fields (a scene node's *Scenario*, an edge's *Then load scenario*) list the open
+project's scenes first, keyed `@<scene id>` and titled "<project> › <scene>", then the examples (`fileMenu.js`
+`sceneChoices`; `project.js` `projectSceneChoices`, `withProjectScenes`). A project of one's own lists its scenes; an
+example only when it holds more than one (or scenes were added to it). Chosen, or loaded by a story's node, a `@` key
+opens that scene of the open project (`openSceneKey`); with no project open it names nothing (a story that names one
+is meant to be played in its project).
 
 ## Library files: an agent, a group, an object, a story as a file
 
@@ -190,6 +269,9 @@ The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's 
 - **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
   thumbnails, a chip per category, a search), *Yours* (the library in this browser, each with ⤓ Export), *On this
   computer* (a file imported). An example opened goes into the library (with what it needs) and is selected.
+  The 📦 Objects' examples are the project's library itself (`public/library/objects/index.json`), each card its
+  object's own picture: the `thumb.webp` beside its entry (the index's `thumb`, the entry's `thumbFile`; see
+  [the objects' pictures](#the-library-objects-pictures)).
 - **Export “X”…** (Ctrl+S in the module): the one selected as `<name>.agent.json` | `.group.json` | `.object.json` |
   `.story.json` (the save dialog, else a download); **Export all …**: the kind's whole library as one file.
 - **Import…**: a file (or several) into the library; an older file is read too.
@@ -264,15 +346,20 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 - `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
 - `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
-- Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,
+- Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/projectScenes.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,
   `test/libraryFileMenu.test.js`
 
 ## Limits
 
 - The folder dialog with write access is Chrome and Edge only; elsewhere a folder opens read-only and Save goes to
   Save as (a download).
-- Bakes are not kept in git; a served bake is used only while it still fits.
+- Bakes are not kept in git; a served bake is used only while it still fits. A served bake is fetched whole (the Port
+  city's every place, 157 MB) before its start place is unpacked; fetched by range it would not be.
 - Undo is whole-scene, 60 steps (Edit world and the Terrain mode).
+- A project's library.json is the library of the scene saved (each scene file keeps its own too, and they merge when
+  opened); the sound files a later save no longer names stay in sounds/ (not swept).
+- The rendered picture is taken as the view is at Save (in Edit world, the editor's camera); the examples' pictures are
+  the drawn plans till a capture script pictures them (a headless browser: the integration's).
 
 ## History
 
@@ -284,3 +371,33 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
   the objects' example copies dropped.
 - [Phase HE — scenes from their files](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource): the scene
   table in code deleted (FEAT-205); FEAT-177 moved the example projects under `scenes/`.
+
+## The library objects' pictures
+
+Every object of the project's library has its picture beside its entry (FEAT-270): `thumb.webp`, 256 × 192, the
+object drawn by the editor's stage (`render/stage.js` `thumb`: its studio light, the world's exposure and grade)
+with the camera framing the whole object (its bounds' sphere in the narrower view angle, from a three-quarter view:
+`editor/objectThumb.js` on `editor/focusFrame.js` `frameSphere`). The entry names it (`thumbFile`) and the rev it
+shows (`thumbRev`); the index lists it (`thumb`). The numbers: `src/files/rules/objectThumbs.json`.
+
+An object composed of others is pictured composed (FEAT-303, `editor/objectThumb.js` `composedParts`, `pictureCtx`):
+a city building's file is its ground slab, its facades, windows, doors and roof pieces of `buildings/city/parts` laid by
+its layout, so its picture lays each piece's model in (placed by its middle, as `models/buildingFile.js` `assembled`)
+for the whole building (every storey, roofed, from outside). An object made by its design with no model file (a water
+prop's layout with parameters) is built from its layout's shapes (`designedModel`). The heads, teeth, tongues, outfits
+and the figure made by their design are not built by the picture page yet (the dialog draws what it can live).
+
+- **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens
+  `tools/objectThumbs.html` in a headless Edge (its own profile under %TEMP%, closed and removed at the end) and
+  pictures every object lacking one, or whose picture shows an older rev (or, with no rev noted, is older than its
+  files by more than the rules' slack): a batch per page load; an object that does not load is skipped and listed.
+  `--all` every object again, `--only a/b,c/d` those, `--list` says which without baking, `--browser`, `--batch`.
+  One headless browser on the machine at a time: the integration runs it, not an agent.
+- **Live, in the Open dialog**: a tile whose object has no picture file draws it when it comes into view (its model
+  loaded as the world draws it, pictured by the stage, framed the same way), two at a time, never waited for; the
+  picture is kept in this browser (the model store's thumbs, by id and rev), so the next Open shows it at once.
+- **Saved from the editor** (📦 Objects › Save to the project, the assistant's `saveObjectToProject`): the object's
+  picture (`renderThumb`, the same framing) is written beside it with its rev; saved again without a new picture,
+  its picture file is kept (and redone by the next bake when the rev moved on).
+- `test/libraryThumbs.test.js` checks every index item has its picture file: skipped (saying so) until 90% have one,
+  strict after the bake.

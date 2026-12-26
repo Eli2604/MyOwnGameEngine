@@ -1,4 +1,5 @@
 import { buildingPrims, buildingPoints } from './buildingFile.js';
+import { wheelDrawn } from './waterWorks.js';
 
 /**
  * A water mill, read from its file (FEAT-200, PLAN3 HI: public/library/objects/buildings/mill, written by
@@ -53,6 +54,8 @@ export default {
           inertia: 450 * R * R + (p.grinding ? 1100 : 300),
           friction: p.grinding ? 45 : 15, // N·m: bearings and gears, and the stones grinding
           damping: 30, // N·m per rad/s
+          // (drawn from the water wheel's numbers: models/waterWorks.js wheelDrawn, FEAT-324)
+          drawn: wheelDrawn({ radius: R, width: A.width, paddle: A.paddle, paddles: A.paddles, kind: 'undershot' }),
         },
       ],
       ignite: { p: I.position, radius: I.radius, materials: I.materials, power: I.power },

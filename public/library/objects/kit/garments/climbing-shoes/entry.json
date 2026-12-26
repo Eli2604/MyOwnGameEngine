@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 3892
+   "size": 3328
   }
  ],
  "main": "object.glb",
@@ -242,5 +242,7 @@
   }
  ],
  "notes": "Climbing shoes over his feet (FOOTWEAR climbing: a better grip on rock): a blue leather shoe on each foot (Shoe L @footL, Shoe R @footR).",
- "savedAt": "2026-12-23T18:03:02.388Z"
+ "savedAt": "2026-12-23T18:03:02.388Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

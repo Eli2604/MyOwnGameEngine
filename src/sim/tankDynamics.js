@@ -117,7 +117,7 @@ export function stepTank(c, dt, env = {}) {
   // the drive's force: the power over the speed, at most what the tracks grip (μ m g)
   const grip = (G.mu ?? TANK.mu) * m * 9.81;
   // (at the sprockets: what the transmission, the final drives and the tracks themselves leave of it)
-  // (its engine hit: the power it has left, sim/vehicleParts.js)
+  // (its engine hit: the power it has left, vehicles/core/damage.js)
   const Fdrive = Math.min(grip, (TANK.eta * TANK.power * (c.wreck?.power ?? 1)) / Math.max(2, Math.abs(u)));
   // the slope along it, the tracks' rolling resistance
   const pitch = Math.atan2((G.y[0] + G.y[1]) / 2 - (G.y[2] + G.y[3]) / 2, TANK.contact);
@@ -133,7 +133,7 @@ export function stepTank(c, dt, env = {}) {
   let wz = steer * TANK.turnRate * (1 - 0.45 * Math.min(1, Math.abs(u) / TANK.vmax)) * (u < -0.2 ? -1 : 1);
   T.vl = u - (wz * TANK.B) / 2;
   T.vr = u + (wz * TANK.B) / 2;
-  // (a track thrown, sim/vehicleParts.js: that side drives nothing, it slews round the dead track)
+  // (a track thrown, vehicles/core/damage.js: that side drives nothing, it slews round the dead track)
   const tr = c.wreck?.parts?.tracks;
   if (tr && (tr[0] >= 1 || tr[1] >= 1)) {
     if (tr[0] >= 1) T.vl = 0;

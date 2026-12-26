@@ -11,12 +11,15 @@ import { primeWindPressure } from './airPressure.js';
 import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
+import { seatRiders } from './mounts.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../world/life/life.js';
 import { attachRail, LINE_PLACES } from '../world/transport/rail/trains.js';
 import { attachVoyages, sceneVoyages } from '../world/transport/sea/voyages.js';
 import { attachTerminal } from '../world/transport/port/terminal.js';
+import { attachTravellers } from '../world/life/travellers.js';
 import { attachCityRig } from '../world/gen/city/cityRig.js';
+import { fireOfPlace, deploySpawn } from './sceneStarts.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -94,6 +97,8 @@ export function createSimulation(scene, prebuilt = null) {
     sim.markers.push({ p: ig.p, label: custom ? 'Fire start (yours)' : 'Fire start', kind: 'start' });
   }
   sim.markers.push(walkMarker(sim));
+  // the deploy point, where you are put down walking (sim/sceneStarts.js, FEAT-380)
+  if (deploySpawn(scene)) sim.markers.push(deployMarker(sim, scene.deploy));
   // candles (and the like) that get a fine world of their own close up
   // a wall torch (a flame on a drawn torch, models/catacombs.js and others) gets its head in detail close up
   for (const ht of world.heaters) if (ht.label === 'torch' && ht.light && !ht.kind && !ht.detail) ht.detail = { type: 'torch' };
@@ -130,13 +135,18 @@ export function createSimulation(scene, prebuilt = null) {
   if (railPlace) attachRail(sim, railPlace, zone.origin ?? [0, 0, 0]);
   // a container terminal at work (src/world/transport/port/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
-  if (term) attachTerminal(sim, term);
+  if (term) attachTerminal(sim, term, scene.lands);
+  // an airport's travellers on the scene's flights, buses and trains (src/world/life/travellers.js, FEAT-272): the place's
+  const trav = scene.travellers ?? zone?.travellers;
+  if (trav && world.transit) attachTravellers(sim, trav);
   // (a city's buildings on their rig: their doors on hinges, src/world/gen/city/cityRig.js; none where there are none)
   attachCityRig(sim);
   // boats on voyages round a world of places (src/world/transport/sea/voyages.js): its service in the place that
   // runs (main.js attaches it again to each place as it is made the one that runs)
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), zone ? scene.zone ?? scene.startZone : null, zone ? zone.origin ?? null : [0, 0, 0]);
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
+  // (riders in their saddles from the start: Edit world shows the world unstepped, sim/mounts.js)
+  seatRiders(sim);
   return sim;
 }
 
@@ -148,7 +158,7 @@ export function prepareScene(scene) {
   // a scene split into zones: build the current (or starting) zone only
   if (scene.zones && !scene.world) {
     const z = scene.zones[scene.zone ?? scene.startZone ?? Object.keys(scene.zones)[0]];
-    scene = { ...scene, world: z.world, objects: z.objects, view: z.view ?? scene.view, walkStart: z.walkStart };
+    scene = { ...scene, world: z.world, objects: z.objects, view: z.view ?? scene.view, walkStart: z.walkStart, surfacePaint: z.surfacePaint, ...fireOfPlace(z, scene), deploy: z.deploy };
   }
   // the voxel size: the scene's own (each zone has its own), times a factor chosen for the
   // hardware (coarser: faster; finer: more detail, ~16x the work for half the size)
@@ -156,6 +166,11 @@ export function prepareScene(scene) {
   const zone = scene.zones?.[scene.zone ?? scene.startZone];
   // (a place in another place: its portals up ('..') lead there; models/composite.js)
   if (zone?.within && !scene.within) scene = { ...scene, within: zone.within };
+  // (the place's own walk-in start and the brushes painted on its surfaces, FEAT-263/264: kept in its zone. The page
+  // builds the zone it runs from the whole scene, its world and objects the zone's (main.js useZone): the zone's walk-in
+  // start was not taken, and one set in the catacombs was gone at the next restart)
+  // (and its fire at start and deploy point, FEAT-380: sim/sceneStarts.js)
+  if (zone && zone.world === scene.world) scene = { ...scene, walkStart: zone.walkStart ?? scene.walkStart, surfacePaint: zone.surfacePaint ?? scene.surfacePaint, ...fireOfPlace(zone, scene), deploy: zone.deploy };
   // where it is: outdoors the weather (the scene's, or the zone's own); indoors, underground, in a
   // sealed cabin only its own air (no wind, rain, sun, snow: sim/weather.js)
   const exposure = exposureOf(zone ?? scene);
@@ -191,6 +206,12 @@ export function spawnFloor(world, p) {
 export function walkMarker(sim) {
   const p = sim.spawn.p;
   return { p: [p[0], spawnFloor(sim.world, p), p[2]], label: 'Walk-in start', kind: 'walk', yaw: sim.spawn.yaw ?? 0 };
+}
+
+/** The deploy point's marker (FEAT-380): where a deploy puts you down, walking, the way you will face. */
+export function deployMarker(sim, deploy) {
+  const p = deploy.p;
+  return { p: [p[0], spawnFloor(sim.world, p), p[2]], label: 'Deploy point', kind: 'deploy', yaw: deploy.yaw ?? 0 };
 }
 
 /** Ignition source power scaled with the voxel size (a match is not enough for a 20 cm voxel). */

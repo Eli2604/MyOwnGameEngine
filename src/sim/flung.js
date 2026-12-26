@@ -21,7 +21,7 @@ import { shieldAbsorb } from '../ai/bookMagic.js';
  *  - **the jointed ragdoll** (physics/ragdoll.js in the sim's physics world, sim/bodyRagdoll.js:
  *    eleven capsules, the joints' limits): within FLUNG.near m of the camera (w.eye), and always in a
  *    confined space: a car's cabin (fling's `car`: the cabin a kinematic body moved with the car) or
- *    a ship's deck (`on`: her frame, vehicles/core/deckRagdoll.js; farther than DECK_RAG.near laid down at once).
+ *    a ship's deck (`on`: her frame, vehicles/core/aboard.js; farther than DECK_RAG.near laid down at once).
  *
  * The hand-off (handOff, every step): a point body in the air or sliding comes near the camera →
  * the ragdoll takes him over, posed from his middle, tilt and facing and moving at his v and spin;
@@ -114,7 +114,7 @@ export function stepFlung(sim, dt) {
 
 /**
  * Falls in a moving frame (a ship's decks): the frame's own module gives how a man falls on it and
- * how its fallen are stepped (src/vehicles/core/deckRagdoll.js registers fallOnDeck, stepDeckBodies: the
+ * how its fallen are stepped (src/vehicles/core/aboard.js registers fallOnDeck, stepDeckBodies: the
  * engine imports no ship, ENG-134; their bodies the engine's, sim/bodyRagdoll.js stepFrameWorld).
  */
 const FRAMES = { fall: null, step: null };

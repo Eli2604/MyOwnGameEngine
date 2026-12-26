@@ -4,6 +4,7 @@ import { emitSound } from '../ai/perception.js';
 import { litterOf, MAX_FLYING } from './foliage.js';
 import { leafRustle, twigSnap, branchSwish, macheteChop } from '../audio/physics.js';
 import { tearWebs } from './webs.js';
+import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
  * People among the plants (PLAN3 O). A tree's or a shrub's foliage and its thin twigs do not
@@ -91,6 +92,7 @@ function bend(w, p, r, hz, src) {
  * pushes them aside (a spring in w.bends round him), snaps twigs, rustles. Returns
  * { slow (his speed ×), leaves, twigs, sounds: [{ kind, … }], state (b.brush: keep it for the next step) }. The noises go to the world.
  */
+const TWIG_KEEP = TRACKING.brush.keep;
 export function brushThrough(w, b, dt) {
   const ht = b.crawl ? 0.6 : 1.75;
   const a = plantsAround(w, b.p, b.r ?? 0.32, ht);
@@ -141,6 +143,10 @@ export function brushThrough(w, b, dt) {
       emitSound(w, { pos, loudness_dB: S.dB, kind: 'snap', source: b.source ?? null });
       out.sounds.push({ kind: 'snap', pos, ...S });
       (w.plantEvents ??= []).push({ kind: 'snap', pos, time: w.time ?? 0, ...S });
+      // (a sign of his way for a tracker, sim/tracking.js brush: where, when, whose; the last few hundred)
+      const TS = (w.twigSigns ??= []);
+      TS.push({ p: [b.p[0], b.p[1], b.p[2]], t: w.time ?? 0, who: b.source ?? null });
+      if (TS.length > TWIG_KEEP) TS.shift();
     }
   }
   return out;

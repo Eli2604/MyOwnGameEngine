@@ -12,7 +12,8 @@ its numbers per tier, each better or equal a tier up (test/qualityTiers.test.js)
 features were tuned to on the integrated GPU; high and ultra get more detail, distance and samples.
 
 - **The frame**: resolution (`scale`), shadows (`shadows`, `shadowMap` size, `softness`, `shadowEvery`), AO
-  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
+  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none; under `taa` the fallback only: [temporal AA](temporal-aa.md),
+  TAAU on medium and low), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
   (`lights`: [the light rig](renderer-core.md#the-light-rig-renderlightrigjs)).
 - **The surface**: textures (`tex` 1024 on high and ultra, 512 medium, 256 below; `aniso`), hex tiling (`hex`,
   `hexGround`), triplanar (`tri`), large-scale variation (`macro`), the ground's ramp (`groundRamp`), LOD distance
@@ -58,6 +59,40 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a
   speck (45 … 10), `far` m a faint shimmer of every `shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m
   from the eye within which a colony or a host has any out (120 … 30), `hz` their steps a second (30 … 10).
+- **`preset.probeGI`** (render/probeGI.js, src/files/rules/probeGI.json `tiers`; FEAT-343, AAA A4): the voxel irradiance
+  probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
+  `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
+  ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
+- **`preset.ssr`** (render/ssr.js, its pass in render/post.js; src/files/rules/ssr.json `tiers`; AAA-14, WP-SSR): the
+  screen-space reflections, on high and ultra only and only with the TAA on (`res` 0.5 a side, `steps` 32 / 48, `refine`
+  4 / 5, `maxDist` 40 / 60 m, `maxRough` 0.6 / 0.7); off below (the probe and the sky). A change of tier compiles
+  nothing: [reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14).
+- **`preset.vfog`** (render/froxelFog.js, its pass in render/post.js; render/tslFog.js on WebGPU;
+  src/files/rules/volumetricFog.json `tiers`; AAA-24, WP-FOG): the volumetric fog's froxel grid (`rows` down, `slices`,
+  `far` m, `lights`, `history`; `steps` of the WebGPU march): off at low and lowest, medium 45 rows × 32 slices to 64 m,
+  high 72 × 48 to 96 m, ultra 90 × 64 to 128 m; Graphics › Volumetric fog turns it off. **`preset.specOcc`** (0..1,
+  render/specularOcclusion.js): the specular occlusion's strength, on where the AO is (high, ultra):
+  [lighting-and-frame.md](lighting-and-frame.md#volumetric-fog).
+- **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
+  FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their
+  `splits` m and `tile` texels, `farEvery` (the sun's own map, the far cascade, every 2nd / 3rd frame then), `pcss` on
+  the nearest (high and ultra; PCF below), the screen-space `contact` shadows { on, steps 16 / 12, res 1 / 0.5 }, the
+  hair and coat `cards`' shadow. The near light is made at the start tier's count (none on medium and below: their
+  programs as before); a tier without hides it, compiling nothing: [shadows.md](shadows.md).
+- **`preset.skyLut`** (render/sky.js, render/atmosphere.js, src/files/rules/sky.json `tiers`; FEAT-345, AAA A13): Hillaire's
+  sky-view LUT, `lut` 128 × 64 / 96 × 48 / 64 × 32 / 48 × 24 on ultra / high / medium / low (none on the lowest: the keyed
+  sky), its `steps`, `rows` baked a frame when the sun has moved; `aerial`: the aerial perspective on every fogged
+  material on medium and up (standing in for `fog`, the quality's haze; low and lowest keep the old fog). No compile on a
+  change: [the physical sky](../weather/sky-and-clouds.md#the-physical-sky).
+- **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
+  voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
+  up): [trim and windows](../world/models.md#trim-and-windows).
+- **`preset.caustics`** (render/caustics.js `Caustics.setTier`, src/files/rules/caustics.json `tiers`; FEAT-370,
+  [caustics.md](caustics.md)): `on` the net of light under the water (from medium), `above` the sun mirrored off the
+  water onto hulls and quays (from high), `k` × both. Off on low and lowest, where the water's own net is drawn as before.
+- **`preset.snowLook`** (render/snow.js `setTier`, src/files/rules/snow.json `tiers`; FEAT-362): the lying snow's close
+  layer, `detail` 0 (lowest: the old relief) to 3 (ultra), full within `near` m, faded by `far` m to the macro:
+  [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),
@@ -76,7 +111,8 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
 - **Low and lowest nearer**: the full figures (`figFar` 18 and 14 m, medium 23), their animation rates, the leaf cards
   (`leafNear` 14 and 10 m), the ground cover (× 0.75, × 0.5), the flames, the smoke's steps (64, 48), the sea's spray,
   the edge's reach, the mirror's size (0.35, 0.25), the ocean's rings.
-- **The sun's shadow** every other frame on medium and below (`shadowEvery`).
+- **The sun's shadow** every other frame on medium and below (`shadowEvery`); one map, PCF, no near cascades, contact
+  shadows or card shadows (`cascades`: high and ultra).
 - **Crews** (render/frigateCrew.js `crewNear`, `crewEvery`): the frigate's and the shipyard's crews are full figures
   within the tier's `figFar` (23 m on medium, 40 on ultra), their shadows within twice its `figDetail`, posed every
   frame within 9 m, further by the tier's `animRates`; only the crew's group matrix is composed.

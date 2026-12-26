@@ -52,7 +52,8 @@
  *    named (by his name, label or unit) takes that attitude (dialogue.js applyAttitude, on each living
  *    one so named; the world's events it makes are news like the dialogue's); train: { place: 'camp' | 'school' | 'master', at?, r?, disciplines?,
  *    nodes?, who?, master? } training there, his tree's nodes learnt while he stays: ai/training.js,
- *    each a 'skillLearnt' event).
+ *    each a 'skillLearnt' event); relation: { a, b, is: 'allied' | 'neutral' | 'hostile' } (or a list) two factions of
+ *    src/files/rules/factions.json (nations, the armies' sides) set so from then on: ai/factions.js setRelation).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.

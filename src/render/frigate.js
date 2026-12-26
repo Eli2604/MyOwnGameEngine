@@ -8,7 +8,7 @@ import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
-import { driveFrigate } from './frigateSail.js';
+import { driveFrigate, hullFollowsBerth } from './frigateSail.js';
 import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
 import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
@@ -19,6 +19,7 @@ import { worldLampCtx, entryLightOn } from '../models/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { velPrevPositions } from './velocity.js';
 import { rigOf } from '../rig/rigFiles.js';
 
 /**
@@ -942,6 +943,7 @@ export class FrigateDrawing {
     // (the sails belly, brace round and furl: the sphere round them made again as they are written, render/culling.js;
     // the shreds and tatters its shader and the wind move stay within the pad)
     cullDynamic(this.sailMesh, { pad: 3 });
+    velPrevPositions(this.sailMesh); // (their last frame's points: the TAA's motion of the sails, render/velocity.js)
     for (const id of Object.keys(this.sails)) this.sailNormals(id);
     geo.computeBoundingSphere();
     this.rig.add(this.sailMesh);
@@ -1549,6 +1551,8 @@ export class FrigateDrawing {
   update(dt = 0) {
     this.time += dt;
     if (!this.partsFitted && PARTS) this.fitParts();
+    // (her hull follows her voxels only while she is berthed over them: looked at before it is brought up to them)
+    if (this.world?.frigates) hullFollowsBerth(this);
     this.hull.update(dt);
     if (this.world) {
       const S = this.sphere();

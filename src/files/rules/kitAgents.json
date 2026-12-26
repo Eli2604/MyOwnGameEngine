@@ -1,0 +1,23 @@
+{
+ "format": "fireSim.kitAgents",
+ "version": 1,
+ "about": "WP-KITS (FEAT-274): the kits are gone, each an agent of public/examples/agents/ now. An old file that names a kit (a sitter's kit, a scene's) is read as the agent it became: kit id to agent id (ai/kitAgents.js).",
+ "kits": {
+  "crusader": "crusader",
+  "viking": "viking",
+  "samuraiPair": "two-sword-samurai",
+  "halberdier": "halberdier",
+  "flemish": "flemish-militiaman",
+  "crossbowman": "crossbowman",
+  "riot": "riot-officer",
+  "miner": "miner",
+  "wizard": "wizard",
+  "veteran": "veteran",
+  "reveller": "carnival-reveller",
+  "shaman": "shaman",
+  "raider": "raider",
+  "standard": "standard-bearer",
+  "climber": "climber",
+  "ninja": "ninja"
+ }
+}

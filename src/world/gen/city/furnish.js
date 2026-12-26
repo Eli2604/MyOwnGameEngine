@@ -1,6 +1,6 @@
 import chair from '../../../models/chair.js';
 import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
-import { placed } from '../../../models/furniturePieces.js';
+import { placed } from '../../../files/furniturePieces.js';
 import { simRandom } from '../../../sim/rng.js';
 import { rng } from './layout.js';
 
@@ -30,7 +30,7 @@ import { rng } from './layout.js';
  * furnishRoom(room, { f, doors, rng, h, bodies }) -> { prims, seats, items: [{ kind, p }], furniture, ignite? }
  *
  * With bodies (PLAN2 K; models/cityBuilding.js in full detail, a building's inside), what can be
- * moved is a rigid body instead of voxels (sim/furniture.js; the catalogue models/furniturePieces.js):
+ * moved is a rigid body instead of voxels (sim/furniture.js; the catalogue files/furniturePieces.js):
  * the sofas, armchairs and chairs, the tables, beds and nightstands, the desks, the bookshelves (their
  * books a row a shelf: a body each), the TV on its stand, the lamps, the plants; furniture: their
  * specs, their seats and beds the bodies' (world.seats, world.beds). The fitted things stay voxels:
