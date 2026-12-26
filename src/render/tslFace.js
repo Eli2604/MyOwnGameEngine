@@ -19,6 +19,7 @@ import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
 import { h31, vn, facePores, regionPores } from './tslSkin.js';
+import { neckCreaseNode } from './tslBody.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -295,6 +296,10 @@ export function faceSurface(U, b) {
     If(face, () => {
       // blushing's neck and throat
       sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
+      // the neck's creases as the head turns (operator/neckShade.js, WP-GPUMARKS2: render/tslBody.js neckCreaseNode)
+      const nc = neckCreaseNode(FE, p);
+      sc.mulAssign(one.sub(nc.dark));
+      sh.subAssign(nc.depth);
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
       facePores({ sc, sr, sh }, { h, ax, cr, aF });
       // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)

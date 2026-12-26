@@ -63,6 +63,10 @@
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
+              sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
+              operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
+              line), bruises there (age 0 fresh .. 1 yellowed): to compare the WebGPU path's marks with WebGL's
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -73,7 +77,9 @@
 <div id="info"></div>
 <script type="module">
 import * as THREE from 'three';
-import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
+import { loadSailorAssets, loadOperatorAssets, OperatorFigure, BRUISE_AT } from './src/operator/rig.js';
+import { HIT_MARKS } from './src/sim/hitMarks.js';
+import { onSkin } from './src/operator/hitMarksFig.js';
 import { stripKit } from './src/render/bareFigure.js';
 import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
@@ -93,7 +99,7 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
-import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
+import { sexBody, sexOf, setFatness, setMuscle, setAge } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
 import { dressedAs } from './src/ai/archetypes.js';
@@ -122,6 +128,17 @@ function bodyOn(f, seed, o = {}) {
   if (B !== (f.body ?? null)) f.setBody(B);
   if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
   if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
+  // (WP-GPUMARKS2: the skin's age, a wound and bruises in the scars' slots, operator/rig.js showBruises)
+  if (q('skinAge') != null) f.setBody(setAge(f.body ?? sexBody('male'), +q('skinAge')));
+  if (q('wound')) {
+    const len = HIT_MARKS.types.cut.len / 2, w = HIT_MARKS.types.cut.width;
+    f.woundSlots = q('wound').split(';').map((s) => s.split(':')).filter(([z]) => BRUISE_AT[z]).map(([z, fr]) => {
+      // (its ends snapped to his skin as a hit's are: operator/hitMarksFig.js onSkin)
+      const P = onSkin(f, BRUISE_AT[z].slice(0, 3)), a = onSkin(f, [P[0], P[1] - len, P[2]]), b = onSkin(f, [P[0], P[1] + len, P[2]]);
+      return [[...a, w], [...b, Math.max(0, Math.min(1, +(fr ?? 1)))]];
+    });
+  }
+  if (q('bruises')) f.bruises = q('bruises').split(',').map((s) => s.split(':')).map(([zone, age]) => ({ zone, age: +(age ?? 0) }));
 }
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
