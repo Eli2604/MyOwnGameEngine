@@ -2522,4 +2522,9 @@ export const CHECKS = {
       steps: ['The page as linked (the horse), View › LOD on: below each fetlock three dots (fetlock, pastern, coffin) sloping forward to the hoof\'s toe; at the near rung still bright, at figure dim.', '`?pick=rig:alien`: the marker with its skeleton\'s dots; each hand three long fingers of four dots and a thumb, each foot two toes.', '`?pick=rig:robot`: each hand three jaws round the wrist, two dots each; the Level of detail lists its actuators as muscles.'],
       answer: 'Do the hooves, the alien\'s hands and the robot\'s grippers look right for what they are (what would you change: the alien\'s finger count, the gripper\'s jaws)?', state: 'waiting' },
   ],
+  'FEAT-197': [
+    { wp: 'WP-FEATHERS', title: 'A bird\'s feathers muddy on one wing, snow on its back', link: '/?scenario=wildlife&quality=high',
+      steps: ['Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards (within a few metres).', 'In the console: `b = __fs.sim.world.animals.find((a) => [\'crow\', \'pigeon\', \'gull\'].includes(a.species) && !a.air); b.closeUp = true; b.splats = [{ fluid: \'mud\', amount: 2, p: [b.p[0] + 0.08, b.p[1] + 0.15, b.p[2]], radius: 0.07 }]` (and once more with `fluid: \'wine\'` on the other side, `- 0.08`): the mud on the feathers of the one wing only, the wine red on the other, darker as it dries.', 'In a snowy scene (`?scenario=winterMorning`) a bird close up: snow on the feathers of its back, not under it.'],
+      answer: 'Does the mud show on that wing\'s feathers only (and the stain, the snow on the back), and does it look like mud on feathers (what would you change: darker, more caked, flaking)?', state: 'waiting' },
+  ],
 };

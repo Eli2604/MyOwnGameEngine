@@ -267,6 +267,8 @@ export const FEATHER_AO = FR.ao;
 export const FEATHER_JITTER = FR.jitter;
 export const FEATHER_IRI = FR.iridescence;
 export const FEATHER_GRASS = FR.grass;
+/** What a card shows of its coat's trace map (WP-FEATHERS, FEAT-197: rules coats.json feathers.trace; render/feathers.js cardTrace). */
+export const FEATHER_TRACE = FR.trace;
 
 /**
  * A card's ambient darkening by its depth in the stack (rules coats.json feathers.ao): perDepth for each layer over
