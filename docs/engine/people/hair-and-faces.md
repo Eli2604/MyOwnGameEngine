@@ -1695,6 +1695,19 @@ Both renderers: the GLSL chunk `MK_LIP_TEX` in the skin (operator/faceMakeup.js,
 and its port in render/tslFace.js (`lipTexture`), reading the same rules. Its relief goes on the skin's normal as the pores'
 do (on WebGPU from `surfaceNormalView()`, tslLook.js).
 
+**The lips' outline on the ICT head** (WP-LIPS3): where the lips' colour, the lipstick, their lines, cracks and chapping
+lie is traced from the ICT head's own lips, not the ellipse round the mouth (the sculpted head keeps the ellipse). Its mesh's
+lips are concentric loops of 74 vertices round the mouth: loop 0 the skin's vertices on the mouth part, out to loop 14 (the
+source's own lips block of vertex numbers), the philtrum and the chin from loop 15. operator/ictHead.js `ictLipLoops` counts
+each skin vertex's loop by the mesh's edges and bakes how many loops past the lips' border it is into the head's `aG.y`
+(`ictRest`; no new attribute: the WebGPU draw's vertex buffers as before). The border's loop is `upper` on the upper lip
+(at labrale superius, the upper lip's most forward point, with its cupid's bow as the loops run) and `lower` on the lower
+lip, blended across the mouth's line (src/files/rules/face.json `ictLips.outline`). The mask is `1 - smoothstep(-soft,
+soft, aG.y)` (garment.js `ICT_LIP_GLSL`, render/tslFace.js `tsl_lipOutline`, `ictLipOf` in JS): soft over about 0.6 mm at
+the vermilion border. Being each vertex's own, the face's shapes carry it as the mouth opens, smiles or pouts. The lines and
+cracks read how far across a lip a point is from it too (`1 + aG.y / across`: 0 at the lips' meeting, 1 at the border), so
+they reach the lower lip's border, where the ellipse stopped short of it. Test: test/lipOutline.test.js.
+
 **Settings** (the Face tab's 👄 Mouth group; saved in `looks.face`): **Lip lines and cracks** (-1 smooth .. +1 twice the
 rules'), **Chapped lips** (over the weather's), **Lip balm** (the weather's chapping kept off by its share, the lips
 glossier), and **Chapped by the weather** (`lipAuto: false` leaves the weather off his lips). The 🎬 Face test's **👄 Lips**:

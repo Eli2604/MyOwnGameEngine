@@ -24,7 +24,16 @@
   },
   "ictLips": {
     "_": "The lips' colour on the ICT head (garment.js skinSurf): its mouth is wider than the sculpted head's (its corners at 2.52 cm, the sculpt's 2.35): the colour's width scaled by 1 / widthK there.",
-    "widthK": 0.93
+    "widthK": 0.93,
+    "outline": {
+      "_": "(FEAT-373, WP-LIPS3) The lips' painted mask on the ICT head traced from its own lips, not the ellipse round the mouth: its mesh's lips are concentric loops of 74 vertices from the mouth's inside (loop 0, the face's vertices on the mouth part) out to loop 14 (the lips' block of the source's vertex order, 5512..6705), the philtrum and chin from 15. operator/ictHead.js ictLipLoops bakes each vertex's loops past the border into its aG.y (the vertex's own, so the face's shapes carry it as the mouth moves): upper the border's loop on the upper lip (14.5: at labrale superius, the upper lip's most forward point, loop 14, and its cupid's bow as the loops have it), lower on the lower lip (12.5: about 10 mm under the lips' meeting at the middle), blended across the mouth's line within side m of it (head-local y; the line faceRig.js FC.MY, MC, MK). The shader (garment.js skinSurf, tslFace.js) takes 1 - smoothstep(-soft, soft, aG.y): soft loops each side of the border (about 0.6 mm at the middle). The lips' lines and cracks (faceMakeup.js MK_LIP_TEX) read how far across a lip a point is, 0 at the lips' meeting to 1 at the border, as 1 + aG.y / across (the loops from the meeting, about loop 8, to the border).",
+      "upper": 14.5,
+      "lower": 12.5,
+      "side": 0.003,
+      "soft": 0.35,
+      "across": 6,
+      "far": 64
+    }
   },
   "irregular": {
     "_": "A person's head, not a perfect shape (FEAT-290; operator/ictHead.js ictIrregular): by his seed one of variants heads, each with lumps (bumps and flat spots of the skull: a direction from the skull's middle, an angular radius between radius[0] and radius[1] rad, a height up to skullAmp m in or out; on the face faceAmp), off the eyes (within clearEye m), the mouth (clearMouth) and the neck; the nose turned to one side by up to nose m, one ear higher and further out by up to ear m.",

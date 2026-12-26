@@ -434,6 +434,10 @@ lab.cold = (hours, env = {}) =>
   });
 lab.lick = () => lab.figs.forEach((f) => f.tongueMotion('lick'));
 if (qs.has('lipLines') || qs.has('chapped') || qs.has('balm')) lab.lips({ lines: qs.has('lipLines') ? num('lipLines', 0) : undefined, chapped: qs.has('chapped') ? num('chapped', 0) : undefined, balm: qs.has('balm') ? num('balm', 0) : undefined });
+// (FEAT-373, WP-LIPS3: lipstick to see the lips' outline traced on the ICT head: lab.lipstick(amount, colour '#rrggbb', gloss); the
+// query's lipstick=<0..1>, lipstickColor=<rrggbb>, lipGloss=<0..1>)
+lab.lipstick = (amount, colour, gloss) => lab.figs.forEach((f) => faceOf(f, { lipstick: amount, lipstickColor: colour ?? f.looks?.face?.lipstickColor, lipGloss: gloss ?? f.looks?.face?.lipGloss }));
+if (qs.has('lipstick')) lab.lipstick(num('lipstick', 0.8), qs.has('lipstickColor') ? '#' + qs.get('lipstickColor').replace('#', '') : undefined, qs.has('lipGloss') ? num('lipGloss', 0) : undefined);
 if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('coldRH', 0.3), wind: num('coldWind', 8) });
 if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
 if (qs.get('lick') === '1') lab.lick();
