@@ -500,6 +500,16 @@ three's TRAANode where the tier has TAA (the scene pass's velocity as its second
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
 
+Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
+when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
+`outputNode` or `colorNode`, never `fragmentNode` (three leaves a fragmentNode out of the MRT: the particles and the
+moon, render/tslFx.js); a ShaderMaterial with no port is skipped before its pipeline is made (tslMaterials.js
+`skipHidden`: three makes the pipeline from the classic material's blending, depth write and colour mask, not the
+stand-in's); the pass is made again when the chain's outputs change (`passPlan`: a pass keeps every texture it was
+asked for, so a tier stepping down left targets no material wrote), and it is single-sampled where a node reads its
+depth (TRAA copies the depth into its single-sampled history; the MSAA stays where nothing reads it). Test:
+test/webgpuWorld.test.js.
+
 **Stage 3: the grid solvers** (render/tslAir.js; src/files/rules/gpuSolvers.json): the air model's compute kernels
 run on this renderer's device through three's node compute, not on a second device, and read back to the sim only the
 fields it needs each step ([GPU solvers](gpu-solvers.md#on-the-webgpu-path)). The renderer asks the adapter for its

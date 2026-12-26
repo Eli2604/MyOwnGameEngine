@@ -76,6 +76,9 @@ export const CHECKS = {
       answer: 'Does each close-up show its own agent (looks and kit) at the framing it says, and do coats and shore show the wolves and the sand-meets-rock edge? If a wolf has wandered out of the coats shot, where was it?', state: 'waiting' },
   ],
   'FEAT-332': [
+    { wp: 'WP-GPUWORLD', title: 'The harbour on WebGPU: the world drawn, not black', link: '/?scenario=harbour&gpu=webgpu',
+      steps: ['The page as linked: the harbour, its water, boats and people drawn (not a black view); the console free of `Render pipeline creation failed`, `getNodeType` and `sample count` errors.', 'Graphics › Quality from ultra down to low and back: the view stays drawn at every step.', 'Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.'],
+      answer: 'Is the world drawn on WebGPU in all three (where not: which page, which quality, the first console error)?', state: 'waiting' },
     { wp: 'WP-WGPU1', title: 'The pasture on the WebGPU path', link: '/?scenario=pasture&gpu=webgpu',
       steps: ['In Edge or Chrome (WebGPU on). Wait for the loading screen to go.',
         'F3: the readout\'s first line says `WebGPU · <your GPU>` (if it says WebGL2, the console says why it fell back).',

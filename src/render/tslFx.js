@@ -27,6 +27,11 @@ import { SKY_RULES } from './atmosphere.js';
  *                           sunset all round)
  *   skyClouds(U, col, d)    the dome's flat cloud layer (sim/clouds.js's field, shaded as render/clouds.js flatCloud), the
  *                           stand-in for the volume clouds (a GLSL march into a GL target, skipped on this path)
+ *
+ * (WP-GPUWORLD: the particles' and the moon's colour is the material's outputNode, never its fragmentNode: three leaves
+ * a fragmentNode out of the scene pass's MRT (render/nodePost.js: the TRAA's velocity, the SSR's normal and
+ * metalness/roughness), so its pipeline had no output for targets[1] and the whole frame's commands were invalid: the
+ * world view black. An outputNode is the colour output and every other MRT output is three's own.)
  */
 
 const R = (obj, t) => reference('value', t, obj);
@@ -105,7 +110,7 @@ export function particleMaterial(m) {
   const gain = R(U.uGain, 'float'), sunV = R(U.uSunV, 'vec3'), sun = R(U.uSun, 'color'), sky = R(U.uSky, 'color');
   const fireV = R(U.uFireV, 'vec3'), fire = R(U.uFire, 'color'), fogC = R(U.uFogColor, 'color'), fogD = R(U.uFogDensity, 'float');
   const noise = U.uNoise.value;
-  n.fragmentNode = Fn(() => {
+  n.outputNode = Fn(() => {
     const r2 = dot(vUv, vUv);
     If(r2.greaterThan(1), () => Discard());
     let al = vCol.w.mul(exp(r2.mul(-2.6)).sub(0.0743)).div(0.9257);
@@ -183,7 +188,7 @@ export function moonMaterial(m) {
   const n = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   n.name = 'tsl:moon';
   const vUv = uv().mul(2).sub(1);
-  n.fragmentNode = Fn(() => {
+  n.outputNode = Fn(() => {
     const r2 = dot(vUv, vUv);
     If(r2.greaterThan(1), () => Discard());
     const nn = vec3(vUv, sqrt(max(0.0, float(1).sub(r2))));

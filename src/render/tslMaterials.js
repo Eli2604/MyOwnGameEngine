@@ -103,6 +103,32 @@ export function convert(m) {
   return n;
 }
 
+// (WP-GPUWORLD: classic material -> whether the WebGPU path does not draw it: portOf's 'hidden', or a stand-in given)
+const NOT_DRAWN = new WeakMap();
+/** Whether the WebGPU path leaves a classic material out of every pass (pure but for its cache). */
+export function notDrawn(m) {
+  if (!m || m.isNodeMaterial) return false;
+  let v = NOT_DRAWN.get(m);
+  if (v === undefined) NOT_DRAWN.set(m, (v = portOf(m).via === 'hidden'));
+  return v;
+}
+
+/**
+ * The renderer's object hook (WP-GPUWORLD): a material the path does not draw is skipped before its pipeline is made
+ * (three makes the pipeline from the classic material's blending, depth write and colour mask, not the stand-in's).
+ */
+export function skipHidden(renderer) {
+  if (!renderer?.setRenderObjectFunction || renderer.__tslSkipHidden) return false;
+  const base = renderer.getRenderObjectFunction?.() ?? null;
+  renderer.setRenderObjectFunction((object, scene, camera, geometry, material, ...rest) => {
+    if (notDrawn(material)) return;
+    if (base) return base(object, scene, camera, geometry, material, ...rest);
+    return renderer.renderObject(object, scene, camera, geometry, material, ...rest);
+  });
+  renderer.__tslSkipHidden = true;
+  return true;
+}
+
 /** Not drawn: a ShaderMaterial with no port yet (stage 2 on). */
 export function hiddenMaterial() {
   const n = new MeshBasicNodeMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
@@ -698,11 +724,16 @@ export function installNodeMaterials(renderer, env = {}) {
     }
     // (three's own conversion: the probes on its light as on every lit WebGL program, and the clouds' shadow where patched)
     const out = n ?? litWith(base(m), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) }) ?? hiddenMaterial();
+    // (the smoke's points: drawn as sprites by pointsAsSprites, not skipped)
+    if (out.name === 'tsl:hidden' && P.via !== 'tsl:smoke') NOT_DRAWN.set(m, true);
     STATS.built[P.via] = (STATS.built[P.via] ?? 0) + 1;
     return out;
   };
   lib.__tslHooked = true;
   // (render/smoke.js's points drawn as sprites: WebGPU draws a point one pixel big)
   pointsAsSprites(renderer);
+  // (WP-GPUWORLD: the hidden stand-ins not drawn at all: the pipeline takes its blending, depth and colour mask from
+  // the classic material, so a stand-in drew its white at alpha 0 and wrote the depth; skipped before it is built)
+  skipHidden(renderer);
   return true;
 }
