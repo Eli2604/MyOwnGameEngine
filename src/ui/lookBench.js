@@ -9,7 +9,7 @@
  *    environment, the example agent (the shot's kit and looks over its own) on the Rig's stage framed by the Rig's shot
  *    (editor.benchFigure), the field of view.
  *
- *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor })
+ *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor, warmDetail })
  *
  * window.lookBench: { shot, tier, ready, error, rect: { x, y, width, height } (CSS px of the canvas), camera, target, fov }.
  */
@@ -22,6 +22,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frames = (n) => new Promise((r) => {
   let k = 0;
   const f = () => (++k >= n ? r() : requestAnimationFrame(f));
+  requestAnimationFrame(f);
+});
+/** Call ok() once a frame until it says true or the timeout (s): → true if it came. */
+const framesUntil = (ok, timeoutSec) => new Promise((r) => {
+  const t0 = performance.now();
+  const f = () => {
+    let v = false;
+    try {
+      v = !!ok();
+    } catch {
+      v = false;
+    }
+    if (v || (performance.now() - t0) / 1000 > timeoutSec) r(v);
+    else requestAnimationFrame(f);
+  };
   requestAnimationFrame(f);
 });
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -149,6 +164,11 @@ export async function runBench(B, ctx) {
       // (everything where it is: the world's step held, the frame still drawn)
       state.running = false;
       canvas = view.renderer.domElement;
+      // (the detail patches round the shot's camera warmed, the world still held: held the moment the scene was in, no
+      // patch had had a frame and a lit fire was its coarse pile (25 cm voxels, a smoothed cone: a dark hood over the
+      // logs, its burning voxels' glow an orange rim), its flames inside it; the feast-fire shot, WP-FIREFIX. Not warm
+      // in time: shot as it is, and said so)
+      if (ctx.warmDetail && !(await framesUntil(() => ctx.warmDetail(), S.detailSec ?? 20))) out.detailWarming = true;
       await frames(S.frames);
       await sleep(S.ms);
       // (the TAA on the bench (render/taa.js TemporalAA.bench) holds the plain average of one jitter cycle from the last

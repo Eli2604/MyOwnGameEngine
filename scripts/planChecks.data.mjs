@@ -1683,6 +1683,9 @@ export const CHECKS = {
     { wp: 'WP-GI2', title: 'No outdoor light through thin walls', link: '/?bench=teaser-hall&tier=high',
       steps: ['The bench\'s teaser-hall and teaser-door at tier=high and ultra: the floor along the inside of the walls as dark as the room\'s middle (before: a lighter strip along the walls where the probe outside leaked in).', 'Medium and low: as before (their trilinear lookup has no leak test).', 'A probe half in a wall or the ground no longer leaves a dark or a bright spot by it.'],
       answer: 'Any light strip along the inside of a wall left, or a dark seam on a floor where none should be?', state: 'waiting' },
+    { wp: 'WP-FIREFIX', title: 'The hall\'s fire as flames on the bench, not a dark hood', link: '/?bench=feast-fire&tier=high',
+      steps: ['The bench\'s feast-fire at tier=high (then ultra and medium): wait for window.lookBench.ready.', 'The fireplace shows its logs (a teepee of six) and flames over them; no dark grey hood with an orange rim over the logs. The fire\'s light on the bricks and the floor as before.', 'In play, walking up to the fire from the hall (/?scenario=feast): the coarse pile shows for about a second as you come within 8 m, then the logs and flames.'],
+      answer: 'Does the bench\'s fire now show logs and flames, nothing dark over them?', state: 'waiting' },
   ],
   'FEAT-346': [
     { wp: 'WP-AAALOOK1', title: 'Feet on the ground, re-aimed at the team', link: '/?bench=teaser-feet&tier=high',

@@ -3029,4 +3029,14 @@ if (sceneFileQuery(qs)) {
 window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
 // ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
 // render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
-if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor });
+// (warmDetail: the detail patches round the shot's camera woken and warmed with the world held, one frame's work a call: a
+// lit fire's fine logs and flames, not its coarse pile; true once none is still warming: sim/patches.js warming, WP-FIREFIX)
+const warmDetail = () => {
+  const P = sim?.patches;
+  if (!P || !state.detail) return true;
+  P.enabled = true;
+  P.reach = lod.bias;
+  P.update(view.cameraLocal(), PATCH.work);
+  return P.warming().length === 0;
+};
+if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor, warmDetail });
