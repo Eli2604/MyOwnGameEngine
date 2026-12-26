@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cellSides, boxOf } from '../sim/lines.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { velPrevPositions } from './velocity.js';
 
 /**
  * Hanging cloth drawn (PLAN3 EX; the nets of the one line simulation: sim/lines.js makeCloth;
@@ -656,6 +657,7 @@ export class ClothSheets {
       mesh.castShadow = kind !== 'strips';
       mesh.receiveShadow = true;
       cullDynamic(mesh, { pad: 0.08 }); // (the cloth's points written by the solver or the sway: the sphere round them, render/culling.js)
+      velPrevPositions(mesh); // (and their last frame's: the TAA's motion of the cloth, render/velocity.js)
       mesh.name = `cloth:${N.name}`;
       mesh.visible = kind !== 'beads';
       if (kind === 'strips') mesh.renderOrder = 2;

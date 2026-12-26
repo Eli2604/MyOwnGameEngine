@@ -55,6 +55,11 @@ async function families() {
   mm.updateMorphTargets();
   out.push(['standard, morphed', mm]);
   out.push(['standard, instanced', new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshPhysicalMaterial(), 3)]);
+  // (WP-TAA3: the sea, its waves at the last frame's clock; a sheet whose positions the CPU writes, its last frame's kept)
+  const { Ocean } = await import('../src/render/ocean.js');
+  out.push(['the sea', new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, 2), new Ocean().makeMaterial())]);
+  const { velPrevPositions } = await import('../src/render/velocity.js');
+  out.push(['a cloth (CPU positions)', velPrevPositions(new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, 2), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })))]);
   out.push(['a ShaderMaterial', new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vUv; void main() { gl_FragColor = vec4(vUv, 0.0, 1.0); }' }))]);
   return out;
 }
@@ -91,6 +96,13 @@ test('every family\'s programs with the hook: each new declaration once, one mai
       const name = `${label}: ${(v.match(/#define SHADER_NAME (.*)/) ?? [])[1] ?? ''}`;
       for (const d of [/out highp vec4 vVelCur;/g, /out highp vec4 vVelPrev;/g, /\bvec3 velPrev = vec3\(0\.0\);/g, /\bvec3 velBase = vec3\(0\.0\);/g]) assert.equal(count(va, d), 1, `${name}: ${d}`);
       assert.equal(count(va, /\bvoid\s+main\s*\(/g), 1, `${name}: one vertex main`);
+      // (WP-TAA3: the object's last pose and its CPU positions' last frame: one uniform each, an attribute only where
+      // its vertices are its own, not an instance's)
+      assert.equal(count(va, /uniform highp mat4 velObjPrev;/g), 1, `${name}: velObjPrev`);
+      assert.equal(count(va, /uniform float velPrevPosOn;/g), 1, `${name}: velPrevPosOn`);
+      const inst = /#define USE_INSTANCING\b/.test(va) || /#define USE_BATCHING\b/.test(va);
+      assert.equal(count(va, /\bin vec3 velPrevPos;/g), inst ? 0 : 1, `${name}: velPrevPos`);
+      if (label !== 'a ShaderMaterial' && !/uTimePrev/.test(v)) assert.equal(/velP = velObjPrev \* velP;/.test(va), !/#define USE_SKINNING\b/.test(va), `${name}: the last pose in its motion (not skinned: in its bones)`);
       // (a ShaderMaterial of its own, without three's chunks: no motion of its own, zeros)
       const own = label === 'a ShaderMaterial';
       assert.equal(/\bvVelPrev\s*=/.test(va) && /\bvVelCur\s*=/.test(va), !own, `${name}: writes its motion`);
@@ -102,7 +114,8 @@ test('every family\'s programs with the hook: each new declaration once, one mai
       assert.equal(count(fa, /layout\(location = 1\) out highp vec4 velOut;/g), 1, `${name}: location 1`);
       // (WP-SSR: the material output, location 2; the roughness and metalness set where three's physical lighting is)
       assert.equal(count(fa, /layout\(location = 2\) out highp vec4 velMat;/g), 1, `${name}: location 2`);
-      const physical = /\bPhysicalMaterial material;/.test(fa);
+      // (the water's surfaces have their own mirror: no SSR mask, velocity.js SSR_NOT)
+      const physical = /\bPhysicalMaterial material;/.test(fa) && !/uniform sampler2D uWMirror\b/.test(f);
       assert.equal(count(fa, /velRough = material\.roughness; velMetal = material\.metalness; velSsr = 1\.0;/g), physical ? 1 : 0, `${name}: the SSR's roughness`);
       if (physical) lit++;
       assert.equal(count(fa, /\bvoid\s+main\s*\(/g), 1, `${name}: one main`);
@@ -114,7 +127,10 @@ test('every family\'s programs with the hook: each new declaration once, one mai
   }
   assert.ok(n >= 10, `${n} programs`);
   assert.ok(lit >= 3, `${lit} programs lit by three's physical lighting carry the SSR's roughness`);
-  for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial']) assert.ok(progs.get(k)?.length, `${k} compiled`);
+  for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial', 'the sea', 'a cloth (CPU positions)']) assert.ok(progs.get(k)?.length, `${k} compiled`);
+  // (the sea: the open sea's waves at the last frame's clock set velPrev after the displacement)
+  const sea = progs.get('the sea').map((p) => preprocess(p.v)).find((t) => /oWavesAt\(/.test(t));
+  assert.ok(sea && /velPrev = transformed - vec3\(oDm\.x, -oDm\.z, oDm\.y\);/.test(sea), 'the sea writes its waves\' motion');
 });
 
 test('without the hook (the editor stage): three\'s text, nothing of the velocity in it', async () => {

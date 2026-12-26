@@ -52,17 +52,27 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *                               beginFrame): the times'
  *   prevTime(u)                 a uniform holding the value u had last frame (a patch's `uTime` → its uTimePrev)
  *   clearVelocity(renderer)     the bound target's velocity zeroed (the overlay's own: render/post.js)
+ *   prevObject(matrixWorld)     (WP-TAA3) an object's last pose in this frame's object space (velObjPrev, set at its
+ *                               modelMatrix bind: a car, a boat, a door, a wheel); velocityStill(o) none (round the camera)
+ *   velPrevPositions(mesh)      (WP-TAA3) a CPU-written sheet's last frame's positions kept (velPrevPos: a cloth, a sail)
  *   materialWrites(on)          (WP-SSR) the third output, the surface's roughness and metalness (MAT_DECL below), drawn
  *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out
  */
 
 export const VEL_R = RULES.reactive;
+/** The rigid objects' and the CPU positions' rules (taa.json rigid). */
+export const VEL_RIGID = RULES.rigid;
 
 /** The chunks' additions (each inside VEL_ON). */
 export const VEL_CHUNKS = {
   begin_vertex: /* glsl */ `
 #ifdef VEL_ON
 	velPrev = transformed;
+	#if !defined( USE_INSTANCING ) && !defined( USE_BATCHING )
+		// (positions written on the CPU each frame, a cloth's: where each vertex was last frame, velPrevPositions; a
+		// jump past the rules' step, a vertex laid out anew, as standing still)
+		if ( velPrevPosOn > 0.5 && dot( velPrevPos - transformed, velPrevPos - transformed ) < VEL_STEP2 ) velPrev = velPrevPos;
+	#endif
 	velBase = transformed;
 #endif`,
   skinning_pars_vertex: /* glsl */ `
@@ -107,6 +117,11 @@ export const VEL_CHUNKS = {
 		#endif
 		#ifdef USE_INSTANCING
 			velP = instanceMatrix * velP;
+		#endif
+		// (the object's own pose last frame in this frame's object space: a car, a door, a wheel; prevObject. Not on a
+		// skinned one: last frame's bones are in the world, its whole motion is in them already)
+		#ifndef USE_SKINNING
+			velP = velObjPrev * velP;
 		#endif
 		vVelPrev = projectionMatrix * ( modelViewMatrix * velP );
 	}
@@ -153,7 +168,20 @@ const isDepth = (src) => /#define (DEPTH_PACKING|DISTANCE)\b/.test(src) || /\bvH
  */
 export function velocityVertex(src) {
   if (!src.includes(VS_ANCHOR) || src.includes('#define VEL_ON') || isDepth(src)) return { src, writes: false };
-  const decl = ['#define VEL_ON', 'vec3 velPrev = vec3(0.0);', 'vec3 velBase = vec3(0.0);', 'out highp vec4 vVelCur;', 'out highp vec4 vVelPrev;', ''].join('\n');
+  const decl = [
+    '#define VEL_ON',
+    `#define VEL_STEP2 ${(VEL_RIGID.maxStep * VEL_RIGID.maxStep).toFixed(1)}`,
+    'vec3 velPrev = vec3(0.0);',
+    'vec3 velBase = vec3(0.0);',
+    'out highp vec4 vVelCur;',
+    'out highp vec4 vVelPrev;',
+    'uniform highp mat4 velObjPrev;',
+    'uniform float velPrevPosOn;',
+    '#if !defined( USE_INSTANCING ) && !defined( USE_BATCHING )',
+    'in vec3 velPrevPos;',
+    '#endif',
+    '',
+  ].join('\n');
   const out = inlineVelocity(src.replace(VS_ANCHOR, decl + VS_ANCHOR));
   return { src: out, writes: /\bvVelPrev\s*=/.test(out) && /\bvVelCur\s*=/.test(out) };
 }
@@ -291,6 +319,116 @@ export function velocityTimes() {
     e.prev.value = e.last;
     e.last = u.value;
   }
+  for (const e of POSITIONS) keepPositions(e);
+}
+
+// ---- the rigid objects' last pose (WP-TAA3) ----
+
+const ID = new THREE.Matrix4();
+const _t = new THREE.Vector3();
+
+/**
+ * An object's pose last frame in this frame's object space, for its matrixWorld m (three's Matrix4, the object's for
+ * life): M⁻¹ · M_prev, so the vertex shader's velP = velObjPrev · velP lands where that vertex was last frame (under
+ * this frame's modelViewMatrix: the motion the object made of its own, a car's, a wheel's, a door's). Kept on the matrix
+ * itself (m.velPrev: its pose at its first bind of the last frame); moved on at its first bind of a frame (at): not
+ * bound last frame, still the same, a step past the rules' maxStep (a teleport, a pooled mesh laid out anew) or flagged
+ * still (velocityStill: laid out round the camera, its surface the world's): the identity, no motion of its own.
+ */
+export function prevObject(m, at = frame) {
+  if (!m?.elements || m.velStill) return ID;
+  let P = m.velPrev;
+  if (!P) {
+    P = m.velPrev = { last: m.clone(), delta: new THREE.Matrix4(), frame: at, moved: false };
+    return P.delta;
+  }
+  if (P.frame !== at) {
+    let moved = P.frame === at - 1 && !P.last.equals(m);
+    if (moved) {
+      const a = m.elements, b = P.last.elements;
+      moved = _t.set(a[12] - b[12], a[13] - b[13], a[14] - b[14]).lengthSq() <= VEL_RIGID.maxStep * VEL_RIGID.maxStep;
+    }
+    if (moved) P.delta.copy(m).invert().multiply(P.last);
+    else if (P.moved) P.delta.identity();
+    P.moved = moved;
+    P.last.copy(m);
+    P.frame = at;
+  }
+  return P.delta;
+}
+
+/**
+ * An object whose own matrix moving is not its surface moving (the sea's mesh and the grass's patches laid out round the
+ * camera, the sky's dome, the weather round the eye: render/culling.js alwaysDrawn): no motion of its own from its
+ * matrix (prevObject's identity). → o
+ */
+export function velocityStill(o) {
+  if (o?.matrixWorld) o.matrixWorld.velStill = true;
+  return o;
+}
+
+// ---- positions written on the CPU (a cloth's sheet, a sail): where each vertex was last frame (WP-TAA3) ----
+
+const POSITIONS = new Set();
+
+/**
+ * A mesh whose geometry's positions are written on the CPU (a cloth's solver, a sail's): its vertices' positions at the
+ * last frame's main draw kept in an attribute of their own (velPrevPos), read by every plain program's begin_vertex
+ * where the object asks (velPrevPosOn, a uniform set at its bind: no program of its own). Moved on just before each
+ * main draw (velocityTimes): a sheet written since the last one takes the positions it had then, one not written takes
+ * its own (no motion). Its geometry may grow or be replaced: the attribute follows. Not for instanced or batched meshes
+ * (their vertices are shared by every instance). → mesh
+ */
+export function velPrevPositions(mesh) {
+  if (!mesh?.geometry || mesh.isInstancedMesh || mesh.isBatchedMesh || mesh.velPositions) return mesh;
+  const e = { mesh, geo: null, last: null, version: -1, moved: false };
+  mesh.velPositions = e;
+  POSITIONS.add(e);
+  keepPositions(e);
+  return mesh;
+}
+
+/** (the tests) how many meshes keep their last positions */
+export const velPositionsKept = () => POSITIONS.size;
+
+function keepPositions(e) {
+  const g = e.mesh.geometry, pos = g?.attributes?.position;
+  // (the uniform says so only while its geometry has them: a vertex never reads an attribute that is not there)
+  e.mesh.matrixWorld.velKeepsPos = false;
+  if (!pos) return;
+  if (e.geo !== g) {
+    e.geo = g;
+    if (!g.velDisposeListen) {
+      g.velDisposeListen = true;
+      g.addEventListener?.('dispose', () => {
+        for (const x of POSITIONS) if (x.geo === g) POSITIONS.delete(x);
+      });
+    }
+  }
+  const src = pos.array, n = src.length;
+  let prev = g.attributes.velPrevPos;
+  if (!prev || prev.array.length !== n || !e.last || e.last.length !== n) {
+    // (new, grown or replaced: this frame's positions, no motion)
+    prev = new THREE.BufferAttribute(new Float32Array(src), pos.itemSize).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('velPrevPos', prev);
+    e.last = new Float32Array(src);
+    e.version = pos.version;
+    e.moved = false;
+    e.mesh.matrixWorld.velKeepsPos = true;
+    return;
+  }
+  e.mesh.matrixWorld.velKeepsPos = true;
+  if (pos.version !== e.version) {
+    prev.array.set(e.last);
+    e.last.set(src);
+    e.version = pos.version;
+    e.moved = true;
+    prev.needsUpdate = true;
+  } else if (e.moved) {
+    prev.array.set(src);
+    e.moved = false;
+    prev.needsUpdate = true;
+  }
 }
 
 /** (the tests: the frame counter) */
@@ -331,10 +469,12 @@ export function prevBones(bt, at = frame) {
 }
 
 /**
- * The program uniforms' setValue wrapped/**
  * The program uniforms' setValue wrapped (three's WebGLUniforms, reached through a program: not exported): where three
  * binds a skinned object's boneTexture, the program's velPrevBoneTexture (if it has one: VEL_ON skinned programs) gets
- * that skeleton's previous bones (prevBones; or the bone texture itself: no motion of the skin). Once per prototype.
+ * that skeleton's previous bones (prevBones; or the bone texture itself: no motion of the skin); where it binds an
+ * object's modelMatrix (its matrixWorld, for every object it draws), the program's velObjPrev (VEL_ON programs) gets
+ * the object's last pose (prevObject) and velPrevPosOn whether its positions' last frame is kept (velPrevPositions).
+ * One uniform per object, no program of its own. Once per prototype.
  */
 export function bindPrevBones(proto) {
   if (!proto || typeof proto.setValue !== 'function' || proto.velBound) return false;
@@ -342,7 +482,11 @@ export function bindPrevBones(proto) {
   const set = proto.setValue;
   proto.setValue = function (gl, name, value, textures) {
     set.call(this, gl, name, value, textures);
-    if (name === 'boneTexture' && this.map?.velPrevBoneTexture) set.call(this, gl, 'velPrevBoneTexture', prevBones(value) ?? value, textures);
+    if (name === 'modelMatrix') {
+      const M = this.map;
+      if (M?.velObjPrev) set.call(this, gl, 'velObjPrev', prevObject(value));
+      if (M?.velPrevPosOn) set.call(this, gl, 'velPrevPosOn', value?.velKeepsPos ? 1 : 0);
+    } else if (name === 'boneTexture' && this.map?.velPrevBoneTexture) set.call(this, gl, 'velPrevBoneTexture', prevBones(value) ?? value, textures);
   };
   return true;
 }

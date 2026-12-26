@@ -19,6 +19,7 @@ import { worldLampCtx, entryLightOn } from '../models/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { velPrevPositions } from './velocity.js';
 import { rigOf } from '../rig/rigFiles.js';
 
 /**
@@ -942,6 +943,7 @@ export class FrigateDrawing {
     // (the sails belly, brace round and furl: the sphere round them made again as they are written, render/culling.js;
     // the shreds and tatters its shader and the wind move stay within the pad)
     cullDynamic(this.sailMesh, { pad: 3 });
+    velPrevPositions(this.sailMesh); // (their last frame's points: the TAA's motion of the sails, render/velocity.js)
     for (const id of Object.keys(this.sails)) this.sailNormals(id);
     geo.computeBoundingSphere();
     this.rig.add(this.sailMesh);

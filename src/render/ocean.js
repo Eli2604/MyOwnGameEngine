@@ -12,6 +12,7 @@ import { SHORE_UNIFORMS, SHORE_GLSL, SWASH_GLSL, ShoreField } from './oceanShore
 import { COAST_GLSL, COAST_FOAM, SWASH_FAR, coastDistance, seaGrid } from './coastFoam.js';
 import { halfBreadth, stemX, sternX } from '../vehicles/ship/frigateLayout.js';
 import { patchShader } from './shaderPatch.js';
+import { prevTime } from './velocity.js';
 
 /**
  * The open sea around a ship or an island.
@@ -411,6 +412,8 @@ export class Ocean {
       // swell is only felt (a third of it) and no swash runs up its walls
       uStill: { value: new THREE.Vector4(0, 0, 0, 0) },
       uTime: SEA_WAVES.uTime,
+      // (the waves' clock at the last frame's draw: their motion for the TAA, render/velocity.js)
+      uTimePrev: prevTime(SEA_WAVES.uTime),
       uWaves: SEA_WAVES.uWaves,
       uSteep: SEA_WAVES.uSteep,
       uSeaOrigin: SEA_WAVES.uSeaOrigin,
@@ -935,7 +938,7 @@ export class Ocean {
     patchShader(m, 'ocean:805', (shader) => {
       Object.assign(shader.uniforms, U, WATER_UNIFORMS);
       const common = /* glsl */ `
-uniform float uTime, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
+uniform float uTime, uTimePrev, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
 uniform vec4 uStill;
 uniform vec2 uDir, uSeaOrigin;
 uniform vec4 uWaves[${MAX_WAVES}];
@@ -1123,6 +1126,18 @@ vec3 oWaves(vec2 xz, float damp, out vec3 n) {
   n = normalize(cross(dz, dx));
   return d;
 }
+// the same waves' displacement alone at time t (the TAA's motion: where the point was at the last frame's clock)
+vec3 oWavesAt(vec2 xz, float damp, float t) {
+  vec3 d = vec3(0.0);
+  for (int k = 0; k < ${MAX_WAVES}; k++) {
+    vec4 w = uWaves[k];
+    float kk = w.z, a = w.w * damp;
+    float ph = kk * dot(w.xy, xz + uSeaOrigin) - sqrt(9.81 * kk) * t + float(k) * 1.7;
+    float q = min(uSteep / (kk * max(w.w, 1e-4) * ${MAX_WAVES.toFixed(1)}), 1.0);
+    d += vec3(q * a * w.x * cos(ph), a * sin(ph), q * a * w.y * cos(ph));
+  }
+  return d;
+}
 varying vec3 vOWorld;
 varying vec2 vOLocal;
 varying float vOCrest;
@@ -1138,12 +1153,19 @@ varying vec3 vOK;
 vec3 oW = (modelMatrix * vec4(position, 1.0)).xyz;
 float oDep = oDepth(oW.xz);
 vec3 oN;
-vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
+float oDampW = oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz));
+vec3 oD = oWaves(oW.xz, oDampW, oN);
+// (the open sea's waves' share of what moves the point: their motion for the TAA, below)
+float oGs = 1.0;
+#ifdef VEL_ON
+vec3 oDg = oD;
+#endif
 // near the shore its own wave takes over: turned to face it, shoaling, breaking (render/oceanShore.js)
 {
   vec3 sN; float sB, sM;
   vec3 sD = oShore(oW.xz, oDep, sN, sB, sM);
   sM *= 1.0 - oIce(oW.xz);
+  oGs = 1.0 - sM;
   oD = mix(oD, sD, sM);
   oN = normalize(mix(oN, sN, sM));
 }
@@ -1153,7 +1175,7 @@ vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
 float oSwB = 0.0;
 // (a cenote's pool: the sea's swell only felt in it, no swash up its walls)
 bool oStill = uStill.w > 0.5 && distance(oW.xz, uStill.xy) < uStill.z;
-if (oStill) oD *= 0.3;
+if (oStill) { oD *= 0.3; oGs *= 0.3; }
 {
   float e = oElev(oW.xz);
   if (!oStill && uWSwash.w > 0.5 && e > -0.45 && e < 1.2) {
@@ -1181,6 +1203,15 @@ for (int k = 0; k < 2; k++) {
 oD.y += wWakeH(oW.xz);
 vOK = wWakeVary(oW.xz);
 transformed += vec3(oD.x, -oD.z, oD.y);
+#ifdef VEL_ON
+// the open sea's waves at the last frame's clock (the shore's wave, the swash and the wakes as standing still): where
+// this point was (render/velocity.js; the mesh itself laid out round the camera is no motion: alwaysDrawn)
+{
+  vec3 oDm = (oDg - oWavesAt(oW.xz, oDampW, uTimePrev)) * oGs * (1.0 - oSwB);
+  velPrev = transformed - vec3(oDm.x, -oDm.z, oDm.y);
+  velBase = transformed;
+}
+#endif
 vOCrest = oD.y / max(uHs * 0.5, 0.05) * (1.0 - oSwB); // (the swash's sheet on the sand is no crest)
 vOWorld = oW + oD;
 // (the world's x and -z: the hole is in the world, the mesh follows the camera)

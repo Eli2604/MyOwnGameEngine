@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { halton, jitterSequence, jitterProjection, toYCoCg, fromYCoCg, clipAABB, neighbourBox, feedbackOf, rcasPixel, TAA_TIERS, TAA_RULES, TemporalAA, MOTION_FRAG, TAA_RESOLVE, RCAS_FRAG, frameBlack, readGrid } from '../src/render/taa.js';
-import { VEL_CHUNKS, inlineVelocity, prevBones, velocityVertex, velocityFragment, velocityDefines, withPrevTime, prevTime, velocityFrame, velocityTimes, velocitySupport, installVelocity, velocityWrites, velocityWriting, clearVelocity, bindPrevBones, isVelocityTarget } from '../src/render/velocity.js';
+import { VEL_CHUNKS, inlineVelocity, prevBones, velocityVertex, velocityFragment, velocityDefines, withPrevTime, prevTime, velocityFrame, velocityTimes, velocitySupport, installVelocity, velocityWrites, velocityWriting, clearVelocity, bindPrevBones, isVelocityTarget, prevObject, velocityStill, velPrevPositions, VEL_RIGID } from '../src/render/velocity.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS, presetOf } from '../src/render/quality.js';
 
 // Temporal AA, velocity and upscaling (FEAT-339, AAA roadmap A2): the jitter, the clipping's maths, the reactive mask,
@@ -516,4 +516,97 @@ test('prevTime: the value at the last main draw', () => {
   u.value = 3.5;
   velocityTimes();
   assert.equal(p.value, 2);
+});
+
+// ---- WP-TAA3: motion for everything that moves ----
+
+const applyTo = (M, v) => new THREE.Vector3(...v).applyMatrix4(M);
+
+test('a rigid object\'s last pose: M⁻¹ · M_prev at its first bind of a frame; still, not drawn, a jump or flagged still: none', () => {
+  const o = new THREE.Object3D();
+  o.position.set(1, 0, 0);
+  o.updateMatrixWorld(true);
+  const m = o.matrixWorld;
+  assert.ok(prevObject(m, 100).equals(new THREE.Matrix4()), 'its first bind: no motion');
+  o.position.set(1.5, 0, 0);
+  o.rotation.y = 0.3;
+  o.updateMatrixWorld(true);
+  const D = prevObject(m, 101);
+  // (a vertex at its rest place p: D·p under this frame's matrix is where it was last frame)
+  const p = [0.2, 0.1, -0.4];
+  const was = applyTo(m, applyTo(D, p).toArray());
+  const last = new THREE.Object3D();
+  last.position.set(1, 0, 0);
+  last.updateMatrixWorld(true);
+  assert.ok(was.distanceTo(applyTo(last.matrixWorld, p)) < 1e-6, 'last frame\'s place');
+  assert.equal(prevObject(m, 101), D, 'a second bind of the frame: the same');
+  assert.ok(applyTo(prevObject(m, 101), p).distanceTo(applyTo(D, p)) < 1e-9);
+  assert.ok(prevObject(m, 102).equals(new THREE.Matrix4()), 'not moved since: none');
+  o.position.x = 3;
+  o.updateMatrixWorld(true);
+  assert.ok(prevObject(m, 104).equals(new THREE.Matrix4()), 'not drawn last frame: none');
+  o.position.x += VEL_RIGID.maxStep + 1;
+  o.updateMatrixWorld(true);
+  assert.ok(prevObject(m, 105).equals(new THREE.Matrix4()), 'a jump past the rules\' step: laid out anew, none');
+  const s = velocityStill(new THREE.Object3D());
+  prevObject(s.matrixWorld, 105);
+  s.position.x = 1;
+  s.updateMatrixWorld(true);
+  assert.ok(prevObject(s.matrixWorld, 106).equals(new THREE.Matrix4()), 'flagged still (round the camera): none');
+});
+
+test('alwaysDrawn (laid out round the camera): no motion of its own from its matrix', async () => {
+  const { alwaysDrawn } = await import('../src/render/culling.js');
+  const o = alwaysDrawn(new THREE.Mesh(), 'the sea');
+  assert.equal(o.matrixWorld.velStill, true);
+});
+
+test('the last pose and the CPU positions\' flag set at each object\'s modelMatrix bind, only in programs that read them', () => {
+  class U {
+    constructor(map) {
+      this.map = map;
+      this.calls = [];
+    }
+    setValue(gl, name, value) {
+      this.calls.push([name, value]);
+    }
+  }
+  assert.equal(bindPrevBones(U.prototype), true);
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+  o.updateMatrixWorld(true);
+  const vel = new U({ modelMatrix: {}, velObjPrev: {}, velPrevPosOn: {} });
+  vel.setValue(null, 'modelMatrix', o.matrixWorld);
+  assert.deepEqual(vel.calls.map((c) => c[0]), ['modelMatrix', 'velObjPrev', 'velPrevPosOn']);
+  assert.ok(vel.calls[1][1].isMatrix4);
+  assert.equal(vel.calls[2][1], 0, 'no positions kept: off');
+  const plain = new U({ modelMatrix: {} });
+  plain.setValue(null, 'modelMatrix', o.matrixWorld);
+  assert.deepEqual(plain.calls.map((c) => c[0]), ['modelMatrix'], 'a program without VEL_ON (a depth one): three\'s alone');
+});
+
+test('CPU-written positions: last frame\'s kept beside them, moved on before each main draw; not written, none; grown, none', () => {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 1);
+  const m = velPrevPositions(new THREE.Mesh(g, new THREE.MeshBasicMaterial()));
+  assert.equal(velPrevPositions(m), m, 'once');
+  const pos = g.attributes.position, prev = g.attributes.velPrevPos;
+  assert.ok(prev && prev.array.length === pos.array.length, 'its attribute');
+  assert.equal(m.matrixWorld.velKeepsPos, true, 'the uniform on while it has them');
+  const x0 = pos.array[0];
+  pos.array[0] = x0 + 0.1;
+  pos.needsUpdate = true;
+  velocityTimes();
+  assert.ok(near(prev.array[0], x0, 1e-6), 'written since the last draw: last frame\'s');
+  velocityTimes();
+  assert.ok(near(prev.array[0], x0 + 0.1, 1e-6), 'not written since: its own (no motion)');
+  const big = new Float32Array(pos.array.length * 2);
+  g.setAttribute('position', new THREE.BufferAttribute(big, 3));
+  velocityTimes();
+  assert.equal(g.attributes.velPrevPos.array.length, big.length, 'grown: the attribute follows');
+  assert.ok(g.attributes.velPrevPos.array.every((v, i) => v === big[i]), 'grown: no motion');
+  const bare = velPrevPositions(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()));
+  velocityTimes();
+  assert.equal(bare.matrixWorld.velKeepsPos, false, 'no positions yet: the uniform off (no attribute read that is not there)');
+  const inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), 2);
+  velPrevPositions(inst);
+  assert.equal(inst.geometry.attributes.velPrevPos, undefined, 'not for instances');
 });
