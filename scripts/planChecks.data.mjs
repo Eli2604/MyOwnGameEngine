@@ -2224,6 +2224,9 @@ export const CHECKS = {
     { wp: 'WP-WINGWASH', title: 'A helicopter over the sea: cat\'s paws under its wash', link: '/?scenario=shakeSea',
       steps: ['The helicopter low over the sea: besides its ring of spray and foam, the water round it roughened by fine crests running out from under it, in patches (cat\'s paws) that move.', 'As it climbs the patch fades; far from it the sea as before.'],
       answer: 'Do the ripples and cat\'s paws under the wash look right, and do they fade with height?', state: 'waiting' },
+    { wp: 'WP-WINGWASH2', title: 'A dragon over sand and snow', link: '/?project=dragonWash',
+      steps: ['At once the dragon takes off from the sand (west): the sand streaming out from under it in a ring and a pale dust cloud drifting off; nothing blows before it (the air is almost still).', 'It flies over to the snow (east) and lands (~7 s): a white cloud of powder round it and the snow scoured from under it, banked in a ring round where it came down; the snow far from it untouched.', 'It rests a while, then flies back to the sand (~50–60 s): the same on take-off from the snow and landing on the sand.'],
+      answer: 'Do the sand and the snow blow out from under the dragon as you expect, and does the snow\'s scour and ring look right?', state: 'waiting' },
   ],
   'FEAT-362': [
     { wp: 'WP-SNOW', title: 'Far snow under a noon sun: not a flat white', link: '/?bench=snow-far&tier=high',

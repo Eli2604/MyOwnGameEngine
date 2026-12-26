@@ -1,6 +1,8 @@
 import { windShelter } from './windShelter.js';
 import { carWinter, groundSnowNear } from './carWinter.js';
 import { windHeading } from './wind.js';
+import { airAt } from './airAt.js';
+import WASH from '../files/rules/wingWash.json' with { type: 'json' };
 
 /**
  * Snow blown by the wind (as sim/sand.js blows sand). Over the snow field (sim/snow.js: its cells,
@@ -23,7 +25,10 @@ import { windHeading } from './wind.js';
  *    and piles up in front till it reaches over; off an edge (a drop of more than half a metre) part
  *    of it stays on the lip: a cornice;
  *  - a parked car catches some of what is blown at it (sim/carWinter.js: its roof, bonnet, boot);
- *    a car driving packs the snow under its wheels (tracks that no longer blow).
+ *    a car driving packs the snow under its wheels (tracks that no longer blow);
+ *  - under a wash (a flyer's wing beats, a rotor's: sim/shake.js) the snow goes where the air there blows,
+ *    not the weather's way (washDrift: the air read from the grid, sim/airAt.js, the wings' push written into
+ *    it by sim/wingAir.js): scoured from under it, banked in a ring round it; even in a calm (FEAT-364).
  *
  * S.drift: { q (kg/m/s per cell), ux, uz (the wind's way), U (m/s at 2 m), moving (cells moving),
  * active (Int32Array of the cells moving: render/snowDrift.js draws the blowing snow over them),
@@ -115,14 +120,18 @@ export function stepSnowDrift(sim, dt, D = {}) {
   F.ux = ux;
   F.uz = uz;
   const Ts = snowSurfaceT(W.ambient ?? 0, D.clear ?? 0.5);
+  // (under a wash: the snow blown the way its air goes, read from the grid: FEAT-364)
+  const washed = washDrift(sim, t, Ts);
   // (nothing can lift even fresh powder: the field left as it is)
   const uMax = snowFriction(U * 1.6);
   if (uMax <= snowThreshold(100, Ts)) {
-    if (F.moving) {
+    if (F.moving || washed.length) {
       F.q.fill(0);
-      F.moving = 0;
-      F.active = new Int32Array(0);
+      for (let i = 0; i < washed.length; i += 2) F.q[washed[i]] = washed[i + 1];
+      F.active = Int32Array.from(washed.filter((_, i) => !(i & 1)));
+      F.moving = F.active.length;
       F.version++;
+      S.version++;
     }
     // (the snow under the cars' wheels is packed by each wheel's own stamp: sim/groundContact.js, sim/groundMarks.js stampMark)
     return;
@@ -316,6 +325,11 @@ export function stepSnowDrift(sim, dt, D = {}) {
       }
     }
   }
+  // (what the washes carry: its cells drawn blowing too)
+  for (let i = 0; i < washed.length; i += 2) {
+    if (!(q[washed[i]] > 1e-4)) act[na++] = washed[i];
+    q[washed[i]] = Math.max(q[washed[i]], washed[i + 1]);
+  }
   const active = act.subarray(0, na);
   F.moving = active.length;
   F.active = Int32Array.from(active);
@@ -332,6 +346,120 @@ export function stepSnowDrift(sim, dt, D = {}) {
   }
   S.version++;
   F.version++;
+}
+
+/**
+ * The snow a wash blows (t s of it; Ts the snow's surface °C): round each rotor's or flyer's wash over the snow
+ * (sim/shake.js's sources) the air read over each voxel column (sim/airAt.js: the grid's wind, the wings' push
+ * written in it: sim/wingAir.js), and where its friction speed passes the snow's threshold the flux it carries
+ * taken off the column (at most half its snow) and laid where the air along its way no longer can carry it
+ * (marched a column at a time, at most WASH.snow.hop m): scoured under the wash, a ring banked round it.
+ * Returns [cell, q (kg/m/s), …] of the snow cells it moved (each column's representative).
+ */
+export function washDrift(sim, t, Ts) {
+  const w = sim.world;
+  const S = w.snow;
+  const src = w.shake?.src;
+  const out = [];
+  if (!S?.depth || !src?.length || !(t > 0) || Ts >= 0.5) return out;
+  const R = WASH.snow;
+  const { depth, rho, base, cover, sx, sh, k } = S;
+  const { nx, nz, h } = w;
+  const cw = sh * k, off = k >> 1, A = sh * sh;
+  const rep = (cx, cz) => cx * k + off + sx * (cz * k + off);
+  const colMass = (cx, cz) => {
+    const j0 = cx * k + sx * cz * k;
+    let m = 0;
+    for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) m += depth[j0 + b + sx * a] * rho[j0 + b + sx * a];
+    return m * A;
+  };
+  // (what a column lays down (m > 0) or gives up (m < 0), over its cells that hold snow; laid: wind-packed)
+  const addCol = (cx, cz, m) => {
+    const j0 = cx * k + sx * cz * k;
+    let n = 0;
+    for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) if (cover[j0 + b + sx * a]) n++;
+    if (!n) return;
+    const mm = m / n;
+    for (let a = 0; a < k; a++)
+      for (let b = 0; b < k; b++) {
+        const j = j0 + b + sx * a;
+        if (!cover[j]) continue;
+        const r = rho[j], m0 = depth[j] * r * A, nm = m0 + mm;
+        if (nm <= 1e-9) {
+          depth[j] = 0;
+          continue;
+        }
+        const r2 = mm > 0 ? (m0 * r + mm * DRIFT.laid) / nm : r;
+        rho[j] = r2;
+        depth[j] = nm / (r2 * A);
+      }
+  };
+  const air = {};
+  const P = [0, 0, 0];
+  const lnz = Math.log(R.z / DRIFT.z0);
+  // the air over column (cx, cz): its friction speed (m/s) and its way, into U (null: no snow there)
+  const U = [0, 0, 0];
+  const read = (cx, cz) => {
+    const j = rep(cx, cz);
+    if (!cover[j]) return null;
+    P[0] = (cx + 0.5) * h;
+    P[1] = base[j] + depth[j] + R.z;
+    P[2] = (cz + 0.5) * h;
+    airAt(w, P, air);
+    const u = Math.hypot(air.vx, air.vz);
+    U[0] = (DRIFT.kappa * u) / lnz;
+    U[1] = u > 1e-6 ? air.vx / u : 0;
+    U[2] = u > 1e-6 ? air.vz / u : 0;
+    return U;
+  };
+  const utOf = (j) => (depth[j] < 0.003 ? Infinity : snowThreshold(rho[j], Ts));
+  const hopN = Math.max(1, Math.ceil(R.hop / cw));
+  const utLaid = snowThreshold(DRIFT.laid, Ts);
+  const seen = new Set();
+  for (const s of src) {
+    const Aw = s.air;
+    if (!Aw || (Aw.type !== 'rotor' && Aw.type !== 'wing') || !(Aw.R > 0)) continue;
+    const reach = Math.min(5 * Aw.R, R.reach);
+    const x0 = Math.max(0, Math.floor((s.p[0] - reach) / cw)), x1 = Math.min(nx - 1, Math.floor((s.p[0] + reach) / cw));
+    const z0 = Math.max(0, Math.floor((s.p[2] - reach) / cw)), z1 = Math.min(nz - 1, Math.floor((s.p[2] + reach) / cw));
+    const n = (x1 - x0 + 1) * (z1 - z0 + 1);
+    if (n <= 0) continue;
+    const st = Math.max(1, Math.ceil(Math.sqrt(n / R.maxCols)));
+    for (let cz = z0; cz <= z1; cz += st)
+      for (let cx = x0; cx <= x1; cx += st) {
+        if (Math.hypot((cx + 0.5) * cw - s.p[0], (cz + 0.5) * cw - s.p[2]) > reach) continue;
+        const key = cx + nx * cz;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const j = rep(cx, cz);
+        if (!cover[j]) continue;
+        const ut = utOf(j);
+        if (ut === Infinity) continue;
+        const u = read(cx, cz);
+        if (!u || !(u[0] > ut)) continue;
+        const ux = u[1], uz = u[2];
+        const m = Math.min(snowFlux(u[0], ut) * t * cw * st, colMass(cx, cz) * 0.5);
+        if (!(m > 1e-9)) continue;
+        // where it lands: along the air, the first column where the air no longer carries it (or the last it can lie on)
+        let lx = cx, lz = cz;
+        for (let i = 1; i <= hopN; i++) {
+          const X = Math.round(cx + ux * i), Z = Math.round(cz + uz * i);
+          if (X < 0 || Z < 0 || X >= nx || Z >= nz) break;
+          if (X === lx && Z === lz) continue;
+          const r2 = read(X, Z);
+          if (!r2) break;
+          lx = X;
+          lz = Z;
+          // (bare ground or a crust: it lies there once the air is under what lifts laid snow)
+          if (!(r2[0] > Math.min(utOf(rep(X, Z)), utLaid))) break;
+        }
+        if (lx === cx && lz === cz) continue;
+        addCol(cx, cz, -m);
+        addCol(lx, lz, m);
+        out.push(j, m / (t * cw * st));
+      }
+  }
+  return out;
 }
 
 /** The car standing in voxel column ci (its footprint), parked (not driving), or null. */

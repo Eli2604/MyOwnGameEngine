@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "dragonWash",
+ "title": "Dragon wash: a dragon taking off and landing over sand and snow (its wing beats in the air)",
+ "description": "A cold, still, bright midday on a high plateau: on the west half dry sand, on the east half a field of powder snow 30 cm deep, the air at −5 °C and barely a breath of wind (1.5 m/s: nothing blows by itself). A dragon lies on the sand. It rises, beating hard, and its wing beats throw the air down and out along the ground as a helicopter's rotor does (about 11 m/s under its 11 m of wings): the sand streams out from under it and a cloud of dust lifts and drifts; it flies over to the snow and lands, and the powder is scoured from under it and banked in a ring round it, a white cloud rising; then it flies back to the sand. The push is in the air itself (its cells: what drifts in it, smoke, a cloud, moves with it). sim/wingWash.js, sim/wingAir.js, sim/sand.js, sim/snowDrift.js, sim/groundDust.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "dragonWash.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "dragonWash.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

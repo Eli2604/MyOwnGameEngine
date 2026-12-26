@@ -152,10 +152,36 @@ paws by a slow noise carried downwind, rings running out under a wash. Past 8 m/
 `'wash'` in `w.shake.fx`, render/shakeFx.js `spawnWash`, every 0.3 s a patch; a rotor keeps its own ring above).
 Nothing is sampled where nothing strong blows and no eye looks. test/wingWash.test.js.
 
-**Left**: the air's own grid is not stirred by the wings where it is awake (the field's push is added on read, as
-the rotor's); a bird's wake behind it in cruise (a trailing vortex pair) is not modelled, only its downwash; the
-snow's own drift (sim/snowDrift.js) still reads the weather's wind only, so a wash lifts a cloud of powder but
-moves no drift; the patches' ripples are drawn, not a wave field (no waves that run on after the air has gone).
+**In the air grid's own cells** (sim/wingAir.js, WP-WINGWASH2; the numbers in the rules' `grid` block): every air
+step, after the wind hoses and jets (sim/air.js `stepAir`), each wing source's wash (the same law: sim/shake.js
+`washAirAt`) is added into the velocity of the awake air cells under and round it, so what the grid itself carries
+(smoke, steam, hot and tear gas, by its advection) and what reads its cells (the foliage inside the grid) moves with
+it. The grid's velocity is laid afresh each step, so the push never builds up. **Bounded**: each source's push in a
+cell at most 20 m/s, out to 20 m (and 7 of its radii), the column under its disc up to 16 m, beyond the disc only
+the wall jet, 1.2 of its thickness (0.25 r + 2 m) deep and none under 0.3 m/s. **Decaying**: a source gone (landed,
+climbed out of its ground effect) keeps pushing for 0.25 s, then fades as e^(−t / 1.2 s), dropped under 5 %. Its
+cells are woken (sim/activity.js `wingMarkR`). **Not counted twice**: the cells written are marked; `airAt` leaves
+the field's `'wing'` push out where a cell is marked and awake (`wingCarried`) and adds it on read everywhere else
+(outside the grid, in sleeping cells, above the column, with the air on the GPU: sim/gpu/gpuAir.js writes no
+stirrers, so nothing is marked). The dragon 2–14 m up on 0.5 m air cells: 35 000–80 000 cells, ~2.5–4 ms a CPU air
+step, only while it is low.
+
+**The snow blown by a wash** (sim/snowDrift.js `washDrift`, with its sweep once a second; the rules' `snow`
+block): round each rotor's or flyer's wash over the snow (within 16 m and 5 of its radii) the air is read over each
+column (`airAt`: the grid's wind with the wings' push written in it), 0.5 m over the snow; where its friction speed
+passes the snow's threshold the flux it carries (Pomeroy & Gray, Tabler, as the sweep's) is taken off the column (at
+most half its snow) and laid where the air along its way no longer carries it (marched a column at a time, at most
+6 m): the powder scoured from under the dragon and banked in a ring round it, its mass kept, even in a calm (the
+sweep's early way out in a calm keeps the wash's cells drawn blowing). At most 20 000 columns a wash a time.
+
+**The scene**: [dragonWash](../../../public/examples/scenes/dragonWash/dragonWash.scene.json) (`?project=dragonWash`):
+a cold still plateau, dry sand on its west half and 30 cm of powder snow on its east, a dragon taking off from the
+sand at once, landing on the snow (~7 s), resting, and flying back (~50–60 s). test/wingAir.test.js.
+
+**Left**: a bird's wake behind it in cruise (a trailing vortex pair) is not modelled, only its downwash; the
+weather's drift sweep (sim/snowDrift.js) still by the weather's one wind (the wash's snow goes its own way beside
+it); the sand (sim/sand.js) already reads `airAt`; the patches' ripples are drawn, not a wave field (no waves that
+run on after the air has gone); with the air on the GPU the grid's smoke does not feel the wings (read-side only).
 
 ## Earthquakes and meteor strikes (sim/quake.js, sim/meteors.js)
 

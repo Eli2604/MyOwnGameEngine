@@ -1974,6 +1974,21 @@
    "bytes": 4161
   },
   {
+   "id": "dragonWash",
+   "title": "Dragon wash: a dragon taking off and landing over sand and snow (its wing beats in the air)",
+   "category": "Other examples",
+   "thumbnail": "dragonWash/thumbnail.svg",
+   "scene": "dragonWash.scene.json",
+   "scenes": [
+    "dragonWash.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A cold, still, bright midday on a high plateau: on the west half dry sand, on the east half a field of powder snow 30 cm deep, the air at −5 °C and barely a breath of wind (1.5 m/s: nothing blows…",
+   "bytes": 3514
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",
