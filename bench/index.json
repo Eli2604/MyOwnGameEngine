@@ -377,6 +377,19 @@
    "renderer": "webgpu",
    "shots": 1,
    "failed": 0
+  },
+  {
+   "dir": "2026-12-26-trim2",
+   "label": "trim2",
+   "date": "2026-12-26",
+   "commit": "866ce4ba6",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 0,
+   "failed": 2
   }
  ]
 }

@@ -21,10 +21,9 @@ export function shaderChecksOn({ mode = RULES.checkShaderErrors?.mode ?? 'dev', 
   return !!dev;
 }
 
-/** The dev server (Vite sets import.meta.env.DEV; a built page false); node, where there is no import.meta.env: true (the tests). */
+/** A development page unless a build marked itself (globalThis.MOGE_BUILD = true): src/ runs unbundled too (scripts/serve.mjs, test/unbundled.test.js), so no import.meta.env; node and the dev servers: true. */
 export function isDev() {
-  const env = import.meta.env;
-  return env ? env.DEV !== false : true;
+  return globalThis.MOGE_BUILD !== true;
 }
 
 function pageSearch() {
