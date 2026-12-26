@@ -7026,7 +7026,8 @@ export class OperatorFigure {
     if (this.beardMesh) this.beardMesh.visible = this.detail && !(on && this.hair);
   }
   setLooks(L) {
-    // (looks.person: what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; his freckles on his face)
+    // (what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; on by default since WP-PERSON2, looks.person
+    // false off, a number that person; his freckles on his face)
     L = personLooks(L);
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);

@@ -135,6 +135,21 @@ import GUI from 'lil-gui';
 import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
 import { libraryId } from '../objects/libraryIds.js';
+import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
+
+/**
+ * His looks on his figure (WP-PERSON2, FEAT-291): a person by default (sim/personLooks.js; his looks' person false: off), seeded
+ * by his name, of his own body's sex where he has one; none of his own and his person a woman: a woman's body under her head
+ * (her class body, as the world draws her: render/people.js agentBodyOf), taken off again when she is not.
+ */
+function looksOn(man, f = man.fig) {
+  if (!f) return;
+  const L = man.looks ? { seed: man.name, ...(man.body && !man.looks.sex ? { sex: bodySex(man.body) } : {}), ...man.looks } : null;
+  if (L) f.setLooks?.(L);
+  if (man.body) return void (f.personBodyOf = null);
+  const P = personOfLooks(L), B = P?.sex === 'woman' ? classBody('woman', P.build) : null;
+  if ((f.personBodyOf ?? null) !== B) (f.personBodyOf = B), f.setBody?.(B);
+}
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -1097,7 +1112,8 @@ export function mountRig(root, opts = {}) {
       // (a period garment of his looks in place of the archetype's: ai/agents.js outfitFor)
       if (this.archetype || this.looks?.garment) f.setOutfit(outfitFor(ARCHETYPES[this.archetype ?? 'soldier'].outfit, this.looks));
       // his looks (the Agent tab: hair, skin, tattoos, chains, a rope coil), over the outfit
-      if (this.looks) f.setLooks(this.looks);
+      // (WP-PERSON2: a person by his name, stage.js looksOn)
+      looksOn(this, f);
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
       if (this.body) f.setBody(this.body), (this.d.body = this.body);
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
@@ -1870,7 +1886,7 @@ export function mountRig(root, opts = {}) {
       selected.looks = L;
       // (a period garment on or off, or its colour: what he wears made again: outfitFor)
       if (garment) selected.makeFigure();
-      else selected.fig.setLooks?.(L);
+      else looksOn(selected);
     },
     // his body (rig/bodyPanel.js): on his figure and in his hit tests; the x-ray and echo on every figure here
     body: () => selected?.body ?? null,
@@ -1920,7 +1936,7 @@ export function mountRig(root, opts = {}) {
         // (his groom, the Groom tab: his looks on him and in the agent, rig/groomPanel.js)
         setLooks: (L) => {
           man.looks = L;
-          man.fig.setLooks?.(L);
+          looksOn(man);
           agentUI?.setGroom?.(L.groom ?? null, L);
         },
         anatomy: (m) => {
@@ -4242,9 +4258,10 @@ export function mountRig(root, opts = {}) {
         e.fig.skills = e.skills ?? undefined;
         e.fig.setOutfit(outfitFor(ARCHETYPES[e.archetype].outfit, m.looks));
         e.looks = m.looks ?? null;
-        if (e.looks) e.fig.setLooks(e.looks);
         e.body = e.d.body = m.body ?? null;
+        e.fig.personBodyOf = null;
         e.fig.setBody(e.body);
+        looksOn(e);
       }
     });
     const ms = $('memberSel');

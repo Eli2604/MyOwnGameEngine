@@ -40,7 +40,8 @@ function figure(pose) {
   fig.autoDetail = false;
   stripKit(fig, A);
   fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-  fig.setLooks({ skin: 'light', hair: 'short', seed: 7 });
+  // (WP-PERSON2: the sculpt's own hands, not a person's by his seed: person false)
+  fig.setLooks({ skin: 'light', hair: 'short', seed: 7, person: false });
   fig.play('idle', { fade: 0 });
   if (pose) fig.handPose = { L: pose, R: pose };
   for (let i = 0; i < 60; i++) (fig.update(1 / 60), fig.group.updateMatrixWorld(true));

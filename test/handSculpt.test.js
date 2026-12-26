@@ -34,7 +34,8 @@ function figure(hands, pose = 'open') {
   const fig = new rig.OperatorFigure(A, { zones: false, loadout: 'unarmed' });
   fig.autoDetail = false;
   stripKit(fig, A);
-  fig.setLooks({ skin: 'light', hair: 'short', seed: 7, ...(hands ? { hands } : {}) });
+  // (WP-PERSON2: his own hands only, not a person's by his seed: person false)
+  fig.setLooks({ skin: 'light', hair: 'short', seed: 7, person: false, ...(hands ? { hands } : {}) });
   fig.play('idle', { fade: 0 });
   if (pose) fig.handPose = { L: pose, R: pose };
   for (let i = 0; i < 40; i++) (fig.update(1 / 60), fig.group.updateMatrixWorld(true));

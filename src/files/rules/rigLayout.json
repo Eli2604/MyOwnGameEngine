@@ -110,6 +110,8 @@
     "skeletonNote": "Pick a bone to set how far it turns; switch IK on for a limb (its end follows a handle); the full table under ▸ All bones.",
     "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
     "headHead": "Head (face, hair, beard, skin, age: made on the head)",
+    "person": "Person (every figure one by default)",
+    "personRoll": "🎲 Another person",
     "noWears": "Nothing chosen: what he is deployed as wears.",
     "oldLooks": "from his older looks, still drawn: change it by choosing garments in Gear & loadout",
     "openObjects": "📦 Open in Objects",

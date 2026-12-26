@@ -374,6 +374,12 @@ export const CHECKS = {
     { wp: 'WP-BROWFIX2', title: 'The brows at ultra, very close: soft ends, one colour', link: '/faces.html?quality=ultra&dist=0.35',
       steps: ['The page as linked (the sailor, ICT head): each brow\'s inner end (by the nose) thins out softly, a few short hairs standing up, with no square block or straight cut-off edge under it.', 'Both brows the same colour (his brow colour), neither grey nor black on its own; Turn a little each way: they stay alike.', 'No hairs sticking out as spikes at either end, no clumps; &quality=high&dist=0.5 still fine hairs.'],
       answer: 'Are the inner ends soft, the two brows one colour, and no spikes or clumps?', state: 'waiting' },
+    { wp: 'WP-PERSON2', title: 'Moles, scars and the scalp\'s stubble by the person', link: '/faces.html?quality=high&who=0&n=4&dist=2.5',
+      steps: ['The page as linked (people 0 to 3): 0 a man with a scar and two moles, 1 a man with two scars, 2 a man with his short hair cut close to stubble and two moles, 3 a woman with two moles.', 'Close: `&who=0&dist=0.5`, `&who=2&dist=0.5` (the close-cut scalp: the skin showing through short dark stubble, no cards), `&who=27&dist=0.5` (a shaved head: stubble only), `&who=28&dist=0.5` (scars).', 'The moles small round brown spots (a few raised), the scars thin pale lines; neither a sticker or a hole.'],
+      answer: 'Do the moles, scars and the shaved and close-cut scalps look real?', state: 'waiting' },
+    { wp: 'WP-PERSON2', title: 'Every figure a person by default, and picking one in the Rig', link: '/rig.html',
+      steps: ['The Rig: the Agent tab, Looks, Head: the Person picker (by his name, none, or one of the 48 with its sex, hair, skin, age and marks) and 🎲 Another person. Pick a woman: her face, hair and body on the figure; pick None: the agent\'s own looks.', 'A scene with people (`/?scenario=portCity&quality=high`, the armoury): every figure a different face; soldiers a man or a woman; no woman\'s face on a man\'s body.', 'faces.html `&person=0`: the bench\'s single man as before.'],
+      answer: 'Is every figure a different person, and does the picker set the one you choose?', state: 'waiting' },
   ],
 
   // ---- real hair and beards, whole hands (WP-HAIR); once each also on `quality=ultra`

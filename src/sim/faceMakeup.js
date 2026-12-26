@@ -27,7 +27,7 @@
  *   drawMakeup(R, sex, age, face, rules, freckled) an agent's make-up and marks by his random → face
  */
 import MAKEUP from '../files/rules/makeup.json' with { type: 'json' };
-import { SCAR_SLOTS, normalizeFaceScars } from './faceScars.js';
+import { SCAR_SLOTS, normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { lipUniform } from './lipCracks.js';
 
 export { MAKEUP };
@@ -152,6 +152,9 @@ export function normalizeMakeup(f) {
   // (FEAT-368: the face's scars, sim/faceScars.js)
   const sc = normalizeFaceScars(f?.scars);
   if (sc) o.scars = sc;
+  // (FEAT-291 WP-PERSON2: his moles, drawn in the scars' slots)
+  const mo = normalizeFaceMoles(f?.moles);
+  if (mo) o.moles = mo;
   return o;
 }
 

@@ -146,7 +146,8 @@ test('a dog\'s Groom panel is titled by its name or its breed, not the human def
 test("the 😀 Face tab: its sliders, presets, iris swatches and teeth set his face live and save it in his looks; the brushes on his head; he speaks; a woman's build gives her own head", async () => {
   const fig = new OperatorFigure(A);
   fig.play('idle', { fade: 0 });
-  fig.setLooks({ hair: 'short', face: { eyeSize: 0.3 } });
+  // (WP-PERSON2: his own face alone, not a person's under it: person false)
+  fig.setLooks({ hair: 'short', person: false, face: { eyeSize: 0.3 } });
   const U = fig.mat.userData.garment.uFX;
   assert.ok(Math.abs(U.value[8] - 0.3) < 1e-6, 'his face from his looks');
   const scene = new THREE.Scene();

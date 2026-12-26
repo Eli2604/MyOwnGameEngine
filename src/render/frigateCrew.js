@@ -351,7 +351,8 @@ export class CrewDrawing {
     fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
     if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
-    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id });
+    // (WP-PERSON2: a person by his id, a man: the crew's bodies are men's)
+    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id, sex: 'man' });
     if (k.outfit === 'pirate') fig.setOutfit({ id: 'pirate', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, hat: k.hat, bandana: k.bandana, sash: k.sash, waistcoat: k.waistcoat, baldric: k.baldric, earring: k.earring, boots: k.boots, skin: k.skin, ...(k.cap ? { cap: k.cap } : {}) });
     else fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);

@@ -57,9 +57,10 @@ test('a seed is always the same person; a crowd shares its heads among the rules
   assert.equal(w.sex, 'woman');
   assert.equal(m.sex, 'man');
   assert.equal(w.looks.skin, m.looks.skin);
-  // a figure's looks: nothing filled without person; with it his own hair and slider kept
-  const L = { skin: 'dark' };
+  // a figure's looks: nothing filled with person false (WP-PERSON2: on by default since, was opt-in); with it his own hair and slider kept
+  const L = { skin: 'dark', person: false };
   assert.equal(personLooks(L), L);
+  assert.ok(personLooks({ skin: 'dark', seed: 46 }).face.ident.length === PERSON_RULES.identity.modes, 'a person by default');
   const F = personLooks({ person: true, seed: 46, hair: 'short', face: { noseLength: 0.9 } });
   assert.equal(F.hair, 'short');
   assert.equal(F.face.noseLength, 0.9);
@@ -95,9 +96,12 @@ test('every agent his own body: height, build and neck by his seed, within the r
   assert.ok(new Set([...men.keys()].map((B) => B.neck)).size >= 2, 'necks that differ');
   // a class's body: the same object for the same class
   assert.equal(classBody('man', { fatness: 0.31, muscle: 0.4, height: 1.03, neck: 1.07 }), classBody('man', { fatness: 0.29, muscle: 0.37, height: 1.04, neck: 1.1 }));
-  // an agent: his looks' seed, else his id; a man unless his looks say a woman; no seed, none
+  // an agent: his looks' seed, else his id; no looks a man; looks (WP-PERSON2: a person by default) his person's sex unless
+  // they settle it (a beard: a man); person false a man unless they say a woman; no seed, none
   assert.equal(agentBodyOf({ id: 5 }, null), personBody(5, 'man'));
-  assert.equal(agentBodyOf({ id: 5 }, { seed: 'x' }), personBody('x', 'man'));
+  assert.equal(agentBodyOf({ id: 5 }, { seed: 'x' }), personBody('x', personOf('x').sex));
+  assert.equal(agentBodyOf({ id: 5 }, { seed: 'x', beard: 'stubble' }), personBody('x', 'man'));
+  assert.equal(agentBodyOf({ id: 5 }, { seed: 'x', person: false }), personBody('x', 'man'));
   assert.equal(agentBodyOf({ id: 5 }, { face: { fem: 1 } }).preset, 'woman');
   assert.equal(agentBodyOf({ id: 5 }, { person: true }).preset, personOf(5).sex === 'woman' ? 'woman' : 'average');
   assert.equal(agentBodyOf({}, null), null);

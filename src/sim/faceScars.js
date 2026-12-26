@@ -13,6 +13,8 @@
  *   snapScars(scars, H, n, out, at) each scar's three points onto the head at rest (H head-local, its first n vertices the
  *                                  skin) into out from vec4 slot at: [a, w], [c, age], [b, 0]; the rest 0 → how many
  *   scarAdd(face, p, o)            a scar put on a face at head-local p ([x, y, z]) → a new face
+ *   normalizeFaceMoles(list)       (FEAT-291 WP-PERSON2) → [{ x, y, z?, r, dark, raise }] within range, at most moles.max, or null
+ *   molesAsScars(moles)            the moles as the scar slots take them (a point: len 0, w its radius, age 1 + dark, raise)
  */
 import FACE_SCARS from '../files/rules/faceScars.json' with { type: 'json' };
 
@@ -45,6 +47,22 @@ export function normalizeFaceScars(list) {
   }
   return out.length ? out : null;
 }
+
+const MO = FACE_SCARS.moles, MR = MO.range, MD = MO.defaults;
+const inM = (k, v) => clamp(Number.isFinite(v) ? v : MD[k], MR[k][0], MR[k][1]);
+/** (FEAT-291 WP-PERSON2) the face's moles made whole (x, y, z as a scar's; r, dark, raise within range); at most moles.max. → list or null. */
+export function normalizeFaceMoles(list) {
+  if (!Array.isArray(list)) return null;
+  const out = [];
+  for (const m of list) {
+    if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) continue;
+    if (out.length >= MO.max) break;
+    out.push({ x: r4(inR('x', m.x)), y: r4(inR('y', m.y)), ...(Number.isFinite(m.z) ? { z: r4(inR('z', m.z)) } : {}), r: r5(inM('r', m.r)), dark: +inM('dark', m.dark).toFixed(2), raise: +inM('raise', m.raise).toFixed(2) });
+  }
+  return out.length ? out : null;
+}
+/** The moles as the scars' slots draw them: a point (len 0: its three points one), w its radius, age 1 + dark (> 1: a mole), raise. */
+export const molesAsScars = (moles) => (moles ?? []).map((m) => ({ x: m.x, y: m.y, ...(Number.isFinite(m.z) ? { z: m.z } : {}), len: 0, w: m.r, rot: 0, age: 1 + m.dark, raise: m.raise, mole: true }));
 
 /** Its ends and middle in the face's plane: [x, y] each. */
 export function scarLine(s) {
@@ -115,7 +133,8 @@ export function snapScars(scars, H, n, out, at, snap = 0.004) {
     const o = (at + k * 3) * 4;
     out.set([...P(ia, L.a), s.w], o);
     out.set([H[ic * 3], H[ic * 3 + 1], zc, Math.max(1e-4, s.age)], o + 4);
-    out.set([...P(ib, L.b), 1], o + 8);
+    // (a mole's raise in the third slot's w, FEAT-291; a scar's 1, unused)
+    out.set([...P(ib, L.b), s.mole ? s.raise ?? 0 : 1], o + 8);
     k++;
   }
   return k;

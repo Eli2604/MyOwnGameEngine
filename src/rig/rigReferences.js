@@ -9,12 +9,17 @@
  *   wearsOf(agent)  → [{ label, object (a library id, or null), old (a key of his older looks, or null), value }]
  *   headOf(agent)   → [{ key, label, value }]   (his head as set: the head preset, face, hair, beard, skin, age, groom)
  *   oldLooksOff(looks, key) → his looks with that older one back to its default (taken off)
+ *   personChoices(agent, seed) (WP-PERSON2, FEAT-291) the Looks · Head's person: { value ('auto' by his seed, 'off', or a
+ *                   person's number), options [[value, label]], now (the person he is, a label) }
+ *   pickPerson(looks, value) → his looks with that person: 'auto' (none fixed: his seed's), 'off' (his own looks only), or a
+ *                   number: that person fixed and the person's sex, skin, hair, its colour, beard and age written into his looks
  */
 import { LOOKS } from '../ai/agents.js';
 import { ARCHETYPES } from '../ai/archetypes.js';
 import { normalizeGear, KIT_OBJECTS, KIT_GARMENTS, HEADGEAR, FACEGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR, ACCESSORIES } from '../ai/agentKit.js';
 import { RIG_NAV } from './rigWorkbench.js';
 import { yearsOf } from '../sim/ageYears.js';
+import { PERSON_RULES, personOf, personOfLooks, personOn } from '../sim/personLooks.js';
 
 const lab = (T, k) => T?.[k]?.label ?? k;
 
@@ -54,7 +59,37 @@ export function headOf(A) {
     rows.push({ key: k, label: LOOKS[k]?.label?.replace(/ \(.*\)$/, '') ?? k, value: k === 'age' && typeof x === 'number' ? yearsOf(x) + ' years' : typeof x === 'number' ? x.toFixed(2) : String(x) });
   }
   rows.push({ key: 'groom', label: 'Groom', value: L.groom ? (L.groom.cells ? 'brushed' : 'by regions') : 'his style’s' });
+  // (WP-PERSON2: the person he is: by his seed, one picked, or none)
+  rows.push({ key: 'person', label: 'Person', value: personChoices(A).now });
   return rows;
+}
+
+let PEOPLE = null;
+/** A person's label: its number, sex, hair, skin, age in years, its marks. */
+function personLabel(P) {
+  const L = P.looks, f = L.face ?? {};
+  const marks = [f.moles ? 'moles' : null, f.scars ? 'a scar' : null, L.groom?.regions?.scalp ? 'stubble on the scalp' : null, L.freckles ? 'freckles' : null].filter(Boolean);
+  return `${P.variant} · ${P.sex === 'woman' ? 'a woman' : 'a man'}, ${L.hair === 'none' ? 'no' : L.hair} hair, ${L.skin} skin, ${yearsOf(L.age)} years${marks.length ? ', ' + marks.join(', ') : ''}`;
+}
+/** The Looks · Head's person picker (WP-PERSON2): his choice, the options, the person he is now (his seed: his looks' or name). */
+export function personChoices(A, seed = null) {
+  const L = A?.looks ?? {};
+  const value = !personOn(L) ? 'off' : Number.isInteger(L.person) ? String(L.person) : 'auto';
+  const P = personOfLooks({ ...L, seed: L.seed ?? seed ?? A?.name ?? 0 });
+  const now = P ? `${value === 'auto' ? 'by his name: ' : 'picked: '}${personLabel(P)}` : 'none (his own looks only)';
+  // (the people's labels made once: the rules' variants)
+  PEOPLE ??= Array.from({ length: Math.max(1, PERSON_RULES.variants | 0) }, (_, v) => [String(v), personLabel(personOf(0, PERSON_RULES, { variant: v }))]);
+  return { value, options: [['auto', 'By his name (every figure a different person)'], ['off', 'None (his own looks only)'], ...PEOPLE], now };
+}
+/** His looks with a person picked (WP-PERSON2): 'auto', 'off', or a number (the person's sex, skin, hair, colour, beard, age written in). */
+export function pickPerson(looks, value) {
+  const L = { ...(looks ?? {}) };
+  if (value === 'off') return { ...L, person: false };
+  delete L.person;
+  if (value === 'auto' || !/^\d+$/.test(String(value))) return L;
+  const P = personOf(0, PERSON_RULES, { variant: +value });
+  const B = P.looks;
+  return { ...L, person: P.variant, sex: P.sex, skin: B.skin, hair: B.hair, hairColour: B.hairColour, beard: B.beard, age: B.age };
 }
 
 /** His looks with one of the older ones taken off (back to its default: no period garment, no chains, the camouflage). */
