@@ -1832,6 +1832,9 @@ export const CHECKS = {
     { wp: 'WP-NECKTURN', title: 'Agents look at things with their head and eyes', link: '/?mode=play',
       steps: ['In Play, walk near an agent who looks at you or at a sound (or a scene with people talking).', 'His head and neck turn part of the way to it, his eyes the rest; far to the side he turns his head more but not past a comfortable reach; behind him he does not wring his neck.'],
       answer: 'Do agents turn their heads to what they look at, naturally, the eyes doing the rest?', state: 'waiting' },
+    { wp: 'WP-NECK2', title: 'The neck answering the turn: the sculpted head, the creases, the trapezius', link: '/faces.html?quality=high&head=sculpted&who=sailor&dist=0.6&neck=1.1,0,0',
+      steps: ['The sculpted head turned to his left (&neck=1.1,0,0): on his right side the muscle from behind the ear to the breastbone stands out; on his left the skin of the neck shows oblique creases.', 'With &head=ict the same turn: the ICT head\'s folds now with darker crease lines in the skin.', '&neck=0,-0.8,0 (looking down): a crease under the chin, the skin bunched below it. &neck=0,0.9,0 (looking up): the throat flatter, a fold at the back of the neck.', '&neck=0,0,0.7 (his left ear to his shoulder): level creases on his left side, the top of his left shoulder a little fuller, the right one stretched; no gap where the neck goes into the shoulders.', 'In the Rig\'s 😀 Face tab, Head turn: the same on the Rig\'s figure as you drag the sliders, and the Rig opens no slower than before.'],
+      answer: 'Do the sculpted head\'s neck, the crease lines and the trapezius answer the turn naturally, without gaps or harsh lines?', state: 'waiting' },
   ],
   'ENG-139': [
     { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',

@@ -1177,13 +1177,33 @@ roll + his left ear to his left shoulder.
   `mix`) keep them through a return to rest (`reapply`); a new face builds them again.
 - **The Rig**: the 😀 Face tab's **Head turn**: yaw, pitch and roll sliders within the limits and **↺ Straight** (a
   preview, not saved in his looks; let go when the tab closes).
-- **Left**: the sculpted head (the fallback, the far meshes) turns but its neck has no correctives; the correctives are
-  geometry only (no crease shading in the skin shader); the trapezius and the shoulders do not answer; a clip's own
-  neck and head angles drive the correctives too, so a pose that bends the neck hard shows them.
+- **In the figure's own program** (WP-NECK2; `shade` in the rules, operator/neckShade.js): no program of its own and
+  no uniform of its own (the Rig's program ceilings, WP-RIGLOAD), about 1.4 k characters in the vertex stage and 0.75 k
+  in the fragment's. operator/rig.js `updateFace` writes the turn's drives (sim/neckTurn.js `neckShadeOf`: the yaw's,
+  and the pitch's in thousandths with the roll's beside it in one number, the rest exactly 0) into FaceAnim `E[2]`,
+  `E[3]`, the material's `uFE.z`, `uFE.w`, every frame from the near rung up (0 at the far rung: none of it runs).
+  The same maths in JS for the tests: `sculptNeckMove`, `neckCrease`, `trapMove`.
+  - **The sculpted head's neck** (the fallback head, `sculpted`; the ICT head has its own above): moved along its normal
+    in the vertex stage (garment.js FACE_SHAPE, ids 1 and 2, not the ICT's): the sternocleidomastoid standing out on the
+    side turned and tilted from (a ridge by direction about the neck from behind the ear to the breastbone; on both
+    sides looking up), a crease under the chin and the skin bunched below it looking down, the throat pulled in looking
+    up; none under the skull or down in the body (`sculpted.top`, `foot`); its normal by the move's slope (worked at
+    two points `e` beside it).
+  - **The creases in the skin** (`crease`, the fragment's skinSurf, every head and the body's neck): lines the skin
+    folds into, darker and let in (the skin's relief, `sh`): on the side turned and tilted to (oblique by the yaw's share,
+    level for a tilt), two under the chin looking down, one at the nape looking up. Driven by the drives, not the moved
+    mesh, so the ICT head's geometric folds and these lines go together.
+  - **The trapezius** (`trapezius`, the body's top between the neck and the shoulder, bind space): out a little on the
+    side tilted to (the skin bunched), in on the side tilted from (stretched), out on the side turned from (the upper
+    trapezius turns the head the other way), on both looking up; its normal with it.
+- **Left**: the WebGPU path draws the ICT head's correctives (they are on the CPU) but not the shader's part (the
+  sculpted neck's moves, the creases, the trapezius: not in tslFace.js); the shoulders themselves (no shoulder bones)
+  do not shrug; a clip's own neck and head angles drive the correctives too, so a pose that bends the neck hard shows
+  them. faces.html `&neck=yaw,pitch,roll` (radians) holds every figure's head turned.
 
 **Files:** `src/files/rules/neckTurn.json`, `src/sim/neckTurn.js`, `src/operator/neckBend.js`, `src/operator/rig.js`
 (`turnHead`, `setHeadPose`, `headTurnNow`, `updateFace`), `src/operator/ictHead.js` (`neckFrameOf`, IctHead's
-`neckBend`), `src/rig/facePanel.js`. **Tests:** test/neckTurn.test.js.
+`neckBend`), `src/rig/facePanel.js`, `src/operator/neckShade.js`, `src/operator/garment.js` (its lines). **Tests:** test/neckTurn.test.js.
 
 ### The face test in the editor (FEAT-354)
 

@@ -24,6 +24,12 @@
  *   neckPulls(t, vals)              → the correctives' pulls at a turn ([{ c, sg, r, mv, k }], headShape.js's terms);
  *                                     vals: sim/headShape.js shapeValues (neckMuscles, adamsApple scale theirs)
  *   neckDelta(x, y, z, Q, d)        → d += the pulls' move at a head-local point
+ *   (WP-NECK2, the neck in the figure's own program: operator/neckShade.js's GLSL, these its maths, rules shade)
+ *   neckShadeOf(t)                  → [z, w]: the material's uFE.z, uFE.w for a turn (yaw; pitch and roll in one number)
+ *   neckUnpack(z, w)                → { yaw, pitch, roll } (-1..1 of the limits; pitch + up, - down) as the shader reads them
+ *   sculptNeckMove(x, y, z, N)      → the sculpted head's neck moved along its normal (m) at head-local (x, y, z)
+ *   neckCrease(x, y, z, N)          → { dark, depth }: the creases the neck's skin folds into, at head-local (x, y, z)
+ *   trapMove(x, y, z, N)            → the body's top (trapezius) moved along its normal (m) at a bind-space point
  */
 import NECK_TURN from '../files/rules/neckTurn.json' with { type: 'json' };
 import { segPoint } from './headShape.js';
@@ -229,4 +235,60 @@ export function neckDelta(x, y, z, Q, d, tmp = [0, 0, 0]) {
     d[2] += w * q.mv[2];
   }
   return d;
+}
+
+/* ---------- WP-NECK2: the neck answering in the figure's own program (operator/neckShade.js: the same in GLSL) ---------- */
+// (pitch and roll in one float: the pitch in thousandths, the roll × PACK beside it, so the rest is exactly 0)
+export const NECK_PACK = 0.49;
+const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const g1 = (v, c, h) => Math.exp(-(((v - c) / h) ** 2));
+/** The material's uFE.z, uFE.w for a turn t: the yaw's drive; the pitch's (+ up, - down) in thousandths and the roll's beside it. */
+export function neckShadeOf(t, R = NECK_TURN, out = [0, 0]) {
+  const D = neckDrives(t, R);
+  out[0] = D.yaw;
+  out[1] = Math.round((D.pitchUp - D.pitchDown) * 1000) + NECK_PACK * D.roll;
+  return out;
+}
+/** The drives as the shader reads them back from uFE.z, uFE.w. */
+export function neckUnpack(z, w) {
+  const q = Math.floor(w + 0.5);
+  return { yaw: z, pitch: q / 1000, roll: (w - q) / NECK_PACK };
+}
+/** The sculpted head's neck moved along its normal (m) at head-local (x, y, z) by the drives N (neckUnpack's). */
+export function sculptNeckMove(x, y, z, N, R = NECK_TURN) {
+  const S = R.shade.sculpted, sx = x < 0 ? -1 : 1, ax = Math.abs(x);
+  const band = sm((S.top - y) / S.fade) * sm((y - S.foot) / S.fade);
+  if (band <= 0) return 0;
+  const up = Math.max(N.pitch, 0), dn = Math.max(-N.pitch, 0), front = sm(z / S.front);
+  const C = S.scm, a = Math.max(-N.yaw * sx, 0) ** C.curve + C.roll * Math.max(-N.roll * sx, 0) ** C.curve + C.up * up ** C.curve;
+  let m = 0;
+  if (a > 0) {
+    const t = Math.min(1, Math.max(0, (y - C.y[0]) / (C.y[1] - C.y[0])));
+    const cx = C.top[0] + (C.foot[0] - C.top[0]) * t, cz = C.top[1] + (C.foot[1] - C.top[1]) * t, cl = Math.hypot(cx, cz), l = Math.hypot(ax, z) || 1;
+    m += C.out * a * Math.exp(-((ax / l - cx / cl) ** 2 + (z / l - cz / cl) ** 2) / (C.w * C.w));
+  }
+  const H = S.chin, T = S.throat;
+  if (dn > 0) m += dn ** H.curve * (H.bunch[2] * g1(y, H.bunch[0], H.bunch[1]) - H.in * g1(y, H.y, H.h)) * g1(x, 0, H.x) * front;
+  if (up > 0) m -= up ** T.curve * T.in * g1(y, T.y, T.h) * g1(x, 0, T.x) * front;
+  return m * band;
+}
+/** The creases the neck's skin folds into at head-local (x, y, z) by the drives N: { dark (× the colour's 1 - it), depth (m, the relief let in) }. */
+export function neckCrease(x, y, z, N, R = NECK_TURN) {
+  const C = R.shade.crease, sx = x < 0 ? -1 : 1, ax = Math.abs(x);
+  const band = sm((C.top - y) / C.fade) * sm((y - C.foot) / C.fade);
+  if (band <= 0) return { dark: 0, depth: 0 };
+  const F = C.fold, H = C.chin, P = C.nape, ty = Math.max(N.yaw * sx, 0), tr = Math.max(N.roll * sx, 0);
+  const a = Math.min(1, ty ** F.curve + tr ** F.curve), o = (F.obl * ty) / (ty + tr + 1e-3);
+  const xs = sm((ax - F.in) / F.xFade) * (1 - sm((ax - F.out + F.xFade) / F.xFade));
+  const lf = a * xs * (0.5 + 0.5 * Math.cos((y + o * z) * F.freq * 2 * Math.PI)) ** F.sharp;
+  const dn = Math.max(-N.pitch, 0) ** H.curve, up = Math.max(N.pitch, 0);
+  const lc = dn * (g1(y, H.y, H.h) + H.second[1] * g1(y, H.second[0], H.h)) * g1(x, 0, H.x) * sm((z - H.z0) / C.zFade);
+  const ln = up * g1(y, P.y, P.h) * g1(x, 0, P.x) * (1 - sm((z - P.z1 + C.zFade) / C.zFade));
+  return { dark: band * (F.dark * lf + H.dark * lc + P.dark * ln), depth: band * (F.depth * lf + H.depth * lc + P.depth * ln) };
+}
+/** The body's top between the neck and the shoulder (trapezius) moved along its normal (m) at bind-space (x, y, z) by the drives N. */
+export function trapMove(x, y, z, N, R = NECK_TURN) {
+  const T = R.shade.trapezius, sx = x < 0 ? -1 : 1;
+  const A = T.roll * Math.max(N.roll * sx, 0) + T.stretch * Math.max(-N.roll * sx, 0) + T.yaw * Math.max(-N.yaw * sx, 0) + T.up * Math.max(N.pitch, 0);
+  return A * Math.exp(-(((Math.abs(x) - T.c[0]) / T.r[0]) ** 2 + ((y - T.c[1]) / T.r[1]) ** 2 + ((z - T.c[2]) / T.r[2]) ** 2));
 }

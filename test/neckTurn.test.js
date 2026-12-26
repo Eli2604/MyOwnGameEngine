@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { BI } from '../src/operator/rig.js';
 import { parseIctHead, setIctHead, IctHead, NECK_FOOT } from '../src/operator/ictHead.js';
-import { NECK_TURN, clampTurn, splitTurn, lookTurn, turnEuler, turnOf, neckDrives, neckPulls } from '../src/sim/neckTurn.js';
+import { NECK_TURN, clampTurn, splitTurn, lookTurn, turnEuler, turnOf, neckDrives, neckPulls, neckShadeOf, neckUnpack, sculptNeckMove, neckCrease, trapMove } from '../src/sim/neckTurn.js';
+import { NECK_GLSL_SIZE, NECK_VERT_DECL, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_CREASE_GLSL } from '../src/operator/neckShade.js';
+import { GARMENT_VERT_DECL, GARMENT_VERT_NORMAL, GARMENT_VERT, GARMENT_FRAG_FN, GARMENT_UNIFORMS } from '../src/operator/garment.js';
 import { NeckBend } from '../src/operator/neckBend.js';
 
 // FEAT-351 (WP-NECKTURN): the head turned on the neck: limits from the anatomy, the turn split between the neck and the
@@ -165,9 +167,83 @@ test('a figure: the head turned and held (the Rig\'s sliders), split between the
   // (his close ICT head, the data read above: its neck answering the turn)
   assert.ok(fig.ictHead, 'the ICT head close up');
   assert.ok(fig.ictHead.neckBend?.on && fig.ictHead.neckBend.turn[0] > 1, 'its neck answering');
+  // (WP-NECK2: and in his own program, uFE.z, uFE.w: the yaw's drive, the pitch's and roll's)
+  const U = neckUnpack(fig.face.E[2], fig.face.E[3]), D1 = neckDrives(t1);
+  assert.ok(Math.abs(U.yaw - D1.yaw) < 1e-6 && Math.abs(U.pitch - (D1.pitchUp - D1.pitchDown)) < 2e-3 && Math.abs(U.roll - D1.roll) < 1e-3, JSON.stringify(U));
   fig.setHeadPose(null);
   assert.equal(fig.headPose, null);
   run(200);
   const t2 = fig.headTurnNow();
   assert.ok(Math.hypot(t2[0] - t0[0], t2[1] - t0[1], t2[2] - t0[2]) < 0.03, 'and back');
+});
+
+test('WP-NECK2: the neck in the figure\'s own program: the drives packed, the sculpted head\'s neck, the creases, the trapezius', () => {
+  // (the drives: in uFE.z, uFE.w and back; the rest exactly 0, so none of it runs)
+  assert.deepEqual(neckShadeOf([0, 0, 0]), [0, 0]);
+  for (const t of [[0.7, -0.5, 0.3], [-1.2, 0.9, -0.6], [0.1, 0.02, -0.78], [0, -0.87, 0.78]]) {
+    const D = neckDrives(t), U = neckUnpack(...neckShadeOf(t));
+    assert.ok(Math.abs(U.yaw - D.yaw) < 1e-9 && Math.abs(U.pitch - (D.pitchUp - D.pitchDown)) <= 5e-4 && Math.abs(U.roll - D.roll) < 1e-6, JSON.stringify([t, U]));
+    // (as float32, as the shader has it)
+    const w = Math.fround(neckShadeOf(t)[1]), V = neckUnpack(0, w);
+    assert.ok(Math.abs(V.roll - D.roll) < 3e-4 && Math.abs(V.pitch - (D.pitchUp - D.pitchDown)) <= 5e-4);
+  }
+  const N = (yaw, pitch, roll) => ({ yaw, pitch, roll });
+  const S = NECK_TURN.shade.sculpted;
+  // (a point on the sternocleidomastoid's line on his right side at the neck's middle; his left's the same mirrored)
+  const scm = (sx, y) => {
+    const t = (y - S.scm.y[0]) / (S.scm.y[1] - S.scm.y[0]), cx = S.scm.top[0] + (S.scm.foot[0] - S.scm.top[0]) * t, cz = S.scm.top[1] + (S.scm.foot[1] - S.scm.top[1]) * t, l = Math.hypot(cx, cz);
+    return [(sx * cx * 0.05) / l, y, (cz * 0.05) / l];
+  };
+  const R = scm(-1, -0.1), Lf = scm(1, -0.1);
+  assert.equal(sculptNeckMove(...R, N(0, 0, 0)), 0, 'nothing at rest');
+  // turned to his left: the muscle on his right (the side turned from) stands out, not on his left
+  const a = sculptNeckMove(...R, N(1, 0, 0)), b = sculptNeckMove(...Lf, N(1, 0, 0));
+  assert.ok(a > 0.0015 && a <= S.scm.out + 1e-9 && Math.abs(b) < 1e-5, `${a} ${b}`);
+  assert.ok(Math.abs(sculptNeckMove(...Lf, N(-1, 0, 0)) - a) < 1e-9, 'mirrored');
+  // tilted to his left: on his right too, less; looking up: both
+  const c = sculptNeckMove(...R, N(0, 0, 1));
+  assert.ok(c > 0 && c < a && sculptNeckMove(...Lf, N(0, 0, 1)) < 1e-5);
+  assert.ok(sculptNeckMove(...R, N(0, 1, 0)) > 0 && sculptNeckMove(...Lf, N(0, 1, 0)) > 0);
+  // none above the region (under the skull) or at its foot (in the body)
+  assert.equal(sculptNeckMove(...scm(-1, S.top + 0.001), N(1, 0, 0)), 0);
+  assert.equal(sculptNeckMove(...scm(-1, S.foot - 0.001), N(1, 0, 0)), 0);
+  // looking down: the crease under the chin in, the skin bunched out below it; looking up: the throat in
+  const H = S.chin;
+  assert.ok(sculptNeckMove(0, H.y, 0.05, N(0, -1, 0)) < 0 && sculptNeckMove(0, H.bunch[0], 0.05, N(0, -1, 0)) > 0);
+  assert.ok(sculptNeckMove(0, S.throat.y, 0.05, N(0, 1, 0)) < 0);
+  assert.equal(sculptNeckMove(0, H.y, -0.05, N(0, -1, 0)), 0, 'not at the back');
+  // (small: millimetres)
+  for (let y = -0.06; y > -0.16; y -= 0.004) for (let k = 0; k < 16; k++) {
+    const th = (k / 16) * 2 * Math.PI, m = sculptNeckMove(0.05 * Math.sin(th), y, 0.05 * Math.cos(th), N(1, -1, 1));
+    assert.ok(Math.abs(m) < 0.005, `${m}`);
+  }
+  // the creases: on the side turned and tilted to, lines across it; under the chin looking down; none at rest
+  const C = NECK_TURN.shade.crease, F = C.fold;
+  const line = -Math.round(0.1 * F.freq) / F.freq;
+  assert.deepEqual(neckCrease(0.05, line, 0, N(0, 0, 0)), { dark: 0, depth: 0 });
+  const on = neckCrease(0.05, line, 0, N(1, 0, 0)), off = neckCrease(-0.05, line, 0, N(1, 0, 0)), mid = neckCrease(0.05, line + 0.5 / F.freq, 0, N(1, 0, 0));
+  assert.ok(on.dark > 0.1 && on.depth > 0.0001 && off.dark === 0 && mid.dark < 0.01 * on.dark, JSON.stringify([on, off, mid]));
+  assert.ok(neckCrease(0.05, line, 0, N(0, 0, 1)).dark > 0.1 && neckCrease(-0.05, line, 0, N(0, 0, 1)).dark === 0, 'tilted to');
+  assert.ok(neckCrease(0, C.chin.y, 0.05, N(0, -1, 0)).dark > 0.15 && neckCrease(0, C.chin.y, 0.05, N(0, 1, 0)).dark < 0.01);
+  assert.ok(neckCrease(0, C.nape.y, -0.05, N(0, 1, 0)).dark > 0.08, 'the nape looking up');
+  assert.equal(neckCrease(0.05, -0.03, 0, N(1, -1, 1)).dark, 0, 'not on the face');
+  // the trapezius: out on the side tilted to, in a little on the side tilted from; out on the side turned from; both looking up
+  const T = NECK_TURN.shade.trapezius, tL = T.c, tR = [-T.c[0], T.c[1], T.c[2]];
+  assert.ok(trapMove(...tL, N(0, 0, 1)) > 0.002 && trapMove(...tR, N(0, 0, 1)) < 0 && trapMove(...tR, N(0, 0, 1)) > -0.0015);
+  assert.ok(trapMove(...tR, N(1, 0, 0)) > 0 && trapMove(...tL, N(1, 0, 0)) === 0);
+  assert.ok(trapMove(...tL, N(0, 1, 0)) > 0 && trapMove(...tR, N(0, 1, 0)) > 0 && trapMove(...tL, N(0, 0, 0)) === 0);
+  assert.ok(Math.abs(trapMove(0, 1.2, 0, N(1, 1, 1))) < 1e-6, 'none down the chest');
+});
+
+test('WP-NECK2: a few lines in the figure\'s program, no program and no uniform of their own', () => {
+  assert.ok(GARMENT_VERT_DECL.includes(NECK_VERT_DECL) && GARMENT_VERT_NORMAL.includes(NECK_HEAD_GLSL) && GARMENT_VERT_NORMAL.includes(NECK_TRAP_GLSL));
+  assert.ok(GARMENT_VERT.includes('transformed+=nkT;') && GARMENT_FRAG_FN.includes(NECK_CREASE_GLSL));
+  // (the sculpted head's only: the ICT head has its own on the CPU, operator/neckBend.js)
+  assert.match(NECK_HEAD_GLSL, /fid<3&&!fIct/);
+  // (in the vertex stage before the face's moves read fP; the move added after the head's transformed)
+  assert.ok(GARMENT_VERT_NORMAL.indexOf('vec3 nkN') < GARMENT_VERT_NORMAL.indexOf('bool fHead'));
+  assert.ok(GARMENT_VERT.indexOf('if(fHead)transformed=fP;') < GARMENT_VERT.indexOf('transformed+=nkT;'));
+  assert.ok(!GARMENT_UNIFORMS.some((u) => /nk|neck/i.test(u)), 'no uniform of its own: uFE.z, uFE.w');
+  // (the Rig's program size, WP-RIGLOAD: very little added)
+  assert.ok(NECK_GLSL_SIZE.vertex < 1600 && NECK_GLSL_SIZE.fragment < 900, JSON.stringify(NECK_GLSL_SIZE));
 });
