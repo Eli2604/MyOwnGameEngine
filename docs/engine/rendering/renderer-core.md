@@ -196,7 +196,16 @@ offers a reload.
   each node builder through three's `renderer.debug.onNodeBuilderCreated` hook, counts each stage's `var<uniform>`
   after the build and, over the device's limit, throws, so three builds that object with a plain `NodeMaterial` (its
   own fallback for a material that fails to build) and the rest of the pass draws; the message names the material,
-  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`).
+  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`; it names the classic
+  material three was given, so an unnamed one reads `skipped MeshStandardMaterial`). Count with the scene's fog in the
+  slot: the aerial perspective (render/tslAerial.js, render/view.js `initNodePath`) reads its sky table, one more
+  buffer in every lit fragment. The harbour's quay, ground and sea bed drew white on WebGPU (WP-GPUWORLD2) because the
+  voxel surface came to 13 with it (the test, without the fog, counted 12) and was drawn as that plain fallback. The
+  PBR layers' float tables are now one `vec4` a layer (tslLook.js `pbrLayerRows`: x uPbrTile, y uPbrHexL, z uPbrHB,
+  w uPbrDecalL, one node for every material) and the mean colour carries the copies' readiness (tslMaterials.js
+  `tablesOf` `baseR`: xyz uPbrBase, w uPbrLRdy), each refilled from the WebGL path's own uniforms every render; with
+  the fog the voxel surface has 9, a PBR set 7, the ICT head 5, and test/webgpuUniformLimit.test.js builds every
+  material with the fog node in its slot.
 - *The vertex buffers a draw* (WP-GPUSWITCH4): WebGPU allows `maxVertexBuffers` vertex buffers in a pipeline, 8 by
   default and on most adapters (gpuPath.json `vertexBuffers.limit`), and three binds one for each separate attribute a
   draw reads. The ICT head reads nine (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and so do the

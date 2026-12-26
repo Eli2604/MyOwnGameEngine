@@ -11,7 +11,7 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, surfaceNormalView } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, neckBlush, vec4s } from './tslFace.js';
@@ -210,17 +210,29 @@ export function matSurface(base, extraWet = null) {
 /* ------------------------------------------------------ the PBR library's lookup ------------------------------------------------------ */
 
 const TABLES = new WeakMap(); // ctx -> its tables as uniform arrays
-function tablesOf(ctx) {
+/**
+ * The layers' tables the lookup reads (each uniformArray a uniform buffer of its own on WebGPU, 12 a stage: WP-GPUWORLD2
+ * packs them): rows (tslLook.js pbrLayerRows: x the tile, y hex-tiled, z the height bias, w the decals' share, shared by
+ * every material), baseR (xyz the layer's mean colour, w baked yet in this ctx's copies: per ctx), info (uPbrInfo).
+ */
+export function tablesOf(ctx) {
   let T = TABLES.get(ctx);
   if (!T) {
+    const rdy = ctx.uniforms.uPbrLRdy.value;
+    const br = rdy.map(() => new THREE.Vector4());
+    const fillBR = () => {
+      const b = PBR_UNIFORMS.uPbrBase.value;
+      for (let i = 0; i < br.length; i++) br[i].set(b[i]?.x ?? 0, b[i]?.y ?? 0, b[i]?.z ?? 0, rdy[i] ?? 0);
+    };
+    fillBR();
+    const baseR = uniformArray(br, 'vec4').onRenderUpdate(fillBR);
+    baseR.fillRows = fillBR;
     T = {
       A: ctx.uniforms.uPbrA.value,
       B: ctx.uniforms.uPbrB.value,
-      ready: uniformArray(ctx.uniforms.uPbrLRdy.value, 'float'),
-      tile: sharedArray(PBR_UNIFORMS.uPbrTile.value, 'float'),
+      rows: pbrLayerRows(),
+      baseR,
       info: sharedArray(PBR_UNIFORMS.uPbrInfo.value, 'vec4'),
-      base: sharedArray(PBR_UNIFORMS.uPbrBase.value, 'vec3'),
-      hexL: sharedArray(PBR_UNIFORMS.uPbrHexL.value, 'float'),
       hex: reference('value', 'float', PBR_UNIFORMS.uPbrHex),
     };
     TABLES.set(ctx, T);
@@ -237,7 +249,7 @@ const h22 = (p) => {
 
 /** pbrTap: one projection's lookup, hex-tiled (three taps at random offsets, blended by height) where the layer is marked. */
 function pbrTap(T, uv, gx, gy, li) {
-  const hexL = T.hexL.element(li);
+  const hexL = T.rows.element(li).y;
   const hexOn = step(0.5, hexL).mul(step(0.75, T.hex.mul(hexL))).toVar();
   const s = uv.mul(2.0);
   const sk = vec2(s.x, s.x.mul(-0.57735027).add(s.y.mul(1.15470054))).mul(1.7320508);
@@ -273,7 +285,7 @@ function pbrTap(T, uv, gx, gy, li) {
 export function pbrLookup(ctx, L, p, n, scale = float(1)) {
   const T = tablesOf(ctx);
   const li = int(L.add(0.5)).toVar();
-  const its = float(1).div(T.tile.element(li).mul(scale)).toVar();
+  const its = float(1).div(T.rows.element(li).x.mul(scale)).toVar();
   const q = p.mul(its).toVar();
   const dqx = dFdx(p).mul(its).toVar(), dqy = dFdy(p).mul(its).toVar();
   let w = abs(n);
@@ -297,13 +309,14 @@ export function pbrLookup(ctx, L, p, n, scale = float(1)) {
     A = A.add(a.mul(ax.w));
     B = B.add(b.mul(ax.w));
   }
-  const ready = step(0.5, T.ready.element(li)).toVar();
+  const baseR = T.baseR.element(li).toVar();
+  const ready = step(0.5, baseR.w).toVar();
   A = A.toVar();
   B = B.toVar();
   // (the large scale over the baked layer only: WebGL's lookup returns the mean colour unvaried until the layer is in)
   const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, n, q, dqx, dqy, scale);
   return {
-    a: mix(T.base.element(li), V.a, ready).toVar(),
+    a: mix(baseR.xyz, V.a, ready).toVar(),
     h: mix(float(0.5), A.w, ready).toVar(),
     r: mix(float(0.85), V.r, ready).toVar(),
     m: B.w.mul(ready).toVar(),
@@ -386,7 +399,7 @@ export function terrainSurface(ctx) {
   ['x', 'y', 'z'].forEach((c) => {
     const s = pbrLookup(ctx, ids[c], p, nw);
     T = s.T;
-    const k = pbrHeightK(lw[c], s.h, s.li, glass).toVar();
+    const k = pbrHeightK(lw[c], s.h, s.li, glass, s.T).toVar();
     K.push(k);
     a = a.add(s.a.mul(k));
     h = h.add(s.h.mul(k));

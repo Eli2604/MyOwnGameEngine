@@ -75,6 +75,27 @@ export function sharedArray(arr, type) {
   return (byType[type] ??= uniformArray(arr, type));
 }
 
+let LAYER_ROWS = null;
+/**
+ * The PBR layers' four float tables as one vec4 a layer (WP-GPUWORLD2): x uPbrTile, y uPbrHexL, z uPbrHB, w uPbrDecalL,
+ * read from PBR_UNIFORMS each render (a layer's tile is set again when its scan comes in). Four tables, four uniform
+ * buffers on WebGPU: the voxel surface with the scene's aerial fog came to 13 in its fragment, over the 12 a stage, and
+ * was drawn plain white (the harbour's quay). One node, one buffer, for every material that reads them.
+ */
+export function pbrLayerRows() {
+  if (LAYER_ROWS) return LAYER_ROWS;
+  const PU = PBR_UNIFORMS;
+  const rows = PU.uPbrTile.value.map(() => new THREE.Vector4());
+  const fill = () => {
+    const t = PU.uPbrTile.value, h = PU.uPbrHexL.value, b = PU.uPbrHB.value, d = PU.uPbrDecalL.value;
+    for (let i = 0; i < rows.length; i++) rows[i].set(t[i] ?? 1, h[i] ?? 0, b[i] ?? 0, d[i] ?? 0);
+  };
+  fill();
+  LAYER_ROWS = uniformArray(rows, 'vec4').onRenderUpdate(fill);
+  LAYER_ROWS.fillRows = fill;
+  return LAYER_ROWS;
+}
+
 /**
  * The surface's own normal in view space (the geometry's, skinned, turned to the side seen), for a port that works out the
  * material's normal (normalNode) from it (WP-GPUSKIN). Not normalView: on the WebGPU path normalView IS the material's
@@ -199,7 +220,7 @@ const pbrPlume = (h, y, len) => smoothstep(-0.15, 0.05, y.sub(h)).mul(float(1).s
 let DEC = null;
 const decalTables = () =>
   (DEC ??= {
-    decalL: sharedArray(PU.uPbrDecalL.value, 'float'),
+    rows: pbrLayerRows(),
     info: sharedArray(PU.uPbrInfo.value, 'vec4'),
     on: R(PU.uDecOn, 'float'),
     map: R(PU.uDecMap, 'vec4'),
@@ -213,7 +234,7 @@ const decalTables = () =>
  */
 export function pbrDecal(s, li, pw, nw, above, k0) {
   const D = decalTables();
-  const k = k0.mul(D.decalL.element(li)).mul(D.on).toVar();
+  const k = k0.mul(D.rows.element(li).w).mul(D.on).toVar();
   const vert = float(1).sub(smoothstep(0.4, 0.75, abs(nw.y)));
   const vs = float(1).sub(smoothstep(0.8, 0.97, abs(nw.y)));
   const hn = normalize(nw.xz.add(vec2(1e-5)));
