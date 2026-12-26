@@ -50,7 +50,8 @@ import { vehicleOfVoxel } from './sim/inspectVehicles.js';
 import { heatmapCss, legendTemps } from './render/colors.js';
 import { ProxyRenderer } from './render/proxies.js';
 import { PlacesOverlay, placeNear } from './render/places.js';
-import { farGroup, farPlan, farRung, placeSwitch, boxGap, keptView } from './render/farView.js';
+import { farGroup, farPlan, farRung, placeSwitch, boxGap, keptView, placeLands } from './render/farView.js';
+import { carryTransit } from './world/transport/routes/carryService.js';
 import { TimePane } from './ui/timePane.js';
 import { CLOCK_RULES, clockSeconds, clockSpeed, setClockSpeed, setClockTo, lifeClock } from './sim/clockControl.js';
 import { comingDepartures, departureJump, tripVehicle } from './world/transport/routes/departures.js';
@@ -246,7 +247,7 @@ function zoneSim(name) {
     zoneSims[name] = createSimulation(desc, prebuild.take(name, desc) ?? bakes.take(desc));
     // (its edges open onto the areas beside it, in its own frame, whether or not it is the one that runs:
     // what flies out of a neighbour comes on into the area you are in, PLAN3 GF)
-    if (zd.origin) zoneSims[name].world.beyond = edgesOf(name);
+    if (zd.origin) openEdges(zoneSims[name].world, name);
   }
   return zoneSims[name];
 }
@@ -341,7 +342,11 @@ function activateZone(name, keepView = false, soft = false) {
   sim = next;
   // (its edges open onto the areas beside it, and the one left's still, each in its own frame: areaBeyond, PLAN3 GF)
   if (left?.world) left.world.beyond = scene.zones[leftName]?.origin ? edgesOf(leftName) : null;
-  sim.world.beyond = edgesOf(name);
+  openEdges(sim.world, name);
+  // (the service carried over: the place taking over runs the one of the place it takes over from, moved into its
+  // frame, so a train, a bus, a ferry or a flight crossing into it keeps its trip and its timing there and none is
+  // doubled by its own begun from the clock: world/transport/routes/carryService.js, FEAT-272 WP-REGION2)
+  if (from && zd.origin && left?.world?.transit?.svc && sim.world.transit) carryTransit(left.world, sim.world, zd.origin.map((v, k) => v - from[k]));
   // (the voyages round the world: their boats and crews put in this place, or taken out of it; the place left not
   // theirs while it runs as a neighbour: voyages.js stepVoyages)
   if (left?.world?.voyages && scene.voyages?.length) left.world.voyages = { ...left.world.voyages, idle: true };
@@ -502,6 +507,32 @@ function areaBeyond(x, z, from = scene.zone) {
     return null;
   }
   return { name: to.name, world, d: [to.origin[0] - here.origin[0], to.origin[1] - here.origin[1], to.origin[2] - here.origin[2]] };
+}
+/**
+ * What lies at (x, z) past the edge of area `from` when it is built, else null: areaBeyond without asking for it to be
+ * built (a vehicle of the service drawn in another place stands on its ground, render/transit.js; FEAT-272 WP-REGION2).
+ */
+function builtBeyond(x, z, from = scene.zone) {
+  if (!scene.zones) return null;
+  const A = areasNow();
+  const here = A.find((a) => a.name === from);
+  const to = here && areaAt(A, [x + here.origin[0], 0, z + here.origin[2]], from);
+  if (!to) return null;
+  const world = to.name === scene.zone ? sim?.world : zoneSims[to.name]?.world ?? prebuild.world(to.name);
+  return world ? { name: to.name, world, d: [to.origin[0] - here.origin[0], to.origin[1] - here.origin[1], to.origin[2] - here.origin[2]] } : null;
+}
+const builtFns = new Map();
+/**
+ * A place's world opened onto the others: its w.beyond (areaBeyond), w.beyondBuilt (builtBeyond) and w.placeLands
+ * (the places' land and sea in its frame: render/farView.js placeLands; the service's vehicles in another place drawn
+ * on that place's ground, render/transit.js).
+ */
+function openEdges(w, name) {
+  w.beyond = edgesOf(name);
+  let f = builtFns.get(name);
+  if (!f) builtFns.set(name, (f = (x, z) => builtBeyond(x, z, name)));
+  w.beyondBuilt = f;
+  w.placeLands = placeLands(scene.zones, name);
 }
 /** Area `name`'s w.beyond (areaBeyond from it), one function per area. */
 const edgeFns = new Map();
@@ -1054,7 +1085,7 @@ function load(desc, fresh = true) {
   const was = fresh ? null : sim?.world; // (a restart: the place built again, its surface's meshes kept where nothing changed)
   sim = createSimulation(scene, baked);
   if (was) sim.world.rebuildOf = was; // (render/worldSurface.js carry; let go below)
-  if (scene.zones) sim.world.beyond = edgesOf(scene.zone); // (its edges open onto the areas beside it: areaBeyond)
+  if (scene.zones) openEdges(sim.world, scene.zone); // (its edges open onto the areas beside it: areaBeyond)
   lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
   loadMark('world', { worldMs: lastBuild.ms });
   useSolver(sim);

@@ -763,6 +763,9 @@ export const CHECKS = {
     { wp: 'WP-REGION', title: 'The cities and lines of the region', link: '/?scenario=region',
       steps: ['South and east: Port City, the country, Eastgate, Saltmere, each with its airport. Trains on the Coast Line and spurs; buses; coaches; the ferry.', 'In a city, people walk and cars drive within a minute.', '⛰ Terrain › 🚆 Routing on an airport: the lines (RA, R1–R4, X1–X5, F1) with all their stations.'],
       answer: 'Any steps at the places\' borders; do the lines run?', state: 'waiting' },
+    { wp: 'WP-REGION2', title: 'The region\'s vehicles across its places', link: '/?scenario=region',
+      steps: ['The ⏱ time pane at 60×; *⏭ Next departure* to an R3 train (Port City Central – Port City Airport) and click it to follow it: from the airport down into Port City, the camera with it; as Port City takes over, the train goes on where it was, at the same speed, the same train (no second one appearing at the station, no jump).', 'The same with a flight (RA 100) from Port City Airport over the country towards Saltmere: pan with it till a place it flies over takes over: the aircraft carries on its way, not put back or doubled.', 'Over the country beside Port City: the trains and buses in the city and on the coast road stand on their own ground (not floating or sunk at the country\'s edge); far off (beyond ~250 m) plain bodies, beyond ~3 km none.'],
+      answer: 'Does a vehicle keep going as one across the places, and do the vehicles in the places beside stand on their ground?', state: 'waiting' },
   ],
   'FEAT-318': [
     { wp: 'WP-REGION2', title: 'The mouse camera in the region', link: '/?scenario=region',
