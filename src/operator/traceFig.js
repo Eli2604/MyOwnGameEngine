@@ -45,9 +45,9 @@ vec2 trUV(vec3 p,int r){vec3 q=p-TRA[r];vec2 n=TRT[r].zw*uTrOn.y;
  vec2 tx=vec2(u,v)*n*1.7;u+=(trN(tx)-.5)*1.3/n.x;v+=(trN(tx+17.3)-.5)*1.3/n.y;
  u=clamp(u,.5/n.x,1.-.5/n.x);v=clamp(v,.5/n.y,1.-.5/n.y);
  return TRT[r].xy+vec2(u,v)*TRT[r].zw;}
-vec4 trA(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5,(uv.y+l)*.2));}
-vec4 trB(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.2));}
-vec4 trX(vec2 uv){return texture2D(uTr,vec2(uv.x*.5,(uv.y+4.)*.2));}
+vec4 trA(vec2 uv,float l){return textureLod(uTr,vec2(uv.x*.5,(uv.y+l)*.2),0.);}
+vec4 trB(vec2 uv,float l){return textureLod(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.2),0.);}
+vec4 trX(vec2 uv){return textureLod(uTr,vec2(uv.x*.5,(uv.y+4.)*.2),0.);}
 void trBody(vec2 uv,out vec4 a,out vec4 c){vec4 a0=trA(uv,0.),a1=trA(uv,1.),b0=trB(uv,0.),b1=trB(uv,1.);a=max(a0,a1);
  float s=a0.w+a1.w+1e-4;c=(vec4(b0.rgb*b0.rgb,b0.w)*a0.w+vec4(b1.rgb*b1.rgb,b1.w)*a1.w)/s;c.rgb=pow(c.rgb,vec3(2.2));}
 vec3 trStain(vec3 col,vec4 c,float st){vec3 s=c.rgb*mix(1.,.5,c.w);return mix(col,mix(col*s*2.6,s,.35),clamp(st,0.,1.));}

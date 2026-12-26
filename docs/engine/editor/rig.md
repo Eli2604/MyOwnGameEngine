@@ -83,6 +83,50 @@ The physical lobes three compiles in only when above 0 (sheen, clearcoat, irides
 sheen. What is left on the page's thread at the open: the studio's environment map (the sky dome and three's PMREM programs,
 ~0.3 s) and the skin SSS pass's small programs.
 
+### The figure's program compiled in less time
+
+WP-FIGCOMPILE ([FEAT-372](../../plans/PLAN.md#feat-372)): with the background compile the page goes on, but the figure stays
+his stand-in till his one program is linked, ~82 s on the lead's D3D11 (ANGLE, Radeon 780M). D3D's HLSL compiler (FXC, behind
+ANGLE) writes every function out at each call, unrolls what it can, flattens a branch that holds a gradient operation
+(`dFdx`, `dFdy`, `fwidth`, a texture read at an implicit level), and fails a loop ANGLE marks `[loop]` when a gradient
+operation sits in it behind an if (errors X3531 / X4014): ANGLE then compiles the whole program **again** without its marks.
+His program had three such loops (the point and spot lights' loops, render/lightLoops.js, each light reading the skin's
+pre-integrated table with `texture`; the tattoos' loop) and gradient operations in 19 branches. Now, all with the same
+numbers:
+
+- **The skin's pre-integrated table** (operator/skinA6.js `a6PreInt`) and **the trace map** (operator/traceFig.js `trA`,
+  `trB`, `trX`) read with `textureLod(…, 0.)`: neither has mips, so the same texels.
+- **The derivatives taken once**, in `surf()` before its branches (operator/shader.js `gOx`, `gOy`: vObj's; `gPx`, `gPy`: the
+  view position's; `gUx`, `gUy`: vUV's; `gFw` from gOx, gOy as `fwidth` is): the eye's iris through the cornea (`a6EyeUV`)
+  uses them; the close eye's lash cards (garment.js) take su's `fwidth` by the chain rule from vUV's (the same to first
+  order); a tattoo is read with `textureGrad` by the box's turn of vObj's (its uv is affine in vObj: the same mip).
+- **three's PCF shadow taps** in his program at the map's one level (`textureLod` on the shadow sampler; operator/shader.js
+  `lodShadowTaps`, on the chunk as it is when he compiles, after the near cascades' install).
+- **The value noise without an array**: each of its eight corners' hashes added by its trilinear weight, not kept in a
+  `float c[8]` read after (an indexed local array D3D keeps in slow indexable registers, in each of ~120 inlined copies).
+- **Two GGX calls a light, not three**: the skin's first lobe and the single lobe one call with its roughness chosen, the
+  second lobe only where there are two (skinA6.js `SPEC_A6`).
+
+Counted without a GPU (test/figureCompile.test.js, test/helpers/programStats.mjs `programStats`: the program as the Rig
+compiles it, the studio's two directional, six point and four spot lights, the lights' loops and the caustics; ceilings
+in src/files/rules/shaderCompile.json `figure`):
+
+| the fragment stage | before | after |
+| --- | --- | --- |
+| characters (comments and blank space out) | 94,332 | 94,514 |
+| inlined (main() with every call written out) | 174,729 | 160,285 |
+| calls inlined | 984 | 918 |
+| gradient operations (inlined) | 47 | 17 |
+| gradient operations under a loop | 3 | 0 |
+| ifs around a gradient operation | 19 | 0 |
+| indexed local arrays | 121 | 1 (three's spot shadow array) |
+| BRDF_GGX copies (6 RE_Direct copies) | 18 | 12 |
+
+The vertex stage is unchanged (31,353 characters, no loops). The test without the studio's lights (test/bodyFix.test.js:
+one directional light) 86,409 → 86,591 characters. What is left as it was: six copies of the lighting model (each
+directional light written out with its caustics' mirrored light, render/caustics.js; the point and spot lights one loop
+each), the surface's chain of branches by part.
+
 ## Agents
 
 Named agents (ai/agents.js) are of a kind (`KINDS`): human, dog, animal, vehicle (and rigged objects and creatures on

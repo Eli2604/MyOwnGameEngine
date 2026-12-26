@@ -10,5 +10,14 @@
     "rigidSkin": true,
     "maxFigurePrograms": 9,
     "maxFigurePhysical": 1
+  },
+  "figure": {
+    "_": "The figure's one program as the Rig compiles it (WP-FIGCOMPILE, FEAT-372; test/figureCompile.test.js, test/helpers/programStats.mjs; docs/engine/editor/rig.md 'The figure's program compiled in less time'): the studio's lights (two directional, one shadowed; six point; four spot, one shadowed; the hemisphere), the point and spot lights' loops (render/lightLoops.js) and the caustics (render/caustics.js) as the page has them. D3D's compiler (FXC behind ANGLE) inlines every call: maxInlined is the text main() comes to with every function written out at each call. A gradient operation (dFdx, dFdy, fwidth, an implicit-level texture read) under a loop or an if: none (under a loop behind an if D3D fails the first compile and ANGLE compiles the program all again; under an if it flattens the branch). Local arrays: three's own spot shadow array only. ggxPerLight: BRDF_GGX copies in each light's RE_Direct.",
+    "maxFragmentChars": 96000,
+    "maxInlined": 162000,
+    "maxGradientLoops": 0,
+    "maxGradientIfs": 0,
+    "maxLocalArrays": 1,
+    "ggxPerLight": 2
   }
 }

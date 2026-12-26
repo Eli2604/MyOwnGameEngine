@@ -492,10 +492,12 @@ export const GARMENT_FRAG = `
   sc=mix(sc,sc*vec3(1.2,.6,.58),uFL.w*.6);sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  else if(id==20&&vUV.y>3.5){
   // a lash card (8..11, the close eye): its strands drawn on it, alpha-tested by a screen dither on their coverage (their
-  // edge by the pixel's footprint: fwidth), each its own length and lean; the face's sculpt's density (uFX[13].z)
+  // edge by the pixel's footprint: su's fwidth by the chain rule from vUV's, gUx and gUy, taken in surf() before its
+  // branches; WP-FIGCOMPILE: a gradient operation in this branch made D3D flatten the chain), each its own length and
+  // lean; the face's sculpt's density (uFX[13].z)
   if(vUV.y>7.5){bool lu=vUV.y<9.5;float t=vUV.y-(lu?8.:10.),u=vUV.x,ly=u>2.?1.:0.;u-=4.*ly;
-   float su=(u+(.05*u+.02)*t*t)*(lu?46.:18.)*(1.+.6*uFX[13].z)+ly*.5;float i=floor(su),hh=fract(sin(i*12.9898+ly*78.233)*43758.5453);
-   float ln=.55+.45*hh,fs=fract(su)-.5+(hh-.5)*.3*t,w=.36*${MK_CARD_WIDEN}*(1.-.85*min(t/ln,1.));float aa=fwidth(su)*.75+1e-4;
+   float K=(lu?46.:18.)*(1.+.6*uFX[13].z),su=(u+(.05*u+.02)*t*t)*K+ly*.5;float i=floor(su),hh=fract(sin(i*12.9898+ly*78.233)*43758.5453);
+   float ln=.55+.45*hh,fs=fract(su)-.5+(hh-.5)*.3*t,w=.36*${MK_CARD_WIDEN}*(1.-.85*min(t/ln,1.));vec2 sg=vec2(1.+.05*t*t,2.*t*(.05*u+.02))*K;float aa=(abs(dot(sg,gUx))+abs(dot(sg,gUy)))*.75+1e-4;
    float cov=(1.-smoothstep(w-aa,w+aa,abs(fs)))*(1.-smoothstep(ln-.05,ln,t));
    if(cov<max(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),.04))discard;}
   vec3 lc=(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)))*.45;${MK_LASH_CARD}sc=lc*(.8+.4*fract(vUV.x*37.));sr=.55;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);} // (a lash: faceRig.js)
